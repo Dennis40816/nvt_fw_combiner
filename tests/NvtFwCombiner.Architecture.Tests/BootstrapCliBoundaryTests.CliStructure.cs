@@ -66,7 +66,6 @@ public sealed partial class BootstrapCliBoundaryTests
         string options = ReadText("src/NvtFwCombiner.Cli/MergeCliCommandHandler.Options.cs");
         string result = ReadText("src/NvtFwCombiner.Cli/MergeCliCommandHandler.Result.cs");
         string usage = ReadText("src/NvtFwCombiner.Cli/MergeCliCommandHandler.Usage.cs");
-        string savedRules = ReadText("src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs");
 
         Assert.Contains("RunAsync", dispatch, StringComparison.Ordinal);
         Assert.DoesNotContain("private static bool TryCreateMappings", dispatch, StringComparison.Ordinal);
@@ -78,8 +77,6 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.Contains("private static bool TryCreateGeneralMergeDraft", manualMappings, StringComparison.Ordinal);
         Assert.Contains("private static bool TryParseMappingValue", manualMappings, StringComparison.Ordinal);
         Assert.Contains("private static bool TryResolveIc", manualMappings, StringComparison.Ordinal);
-        Assert.Contains("private static bool TryCreateDraftFromSavedRule", savedRules, StringComparison.Ordinal);
-        Assert.Contains("authoring.LoadGeneralMergeSavedRule", savedRules, StringComparison.Ordinal);
         Assert.DoesNotContain("private static bool TryParseOptions", options, StringComparison.Ordinal);
         Assert.Contains("CliOptionParser.TryParse", dispatch, StringComparison.Ordinal);
         Assert.Contains("private static bool RequireOption", options, StringComparison.Ordinal);
@@ -91,12 +88,12 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.Contains("private static Task WriteUsageAsync", usage, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies normal v2 rule execution admits the complete canonical contract before draft projection.</summary>
+    /// <summary>Verifies v2 rule inspection admits the complete canonical contract before draft projection.</summary>
     [Fact]
-    public void SavedRuleV2ExecutionUsesCanonicalSchemaBeforeMaterialization()
+    public void SavedRuleV2InspectionUsesCanonicalSchemaBeforeMaterialization()
     {
-        string handler = ReadText(
-            "src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs");
+        string inspector = ReadText(
+            "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2Inspector.cs");
         string draftLoader = ReadText(
             "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2GeneralMergeDraftLoader.cs");
         string admission = ReadText(
@@ -107,8 +104,8 @@ public sealed partial class BootstrapCliBoundaryTests
             "src/NvtFwCombiner.Infrastructure/NvtFwCombiner.Infrastructure.csproj");
 
         Assert.Contains(
-            "authoring.LoadGeneralMergeSavedRule",
-            handler,
+            "SavedRuleV2GeneralMergeDraftLoader.Load(",
+            inspector,
             StringComparison.Ordinal);
         int admissionIndex = draftLoader.IndexOf(
             "SavedCompositionRuleV2Admission.ValidateGeneralMerge",

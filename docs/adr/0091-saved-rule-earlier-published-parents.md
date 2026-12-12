@@ -1,6 +1,9 @@
 # ADR 0091: Saved Rule Earlier Published Parent Identities
 
-Status: Accepted. The owner accepted this record on 2026-12-09.
+Status: Superseded by [ADR 0015](0015-canonical-firmware-map-and-compiled-composition.md)
+as amended on 2026-12-12 (v3 item 19). The
+[1.3.0 contract](../contracts/saved-composition-rule-v2.md#exact-parent-binding)
+retires the 1.2.1 NT51926 General Replace exception. The decision below was accepted on 2026-12-09.
 
 Date: 2026-11-30
 

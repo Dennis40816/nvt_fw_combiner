@@ -64,82 +64,6 @@ public sealed class Nt51926GeneralReplaceCandidateProfileTests
         Assert.Contains(result.Issues, issue => issue.Code == issueCode);
     }
 
-    /// <summary>The public runner independently rejects forged Saved Rule Parent provenance.</summary>
-    [Fact]
-    public async Task RoutedCandidateRejectsMismatchedSavedRuleParentBeforeOutputAsync()
-    {
-        using var workspace = TempWorkspace.Create(
-            "nvt-fw-combiner-general-replace-parent-mismatch");
-        string basePath = workspace.Write(
-            "base.bin",
-            CreatePattern(FullFlashCapacity, 0x27));
-        string sourcePath = workspace.Write("source.bin", [0xA5]);
-        string outputPath = workspace.PathFor("must-not-exist.bin");
-        var draft = new GeneralMappingDraftState(
-        [
-            new GeneralMappingDraftRow(
-                "dp-map",
-                ExplicitMappingOperationKind.ReplaceRange,
-                GeneralMappingSource.File(sourcePath),
-                new ByteRange(0, 1),
-                CompositionAddressSpaceIds.OutputImage,
-                new ByteRange(DpStart, 1),
-                OverlapPolicy.Reject,
-                alignment: 1,
-                "Mismatched Parent regression."),
-        ]);
-        GeneralResourceLimits limits = new(
-            1,
-            1,
-            1,
-            1,
-            [new GeneralSlotLengthLimits("dp-map", 1, 1)]);
-        var forgedIdentity = new SavedRuleExecutionIdentity(
-            "forged",
-            "1.0.0",
-            new string('a', 64),
-            new SavedRuleParentIdentity(
-                "forged-bundle",
-                "1.0.0",
-                new string('b', 64),
-                "forged-profile",
-                "1.0.0",
-                new string('c', 64),
-                "forged-family",
-                "1.0.0",
-                new string('d', 64),
-                "forged-map"));
-
-        var savedRulePolicy = new GeneralSavedRuleResourcePolicy(
-            new SavedRuleLifecycleSnapshot(
-                forgedIdentity,
-                SavedRuleStorageKind.TrustedCatalog,
-                SavedRuleLifecycleState.Published,
-                hasApproval: true,
-                hasEvidence: true,
-                isTrusted: true),
-            limits);
-        GeneralAuthoringSessionPreparation prepared =
-            await GeneralWorkflowTestSupport.PrepareGeneralReplaceAsync(
-                BootstrapTestHost.Canonical,
-                "NT51926",
-                "single",
-                new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    [CompositionSlotIds.ReplaceBase] = basePath,
-                },
-                draft,
-                savedRulePolicy,
-                TestContext.Current.CancellationToken);
-
-        Assert.False(prepared.Succeeded);
-        Assert.False(File.Exists(outputPath));
-        Assert.Contains(
-            prepared.Issues,
-            issue => issue.Code == GeneralAuthoringIssueCodes.SavedRuleParentMismatch);
-        Assert.Null(prepared.Admission?.SavedRule);
-    }
-
     /// <summary>Single-selector virtual patches fail closed until their V2 contract is migrated.</summary>
     [Fact]
     public async Task DpVirtualPatchFailsClosedWithoutOutputAsync()
@@ -165,7 +89,6 @@ public sealed class Nt51926GeneralReplaceCandidateProfileTests
                 GeneralMappingSourceKind.HexOverwrite,
                 "A5 5A"),
             ]),
-            savedRulePolicy: null,
             TestContext.Current.CancellationToken);
 
         Assert.False(prepared.Succeeded);

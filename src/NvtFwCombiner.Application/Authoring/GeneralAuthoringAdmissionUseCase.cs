@@ -4,8 +4,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Application.Authoring;
 
 /// <summary>
-/// Complete typed input for one General admission resolution. Parent and Saved
-/// Rule authority are distinct and cannot be replaced by observed file facts.
+/// Complete typed input for General admission. Observed file facts cannot replace Parent authority.
 /// </summary>
 public sealed record GeneralAuthoringAdmissionRequest
 {
@@ -15,8 +14,7 @@ public sealed record GeneralAuthoringAdmissionRequest
     public GeneralAuthoringAdmissionRequest(
         GeneralMappingDraftState draft,
         IReadOnlyDictionary<string, long> targetAddressSpaceCapacities,
-        GeneralTrustedParentResourcePolicy trustedParent,
-        GeneralSavedRuleResourcePolicy? savedRule = null)
+        GeneralTrustedParentResourcePolicy trustedParent)
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(targetAddressSpaceCapacities);
@@ -37,7 +35,6 @@ public sealed record GeneralAuthoringAdmissionRequest
                 StringComparer.Ordinal));
         TargetAddressSpaceCapacities = _targetCapacities;
         TrustedParent = trustedParent;
-        SavedRule = savedRule;
     }
 
     /// <summary>Exact immutable draft to admit and later compile.</summary>
@@ -48,9 +45,6 @@ public sealed record GeneralAuthoringAdmissionRequest
 
     /// <summary>Exact Trusted Parent authority.</summary>
     public GeneralTrustedParentResourcePolicy TrustedParent { get; }
-
-    /// <summary>Optional Saved Rule narrowing authority.</summary>
-    public GeneralSavedRuleResourcePolicy? SavedRule { get; }
 }
 
 /// <summary>
@@ -63,8 +57,7 @@ public static class GeneralAuthoringAdmissionUseCase
     public static GeneralAuthoringAdmissionResult Resolve(
         GeneralMappingDraftState mappingDraft,
         long outputCapacity,
-        GeneralTrustedParentResourcePolicy trustedParent,
-        GeneralSavedRuleResourcePolicy? savedRule = null)
+        GeneralTrustedParentResourcePolicy trustedParent)
     {
         return Resolve(new GeneralAuthoringAdmissionRequest(
             mappingDraft,
@@ -72,8 +65,7 @@ public static class GeneralAuthoringAdmissionUseCase
             {
                 [CompositionAddressSpaceIds.OutputImage] = outputCapacity,
             },
-            trustedParent,
-            savedRule));
+            trustedParent));
     }
 
     /// <summary>Resolves one pre-binding draft for observed immutable file lengths.</summary>
@@ -81,8 +73,7 @@ public static class GeneralAuthoringAdmissionUseCase
         GeneralMappingDraftState mappingDraft,
         long outputCapacity,
         GeneralTrustedParentResourcePolicy trustedParent,
-        IReadOnlyDictionary<string, long> observedFileLengths,
-        GeneralSavedRuleResourcePolicy? savedRule = null)
+        IReadOnlyDictionary<string, long> observedFileLengths)
     {
         return ResolveCandidate(
             new GeneralAuthoringAdmissionRequest(
@@ -91,16 +82,14 @@ public static class GeneralAuthoringAdmissionUseCase
                 {
                     [CompositionAddressSpaceIds.OutputImage] = outputCapacity,
                 },
-                trustedParent,
-                savedRule),
+                trustedParent),
             observedFileLengths);
     }
 
     /// <summary>Creates the current exact-parent resource envelope for one General draft.</summary>
     public static GeneralTrustedParentResourcePolicy CreateTrustedParentPolicy(
         string parentId,
-        GeneralMappingDraftState mappingDraft,
-        SavedRuleParentIdentity? parentIdentity = null)
+        GeneralMappingDraftState mappingDraft)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(parentId);
         ArgumentNullException.ThrowIfNull(mappingDraft);
@@ -117,9 +106,7 @@ public static class GeneralAuthoringAdmissionUseCase
                     row.MappingId,
                     minimumBytes: 1,
                     maximumBytes: int.MaxValue)));
-        return parentIdentity is null
-            ? new GeneralTrustedParentResourcePolicy(parentId, limits)
-            : new GeneralTrustedParentResourcePolicy(parentIdentity, limits);
+        return new GeneralTrustedParentResourcePolicy(parentId, limits);
     }
 
     /// <summary>Resolves one immutable result used unchanged by every consumer.</summary>
@@ -141,8 +128,7 @@ public static class GeneralAuthoringAdmissionUseCase
             request.TargetAddressSpaceCapacities,
             resources,
             GeneralAuthoringTechnicalLimits.Default,
-            request.TrustedParent,
-            request.SavedRule);
+            request.TrustedParent);
     }
 
     /// <summary>
@@ -170,7 +156,6 @@ public static class GeneralAuthoringAdmissionUseCase
             request.TargetAddressSpaceCapacities,
             resources,
             GeneralAuthoringTechnicalLimits.Default,
-            request.TrustedParent,
-            request.SavedRule);
+            request.TrustedParent);
     }
 }

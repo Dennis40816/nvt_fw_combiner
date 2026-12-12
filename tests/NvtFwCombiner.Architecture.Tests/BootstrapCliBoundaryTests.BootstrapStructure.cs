@@ -607,10 +607,6 @@ public sealed partial class BootstrapCliBoundaryTests
             "public const string ProcessorDependencyUnsupported =",
             issueCodes,
             StringComparison.Ordinal);
-        Assert.Contains(
-            "public const string ParentUnavailable = \"saved-rule.parent.unavailable\"",
-            issueCodes,
-            StringComparison.Ordinal);
         Assert.DoesNotContain("PropertyUnknown", issueCodes, StringComparison.Ordinal);
         Assert.DoesNotContain("OperationFragmentProcessorDependencyUnsupported", issueCodes, StringComparison.Ordinal);
         Assert.DoesNotContain("\"saved-rule.", bootstrapWithoutIssueCodes, StringComparison.Ordinal);

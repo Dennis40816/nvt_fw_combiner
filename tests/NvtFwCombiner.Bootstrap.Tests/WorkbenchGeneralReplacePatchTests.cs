@@ -312,7 +312,6 @@ public sealed class WorkbenchGeneralReplacePatchTests
                 number,
                 slotPaths,
                 draft,
-                savedRulePolicy: null,
                 cancellationToken);
         Assert.False(prepared.Succeeded);
         Assert.Null(prepared.AcceptedSession);

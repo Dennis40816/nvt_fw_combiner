@@ -2,7 +2,9 @@
 
 General Merge and General Replace are core authoring features. They are not disposable manual modes.
 
-A general mapping can be saved, reviewed, and promoted into a reusable rule that appears in normal workflows.
+This design describes how a reviewed general mapping could become a reusable
+rule. The [current implementation](#current-implementation-status) supports
+document inspection only.
 
 ## Terms
 
@@ -123,25 +125,14 @@ to an ordinary user-owned/imported authoring path.
 
 ## Resource-limit authority
 
-Mapping count, total written bytes, and accepted input-file lengths use one
-shared limit-resolution model. They are not hard-coded independently by a UI,
-CLI command, or Saved Rule consumer:
+General authoring uses the intersection of Application technical ceilings
+and Trusted Parent limits for mapping count, total write bytes and input-file
+lengths. Each source range must fit the accepted input. An unreferenced file
+tail is allowed within the whole-file and slot limits.
 
-1. Application owns product-wide technical safety ceilings used to bound
-   memory, parsing, and resource consumption. UI and CLI call the same
-   readiness/Application service.
-2. The exact Trusted Parent owns firmware-semantic and per-slot length
-   contracts, including exact, minimum, and maximum lengths when applicable.
-3. A Saved Rule `accessEnvelope` may narrow the Parent's mapping count, total
-   write bytes, target regions, and per-slot input-length envelope. It cannot
-   raise or replace either the Application ceiling or Parent authority.
-
-The effective accepted set is the intersection of all applicable layers.
-Diagnostics identify the failed limit, its owner, expected bound, and observed
-value. An unreferenced file tail is not rejected merely because it exists; it
-is rejected only when the whole file violates the technical ceiling or the
-resolved slot length contract. Mapping source ranges still require normal
-bounds validation.
+Saved Rule inspection separately checks the document's `accessEnvelope`
+against its mappings and the current parent. It never supplies limits to
+General Merge Preview or Build.
 
 The currently pinned v2 Saved Rule schema carries mapping-count and total-write
 caps but no per-slot input-length narrowing. Adding that narrowing requires a
@@ -193,88 +184,26 @@ The rule is available only when its compatibility envelope matches the current I
 
 ## Current implementation status
 
-The accepted target contract is
-[`saved-composition-rule-v2`](../contracts/saved-composition-rule-v2.md). General Merge normal
-`--rule` execution consumes the v2 initializer and mapping fragments as one closed draft. The
-standalone `saved-rule validate` and `saved-rule mappings` commands now inspect
-only the complete v2 contract. V2 execution does not enable UI authoring or
-promote an existing rule.
+The CLI supports two read-only operations on
+[Saved Rule v2](../contracts/saved-composition-rule-v2.md) documents.
 
-Issue #254 retires Saved Rule v1 from production after the v2 initializer,
-General Replace Trusted Parent route, typed draft/operation/report provenance,
-and explicit version disposition were completed. V1 remains historical schema
-evidence only. There is no runtime v1 parser, import/migration adapter, draft
-projection, execution path, or emission path. A v1 document is rejected with
-`saved-rule.schema-version.unsupported`; migration is an explicit
-owner-reviewed rewrite to v2 and cannot infer Parent identity, slot policy, or
-resource limits from observed bytes.
+- `saved-rule validate <rule.json>` checks the complete schema, exact current
+  parent, promotion, slot policy, validation and processor references, initializer
+  and access envelope. The result includes the canonical content hash, parent,
+  mapping count and untrusted Draft state.
+- `saved-rule mappings <rule.json>` performs the same checks and prints the
+  normalized rows and CLI mapping fragments. It reads no firmware bytes.
 
-Implemented:
+Both commands reject v1 with `saved-rule.schema-version.unsupported`.
+They also reject the 1.2.1 NT51926 General Replace parent with
+`saved-rule.v2.parent-narrowing-invalid`. The parent must match the current
+bundle, profile, family and map exactly.
 
-- `saved-rule validate <rule.json>` parses the strict v2 saved-rule shape and
-  rejects v1/unknown schema versions, unknown fields, duplicate ids, invalid
-  ranges, invalid compatibility, command/script hooks, and unsafe row shapes.
-- Normal General Merge v2 execution first evaluates the complete canonical
-  `saved-composition-rule-v2.schema.json` contract, including every governance
-  field and closed nested object, then checks exact trusted-parent promotion,
-  reviewer, slot-policy, validation/processor reference, and access-envelope
-  narrowing. No initializer or mapping fragment materializes into a draft
-  before both gates pass.
-- General Merge v2 consumption accepts only reviewed `copy-range` mapping
-  fragments, preserves their ids in report operations, rejects dangling
-  parent/rule slot references, rejects targets outside `general-output`,
-  rejects unsupported processor dependencies, and enforces the declared
-  mapping-count and total-write limits before compilation.
-- `saved-rule mappings <rule.json>` prints normalized mapping rows and CLI mapping fragments without reading or writing firmware bytes.
-- Release status (1.3.0): production builds every loaded rule as an imported Draft
-  (`SavedRuleLifecycle.Import`), and no production code publishes a rule to the Trusted
-  Catalog. So `--rule` Preview and Build always stop with
-  `saved-rule.lifecycle.execution-not-trusted-published`. Only `saved-rule validate` and
-  `saved-rule mappings` are usable. The owner kept this state for 1.3.0 (12-12).
-- `general-merge preview|build --rule <v2-rule.json> --slot <slot-id=path>` consumes the rule's closed output initializer and General Merge mapping fragments only after explicit slot binding. `--size` and `--fill` cannot override that initializer; the resulting draft compiles through the same General Merge planner/executor as manual mappings.
-- General Merge v2 rules own exact capacity and arbitrary blank fill. Canonical
-  semantic hashing excludes path and display name, while reports retain exact
-  rule id/version/hash plus bundle/profile/family/map Parent identity.
-- The Application lifecycle use case and constrained atomic filesystem adapter
-  perform local Save-in-place and Catalog-to-working-copy writes. Semantic
-  edits return to Draft, clear approval/evidence/trust, and require a new rule
-  version before publication; configured Catalog roots remain read-only. The
-  use case owns one defensive byte snapshot, requires the complete v2 schema,
-  and derives rule id/version/hash plus all Parent facts from those same bytes
-  before any lifecycle decision or write.
-- Shared General admission intersects Application, exact Parent, and Saved
-  Rule mapping/total-write/resource limits. It independently compares exact
-  Parent identity before compilation, so a runner caller cannot forge report
-  provenance.
-- Selected Saved Rule files retain content-authoritative length/SHA-256
-  snapshots and use the shared Reload/Rebind and build-time revalidation path.
-- Exact NT51926 single-selector, full-Flash, file-backed General Replace Saved
-  Rules may execute DP-only mappings through the existing V2
-  runtime-reference compiler and shared `ReplaceRange` engine. Reference is
-  immutable, the rule cannot declare processor authority, and every target
-  must remain inside the Parent DP region.
-- NT51926 TP-touching General Replace remains non-executable. Explicit Preview
-  may emit the #253 diagnostic plan-only report for missing Parent stage or
-  declared runtime tool; disabled Build exposes readiness without creating a
-  Run Report or BIN.
-- Reports mark rule-driven operations with `Provenance.Kind = "saved-rule"`
-  plus exact rule and Parent identity.
-
-Not implemented yet:
-
-- Trusted Catalog publication/index management and promotion of a local Draft
-  into an installed rule snapshot. The implemented storage lifecycle enforces
-  configured Catalog immutability but does not grant publication or trust.
-- Versioned per-slot input-length narrowing in the serialized v2 schema; the
-  current shared admission enforces Parent slot limits and the rule fields
-  already defined by the pinned schema.
-- UI Saved Rules navigation, rule authoring, and Trusted/Draft state
-  presentation.
-- Promotion into Standard Merge, DP Replace, CtrlRAM Replace, or any normal workflow catalog.
-- General Replace Saved Rule execution outside the exact NT51926 DP-only slice.
-  TP/POSTBUILD execution still needs an exact Parent stage, processor
-  write-range audit, independent whole-output golden evidence, and
-  firmware-owner approval.
+For General Merge Preview or Build, provide `--size`, optional `--fill` and
+one or more `--mapping` arguments. Replace each source placeholder in the
+printed fragments with the corresponding file path. Neither command loads
+a rule or inherits its initializer. Publication, promotion into normal
+workflows and UI Saved Rule authoring remain outside this CLI contract.
 
 ## Versioning
 

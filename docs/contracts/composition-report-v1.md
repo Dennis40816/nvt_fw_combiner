@@ -60,20 +60,14 @@ for the screen's combined list. CLI prints successful warnings even when JSON
 was written. Other workflows retain their present behavior.
 
 
-### Saved Rule executing parent (1.14.0 x64)
+### Saved Rule executing parent (historical reports)
 
-`GeneralAdmission.SavedRule.Parent` retains the exact parent declared by the
-resolved rule, together with its unchanged canonical rule identity. When a
-certified earlier parent is admitted, optional `GeneralAdmission.ExecutingParent`
-records the complete current bundle/profile/family/map identity supplied by the
-same admission policy used to compile the run. It never replaces the rule's
-recorded parent or resolves newer policy during serialization.
-
-`ExecutingParent` is omitted for exact-current rules and runs without a Saved
-Rule. Absence in a historical report means not recorded. This additive
-Application projection reuses the existing parent identity contract and legacy
-report resolver; it changes neither the frozen canonical
-`composition-report-v1.schema.json`, read completeness, nor any hash definition.
+General Merge Preview and Build use manual mappings in 1.3.0.
+`GeneralAdmission.SavedRuleId` and `GeneralAdmission.SavedRule` remain null,
+and `GeneralAdmission.ExecutingParent` is omitted. In historical reports,
+`SavedRule.Parent` identifies the recorded parent and an optional
+`ExecutingParent` identifies the current parent used for that run. Missing
+evidence stays absent. The canonical report schema and hash definitions are unchanged.
 
 ### Execution-captured capability verification (1.2.2)
 

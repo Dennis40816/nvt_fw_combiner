@@ -15,35 +15,21 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Exercises Saved Rule compatibility across the real source switch without weakening parent matching.</summary>
 public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixture fixture) : IClassFixture<SavedRuleSourceSwitchFixture>
 {
-    /// <summary>The ADR 0091 earlier parent is admitted on IC while runtime source mixing refuses separately.</summary>
+    /// <summary>The 1.2.1 General Replace document is refused by both firmware sources.</summary>
     [Fact]
-    public async Task EarlierReplaceParentSurvivesSourceSwitchWithoutHashSubstitution()
+    public async Task EarlierReplaceParentIsRefusedAcrossSourceSwitch()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleV121ParentBindingCompatibilityTests.EarlierReplaceRule();
-        (string path, SavedRuleExecutionIdentity identity) = await SaveRuleAsync(fixture.V2, workspace, rule);
-        string reference = workspace.Write("reference.bin", new byte[0x40000]);
-        string source = workspace.Write("source.bin", [0xA5, 0x5A]);
-        GeneralReplaceV2Registration replace = BuiltInV2RegistrationRegistry.GeneralReplaceByIc["NT51926"];
-        Dictionary<string, string> slots = new(StringComparer.Ordinal)
+        string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
+
+        foreach (CompositionHostServices host in new[] { fixture.V2, fixture.Production })
         {
-            [replace.ReferenceSlotId] = reference,
-            ["source-bin"] = source,
-        };
-
-        SavedRuleV2DraftLoadResult<GeneralMappingDraftState> loaded = SavedRuleV2GeneralMergeDraftLoader.LoadGeneralReplace(
-            path, slots, replace.SavedRuleAdmissionContext);
-        Assert.True(loaded.IsValid, Describe(loaded.Issues));
-        GeneralAuthoringSessionPreparation preparation = await GeneralWorkflowTestSupport.PrepareGeneralReplaceAsync(
-            new CanonicalTestContext(fixture.Production), "NT51926", "single",
-            new Dictionary<string, string>(StringComparer.Ordinal) { [CompositionSlotIds.ReplaceBase] = reference },
-            loaded.Draft!, SavedRuleV121ParentBindingCompatibilityTests.TrustedPublishedPolicy(loaded),
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(identity, loaded.ExecutionIdentity);
-        Assert.Equal(identity.Parent, loaded.ParentBinding);
-        Assert.False(preparation.Succeeded);
-        Assert.Equal(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode, Assert.Single(preparation.Issues).Code);
+            SavedRuleV2InspectionResult inspected = host.SavedRuleAuthoring.InspectSavedRuleV2(path);
+            Assert.False(inspected.IsValid);
+            Assert.Null(inspected.Identity);
+            Assert.Equal(SavedRuleIssueCodes.V2ParentNarrowingInvalid, Assert.Single(inspected.Issues).Code);
+        }
     }
 
     /// <summary>An altered parent remains refused by the same exact matcher after the source switch.</summary>
@@ -51,7 +37,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
     public async Task IcHostStillRejectsAnUndeclaredParentHash()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
-        JsonObject rule = SavedRuleV121ParentBindingCompatibilityTests.EarlierReplaceRule();
+        JsonObject rule = ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject();
         JsonObject parent = Assert.IsType<JsonObject>(rule["parentBinding"]);
         parent["bundleContentHash"] = new string('0', 64);
         string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);

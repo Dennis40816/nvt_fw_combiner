@@ -5,7 +5,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class SavedRuleCliCommandTests
 {
-    /// <summary>V2 General Replace validation and mapping inspection use the same exact Parent as execution.</summary>
+    /// <summary>V2 General Replace validation and mapping inspection require the current exact Parent.</summary>
     [Fact]
     public async Task SavedRuleV2GeneralReplaceInspectionUsesExactParent()
     {

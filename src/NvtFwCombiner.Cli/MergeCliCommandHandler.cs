@@ -29,12 +29,12 @@ internal static partial class MergeCliCommandHandler
         }
 
         string[] valueOptions = action == "build"
-            ? ["--profile", "--size", "--fill", "--mapping", "--rule", "--slot", "--output", "--report", CliBundleOptions.ParentOption, CliBundleOptions.NameOption]
-            : ["--profile", "--size", "--fill", "--mapping", "--rule", "--slot", "--report", CliBundleOptions.ParentOption, CliBundleOptions.NameOption];
+            ? ["--profile", "--size", "--fill", "--mapping", "--output", "--report", CliBundleOptions.ParentOption, CliBundleOptions.NameOption]
+            : ["--profile", "--size", "--fill", "--mapping", "--report", CliBundleOptions.ParentOption, CliBundleOptions.NameOption];
         if (!CliOptionParser.TryParse(
                 args[1..],
                 valueOptions,
-                ["--mapping", "--slot"],
+                ["--mapping"],
                 [],
                 error,
                 out ParsedCliOptions options,
@@ -62,38 +62,9 @@ internal static partial class MergeCliCommandHandler
             return UsageError;
         }
 
-        bool usesSavedRule = options.Values.ContainsKey("--rule");
-        if (usesSavedRule && options.Values.ContainsKey("--size"))
-        {
-            await error.WriteLineAsync(
-                "error: --size cannot override a saved-rule initializer")
-                .ConfigureAwait(false);
-            return UsageError;
-        }
-
-        if (usesSavedRule && options.Values.ContainsKey("--fill"))
-        {
-            await error.WriteLineAsync(
-                "error: --fill cannot override a saved-rule initializer")
-                .ConfigureAwait(false);
-            return UsageError;
-        }
-
-        if (!TryCreateGeneralMergeDraft(
-                options,
-                services.SavedRuleAuthoring,
-                icId,
-                error,
-                out GeneralMergeDraftState? draft,
-                out GeneralSavedRuleResourcePolicy? savedRulePolicy))
+        if (!TryCreateGeneralMergeDraft(options, error, out GeneralMergeDraftState? draft))
         {
             return UsageError;
-        }
-        if (savedRulePolicy is not null)
-        {
-            draft = new GeneralMergeDraftState(
-                draft!.OutputInitializer,
-                draft.Mappings.WithSavedRuleResourcePolicy(savedRulePolicy));
         }
 
         bool bundleBuild = CliBundleOptions.IsEnabled(options.Values);
@@ -110,12 +81,6 @@ internal static partial class MergeCliCommandHandler
                 Path.GetFullPath(mapping.Source.Reference),
                 $"input mapping '{mapping.MappingId}'")),
         ];
-        if (options.Values.TryGetValue("--rule", out string? savedRulePath))
-        {
-            protectedPaths.Add(new ProtectedPathGuard.ProtectedPath(
-                Path.GetFullPath(savedRulePath),
-                "saved-rule input"));
-        }
 
         bool outputIdentityVerified = action == "build" && !bundleBuild &&
             CliCompositionRunSupport.EnsureOutputDoesNotAlias(
@@ -139,7 +104,7 @@ internal static partial class MergeCliCommandHandler
             await services.GeneralAuthoring.PrepareMergeSessionAsync(
                     session,
                     icId,
-                    draft!,
+                    draft,
                     cancellationToken)
                 .ConfigureAwait(false);
         if (!prepared.Succeeded)

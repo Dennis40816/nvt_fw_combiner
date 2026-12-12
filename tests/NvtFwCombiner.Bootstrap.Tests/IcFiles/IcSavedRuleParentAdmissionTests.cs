@@ -10,25 +10,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture fixture)
     : IClassFixture<BuiltInFirmwareSourceFixture>
 {
-    /// <summary>An unpublished member retains the complete V2 parent refusal before reading a rule file.</summary>
-    [Fact]
-    public void UnpublishedGeneralMergeParentRetainsV2Refusal()
-    {
-        BuiltInSavedRuleAuthoring v2 = new(fixture.V2);
-        BuiltInSavedRuleAuthoring ic = new(fixture.Ic);
-
-        SavedRuleV2DraftLoadResult<GeneralMergeDraftState> expected = v2.LoadGeneralMergeSavedRule(
-            "NT51925", "missing.json", new Dictionary<string, string>(StringComparer.Ordinal));
-        SavedRuleV2DraftLoadResult<GeneralMergeDraftState> actual = ic.LoadGeneralMergeSavedRule(
-            "NT51925", "missing.json", new Dictionary<string, string>(StringComparer.Ordinal));
-
-        Assert.False(expected.IsValid);
-        Assert.False(actual.IsValid);
-        Assert.Equal(SavedRuleIssueCodes.ParentUnavailable, Assert.Single(expected.Issues).Code);
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected, actual, "load"));
-    }
-
-    /// <summary>A rule saved with the current IC parent is admitted by load and inspection.</summary>
+    /// <summary>A rule saved with the current IC parent is admitted by inspection.</summary>
     [Fact]
     public async Task CurrentIcParentIsAdmittedAfterSaving()
     {
@@ -40,15 +22,34 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
         SavedRuleParentIdentity expected = Assert.IsType<IcBuiltInFirmwareSource>(fixture.Ic)
             .ReadGeneralMergeSavedRuleParents().Require()["NT51950"].ParentBinding;
 
-        SavedRuleV2DraftLoadResult<GeneralMergeDraftState> loaded = authoring.LoadGeneralMergeSavedRule(
-            "NT51950", path, new Dictionary<string, string>(StringComparer.Ordinal) { ["source-bin"] = "source.bin" });
         SavedRuleV2InspectionResult inspected = authoring.InspectSavedRuleV2(path);
 
-        Assert.True(loaded.IsValid, string.Join(";", loaded.Issues));
         Assert.True(inspected.IsValid, string.Join(";", inspected.Issues));
-        Assert.Equal(expected, loaded.ParentBinding);
         Assert.Equal(expected, inspected.Identity!.Parent);
-        Assert.Equal(loaded.ExecutionIdentity, inspected.Identity);
+    }
+
+    /// <summary>The v2 loader defaults an omitted fill byte to zero and preserves an explicit byte.</summary>
+    [Theory]
+    [InlineData(true, (byte)0x00)]
+    [InlineData(false, (byte)0xA5)]
+    public async Task GeneralMergeDraftPreservesFillByte(bool omitFill, byte expected)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        JsonObject rule = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
+            SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject(fillByte: 0xA5), fixture.Ic);
+        if (omitFill)
+        {
+            Assert.True(rule["imageInitialization"]!.AsObject().Remove("fillByte"));
+        }
+
+        string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
+        SavedRuleV2GeneralMergeAdmissionContext context = Assert.IsType<IcBuiltInFirmwareSource>(fixture.Ic)
+            .ReadGeneralMergeSavedRuleParents().Require()["NT51950"];
+        SavedRuleV2DraftLoadResult<GeneralMergeDraftState> loaded = SavedRuleV2GeneralMergeDraftLoader.Load(
+            path, new Dictionary<string, string>(StringComparer.Ordinal) { ["source-bin"] = "source.bin" }, context);
+
+        Assert.True(loaded.IsValid, string.Join(";", loaded.Issues));
+        Assert.Equal(expected, loaded.Draft!.OutputInitializer.FillByte);
     }
 
     /// <summary>Earlier preview parents are refused without conversion.</summary>
@@ -60,13 +61,8 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
             SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject());
         BuiltInSavedRuleAuthoring authoring = new(fixture.Ic);
 
-        SavedRuleV2DraftLoadResult<GeneralMergeDraftState> loaded = authoring.LoadGeneralMergeSavedRule(
-            "NT51950", path, new Dictionary<string, string>(StringComparer.Ordinal) { ["source-bin"] = "source.bin" });
         SavedRuleV2InspectionResult inspected = authoring.InspectSavedRuleV2(path);
 
-        Assert.False(loaded.IsValid);
-        Assert.Null(loaded.Draft);
-        Assert.Equal(SavedRuleIssueCodes.V2ParentNarrowingInvalid, Assert.Single(loaded.Issues).Code);
         Assert.False(inspected.IsValid);
         Assert.Null(inspected.Identity);
         Assert.Equal(SavedRuleIssueCodes.V2ParentNarrowingInvalid, Assert.Single(inspected.Issues).Code);
@@ -96,28 +92,10 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
         string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
         BuiltInSavedRuleAuthoring authoring = new(fixture.Ic);
 
-        SavedRuleV2DraftLoadResult<GeneralMergeDraftState> loaded = authoring.LoadGeneralMergeSavedRule(
-            "NT51950", path, new Dictionary<string, string>(StringComparer.Ordinal) { ["source-bin"] = "source.bin" });
+        SavedRuleV2InspectionResult inspected = authoring.InspectSavedRuleV2(path);
 
-        Assert.False(loaded.IsValid);
-        Assert.Null(loaded.ExecutionIdentity);
-        Assert.Equal(SavedRuleIssueCodes.V2ParentNarrowingInvalid, Assert.Single(loaded.Issues).Code);
-    }
-
-    /// <summary>A current parent from another IC cannot authorize this IC's rule.</summary>
-    [Fact]
-    public async Task ForeignIcParentIsRefused()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace,
-            SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
-                SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject(), fixture.Ic, "NT51951"));
-        BuiltInSavedRuleAuthoring authoring = new(fixture.Ic);
-
-        SavedRuleV2DraftLoadResult<GeneralMergeDraftState> loaded = authoring.LoadGeneralMergeSavedRule(
-            "NT51950", path, new Dictionary<string, string>(StringComparer.Ordinal) { ["source-bin"] = "source.bin" });
-
-        Assert.False(loaded.IsValid);
-        Assert.Equal(SavedRuleIssueCodes.V2ParentNarrowingInvalid, Assert.Single(loaded.Issues).Code);
+        Assert.False(inspected.IsValid);
+        Assert.Null(inspected.Identity);
+        Assert.Equal(SavedRuleIssueCodes.V2ParentNarrowingInvalid, Assert.Single(inspected.Issues).Code);
     }
 }

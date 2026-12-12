@@ -853,10 +853,12 @@ bundle/profile/map hashes and compiled by the same compiler. Future REG Replace 
 a pending capability over canonical Register regions, with no executable profile or UI exposure
 until owner evidence exists. Neither creates a new executor.
 
-Accepted amendment: [ADR 0091](0091-saved-rule-earlier-published-parents.md)
-permits explicitly certified earlier bundle identities only when the exact
-profile, family and map identities remain unchanged. The owner accepted it on
-2026-12-09; all other decisions here remain in force.
+**Saved Rule parent binding in 1.3.0.** The 2026-12-12 owner decision (v3 item 19) supersedes
+[ADR 0091](0091-saved-rule-earlier-published-parents.md). Both Saved Rule
+inspection commands require the current exact parent. The built-in registry
+no longer admits the 1.2.1 NT51926 General Replace bundle. General Merge
+Preview and Build take manual mappings only. See the
+[Saved Rule v2 contract](../contracts/saved-composition-rule-v2.md#exact-parent-binding).
 
 The legacy migration covered all 13 then-selectable ICs for evidence/catalog
 resolution. ADR 0042 removes NT51920, NT51925, NT51930, and NT51931 from the

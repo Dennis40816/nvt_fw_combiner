@@ -188,24 +188,6 @@ public static class SavedRuleLifecycle
         return Draft(identity, SavedRuleStorageKind.Imported);
     }
 
-    /// <summary>
-    /// Returns whether one exact parsed revision was independently resolved as
-    /// the approved, evidenced, immutable Trusted Catalog publication.
-    /// </summary>
-    public static bool IsExecutionAuthorized(
-        SavedRuleExecutionIdentity parsedIdentity,
-        SavedRuleLifecycleSnapshot lifecycle)
-    {
-        ArgumentNullException.ThrowIfNull(parsedIdentity);
-        ArgumentNullException.ThrowIfNull(lifecycle);
-        return lifecycle.Identity == parsedIdentity &&
-            lifecycle.StorageKind == SavedRuleStorageKind.TrustedCatalog &&
-            lifecycle.State == SavedRuleLifecycleState.Published &&
-            lifecycle.HasApproval &&
-            lifecycle.HasEvidence &&
-            lifecycle.IsTrusted;
-    }
-
     private static SavedRuleLifecycleSnapshot Draft(
         SavedRuleExecutionIdentity identity,
         SavedRuleStorageKind storageKind)

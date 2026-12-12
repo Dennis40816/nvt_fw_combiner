@@ -37,14 +37,6 @@ public static class GeneralAuthoringIssueCodes
         "general.admission.inline-overwrite-length-mismatch";
     /// <summary>A fill source does not contain exactly one byte.</summary>
     public const string InlineFillByteInvalid = "general.admission.inline-fill-byte-invalid";
-    /// <summary>A Saved Rule attempts to broaden its exact Trusted Parent.</summary>
-    public const string SavedRuleBroadensParent = "general.admission.saved-rule-broadens-parent";
-    /// <summary>A content-identified Saved Rule does not reference the exact resolved Parent.</summary>
-    public const string SavedRuleParentMismatch =
-        "general.admission.saved-rule-parent-mismatch";
-    /// <summary>A content-identified Saved Rule is not one exact trusted publication.</summary>
-    public const string SavedRuleExecutionNotTrustedPublished =
-        "saved-rule.lifecycle.execution-not-trusted-published";
     /// <summary>Active resource layers accept no common value.</summary>
     public const string EffectiveLimitsEmpty = "general.admission.effective-limits-empty";
 }
@@ -53,8 +45,7 @@ public static class GeneralAuthoringIssueCodes
 public static class GeneralAuthoringTechnicalLimits
 {
     /// <summary>
-    /// Default ceilings used by current headless General consumers. Exact Trusted Parent and
-    /// Saved Rule layers may only reduce these values.
+    /// Default ceilings for General authoring. The exact Trusted Parent may only reduce them.
     /// </summary>
     public static GeneralResourceLimits Default { get; } = new(
         maximumMappingCount: 4096,
@@ -82,7 +73,7 @@ public sealed record GeneralInputResource
     public long LengthBytes { get; }
 }
 
-/// <summary>One Parent- or Saved Rule-declared length envelope for a named input slot.</summary>
+/// <summary>Length limits for one named input slot.</summary>
 public sealed record GeneralSlotLengthLimits
 {
     private readonly long[] _allowedLengths;
@@ -138,8 +129,8 @@ public sealed record GeneralSlotLengthLimits
 }
 
 /// <summary>
-/// One immutable General resource layer. The Application layer owns technical ceilings; an exact
-/// Trusted Parent supplies the semantic layer; a Saved Rule may supply a third narrowing layer.
+/// One immutable General resource layer. Application supplies the technical ceilings.
+/// The exact Trusted Parent supplies the semantic limits.
 /// </summary>
 public sealed record GeneralResourceLimits
 {
@@ -212,103 +203,23 @@ public sealed record GeneralResourceLimits
 /// Exact Trusted Parent resource authority supplied to the Application admission use case.
 /// Every file-backed mapping must have a named slot declaration in this policy.
 /// </summary>
-public sealed partial record GeneralTrustedParentResourcePolicy
+public sealed record GeneralTrustedParentResourcePolicy
 {
     /// <summary>Creates one exact Parent policy with stable provenance.</summary>
     public GeneralTrustedParentResourcePolicy(
         string parentId,
         GeneralResourceLimits limits)
-        : this(parentId, parentIdentity: null, limits)
-    {
-    }
-
-    /// <summary>Creates one exact content-identified Parent policy.</summary>
-    public GeneralTrustedParentResourcePolicy(
-        SavedRuleParentIdentity parentIdentity,
-        GeneralResourceLimits limits)
-        : this(
-            parentIdentity?.ProfileId ??
-            throw new ArgumentNullException(nameof(parentIdentity)),
-            parentIdentity,
-            limits)
-    {
-    }
-
-    private GeneralTrustedParentResourcePolicy(
-        string parentId,
-        SavedRuleParentIdentity? parentIdentity,
-        GeneralResourceLimits limits)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(parentId);
         ArgumentNullException.ThrowIfNull(limits);
         ParentId = parentId;
-        ParentTrust = parentIdentity is null ? null : new SavedRuleParentTrust(parentIdentity, []);
         Limits = limits;
     }
 
     /// <summary>Exact trusted profile/bundle identity used for this admission.</summary>
     public string ParentId { get; }
 
-    /// <summary>Exact content identity when this Parent admits a Saved Rule v2 revision.</summary>
-    public SavedRuleParentIdentity? ParentIdentity => ParentTrust?.Current;
-
     /// <summary>Parent semantic ceilings and explicitly declared file slots.</summary>
-    public GeneralResourceLimits Limits { get; }
-}
-
-/// <summary>Optional Saved Rule narrowing authority supplied to the same admission use case.</summary>
-public sealed record GeneralSavedRuleResourcePolicy
-{
-    /// <summary>Creates one exact content-identified narrowing policy.</summary>
-    public GeneralSavedRuleResourcePolicy(
-        SavedRuleExecutionIdentity executionIdentity,
-        GeneralResourceLimits limits)
-        : this(
-            executionIdentity?.RuleId ??
-            throw new ArgumentNullException(nameof(executionIdentity)),
-            executionIdentity,
-            SavedRuleLifecycle.Import(executionIdentity),
-            limits)
-    {
-    }
-
-    /// <summary>Creates one independently resolved published Catalog narrowing policy.</summary>
-    internal GeneralSavedRuleResourcePolicy(
-        SavedRuleLifecycleSnapshot lifecycle,
-        GeneralResourceLimits limits)
-        : this(
-            lifecycle?.Identity.RuleId ??
-            throw new ArgumentNullException(nameof(lifecycle)),
-            lifecycle.Identity,
-            lifecycle,
-            limits)
-    {
-    }
-
-    private GeneralSavedRuleResourcePolicy(
-        string ruleId,
-        SavedRuleExecutionIdentity? executionIdentity,
-        SavedRuleLifecycleSnapshot? lifecycle,
-        GeneralResourceLimits limits)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(ruleId);
-        ArgumentNullException.ThrowIfNull(limits);
-        RuleId = ruleId;
-        ExecutionIdentity = executionIdentity;
-        Lifecycle = lifecycle;
-        Limits = limits;
-    }
-
-    /// <summary>Saved Rule identity responsible for the narrowing layer.</summary>
-    public string RuleId { get; }
-
-    /// <summary>Exact rule revision and Parent identity for v2 consumption.</summary>
-    public SavedRuleExecutionIdentity? ExecutionIdentity { get; }
-
-    /// <summary>Host-resolved lifecycle authority for the exact execution identity.</summary>
-    public SavedRuleLifecycleSnapshot? Lifecycle { get; }
-
-    /// <summary>Limits that may only narrow the exact Parent.</summary>
     public GeneralResourceLimits Limits { get; }
 }
 
@@ -371,7 +282,7 @@ public sealed record GeneralAuthoringAdmissionIssue
     }
 }
 
-/// <summary>Result of resolving technical, exact Parent, and optional Saved Rule limits.</summary>
+/// <summary>Result of resolving technical and exact Parent limits.</summary>
 public sealed record GeneralResourceResolutionResult
 {
     private readonly GeneralAuthoringAdmissionIssue[] _issues;
@@ -407,11 +318,10 @@ public sealed record GeneralResourceResolutionResult
 /// <summary>Resolves General resource policy without copying firmware/profile definitions.</summary>
 public static class GeneralResourceLimitResolver
 {
-    /// <summary>Intersects technical and Parent limits, then applies optional Saved Rule narrowing.</summary>
+    /// <summary>Intersects technical and Parent limits.</summary>
     public static GeneralResourceResolutionResult Resolve(
         GeneralResourceLimits technicalLimits,
-        GeneralTrustedParentResourcePolicy trustedParent,
-        GeneralSavedRuleResourcePolicy? savedRule)
+        GeneralTrustedParentResourcePolicy trustedParent)
     {
         ArgumentNullException.ThrowIfNull(technicalLimits);
         ArgumentNullException.ThrowIfNull(trustedParent);
@@ -421,28 +331,9 @@ public static class GeneralResourceLimitResolver
             technicalLimits,
             trustedParent.Limits,
             issues);
-        if (parentEffective is null)
-        {
-            return new GeneralResourceResolutionResult(null, OrderIssues(issues));
-        }
-
-        if (savedRule is null)
-        {
-            return new GeneralResourceResolutionResult(parentEffective, []);
-        }
-
-        ValidateSavedRuleNarrowing(
-            parentEffective,
-            trustedParent.Limits,
-            savedRule.Limits,
-            issues);
-        GeneralResourceLimits? effective = IntersectSavedRule(
-            parentEffective,
-            savedRule.Limits,
-            issues);
-        return issues.Count == 0
-            ? new GeneralResourceResolutionResult(effective, [])
-            : new GeneralResourceResolutionResult(null, OrderIssues(issues));
+        return parentEffective is null
+            ? new GeneralResourceResolutionResult(null, OrderIssues(issues))
+            : new GeneralResourceResolutionResult(parentEffective, []);
     }
 
     private static GeneralResourceLimits? IntersectParent(
@@ -521,73 +412,6 @@ public static class GeneralResourceLimitResolver
                 slots);
     }
 
-    private static GeneralResourceLimits? IntersectSavedRule(
-        GeneralResourceLimits parentEffective,
-        GeneralResourceLimits savedRule,
-        List<GeneralAuthoringAdmissionIssue> issues)
-    {
-        List<GeneralSlotLengthLimits> slots =
-        [
-            .. parentEffective.SlotLimits,
-        ];
-        foreach (GeneralSlotLengthLimits savedSlot in savedRule.SlotLimits)
-        {
-            if (!parentEffective.TryGetSlot(
-                    savedSlot.SlotId,
-                    out GeneralSlotLengthLimits? parentSlot))
-            {
-                continue;
-            }
-
-            long minimum = Math.Max(parentSlot!.MinimumBytes, savedSlot.MinimumBytes);
-            long maximum = Math.Min(parentSlot.MaximumBytes, savedSlot.MaximumBytes);
-            long[] allowed = IntersectAllowedLengths(
-                parentSlot,
-                savedSlot,
-                minimum,
-                maximum);
-            bool discreteConstraint =
-                parentSlot.AllowedLengths.Count > 0 ||
-                savedSlot.AllowedLengths.Count > 0;
-            if (minimum > maximum || (discreteConstraint && allowed.Length == 0))
-            {
-                issues.Add(CreateSimpleIssue(
-                    GeneralAuthoringIssueCodes.EffectiveLimitsEmpty,
-                    savedSlot.SlotId,
-                    $"General input slot '{savedSlot.SlotId}' has no length accepted by every active limit layer.",
-                    savedSlot.SlotId));
-                continue;
-            }
-
-            int index = slots.FindIndex(slot =>
-                StringComparer.Ordinal.Equals(
-                    slot.SlotId,
-                    savedSlot.SlotId));
-            slots[index] = new GeneralSlotLengthLimits(
-                savedSlot.SlotId,
-                minimum,
-                maximum,
-                discreteConstraint ? allowed : null);
-        }
-
-        return issues.Count > 0
-            ? null
-            : new GeneralResourceLimits(
-                Math.Min(
-                    parentEffective.MaximumMappingCount,
-                    savedRule.MaximumMappingCount),
-                Math.Min(
-                    parentEffective.MaximumTotalWriteBytes,
-                    savedRule.MaximumTotalWriteBytes),
-                Math.Min(
-                    parentEffective.MaximumFileBytes,
-                    savedRule.MaximumFileBytes),
-                Math.Min(
-                    parentEffective.MaximumSafeMaterializationBytes,
-                    savedRule.MaximumSafeMaterializationBytes),
-                slots);
-    }
-
     private static long[] IntersectAllowedLengths(
         GeneralSlotLengthLimits left,
         GeneralSlotLengthLimits right,
@@ -609,56 +433,6 @@ public static class GeneralResourceLimitResolver
                 .Distinct()
                 .Order(),
         ];
-    }
-
-    private static void ValidateSavedRuleNarrowing(
-        GeneralResourceLimits parentEffective,
-        GeneralResourceLimits trustedParent,
-        GeneralResourceLimits savedRule,
-        List<GeneralAuthoringAdmissionIssue> issues)
-    {
-        if (savedRule.MaximumMappingCount > parentEffective.MaximumMappingCount ||
-            savedRule.MaximumTotalWriteBytes > parentEffective.MaximumTotalWriteBytes ||
-            savedRule.MaximumFileBytes > parentEffective.MaximumFileBytes ||
-            savedRule.MaximumSafeMaterializationBytes >
-                parentEffective.MaximumSafeMaterializationBytes)
-        {
-            issues.Add(CreateSimpleIssue(
-                GeneralAuthoringIssueCodes.SavedRuleBroadensParent,
-                "resource-ceilings",
-                "Saved Rule resource ceilings must not exceed the effective Trusted Parent ceilings."));
-        }
-
-        foreach (GeneralSlotLengthLimits savedSlot in savedRule.SlotLimits)
-        {
-            GeneralSlotLengthLimits? parentSlot = null;
-            bool parentDeclaresSlot =
-                trustedParent.TryGetSlot(savedSlot.SlotId, out _) &&
-                parentEffective.TryGetSlot(
-                    savedSlot.SlotId,
-                    out parentSlot);
-            if (!parentDeclaresSlot || !IsSubset(savedSlot, parentSlot!))
-            {
-                issues.Add(CreateSimpleIssue(
-                    GeneralAuthoringIssueCodes.SavedRuleBroadensParent,
-                    savedSlot.SlotId,
-                    $"Saved Rule slot '{savedSlot.SlotId}' must be a subset of an exact Trusted Parent slot declaration.",
-                    savedSlot.SlotId));
-            }
-        }
-    }
-
-    private static bool IsSubset(
-        GeneralSlotLengthLimits candidate,
-        GeneralSlotLengthLimits parent)
-    {
-        return candidate.AllowedLengths.Count > 0
-            ? candidate.AllowedLengths.All(parent.Accepts)
-            : parent.AllowedLengths.Count == 0
-                ? candidate.MinimumBytes >= parent.MinimumBytes &&
-                  candidate.MaximumBytes <= parent.MaximumBytes
-                : candidate.MinimumBytes == candidate.MaximumBytes &&
-                  parent.Accepts(candidate.MinimumBytes);
     }
 
     private static GeneralAuthoringAdmissionIssue CreateSimpleIssue(

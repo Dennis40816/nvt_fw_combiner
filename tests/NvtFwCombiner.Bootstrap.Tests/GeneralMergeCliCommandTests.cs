@@ -155,6 +155,10 @@ public sealed partial class GeneralMergeCliCommandTests
         Assert.Equal("nt51950-general-merge-logical-candidate", root.GetProperty("ProfileId").GetString());
         Assert.Equal("general-merge", root.GetProperty("ExperienceId").GetString());
         Assert.Equal("Merge", root.GetProperty("CompositionKind").GetString());
+        JsonElement admission = root.GetProperty("GeneralAdmission");
+        Assert.Equal(JsonValueKind.Null, admission.GetProperty("SavedRuleId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, admission.GetProperty("SavedRule").ValueKind);
+        Assert.False(admission.TryGetProperty("ExecutingParent", out _));
         JsonElement operation = Assert.Single(root.GetProperty("Operations").EnumerateArray());
         Assert.Equal("general-merge-map-1", operation.GetProperty("OperationId").GetString());
         Assert.Equal("CopyRange", operation.GetProperty("Kind").GetString());
@@ -182,7 +186,9 @@ public sealed partial class GeneralMergeCliCommandTests
         ]);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.Contains("at least one --mapping", result.Error, StringComparison.Ordinal);
+        Assert.Equal(
+            $"error: at least one --mapping <source-start+target-start+length=path> value is required for General Merge{Environment.NewLine}",
+            result.Error);
     }
 
     /// <summary>Rejects output paths on preview because preview must not commit firmware bytes.</summary>
