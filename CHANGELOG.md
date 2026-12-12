@@ -135,7 +135,7 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 - Support status: A saved rule cannot grant support to an unsupported IC or operation.
 - Compatibility: No automatic rule conversion is provided. A recreated rule uses the current built-in data.
 - Verification: Existing tests cover refusal of old references and the current report identifiers.
-- Limitations: This entry does not announce that ordinary Customized Merge entry points have reopened or that its pending acceptance work is complete.
+- Limitations: This entry does not announce that ordinary Customized Merge entry points have reopened or that its pending acceptance work is complete. A recreated rule can be checked with `saved-rule validate` and `saved-rule mappings`, but Preview and Build with `--rule` still stop in 1.3.0 (see Known issues).
 
 #### 13. The package updates its bundled tools and removes unused reference files
 
@@ -202,6 +202,7 @@ Source BINs remain read-only during composition. Imported scripts are not truste
 - NT51925 remains experimental. Its Common FW 2.0.0 CtrlRAM Replace output has the CRC difference described above; verify outputs before production use.
 - Not every available IC and operation has been compared with an independent reference output. Available means the operation can be selected, not that every input has been verified. The release comparison with 1.2.1 also skips 11 combinations, because no reference input exists for them (declaration entry `RP-1.3.0-01`). The owner accepted this gap for 1.3.0 only. They are 10 CtrlRAM Replace combinations that use an AB Merge image and one AB Merge Cascade combination, on NT51919, NT51929, NT51932, NT51950 and NT51951.
 - Ordinary Customized Merge entry points remain closed pending acceptance. The IC editor and vendor options are not announced as available Desktop features in this entry.
+- A saved Customized Merge rule (v2) can be checked, but it cannot run. `saved-rule validate` and `saved-rule mappings` work. `general-merge preview` and `general-merge build` with `--rule` stop with `saved-rule.lifecycle.execution-not-trusted-published`, because 1.3.0 has no way to publish a rule as trusted.
 - Earlier Customized Merge rules cannot be converted automatically.
 - These notes describe merged changes, not completion of final package, installation or firmware validation.
 
