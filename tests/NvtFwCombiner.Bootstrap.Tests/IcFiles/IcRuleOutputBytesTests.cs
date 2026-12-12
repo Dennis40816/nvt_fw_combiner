@@ -13,7 +13,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
 {
     // Owner search: reuse output_baseline.py/recipes.json for input data;
     // IcRuleCompiler for rule semantics; the comparison fixture for host facts;
-    // CompositionRunService.ForRuleRun for execution and the real staged host.
+    // CompositionRunService.PreviewOrBuildAsync for execution and the real staged host.
     // Extend only test orchestration and diagnostics; reject a second byte executor.
     // The exact twelve routes whose frozen capture has no input set. A route that gains inputs must leave this list.
     private static readonly ImmutableArray<NotRunPin> NotRunPins =
@@ -114,7 +114,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
         IcRuleInventoryRoute route, JsonElement recipe, JsonElement capture, TempWorkspace workspace)
     {
         PreparedInputs inputs = await PrepareInputsAsync(route, recipe, capture, workspace);
-        PreparedProduct product = await PrepareProductAsync(route, recipe, inputs);
+        (PreparedProduct product, PreparedProduct ic) = await PrepareProductsAsync(route, recipe, inputs);
         List<ByteResult> measured = [];
         foreach (IcRuleInventorySelection seed in route.Selections)
         {
@@ -128,11 +128,11 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
                 IcCompiledRulePlan candidate = CompileCandidate(route, seed, product);
                 if (ExpectsRefusal(route.RouteId))
                 {
-                    CompositionExecutionResult refused = await ExecuteResultAsync(product, candidate.Plan);
+                    CompositionRunResult refused = await ExecuteResultAsync(ic, candidate.Plan);
                     Assert.Equal(CompositionExecutionStatus.Failed, refused.Status);
                     Assert.Empty(refused.OutputBytes.ToArray());
-                    Assert.Empty(refused.Mutations);
-                    CompositionIssue issue = Assert.Single(refused.Issues);
+                    Assert.Empty(refused.Report.Mutations);
+                    CompositionIssue issue = Assert.Single(refused.Report.Issues);
                     Assert.Equal(CompositionIssueCodes.ExecutionExclusiveMergeOverlap, issue.Code);
                     Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
                     Assert.Equal("overlay-selected-inputs", issue.OperationId);
@@ -147,7 +147,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
                     output.WriteLine($"selection | {route.RouteId} | {seed.Binding} | EXPECTED-REFUSAL | {issue.Code}; target={conflict.TargetSpaceId}; ranges={conflict.Ranges.Count}/{conflict.TotalRangeCount}; output.length=0");
                     continue;
                 }
-                byte[] actual = await ExecuteAsync(product, candidate.Plan);
+                byte[] actual = await ExecuteAsync(ic, candidate.Plan);
                 bool hasBaseline = Text(capture, "status") == "ok";
                 JsonElement expected = hasBaseline ? Assert.Single(capture.GetProperty("outputs").EnumerateArray()) : default;
                 ByteResult result;
