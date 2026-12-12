@@ -198,9 +198,7 @@ public sealed class CompositionRunRequest
 
     internal static void ValidateOutputFileName(string outputFileName)
     {
-        if (outputFileName.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            outputFileName is "." or ".." ||
-            Path.GetFileName(outputFileName) != outputFileName)
+        if (FileNameRules.HasPathSyntax(outputFileName))
         {
             throw new ArgumentException("Output file name must be a plain filename without path syntax.", nameof(outputFileName));
         }

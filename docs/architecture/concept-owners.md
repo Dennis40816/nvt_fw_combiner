@@ -25,7 +25,7 @@ The test sees pasted and inline uses. It does not see a second implementation wr
 | Concept | Owner today | Inline uses today | What to do |
 |---|---|---|---|
 | SHA-256 of bytes | `CanonicalSha256.Compute` (Domain) | 81 in 52 files, including the shared owner | Reuse `Compute` for exact byte spans. Its allowance was transferred from `FirmwareMapResolutionResult.Fingerprint.cs`; other inline counts may only shrink. |
-| Lowercase SHA-256 digest predicate | `CanonicalSha256` (Domain) | 18 in 18 files, including distinct case/length variants | Reuse `IsValid` for lowercase ASCII digests; preserve boundary null handling and failures. `FileStamp`, excluded catalog/IC-tree sites and VersionManagement remain for later work. |
+| Lowercase SHA-256 digest predicate | `CanonicalSha256` (Domain) | 13 in 13 files, including distinct case/length variants | Reuse `IsValid` for lowercase ASCII digests; preserve boundary null handling and failures. Excluded catalog/IC-tree sites and VersionManagement remain for later work. |
 | Hex text of bytes | none yet | 85 in 55 files | Same owner as SHA-256 when the text is a digest. `Convert.ToHexStringLower` is the platform call. |
 | Full path before a guard check | `FileSystemPathGuard`, `ProtectedPathGuard` (Infrastructure); `ManagedPathSafety` (version management); `WindowsNoFollowPath` (Platform no-follow custody) | 177 in 86 files | Call a guard. Do not call `Path.GetFullPath` in new code. |
 | Region-kind string to `FirmwareRegionKind` | none yet. Two private switches. | 24 arms in 2 files | `FirmwareFamilyResolutionNormalizer.Scalars.cs` and `IcContractProjector.Memory.cs` hold identical copies. One Domain parser replaces both in a separate change. |

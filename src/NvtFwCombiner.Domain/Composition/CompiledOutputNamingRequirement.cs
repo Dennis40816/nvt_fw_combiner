@@ -295,9 +295,7 @@ public sealed class CompiledOutputNamingRequirement
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName, parameterName);
         DomainInvariant.Reject(
-            fileName.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            fileName is "." or ".." ||
-            fileName.Any(char.IsControl),
+            FileNameRules.HasPathOrControlSyntax(fileName),
             "Runtime output file names must not contain path or control syntax.",
             parameterName);
 
