@@ -15,17 +15,22 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
     // IcRuleCompiler for rule semantics; the comparison fixture for host facts;
     // CompositionRunService.ForRuleRun for execution and the real staged host.
     // Extend only test orchestration and diagnostics; reject a second byte executor.
-    // The exact twelve routes whose frozen capture has no input set. A route that gains inputs must leave this list.
+    // These two routes must run whenever the private cases are configured.
+    private static readonly ImmutableArray<NotRunPin> RepositoryOnlyPins =
+    [
+        new("route-7-nt51925-14-standard-merge-13-selector-free-22-nt51925-common-fw-256k", NotRunReason.InputsUnavailable),
+        new("route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw200-cascade-tp-work-192k", NotRunReason.InputsUnavailable),
+    ];
+
     private static readonly ImmutableArray<NotRunPin> NotRunPins =
     [
+        .. (RepositoryPaths.IsTestDataRootConfigured ? [] : RepositoryOnlyPins),
         new("route-7-nt51919-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash", NotRunReason.InputsUnavailable),
-        new("route-7-nt51925-14-standard-merge-13-selector-free-22-nt51925-common-fw-256k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-4-1-ic-41-nt51925-ctrlram-fw141-single-tp-work-192k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-4-1-ic-41-nt51925-ctrlram-fw200-single-tp-work-192k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw141-single-full-flash-256k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw200-single-full-flash-256k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw141-cascade-tp-work-192k", NotRunReason.InputsUnavailable),
-        new("route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw200-cascade-tp-work-192k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw141-cascade-full-flash-256k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw200-cascade-full-flash-256k", NotRunReason.InputsUnavailable),
         new("route-7-nt51929-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash", NotRunReason.InputsUnavailable),
@@ -63,9 +68,9 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             {
                 using TempWorkspace workspace = TempWorkspace.Create("ic-output-bytes");
                 JsonElement recipe = declarations[route.RouteId];
-                Assert.Equal(products.Policy.Routes.First(row => row.Identity.RouteId == route.RouteId).CapabilityFingerprint,
-                    Text(recipe, "capabilityFingerprint"));
-                result = await MeasureRouteAsync(route, recipe, captures[route.RouteId], workspace);
+                var policy = products.Policy.Routes.First(row => row.Identity.RouteId == route.RouteId);
+                Assert.Equal(policy.CapabilityFingerprint, Text(recipe, "capabilityFingerprint"));
+                result = await MeasureRouteAsync(route, policy.Identity.WorkflowId, recipe, captures[route.RouteId], workspace);
             }
             catch (OutputBytesUnavailableException error)
             {
@@ -87,7 +92,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             {
                 observedPins.Add(new NotRunPin(route.RouteId, reason));
             }
-            else if (result.Status is "NOT-RUN" or "BYTES-DIFF")
+            else if (result.Status != ExpectedStatus(route.RouteId))
             {
                 failures.Add(line);
             }
@@ -99,10 +104,35 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
+    // At 81fcebd3f, ADR 0089 refuses these four conflicting DP/TP recipes.
+    // The other measured routes must match g.0 even if both live plans agree.
+    private static bool ExpectsRefusal(string routeId) => routeId is
+        "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k" or
+        "route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k" or
+        "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k" or
+        "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k";
+
+    // The owner cases have no g.0 capture. MeasureRouteAsync has already checked
+    // their output against the owner output, so they must equal the live product.
+    private static string ExpectedStatus(string routeId) =>
+        ExpectsRefusal(routeId) ? "EXPECTED-REFUSAL"
+        : RepositoryOnlyPins.Any(pin => pin.RouteId == routeId) ? "PRODUCT-EQUAL"
+        : "BYTES-EQUAL";
+
     private async Task<ByteResult> MeasureRouteAsync(
-        IcRuleInventoryRoute route, JsonElement recipe, JsonElement capture, TempWorkspace workspace)
+        IcRuleInventoryRoute route, string workflow, JsonElement recipe, JsonElement capture, TempWorkspace workspace)
     {
-        PreparedInputs inputs = await PrepareInputsAsync(route, recipe, capture, workspace);
+        PreparedInputs inputs;
+        if (RepositoryPaths.IsTestDataRootConfigured && recipe.TryGetProperty("mirrorCaseId", out JsonElement caseId))
+        {
+            JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase(
+                workflow, caseId.GetString()!, Nt51925CanonicalGoldenTests.CaseRoot);
+            inputs = new PreparedInputs(Nt51925CanonicalGoldenTests.CopyInputs(workspace, goldenCase), [], goldenCase);
+        }
+        else
+        {
+            inputs = await PrepareInputsAsync(route, recipe, capture, workspace);
+        }
         PreparedProduct product = await PrepareProductAsync(route, recipe, inputs);
         List<ByteResult> measured = [];
         foreach (IcRuleInventorySelection seed in route.Selections)
@@ -115,13 +145,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             try
             {
                 IcCompiledRulePlan candidate = CompileCandidate(route, seed, product);
-                // These frozen synthetic recipes share the same conflicting DP/TP pattern.
-                // ADR 0089 requires refusal; no frozen input, output byte or hash is rebound.
-                if (route.RouteId is
-                    "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k" or
-                    "route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k" or
-                    "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k" or
-                    "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k")
+                if (ExpectsRefusal(route.RouteId))
                 {
                     CompositionExecutionResult refused = await ExecuteResultAsync(product, candidate.Plan);
                     Assert.Equal(CompositionExecutionStatus.Failed, refused.Status);
@@ -143,6 +167,10 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
                     continue;
                 }
                 byte[] actual = await ExecuteAsync(product, candidate.Plan);
+                if (inputs.MirrorCase is { } ownerCase)
+                {
+                    Nt51925CanonicalGoldenTests.AssertOwnerOutput(ownerCase, actual);
+                }
                 bool hasBaseline = Text(capture, "status") == "ok";
                 JsonElement expected = hasBaseline ? Assert.Single(capture.GetProperty("outputs").EnumerateArray()) : default;
                 ByteResult result;
