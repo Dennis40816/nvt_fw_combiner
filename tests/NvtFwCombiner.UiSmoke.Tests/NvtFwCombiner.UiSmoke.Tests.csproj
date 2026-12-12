@@ -19,7 +19,6 @@
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeIcFileEditor.cs" Link="UiPorts\FakeIcFileEditor.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\BuiltInFirmwareComparisonTestSupport.cs"
              Link="BuiltInFirmwareComparisonTestSupport.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\BuiltInFirmwareComparisonTestSupport.Rebinding.cs"
@@ -30,7 +29,6 @@
              Link="DeliveredReportComparison.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\VendorOptionsSamples.cs" Link="UiPorts\VendorOptionsSamples.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeVendorOptionsSession.cs" Link="UiPorts\FakeVendorOptionsSession.cs" />
-    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeIcFileStateSession.cs" Link="UiPorts\FakeIcFileStateSession.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeUserScriptCatalog.cs" Link="UiPorts\FakeUserScriptCatalog.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\UiPortSamples.cs" Link="UiPorts\UiPortSamples.cs" />
   </ItemGroup>

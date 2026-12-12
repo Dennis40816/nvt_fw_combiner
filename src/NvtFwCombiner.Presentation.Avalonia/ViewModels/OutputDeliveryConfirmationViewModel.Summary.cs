@@ -93,7 +93,6 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
 
     private void NotifySummary()
     {
-        RefreshIcFileState();
         OnPropertyChanged(nameof(HasVendorWarning));
         OnPropertyChanged(nameof(HasConfirmation));
         OnPropertyChanged(nameof(TargetSummary));

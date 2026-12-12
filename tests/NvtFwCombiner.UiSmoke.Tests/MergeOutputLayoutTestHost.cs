@@ -32,19 +32,19 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
         Justification = "The returned host owns the window and closes and disposes it in DisposeAsync.")]
     internal static async Task<MergeOutputLayoutTestHost> CreateAsync(TempWorkspace workspace,
         int width = 1280, int height = 1000, bool dark = false, bool chinese = false,
-        IIcFileStateSession? icFileStateSession = null, IFileRevealService? fileReveal = null,
+        IFileRevealService? fileReveal = null,
         IVendorOptionsSession? vendorOptionsSession = null,
         Func<IFirmwareInspection, IFirmwareInspection>? firmwareInspectionDecorator = null)
     {
         PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(workspace, fileReveal);
-        if (icFileStateSession is not null || vendorOptionsSession is not null || firmwareInspectionDecorator is not null)
+        if (vendorOptionsSession is not null || firmwareInspectionDecorator is not null)
         {
             PresentationCompositionServices composition = firmwareInspectionDecorator is null ? services.Composition
                 : services.Composition.WithFirmwareInspection(firmwareInspectionDecorator(services.Composition.FirmwareInspection));
             services = new PresentationHostServices(composition, services.FileReveal, services.SupportMatrix,
                 services.SystemInformation, services.SystemDiagnosticsExporter, services.RawBinaryEditorFileSessions,
                 services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader, services.LocalFiles,
-                services.LocalStateDirectory, icFileStateSession, vendorOptionsSession);
+                services.LocalStateDirectory, vendorOptionsSession);
         }
         MainWindow? window = null;
         try

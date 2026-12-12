@@ -146,12 +146,7 @@
           <Grid x:Name="OutputConfirmationSummary" ColumnDefinitions="188,*" RowDefinitions="Auto,Auto,Auto,Auto"
                 ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="{DynamicResource NfcSpace8}" Margin="0,4,0,4" IsVisible="{Binding HasConfirmation}">
             <TextBlock Classes="mutedText" Text="{Binding Text.OutputConfirmationTargetLabel}" />
-            <!-- The badge moves to the next line when a long target leaves no room beside it. -->
-            <WrapPanel Grid.Column="1">
-              <TextBlock x:Name="OutputTargetValue" Margin="0,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding TargetSummary}" TextWrapping="Wrap" />
-              <Label Classes="compactBadge icFileModifiedBadge" Content="{Binding IcFileText.Modified}"
-                     IsVisible="{Binding IsIcFileModified}" AutomationProperties.Name="{Binding IcFileText.Modified}" />
-            </WrapPanel>
+            <TextBlock x:Name="OutputTargetValue" Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding TargetSummary}" TextWrapping="Wrap" />
             <TextBlock Grid.Row="1" Classes="mutedText" Text="{Binding Text.OutputConfirmationModeLabel}" />
             <TextBlock x:Name="OutputModeValue" Grid.Row="1" Grid.Column="1" FontWeight="SemiBold" Text="{Binding ModeSummary}" TextWrapping="Wrap" />
             <TextBlock Grid.Row="2" Classes="mutedText" Text="{Binding Text.OutputConfirmationFlashMapLabel}" />
@@ -159,46 +154,6 @@
             <TextBlock Grid.Row="3" Classes="mutedText" Text="{Binding Text.OutputConfirmationSizeLabel}" />
             <TextBlock x:Name="FlashOutputSizeValue" Grid.Row="3" Grid.Column="1" Text="{Binding FlashOutputSize}" TextWrapping="Wrap" />
           </Grid>
-
-          <Border x:Name="IcFileWarning" Classes="warningSurface" Margin="0,12,0,4" Padding="10,8"
-                  IsVisible="{Binding IsIcFileModified}" AutomationProperties.LiveSetting="Polite">
-            <Grid ColumnDefinitions="18,*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
-              <Path Width="16" Height="16" VerticalAlignment="Center" Stretch="Uniform"
-                    Data="M9 1L17 17H1Z M9 6V11 M9 13V14" Fill="Transparent"
-                    Stroke="{DynamicResource NfcWarningTextBrush}" StrokeThickness="1.5" />
-              <TextBlock Grid.Column="1" Classes="warningText" VerticalAlignment="Center" Text="{Binding IcFileText.Warning}" TextWrapping="Wrap" />
-              <ToggleButton x:Name="SeeIcFileChanges" Grid.Column="2" Classes="inlineDisclosure icFileChangesLink"
-                            Content="{Binding IcFileText.SeeChanges}" AutomationProperties.Name="{Binding IcFileText.SeeChanges}"
-                            IsChecked="{Binding AreIcFileChangesExpanded, Mode=TwoWay}" />
-            </Grid>
-          </Border>
-          <ItemsControl x:Name="IcFileChangesList" ItemsSource="{Binding IcFileChanges}" IsVisible="{Binding ShowsIcFileChanges}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:IcFileChangeRow">
-                <Border Classes="compactSubtleSurface" Margin="0,4" Padding="10,8" Focusable="True">
-                  <AutomationProperties.Name>
-                    <MultiBinding StringFormat="{}{0}: {1} → {2}; {3}:{4}">
-                      <Binding Path="FieldId" /><Binding Path="OldValue" /><Binding Path="NewValue" />
-                      <Binding Path="File" /><Binding Path="Line" />
-                    </MultiBinding>
-                  </AutomationProperties.Name>
-                  <StackPanel Spacing="{DynamicResource NfcSpace4}">
-                    <SelectableTextBlock Text="{Binding FieldId}" />
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-                      <SelectableTextBlock Text="{Binding OldValue}" />
-                      <TextBlock Text="→" />
-                      <SelectableTextBlock Text="{Binding NewValue}" />
-                    </StackPanel>
-                    <SelectableTextBlock Classes="detailText">
-                      <SelectableTextBlock.Text>
-                        <MultiBinding StringFormat="{}{0}:{1}"><Binding Path="File" /><Binding Path="Line" /></MultiBinding>
-                      </SelectableTextBlock.Text>
-                    </SelectableTextBlock>
-                  </StackPanel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
 
           <Border x:Name="CtrlRamVersionSettingSection" Padding="0,16" BorderBrush="{DynamicResource NfcBorderMutedBrush}"
                   BorderThickness="0,0,0,1" IsVisible="{Binding HasCtrlRamOptions}">

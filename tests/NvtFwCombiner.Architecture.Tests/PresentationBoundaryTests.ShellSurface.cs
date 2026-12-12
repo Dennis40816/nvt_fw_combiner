@@ -102,8 +102,8 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("IsDeviceContextVisible", shell, StringComparison.Ordinal);
         Assert.Contains("NavigationTrail", shellPanels, StringComparison.Ordinal);
         Assert.Contains("GoBackCommand", shellPanels, StringComparison.Ordinal);
-        Assert.Contains("IcFiles.Choices", shellPanels, StringComparison.Ordinal);
-        Assert.Contains("SelectedIc", shellPanels, StringComparison.Ordinal);
+        Assert.Contains("WorkflowSession.IcChoices", shellPanels, StringComparison.Ordinal);
+        Assert.Contains("SelectedItem=\"{Binding WorkflowSession.SelectedIc, Mode=TwoWay}\"", shellPanels, StringComparison.Ordinal);
         Assert.Contains("NumberSelectionChoices", shellPanels, StringComparison.Ordinal);
         Assert.Contains("SelectedNumber", shellPanels, StringComparison.Ordinal);
         Assert.Contains("ToggleButton", shell, StringComparison.Ordinal);
