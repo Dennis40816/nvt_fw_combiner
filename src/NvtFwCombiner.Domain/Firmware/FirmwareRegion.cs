@@ -150,6 +150,43 @@ public sealed record FirmwareRegion
     /// <summary>Required start and length alignment.</summary>
     public int Alignment { get; }
 
+    internal static FirmwareRegionOwner? ParseOwner(string? value)
+    {
+        return value switch
+        {
+            "system" => FirmwareRegionOwner.System,
+            "dp" => FirmwareRegionOwner.Dp,
+            "tp" => FirmwareRegionOwner.Tp,
+            "ldc" => FirmwareRegionOwner.Ldc,
+            "register" => FirmwareRegionOwner.Register,
+            "customer" => FirmwareRegionOwner.Customer,
+            "shared" => FirmwareRegionOwner.Shared,
+            "reserved" => FirmwareRegionOwner.Reserved,
+            "unknown" => FirmwareRegionOwner.Unknown,
+            _ => null,
+        };
+    }
+
+    internal static FirmwareRegionKind? ParseKind(string? value)
+    {
+        return value switch
+        {
+            "image" => FirmwareRegionKind.Image,
+            "code" => FirmwareRegionKind.Code,
+            "header" => FirmwareRegionKind.Header,
+            "data" => FirmwareRegionKind.Data,
+            "command" => FirmwareRegionKind.Command,
+            "firmware-config" => FirmwareRegionKind.FirmwareConfig,
+            "ctrlram" => FirmwareRegionKind.CtrlRam,
+            "customer-information" => FirmwareRegionKind.CustomerInformation,
+            "checksum" => FirmwareRegionKind.Checksum,
+            "padding" => FirmwareRegionKind.Padding,
+            "reserved" => FirmwareRegionKind.Reserved,
+            "unmapped" => FirmwareRegionKind.Unmapped,
+            _ => null,
+        };
+    }
+
     private static void ValidatePhysicalClassification(
         FirmwareRegionOwner owner,
         FirmwareRegionKind kind,

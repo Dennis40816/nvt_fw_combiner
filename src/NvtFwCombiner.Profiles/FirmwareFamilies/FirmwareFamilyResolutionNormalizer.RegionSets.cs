@@ -138,8 +138,10 @@ internal static partial class FirmwareFamilyResolutionNormalizer
         return TranslateInvariant(path, () => new FirmwareRegion(
                 document.RegionId,
                 document.ParentRegionId,
-                NormalizeOwner(document.Owner, $"{path}.owner"),
-                NormalizeRegionKind(document.Kind, $"{path}.kind"),
+                FirmwareRegion.ParseOwner(document.Owner)
+                    ?? throw Error($"{path}.owner", "Unknown firmware region owner."),
+                FirmwareRegion.ParseKind(document.Kind)
+                    ?? throw Error($"{path}.kind", "Unknown firmware region kind."),
                 NormalizeRange(document.Range, $"{path}.range"),
                 NormalizeWriteConstraint(document.WriteConstraint, $"{path}.writeConstraint"),
                 ReadInt32(document.Alignment, $"{path}.alignment")));

@@ -28,9 +28,12 @@ The test sees pasted and inline uses. It does not see a second implementation wr
 | Lowercase SHA-256 digest predicate | `CanonicalSha256` (Domain) | 18 in 18 files, including distinct case/length variants | Reuse `IsValid` for lowercase ASCII digests; preserve boundary null handling and failures. `FileStamp`, excluded catalog/IC-tree sites and VersionManagement remain for later work. |
 | Hex text of bytes | none yet | 85 in 55 files | Same owner as SHA-256 when the text is a digest. `Convert.ToHexStringLower` is the platform call. |
 | Full path before a guard check | `FileSystemPathGuard`, `ProtectedPathGuard` (Infrastructure); `ManagedPathSafety` (version management); `WindowsNoFollowPath` (Platform no-follow custody) | 177 in 86 files | Call a guard. Do not call `Path.GetFullPath` in new code. |
-| Region-kind string to `FirmwareRegionKind` | none yet. Two private switches. | 24 arms in 2 files | `FirmwareFamilyResolutionNormalizer.Scalars.cs` and `IcContractProjector.Memory.cs` hold identical copies. One Domain parser replaces both in a separate change. |
+| Firmware region owner and kind strings | `FirmwareRegion.ParseOwner` and `FirmwareRegion.ParseKind` (Domain) | 12 kind arms in 1 file | Reuse both parsers. On a null result, report the family field path or the IC source mark. |
 
 "Inline uses" are matches of the pattern in `concept-owner-baselines.json`, measured on `1.3.0` at ca0968807.
+
+The approved D10 change transferred the 12 region-kind matches to `FirmwareRegion.cs` and removed both
+Profiles entries. Each now has a zero allowance. The pattern counts only kind mappings.
 
 The digest predicate row was measured after slice a4a. Its ratchet also recognizes case-insensitive and
 length-parameterized hex checks so a composed or inline copy cannot bypass the count. Those input sets
@@ -49,7 +52,7 @@ Run the search for your concept first. Write the query and the result in the `se
 git grep -n -E "SHA256\.(HashData|Create)|HashAlgorithmName\.SHA256" -- src
 git grep -n -E "Convert\.ToHexString|ToString\(\"[xX]2\"\)" -- src
 git grep -n "Path.GetFullPath(" -- src
-git grep -n -E "\"[^\"]+\" *=> *FirmwareRegionKind\." -- src
+git grep -n -E '"[^"]+" *=> *FirmwareRegion(Owner|Kind)\.' -- src
 ```
 
 ## Add a concept
