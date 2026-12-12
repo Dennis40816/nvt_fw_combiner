@@ -3,14 +3,14 @@
   "repository": "Dennis40816/nvt_fw_core",
   "packages": [
     {
-      "release": "core-v0.9.11",
-      "asset": "Nvt.Core.0.9.11.nupkg",
-      "sha256": "b9e295140863ba61ae793b502e4ba45795a8245875365fe786ef32f4272db849"
+      "release": "core-v0.9.13",
+      "asset": "Nvt.Core.0.9.13.nupkg",
+      "sha256": "d0e8cf08370ba981e6eb1b55b0a385fef600ea6556bfbd58ae7ec07278078496"
     },
     {
-      "release": "core-v0.9.11",
-      "asset": "Nvt.Core.Avalonia.0.9.11.nupkg",
-      "sha256": "33b1807bd623dec159670c30c2df0e0d389804c0621f1f5879eb45efa1420561"
+      "release": "core-v0.9.13",
+      "asset": "Nvt.Core.Avalonia.0.9.13.nupkg",
+      "sha256": "40b7e858cf5866491ae4f39f8eb26e2e0afb8b2e1d054dd1dfa37fdd8f24a818"
     }
   ]
 }
