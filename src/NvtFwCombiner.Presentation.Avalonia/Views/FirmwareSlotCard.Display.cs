@@ -21,7 +21,6 @@ public sealed partial class FirmwareSlotCard
         set => SetValue(LabelsProperty, value);
     }
     internal FirmwareCardDisplay Display => GetValue(DisplayProperty);
-    private string? SelectionId => Display.SelectionId;
 
     /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -32,7 +31,7 @@ public sealed partial class FirmwareSlotCard
         {
             ObserveContext();
         }
-        if (change.Property == DataContextProperty || change.Property == LabelsProperty)
+        else if (change.Property == LabelsProperty)
         {
             RefreshDisplay();
         }
@@ -43,7 +42,6 @@ public sealed partial class FirmwareSlotCard
     {
         base.OnAttachedToVisualTree(e);
         ObserveContext();
-        RefreshDisplay();
     }
 
     /// <inheritdoc />
@@ -59,6 +57,7 @@ public sealed partial class FirmwareSlotCard
         _observedContext?.PropertyChanged -= ContextChanged;
         _observedContext = DataContext as INotifyPropertyChanged;
         _observedContext?.PropertyChanged += ContextChanged;
+        RefreshDisplay();
     }
 
     private void ContextChanged(object? sender, PropertyChangedEventArgs e)
@@ -75,9 +74,10 @@ public sealed partial class FirmwareSlotCard
         {
             // A selected file sits under optional guidance. Typed states and CtrlRAM facts keep it under the header.
             int index = Display.HasFile && Display.IsOptionalGuidanceVisible && !Display.HasInputGuidanceFacts ? 3 : 1;
-            if (identity.Children.IndexOf(fileName) != index)
+            int current = identity.Children.IndexOf(fileName);
+            if (current != index)
             {
-                identity.Children.Move(identity.Children.IndexOf(fileName), index);
+                identity.Children.Move(current, index);
             }
         }
     }
@@ -113,12 +113,8 @@ internal sealed class FirmwareCardDisplay(FirmwareSlotViewModel? slot, GeneralMe
     public string DisplayNameWithSelectionContext => slot?.DisplayNameWithSelectionContext ?? source?.DisplayName ?? string.Empty;
     public string DisplayDetail => slot?.DisplayDetail ?? source?.DisplayDetail ?? string.Empty;
     public string EmptyName => slot?.DisplayName ?? Text.EmptyFile;
-    public bool HasDetectedBaseType => slot?.HasDetectedBaseType == true;
     public bool IsRequirementLabelVisible => slot?.IsRequirementLabelVisible == true;
-    public bool HasSubtitle => slot?.HasSubtitle == true;
     public bool HasFirmwareFacts => slot?.HasFirmwareFacts == true;
-    public bool HasAdditionalFirmwareFacts => slot?.HasAdditionalFirmwareFacts == true;
-    public bool IsAdditionalFirmwareFactsExpanded => slot?.IsAdditionalFirmwareFactsExpanded == true;
     /// <summary>An optional slot without a typed state keeps its guidance, with or without a selected file.</summary>
     public bool IsOptionalGuidanceVisible => IsOptional && IsRequirementLabelVisible;
     public bool IsStandardGuidanceVisible => slot?.IsGuidanceVisible == true || IsOptionalGuidanceVisible;
@@ -128,12 +124,9 @@ internal sealed class FirmwareCardDisplay(FirmwareSlotViewModel? slot, GeneralMe
     public bool IsSemanticStateChecking => slot?.IsSemanticStateChecking == true;
     public bool IsSemanticStateError => slot?.IsSemanticStateError == true;
     public bool IsSemanticStateNotApplicable => slot?.IsSemanticStateNotApplicable == true;
-    public bool IsSemanticStateInspected => slot?.IsSemanticStateInspected == true;
     public bool IsSemanticStatePendingInput => slot?.IsSemanticStatePendingInput == true;
     public bool IsSemanticStateVerified => slot?.IsSemanticStateVerified ?? HasFile;
     public bool IsSemanticStateWarning => slot?.IsSemanticStateWarning == true;
-    public bool IsSemanticStateDetailVisible => slot?.IsSemanticStateDetailVisible == true;
     public string SemanticStateLabel => slot?.SemanticStateLabel ?? Text.Loaded;
     public string SemanticStateAutomationText => slot?.SemanticStateAutomationText ?? Text.Loaded;
-    public string SemanticStateIconPathData => slot?.SemanticStateIconPathData ?? string.Empty;
 }

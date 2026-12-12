@@ -14,25 +14,15 @@ internal static partial class UiCompositionRunner
         string? workflowId = null)
     {
         ArgumentNullException.ThrowIfNull(publication);
-        if (StringComparer.Ordinal.Equals(workflowId, ExperienceIds.AbMerge))
+        if (workflowId == ExperienceIds.AbMerge)
         {
-            return
-            [
-                .. publication.GetAbMergeTopologyChoices(icId).Select(static choice =>
-                    new IcNumberChoiceViewModel(choice.Token, choice.DisplayLabel)),
-            ];
+            return [.. publication.GetAbMergeTopologyChoices(icId).Select(static choice =>
+                new IcNumberChoiceViewModel(choice.Token, choice.DisplayLabel))];
         }
 
-        IReadOnlyList<CapabilityNumberChoice> canonicalChoices = workflowId is null
+        IReadOnlyList<CapabilityNumberChoice> choices = workflowId is null
             ? publication.GetNumberSelectionChoices(icId)
             : publication.GetNumberSelectionChoices(icId, workflowId);
-        IReadOnlyList<IcNumberChoiceViewModel> choices =
-        [
-            .. canonicalChoices
-                .Select(choice => new IcNumberChoiceViewModel(choice.Token, choice.DisplayLabel)),
-        ];
-
-        return choices;
+        return [.. choices.Select(static choice => new IcNumberChoiceViewModel(choice.Token, choice.DisplayLabel))];
     }
-
 }

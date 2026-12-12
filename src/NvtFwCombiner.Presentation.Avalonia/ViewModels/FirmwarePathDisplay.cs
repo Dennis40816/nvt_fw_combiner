@@ -3,9 +3,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Formats local firmware paths consistently for display without changing the selected artifact path.</summary>
 internal static class FirmwarePathDisplay
 {
-    private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
-        ? StringComparer.OrdinalIgnoreCase
-        : StringComparer.Ordinal;
+    private static readonly StringComparer PathComparer =
+        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     internal static string Normalize(string path)
     {
@@ -13,12 +12,13 @@ internal static class FirmwarePathDisplay
 
         try
         {
-            return Path.GetFullPath(path).Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
+            path = Path.GetFullPath(path);
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
         {
-            return path.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
+            // Keep the selected text when no absolute path is available.
         }
+        return path.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
     }
 
     internal static bool AreSame(string first, string second)

@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
 
@@ -17,50 +18,29 @@ internal static class DropZoneDragState
 
     public static SingleLocalFileDropSelection GetSingleLocalFile(DragEventArgs e)
     {
-        IStorageItem[]? items = e.DataTransfer.TryGetFiles();
-        if (items is not { Length: 1 })
+        return new(e.DataTransfer.TryGetFiles() is [IStorageFile file] ? file.TryGetLocalPath() : null);
+    }
+
+    public static string? GetSingleLocalFile(DragEventArgs e, MainWindowViewModel shell)
+    {
+        SingleLocalFileDropSelection selection = GetSingleLocalFile(e);
+        e.Handled = true;
+        if (selection.IsAccepted)
         {
-            return new(SingleLocalFileDropStatus.WrongItemCount, null);
+            return selection.Path;
         }
 
-        string? path = (items[0] as IStorageFile)?.TryGetLocalPath();
-        return string.IsNullOrWhiteSpace(path)
-            ? new(SingleLocalFileDropStatus.NonLocalFile, null)
-            : new(SingleLocalFileDropStatus.Accepted, path);
+        shell.Reports.SetShellToast(shell.Text.FileDropRejectedTitle, shell.Text.FileDropRejectedDetail);
+        return null;
     }
 
     public static void SetActive(object? sender, bool isActive)
     {
-        if (sender is not Control control)
-        {
-            return;
-        }
-
-        if (isActive)
-        {
-            if (!control.Classes.Contains(DragActiveClass))
-            {
-                control.Classes.Add(DragActiveClass);
-            }
-        }
-        else
-        {
-            _ = control.Classes.Remove(DragActiveClass);
-        }
+        (sender as Control)?.Classes.Set(DragActiveClass, isActive);
     }
 }
 
-internal enum SingleLocalFileDropStatus
+internal readonly record struct SingleLocalFileDropSelection(string? Path)
 {
-    Accepted,
-    WrongItemCount,
-    NonLocalFile,
-}
-
-internal readonly record struct SingleLocalFileDropSelection(
-    SingleLocalFileDropStatus Status,
-    string? Path)
-{
-    public bool IsAccepted =>
-        Status == SingleLocalFileDropStatus.Accepted && !string.IsNullOrWhiteSpace(Path);
+    public bool IsAccepted => !string.IsNullOrWhiteSpace(Path);
 }

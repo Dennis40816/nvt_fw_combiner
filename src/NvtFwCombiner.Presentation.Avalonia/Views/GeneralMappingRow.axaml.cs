@@ -69,49 +69,27 @@ public sealed partial class GeneralMappingRow : UserControl
         DropZoneDragState.SetActive(sender, isActive: false);
 
         if (DataContext is not GeneralMappingRowViewModel { CanSelectFile: true } mapping ||
-            ShellViewModel is not MainWindowViewModel viewModel)
+            ShellViewModel is not { } viewModel)
         {
             return;
         }
 
-        SingleLocalFileDropSelection selection = DropZoneDragState.GetSingleLocalFile(e);
-        e.Handled = true;
-        if (!selection.IsAccepted)
+        if (DropZoneDragState.GetSingleLocalFile(e, viewModel) is { } path)
         {
-            viewModel.Reports.SetShellToast(
-                viewModel.Text.FileDropRejectedTitle,
-                viewModel.Text.FileDropRejectedDetail);
-            return;
+            await viewModel.WorkflowSession.SetSlotFileAsync(mapping.MappingId, path);
         }
-
-        await viewModel.WorkflowSession.SetSlotFileAsync(mapping.MappingId, selection.Path!);
     }
 
     private async void BrowseButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not GeneralMappingRowViewModel { CanSelectFile: true } mapping ||
-            ShellViewModel is not MainWindowViewModel viewModel ||
-            TopLevel.GetTopLevel(this) is not { } topLevel)
+        if (DataContext is GeneralMappingRowViewModel { CanSelectFile: true } mapping)
         {
-            return;
-        }
-
-        string title = string.IsNullOrWhiteSpace(SelectBinTooltip)
-            ? mapping is GeneralMergeMappingViewModel ? "Select source BIN" : "Select replacement BIN"
-            : SelectBinTooltip;
-        WorkflowPickerSelectionLease? selection =
-            viewModel.WorkflowSession.BeginFirmwarePickerSelection(mapping.MappingId, mapping);
-        if (selection is null)
-        {
-            return;
-        }
-
-        string? path = await PickFirmwareFileAsync(
-            topLevel.StorageProvider,
-            title);
-        if (!string.IsNullOrWhiteSpace(path))
-        {
-            await viewModel.WorkflowSession.SetSlotFileFromPickerAsync(selection, path);
+            await FirmwareFilePickerDialogs.BrowseSlotAsync(
+                this, mapping.MappingId,
+                () => string.IsNullOrWhiteSpace(SelectBinTooltip)
+                    ? mapping is GeneralMergeMappingViewModel ? "Select source BIN" : "Select replacement BIN"
+                    : SelectBinTooltip,
+                PickFirmwareFileAsync);
         }
     }
 
