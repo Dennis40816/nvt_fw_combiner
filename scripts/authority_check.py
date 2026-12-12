@@ -2,8 +2,8 @@
 
 It classifies the change a pull request brings against the authority policy of
 its head and of its live base, then checks the description's authority block
-(declared risk, roles and their evidence entries) and the review records on the
-head. Evaluation is pure; the Git reader and the read-only GitHub adapter only
+(declared risk, roles and their evidence entries) and the review records
+applicable to the head. Evaluation is pure; Git and the read-only GitHub adapter only
 collect inputs. Every missing, malformed or failed input fails the check. The
 check verifies presence and form; the owner judges content (ADR 0080, P5).
 """
@@ -518,6 +518,7 @@ class CheckInputs:
     base_schema: bytes | None
     description: str
     reviews: tuple[Review, ...]
+    carried_heads: tuple[str, ...] = ()
 
 
 @dataclass
@@ -621,25 +622,30 @@ def evaluate(inputs: CheckInputs) -> Verdict:
         verdict.errors.append(str(error))
 
     reviewers = frozenset.intersection(*(policy.reviewers for policy in policies))
-    by_principal: dict[tuple[int, str], list[Review]] = {}
+    heads = (inputs.head_sha, *inputs.carried_heads)
+    by_principal: dict[tuple[int, str], dict[str, list[Review]]] = {}
     for review in inputs.reviews:
         principal = (review.user_id, review.login.casefold())
         if (
             principal in reviewers
-            and review.commit_id == inputs.head_sha
+            and review.commit_id in heads
             and fenced_blocks(review.body, REVIEW_FENCE)
         ):
-            by_principal.setdefault(principal, []).append(review)
+            by_principal.setdefault(principal, {}).setdefault(review.commit_id, []).append(review)
     added_roles: set[str] = set()
     record_notes: list[str] = []
     valid: list[str] = []
-    for _, reviews in sorted(by_principal.items()):
+    carried: list[str] = []
+    current_rejection = False
+    for _, by_head in sorted(by_principal.items()):
+        head = min(by_head, key=heads.index)
+        reviews = by_head[head]
         for review in reviews:
-            record, _ = _record_problem(review, inputs.head_sha)
+            record, _ = _record_problem(review, head)
             if record is not None:
                 added_roles |= record.added_roles
         latest = max(reviews, key=lambda review: (review.submitted_at, review.id))
-        record, problem = _record_problem(latest, inputs.head_sha)
+        record, problem = _record_problem(latest, head)
         if problem is None and record is not None and block is not None:
             author_runtime = block.implementation_owner.split("/", 1)[0].casefold()
             reviewer_runtime = record.reviewer.split("/", 1)[0].casefold()
@@ -648,11 +654,26 @@ def evaluate(inputs: CheckInputs) -> Verdict:
             elif reviewer_runtime != author_runtime and record.mode != "other-runtime":
                 problem = "different runtime requires other-runtime review mode"
         if problem is None and record is not None:
-            valid.append(f"{latest.login} review {latest.id} ({record.reviewer}, {record.verdict})")
+            note = f"{latest.login} review {latest.id} ({record.reviewer}, {record.verdict})"
+            if head == inputs.head_sha:
+                valid.append(note)
+            else:
+                count = heads.index(head)
+                unit = "merge" if count == 1 else "merges"
+                carried.append(f"{note} from {head} across {count} {unit}")
         else:
+            if (
+                head == inputs.head_sha
+                and latest.state == "COMMENTED"
+                and record is not None
+                and record.verdict == "reject"
+            ):
+                current_rejection = True
             record_notes.append(
                 f"{latest.login}: latest record (review {latest.id}) does not count: {problem}"
             )
+    if not current_rejection:
+        valid.extend(carried)
     verdict.valid_records = tuple(valid)
 
     proposal_roles: set[str] = set()
@@ -745,7 +766,7 @@ def evaluate(inputs: CheckInputs) -> Verdict:
 
 
 class Git:
-    """Read-only Git access to one work tree."""
+    """Git operations that leave the work tree, index and refs unchanged."""
 
     def __init__(self, root: Path) -> None:
         self.root = root
@@ -754,7 +775,7 @@ class Git:
         return self.run_with_warnings(*arguments)[0]
 
     def run_with_warnings(self, *arguments: str) -> tuple[bytes, str]:
-        """Run a read-only Git command; return its output and what it wrote to stderr."""
+        """Return the command's output and what it wrote to stderr."""
 
         try:
             result = subprocess.run(
@@ -782,6 +803,21 @@ class Git:
 
     def merge_base(self, first: str, second: str) -> str:
         return self.run("merge-base", first, second).decode().strip()
+
+    def clean_base_merge_parent(self, commit: str, base: str) -> str | None:
+        """Return the first parent only for an exact, conflict-free merge from the live base."""
+
+        parts = self.run("show", "-s", "--format=%T %P", commit).decode().split()
+        if len(parts) != 3:
+            return None
+        tree, first, second = parts
+        try:
+            self.run("merge-base", "--is-ancestor", second, base)
+            merged = self.run("merge-tree", "--write-tree", first, second)
+        except AuthorityError:
+            # A non-ancestor or a merge conflict ends the proof. A direct review still counts.
+            return None
+        return first if merged.decode().strip() == tree else None
 
     def changes(self, base: str, head: str) -> tuple[Change, ...]:
         # Copies from unchanged sources count too (ADR 0080 item 4: both sides of a copy), so
@@ -1085,6 +1121,14 @@ def collect(git: Git, api: GitHubApi, context: RunContext) -> CheckInputs:
         ) from error
     context.merge_base = git.merge_base(context.base, context.head)
     changes = git.changes(context.merge_base, context.head)
+    carried_heads: list[str] = []
+    current = context.head
+    for _ in range(20):
+        parent = git.clean_base_merge_parent(current, context.base)
+        if parent is None:
+            break
+        carried_heads.append(parent)
+        current = parent
     files: dict[str, dict[str, tuple[str, bytes] | None]] = {"head": {}, "base": {}}
     for label, commit in (("head", context.head), ("base", context.base)):
         for path in AUTHORITY_FILES:
@@ -1105,6 +1149,7 @@ def collect(git: Git, api: GitHubApi, context: RunContext) -> CheckInputs:
         content("base", SCHEMA_PATH),
         pull.get("body") or "",
         api.reviews(context.number),
+        tuple(carried_heads),
     )
 
 
@@ -1153,7 +1198,7 @@ def render_summary(context: RunContext, verdict: Verdict | None, errors: Sequenc
             f"- Floor: {verdict.floor}; required roles: {sorted(verdict.required_roles) or 'none'}",
             f"- Declared risk: {verdict.declared_risk}; "
             f"declared roles: {sorted(verdict.declared_roles) or 'none'}",
-            f"- Valid review records on the head: {'; '.join(verdict.valid_records) or 'none'}",
+            f"- Valid review records for the head: {'; '.join(verdict.valid_records) or 'none'}",
             f"- Unclassified paths: {', '.join(verdict.unclassified) or 'none'}",
         ]
         counts = ", ".join(

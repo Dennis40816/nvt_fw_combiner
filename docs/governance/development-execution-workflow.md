@@ -88,7 +88,7 @@ gate because refactors and visible changes share paths; other changes outside
 the retained groups merge after Commander checks without owner approval.
 Unswitched targets retain their live protections, including `main` or a
 release branch not yet switched. R2 keeps architecture/contract review,
-relevant tests, scoped Polytail and an independent exact-head record.
+relevant tests, scoped Polytail and an independent record valid for the head.
 The check proves presence and form at the time it ran; the owner judges R3
 role evidence, and the procedures below close what the check leaves open (ADR 0080,
 safeguards P1 to P9). Once the context is required, a pull request whose head
@@ -112,7 +112,7 @@ that matches R3 only without case sensitivity fails closed. It fails when
 the block is missing or malformed, the declared risk
 is below the floor, a role the paths, a review record or a classification
 require is not declared, a declared role lacks its entries, any change has no
-valid independent review record on the head, a declared R3 change has no
+valid independent review record for the head, a declared R3 change has no
 classified code-owned path, an R3-source rename has no owned destination,
 a policy is missing or invalid, or an API or Git
 call fails. A required or declared role makes the change R3. The check does
@@ -135,7 +135,7 @@ gh api repos/Dennis40816/nvt_fw_combiner/pulls/<n>/reviews -X POST \
 `codex/gpt-6-astra`), `mode` (`other-runtime` or `same-runtime-fresh-session`),
 `verdict` (`accept`, `accept-with-changes` or `reject`), `openP0P1`, `state`
 (`complete` or `incomplete`) and `addedRoles`. It counts when its `commit_id`
-and `head` equal the head, it is complete and not rejecting, `openP0P1` is 0,
+and `head` equal the reviewed SHA, it is complete and not rejecting, `openP0P1` is 0,
 and its author is on the reviewer list of both policies. A reviewer from
 another runtime uses `other-runtime`; a fresh session of the author's runtime,
 including the same model, uses `same-runtime-fresh-session`. The check compares
@@ -147,7 +147,8 @@ and records both session IDs in the pull request.
 The latest record of each listed principal decides.
 W1 starts a run on review submission, edit or dismissal; posting the COMMENT
 record requires no description edit. Wait for the review-event run, then
-verify the check SHA and live records. A new head needs a new record.
+verify the check SHA and live records. A new head needs a new record unless
+the checker proves [clean base merges](#review-records-after-clean-base-merges).
 The 2026-09-30 #490–#498 post-record body edit was the pre-W1 workaround;
 it is no longer the normal flow. The App still has no Actions write permission.
 An owner's APPROVED review cannot replace the independent COMMENT record.
@@ -161,8 +162,8 @@ policy, author or reviewer requires. The approver must be a code owner other
 than the pusher. Firmware authority retains
 byte and Golden evidence and the exact write-range audit; release authority
 retains release-policy evidence; governance authority retains the statement
-of the affected rule, permission or approval authority. A new head requires a
-new review and, for R3, approval, even if its tree is identical. On switched
+of the affected rule, permission or approval authority. Each new R3 head needs
+fresh owner approval, even if its tree is identical or a review carries. On switched
 targets R0–R2 need no owner approval; their review/test/CI gates remain.
 
 **Pushes after an approval.** The ruleset dismisses an approval when a diff-changing
@@ -207,7 +208,7 @@ every valid review record with its review id, head, verdict and complete body.
    itself needs no body edit. Missing, failed or cancelled checks block merge.
 3. Confirm through the API that this run reports success for the current head
    (`gh api repos/Dennis40816/nvt_fw_combiner/commits/<head>/check-runs`).
-   Recheck the live exact-head review records and their current verdicts.
+   Recheck the live records valid for this head and their current verdicts.
    Where the target requires owner approval, also confirm the owner's
    approving review is on that SHA after its most recent push
    (`gh api repos/Dennis40816/nvt_fw_combiner/pulls/<n>/reviews`).
@@ -225,8 +226,9 @@ every valid review record with its review id, head, verdict and complete body.
    general approval also need the owner's go-ahead. This guard checks the
    head at the call; it does not permanently lock a queued PR's head.
    Before a push or authority/record/evidence change, cancel auto-merge with
-   `gh pr merge <n> --disable-auto`, restart from step 1, renew records and
-   any required R3 approval/snapshot, then re-enable only after the gates pass.
+   `gh pr merge <n> --disable-auto`, restart from step 1, verify or renew the
+   records and renew any required R3 approval/snapshot, then re-enable only
+   after the gates pass.
 
 The pull request records the blob IDs compared in step 1 and the run id and
 head SHA of steps 2 and 3; any owner-approved pull request also records the
@@ -250,6 +252,31 @@ covers the check or confirms that its authority files have the trunk's blob
 IDs, citing G1-A's review. The owner's approval states that the base has no
 checker, which gates stood in, and that the introduced check was reviewed at
 that head. The check's own result there is informative only.
+
+### Review records after clean base merges
+
+The owner accepted this amendment to [ADR 0080](../adr/0080-governance-reset.md)
+on 2026-12-12 for 1.3.0. It permits one exception to the ban on history walks
+in item 1 and qualifies the review requirements in items 6 and 7 and safeguards
+M5 and M6. Merging the base can change the head SHA without adding any
+reviewable edits.
+
+Starting at the current head, the checker follows at most 20 first-parent
+links. Each commit must have exactly two parents. Its second parent must be
+an ancestor of the live base tip, including the tip itself. The command
+`git merge-tree --write-tree <first> <second>` must exit zero and return
+the commit's tree. Stop at the first unproven link. A record cannot cross
+a non-merge commit, even if the tree stays the same.
+
+For each listed reviewer, use the current head if it has any record from
+that reviewer. Otherwise use the nearest proven head with such a record.
+Apply the same latest-record, role, identity and runtime checks at that SHA.
+A failed record cannot fall back to an older head. A current rejection
+blocks earlier acceptances from carrying. The job summary identifies each
+carried record's reviewed SHA and merge count.
+
+The check still runs on the current head using both live policies. Owner
+approvals, approval snapshots and required CI remain bound to the current head.
 
 ## Narrow test selection
 
