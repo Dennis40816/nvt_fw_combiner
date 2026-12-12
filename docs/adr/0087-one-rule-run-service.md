@@ -3,7 +3,8 @@
 - Status: Historical. The owner accepted the staged contract on 2026-12-09
   and retired it on 2026-12-12 before production registration. Composition
   remains the sole executor under [ADR 0003](0003-unified-composition-engine.md).
-  The [UI ports](../contracts/ui-ports-v1.md) retain the editor and script contracts.
+  The [UI ports](../contracts/ui-ports-v1.md) retain the script catalog.
+  The Saved Rule step editor, row projections and IC YAML format were retired.
 - Date: 2026-11-30
 - Scope: staged 1.3.0 Application, adapter and CLI core; no production registration
 - Amended by: [ADR 0093](0093-source-size-shared-evaluation-and-retirement.md), staging isolation ends with the switch
@@ -37,7 +38,7 @@ snapshot capture, lowering through `IcRuleCompiler`, and canonical fact projecti
 Application does not friend Infrastructure. Built-in admission must supply the current accepted compilation, exact
 input identities and captured processor lease. It does not manufacture support
 or trusted provenance. Executable plan digests must match the admitted current
-plan before that admission can be reused. An adapter-created `RuleRunHandle` carries
+plan before that admission can be reused. An opaque adapter handle carries
 the prepared lowering identity; Application neither casts nor inspects it and only
 returns it to the source port. No `object` authority crosses the boundary.
 This bridge is removed when IC declarations express all
@@ -76,7 +77,6 @@ no Application implementation type or Profiles type crosses this boundary.
 | Type | Reason |
 | --- | --- |
 | `IRuleRunSource` | Resolve, bind, prepare, lower and project saved layout facts. |
-| `RuleRunHandle` | Typed opaque adapter identity, replacing implementation authority casts. |
 | `RuleRunSourceResult<T>` | Carry stable adapter fault categories for Application terminal decisions. |
 | `RuleRunDeclaration` | Carry resolved identity, rule kind, protected source path and notices. |
 | `RuleRunSnapshot` | Carry immutable complete bytes, path and accepted digest. |

@@ -151,11 +151,6 @@ internal static partial class IcRuleCompiler
 
         private void CheckOverlaps(List<CompositionIssue> issues)
         {
-            if (selection.LaterWriteWins)
-            {
-                return;
-            }
-
             CompositionOperationAdmission.ValidateOperationOverlaps(selection.Plan.UserMappings.IsEmpty ? Operations
                 : [.. Operations.Where(static operation => operation.Kind != CompositionOperationKind.RunExternalProcessor)], issues);
         }
