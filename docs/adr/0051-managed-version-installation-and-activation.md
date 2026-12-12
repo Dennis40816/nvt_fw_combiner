@@ -4,6 +4,8 @@
   independent R2 correction review passed on 2026-08-22; the 2026-08-25
   durable managed-root binding correction awaits frozen-diff final review
 - Date: 2026-08-21
+- Amended by: [ADR 0094](0094-launcher-startup-waits.md) for the managed
+  child's writer wait after READY.
 - Owners: Product owner, architecture owner, release owner
 - Risk: R2 cross-layer filesystem/process/package/UI contract; R3 distribution
   gate for the first user-managed package
@@ -66,9 +68,9 @@ restart convergence does not depend on deleting a stale marker file.
 The managed child has one Application-owned startup coordinator. Infrastructure
 classifies the consumed inherited context as not inherited, exact READY
 reported, invalid inherited context, or write failure. Only an exact expected
-version whose one-use READY write succeeds may wait up to five seconds for the
-same state-path writer lease: this lets the launcher commit Ready and release
-the lease before the child reloads durable state. Missing, partial, mismatched,
+version whose one-use READY write succeeds waits for the same state-path
+writer lease or lifetime cancellation. This lets the launcher commit Ready
+and release the lease before the child reloads durable state. Missing, partial, mismatched,
 malformed, or unwritable inheritance and unmanaged startup perform the ordinary
 zero-wait initialization. Settings and every mutation also remain zero-wait.
 Presentation invokes this coordinator once and does not independently derive

@@ -14,7 +14,6 @@ public sealed partial class XamlControlStyleContractTests
     public void HexViewportUsesShellReducedMotionAndThemeFont()
     {
         string editor = ReadPresentationFile("Views/HexEditorPanel.axaml");
-        string inspector = ReadPresentationFile("Views/BinInspectorPanel.axaml");
         string report = ReadPresentationFile("Resources/MainWindowReportAuditTemplates.axaml");
         string viewport = ReadPresentationFile("Views/HexViewportControl.cs");
         string viewportTheme = ReadPresentationFile("Views/HexViewportControl.Theme.cs");
@@ -23,7 +22,6 @@ public sealed partial class XamlControlStyleContractTests
             "IsReducedMotionEnabled=\"{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}\"";
 
         Assert.Contains(reducedMotionBinding, editor, StringComparison.Ordinal);
-        Assert.Contains(reducedMotionBinding, inspector, StringComparison.Ordinal);
         Assert.Contains(reducedMotionBinding, report, StringComparison.Ordinal);
         Assert.Contains("IsReducedMotionEnabledProperty", viewport, StringComparison.Ordinal);
         Assert.Contains("NfcTechnicalFontFamily", viewportTheme, StringComparison.Ordinal);

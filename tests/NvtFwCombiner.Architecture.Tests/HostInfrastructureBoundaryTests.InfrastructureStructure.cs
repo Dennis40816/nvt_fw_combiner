@@ -75,7 +75,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         string postbuildStaging = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerProcessorAdapter.PostbuildStaging.cs");
         string toolResolution = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalCombinerToolResolver.cs");
         string artifactVerifier = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/StagedArtifactFileVerifier.cs");
-        string processors = host + adapters + manifest + postbuild;
+        string processors = host + ReadExternalToolSources("UserScriptRunner.cs") + adapters + manifest + postbuild;
 
         Assert.Contains("public sealed partial class StagedExternalProcessorHost", host, StringComparison.Ordinal);
         Assert.Contains("public sealed class ExternalCombinerProcessor", manifest, StringComparison.Ordinal);

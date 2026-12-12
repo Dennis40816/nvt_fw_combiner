@@ -37,7 +37,7 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.NotNull(diagnosis.Plan);
         Assert.Equal(ManagedSetupRecoveryAction.RemoveIncompleteInstallation, diagnosis.Plan.Action);
         ManagedDistributionLauncherRecoveryExecutionResult result = await entry.Recovery.ExecuteAsync(
-            diagnosis.Plan, diagnosis.Plan.Action, ManagedFirstInstallationExperience.WriterLeaseTimeout, token);
+            diagnosis.Plan, diagnosis.Plan.Action, ManagedSetupRecoveryExecutionCoordinator.WriterLeaseTimeout, token);
 
         Assert.Equal(ManagedSetupRecoveryExecutionOutcome.Completed, result.Execution.Outcome);
         Assert.False(Directory.Exists(host.ManagedRoot));

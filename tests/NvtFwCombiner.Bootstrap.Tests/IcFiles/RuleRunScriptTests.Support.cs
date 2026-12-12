@@ -60,7 +60,7 @@ public sealed partial class UserScriptHostTests
         ImmutableArray<UserScriptSequenceStep> globals = globalScripts ? [SequenceScript(global), SequenceScript(skipped)] : [];
         IcRuleRunAdapter adapter = new(catalog, SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!,
             [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]), globalScripts: globals, createRunNonce: createRunNonce);
-        StagedExternalProcessorHost host = new(workspace.PathFor("staging"), runner,
+        UserScriptRunner host = new(workspace.PathFor("staging"), runner,
             new UserScriptProcessorAdapter(new(), new(false, findExecutable ?? (_ => workspace.PathFor("interpreter")),
                 supportsStagedFileCustody: stagedFileCustody), clock));
         RuleRunApplicationStages stages = new(decorateSource is null ? adapter : decorateSource(adapter),

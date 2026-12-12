@@ -59,7 +59,8 @@ internal static partial class IcCompilationContractTestFixture
     }
 
     internal static (CompiledComposition Composition, FirmwareImageMap Map) Static(
-        string workflow = ExperienceIds.StandardMerge, char receipt = 'a', string mapId = "map", long metadataStart = 0)
+        string workflow = ExperienceIds.StandardMerge, char receipt = 'a', string mapId = "map", long metadataStart = 0,
+        string deliveryTemplate = "{ic}_A.bin")
     {
         FirmwareMetadataStructureDefinition definition = new("synthetic-metadata", 1,
             [new FirmwareMetadataField("value", 0, 1, FirmwareMetadataEncoding.UnsignedInteger,
@@ -79,7 +80,7 @@ internal static partial class IcCompilationContractTestFixture
             new CompiledProfilePromotion(CompiledProfilePromotionStage.Compilable, []), ["synthetic-evidence"], [], []);
         CompiledAdditionalDelivery[] deliveries = workflow == ExperienceIds.AbMerge
             ? [new CompiledAdditionalDelivery(CompiledAdditionalDelivery.AbAFlashCodeKind, new ByteRange(0, 4),
-                "{ic}_A.bin", ["ic"])] : [];
+                deliveryTemplate, ["ic"])] : [];
         V2CompiledCompositionDetails details = new("synthetic-profile", "1.0.0", workflow, CompositionKind.Merge,
             provenance, Inputs(8), new CompiledRegionAccessContract([], []),
             new CompiledOutputNamingRequirement("synthetic.bin", false, CompiledOutputInvalidCharacterPolicy.Reject, []),

@@ -208,6 +208,29 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
         return new(control.TranslatePoint(default, Window)!.Value, control.Bounds.Size);
     }
 
+    internal void Press(PhysicalKey key)
+    {
+        Window.KeyPressQwerty(key, RawInputModifiers.None);
+        Window.KeyReleaseQwerty(key, RawInputModifiers.None);
+        Render();
+    }
+
+    /// <summary>Opens the output delivery dialog with the Merge page's Build button.</summary>
+    internal async Task OpenBuildDialogAsync()
+    {
+        Button build = Window.BuildPart<Button>("Merge", "BuildButton");
+        Assert.True(build.Focus());
+        Press(PhysicalKey.Enter);
+
+        using CancellationTokenSource wait = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        wait.CancelAfter(TimeSpan.FromSeconds(10));
+        while (!Shell.OutputDelivery.IsOpen)
+        {
+            await Task.Delay(10, wait.Token);
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
     /// <summary>Pumps the shared headless renderer without a timed wait.</summary>
     internal void Render()
     {
