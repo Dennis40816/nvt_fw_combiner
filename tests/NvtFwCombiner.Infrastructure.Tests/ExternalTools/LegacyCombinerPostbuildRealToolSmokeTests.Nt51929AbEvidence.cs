@@ -59,11 +59,13 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         string stagingRoot = Path.Combine(Path.GetTempPath(), $"nfc-nt51929-ab-evidence-{Guid.NewGuid():N}");
         try
         {
-            var processor = new LegacyCombinerPostbuildProcessor(
+            var processor = new StagedExternalProcessorHost(
                 new ExternalCombinerToolRegistry([manifest]),
                 toolRoot,
                 stagingRoot,
-                new SystemExternalProcessRunner());
+                new SystemExternalProcessRunner(),
+                [new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild)],
+                runtimeDeployment: null);
             byte[] output = await RunPostbuildProcessorAsync(
                 processor,
                 profile!,

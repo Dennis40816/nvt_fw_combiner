@@ -48,7 +48,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
     }
 
     private static async Task<byte[]> RunPostbuildProcessorAsync(
-        LegacyCombinerPostbuildProcessor processor,
+        StagedExternalProcessorHost processor,
         LegacyCombinerPostbuildProfile profile,
         IcNumberSelection selection,
         byte[] postReplacementBytes,
