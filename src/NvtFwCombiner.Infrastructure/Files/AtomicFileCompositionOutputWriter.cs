@@ -27,7 +27,6 @@ public sealed partial class AtomicFileCompositionOutputWriter : ICompositionOutp
         CancellationToken cancellationToken)
     {
         string destinationPath = FileSystemPathGuard.ResolveFileNameUnderRoot(fileName, _outputRoot);
-        CompositionOutputCommitReceipt receipt = CompositionOutputCommitReceipt.CreateLoose(destinationPath, fileName, outputBytes.Span);
         string tempPath = TemporaryPath();
         try
         {
@@ -35,7 +34,7 @@ public sealed partial class AtomicFileCompositionOutputWriter : ICompositionOutp
 
             cancellationToken.ThrowIfCancellationRequested();
             File.Move(tempPath, destinationPath, _overwrite);
-            return receipt;
+            return CompositionOutputCommitReceipt.CreateLoose(destinationPath, fileName, outputBytes.Span);
         }
         catch
         {
