@@ -242,6 +242,7 @@ public sealed partial class OutputConfirmationTests
     [InlineData(true, false, true, 1, 1, false, false, 0x97, 0xA6, false, "NT51929")]
     [InlineData(true, false, true, 1, 1, true)]
     [InlineData(true, false, false, 1, 1, false, false, 0xA3, 0xA4, true)]
+    [InlineData(true, false, false, 1, 1, false, false, 0xA3, 0xF2, true)]
     [InlineData(true, false, false, 1, 1, false, false, 0xF1, 0xF2, true)]
     [InlineData(true, false, true, 1, 1, false, false, 0xF1, 0xF2, true)]
     public async Task ApprovedOutputConfirmationStates(bool bundle, bool additional, bool chineseDark, byte countA,
