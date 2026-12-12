@@ -305,26 +305,23 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                 TimeSpan.Zero,
                 TestContext.Current.CancellationToken);
             Assert.True(competing.IsAcquired);
-            using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-            var stopwatch = Stopwatch.StartNew();
+            using CancellationTokenSource cancellation = new();
 
             using LauncherReadyInheritance context =
                 LauncherBootstrapRuntime.CaptureNestedReadyContext();
-            bool reported = await LauncherBootstrapRuntime.ReportNestedReadyAsync(
+            Task<bool> reporting = LauncherBootstrapRuntime.ReportNestedReadyAsync(
                 context,
                 workspace.Root,
                 statePath,
-                cancellation.Token);
-            stopwatch.Stop();
+                cancellation.Token).AsTask();
+            Assert.False(reporting.IsCompleted);
+            cancellation.Cancel();
+            Assert.False(await reporting);
             context.Dispose();
             pipe.DisposeLocalCopyOfClientHandle();
             using var reader = new StreamReader(pipe);
             string? message = await reader.ReadLineAsync(TestContext.Current.CancellationToken);
 
-            Assert.False(reported);
-            Assert.True(
-                stopwatch.Elapsed < TimeSpan.FromSeconds(1),
-                $"Nested READY writer contention took {stopwatch.Elapsed}.");
             Assert.Null(message);
             Assert.Null(Environment.GetEnvironmentVariable(
                 AnonymousPipeManagedLauncherProcess.ReadyPipeHandleEnvironment));

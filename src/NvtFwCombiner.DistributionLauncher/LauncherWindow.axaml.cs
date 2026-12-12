@@ -178,7 +178,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                     .ExecuteAsync(
                         recovery,
                         recovery.Action,
-                        ManagedFirstInstallationExperience.WriterLeaseTimeout,
+                        ManagedSetupRecoveryExecutionCoordinator.WriterLeaseTimeout,
                         _lifetime.Token);
                 if (result.Execution.Outcome == ManagedSetupRecoveryExecutionOutcome.Completed)
                 {

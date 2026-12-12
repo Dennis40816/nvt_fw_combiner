@@ -2,6 +2,7 @@
 
 using System.Text.Json;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.UserScripts;
 using NvtFwCombiner.TestSupport;
@@ -34,7 +35,7 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-user-script");
         ScriptRunner runner = new((command, token) => WriteResultAsync(command.WorkingDirectory, json, token));
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(CreateRequest(), TestContext.Current.CancellationToken);
 
@@ -50,7 +51,7 @@ public sealed partial class UserScriptHostTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-user-script");
         ScriptRunner runner = new((command, token) => WriteResultAsync(command.WorkingDirectory,
             "{\"warnings\":[{\"message\":\"inspect\",\"range\":{\"addressSpace\":\"work\",\"start\":1,\"end\":3}}],\"notes\":[\"done\"]}", token));
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(CreateRequest(), TestContext.Current.CancellationToken);
 
@@ -71,7 +72,7 @@ public sealed partial class UserScriptHostTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-user-script");
         ScriptRunner runner = new((command, token) => WriteResultAsync(command.WorkingDirectory,
             "{}" + new string(' ', UserScriptLimits.MaximumResultBytes - 2), token));
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(CreateRequest(), TestContext.Current.CancellationToken);
 
@@ -103,11 +104,11 @@ public sealed partial class UserScriptHostTests
             JsonElement input = root.GetProperty("inputs")[0];
             Assert.Equal("inputs/dp.bin", input.GetProperty("path").GetString());
             Assert.Equal(3, input.GetProperty("length").GetInt64());
-            Assert.Equal(UserScriptProcessorAdapter.Hash(InputSource), input.GetProperty("sha256").GetString());
+            Assert.Equal(CanonicalSha256.Compute(InputSource), input.GetProperty("sha256").GetString());
             Assert.Equal(InputSource, await ReadBytesAsync(Path.Combine(command.WorkingDirectory, "inputs", "dp.bin"), token));
             Assert.Equal(ScriptSource, await ReadBytesAsync(Path.Combine(command.WorkingDirectory, "script", "example.py"), token));
         });
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(CreateRequest(phase: phase, timeout: 600), TestContext.Current.CancellationToken);
 
@@ -136,7 +137,7 @@ public sealed partial class UserScriptHostTests
             original.Regions, original.Fields, original.Inputs, original.Writable,
             allowedScriptHashes: [original.Script.Sha256]);
         ScriptRunner runner = new();
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(request, TestContext.Current.CancellationToken);
 
