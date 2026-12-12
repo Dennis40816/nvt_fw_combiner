@@ -75,7 +75,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 item.Identity.IcId == "NT51929" && item.Identity.WorkflowId == ExperienceIds.CtrlRamReplace &&
                 item.Identity.IcCountVariant == "1-ic" && item.Identity.MapVariant == route.Local.Map.MapId).Identity;
             (IcPublishedRoute publication, IcRuleSelection _, IcRuleCompileRequest _) = Comparison.PinnedReferenceRequest(Comparison.Products.DynamicSource, identity);
-            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.CompileRuntimeReferenceReplace(
+            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.Compilation.CompileRuntimeReferenceReplace(
                 identity, publication.Publication.Selections[0], [reference], replace,
                 prepared.AbLayout.V2Details.Provenance.ResolvedMap.TopologySelection);
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(actual).Refusal;

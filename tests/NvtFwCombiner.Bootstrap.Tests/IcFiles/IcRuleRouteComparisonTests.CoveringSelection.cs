@@ -49,7 +49,7 @@ public sealed partial class IcRuleRouteComparisonTests
             };
 
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused>(
-                Comparison.Products.DynamicSource.ProjectMapBoundPublication(identity, row.Profiles[0],
+                Comparison.Products.DynamicSource.Publication.ProjectMapBoundPublication(identity, row.Profiles[0],
                     [selections[0], selections[1] with { Contract = changed }], family, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
 
             Assert.Equal("Dynamic.MapBound.SelectionBindings", refusal.Fact);

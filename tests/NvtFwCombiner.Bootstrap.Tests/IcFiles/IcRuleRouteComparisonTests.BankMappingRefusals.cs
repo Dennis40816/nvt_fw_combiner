@@ -44,7 +44,7 @@ public sealed partial class IcRuleRouteComparisonTests
             IcBuiltInFirmwareSource source = Comparison.RuntimePinnedSource(identity,
                 Comparison.Products.DynamicSource.ReadDynamicRoute(identity).Require().CapabilityFingerprint);
             IcPublishedRoute row = Assert.Single(source.Catalog.Require().PublishedRoutes, row => row.RouteId == identity.RouteId);
-            BuiltInFirmwareSourceResult<CompiledComposition> published = source.CompileBankReplace(identity, row.Publication.Selections[0], request);
+            BuiltInFirmwareSourceResult<CompiledComposition> published = source.Compilation.CompileBankReplace(identity, row.Publication.Selections[0], request);
 
             Assert.False(expected.IsCompiled);
             Assert.NotEmpty(expected.Issues);

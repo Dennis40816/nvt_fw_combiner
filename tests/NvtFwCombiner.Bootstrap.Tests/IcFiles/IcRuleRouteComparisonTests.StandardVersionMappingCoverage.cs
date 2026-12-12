@@ -44,7 +44,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 definition.Route.ProfileId, definition.Route.ProfileVersion, identity.IcId, identity.WorkflowId, topology, captures, valid);
             Assert.True(admitted.IsCompiled, string.Join("; ", admitted.Issues.Select(static issue => issue.Message)));
             CompiledComposition expected = Assert.IsType<CompiledComposition>(admitted.CompiledComposition);
-            CompiledComposition actual = Comparison.Products.DynamicSource.CompileRuntimeReferenceReplace(
+            CompiledComposition actual = Comparison.Products.DynamicSource.Compilation.CompileRuntimeReferenceReplace(
                 identity, row.Publication.Selections[0], captures, valid, topology).Require();
             Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, actual.Plan));
             Assert.Equal(CompiledComposition.FingerprintRulePlan(expected.Plan), CompiledComposition.FingerprintRulePlan(actual.Plan));

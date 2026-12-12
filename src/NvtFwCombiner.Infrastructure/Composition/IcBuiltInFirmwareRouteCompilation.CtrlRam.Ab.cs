@@ -83,7 +83,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             IcBankReplaceCompileRequest request = new(new IcRuleCompileRequest(
                 [referenceBinding, .. localRequests[0].TpSources], [], finalizers.ToImmutable()),
                 reference, referenceBinding, topology, localRequests.ToImmutable());
-            return CompileBankReplace(identity, declaration, request, layout, facts);
+            return CompileSelectedBanks(identity, row, declaration, outer, request, layout, facts);
         }
         catch (IcBindingException exception)
         {

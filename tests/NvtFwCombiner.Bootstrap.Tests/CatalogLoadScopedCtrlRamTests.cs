@@ -125,7 +125,7 @@ public sealed class CatalogLoadScopedCtrlRamTests
         int attempt = 0;
         int disclosures = 0;
         using var cancellation = new CancellationTokenSource();
-        var source = new CanonicalCapabilityCatalogSource(
+        var source = new CanonicalCapabilityCatalogSource(new BuiltInFirmwareCatalogBindings(
             CanonicalCapabilityCatalogMigrationTests.LoadV2Policy,
             CanonicalDynamicRouteInventory.IsDynamic,
             CanonicalCompiledRouteInventory.Resolve,
@@ -147,7 +147,8 @@ public sealed class CatalogLoadScopedCtrlRamTests
                 disclosures++;
                 return CanonicalCapabilityDisclosureInventory.Create(definitions, dynamicDefinitions);
             },
-            CanonicalFullImageMetadataInventory.Create);
+            CanonicalFullImageMetadataInventory.Create,
+            static _ => { }));
         var catalog = new CanonicalCapabilityCatalog(source);
         CapabilityCatalogReloadResult first = catalog.Reload(TestContext.Current.CancellationToken);
         Assert.True(first.Succeeded);
@@ -174,12 +175,13 @@ public sealed class CatalogLoadScopedCtrlRamTests
     private static CanonicalCapabilityCatalogSource CreateSource(
         Func<Func<CapabilityRouteIdentity, CanonicalDynamicRoute>> factory)
     {
-        return new(CanonicalCapabilityCatalogMigrationTests.LoadV2Policy,
+        return new(new BuiltInFirmwareCatalogBindings(CanonicalCapabilityCatalogMigrationTests.LoadV2Policy,
             CanonicalDynamicRouteInventory.IsDynamic,
             CanonicalCompiledRouteInventory.Resolve,
             factory,
             CanonicalCapabilityDisclosureInventory.Create,
-            CanonicalFullImageMetadataInventory.Create);
+            CanonicalFullImageMetadataInventory.Create,
+            static _ => { }));
     }
 
     private static IEnumerable<CanonicalCtrlRamDefinition> LoadDefinitions()

@@ -42,7 +42,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Empty(CompositionDifferences(expected.Layout, actual.Layout));
             Assert.Empty(source.ValidateAbReference(actual.Layout, request.Reference.Bytes.ToArray()).Issues);
             IcRuleSelection local = IcRuleCompiler.SelectBankLocal(catalog, selection, "a-bank", request.Topology);
-            IcPublishedRoute parent = Assert.Single(source.FindDynamicBankLocals(identity, local));
+            IcPublishedRoute parent = Assert.Single(source.Publication.FindDynamicBankLocals(identity, local));
             BankReplaceRouteBinding definition = Comparison.Products.FindBankDefinition(routeId) ?? throw new InvalidDataException("No bank route.");
             Assert.Equal(definition.Local.Route.ProfileId, Assert.Single(parent.Profiles).ProfileId);
             Assert.Equal(definition.Local.Route.ProfileVersion, parent.Profiles[0].ProfileVersion);
