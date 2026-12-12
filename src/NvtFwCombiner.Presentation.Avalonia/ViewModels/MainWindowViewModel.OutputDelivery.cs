@@ -5,7 +5,7 @@ internal sealed partial class MainWindowViewModel
     public OutputDeliveryConfirmationViewModel OutputDelivery { get; }
 
     /// <summary>Whether closing Build Settings may safely restore its captured Build control.</summary>
-    public bool CanRestoreOutputDeliveryFocus => !IsSettingsModalOpen && !IsOtherBlockingSurfaceOpen;
+    public bool CanRestoreOutputDeliveryFocus => IsFreeOfBlockingSurface;
 
     private void OutputDelivery_OnPropertyChanged(
         object? sender,

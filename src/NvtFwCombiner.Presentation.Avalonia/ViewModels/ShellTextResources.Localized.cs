@@ -83,8 +83,6 @@ internal sealed partial class ShellTextResources
             HideDebugActivityLabel = Pick("Hide Debug activity", "隱藏 Debug 活動"),
             NoActivityLabel = Pick("No events match this filter. Change the filter or show Debug activity.", "沒有符合此篩選條件的事件。請切換篩選條件，或顯示 Debug 活動。"),
             ExportActivityLabel = Pick("Export", "匯出"),
-            WorkspaceTitle = Pick("Merge / Replace workspace", "合併 / 取代工作區"),
-            WorkspaceSummary = Pick("Production-backed shell with built-in profiles, flash-map catalog, and report review.", "使用內建 profile、flash-map catalog 與 report review 的生產導向介面。"),
             BuildActionLabel = Pick("Build", "建立"),
             PreviewRunProgressAccessibleLabel = Pick("Preview in progress", "正在預覽"),
             BuildRunProgressAccessibleLabel = Pick("Build in progress", "正在建立"),

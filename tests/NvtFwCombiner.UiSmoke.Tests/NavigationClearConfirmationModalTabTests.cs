@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -145,6 +146,86 @@ public sealed class NavigationClearConfirmationModalTabTests
         {
             window.Close();
         }
+    }
+
+    /// <summary>Back survives a cancelled narrow-window confirmation and clears only after accepting the retry.</summary>
+    [AvaloniaFact]
+    public async Task BackAfterCancelAndMaximizeClearsOnceAndRestoresKeyboardFocus()
+    {
+        using var workspace = TempWorkspace.Create("navigation-resize");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 960, 640);
+        Window window = host.Window;
+        window.WindowState = WindowState.Normal;
+        window.Width = 960;
+        // Leave another page in history so Back remains available after confirmation.
+        host.Shell.ShowReplaceCommand.Execute(null);
+        host.Shell.ShowMergeCommand.Execute(null);
+        await host.LoadStandardAsync();
+        Assert.True(window.ClientSize.Width < MergeWorkspace.NarrowBelowWidth);
+        FirmwareSlotViewModel slot = host.Shell.Merge.MergeDpSlot;
+        Assert.True(slot.HasFile);
+        string? path = slot.FilePath;
+        int clears = 0;
+        slot.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(slot.FilePath) && !slot.HasFile)
+            {
+                clears++;
+            }
+        };
+
+        Button back = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+            button => ReferenceEquals(button.Command, host.Shell.Navigation.GoBackCommand));
+        Assert.True(back.Focus(NavigationMethod.Tab));
+        Press(window, Key.Space);
+        host.Render();
+        NavigationClearConfirmationModal modal = Assert.Single(window.GetVisualDescendants().OfType<NavigationClearConfirmationModal>());
+        Button cancel = modal.FindControl<Button>("CancelButton")!;
+        Assert.True(cancel.IsFocused);
+        Press(window, Key.Escape);
+        Assert.True(back.IsFocused);
+        Assert.Equal(ShellPage.Merge, host.Shell.SelectedPage);
+        Assert.Equal(path, slot.FilePath);
+        Assert.Equal(0, clears);
+
+        // The headless window manager needs an explicit wide size for the maximized layout.
+        window.Width = 1280;
+        window.WindowState = WindowState.Maximized;
+        host.Render();
+        Assert.True(window.ClientSize.Width >= MergeWorkspace.NarrowBelowWidth);
+        Press(window, Key.Space);
+        host.Render();
+        Assert.True(cancel.IsFocused);
+        Press(window, Key.Tab);
+        Press(window, Key.Enter);
+        host.Render();
+        Assert.Equal(ShellPage.Replace, host.Shell.SelectedPage);
+        Assert.Equal(1, clears);
+        Assert.False(slot.HasFile);
+        Assert.False(modal.IsEffectivelyVisible);
+        Assert.True(back.IsFocused);
+        Assert.Contains(":focus-visible", back.Classes);
+    }
+
+    /// <summary>A rendered breadcrumb passes its own page to the shared command and opens that page.</summary>
+    [AvaloniaFact]
+    public async Task RenderedHomeBreadcrumbIsEnabledAndNavigatesHome()
+    {
+        using var workspace = TempWorkspace.Create("navigation-breadcrumb");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1280, 800);
+        Window window = host.Window;
+        host.Shell.ShowReplaceCommand.Execute(null);
+        host.Render();
+
+        Button home = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button =>
+            button.Classes.Contains("breadcrumb") &&
+            button.DataContext is ShellNavigationEntryViewModel { Page: ShellPage.Home });
+        Assert.True(home.IsEffectivelyEnabled);
+        Assert.True(home.Focus(NavigationMethod.Tab));
+        Press(window, Key.Space);
+        host.Render();
+
+        Assert.Equal(ShellPage.Home, host.Shell.SelectedPage);
     }
 
     private static void Press(Window window, Key key, RawInputModifiers modifiers = RawInputModifiers.None)

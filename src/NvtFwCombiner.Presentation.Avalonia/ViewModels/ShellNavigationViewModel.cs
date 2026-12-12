@@ -74,6 +74,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
         OnPropertyChanged(nameof(NavigationClearRoute));
     }
 
+    [RelayCommand]
     internal void NavigateToPage(ShellPage page)
     {
         if (_bindings.SelectedPage() == page)
@@ -82,10 +83,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
             return;
         }
 
-        if (!RequestNavigation(page, isBack: false))
-        {
-            CompleteNavigation(page, isBack: false);
-        }
+        RequestNavigation(new PendingNavigation(page, IsBack: false));
     }
 
     internal void UpdateState(bool textChanged = false)
@@ -110,30 +108,28 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanGoBack))]
     private void GoBack()
     {
-        if (!CanGoBack)
+        if (CanGoBack)
         {
-            return;
-        }
-
-        ShellPage target = _pageHistory[^2];
-        if (!RequestNavigation(target, isBack: true))
-        {
-            CompleteNavigation(target, isBack: true);
+            RequestNavigation(new PendingNavigation(_pageHistory[^2], IsBack: true));
         }
     }
 
-    private bool RequestNavigation(ShellPage target, bool isBack)
+    private void RequestNavigation(PendingNavigation navigation)
     {
-        if (IsNavigationClearConfirmationOpen || !_bindings.HasSelectedInputs(_bindings.SelectedPage()))
+        if (IsNavigationClearConfirmationOpen)
         {
-            return IsNavigationClearConfirmationOpen;
+            return;
+        }
+        if (!_bindings.HasSelectedInputs(_bindings.SelectedPage()))
+        {
+            CompleteNavigation(navigation);
+            return;
         }
 
         _bindings.InvalidateFirmwareNumberMismatch();
-        _pendingNavigation = new PendingNavigation(target, isBack);
+        _pendingNavigation = navigation;
         RefreshConfirmation();
         IsNavigationClearConfirmationOpen = true;
-        return true;
     }
 
     [RelayCommand]
@@ -145,19 +141,14 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
             exit();
             return;
         }
-        if (_pendingNavigation is not { } pending)
-        {
-            IsNavigationClearConfirmationOpen = false;
-            return;
-        }
 
-        ShellPage source = _bindings.SelectedPage();
+        PendingNavigation? pending = _pendingNavigation;
         _pendingNavigation = null;
         IsNavigationClearConfirmationOpen = false;
-        CompleteNavigation(
-            pending.Target,
-            pending.IsBack,
-            () => _bindings.ClearSelectedInputs(source));
+        if (pending is { } navigation)
+        {
+            CompleteNavigation(navigation, clearInputs: true);
+        }
     }
 
     [RelayCommand]
@@ -171,26 +162,26 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
         _bindings.ApplySelectedPage(_bindings.SelectedPage());
     }
 
-    private void CompleteNavigation(
-        ShellPage target,
-        bool isBack,
-        Action? afterActivation = null)
+    private void CompleteNavigation(PendingNavigation navigation, bool clearInputs = false)
     {
         ShellPage source = _bindings.SelectedPage();
         ShellPage[] previousHistory = [.. _pageHistory];
-        if (isBack && _pageHistory.Count > 1)
+        if (navigation.IsBack)
         {
             _pageHistory.RemoveAt(_pageHistory.Count - 1);
         }
-        else if (!isBack && _bindings.SelectedPage() != target)
+        else
         {
-            _pageHistory.Add(target);
+            _pageHistory.Add(navigation.Target);
         }
 
         try
         {
-            _bindings.ApplySelectedPage(target);
-            afterActivation?.Invoke();
+            _bindings.ApplySelectedPage(navigation.Target);
+            if (clearInputs)
+            {
+                _bindings.ClearSelectedInputs(source);
+            }
         }
         catch
         {
@@ -209,12 +200,15 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     {
         ShellPage selectedPage = _bindings.SelectedPage();
         NavigationTrail.Clear();
-        NavigationTrail.Add(new ShellNavigationEntryViewModel(
-            ShellPage.Home, _bindings.PageLabel(ShellPage.Home), NavigateToPage, selectedPage == ShellPage.Home));
+        AddEntry(ShellPage.Home);
         if (selectedPage != ShellPage.Home)
         {
-            NavigationTrail.Add(new ShellNavigationEntryViewModel(
-                selectedPage, _bindings.PageLabel(selectedPage), NavigateToPage, isCurrent: true));
+            AddEntry(selectedPage);
+        }
+
+        void AddEntry(ShellPage page)
+        {
+            NavigationTrail.Add(new(page, _bindings.PageLabel(page), NavigateToPageCommand, page != selectedPage));
         }
     }
 

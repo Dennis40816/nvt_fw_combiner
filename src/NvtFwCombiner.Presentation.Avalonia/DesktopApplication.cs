@@ -10,6 +10,13 @@ public static class DesktopApplication
     /// <summary>Gets the informational version shown by the desktop process.</summary>
     public static string InformationalVersion => ApplicationVersionProvider.InformationalVersion;
 
+    /// <summary>Recognizes both capture forms before the desktop host resolves protected inputs.</summary>
+    public static bool IsCaptureArgument(string argument)
+    {
+        ArgumentNullException.ThrowIfNull(argument);
+        return argument == "--capture" || argument.StartsWith("--capture=", StringComparison.Ordinal);
+    }
+
     /// <summary>Creates the desktop dependency graph under startup tracing, then runs the UI.</summary>
     /// <param name="hostServicesFactory">Creates the host graph composed over the same local-state directory.</param>
     /// <param name="startupFiles">Bounded file adapter for startup work that precedes host composition.</param>
@@ -38,7 +45,7 @@ public static class DesktopApplication
             return 70;
         }
         return DispatchLaunch(launchOptions, Console.Out, Console.Error, startupTrace =>
-            RunValidatedDesktop(hostServicesFactory, startupFiles, localStateDirectory, args, launchOptions, startupTrace));
+            RunDesktop(hostServicesFactory, startupFiles, localStateDirectory, args, launchOptions, startupTrace));
     }
 
     internal static int DispatchLaunch(UiLaunchOptions options, TextWriter output, TextWriter error,
@@ -54,7 +61,7 @@ public static class DesktopApplication
         return runDesktop(trace);
     }
 
-    private static int RunValidatedDesktop(
+    private static int RunDesktop(
         Func<PresentationHostServices> hostServicesFactory, ILocalFileStore startupFiles,
         string localStateDirectory, string[] args, UiLaunchOptions launchOptions, StartupTraceSession startupTrace)
     {
@@ -65,20 +72,21 @@ public static class DesktopApplication
                 DesktopScreenshotCapture.RefuseLocalStateAliasesAsync(
                     startupFiles, capturePath, localStateDirectory, CancellationToken.None).AsTask().GetAwaiter().GetResult();
             }
-            catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
-            {
-                Console.Error.WriteLine($"validation --capture '{capturePath}': {exception.Message}");
-                return 64;
-            }
             catch (Exception exception)
             {
                 Console.Error.WriteLine($"validation --capture '{capturePath}': {exception.Message}");
-                return 70;
+                return UiLaunchOptions.IsCaptureValidationFailure(exception) ? 64 : 70;
             }
         }
         try
         {
-            return RunDesktop(hostServicesFactory, startupFiles, localStateDirectory, args, launchOptions, startupTrace);
+            startupTrace.Mark("launch-options.parsed");
+            (PresentationHostServices hostServices, Task<ShellPreferenceSnapshot> preferences) = PrepareStartup(
+                hostServicesFactory,
+                () => ShellPreferenceFileStore.LoadAsync(startupFiles, ShellPreferenceFileStore.PathIn(localStateDirectory)),
+                startupTrace);
+            App.SetStartup(hostServices, launchOptions, startupTrace, preferences);
+            return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
         catch (Exception exception) when (launchOptions.CapturePath is not null)
         {
@@ -103,26 +111,6 @@ public static class DesktopApplication
             return 0;
         }
         return null;
-    }
-
-    private static int RunDesktop(
-        Func<PresentationHostServices> hostServicesFactory,
-        ILocalFileStore startupFiles,
-        string localStateDirectory,
-        string[] args,
-        UiLaunchOptions launchOptions,
-        StartupTraceSession startupTrace)
-    {
-        startupTrace.Mark("launch-options.parsed");
-        (PresentationHostServices hostServices, Task<ShellPreferenceSnapshot> shellPreferences) =
-            PrepareStartup(
-                hostServicesFactory,
-                () => ShellPreferenceFileStore.LoadAsync(
-                    startupFiles,
-                    ShellPreferenceFileStore.PathIn(localStateDirectory)),
-                startupTrace);
-        App.SetStartup(hostServices, launchOptions, startupTrace, shellPreferences);
-        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
     internal static (
