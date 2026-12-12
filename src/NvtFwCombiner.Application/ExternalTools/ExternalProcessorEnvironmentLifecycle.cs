@@ -223,6 +223,7 @@ public sealed class ExternalEnvironmentPublication
     public static (bool Succeeded, string ErrorMessage) Project(
         ExternalProcessorEnvironmentLoadResult result)
     {
+        ArgumentNullException.ThrowIfNull(result);
         return result.Outcome switch
         {
             ExternalProcessorEnvironmentLoadOutcome.Succeeded => (true, string.Empty),
