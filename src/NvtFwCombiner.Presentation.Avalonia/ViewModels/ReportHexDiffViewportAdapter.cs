@@ -77,15 +77,14 @@ internal static class ReportHexDiffViewportAdapter
             rows[rowIndex] = HexViewportRow.CreateOwned(rowAddress, cells);
         }
 
-        return HexViewportSnapshot.CreateOwned(
+        return new HexViewportSnapshot(
             HexViewportCapabilityProfile.ReportDiff,
             outputSpaceId,
             documentLength,
             startAddress,
             rows,
             selectedAddress,
-            showComparisonRows: showOriginalRows,
-            decorationVersion: 0);
+            showComparisonRows: showOriginalRows);
     }
 
     internal static int GetLogicalRowBudget(bool showOriginalRows)

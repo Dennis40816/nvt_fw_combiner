@@ -101,6 +101,22 @@ public sealed class BuiltInPostbuildProfileCatalogTests
             BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
     }
 
+    /// <summary>The independent NF source keeps its own argument name inside the catalog refusal.</summary>
+    [Fact]
+    public void DiffDlmRejectsAnIndependentNfSourcePath()
+    {
+        JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
+        JsonObject policy = Assert.IsType<JsonObject>(root["diffDlmPolicies"]![0]);
+        policy["independentNfSourceFileName"] = "sub/NF_Ctrlram.bin";
+        byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
+
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+            BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
+
+        Assert.Equal(new ArgumentException("Value must be a plain file name.", "independentNfSourceFileName").Message,
+            Assert.IsType<ArgumentException>(error.InnerException).Message);
+    }
+
     /// <summary>Config cannot introduce a syntactically valid but unreviewed Combiner mode.</summary>
     [Fact]
     public void LoadRejectsUnreviewedCombinerArguments()

@@ -1,36 +1,17 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
-using System.Collections.Immutable;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.IcReload;
 using NvtFwCombiner.TestSupport;
 
-namespace NvtFwCombiner.ProfileContract.Tests.IcOverrides;
+namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
-internal static class IcOverrideTestData
+internal static class IcLoaderTestData
 {
-    // Synthetic host-provided formatter identities, not Golden or support evidence.
-    internal static string BaseHash => new('a', 64);
-
-    internal static ImmutableDictionary<string, string> Bases => new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["A"] = BaseHash,
-        ["B"] = BaseHash,
-        ["C"] = BaseHash,
-    }.ToImmutableDictionary(StringComparer.Ordinal);
-
-    internal static IcTreeSnapshot Snapshot(params IcFileSource[] user)
-    {
-        IcTreeUpdateResult result = IcTreeReloader.Create(Sources(), user, Bases);
-        Assert.True(result.Succeeded, string.Join(";", result.Issues));
-        return Assert.IsType<IcTreeSnapshot>(result.Snapshot);
-    }
-
     internal static IcFileSource[] Sources()
     {
         List<IcFileSource> sources = [];
-        string[] kinds = ["ic", "part", "definition", "rule", "tool", "override"];
+        string[] kinds = ["ic", "part", "definition", "rule", "tool"];
         foreach (string kind in kinds)
         {
             string relative = $"schema/{kind}.schema.json";
@@ -109,20 +90,6 @@ internal static class IcOverrideTestData
             post: []
         """);
 
-    internal static IcFileSource Override(string entry, string? hash = null, string path = "overrides/custom.yaml")
-    {
-        return new IcFileSource(path, Block($$"""
-            schema-version: 1
-            base: [{"ic":"A","sha256":"{{hash ?? BaseHash}}"}]
-            entries: [{{entry}}]
-            """));
-    }
-
-    internal static string RegionEntry(string id = "code", string value = "\"explicit\"", string reason = "\"local requirement\"")
-    {
-        return $$"""{"ic":"A","layout":"main","region":"{{id}}","property":"access","value":{{value}},"reason":{{reason}}} """.TrimEnd();
-    }
-
     // The restricted reader has no flow mappings, so each JSON value with one is written as block YAML.
     internal static string Block(string text)
     {
@@ -172,11 +139,5 @@ internal static class IcOverrideTestData
         {
             Emit(lines, key, value, indent);
         }
-    }
-
-    internal static IcTreeSnapshot Success(IcTreeUpdateResult result)
-    {
-        Assert.True(result.Succeeded, string.Join(";", result.Issues));
-        return Assert.IsType<IcTreeSnapshot>(result.Snapshot);
     }
 }

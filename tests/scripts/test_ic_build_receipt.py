@@ -2,6 +2,7 @@
 """Build-time resource contract tests; use the repository's fixed test-area preamble."""
 
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -9,6 +10,7 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -52,6 +54,24 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(84, len(lf["Files"]))
         self.assertEqual(1, lf["SchemaVersion"])
         self.assertEqual(build_receipt.loader_version(build_receipt.VERSION_CONFIG), lf["LoaderSemanticVersion"])
+
+    def test_expansion_preserves_every_embedded_path_and_byte(self):
+        # Frozen directly from the UTF-8/LF tree at 17608b7e7, including lock and schemas.
+        embedded = Path(self.workspace.name) / "embedded"
+        build_receipt.generate(self.root, self.output, embedded)
+        files = sorted((p.relative_to(embedded).as_posix(), p.read_bytes())
+                       for p in embedded.rglob("*") if p.is_file())
+        payload = b"".join(name.encode() + b"\0" + raw + b"\0" for name, raw in files)
+        self.assertEqual("bb03439d4623bf24febf5882e762412b3eddc55210588bc431ad50a9f1dd009a",
+                         hashlib.sha256(payload).hexdigest())
+
+    def test_unknown_source_loader_version_stops_before_embedding(self):
+        path = self.root / "ic/nt51929.yaml"
+        path.write_bytes(path.read_bytes().replace(b"loader-version: 2", b"loader-version: 3"))
+        with self.assertRaisesRegex(build_receipt.ic_files.FormatError,
+                                    "unsupported IC source loader version"):
+            self.generate()
+        self.assertFalse(self.output.exists())
 
     def test_regeneration_into_a_new_output_is_byte_equal(self):
         self.generate()
@@ -132,7 +152,7 @@ class BuildReceiptTests(unittest.TestCase):
         vector = json.loads((REPOSITORY / "tests/NvtFwCombiner.Infrastructure.Tests/IcFiles/tree-digest-vector.json").read_text(encoding="utf-8"))
         hashes = vector["Hashes"]
         first = next(iter(hashes))
-        sources = {path: build_receipt.SimpleNamespace(uses=list(hashes)) for path in hashes}
+        sources = {path: SimpleNamespace(uses=list(hashes)) for path in hashes}
 
         actual = build_receipt.ic_files.ic_unit_sha256(first, sources, hashes, vector["LoaderSemanticVersion"])
 
@@ -189,7 +209,7 @@ class BuildReceiptTests(unittest.TestCase):
     def test_unit_digests_use_the_existing_h3_owner(self):
         receipt = self.generate()
         entries = self.lock()
-        sources = {entry["path"]: build_receipt.SimpleNamespace(uses=entry["uses"]) for entry in entries}
+        sources = {entry["path"]: SimpleNamespace(uses=entry["uses"]) for entry in entries}
         hashes = {entry["path"]: entry["sha256"] for entry in entries}
         version = json.loads((REPOSITORY / "scripts/ic_files_refs.json").read_text(encoding="utf-8"))["loaderSemanticVersion"]
         for path in self.root.joinpath("ic").glob("*.yaml"):
