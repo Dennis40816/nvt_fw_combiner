@@ -11,7 +11,7 @@ public sealed class ExclusiveMergeOwnershipTests
     [Fact]
     public void ScriptOverlapSelectorCopyCountRemainsZero()
     {
-        string scripts = ReadText("src/NvtFwCombiner.Application/RuleRun/RuleRunApplicationStages.Scripts.cs");
+        string scripts = ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunService.UserScripts.cs");
 
         Assert.Equal(0, CountOccurrences(scripts, RemovedSelector));
     }

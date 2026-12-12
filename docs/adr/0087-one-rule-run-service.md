@@ -1,7 +1,9 @@
 # ADR 0087: One rule run service
 
-- Status: Accepted for the staged contract only. The owner accepted this scope
-  on 2026-12-09. Production registration needs its own decision.
+- Status: Historical. The owner accepted the staged contract on 2026-12-09
+  and retired it on 2026-12-12 before production registration. Composition
+  remains the sole executor under [ADR 0003](0003-unified-composition-engine.md).
+  The [UI ports](../contracts/ui-ports-v1.md) retain the editor and script contracts.
 - Date: 2026-11-30
 - Scope: staged 1.3.0 Application, adapter and CLI core; no production registration
 - Amended by: [ADR 0093](0093-source-size-shared-evaluation-and-retirement.md), staging isolation ends with the switch

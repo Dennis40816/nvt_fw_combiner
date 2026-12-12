@@ -73,9 +73,10 @@ null values and duplicate ids/keys are refused.
 
 Only a caller-established `UserRule` scope may admit a script in any of the
 three phases. A document cannot declare its own authority. This contract
-parses script references only. The unregistered RuleRun adapter projects them
-into the existing [user-script sequence](../user-scripts/README.md); parsing
-alone grants no approval, interpreter authority or production execution route.
+parses script references only. The step editor projects them as
+[script steps](ui-ports-v1.md) through `SavedRuleScriptProjection`.
+Editing a reference grants no consent or authority to run it. The
+[user-script sequence](../user-scripts/README.md) remains separate from file editing.
 
 For pre, post and global scripts, the host independently audits the complete
 work difference. A changed byte outside the declared writable union within

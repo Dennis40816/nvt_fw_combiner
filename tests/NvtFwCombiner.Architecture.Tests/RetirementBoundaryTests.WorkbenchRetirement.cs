@@ -206,8 +206,6 @@ public sealed partial class RetirementBoundaryTests
     [Fact]
     public void IcRuleCompilerStaysInsideItsMigrationSeam()
     {
-        AssertRuleAdapterExistsAndStaysUnregistered(RuleCompilerAdapterPath);
-        Assert.Contains("IcRuleCompiler.Compile(", ReadText(RuleCompilerAdapterPath), StringComparison.Ordinal);
         // IcReload and IcOverrides are part of the same preparation: they use the loader, and no production code uses them.
         string[] seamFolders = ["IcFiles", "IcReload", "IcOverrides"];
         string[] seams = [.. seamFolders.Select(name =>

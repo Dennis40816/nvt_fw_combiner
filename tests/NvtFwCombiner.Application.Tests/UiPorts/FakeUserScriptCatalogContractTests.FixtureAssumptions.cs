@@ -25,7 +25,7 @@ public sealed partial class FakeUserScriptCatalogContractTests
         Assert.Same(before.LastRun, selected.LastRun);
         Assert.Equal<UserScriptWarningCode>([UserScriptWarningCode.Script, UserScriptWarningCode.LengthChanged,
             UserScriptWarningCode.OutsideWriteRange, UserScriptWarningCode.InputCopyChanged],
-            Assert.Single(Assert.IsType<NvtFwCombiner.Application.RuleRun.RuleRunScriptAudit>(selected.LastRun).Steps)
+            Assert.Single(Assert.IsType<NvtFwCombiner.Application.UserScripts.UserScriptRunAudit>(selected.LastRun).Steps)
                 .Warnings.Select(static warning => warning.Code));
     }
 

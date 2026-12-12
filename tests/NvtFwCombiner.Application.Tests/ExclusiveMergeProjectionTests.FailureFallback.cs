@@ -1,6 +1,5 @@
 // Copyright (c) 2026. All rights reserved.
 
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Tests;
@@ -30,7 +29,6 @@ public sealed partial class ExclusiveMergeProjectionTests
         CompositionExecutionResult execution = await CompositionEngine.ExecuteAsync(plan, input,
             static (_, _, _, _, _) => ValueTask.FromResult(CompositionExternalProcessorResult.Failed([])),
             TestContext.Current.CancellationToken);
-        RuleRunResult.Failed result = RuleRunApplicationStages.ProjectExecutionFailure(execution, "rule");
 
         Assert.Equal(CompositionExecutionStatus.Failed, execution.Status);
         CompositionIssue warning = Assert.Single(execution.Issues);
@@ -38,9 +36,6 @@ public sealed partial class ExclusiveMergeProjectionTests
         Assert.Equal(CompositionIssueCodes.ExecutionExclusiveMergeEqualValues, warning.Code);
         Assert.Equal("merge", warning.OperationId);
         Assert.NotNull(warning.ExclusiveMergeOverlap);
-        Assert.Equal("rule.execute.failed", result.Code);
-        Assert.Equal("rule", result.Subject);
-        Assert.Null(result.ExclusiveMergeOverlap);
-        Assert.Empty(result.MessageArguments);
+        Assert.True(execution.OutputBytes.IsEmpty);
     }
 }

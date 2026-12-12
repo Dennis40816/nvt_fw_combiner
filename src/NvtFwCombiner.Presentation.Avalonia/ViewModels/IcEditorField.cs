@@ -1,7 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.UiPorts;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;

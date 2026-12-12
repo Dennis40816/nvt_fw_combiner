@@ -1,7 +1,6 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.Tests.UiPorts;
 using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;

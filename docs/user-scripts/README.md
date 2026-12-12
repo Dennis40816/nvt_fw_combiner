@@ -4,20 +4,16 @@ This protocol is implemented but is not selected by a production route yet.
 [ADR 0086](../adr/0086-user-scripts-in-saved-rules.md) is Proposed. Integration must
 accept its policy changes before enabling scripts.
 
-Scripts belong only to user Saved Rules. Built-in profiles, IC file presets and
-built-in rules cannot reference them. Global scripts run after user rules only.
-The dormant RuleRun adapter now connects the existing Application sequence,
-mapping executor and Infrastructure stores. It implements ordering, exact-hash
-approval, skips, CLI consent parsing and optional report audit. Production route
-selection and settings/import UI remain integration work.
+`CompositionRunService` runs ordered globals for Customized Merge when
+script preparation and execution are configured. Built-in profiles and IC
+file presets cannot select user scripts. The [v1 step editor](../contracts/ui-ports-v1.md)
+can display saved script references without executing them.
 
 ## Staging and invocation
 
-The host creates a new private staging folder for each invocation. RuleRun uses
-`CompositionExecutionExperience.CreateRunId`: the injected UTC timestamp plus a
-per-run GUID from its script-source port, followed by the step number. Independent
-services sharing a staging root and directories left by killed runs cannot reuse
-one generation-based name. Tests inject the nonce through the adapter.
+`UserScriptRunner` acquires private staging for each invocation and releases
+it after cleanup. Consecutive globals can use the same Composition run ID
+once the preceding invocation has released its directory.
 
 The invocation contains:
 
@@ -125,7 +121,7 @@ the host computes mutation ranges independently.
 For pre, post and global scripts, a host-observed changed byte outside the
 declared writable union within `[0, min(originalLength, resultLength))` in
 `work` refuses the entire result with `OutputMutationNotAllowed`. No bytes are
-returned for reuse, later scripts do not run, and RuleRun publishes no output.
+returned for reuse, later scripts do not run, and Composition publishes no output.
 The refused audit retains both lengths, hashes, exact changed/outside ranges,
 warnings and notes (owner decision of 2026-12-04).
 
@@ -151,10 +147,9 @@ SHA-256. Before any process starts, the host verifies source bytes and requires
 that exact hash in the current request's `AllowedScriptHashes`. A missing hash
 returns `ApprovalRequired`; saved approval never admits a run. The owner decision
 of 2026-12-05 applies consent to this run only, even when the next run uses
-identical bytes. Missing confirmations include each name and hash.
-`ConfirmAll` does not approve scripts.
-No command line entry exists for script runs. GUI confirmation and production
-command dispatch remain integration work.
+identical bytes. `UserScriptRunPreparation` returns all missing names and
+hashes together. The caller retries with the confirmed hashes and matching
+catalog revision. See the [preparation contract](../contracts/ui-ports-v1.md).
 
 Evidence records script identity, exact interpreter path/arguments, observed
 version, phase/step, parameters, exit code, duration, final 4 KiB of UTF-8 stderr,
@@ -176,13 +171,10 @@ stores; it cannot grant consent or mark catalog entries approved.
 
 For a user rule, the sequence runs ordered **pre scripts → mapping steps → post
 scripts → global scripts**. Each script receives the actual preceding work bytes.
-RuleRun supplies independent original input slots. Every pre step explicitly
-names its slot; its result replaces only that slot for mapping and later pre
-steps on the same slot. The existing compiler rebinds changed lengths before
-mapping; the existing engine executes once. `inputs/` continues to describe
-original snapshots. The compatibility single-image sequence callback remains
-available for existing callers. The complete applicable source/approval list is checked
-before the first process starts; the result lists all missing hashes together.
+With independent input slots, each pre step names one slot and replaces
+only its working copy for subsequent pre steps and mapping. The sequence
+checks every applicable source and grant before starting a script. The
+Composition integration supplies a mapping callback and ordered globals.
 
 Global scripts are configured by the caller in their declared order. A rule's
 skip set contains exact imported name/hash identities. Skipped globals are not
@@ -197,35 +189,15 @@ scripts and the failing/cancelled step. Warnings permit the sequence to continue
 The per-script immutable audit preserves interpreter/version, parameters,
 exit/duration, complete host mutation facts, length change, before/after work
 hashes, ignored input-copy changes, warnings and global skip/applicability.
-The unversioned CLI JSON adds an optional `userScripts` block with `steps`
-and `processedByUserScript`. Each step includes identity, phase/slot/number,
-disposition, parameters, interpreter path/arguments/version, exit code, duration,
-before/after work hashes, both lengths and delta, exact changed/outside ranges,
-ignored input copies, warnings, notes and bounded stderr. Report enums use their
-declared names (`Pre`, `Post`, `Global`, `SkippedByRule`); protocol phases stay
-lowercase. No-script runs omit this block and retain the exact previous JSON.
-Failed and cancelled RuleRun results retain the completed and failing/cancelled
-script audits without partial output, including mapping exceptions after pre
-scripts. Library failures retain the exact imported name in `subject`
-and the typed `storeFailure`; RuleRun script issue codes use kebab-case suffixes.
-A new run isolates exceptions raised by the old run's cancellation observers.
-A caller cancelled while waiting for publication does not wait for another run's
-commit. Disposing the service stops new requests and retires its gate after
-in-flight runs finish without replacing their results.
+`UserScriptRunAudit` retains the ordered steps and `ProcessedByUserScript`
+for catalog callers. The Composition report carries preparation, sequence
+status, typed store failures and ordered audit entries when scripts were
+requested. Runs without script intent omit the script block.
 
-The saved-rule [v1 contract](../contracts/saved-rule-v1.md) defines script fields
-and positional phase defaults. All pre scripts precede mapping; post and global
-scripts follow it. The final Check stage consumes host warnings and evaluates
-supported integrity/validation checks on the final bytes. Known integrity
-mismatches and carriers lost to a length change warn; unsupported calculators or
-coverage are refused before any applicable user-script process, including its
-interpreter probe. All-skipped sequences use the same integrity behavior as a
-rule without scripts. Only canonical `map` regions enter the protocol; operation
-carriers without access are excluded. After the host range refusal gate,
-admitted script writes pass through the same classifier admission and restricted-region/integrity policy as mapping
-writes, using their named input or output address space. Cancellation or a
-newer run stops subsequent processes and publication. The staged host retains
-cleanup ownership for each invocation.
+The [v1 contract](../contracts/saved-rule-v1.md) defines saved script fields
+and positional phase defaults. For Customized Merge, Composition grants
+write ranges from compiled operations on the logical output. Final validation
+uses the actual bytes returned by the sequence before publication.
 
 **NFC cannot stop scripts from accessing the network or other files, starting
 processes or writing outside staging.** Staging, hashes and approval are not an

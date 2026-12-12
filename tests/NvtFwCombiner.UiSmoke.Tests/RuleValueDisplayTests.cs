@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
