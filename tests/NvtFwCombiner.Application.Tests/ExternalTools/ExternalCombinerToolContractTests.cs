@@ -61,6 +61,20 @@ public sealed class ExternalCombinerToolContractTests
         Assert.Contains(errors, error => error.Contains("ExecutableName", StringComparison.Ordinal));
     }
 
+    /// <summary>Executable suffix errors precede extra-output errors in manifest order.</summary>
+    [Fact]
+    public void ManifestReportsInvalidNamesInDeclarationOrder()
+    {
+        ExternalCombinerToolManifest manifest = ValidManifest(
+            executableName: "combiner.bin", allowedExtraOutputFiles: ["..", "tool\t1.log", "sub/tool.log"]);
+
+        Assert.Equal([
+            "ExecutableName must be a plain .exe filename.",
+            "Allowed extra output file '..' must be a plain filename.",
+            "Allowed extra output file 'sub/tool.log' must be a plain filename.",
+        ], ExternalCombinerToolManifestValidator.Validate(manifest));
+    }
+
     /// <summary>Rejects non-canonical SHA casing and unsupported host expansion tokens.</summary>
     [Fact]
     public void ManifestValidatorRejectsUppercaseShaAndUnsupportedTokens()

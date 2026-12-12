@@ -35,28 +35,34 @@ from pathlib import Path
 
 if __package__:
     from . import ic_files_profile_checks as profile_checks
-    from .ic_files import Schemas, YamlDocument, unique_pairs
+    from .ic_files import GROUP_REFS, Schemas, YamlDocument, expand_sources, unique_pairs
 else:
     import ic_files_profile_checks as profile_checks
-    from ic_files import Schemas, YamlDocument, unique_pairs
+    from ic_files import GROUP_REFS, Schemas, YamlDocument, expand_sources, unique_pairs
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "profiles/ic-files"
 REFERENCE_PATH = Path(__file__).with_name("ic_files_structure_refs.json")
 ROUTES_PATH = Path(__file__).with_name("ic_files_routes.json")
 AB_INVOCATIONS_PATH = Path(__file__).with_name("ic_files_ab_invocations.json")
-GROUP_REFS = {
-    "regions": "region-refs",
-    "fields": "field-refs",
-    "inputs": "input-refs",
-    "integrity": "integrity-refs",
-    "checks": "check-refs",
-    "extents": "extent-refs",
+FOLDERS = {
+    "definition": "definitions",
+    "part": "parts",
+    "ic": "ic",
+    "rule": "rules",
+    "tool": "tools",
+    "routes": "catalog",
 }
 
 
-def load_yaml(path):
-    return YamlDocument(path, path.read_bytes()).root.plain()
+def load_documents(base):
+    documents = {
+        path.relative_to(base).as_posix(): YamlDocument(path, path.read_bytes())
+        for folder in FOLDERS.values()
+        for path in sorted([*(base / folder).rglob("*.yaml"), *(base / folder).rglob("*.yml")])
+    }
+    expand_sources(documents)
+    return {path: doc.root.plain() for path, doc in documents.items()}
 
 
 @functools.lru_cache(maxsize=1)
@@ -472,7 +478,7 @@ def tool_metadata(v, tools):
 class Tree:
     def __init__(self, base, force_fallback=False):
         self.base = base
-        self.documents = {}
+        self.documents = load_documents(base)
         self.defs = {}
         self.parts = {}
         self.ics = {}
@@ -482,14 +488,7 @@ class Tree:
         self.engine = "fallback schema evaluator"
         self.source_aliases = {}
         self.parameter_count = 0
-        for typ, folder in [
-            ("definition", "definitions"),
-            ("part", "parts"),
-            ("ic", "ic"),
-            ("rule", "rules"),
-            ("tool", "tools"),
-            ("routes", "catalog"),
-        ]:
+        for typ, folder in FOLDERS.items():
             schema = read(base / "schema" / f"{typ}.schema.json")
             resolver = Schemas(base / "schema")
             for name, definition in list(schema.get("$defs", {}).items()):
@@ -516,18 +515,14 @@ class Tree:
                     validator = Draft202012Validator(schema)
                     validate = validator.validate
                     self.engine = "jsonschema Draft 2020-12"
-            for path in sorted(
-                [*(base / folder).rglob("*.yaml"), *(base / folder).rglob("*.yml")]
-            ):
-                data = load_yaml(path)
-                document_policy(path.relative_to(base).as_posix(), data)
+            for path, data in self.documents.items():
+                if not path.startswith(folder + "/"):
+                    continue
+                document_policy(path, data)
                 try:
                     validate(data)
                 except Exception as error:
-                    raise ValueError(
-                        f"{path.relative_to(base)}: schema rejected: {str(error)[:750]}"
-                    ) from error
-                self.documents[path.relative_to(base).as_posix()] = data
+                    raise ValueError(f"{path}: schema rejected: {str(error)[:750]}") from error
         for path, data in self.documents.items():
             for p, node, _ in walk(data):
                 if (
