@@ -85,7 +85,6 @@ Archived records are retained for historical tracing.
 | 0083 | [NVT Core boundary and package consumption](0083-nvt-core-boundary-and-package-consumption.md) | Accepted | — | Core packages |
 | 0084 | [Prepare isolated NT51925 Standard Merge and CtrlRAM Replace candidates](0084-restore-nt51925-standard-merge-and-ctrlram-replace.md) | Accepted | — | IC support |
 | 0086 | [User scripts in Saved Rules through the staged host](0086-user-scripts-in-saved-rules.md) | Proposed | — | Saved Rules |
-| 0087 | [One rule run service](0087-one-rule-run-service.md) | Accepted | — | rule execution |
 | 0088 | [Bind embedded IC files to the reviewed executable release](0088-embedded-ic-file-receipt.md) | Accepted | — | IC custody |
 | 0089 | [Exclusive merge step](0089-exclusive-merge-step.md) | Accepted | — | Standard Merge |
 | 0090 | [Separate NT51951 LDC slot](0090-nt51951-separate-ldc-slot.md) | Accepted | — | Standard Merge |
@@ -108,6 +107,7 @@ Archived records are retained for historical tracing.
 | 0061 | [Normalize tree-transparent containment merges in evidence history](0061-tree-transparent-merge-history-normalization.md) | Superseded | 0080 | governance |
 | 0070 | [Separate bounded local R1 work from integration admission](0070-bounded-local-r1-continuation.md) | Superseded | 0080 | governance |
 | 0071 | [Preserve change provenance with unique final integration ownership](0071-final-integration-path-ownership.md) | Superseded | 0080 | governance |
+| 0087 | [One rule run service](0087-one-rule-run-service.md) | Historical | — | rule execution |
 
 ADR 0021 currently names three separate files; each has its own row above.
 Numbering and file locations are unchanged in this index.

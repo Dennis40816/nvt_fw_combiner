@@ -82,45 +82,17 @@ public static class DpcmiMetadataProjector
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         facts = null!;
-        MetadataInspectionResult[] matches =
-        [
-            .. snapshot.Results.Where(result =>
-                StringComparer.Ordinal.Equals(
-                    result.PlanEntry.Definition.StructureDefinition.Definition.DefinitionId,
-                    DpcmiMetadataContract.StructureId) &&
-                (bindingId is null ||
-                 StringComparer.Ordinal.Equals(
-                     result.PlanEntry.Definition.BindingId,
-                     bindingId))),
-        ];
-        if (matches.Length != 1 ||
-            matches[0].State != MetadataInspectionState.Value ||
-            matches[0].Resolution?.Resolved is not { } resolved)
+        MetadataInspectionResult? result = snapshot.FindSingle(DpcmiMetadataContract.StructureId, bindingId);
+        if (result is not { State: MetadataInspectionState.Value } || result.Resolution?.Resolved is not { } resolved)
         {
             return false;
         }
 
-        var values =
-            resolved.DecodedStructure.Facts.ToDictionary(
-                static fact => fact.FieldId,
-                static fact => fact.Value,
-                StringComparer.Ordinal);
-        if (!TryReadByte(
-                values,
-                DpcmiMetadataContract.JiraLowFieldId,
-                out byte jiraLow) ||
-            !TryReadByte(
-                values,
-                DpcmiMetadataContract.MajorVersionFieldId,
-                out byte major) ||
-            !TryReadByte(
-                values,
-                DpcmiMetadataContract.MinorVersionFieldId,
-                out byte minor) ||
-            !TryReadByte(
-                values,
-                DpcmiMetadataContract.JiraHighFieldId,
-                out byte jiraHigh) ||
+        FirmwareDecodedMetadataStructure decoded = resolved.DecodedStructure;
+        if (!decoded.TryReadByte(DpcmiMetadataContract.JiraLowFieldId, out byte jiraLow) ||
+            !decoded.TryReadByte(DpcmiMetadataContract.MajorVersionFieldId, out byte major) ||
+            !decoded.TryReadByte(DpcmiMetadataContract.MinorVersionFieldId, out byte minor) ||
+            !decoded.TryReadByte(DpcmiMetadataContract.JiraHighFieldId, out byte jiraHigh) ||
             minor > 0x0F ||
             jiraHigh > 0x0F)
         {
@@ -132,26 +104,6 @@ public static class DpcmiMetadataProjector
             minor,
             checked((ushort)(jiraLow | (jiraHigh << 8))),
             resolved.LocatorOutcome.ResolvedRange.Range);
-        return true;
-    }
-
-    private static bool TryReadByte(
-        Dictionary<string, FirmwareMetadataValue> values,
-        string fieldId,
-        out byte value)
-    {
-        value = 0;
-        if (!values.TryGetValue(
-                fieldId,
-                out FirmwareMetadataValue? metadata) ||
-            metadata.Kind != FirmwareMetadataValueKind.UnsignedInteger ||
-            metadata.UnsignedIntegerValue is not { } unsigned ||
-            unsigned > byte.MaxValue)
-        {
-            return false;
-        }
-
-        value = (byte)unsigned;
         return true;
     }
 }

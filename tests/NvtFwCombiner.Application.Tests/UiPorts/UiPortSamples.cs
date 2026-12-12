@@ -1,7 +1,6 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
 using System.Globalization;
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Application.UserScripts;
 

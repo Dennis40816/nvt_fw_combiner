@@ -13,7 +13,7 @@ internal sealed partial class IcBuiltInFirmwareSource
     {
         BuiltInFirmwareSourceRefusal? refusal = _catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused
             ? refused.Refusal
-            : ValidateDeclaredAssociation();
+            : Publication.ValidateDeclaredAssociation();
         return refusal is not null
             ? new BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings>.Refused(refusal)
             : new BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings>.Available(AssembleCatalogBindings());
@@ -23,7 +23,7 @@ internal sealed partial class IcBuiltInFirmwareSource
     {
         return new(
             () => _policy.Value,
-            _compilation.IsRuntimeDynamic,
+            Compilation.IsRuntimeDynamic,
             identity => ReadCompiledRoute(identity).Require(),
             () => identity => ReadDynamicRoute(identity).Require(),
             (definitions, dynamicDefinitions) => CreateCapabilityDisclosure(definitions, dynamicDefinitions).Require(),
@@ -34,10 +34,10 @@ internal sealed partial class IcBuiltInFirmwareSource
     public BuiltInFirmwareSourceResult<ICanonicalDynamicCompilationAdapter> CreateDynamicCompiler()
     {
         BuiltInFirmwareSourceRefusal? refusal = _catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused
-            ? refused.Refusal : ValidateDeclaredAssociation();
+            ? refused.Refusal : Publication.ValidateDeclaredAssociation();
         return refusal is not null
             ? new BuiltInFirmwareSourceResult<ICanonicalDynamicCompilationAdapter>.Refused(refusal)
-            : new BuiltInFirmwareSourceResult<ICanonicalDynamicCompilationAdapter>.Available(_compilation.CreateAdapter());
+            : new BuiltInFirmwareSourceResult<ICanonicalDynamicCompilationAdapter>.Available(Compilation.CreateAdapter());
     }
 
     internal void PreloadRuntimeDependencies(CancellationToken cancellationToken)
@@ -45,16 +45,6 @@ internal sealed partial class IcBuiltInFirmwareSource
         cancellationToken.ThrowIfCancellationRequested();
         _ = CreateCatalogBindings().Require();
         cancellationToken.ThrowIfCancellationRequested();
-    }
-
-    internal BuiltInFirmwareSourceResult<CanonicalCompiledRoute> ReadCompiledRoute(CapabilityRouteIdentity identity)
-    {
-        return ReadStaticProduct(identity);
-    }
-
-    internal BuiltInFirmwareSourceResult<CanonicalDynamicRoute> ReadDynamicRoute(CapabilityRouteIdentity identity)
-    {
-        return ReadDeclaredDynamicRoute(identity);
     }
 
     internal BuiltInFirmwareSourceResult<IcCatalogRouteFacts> ReadRuntimeSelections(CapabilityRouteIdentity identity,
@@ -65,39 +55,43 @@ internal sealed partial class IcBuiltInFirmwareSource
         {
             return new BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Refused(refused.Refusal);
         }
-        if (ValidateDeclaredAssociation() is { } associationRefusal)
+        if (Publication.ValidateDeclaredAssociation() is { } associationRefusal)
         {
             return new BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Refused(associationRefusal);
         }
-        CanonicalCapabilityPolicyRoute? policyRoute = _policy.Value.Routes.FirstOrDefault(route => route.Identity == identity);
-        if (policyRoute is null)
+        return Publication.FindPolicy(identity) is { } policy
+            ? JoinRuntimeSelections(policy, Publication.FindDynamicPublication(identity)?.Facts, admittedPlans)
+            : Missing<IcCatalogRouteFacts>($"Routes[{identity.RouteId}].CanonicalPublication");
+    }
+
+    private BuiltInFirmwareSourceResult<IcCatalogRouteFacts> JoinRuntimeSelections(
+        CanonicalCapabilityPolicyRoute policyRoute, IcCatalogRouteFacts? facts, IReadOnlyList<IcPublishedPlanBinding>? admittedPlans)
+    {
+        CapabilityRouteIdentity identity = policyRoute.Identity;
+        if (!Publication.RuntimePublications.IsDefault)
         {
-            return Missing<IcCatalogRouteFacts>($"Routes[{identity.RouteId}].CanonicalPublication");
+            // Explicit diagnostic declarations are independent of the captured publication.
+            IcCatalogRouteAxes axes = new(identity.IcId, identity.WorkflowId, identity.IcCountVariant, identity.MapVariant);
+            IcCatalogProjectionResult result = IcCatalogProjector.Project(_catalog.Value.Require(),
+                Publication.RuntimePublications.Where(row => row.Axes == axes));
+            if (result.Projection is not { } diagnostic)
+            {
+                return RefuseCatalogSelection(identity, result.Issues[0]);
+            }
+            facts = diagnostic.Routes.FirstOrDefault();
         }
-        IcCatalogRouteAxes axes = new(identity.IcId, identity.WorkflowId, identity.IcCountVariant, identity.MapVariant);
-        // Only an explicit publication may associate a policy route with IC declarations.
-        IEnumerable<IcCatalogRoutePublication> publications = Publication.RuntimePublications.IsDefault
-            ? _catalog.Value.Require().PublishedRoutes.Where(route => route.RouteId == identity.RouteId)
-                .Select(static route => route.Publication)
-            : Publication.RuntimePublications;
-        IcCatalogRoutePublication[] matches = [.. publications.Where(publication => publication.Axes == axes)];
-        if (matches.Length == 0)
+        if (facts is null)
         {
-            matches = [new IcCatalogRoutePublication(axes, [])];
-        }
-        IcCatalogProjectionResult result = IcCatalogProjector.Project(_catalog.Value.Require(), matches);
-        if (result.Projection is not { } projection || !result.Issues.IsEmpty)
-        {
-            IcCatalogIssue issue = result.Issues[0];
-            return RefuseCatalogSelection(identity, issue);
+            return RefuseCatalogSelection(identity, new IcCatalogIssue(IcCatalogIssueCode.MissingSelection,
+                new IcCatalogRouteAxes(identity.IcId, identity.WorkflowId, identity.IcCountVariant, identity.MapVariant)));
         }
         // The existing join owns policy association and the unknown-integrity gate.
         // A one-row view does not change decisions, ranking, defaults or support.
-        IcCatalogPolicyProjectionResult joined = IcCatalogPolicyProjection.Join(projection,
+        IcCatalogPolicyProjectionResult joined = IcCatalogPolicyProjection.Join(new IcCatalogProjection([], [facts]),
             _policy.Value with { Routes = [policyRoute] }, admittedPlans);
         return !joined.Succeeded
             ? RefuseCatalogSelection(identity, joined.Issues[0])
-            : new BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Available(projection.Routes[0]);
+            : new BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Available(facts);
     }
 
     private static BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Refused RefuseCatalogSelection(

@@ -114,30 +114,6 @@ internal static partial class BuiltInTpFlashMapCatalog
             return null;
         }
 
-        /// <summary>Gets visible regions only for an IC whose sole slot is a map.</summary>
-        internal IReadOnlyList<TpFlashMapRegion> GetRegions(
-            string icId,
-            IcNumberSelection? selection,
-            LegacyCombinerPostbuildProfile? postbuildProfile,
-            TpFlashMapRegionKind? kind = null)
-        {
-            return TryFind(icId, out TpFlashMapProfile? profile)
-                ? BuiltInTpFlashMapCatalog.GetRegions(profile, selection, postbuildProfile, kind)
-                : [];
-        }
-
-        /// <summary>Gets plan-adjusted regions only for an IC whose sole slot is a map.</summary>
-        internal IReadOnlyList<TpFlashMapRegion> GetRegionsForPlan(
-            string icId,
-            LegacyCombinerPostbuildCommandPlan postbuildPlan,
-            TpFlashMapRegionKind? kind = null)
-        {
-            ArgumentNullException.ThrowIfNull(postbuildPlan);
-            return TryFind(icId, out TpFlashMapProfile? profile)
-                ? BuiltInTpFlashMapCatalog.GetRegionsForPlan(profile, postbuildPlan, kind)
-                : [];
-        }
-
         private sealed record Slot(
             string IcId,
             LegacyCombinerCommonFwVersion Version,

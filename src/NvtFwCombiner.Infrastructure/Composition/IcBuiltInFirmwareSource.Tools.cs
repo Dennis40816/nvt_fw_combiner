@@ -19,12 +19,6 @@ internal sealed partial class IcBuiltInFirmwareSource
             : new BuiltInFirmwareSourceResult<IBuiltInProfileAdmissionStatus>.Available(this);
     }
 
-    private BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan> ReadDynamicPostbuild(
-        IcRuleSelection selection, string icId)
-    {
-        return Publication.ReadDynamicPostbuild(selection, icId);
-    }
-
     public BuiltInFirmwareSourceResult<LegacyCombinerPostbuildProfile> ReadPostbuildProfile(string processorId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(processorId);

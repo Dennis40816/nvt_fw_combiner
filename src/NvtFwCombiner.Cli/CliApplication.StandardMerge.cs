@@ -115,9 +115,8 @@ public static partial class CliApplication
                     [.. slotPaths.Keys],
                     new Dictionary<string, FileStamp>(StringComparer.Ordinal),
                     new AuthoringRevision(1));
-            ResolvedCapability? exactCapability = exactSelection.Catalog.Routes
-                .SingleOrDefault()?.ExactCapability;
-            if (exactCapability is null)
+            (string SlotId, byte[] Bytes)? prerequisite = null;
+            if (exactSelection.Catalog.Routes.SingleOrDefault()?.ExactCapability is null)
             {
                 string prerequisiteId = services.StandardMergeAuthoring.GetCapturedSelectionSlotId(selectedProfile.IcId);
                 if (!slotPaths.TryGetValue(prerequisiteId, out string? prerequisitePath))
@@ -160,9 +159,7 @@ public static partial class CliApplication
                             [prerequisiteId] = FileStamp.FromBytes(prerequisiteBytes),
                         },
                         new AuthoringRevision(1));
-                exactCapability = exactSelection.Catalog.Routes
-                    .SingleOrDefault()?.ExactCapability;
-                if (exactCapability is null)
+                if (exactSelection.Catalog.Routes.SingleOrDefault()?.ExactCapability is null)
                 {
                     await CliCompositionRunSupport.PrintIssuesAsync(
                             error,
@@ -171,44 +168,11 @@ public static partial class CliApplication
                     return SoftwareError;
                 }
 
-                long prerequisiteMaximum = CompiledInputArtifactInspectionService
-                    .ResolveMaximumContentReadBytes(
-                        exactCapability.CompiledComposition,
-                        prerequisiteId);
-                if (prerequisiteBytes.LongLength > prerequisiteMaximum)
-                {
-                    throw new CliFixedWorkflowInputReadException(
-                        prerequisiteId,
-                        prerequisitePath,
-                        new LocalFileTooLargeException(
-                            $"File length {prerequisiteBytes.LongLength} exceeds the {prerequisiteMaximum}-byte limit."));
-                }
+                prerequisite = (prerequisiteId, prerequisiteBytes);
+            }
 
-                var remainingPaths = slotPaths
-                    .Where(pair => !StringComparer.Ordinal.Equals(pair.Key, prerequisiteId))
-                    .ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
-                inputs =
-                [
-                    new CompiledAuthoringSelectedInput(
-                        prerequisiteId,
-                        prerequisitePath,
-                        prerequisiteBytes),
-                    .. await CliFixedWorkflowInputReader.ReadAsync(
-                        localFiles,
-                        exactCapability.CompiledComposition,
-                        remainingPaths,
-                        cancellationToken).ConfigureAwait(false),
-                ];
-            }
-            else
-            {
-                inputs = await CliFixedWorkflowInputReader.ReadAsync(
-                        localFiles,
-                        exactCapability.CompiledComposition,
-                        slotPaths,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
+            inputs = await CliFixedWorkflowInputReader.ReadAsync(
+                localFiles, exactSelection, slotPaths, prerequisite, cancellationToken).ConfigureAwait(false);
         }
         catch (CliFixedWorkflowInputReadException exception)
         {
@@ -316,7 +280,6 @@ public static partial class CliApplication
                 .ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
                         prepared.Snapshot!,
-                        slotPaths,
                         build,
                         outputPath: build && hasExplicitOutput && !bundleBuild
                             ? outputTarget.FullPath

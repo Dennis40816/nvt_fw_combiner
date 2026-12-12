@@ -189,7 +189,7 @@ internal sealed class IcEditorProbe(FakeIcFileEditor inner, bool tree = false) :
         {
             Fields =
             [
-                new IcFileField("ic", "ic.field.ic", new NvtFwCombiner.Application.RuleRun.RuleValue.Text("NT51926"),
+                new IcFileField("ic", "ic.field.ic", new NvtFwCombiner.Application.UiPorts.RuleValue.Text("NT51926"),
                     IcFileFieldKind.Text, [], null, UiPortSamples.Message("ic.field.read-only"), []),
                 Group("regions", "ic.field.regions",
                 [

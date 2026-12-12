@@ -12,28 +12,23 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal sealed partial class IcBuiltInFirmwareSource
 {
     private BuiltInFirmwareSourceResult<CanonicalDynamicRoute> ReadCtrlRamDynamicPublication(
-        CapabilityRouteIdentity identity, IcPublishedRoute row)
+        CapabilityRouteIdentity identity, (IcPublishedRoute Route, IcCatalogRouteFacts Facts) published)
     {
+        (IcPublishedRoute row, IcCatalogRouteFacts facts) = published;
         if (row.DynamicPublication is not { } publication)
         {
             return Missing<CanonicalDynamicRoute>($"Routes[{identity.RouteId}].DynamicPublication.Counterparts");
         }
         if (row.Profiles is not [IcPublishedProfile profile])
         {
-            return ReadBankDynamicPublication(identity, row, publication);
+            return ReadBankDynamicPublication(identity, row, publication, facts.Selections[0].Selection);
         }
         if (profile.IcNumberInputMode is null)
         {
             return Missing<CanonicalDynamicRoute>("Dynamic.Publication.Profile.IcNumberInputMode");
         }
-        BuiltInFirmwareSourceResult<IcRuleSelection> selected = _compilation.SelectDynamicDeclaration(identity,
-            row.Publication.Selections[0], row.Publication.Selections[0].Facts);
-        if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
-        {
-            return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(refused.Refusal);
-        }
-        IcRuleSelection selection = selected.Require();
-        BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan> postbuild = ReadDynamicPostbuild(selection, identity.IcId);
+        IcRuleSelection selection = facts.Selections[0].Selection;
+        BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan> postbuild = Publication.ReadDynamicPostbuild(selection, identity.IcId);
         if (postbuild is BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan>.Refused postbuildRefused)
         {
             return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(postbuildRefused.Refusal);
@@ -43,19 +38,14 @@ internal sealed partial class IcBuiltInFirmwareSource
             return Missing<CanonicalDynamicRoute>("Dynamic.Publication.PhysicalCapacity");
         }
         LegacyCombinerPostbuildCommandPlan plan = postbuild.Require();
-        foreach (IcCatalogSelectionDeclaration additional in row.Publication.Selections.Skip(1))
+        foreach (IcCatalogSelectedFacts additional in facts.Selections.Skip(1))
         {
-            BuiltInFirmwareSourceResult<IcRuleSelection> nextSelection = _compilation.SelectDynamicDeclaration(identity, additional, additional.Facts);
-            if (nextSelection is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused nextRefused)
-            {
-                return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(nextRefused.Refusal);
-            }
-            BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan> next = ReadDynamicPostbuild(nextSelection.Require(), identity.IcId);
+            BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan> next = Publication.ReadDynamicPostbuild(additional.Selection, identity.IcId);
             if (next is BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan>.Refused nextPlanRefused)
             {
                 return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(nextPlanRefused.Refusal);
             }
-            if (nextSelection.Require().Layout.Size.Length != capacity || next.Require().Profile.ProcessorId != plan.Profile.ProcessorId ||
+            if (additional.Selection.Layout.Size.Length != capacity || next.Require().Profile.ProcessorId != plan.Profile.ProcessorId ||
                 next.Require().Selector.Token != plan.Selector.Token ||
                 LegacyCombinerPostbuildPlanCompiler.CalculateIntegrityFingerprint(next.Require(), capacity) !=
                     LegacyCombinerPostbuildPlanCompiler.CalculateIntegrityFingerprint(plan, capacity))
@@ -133,15 +123,14 @@ internal sealed partial class IcBuiltInFirmwareSource
 
     private BuiltInFirmwareSourceResult<CanonicalCompiledRoute> ReadDynamicCounterpart(CapabilityRouteIdentity identity, IcDynamicCounterpart counterpart)
     {
-        IcPublishedRoute? row = _catalog.Value.Require().PublishedRoutes.FirstOrDefault(candidate => candidate.RouteId == counterpart.RouteId &&
-            candidate.Publication.Axes.IcId == identity.IcId && candidate.Publication.Axes.WorkflowId == ExperienceIds.StandardMerge);
-        if (row is null)
+        if (_catalog.Value.Require().FindPublishedRoute(counterpart.RouteId)?.Route is not { } row ||
+            row.Publication.Axes.IcId != identity.IcId || row.Publication.Axes.WorkflowId != ExperienceIds.StandardMerge)
         {
             return Missing<CanonicalCompiledRoute>("Dynamic.Publication.ExactStandardCounterpart");
         }
         CapabilityRouteIdentity sourceIdentity = new(identity.IcId, ExperienceIds.StandardMerge,
             row.Publication.Axes.IcCountVariant, row.Publication.Axes.MapVariant);
-        return _compilation.CompileMapBoundPublication(sourceIdentity, null, [], null, counterpart.MapId, null, declarationOnly: true);
+        return Compilation.CompileMapBoundPublication(sourceIdentity, null, [], null, counterpart.MapId, null, declarationOnly: true);
     }
 
 }

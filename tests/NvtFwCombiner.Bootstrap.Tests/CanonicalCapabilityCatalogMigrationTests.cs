@@ -406,8 +406,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
 
         bool recognized = host.Canonical.Compiler.TryCompileStandardMerge(
             "NT51929",
-            dpInputLength: 0x40000,
-            out CompiledComposition? composition,
+            dpInputLength: 0x40000, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
         CapabilityResolutionResult afterCompile = host.Canonical.Catalog.ResolveUniqueRoute(
                 "NT51929",
@@ -576,8 +576,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     {
         bool recognized = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             "NT51923",
-            dpInputLength: 0x40000,
-            out CompiledComposition? composition,
+            dpInputLength: 0x40000, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
         CapabilityResolutionResult canonical = BootstrapTestHost.Canonical.Catalog.ResolveUniqueRoute(
                 "NT51923",
@@ -607,8 +607,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
                 "1-ic");
         bool standardRecognized = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            dpInputLength: 0x40000,
-            out CompiledComposition? standardComposition,
+            dpInputLength: 0x40000, selectedInputSlotIds: null,
+            out CompiledComposition? standardComposition, out _,
             out IReadOnlyList<CompositionIssue> standardIssues);
 
         Assert.False(standard.Succeeded);

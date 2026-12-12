@@ -20,7 +20,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData(true)]
         public async Task AdmittedSavedRuleOmittedFillMatchesV2ExplicitZero(bool useIc)
         {
-            using TempWorkspace workspace = TempWorkspace.Create("saved-rule-omitted-fill");
+            using var workspace = TempWorkspace.Create("saved-rule-omitted-fill");
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(useIc);
             string source = workspace.Write("source.bin", [0x10]);
@@ -50,7 +50,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [Fact]
         public async Task SavedRuleOmittedFillSameV2DocumentHasSeparateIcParentRefusal()
         {
-            using TempWorkspace workspace = TempWorkspace.Create("saved-rule-old-parent-fill");
+            using var workspace = TempWorkspace.Create("saved-rule-old-parent-fill");
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices ic = await Comparison.CtrlRamHostAsync(true);
             string source = workspace.Write("source.bin", [0x10]);
@@ -110,10 +110,10 @@ public sealed partial class IcRuleRouteComparisonTests
         CompiledComposition composition = Assert.IsType<ResolvedCapability>(session.ExactCapability).CompiledComposition;
         Assert.Equal((byte)0, composition.Plan.OutputInitialization.FillByte);
         CompositionRunResult preview = await host.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(session, new Dictionary<string, string>(StringComparer.Ordinal), build: false),
+            new AcceptedCompositionExecutionRequest(session, build: false),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         CompositionRunResult build = await host.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(session, new Dictionary<string, string>(StringComparer.Ordinal), build: true,
+            new AcceptedCompositionExecutionRequest(session, build: true,
                 outputPath: outputPath), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.True(preview.Succeeded, CompositionRunReportJson.Serialize(preview));

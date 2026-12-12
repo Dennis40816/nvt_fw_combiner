@@ -21,7 +21,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         {
             return new BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext>.Refused(refused.Refusal);
         }
-        BuiltInFirmwareSourceResult<IcCompilationIdentity> projectedIdentity = ReadRuntimeIdentity(identity, declaration);
+        BuiltInFirmwareSourceResult<IcCompilationIdentity> projectedIdentity = ProjectRuntimeIdentity(identity, selected.Require());
         return projectedIdentity is BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused identityRefused
             ? new BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext>.Refused(identityRefused.Refusal)
             : IcContractProjector.ProjectPhysicalContext(selected.Require(), projectedIdentity.Require(),
@@ -45,7 +45,12 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         {
             return new BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused(refused.Refusal);
         }
-        IcRuleSelection selected = result.Require();
+        return ProjectRuntimeIdentity(identity, result.Require());
+    }
+
+    private BuiltInFirmwareSourceResult<IcCompilationIdentity> ProjectRuntimeIdentity(
+        CapabilityRouteIdentity identity, IcRuleSelection selected)
+    {
         BuiltInIcTreeCapture capture = _source.Capture.Capture ??
             throw new InvalidOperationException("An admitted catalog must retain its capture.");
         return IcContractProjector.ProjectIdentity(selected, identity.IcId, capture.ReceiptSha256,
@@ -82,27 +87,22 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     internal bool IsRuntimeDynamic(CapabilityRouteIdentity identity)
     {
         ArgumentNullException.ThrowIfNull(identity);
-        IcRuleCatalog catalog = _source.Catalog.Require();
-        IcPublishedRoute? row = _source.FindDynamicPublication(identity);
-        if (row is null || !_source.Policy.Routes.Any(route => route.Identity == identity))
+        if (_source.Publication.FindDynamicPublication(identity) is not { } published || _source.Publication.FindPolicy(identity) is null)
         {
             return _source.Missing<bool>($"Routes[{identity.RouteId}].CanonicalPublication").Require();
         }
-        if (row.Profiles.Any(static profile => profile.SourceEnvelopeScope is null))
+        if (published.Route.Profiles.Any(static profile => profile.SourceEnvelopeScope is null))
         {
             return _source.Missing<bool>($"Routes[{identity.RouteId}].CompilationContract.SourceEnvelopeScope").Require();
         }
-        if (identity.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace or ExperienceIds.CtrlRamReplace ||
-            row.Publication.Selections.Length != 1 || row.Profiles.Any(static profile => profile.SourceEnvelopeScope == "profile"))
-        {
-            return true;
-        }
-        IcCatalogSelectionDeclaration declaration = row.Publication.Selections[0];
-        IcFileResult<IcRuleSelection> selected = IcRuleSelector.Select(catalog, identity.IcId,
-            declaration.BindingId, declaration.Facts);
-        return selected is IcFileResult<IcRuleSelection>.Success success
-            ? success.Value.Contract is { Groups.IsEmpty: false }
-            : _source.Missing<bool>($"Routes[{identity.RouteId}].ExactSelection").Require();
+        return IsRuntimeDynamic(published.Route, published.Facts);
+    }
+
+    internal static bool IsRuntimeDynamic(IcPublishedRoute row, IcCatalogRouteFacts facts)
+    {
+        return facts.Axes.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace or ExperienceIds.CtrlRamReplace ||
+            facts.Selections.Length != 1 || row.Profiles.Any(static profile => profile.SourceEnvelopeScope == "profile") ||
+            facts.Selections[0].Selection.Contract is { Groups.IsEmpty: false };
     }
 
     private BuiltInFirmwareSourceResult<IcRuleSelection> ReadRuntimeSelection(
@@ -114,22 +114,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         {
             return new BuiltInFirmwareSourceResult<IcRuleSelection>.Refused(refused.Refusal);
         }
-        IcFileResult<IcRuleSelection> result = IcRuleSelector.Select(_source.Catalog.Require(),
-            identity.IcId, declaration.BindingId, declaration.Facts);
-        if (result is IcFileResult<IcRuleSelection>.Failure failure)
-        {
-            return new BuiltInFirmwareSourceResult<IcRuleSelection>.Refused(new(
-                BuiltInFirmwareSourceRefusalKind.SelectionRejected, failure.Error.Subject ?? "IcSelection", failure.Error));
-        }
-        IcRuleSelection selected = ((IcFileResult<IcRuleSelection>.Success)result).Value;
-        bool exact = selected.Ic.SourcePath == declaration.SourcePath && selected.Layout.Id == declaration.LayoutId &&
-            selected.Plan.Id == declaration.PlanId && route.Require().Selections.Any(selection =>
-                selection.Identity.BindingId == selected.Binding.Id && selection.Identity.LayoutId == selected.Layout.Id &&
-                selection.Identity.PlanId == selected.Plan.Id && selection.Identity.NamingId == selected.Naming.Id &&
-                selection.SelectionFacts.Count == selected.Facts.Count && selection.SelectionFacts.All(pair =>
-                    selected.Facts.TryGetValue(pair.Key, out IcFactValue? value) && pair.Value == value));
-        return exact
-            ? new BuiltInFirmwareSourceResult<IcRuleSelection>.Available(selected)
+        return route.Require().Selections.FirstOrDefault(item => IcCatalogProjector.SameSelection(item.Declaration, declaration)) is { } selected
+            ? new BuiltInFirmwareSourceResult<IcRuleSelection>.Available(selected.Selection)
             : _source.Missing<IcRuleSelection>($"Routes[{identity.RouteId}].ExactSelection");
     }
 
@@ -157,7 +143,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 issues = [new CompositionIssue(CapabilityCatalogIssueCodes.RouteUnavailable, refused.Refusal.Fact)];
                 return [];
             }
-            ImmutableArray<(string MapId, IcLayout Layout)> layouts = source._source.ReadDynamicLayouts(icId, workflowId);
+            ImmutableArray<(string MapId, IcLayout Layout)> layouts = source._source.Publication.ReadDynamicLayouts(icId, workflowId);
             issues = layouts.IsEmpty
                 ? [new CompositionIssue(CapabilityCatalogIssueCodes.RouteUnavailable, "Canonical publication is missing.")]
                 : [];
@@ -177,7 +163,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             {
                 return false;
             }
-            ImmutableArray<(string MapId, IcLayout Layout)> layouts = source._source.ReadDynamicLayouts(icId, workflowId);
+            ImmutableArray<(string MapId, IcLayout Layout)> layouts = source._source.Publication.ReadDynamicLayouts(icId, workflowId);
             string[] templates = [.. layouts.Select(static item => item.Layout.SourceEnvelope?.Binding.LayoutTemplateMapId)
                 .OfType<string>().Distinct(StringComparer.Ordinal)];
             if (templates.Length == 0)

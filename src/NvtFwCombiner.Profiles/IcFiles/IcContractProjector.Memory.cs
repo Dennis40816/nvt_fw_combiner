@@ -79,14 +79,22 @@ internal static partial class IcContractProjector
             return Missing<FirmwareMapGeometry?>(selection, "MemoryGeometry.CapacityBytes", "physical layout size");
         }
 
-        IcRegion[] physical = selection.Layout.PhysicalRegions.IsEmpty
-            ? [.. selection.Layout.Regions.Values.Where(static region => region.Origin == "map")]
-            : [.. selection.Layout.PhysicalRegions];
-        string[] spaces = [.. physical.Select(static region => region.Space).Distinct(StringComparer.Ordinal)];
+        FirmwareMapGeometry? geometry = selection.Layout.Geometry is { } bound && bound.CapacityBytes == capacity
+            ? bound : CreateGeometry(selection.Layout, capacity, selection.Plan.Mark);
+        return geometry is null
+            ? Missing<FirmwareMapGeometry?>(selection, "MemoryGeometry.AddressSpaceId", "one physical address space is required")
+            : new IcFileResult<FirmwareMapGeometry?>.Success(geometry);
+    }
+
+    internal static FirmwareMapGeometry? CreateGeometry(IcLayout layout, long capacity, SourceMark mark)
+    {
+        IEnumerable<IcRegion> regions = layout.PhysicalRegions.IsEmpty
+            ? layout.Regions.Values.Where(static region => region.Origin == "map")
+            : layout.PhysicalRegions;
+        string[] spaces = [.. regions.Select(static region => region.Space).Distinct(StringComparer.Ordinal)];
         return spaces is [string space]
-            ? new IcFileResult<FirmwareMapGeometry?>.Success(new FirmwareMapGeometry(space, capacity,
-                physical.Select(region => ProjectRegion(region, selection.Plan.Mark))))
-            : Missing<FirmwareMapGeometry?>(selection, "MemoryGeometry.AddressSpaceId", "one physical address space is required");
+            ? new FirmwareMapGeometry(space, capacity, regions.Select(region => ProjectRegion(region, mark)))
+            : null;
     }
 
     internal static FirmwareRegion ProjectRegion(IcRegion region, SourceMark mark)

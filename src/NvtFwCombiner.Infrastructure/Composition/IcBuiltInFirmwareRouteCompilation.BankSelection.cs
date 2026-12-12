@@ -28,7 +28,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         {
             ImmutableDictionary<string, IcFactValue> facts = declaration.Facts
                 .SetItem("ic-count", IcFactValue.Integer(count)).SetItem("setting.banks", IcFactValue.String(banks));
-            BuiltInFirmwareSourceResult<IcRuleSelection> result = SelectDynamicDeclaration(identity, declaration, facts);
+            BuiltInFirmwareSourceResult<IcRuleSelection> result = SelectDynamicDeclaration(identity, declaration, facts, out _);
             if (result is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
             {
                 if (exact.Length == 0 && IcBuiltInFirmwareSource.IsCountMismatch(refused.Refusal))

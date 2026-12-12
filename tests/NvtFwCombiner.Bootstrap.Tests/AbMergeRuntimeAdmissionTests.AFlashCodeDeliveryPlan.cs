@@ -8,9 +8,9 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     [Fact]
     public void AFlashCodeDeliveryPlanIsPathFreeAndCompiled()
     {
-        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileAbMerge(
-            "NT51929",
-            out CompiledComposition? composition,
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileAbMergeCapability(
+            "NT51929", requestedTopology: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues),
             string.Join(',', issues.Select(static issue => issue.Code)));
         CompiledComposition compiledComposition = Assert.IsType<CompiledComposition>(composition);

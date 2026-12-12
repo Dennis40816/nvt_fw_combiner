@@ -1,5 +1,4 @@
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Application.Metadata;
 using System.Threading.Channels;
 
@@ -198,13 +197,15 @@ public sealed class CanonicalCapabilityCatalog :
     public CapabilityResolutionResult Resolve(string routeId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(routeId);
-        _ = EnsureLoaded(CancellationToken.None);
-        CanonicalCapabilityCatalogSnapshot? snapshot = Volatile.Read(ref _current);
+        CanonicalCapabilityCatalogSnapshot? snapshot = TryGetCurrentSnapshot();
         return snapshot is null
             ? Failure(
                 CapabilityCatalogIssueCodes.CatalogUnavailable,
                 "No valid canonical capability catalog is loaded.")
-            : Resolve(snapshot, routeId);
+            : snapshot.TryGet(routeId, out ResolvedCapability? capability)
+            ? Resolve(capability!)
+            : Failure(CapabilityCatalogIssueCodes.RouteUnavailable,
+                "The requested exact route is not present in the current catalog.", routeId);
     }
 
     /// <inheritdoc />
@@ -307,8 +308,7 @@ public sealed class CanonicalCapabilityCatalog :
     public CapabilityRouteResolutionResult ResolveDynamicRoute(string routeId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(routeId);
-        _ = EnsureLoaded(CancellationToken.None);
-        CanonicalCapabilityCatalogSnapshot? snapshot = Volatile.Read(ref _current);
+        CanonicalCapabilityCatalogSnapshot? snapshot = TryGetCurrentSnapshot();
         return snapshot is null
             ? DynamicFailure(
                 CapabilityCatalogIssueCodes.CatalogUnavailable,
@@ -326,53 +326,12 @@ public sealed class CanonicalCapabilityCatalog :
             : new CapabilityRouteResolutionResult(route, null);
     }
 
-    /// <summary>
-    /// Resolves the sole published map variant for selection axes that do not
-    /// restate a firmware map fact.
-    /// </summary>
+    /// <inheritdoc />
     public CapabilityResolutionResult ResolveUniqueRoute(
-        string icId,
-        string workflowId,
-        string icCountVariant)
+        string icId, string workflowId, string icCountVariant, long? outputCapacity = null)
     {
-        return ResolveUniqueRoute(
-            icId,
-            workflowId,
-            icCountVariant,
-            outputCapacity: null);
-    }
-
-    /// <summary>
-    /// Resolves the sole published map whose compiled output capacity matches
-    /// an already observed container length.
-    /// </summary>
-    public CapabilityResolutionResult ResolveUniqueRoute(
-        string icId,
-        string workflowId,
-        string icCountVariant,
-        long? outputCapacity)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(icCountVariant);
-        _ = EnsureLoaded(CancellationToken.None);
-        CanonicalCapabilityCatalogSnapshot? snapshot = Volatile.Read(ref _current);
-        if (snapshot is null)
-        {
-            return Failure(
-                CapabilityCatalogIssueCodes.CatalogUnavailable,
-                "No valid canonical capability catalog is loaded.");
-        }
-
-        PublishedRouteSelection selection = SelectUniquePublishedRoute(
-            snapshot,
-            icId,
-            workflowId,
-            icCountVariant,
-            outputCapacity);
-        return selection.Capability is null
-            ? new CapabilityResolutionResult(null, selection.Issue)
-            : Resolve(snapshot, selection.Capability.Identity.RouteId);
+        CapabilityResolutionResult selection = SelectUniquePublishedRoute(icId, workflowId, icCountVariant, outputCapacity);
+        return selection.Capability is { } capability ? Resolve(capability) : selection;
     }
 
     /// <inheritdoc />
@@ -382,26 +341,7 @@ public sealed class CanonicalCapabilityCatalog :
         string icCountVariant,
         long? outputCapacity = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(icCountVariant);
-        _ = EnsureLoaded(CancellationToken.None);
-        CanonicalCapabilityCatalogSnapshot? snapshot = Volatile.Read(ref _current);
-        if (snapshot is null)
-        {
-            return new MetadataPlanResolutionResult(
-                null,
-                new CapabilityCatalogIssue(
-                    CapabilityCatalogIssueCodes.CatalogUnavailable,
-                    "No valid canonical capability catalog is loaded."));
-        }
-
-        PublishedRouteSelection selection = SelectUniquePublishedRoute(
-            snapshot,
-            icId,
-            workflowId,
-            icCountVariant,
-            outputCapacity);
+        CapabilityResolutionResult selection = SelectUniquePublishedRoute(icId, workflowId, icCountVariant, outputCapacity);
         return selection.Capability is null
             ? new MetadataPlanResolutionResult(null, selection.Issue)
             : new MetadataPlanResolutionResult(
@@ -414,8 +354,7 @@ public sealed class CanonicalCapabilityCatalog :
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentOutOfRangeException.ThrowIfNegative(inputLength);
-        _ = EnsureLoaded(CancellationToken.None);
-        CanonicalCapabilityCatalogSnapshot? snapshot = Volatile.Read(ref _current);
+        CanonicalCapabilityCatalogSnapshot? snapshot = TryGetCurrentSnapshot();
         if (snapshot is null)
         {
             return new(null, new(CapabilityCatalogIssueCodes.CatalogUnavailable,
@@ -435,47 +374,6 @@ public sealed class CanonicalCapabilityCatalog :
         };
     }
 
-    /// <summary>Resolves the sole published map admitted by an exact topology selection.</summary>
-    public CapabilityResolutionResult ResolveUniqueTopologyRoute(
-        string icId,
-        string workflowId,
-        TopologySelection? topology)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
-        _ = EnsureLoaded(CancellationToken.None);
-        CanonicalCapabilityCatalogSnapshot? snapshot = Volatile.Read(ref _current);
-        if (snapshot is null)
-        {
-            return Failure(
-                CapabilityCatalogIssueCodes.CatalogUnavailable,
-                "No valid canonical capability catalog is loaded.");
-        }
-
-        ResolvedCapability[] matches =
-        [
-            .. snapshot.Capabilities.Where(capability =>
-                StringComparer.Ordinal.Equals(capability.Identity.IcId, icId) &&
-                StringComparer.Ordinal.Equals(
-                    capability.Identity.WorkflowId,
-                    workflowId) &&
-                (capability.CompiledComposition.V2Details.Provenance.IcIdentity is null
-                    ? capability.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.Applicability.TopologyRequirement.Matches(topology)
-                    : capability.CompiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext
-                        { TopologyRequirement: { } requirement } && requirement.Matches(topology))),
-        ];
-        return matches.Length switch
-        {
-            0 => Failure(
-                CapabilityCatalogIssueCodes.RouteUnavailable,
-                "The requested topology is not present in the current catalog."),
-            > 1 => Failure(
-                CapabilityCatalogIssueCodes.RouteAmbiguous,
-                "The requested topology resolves to more than one map variant."),
-            _ => Resolve(snapshot, matches[0].Identity.RouteId),
-        };
-    }
-
     /// <inheritdoc />
     public bool HasAuthorableCapability(string icId, string workflowId)
     {
@@ -484,8 +382,7 @@ public sealed class CanonicalCapabilityCatalog :
             return false;
         }
 
-        _ = EnsureLoaded(CancellationToken.None);
-        CanonicalCapabilityCatalogSnapshot? snapshot = Volatile.Read(ref _current);
+        CanonicalCapabilityCatalogSnapshot? snapshot = TryGetCurrentSnapshot();
         return snapshot is not null &&
             (snapshot.Capabilities.Any(capability =>
                     MatchesAuthorableRoute(
@@ -508,59 +405,36 @@ public sealed class CanonicalCapabilityCatalog :
         ResolvedCapability? acceptedCapability = null)
     {
         ArgumentNullException.ThrowIfNull(composition);
-        _ = EnsureLoaded(CancellationToken.None);
-        CanonicalCapabilityCatalogSnapshot? snapshot = Volatile.Read(ref _current);
+        CanonicalCapabilityCatalogSnapshot? snapshot = TryGetCurrentSnapshot();
         if (snapshot is null || composition.CapabilityFingerprint is null)
         {
             return null;
         }
 
-        if (acceptedCapability is not null)
+        if (acceptedCapability is null)
         {
-            if (!ReferenceEquals(acceptedCapability.CompiledComposition, composition) ||
-                acceptedCapability.ResolutionToken != snapshot.ResolutionToken ||
-                acceptedCapability.Authoring.Value != CapabilityAuthoringAvailability.Available)
-            {
-                return null;
-            }
-
-            CapabilityResolutionResult fixedResolution = Resolve(
-                acceptedCapability.Identity.RouteId);
-            if (fixedResolution.Succeeded)
-            {
-                return ReferenceEquals(
-                        fixedResolution.Capability!.CompiledComposition,
-                        composition) &&
-                    fixedResolution.Capability.ResolutionToken ==
-                        acceptedCapability.ResolutionToken
-                            ? acceptedCapability
-                            : null;
-            }
-
-            CapabilityRouteResolutionResult dynamicResolution = ResolveDynamicRoute(
-                acceptedCapability.Identity.RouteId);
-            return dynamicResolution.Succeeded &&
-                dynamicResolution.Route!.ResolutionToken ==
-                    acceptedCapability.ResolutionToken &&
-                StringComparer.Ordinal.Equals(
-                    dynamicResolution.Route.CapabilityFingerprint,
-                    acceptedCapability.CapabilityFingerprint)
-                        ? acceptedCapability
-                        : null;
+            ResolvedCapability? current = snapshot.Capabilities.SingleOrDefault(
+                capability => ReferenceEquals(capability.CompiledComposition, composition));
+            return current is null ? null : Resolve(current).Capability;
         }
 
-        ResolvedCapability? fixedCapability = snapshot.Capabilities.SingleOrDefault(
-            capability => ReferenceEquals(capability.CompiledComposition, composition));
-        if (fixedCapability is null)
+        if (!ReferenceEquals(acceptedCapability.CompiledComposition, composition) ||
+            acceptedCapability.ResolutionToken != snapshot.ResolutionToken ||
+            acceptedCapability.Authoring.Value != CapabilityAuthoringAvailability.Available)
         {
             return null;
         }
 
-        CapabilityResolutionResult current = Resolve(fixedCapability.Identity.RouteId);
-        return current.Succeeded &&
-            ReferenceEquals(current.Capability!.CompiledComposition, composition)
-                ? current.Capability
-                : null;
+        string routeId = acceptedCapability.Identity.RouteId;
+        if (snapshot.TryGet(routeId, out ResolvedCapability? fixedCapability))
+        {
+            return ReferenceEquals(fixedCapability!.CompiledComposition, composition) && Resolve(fixedCapability).Succeeded
+                ? acceptedCapability : null;
+        }
+
+        return snapshot.TryGetDynamic(routeId, out ResolvedCapabilityRoute? route) &&
+            route!.Authoring.Value == CapabilityAuthoringAvailability.Available &&
+            route.CapabilityFingerprint == acceptedCapability.CapabilityFingerprint ? acceptedCapability : null;
     }
 
     private static bool MatchesAuthorableRoute(
@@ -574,13 +448,20 @@ public sealed class CanonicalCapabilityCatalog :
             authoring.Value == CapabilityAuthoringAvailability.Available;
     }
 
-    private static PublishedRouteSelection SelectUniquePublishedRoute(
-        CanonicalCapabilityCatalogSnapshot snapshot,
+    private CapabilityResolutionResult SelectUniquePublishedRoute(
         string icId,
         string workflowId,
         string icCountVariant,
         long? outputCapacity)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(icCountVariant);
+        if (TryGetCurrentSnapshot() is not { } snapshot)
+        {
+            return Failure(CapabilityCatalogIssueCodes.CatalogUnavailable, "No valid canonical capability catalog is loaded.");
+        }
+
         ResolvedCapability[] matches =
         [
             .. snapshot.Capabilities.Where(capability =>
@@ -597,39 +478,22 @@ public sealed class CanonicalCapabilityCatalog :
         ];
         return matches.Length switch
         {
-            0 => new PublishedRouteSelection(
-                null,
-                new CapabilityCatalogIssue(
-                    CapabilityCatalogIssueCodes.RouteUnavailable,
-                    "The requested selection is not present in the current catalog.")),
-            > 1 => new PublishedRouteSelection(
-                null,
-                new CapabilityCatalogIssue(
-                    CapabilityCatalogIssueCodes.RouteAmbiguous,
-                    "The requested selection resolves to more than one map variant.")),
-            _ => new PublishedRouteSelection(matches[0], null),
+            0 => Failure(CapabilityCatalogIssueCodes.RouteUnavailable,
+                "The requested selection is not present in the current catalog."),
+            > 1 => Failure(CapabilityCatalogIssueCodes.RouteAmbiguous,
+                "The requested selection resolves to more than one map variant."),
+            _ => new CapabilityResolutionResult(matches[0], null),
         };
     }
 
-    private static CapabilityResolutionResult Resolve(
-        CanonicalCapabilityCatalogSnapshot snapshot,
-        string routeId)
+    private static CapabilityResolutionResult Resolve(ResolvedCapability capability)
     {
-        return !snapshot.TryGet(routeId, out ResolvedCapability? capability)
-            ? Failure(
-                CapabilityCatalogIssueCodes.RouteUnavailable,
-                "The requested exact route is not present in the current catalog.",
-                routeId)
-            : capability!.Authoring.Value == CapabilityAuthoringAvailability.Unavailable
-            ? Failure(
-                CapabilityCatalogIssueCodes.AuthoringUnavailable,
-                "The requested exact route is unavailable for authoring.",
-                routeId)
+        return capability.Authoring.Value == CapabilityAuthoringAvailability.Unavailable
+            ? Failure(CapabilityCatalogIssueCodes.AuthoringUnavailable,
+                "The requested exact route is unavailable for authoring.", capability.Identity.RouteId)
             : !capability.ExecutionAdmitted
-            ? Failure(
-                CapabilityCatalogIssueCodes.ExecutionUnavailable,
-                "The requested exact route is not compiler-admitted for execution.",
-                routeId)
+            ? Failure(CapabilityCatalogIssueCodes.ExecutionUnavailable,
+                "The requested exact route is not compiler-admitted for execution.", capability.Identity.RouteId)
             : new CapabilityResolutionResult(capability, null);
     }
 
@@ -688,8 +552,4 @@ public sealed class CanonicalCapabilityCatalog :
             null,
             new CapabilityCatalogIssue(code, message, subject));
     }
-
-    private sealed record PublishedRouteSelection(
-        ResolvedCapability? Capability,
-        CapabilityCatalogIssue? Issue);
 }

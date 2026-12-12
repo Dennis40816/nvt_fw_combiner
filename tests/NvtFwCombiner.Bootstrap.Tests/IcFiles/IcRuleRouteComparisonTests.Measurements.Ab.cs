@@ -32,7 +32,7 @@ public sealed partial class IcRuleRouteComparisonTests
             AbMergeDpMode mode, int dpLength)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("measure-ab-input-modes");
+            using var workspace = TempWorkspace.Create("measure-ab-input-modes");
             byte[] tp = AbMergeFormatRuntimeTests.CreateTp(format, count);
             string tpA = workspace.Write("tp-a.bin", tp);
             string tpB = mode == AbMergeDpMode.Normal ? tpA : workspace.Write("tp-b.bin", tp);
@@ -80,7 +80,7 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Empty(actualReadiness.Build.Blockers);
 
         (CompositionRunResult preview, CompositionRunResult build) = await AssertMeasuredAcceptedRunsEqualAsync(
-            v2, expectedSession, current, actualSession, paths, workspace, expectedReadiness, actualReadiness);
+            v2, expectedSession, current, actualSession, workspace, expectedReadiness, actualReadiness);
         Assert.Contains(build.Report.Operations, static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor);
         Assert.All(inputs, input => Assert.Equal(input.Bytes!.Value.ToArray(), IcRuleGoldenExecutionTests.ReadPath(input.SelectedPathHint)));
         return (preview, build);
@@ -88,14 +88,14 @@ public sealed partial class IcRuleRouteComparisonTests
 
     private async Task<(CompositionRunResult Preview, CompositionRunResult Build)> AssertMeasuredAcceptedRunsEqualAsync(
         CompositionHostServices v2, ActiveSessionSnapshot expectedSession, CompositionHostServices current,
-        ActiveSessionSnapshot actualSession, Dictionary<string, string> paths, TempWorkspace workspace,
+        ActiveSessionSnapshot actualSession, TempWorkspace workspace,
         CapabilityActionReadinessSnapshot? expectedReadiness = null, CapabilityActionReadinessSnapshot? actualReadiness = null)
     {
         CompositionRunResult expectedPreview = await v2.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(expectedSession, paths, false, actionReadiness: expectedReadiness),
+            new AcceptedCompositionExecutionRequest(expectedSession, false, actionReadiness: expectedReadiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         CompositionRunResult actualPreview = await current.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(actualSession, paths, false, actionReadiness: actualReadiness),
+            new AcceptedCompositionExecutionRequest(actualSession, false, actionReadiness: actualReadiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         AssertCtrlRamHostOutputsEqual(expectedPreview, actualPreview);
         AssertReportProjectionEqual(JsonNode.Parse(CompositionRunReportJson.Serialize(expectedPreview))!.AsObject(),
@@ -106,11 +106,11 @@ public sealed partial class IcRuleRouteComparisonTests
         _ = Directory.CreateDirectory(expectedDirectory);
         _ = Directory.CreateDirectory(actualDirectory);
         CompositionRunResult expectedBuild = await v2.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(expectedSession, paths, true,
+            new AcceptedCompositionExecutionRequest(expectedSession, true,
                 automaticOutputDirectory: expectedDirectory, actionReadiness: expectedReadiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         CompositionRunResult actualBuild = await current.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(actualSession, paths, true,
+            new AcceptedCompositionExecutionRequest(actualSession, true,
                 automaticOutputDirectory: actualDirectory, actionReadiness: actualReadiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         AssertCtrlRamHostOutputsEqual(expectedBuild, actualBuild);

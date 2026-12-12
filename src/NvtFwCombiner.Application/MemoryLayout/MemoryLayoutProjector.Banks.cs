@@ -7,7 +7,8 @@ namespace NvtFwCombiner.Application.MemoryLayout;
 public static partial class MemoryLayoutProjector
 {
     private static ProjectionRegion[] SelectBankPrimaryRegions(
-        IPhysicalCompilationContext contextFacts, IReadOnlyList<CtrlRamRegion>? ctrlRamRegions)
+        IPhysicalCompilationContext contextFacts, IReadOnlyList<CtrlRamRegion>? ctrlRamRegions,
+        IReadOnlyList<MemoryLayoutBankLocator> banks)
     {
         IReferenceBankCompilationContext context = contextFacts.BankReference!;
         FirmwareMapGeometry map = contextFacts.Geometry;
@@ -22,7 +23,6 @@ public static partial class MemoryLayoutProjector
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap local =
             context.Banks[0].LocalComposition.V2Details.Provenance.ResolvedMap;
         ProjectionRegion[] localRegions = SelectPrimaryRegions(local.ImageMap.Geometry, ctrlRamRegions);
-        MemoryLayoutBankLocator[] banks = ProjectBankLocators(contextFacts, map.AddressSpaceId, map.CapacityBytes);
         var placed = new List<(MemoryLayoutBankRegion Attribution, ProjectionRegion Local)>();
         foreach (MemoryLayoutBankLocator bank in banks)
         {
@@ -56,13 +56,6 @@ public static partial class MemoryLayoutProjector
             });
         }
         return [.. result];
-    }
-
-    private static MemoryLayoutBankLocator[] ProjectBanks(
-        CompiledComposition composition, string addressSpaceId, long capacity)
-    {
-        return composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null } physical
-            ? ProjectBankLocators(physical, addressSpaceId, capacity) : [];
     }
 
     private static MemoryLayoutBankLocator[] ProjectBankLocators(

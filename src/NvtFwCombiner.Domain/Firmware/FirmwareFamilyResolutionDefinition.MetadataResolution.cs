@@ -21,22 +21,26 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         string metadataStructureId,
         FirmwareMapResolutionInputs inputs)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(mapId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(metadataStructureId);
-        ArgumentNullException.ThrowIfNull(inputs);
+        return ResolveMetadataStructures(mapId, [metadataStructureId], inputs)[0];
+    }
 
-        FirmwareImageMap? map = _imageMaps.FirstOrDefault(candidate =>
+    /// <summary>Resolves selected bindings and their prerequisites once for this exact map and capture.</summary>
+    public IReadOnlyList<FirmwareMetadataStructureResolution> ResolveMetadataStructures(
+        string mapId, IEnumerable<string> structureIds, FirmwareMapResolutionInputs inputs)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(mapId);
+        ArgumentNullException.ThrowIfNull(structureIds);
+        ArgumentNullException.ThrowIfNull(inputs);
+        FirmwareImageMap map = _imageMaps.FirstOrDefault(candidate =>
             StringComparer.Ordinal.Equals(candidate.MapId, mapId)) ?? throw new KeyNotFoundException($"Unknown firmware image map '{mapId}'.");
-        FirmwareMetadataStructure structure =
-            TryResolveStructure(
-                mapId,
-                metadataStructureId,
-                out FirmwareMetadataStructure? selectedStructure)
+        return ResolveMetadataStructuresCore(map, structureIds.Select(metadataStructureId =>
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(metadataStructureId);
+            return TryResolveStructure(mapId, metadataStructureId, out FirmwareMetadataStructure? selectedStructure)
                 ? selectedStructure
                 : throw new KeyNotFoundException(
                     $"Image map '{mapId}' does not select metadata structure '{metadataStructureId}'.");
-
-        return ResolveMetadataStructureCore(map, structure, inputs);
+        }), inputs.Artifacts, inputs);
     }
 
     /// <summary>Reads an exact declared view from one captured full image without resolving an execution map.</summary>
@@ -46,44 +50,59 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         FirmwareFullImageMetadataBinding binding,
         FirmwareArtifactPayload fullImage)
     {
+        ArgumentNullException.ThrowIfNull(binding);
+        return ResolveMetadataStructures(view, memberId, [binding], fullImage)[0];
+    }
+
+    /// <summary>Resolves a view in binding order, including dependencies, from a single full-image capture.</summary>
+    public IReadOnlyList<FirmwareMetadataStructureResolution> ResolveMetadataStructures(
+        FirmwareFullImageMetadataView view, string memberId, IEnumerable<FirmwareFullImageMetadataBinding> bindings,
+        FirmwareArtifactPayload fullImage)
+    {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentException.ThrowIfNullOrWhiteSpace(memberId);
-        ArgumentNullException.ThrowIfNull(binding);
+        ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(fullImage);
+        FirmwareFullImageMetadataBinding[] selected = [.. bindings];
         if (FullImageMetadataViews is null ||
             !FullImageMetadataViews.Any(candidate => ReferenceEquals(candidate, view)) ||
             !view.MemberIds.Contains(memberId, StringComparer.Ordinal) ||
-            !view.MetadataBindings.Any(candidate => ReferenceEquals(candidate, binding)) ||
+            selected.Any(binding => !view.MetadataBindings.Any(candidate => ReferenceEquals(candidate, binding))) ||
             fullImage.LengthBytes != view.ImageMap.CapacityBytes)
         {
             throw new ArgumentException("Full-image inspection requires the exact family view, member and selected binding.", nameof(view));
         }
 
         FirmwareArtifactPayload[] artifacts = [.. view.MetadataBindings
-            .Select(static selected => selected.Structure.ArtifactBindingId)
+            .Select(static binding => binding.Structure.ArtifactBindingId)
             .Distinct(StringComparer.Ordinal)
             .Select(id => new FirmwareArtifactPayload(id, fullImage.Bytes))];
-        return ResolveMetadataStructureCore(view.ImageMap, binding.Structure, artifacts, requestedTopology: null);
+        return ResolveMetadataStructuresCore(view.ImageMap, selected.Select(static binding => binding.Structure),
+            artifacts, inputs: null);
     }
 
-    private static FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
-        FirmwareImageMap map,
-        FirmwareMetadataStructure structure,
-        FirmwareMapResolutionInputs inputs)
+    private static FirmwareMetadataStructureResolution[] ResolveMetadataStructuresCore(
+        FirmwareImageMap map, IEnumerable<FirmwareMetadataStructure> structures,
+        IReadOnlyList<FirmwareArtifactPayload> artifacts, FirmwareMapResolutionInputs? inputs)
     {
-        FirmwareMetadataStructureResolution result = ResolveMetadataStructureCore(
-            map, structure, inputs.Artifacts, inputs.RequestedTopology);
-        return result.Resolved is not { } resolved ? result : FirmwareMetadataStructureResolution.Success(
-            MetadataResolutionConstructionToken, new FirmwareResolvedMetadataStructure(MetadataResolutionConstructionToken,
-                map.MapId, resolved.ArtifactIdentity, structure, inputs.RequestedTopology,
-                resolved.LocatorOutcome, resolved.DecodedStructure, inputs));
+        // The map, topology and immutable artifacts are fixed for this call, including recursive prerequisites.
+        Dictionary<FirmwareMetadataStructure, FirmwareMetadataStructureResolution> resolutions = [];
+        return [.. structures.Select(Resolve)];
+
+        FirmwareMetadataStructureResolution Resolve(FirmwareMetadataStructure structure)
+        {
+            if (!resolutions.TryGetValue(structure, out FirmwareMetadataStructureResolution? resolution))
+            {
+                resolution = ResolveMetadataStructureCore(map, structure, artifacts, inputs, Resolve);
+                resolutions.Add(structure, resolution);
+            }
+            return resolution;
+        }
     }
 
     private static FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
-        FirmwareImageMap map,
-        FirmwareMetadataStructure structure,
-        IReadOnlyList<FirmwareArtifactPayload> artifacts,
-        TopologySelection? requestedTopology)
+        FirmwareImageMap map, FirmwareMetadataStructure structure, IReadOnlyList<FirmwareArtifactPayload> artifacts,
+        FirmwareMapResolutionInputs? inputs, Func<FirmwareMetadataStructure, FirmwareMetadataStructureResolution> resolve)
     {
         FirmwareArtifactPayload? artifact = artifacts.FirstOrDefault(candidate =>
             StringComparer.Ordinal.Equals(candidate.ArtifactId, structure.ArtifactBindingId));
@@ -102,8 +121,8 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 structure,
                 selected,
                 artifact,
-                artifacts,
-                requestedTopology);
+                inputs,
+                resolve);
         }
 
         if (!TryResolveLocator(
@@ -122,6 +141,13 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 observedMarkerMatchCount);
         }
 
+        return DecodeStructure(map, structure, artifact, locatorOutcome, inputs);
+    }
+
+    private static FirmwareMetadataStructureResolution DecodeStructure(
+        FirmwareImageMap map, FirmwareMetadataStructure structure, FirmwareArtifactPayload artifact,
+        FirmwareMetadataLocatorOutcome locatorOutcome, FirmwareMapResolutionInputs? inputs)
+    {
         ByteRange resolvedRange = locatorOutcome.ResolvedRange.Range;
         int start = checked((int)resolvedRange.Start);
         int length = checked((int)resolvedRange.Length);
@@ -134,15 +160,16 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 structure,
                 FirmwareMetadataStructureResolutionFailure.StructureDecodeFailed)
             : FirmwareMetadataStructureResolution.Success(
-            MetadataResolutionConstructionToken,
-            new FirmwareResolvedMetadataStructure(
                 MetadataResolutionConstructionToken,
-                map.MapId,
-                artifact.Identity,
-                structure,
-                requestedTopology,
-                locatorOutcome,
-                decoded));
+                new FirmwareResolvedMetadataStructure(
+                    MetadataResolutionConstructionToken,
+                    map.MapId,
+                    artifact.Identity,
+                    structure,
+                    inputs?.RequestedTopology,
+                    locatorOutcome,
+                    decoded,
+                    inputs));
     }
 
     private static FirmwareMetadataStructureResolution ResolveMetadataSelectedStructure(
@@ -150,8 +177,8 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         FirmwareMetadataStructure structure,
         FirmwareMetadataFieldSelectedLocator locator,
         FirmwareArtifactPayload artifact,
-        IReadOnlyList<FirmwareArtifactPayload> artifacts,
-        TopologySelection? requestedTopology)
+        FirmwareMapResolutionInputs? inputs,
+        Func<FirmwareMetadataStructure, FirmwareMetadataStructureResolution> resolve)
     {
         FirmwareMetadataStructure prerequisiteStructure = map.MetadataSetBindings
             .SelectMany(static binding => binding.Value.Structures)
@@ -163,8 +190,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             prerequisiteStructure.ArtifactBindingId,
             prerequisiteStructure.StructureId,
             locator.PrerequisiteFieldId);
-        FirmwareMetadataStructureResolution prerequisiteResolution =
-            ResolveMetadataStructureCore(map, prerequisiteStructure, artifacts, requestedTopology);
+        FirmwareMetadataStructureResolution prerequisiteResolution = resolve(prerequisiteStructure);
         if (prerequisiteResolution.Status == FirmwareMetadataStructureResolutionStatus.Pending)
         {
             return FirmwareMetadataStructureResolution.PendingForPrerequisite(
@@ -221,32 +247,10 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 FirmwareMetadataStructureResolutionFailure.ResolvedRangeOutOfBounds);
         }
 
-        int start = checked((int)resolvedRange.Start);
-        int length = checked((int)resolvedRange.Length);
-        if (!structure.TryDecode(
-            artifact.Bytes.Slice(start, length),
-            out FirmwareDecodedMetadataStructure? decoded))
-        {
-            return FirmwareMetadataStructureResolution.Rejected(
-                MetadataResolutionConstructionToken,
-                map.MapId,
-                structure,
-                FirmwareMetadataStructureResolutionFailure.StructureDecodeFailed);
-        }
-
-        var outcome = new FirmwareMetadataLocatorOutcome(
+        FirmwareMetadataLocatorOutcome outcome = new(
             FirmwareMetadataLocatorKind.MetadataFieldSelected,
             new FirmwareAddressedRange(map.AddressSpaceId, resolvedRange));
-        return FirmwareMetadataStructureResolution.Success(
-            MetadataResolutionConstructionToken,
-            new FirmwareResolvedMetadataStructure(
-                MetadataResolutionConstructionToken,
-                map.MapId,
-                artifact.Identity,
-                structure,
-                requestedTopology,
-                outcome,
-                decoded));
+        return DecodeStructure(map, structure, artifact, outcome, inputs);
     }
 
     private static bool TryResolveLocator(
@@ -378,7 +382,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             FirmwareMetadataLocatorKind.MarkerRelative,
             new FirmwareAddressedRange(map.AddressSpaceId, resultRange),
             matches.Count,
-            selectedMarkerStart, usedFallback);
+            selectedMarkerStart, usedFallback, endFlag);
         return true;
     }
 

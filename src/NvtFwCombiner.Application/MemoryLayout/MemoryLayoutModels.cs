@@ -134,12 +134,11 @@ public sealed partial class MemoryLayoutBankRegion
 /// <summary>One immutable checked segment in the canonical output address space.</summary>
 public sealed partial class MemoryLayoutSegment
 {
-    private MemoryLayoutSegment(
+    internal MemoryLayoutSegment(
         string segmentId,
         string addressSpaceId,
         ByteRange range,
         string regionId,
-        string logicalCoverageGroupId,
         FirmwareRegion? canonicalRegion,
         MemoryContentRole contentRole,
         MemoryWorkflowDisposition disposition,
@@ -154,9 +153,10 @@ public sealed partial class MemoryLayoutSegment
         string? sourceSlotId,
         IEnumerable<CompositionOperation> contributingOperations,
         IEnumerable<MemoryLayoutPreservationDetail> preservationDetails,
-        ReplaceRegionGroup regionGroup,
-        CtrlRamRegionRole ctrlRamRegionRole,
-        MemoryLayoutContentSource? contentSource,
+        string logicalCoverageGroupId,
+        ReplaceRegionGroup regionGroup = ReplaceRegionGroup.Common,
+        CtrlRamRegionRole ctrlRamRegionRole = CtrlRamRegionRole.Other,
+        MemoryLayoutContentSource? contentSource = null,
         MemoryLayoutBankRegion? bankRegion = null,
         byte? initializationFillByte = null)
     {
@@ -282,108 +282,6 @@ public sealed partial class MemoryLayoutSegment
 
     /// <summary>Original local CtrlRAM declaration and bank placement; null outside AB detail.</summary>
     public MemoryLayoutBankRegion? BankRegion { get; }
-
-    internal static MemoryLayoutSegment Create(
-        string segmentId,
-        string addressSpaceId,
-        ByteRange range,
-        FirmwareRegion canonicalRegion,
-        MemoryContentRole contentRole,
-        MemoryWorkflowDisposition disposition,
-        MemoryEndpointIdentity endpoint,
-        MemoryBankIdentity bank,
-        MemoryProcessorEffect processorEffect,
-        MemoryDiagnosticSeverity diagnosticSeverity,
-        MemoryObservedChange observedChange,
-        MemorySelectionState selection,
-        MemoryFocusState focus,
-        string? sourceSpaceId,
-        string? sourceSlotId,
-        IEnumerable<CompositionOperation> contributingOperations,
-        IEnumerable<MemoryLayoutPreservationDetail> preservationDetails,
-        string logicalCoverageGroupId,
-        ReplaceRegionGroup regionGroup = ReplaceRegionGroup.Common,
-        CtrlRamRegionRole ctrlRamRegionRole = CtrlRamRegionRole.Other,
-        MemoryLayoutContentSource? contentSource = null,
-        MemoryLayoutBankRegion? bankRegion = null,
-        byte? initializationFillByte = null)
-    {
-        return new(
-            segmentId,
-            addressSpaceId,
-            range,
-            canonicalRegion.RegionId,
-            logicalCoverageGroupId,
-            canonicalRegion,
-            contentRole,
-            disposition,
-            endpoint,
-            bank,
-            processorEffect,
-            diagnosticSeverity,
-            observedChange,
-            selection,
-            focus,
-            sourceSpaceId,
-            sourceSlotId,
-            contributingOperations,
-            preservationDetails,
-            regionGroup,
-            ctrlRamRegionRole,
-            contentSource,
-            bankRegion,
-            initializationFillByte);
-    }
-
-    internal static MemoryLayoutSegment CreateLogical(
-        string segmentId,
-        string addressSpaceId,
-        ByteRange range,
-        string logicalRegionId,
-        MemoryContentRole contentRole,
-        MemoryWorkflowDisposition disposition,
-        MemoryEndpointIdentity endpoint,
-        MemoryBankIdentity bank,
-        MemoryProcessorEffect processorEffect,
-        MemoryDiagnosticSeverity diagnosticSeverity,
-        MemoryObservedChange observedChange,
-        MemorySelectionState selection,
-        MemoryFocusState focus,
-        string? sourceSpaceId,
-        string? sourceSlotId,
-        IEnumerable<CompositionOperation> contributingOperations,
-        IEnumerable<MemoryLayoutPreservationDetail> preservationDetails,
-        string logicalCoverageGroupId,
-        ReplaceRegionGroup regionGroup = ReplaceRegionGroup.Common,
-        CtrlRamRegionRole ctrlRamRegionRole = CtrlRamRegionRole.Other,
-        MemoryLayoutContentSource? contentSource = null,
-        byte? initializationFillByte = null)
-    {
-        return new(
-            segmentId,
-            addressSpaceId,
-            range,
-            logicalRegionId,
-            logicalCoverageGroupId,
-            canonicalRegion: null,
-            contentRole,
-            disposition,
-            endpoint,
-            bank,
-            processorEffect,
-            diagnosticSeverity,
-            observedChange,
-            selection,
-            focus,
-            sourceSpaceId,
-            sourceSlotId,
-            contributingOperations,
-            preservationDetails,
-            regionGroup,
-            ctrlRamRegionRole,
-            contentSource,
-            initializationFillByte: initializationFillByte);
-    }
 }
 
 /// <summary>One unresolved non-geometric artifact or part.</summary>
@@ -471,14 +369,13 @@ public sealed record MemoryLayoutBankLocator
 }
 
 /// <summary>One disposable immutable layout projection for an authoring revision.</summary>
-public sealed partial class MemoryLayoutSnapshot
+public sealed class MemoryLayoutSnapshot
 {
     private readonly MemoryLayoutProjectedFacts _facts;
 
     internal MemoryLayoutSnapshot(
         ResolvedCapability capability,
         ActiveSessionSnapshot authoring,
-        FirmwareImageMap map,
         long capacity,
         IReadOnlyList<MemoryLayoutSegment> beforeSegments,
         IReadOnlyList<MemoryLayoutSegment> afterSegments,
@@ -486,66 +383,16 @@ public sealed partial class MemoryLayoutSnapshot
         IReadOnlyList<MemoryLayoutSectionLocator> sectionLocators,
         IReadOnlyList<MemoryLayoutBankLocator> banks,
         MemoryLayoutProjectedFacts? facts = null)
-        : this(
-            capability,
-            authoring,
-            MemoryLayoutGeometryKind.PhysicalMap,
-            map.Geometry,
-            map.MapId,
-            map.AddressSpaceId,
-            capacity,
-            beforeSegments,
-            afterSegments,
-            pendingItems,
-            sectionLocators,
-            banks,
-            facts)
-    {
-    }
-
-    internal MemoryLayoutSnapshot(
-        ResolvedCapability capability,
-        ActiveSessionSnapshot authoring,
-        string logicalAddressSpaceId,
-        long capacity,
-        IReadOnlyList<MemoryLayoutSegment> beforeSegments,
-        IReadOnlyList<MemoryLayoutSegment> afterSegments,
-        IEnumerable<MemoryLayoutPendingItem> pendingItems,
-        MemoryLayoutProjectedFacts? facts = null)
-        : this(
-            capability,
-            authoring,
-            MemoryLayoutGeometryKind.LogicalOutput,
-            map: null,
-            mapId: null,
-            logicalAddressSpaceId,
-            capacity,
-            beforeSegments,
-            afterSegments,
-            pendingItems,
-            [],
-            [],
-            facts)
-    {
-    }
-
-    private MemoryLayoutSnapshot(
-        ResolvedCapability capability,
-        ActiveSessionSnapshot authoring,
-        MemoryLayoutGeometryKind geometryKind,
-        FirmwareMapGeometry? map,
-        string? mapId,
-        string addressSpaceId,
-        long capacity,
-        IReadOnlyList<MemoryLayoutSegment> beforeSegments,
-        IReadOnlyList<MemoryLayoutSegment> afterSegments,
-        IEnumerable<MemoryLayoutPendingItem> pendingItems,
-        IReadOnlyList<MemoryLayoutSectionLocator> sectionLocators,
-        IReadOnlyList<MemoryLayoutBankLocator> banks,
-        MemoryLayoutProjectedFacts? facts)
     {
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentNullException.ThrowIfNull(authoring);
+        CompiledComposition composition = capability.CompiledComposition;
+        IPhysicalCompilationContext? physical = composition.V2Details.Provenance.Context as IPhysicalCompilationContext;
+        FirmwareMapGeometry? map = physical?.Geometry;
+        string? mapId = physical?.MapId;
+        string addressSpaceId = map?.AddressSpaceId ?? composition.Plan.OutputSpaceId;
+        MemoryLayoutGeometryKind geometryKind = physical is null
+            ? MemoryLayoutGeometryKind.LogicalOutput : MemoryLayoutGeometryKind.PhysicalMap;
         MemoryLayoutGuard.Defined(geometryKind, nameof(geometryKind));
         ArgumentException.ThrowIfNullOrWhiteSpace(addressSpaceId);
         if (geometryKind == MemoryLayoutGeometryKind.PhysicalMap != (map is not null) ||
@@ -588,8 +435,7 @@ public sealed partial class MemoryLayoutSnapshot
         {
             throw new ArgumentException("Only physical CtrlRAM layouts expose section context.", nameof(sectionLocators));
         }
-        SourceEnvelopeExtent? envelope = (capability.CompiledComposition.V2Details.Provenance.Context as
-            IPhysicalCompilationContext)?.SourceEnvelope;
+        SourceEnvelopeExtent? envelope = physical?.SourceEnvelope;
         if (envelope is not null &&
             (geometryKind != MemoryLayoutGeometryKind.PhysicalMap || map is null ||
              !StringComparer.Ordinal.Equals(envelope.LayoutTemplateMapId, mapId) ||

@@ -14,7 +14,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         List<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection)> published = [];
         foreach (IcCatalogSelectionDeclaration declaration in row.Publication.Selections)
         {
-            BuiltInFirmwareSourceResult<IcRuleSelection> result = _compilation.SelectDynamicDeclaration(identity, declaration, declaration.Facts);
+            BuiltInFirmwareSourceResult<IcRuleSelection> result = Compilation.SelectDynamicDeclaration(identity, declaration, declaration.Facts, out _);
             yield return result;
             if (result is BuiltInFirmwareSourceResult<IcRuleSelection>.Available available)
             {
@@ -27,7 +27,7 @@ internal sealed partial class IcBuiltInFirmwareSource
                 count != IcRuleSelector.ParseInteger(declaration.Facts["ic-count"])))
             {
                 BuiltInFirmwareSourceResult<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
-                    ImmutableDictionary<string, IcFactValue> Facts)> result = _compilation.SelectBankReplaceCandidate(
+                    ImmutableDictionary<string, IcFactValue> Facts)> result = Compilation.SelectBankReplaceCandidate(
                         identity, row, count, declaration.Facts["setting.banks"].Text, []);
                 yield return result is BuiltInFirmwareSourceResult<(IcCatalogSelectionDeclaration, IcRuleSelection,
                     ImmutableDictionary<string, IcFactValue>)>.Refused refused

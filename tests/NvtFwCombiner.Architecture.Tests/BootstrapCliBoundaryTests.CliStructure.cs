@@ -44,7 +44,7 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain("EnsureReportDoesNotAliasProtectedPaths", ctrlRam, StringComparison.Ordinal);
         Assert.Contains("services.CtrlRamAuthoring.PrepareSession", ctrlRam, StringComparison.Ordinal);
         Assert.Contains("services.Execution", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains(".ExecuteAsync(", ctrlRam, StringComparison.Ordinal);
+        Assert.Contains("execution.ExecuteAsync(", support, StringComparison.Ordinal);
         Assert.Contains("ResolveAcceptedOutput", ctrlRam, StringComparison.Ordinal);
         Assert.DoesNotContain("GetReplaceDefaultOutputFileName", ctrlRam, StringComparison.Ordinal);
     }
@@ -157,7 +157,7 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.Contains("services.StandardMergeAuthoring.PrepareSession(", cli, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCompileStandardMerge(", run, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync(", run, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(sharedRun, "AcceptedSessionExecutionInputs.CreateBindings("));
+        Assert.Equal(1, CountOccurrences(sharedRun, "AcceptedSessionExecutionInputs.CreateBindings("));
         Assert.Equal(1, CountOccurrences(generalMergeProfile, "TryCompileStandardMerge("));
         Assert.Contains("out CompiledComposition? composition", resolver, StringComparison.Ordinal);
         Assert.Contains("services.StandardMergeAuthoring.GetInputAddressSpaces", cli, StringComparison.Ordinal);
@@ -180,18 +180,13 @@ public sealed partial class BootstrapCliBoundaryTests
             "src/NvtFwCombiner.Application/Authoring/CompiledAuthoringWorkflow.cs");
         string authoringAdapter = ReadText(
             "src/NvtFwCombiner.Application/Authoring/StandardMergeAuthoringExperience.cs");
-        string inspectionAdapter = ReadText(
-            "src/NvtFwCombiner.Application/Authoring/StandardMergeAuthoringExperience.InputInspection.cs");
         string presentation = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MergePresentationViewModel.StandardMergeAuthoring.cs");
 
         Assert.Contains("new InputSelectionMemberReadiness", application, StringComparison.Ordinal);
         Assert.Contains("new InputSelectionNextAction", application, StringComparison.Ordinal);
-        foreach (string adapter in new[] { authoringAdapter, inspectionAdapter })
-        {
-            Assert.DoesNotContain("new InputSelectionMemberReadiness", adapter, StringComparison.Ordinal);
-            Assert.DoesNotContain("new InputSelectionNextAction", adapter, StringComparison.Ordinal);
-        }
+        Assert.DoesNotContain("new InputSelectionMemberReadiness", authoringAdapter, StringComparison.Ordinal);
+        Assert.DoesNotContain("new InputSelectionNextAction", authoringAdapter, StringComparison.Ordinal);
 
         Assert.DoesNotContain("File.Exists", presentation, StringComparison.Ordinal);
         Assert.DoesNotContain("FileInfo", presentation, StringComparison.Ordinal);

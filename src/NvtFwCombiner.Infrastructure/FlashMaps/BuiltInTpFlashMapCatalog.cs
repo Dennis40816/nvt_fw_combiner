@@ -24,16 +24,6 @@ internal static partial class BuiltInTpFlashMapCatalog
         return ShippedCatalog.TryFind(icId, out profile);
     }
 
-    /// <summary>Gets TP Overview regions adjusted to the selected postbuild category.</summary>
-    internal static IReadOnlyList<TpFlashMapRegion> GetRegions(
-        string icId,
-        IcNumberSelection? selection,
-        LegacyCombinerPostbuildProfile? postbuildProfile,
-        TpFlashMapRegionKind? kind = null)
-    {
-        return ShippedCatalog.GetRegions(icId, selection, postbuildProfile, kind);
-    }
-
     /// <summary>Gets visible regions of an entry the shared selector already chose; nothing when no entry was chosen.</summary>
     internal static IReadOnlyList<TpFlashMapRegion> GetRegionsOf(
         TpFlashMapProfile? profile,
@@ -41,49 +31,36 @@ internal static partial class BuiltInTpFlashMapCatalog
         LegacyCombinerPostbuildProfile? postbuildProfile,
         TpFlashMapRegionKind? kind = null)
     {
-        return profile is null ? [] : GetRegions(profile, selection, postbuildProfile, kind);
-    }
-
-    private static TpFlashMapRegion[] GetRegions(
-        TpFlashMapProfile profile,
-        IcNumberSelection? selection,
-        LegacyCombinerPostbuildProfile? postbuildProfile,
-        TpFlashMapRegionKind? kind)
-    {
+        if (profile is null)
+        {
+            return [];
+        }
         int? count = TryGetNumericCount(selection);
-        bool isSingle = IsSingle(selection, count);
-        TpFlashMapRegion[] visible = [.. profile.Regions
-            .Where(region => kind is null || region.Kind == kind)
-            .Where(region => IsVisible(region.Visibility, isSingle, count))];
-        return profile.UseDeclaredRegionRanges
-            ? visible
-            : ApplyPostbuildRangeOverrides(visible, postbuildProfile, selection);
+        return VisibleRegions(profile, kind, IsSingle(selection, count), count,
+            profile.UseDeclaredRegionRanges ? null : postbuildProfile?.ResolvePlan(selection));
     }
 
-    /// <summary>Gets TP Overview regions adjusted by one exact topology-resolved postbuild plan.</summary>
-    internal static IReadOnlyList<TpFlashMapRegion> GetRegionsForPlan(
-        string icId,
-        LegacyCombinerPostbuildCommandPlan postbuildPlan,
-        TpFlashMapRegionKind? kind = null)
-    {
-        return ShippedCatalog.GetRegionsForPlan(icId, postbuildPlan, kind);
-    }
-
+    /// <summary>Gets visible regions for the selected entry and exact postbuild plan.</summary>
     internal static TpFlashMapRegion[] GetRegionsForPlan(
-        TpFlashMapProfile profile,
-        LegacyCombinerPostbuildCommandPlan postbuildPlan,
-        TpFlashMapRegionKind? kind)
+        TpFlashMapProfile profile, LegacyCombinerPostbuildCommandPlan postbuildPlan, TpFlashMapRegionKind? kind = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(postbuildPlan);
         int count = postbuildPlan.TopologyCount;
-        bool isSingle = count == 1;
-        TpFlashMapRegion[] visible = [.. profile.Regions
+        return VisibleRegions(profile, kind, count == 1, count, postbuildPlan);
+    }
+
+    private static TpFlashMapRegion[] VisibleRegions(TpFlashMapProfile profile, TpFlashMapRegionKind? kind,
+        bool isSingle, int? count, LegacyCombinerPostbuildCommandPlan? plan)
+    {
+        IEnumerable<TpFlashMapRegion> visible = profile.Regions
             .Where(region => kind is null || region.Kind == kind)
-            .Where(region => IsVisible(region.Visibility, isSingle, count))];
-        return profile.UseDeclaredRegionRanges
-            ? visible
-            : ApplyPostbuildRangeOverrides(visible, postbuildPlan);
+            .Where(region => IsVisible(region.Visibility, isSingle, count));
+        if (profile.UseDeclaredRegionRanges || plan is null)
+        {
+            return [.. visible];
+        }
+        return ApplyPostbuildRangeOverrides(visible, plan);
     }
 
     private static bool IsVisible(TpFlashMapRegionVisibility visibility, bool isSingle, int? count)

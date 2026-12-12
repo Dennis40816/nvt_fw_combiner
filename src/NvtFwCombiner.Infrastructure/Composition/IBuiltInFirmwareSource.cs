@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -33,17 +32,6 @@ internal partial interface IBuiltInFirmwareSource : IBuiltInProfileAdmissionStat
     BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents> ReadGeneralMergeContracts(
         BuiltInGeneralMergeContractRequest request);
 }
-
-// Only bindings: Application retains catalog loading, cancellation, publication and LKG.
-internal sealed record BuiltInFirmwareCatalogBindings(
-    Func<CanonicalCapabilityPolicySnapshot> LoadPolicy,
-    Func<CapabilityRouteIdentity, bool> IsDynamicRoute,
-    Func<CapabilityRouteIdentity, CanonicalCompiledRoute> ResolveCompiledRoute,
-    Func<Func<CapabilityRouteIdentity, CanonicalDynamicRoute>> CreateDynamicRouteResolver,
-    Func<IReadOnlyList<CanonicalCapabilityDefinition>, IReadOnlyList<CanonicalDynamicCapabilityDefinition>,
-        CanonicalCapabilityDisclosure> LoadDisclosure,
-    Func<IReadOnlyList<MetadataPlanDefinition>> LoadFullImageMetadataPlans,
-    Action<CancellationToken> PreloadDependencies);
 
 internal sealed partial record BuiltInGeneralMergeContractRequest(
     string IcId, GeneralMergeOutputInitializer Initializer,

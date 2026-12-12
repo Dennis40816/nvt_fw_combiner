@@ -55,7 +55,6 @@ public sealed partial class AbMergeGoldenRegressionTests
             () => execution.ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
                         accepted,
-                        paths,
                         build: true,
                         outputPath: outputPath,
                         actionReadiness: readiness),
@@ -259,7 +258,7 @@ public sealed partial class AbMergeGoldenRegressionTests
                 accepted,
                 TestContext.Current.CancellationToken));
         Assert.Equal(30, readiness.RuntimeDependencyGeneration);
-        return new AcceptedAbRun(canonical.Catalog, canonical.AbMergeAuthoring, accepted, readiness, paths);
+        return new AcceptedAbRun(canonical.Catalog, canonical.AbMergeAuthoring, accepted, readiness);
     }
 
     private static CompositionExecutionExperience CreateAbExecution(
@@ -267,7 +266,8 @@ public sealed partial class AbMergeGoldenRegressionTests
         ICompositionExecutionDestinationProvider destinations,
         Func<CompositionExternalProcessorLease> acquire,
         Func<long, bool> generationIsCurrent,
-        ICanonicalCapabilityQuery? capabilities = null)
+        ICanonicalCapabilityQuery? capabilities = null,
+        ISelectedFileContentInspector? contentInspector = null)
     {
         return new CompositionExecutionExperience(
             capabilities ?? run.Catalog,
@@ -276,21 +276,19 @@ public sealed partial class AbMergeGoldenRegressionTests
             generationIsCurrent,
             new SystemClock(),
             run.Authoring,
-            new FileContentSnapshotInspector());
+            contentInspector ?? new FileContentSnapshotInspector());
     }
 
     private sealed record AcceptedAbRun(
         ICanonicalCapabilityQuery Catalog,
         AbMergeAuthoringExperience Authoring,
         ActiveSessionSnapshot Session,
-        CapabilityActionReadinessSnapshot Readiness,
-        IReadOnlyDictionary<string, string> Paths)
+        CapabilityActionReadinessSnapshot Readiness)
     {
         internal AcceptedCompositionExecutionRequest CreateBuildRequest(string outputPath)
         {
             return new AcceptedCompositionExecutionRequest(
                 Session,
-                Paths,
                 build: true,
                 outputPath: outputPath,
                 actionReadiness: Readiness);
@@ -341,9 +339,12 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         internal int Calls { get; private set; }
 
+        internal IReadOnlyList<InputArtifactBinding> Bindings { get; private set; } = [];
+
         public CompositionExecutionDestination Prepare(CompositionExecutionDestinationRequest request)
         {
             Calls++;
+            Bindings = request.Bindings;
             onPrepare?.Invoke();
             return _inner.Prepare(request);
         }
@@ -365,11 +366,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         public CanonicalCapabilityCatalogSnapshot? TryGetCurrentSnapshot()
         {
             return inner.TryGetCurrentSnapshot();
-        }
-
-        public CapabilityResolutionResult Resolve(string routeId)
-        {
-            return inner.Resolve(routeId);
         }
 
         public CapabilityRouteResolutionResult ResolveDynamicRoute(string routeId)
@@ -398,14 +394,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         public MetadataPlanResolutionResult ResolveFullImageMetadataPlan(string icId, long inputLength)
         {
             return inner.ResolveFullImageMetadataPlan(icId, inputLength);
-        }
-
-        public CapabilityResolutionResult ResolveUniqueTopologyRoute(
-            string icId,
-            string workflowId,
-            TopologySelection? topology)
-        {
-            return inner.ResolveUniqueTopologyRoute(icId, workflowId, topology);
         }
 
         public bool HasAuthorableCapability(string icId, string workflowId)
@@ -449,7 +437,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
-                paths,
                 build: false,
                 actionReadiness: readiness),
             new CompositionRunProgressFeed(),
@@ -495,7 +482,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         CompositionRunResult result = await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
-                paths,
                 build: false),
             new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);

@@ -164,7 +164,6 @@ internal static partial class MergeCliCommandHandler
             result = await services.Execution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     prepared.AcceptedSession!,
-                    new Dictionary<string, string>(StringComparer.Ordinal),
                     action == "build",
                     outputPath: bundleBuild ? null : outputPath,
                     automaticOutputDirectory:

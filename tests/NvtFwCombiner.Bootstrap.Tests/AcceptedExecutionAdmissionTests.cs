@@ -97,9 +97,9 @@ public sealed class AcceptedExecutionAdmissionTests
         CompositionExecutionExperience execution = CreateExecution(host, destinations);
         JsonElement fixture = CanonicalGoldenTestData.LoadDirectEvidenceCase(
             "ctrlram-replace", "nt51927-3chip-self-20260705");
-        Dictionary<string, string> paths = fixture.GetProperty("artifacts").EnumerateArray()
+        var paths = fixture.GetProperty("artifacts").EnumerateArray()
             .ToDictionary(artifact => artifact.GetProperty("slotId").GetString()!, CanonicalGoldenTestData.ArtifactPath);
-        Dictionary<string, byte[]> bytes = paths.ToDictionary(static pair => pair.Key, static pair => File.ReadAllBytes(pair.Value));
+        var bytes = paths.ToDictionary(static pair => pair.Key, static pair => File.ReadAllBytes(pair.Value));
         CtrlRamAuthoringSessionPreparation prepared = host.CtrlRamAuthoring.PrepareSession(
             new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51927", "3", paths, bytes);
         Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
@@ -109,7 +109,7 @@ public sealed class AcceptedExecutionAdmissionTests
         InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(
             () => execution.ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
-                        prepared.AcceptedSession!, paths, build: true, outputPath: outputPath, actionReadiness: null),
+                        prepared.AcceptedSession!, build: true, outputPath: outputPath, actionReadiness: null),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
                 .AsTask());
@@ -121,7 +121,7 @@ public sealed class AcceptedExecutionAdmissionTests
 
     private static async Task<CompositionHostServices> CreateLoadedHostAsync()
     {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         _ = await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
             progress: null,
             TestContext.Current.CancellationToken);
@@ -175,21 +175,18 @@ public sealed class AcceptedExecutionAdmissionTests
         return new AcceptedGeneralRun(
             prepared.AcceptedSession!,
             prepared.Readiness,
-            new Dictionary<string, string>(StringComparer.Ordinal),
             outputLength);
     }
 
     private sealed record AcceptedGeneralRun(
         ActiveSessionSnapshot Session,
         CapabilityActionReadinessSnapshot Readiness,
-        IReadOnlyDictionary<string, string> SlotPaths,
         int OutputLength)
     {
         internal AcceptedCompositionExecutionRequest CreateBuildRequest(string outputPath)
         {
             return new AcceptedCompositionExecutionRequest(
                 Session,
-                SlotPaths,
                 build: true,
                 outputPath: outputPath,
                 actionReadiness: Readiness);

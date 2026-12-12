@@ -13,30 +13,33 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
 {
     internal BuiltInFirmwareSourceResult<CompiledComposition> CompileBankReplace(
         CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration, IcBankReplaceCompileRequest request,
-        CompiledComposition? declaredLayout = null, ImmutableDictionary<string, IcFactValue>? runtimeFacts = null)
+        CompiledComposition? declaredLayout = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(declaration);
         ArgumentNullException.ThrowIfNull(request);
-        BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, runtimeFacts ?? declaration.Facts);
+        BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, declaration.Facts, out var published);
         if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
         {
             return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(refused.Refusal);
         }
-        IcRuleSelection selection = selected.Require();
+        return CompileSelectedBanks(identity, published.Route, published.Declaration, selected.Require(), request, declaredLayout, null);
+    }
+
+    private BuiltInFirmwareSourceResult<CompiledComposition> CompileSelectedBanks(
+        CapabilityRouteIdentity identity, IcPublishedRoute row, IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
+        IcBankReplaceCompileRequest request, CompiledComposition? declaredLayout, ImmutableDictionary<string, IcFactValue>? runtimeFacts)
+    {
         BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest> versionRequest = ResolveBankFirmwareVersionMaps(identity, selection, request);
         if (versionRequest is BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest>.Refused versionRefused)
         {
             return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(versionRefused.Refusal);
         }
         request = versionRequest.Require();
-        IcRuleCatalog catalog = _source.Catalog.Require();
-        IcPublishedRoute row = catalog.PublishedRoutes.First(route => route.RouteId == identity.RouteId);
         if (row.DynamicPublication is not { CompositeProfileId: { Length: > 0 } profileId, CompositeProfileVersion: { Length: > 0 } profileVersion })
         {
             return _source.Missing<CompiledComposition>("Dynamic.Publication.CompositeProfile");
         }
-        declaration = row.Publication.Selections.First(candidate => IcBuiltInFirmwarePublication.SameDynamicDeclaration(candidate, declaration));
         BuiltInFirmwareSourceResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)> result =
             CompilePublishedPlan(identity, row, declaration, request, runtimeFacts?.Except(declaration.Facts).ToImmutableDictionary());
         if (result is BuiltInFirmwareSourceResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>.Refused planRefused)
@@ -44,7 +47,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(planRefused.Refusal);
         }
         IcCompiledRulePlan compiled = result.Require().Plan;
-        IcPublishedRoute[] layouts = _source.FindDynamicBankLayouts(identity, row);
+        IcPublishedRoute[] layouts = _source.Publication.FindDynamicBankLayouts(identity, row);
         if (layouts is not [IcPublishedRoute layoutRow])
         {
             return _source.Missing<CompiledComposition>("Dynamic.ReferenceBanks.DeclaredLayoutAssociation");
@@ -95,7 +98,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         // A bank-local compilation takes its topology from the selected chip count, not from the caller's outer selection.
         TopologySelection topology = IcNumberSelectionTokens.NumberSelectorTopology(request.Topology.ChipCount);
         IcRuleSelection local = IcRuleCompiler.SelectBankLocal(catalog, outer, bank.BankInstanceId, topology);
-        IcPublishedRoute[] parents = _source.FindDynamicBankLocals(identity, local);
+        IcPublishedRoute[] parents = _source.Publication.FindDynamicBankLocals(identity, local);
         if (parents is not [IcPublishedRoute parent])
         {
             return _source.Missing<CompiledComposition>("Dynamic.ReferenceBanks.DeclaredLocalAssociation");

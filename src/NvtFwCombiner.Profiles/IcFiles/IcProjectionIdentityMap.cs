@@ -78,7 +78,11 @@ internal sealed class IcProjectionIdentityMap(ImmutableDictionary<string, string
 
     internal FirmwareMapGeometry? Memory(FirmwareMapGeometry? memory)
     {
-        return memory is null ? null : new FirmwareMapGeometry(memory.AddressSpaceId, memory.CapacityBytes, memory.Regions.Select(Region));
+        if (memory is null || aliases.IsEmpty || !memory.Regions.Any(region => Identity(region.RegionId) != region.RegionId))
+        {
+            return memory;
+        }
+        return new FirmwareMapGeometry(memory.AddressSpaceId, memory.CapacityBytes, memory.Regions.Select(Region));
     }
 
     private FirmwareRegion Region(FirmwareRegion region)

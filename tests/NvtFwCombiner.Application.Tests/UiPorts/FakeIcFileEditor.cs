@@ -1,7 +1,6 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
 using System.Collections.Immutable;
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.UiPorts;
 
 namespace NvtFwCombiner.Application.Tests.UiPorts;

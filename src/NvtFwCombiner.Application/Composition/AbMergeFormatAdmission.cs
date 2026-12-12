@@ -22,6 +22,8 @@ internal sealed record AbMergeFormatSelection(
     FirmwareMetadataStructureResolution TpAPrimary,
     FirmwareMetadataStructureResolution TpBPrimary)
 {
+    internal AbMergeTopologyAdmissionResult? Topology { get; init; }
+
     // Migration evidence only; remove with the snapshot-based overload after its callers migrate.
     internal MetadataInspectionSnapshot? PrimaryInspection { get; init; }
 }
@@ -138,14 +140,35 @@ internal static partial class AbMergeFormatAdmission
             inputCandidates, tpA.Bytes.ToArray(), tpB.Bytes.ToArray(), selectedTopology);
         if (!topologyAdmission.Succeeded) { return new(null, topologyAdmission.Issues, topologyAdmission.Findings); }
 
+        return ResolveMap(family, memberId, state!, configuration, selectedTopology,
+            primaryA, primaryB, rawA, rawB, topologyAdmission);
+    }
+
+    internal static AbMergeFormatAdmissionResult Reassess(
+        FirmwareFamilyResolutionDefinition family, string memberId, EventBufferFormatConfigurationState? state,
+        TopologySelection? selectedTopology, AbMergeFormatSelection accepted)
+    {
+        return AdmitCurrentConfiguration(family.AbFormatPolicy!, state) is { } configuration
+            ? ResolveMap(family, memberId, state!, configuration, selectedTopology,
+                accepted.TpAPrimary, accepted.TpBPrimary, accepted.TpAFormatByte, accepted.TpBFormatByte, accepted.Topology!)
+            : Blocked("AB_FORMAT_CONFIGURATION_INVALID", "Save a valid Event Buffer Format configuration for this scope.");
+    }
+
+    private static AbMergeFormatAdmissionResult ResolveMap(
+        FirmwareFamilyResolutionDefinition family, string memberId, EventBufferFormatConfigurationState state,
+        EventBufferFormatConfiguration configuration, TopologySelection? selectedTopology,
+        FirmwareMetadataStructureResolution primaryA, FirmwareMetadataStructureResolution primaryB,
+        byte rawA, byte rawB, AbMergeTopologyAdmissionResult topologyAdmission)
+    {
         AbFormatMapResolutionResult resolved = AbFormatMapResolver.Resolve(family, memberId, configuration,
             rawA, rawB, selectedTopology, topologyAdmission.TpAChipCount, topologyAdmission.TpBChipCount);
         return resolved.Selection is { } selected
             ? new(new(selected.MapId, selected.FormatId, selected.DisplayName,
-                rawA, rawB, state!.Generation, state.SourceSha256!, family.FamilyId, family.FamilyVersion,
-                family.FamilyContentHash, primaryA, primaryB), [])
+                rawA, rawB, state.Generation, state.SourceSha256!, family.FamilyId, family.FamilyVersion,
+                family.FamilyContentHash, primaryA, primaryB) { Topology = topologyAdmission }, [])
             : new(null, resolved.Issues, resolved.Issues is [{ Code: "AB_FORMAT_MISMATCH" } issue]
-                ? [PrimaryFinding(issue, primaryA, policy.PrimaryBindings.FieldId), PrimaryFinding(issue, primaryB, policy.PrimaryBindings.FieldId)] : []);
+                ? [PrimaryFinding(issue, primaryA, family.AbFormatPolicy!.PrimaryBindings.FieldId),
+                    PrimaryFinding(issue, primaryB, family.AbFormatPolicy!.PrimaryBindings.FieldId)] : []);
     }
 
     private static EventBufferFormatConfiguration? AdmitCurrentConfiguration(

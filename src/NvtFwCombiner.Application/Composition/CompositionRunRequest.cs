@@ -145,18 +145,8 @@ public sealed class CompositionRunRequest
             return;
         }
 
-        if (resolvedCapability.Authoring.Value !=
-                CapabilityAuthoringAvailability.Available ||
-            !resolvedCapability.ExecutionAdmitted ||
-            !ReferenceEquals(
-                resolvedCapability.CompiledComposition,
-                compiledComposition) ||
-            !StringComparer.Ordinal.Equals(
-                resolvedCapability.CapabilityFingerprint,
-                compiledComposition.CapabilityFingerprint) ||
-            !StringComparer.Ordinal.Equals(
-                resolvedCapability.CompiledComposition.CompilationFingerprint,
-                compiledComposition.CompilationFingerprint))
+        if (resolvedCapability.Authoring.Value != CapabilityAuthoringAvailability.Available ||
+            !ReferenceEquals(resolvedCapability.CompiledComposition, compiledComposition))
         {
             throw new ArgumentException(
                 "Resolved report capability must own the exact executable compilation.",
@@ -352,7 +342,8 @@ public sealed class CompositionRunRequest
 
             string originalFileName = binding.OriginalFileName ?? throw new InvalidOperationException(
                 "A contract-matching V2 binding must retain its original file name.");
-            if (!CompiledInputArtifactInspectionService.AcceptsOriginalFileName(
+            if (binding.InspectionFor(compiledComposition) is null &&
+                !CompiledInputArtifactInspectionService.AcceptsOriginalFileName(
                     compiledComposition,
                     expected.AddressSpaceId,
                     originalFileName))
