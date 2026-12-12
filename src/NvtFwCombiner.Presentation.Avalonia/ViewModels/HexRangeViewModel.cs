@@ -61,6 +61,12 @@ internal abstract partial class HexRangeViewModel : ObservableObject
         ViewportSnapshot = Project(_scrollRow, selectedAddress);
     }
 
+    protected static int FirstRowForSelection(int firstRow, ByteRange range, long selected, int visibleRows)
+    {
+        int row = checked((int)((selected - range.Start) / HexViewportSnapshot.BytesPerRow));
+        return Math.Clamp(firstRow, row - visibleRows + 1, row);
+    }
+
     internal void HandleViewportIntent(HexViewportInteractionIntent intent)
     {
         if (intent.Trigger == HexViewportInteractionTrigger.Scroll)
@@ -82,8 +88,7 @@ internal abstract partial class HexRangeViewModel : ObservableObject
 
             long selected = Math.Clamp(checked((ViewportSnapshot.SelectedAddress ?? range.Start) + intent.Delta),
                 range.Start, range.EndExclusive - 1);
-            int row = checked((int)((selected - range.Start) / HexViewportSnapshot.BytesPerRow));
-            int first = Math.Clamp(RangeScrollRow, row - ViewportSnapshot.Rows.Count + 1, row);
+            int first = FirstRowForSelection(RangeScrollRow, range, selected, ViewportSnapshot.Rows.Count);
             ViewportSnapshot = SetProperty(ref _scrollRow, first, nameof(RangeScrollRow))
                 ? Project(first, selected)
                 : ViewportSnapshot with { SelectedAddress = selected };

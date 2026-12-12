@@ -147,6 +147,11 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
     private void ShowReplay(int firstRow, long? selectedAddress)
     {
         int visibleRows = ReportHexDiffViewportAdapter.GetLogicalRowBudget(ShowOriginalRows);
+        if (_replay is not null && selectedAddress is long address)
+        {
+            firstRow = FirstRowForSelection(firstRow, _replay.Range, address, visibleRows);
+        }
+
         ShowRange(_replay?.Range, RowCount(_replay?.Range.Length ?? 0) - visibleRows, firstRow, selectedAddress);
     }
 
