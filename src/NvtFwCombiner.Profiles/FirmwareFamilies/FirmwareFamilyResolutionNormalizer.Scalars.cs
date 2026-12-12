@@ -47,43 +47,6 @@ internal static partial class FirmwareFamilyResolutionNormalizer
         return !field.CanRepresent(value) ? throw Error(path, $"Value is not representable by metadata field '{field.FieldId}'.") : value;
     }
 
-    private static FirmwareRegionOwner NormalizeOwner(string value, string path)
-    {
-        return value switch
-        {
-            "system" => FirmwareRegionOwner.System,
-            "dp" => FirmwareRegionOwner.Dp,
-            "tp" => FirmwareRegionOwner.Tp,
-            "ldc" => FirmwareRegionOwner.Ldc,
-            "register" => FirmwareRegionOwner.Register,
-            "customer" => FirmwareRegionOwner.Customer,
-            "shared" => FirmwareRegionOwner.Shared,
-            "reserved" => FirmwareRegionOwner.Reserved,
-            "unknown" => FirmwareRegionOwner.Unknown,
-            _ => throw Error(path, "Unknown firmware region owner."),
-        };
-    }
-
-    private static FirmwareRegionKind NormalizeRegionKind(string value, string path)
-    {
-        return value switch
-        {
-            "image" => FirmwareRegionKind.Image,
-            "code" => FirmwareRegionKind.Code,
-            "header" => FirmwareRegionKind.Header,
-            "data" => FirmwareRegionKind.Data,
-            "command" => FirmwareRegionKind.Command,
-            "firmware-config" => FirmwareRegionKind.FirmwareConfig,
-            "ctrlram" => FirmwareRegionKind.CtrlRam,
-            "customer-information" => FirmwareRegionKind.CustomerInformation,
-            "checksum" => FirmwareRegionKind.Checksum,
-            "padding" => FirmwareRegionKind.Padding,
-            "reserved" => FirmwareRegionKind.Reserved,
-            "unmapped" => FirmwareRegionKind.Unmapped,
-            _ => throw Error(path, "Unknown firmware region kind."),
-        };
-    }
-
     private static FirmwareWriteConstraint NormalizeWriteConstraint(string value, string path)
     {
         return value switch

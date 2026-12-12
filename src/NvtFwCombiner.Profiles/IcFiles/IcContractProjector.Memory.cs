@@ -91,35 +91,10 @@ internal static partial class IcContractProjector
 
     internal static FirmwareRegion ProjectRegion(IcRegion region, SourceMark mark)
     {
-        FirmwareRegionOwner owner = region.Owner switch
-        {
-            "system" => FirmwareRegionOwner.System,
-            "dp" => FirmwareRegionOwner.Dp,
-            "tp" => FirmwareRegionOwner.Tp,
-            "ldc" => FirmwareRegionOwner.Ldc,
-            "register" => FirmwareRegionOwner.Register,
-            "customer" => FirmwareRegionOwner.Customer,
-            "shared" => FirmwareRegionOwner.Shared,
-            "reserved" => FirmwareRegionOwner.Reserved,
-            "unknown" => FirmwareRegionOwner.Unknown,
-            _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, mark, region.Id)),
-        };
-        FirmwareRegionKind kind = region.Kind switch
-        {
-            "image" => FirmwareRegionKind.Image,
-            "code" => FirmwareRegionKind.Code,
-            "header" => FirmwareRegionKind.Header,
-            "data" => FirmwareRegionKind.Data,
-            "command" => FirmwareRegionKind.Command,
-            "firmware-config" => FirmwareRegionKind.FirmwareConfig,
-            "ctrlram" => FirmwareRegionKind.CtrlRam,
-            "customer-information" => FirmwareRegionKind.CustomerInformation,
-            "checksum" => FirmwareRegionKind.Checksum,
-            "padding" => FirmwareRegionKind.Padding,
-            "reserved" => FirmwareRegionKind.Reserved,
-            "unmapped" => FirmwareRegionKind.Unmapped,
-            _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, mark, region.Id)),
-        };
+        FirmwareRegionOwner owner = FirmwareRegion.ParseOwner(region.Owner)
+            ?? throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, mark, region.Id));
+        FirmwareRegionKind kind = FirmwareRegion.ParseKind(region.Kind)
+            ?? throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, mark, region.Id));
         FirmwareWriteConstraint constraint = region.WriteConstraint is { } declared
             ? DeclaredWriteConstraint(declared, region, mark) : region.Access switch
             {

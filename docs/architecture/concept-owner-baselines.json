@@ -242,10 +242,9 @@
     "region-kind": {
       "description": "Parsing a region-kind string to FirmwareRegionKind",
       "pattern": "\"[^\"\\n]+\"\\s*=>\\s*FirmwareRegionKind\\.",
-      "owner": "none yet. Two private switches exist. They move to one Domain parser in a separate R2 change.",
+      "owner": "FirmwareRegion.ParseKind in NvtFwCombiner.Domain. The approved D10 transfer leaves both Profiles callers at zero.",
       "files": {
-        "src/NvtFwCombiner.Profiles/FirmwareFamilies/FirmwareFamilyResolutionNormalizer.Scalars.cs": 12,
-        "src/NvtFwCombiner.Profiles/IcFiles/IcContractProjector.Memory.cs": 12
+        "src/NvtFwCombiner.Domain/Firmware/FirmwareRegion.cs": 12
       }
     }
   }
