@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -179,9 +178,24 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
 
     private static SavedRuleExecutionIdentity ReadIdentity(JsonObject rule)
     {
-        return new SavedRuleDocumentIdentityReader().TryReadIdentity(
-            System.Text.Encoding.UTF8.GetBytes(rule.ToJsonString())) ??
-            throw new InvalidOperationException("The test rule must have a schema-valid execution identity.");
+        using JsonDocument document = JsonDocument.Parse(rule.ToJsonString());
+        JsonElement root = document.RootElement;
+        JsonElement parent = root.GetProperty("parentBinding");
+        return new SavedRuleExecutionIdentity(
+            root.GetProperty("ruleId").GetString()!,
+            root.GetProperty("ruleVersion").GetString()!,
+            SavedCompositionRuleV2ContentHasher.Calculate(root),
+            new SavedRuleParentIdentity(
+                parent.GetProperty("bundleId").GetString()!,
+                parent.GetProperty("bundleVersion").GetString()!,
+                parent.GetProperty("bundleContentHash").GetString()!,
+                parent.GetProperty("profileId").GetString()!,
+                parent.GetProperty("profileVersion").GetString()!,
+                parent.GetProperty("profileContentHash").GetString()!,
+                parent.GetProperty("familyId").GetString()!,
+                parent.GetProperty("familyVersion").GetString()!,
+                parent.GetProperty("familyContentHash").GetString()!,
+                parent.GetProperty("mapId").GetString()!));
     }
 
     private static SavedRuleV2DraftLoadResult<GeneralMappingDraftState> LoadReplaceRule(

@@ -229,15 +229,6 @@ public interface ISavedRuleAuthoring
         string path,
         IReadOnlyDictionary<string, string> slotsById);
 
-    /// <summary>Gets the exact Parent-owned General Replace reference slot.</summary>
-    string? GetGeneralReplaceSavedRuleReferenceSlotId(string icId);
-
-    /// <summary>Loads one exact General Replace Saved Rule through its trusted Parent.</summary>
-    SavedRuleV2DraftLoadResult<GeneralMappingDraftState> LoadGeneralReplaceSavedRule(
-        string icId,
-        string path,
-        IReadOnlyDictionary<string, string> slotsById);
-
     /// <summary>Inspects one Saved Rule v2 document against its exact trusted Parent.</summary>
     SavedRuleV2InspectionResult InspectSavedRuleV2(string path);
 }

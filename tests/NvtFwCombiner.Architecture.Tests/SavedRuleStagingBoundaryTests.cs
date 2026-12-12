@@ -38,13 +38,6 @@ public sealed class SavedRuleStagingBoundaryTests
         Assert.True(ReferencesStagedFormat(source));
     }
 
-    /// <summary>The existing storage and old-format owners remain outside the staged boundary.</summary>
-    [Fact]
-    public void GuardAllowsExistingLifecycleOwner()
-    {
-        Assert.False(ReferencesStagedFormat("ISavedRuleDocumentStorage storage; SavedRuleDocumentLifecycleUseCase lifecycle;"));
-    }
-
     private static bool ReferencesStagedFormat(string source)
     {
         return StagedSymbols.IsMatch(source);

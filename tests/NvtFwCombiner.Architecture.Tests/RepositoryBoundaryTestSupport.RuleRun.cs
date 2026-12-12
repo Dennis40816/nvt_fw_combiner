@@ -7,7 +7,6 @@ internal static partial class RepositoryBoundaryTestSupport
     internal const string RuleCompilerAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Execution.cs";
     internal const string SavedRuleAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.cs";
     internal const string SavedRuleScriptAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Scripts.cs";
-    internal const string SavedRuleCodecPath = "src/NvtFwCombiner.Infrastructure/Files/SavedRuleFileCodec.cs";
 
     internal static bool IsAllowedRuleCompilerCaller(string relativePath)
     {
@@ -49,11 +48,7 @@ internal static partial class RepositoryBoundaryTestSupport
 
     internal static bool IsSavedRuleAdapter(string relativePath)
     {
-        return relativePath.Replace('\\', '/') is SavedRuleAdapterPath or SavedRuleScriptAdapterPath or SavedRuleCodecPath or
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.cs" or
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.Edit.cs" or
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.Scripts.cs" or
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.Validation.cs" or
+        return relativePath.Replace('\\', '/') is SavedRuleAdapterPath or SavedRuleScriptAdapterPath or
             "src/NvtFwCombiner.Infrastructure/RuleRun/SavedRuleScriptProjection.cs";
     }
 
