@@ -104,6 +104,7 @@ def inputs(
     base_policy: bytes | None = POLICY,
     head_schema: bytes | None = SCHEMA,
     base_schema: bytes | None = SCHEMA,
+    carried_heads: tuple[str, ...] = (),
 ) -> Any:
     return check.CheckInputs(
         HEAD,
@@ -114,6 +115,7 @@ def inputs(
         base_schema,
         text,
         reviews,
+        carried_heads=carried_heads,
     )
 
 
@@ -496,6 +498,45 @@ class EvaluationTests(unittest.TestCase):
                 verdict = check.evaluate(inputs([CODE], description(), (review(principal),)))
                 self.assert_fails(verdict, "no listed reviewer posted a record")
 
+    def test_current_rejection_blocks_an_earlier_acceptance(self) -> None:
+        rejected = review(number=2, body=record_body(verdict="reject"))
+        for principal in (BOT, OWNER):
+            with self.subTest(principal=principal):
+                accepted = review(principal, commit=OLDER, body=record_body(head=OLDER))
+                verdict = check.evaluate(
+                    inputs([CODE], description(), (accepted, rejected), carried_heads=(OLDER,))
+                )
+                self.assertFalse(verdict.passed)
+                self.assertFalse(verdict.valid_records)
+
+    def test_each_reviewer_uses_the_latest_record_on_the_nearest_head(self) -> None:
+        oldest = "c" * 40
+        reviews = (
+            review(number=2, commit=OLDER, body=record_body(head=OLDER)),
+            review(number=3, commit=OLDER, body=record_body(head=OLDER, verdict="reject")),
+            review(OWNER, number=4, commit=oldest, body=record_body(head=oldest)),
+            review(
+                number=5, commit=oldest, body=record_body(head=oldest), at="2026-09-27T11:00:00Z"
+            ),
+        )
+        verdict = check.evaluate(
+            inputs([CODE], description(), reviews, carried_heads=(OLDER, oldest))
+        )
+        self.assert_passes(verdict)
+        self.assertEqual(len(verdict.valid_records), 1)
+        self.assertIn(OWNER[0], verdict.valid_records[0])
+        self.assertIn(oldest, verdict.valid_records[0])
+
+    def test_carried_record_must_match_its_head_and_runtime_mode(self) -> None:
+        for body in (record_body(), record_body(head=OLDER, mode="same-runtime-fresh-session")):
+            with self.subTest(body=body):
+                stale = review(commit=OLDER, body=body)
+                verdict = check.evaluate(
+                    inputs([CODE], description(), (stale,), carried_heads=(OLDER,))
+                )
+                self.assertFalse(verdict.passed)
+                self.assertFalse(verdict.valid_records)
+
     def test_record_with_open_p0_p1_fails(self) -> None:
         verdict = check.evaluate(
             inputs([CODE], description(), (review(body=record_body(openP0P1=1)),))
@@ -653,10 +694,11 @@ def repo_url(path: str) -> str:
     return f"{API}/repos/{REPOSITORY}/{path}"
 
 
-class GitHubAdapterTests(unittest.TestCase):
-    def api(self, routes: dict[str, Any]) -> Any:
-        return check.GitHubApi(REPOSITORY, token="t", api_url=API, transport=FakeTransport(routes))
+def fake_api(routes: dict[str, Any]) -> Any:
+    return check.GitHubApi(REPOSITORY, token="t", api_url=API, transport=FakeTransport(routes))
 
+
+class GitHubAdapterTests(unittest.TestCase):
     def test_reads_every_review_page(self) -> None:
         first = [api_review(number) for number in range(1, 101)]
         routes = {
@@ -665,7 +707,7 @@ class GitHubAdapterTests(unittest.TestCase):
             ),
             repo_url("pulls/7/reviews?per_page=100&page=2"): Response.ok([api_review(101)]),
         }
-        self.assertEqual([item.id for item in self.api(routes).reviews(7)], list(range(1, 102)))
+        self.assertEqual([item.id for item in fake_api(routes).reviews(7)], list(range(1, 102)))
 
     def test_incomplete_page_before_the_last_fails(self) -> None:
         routes = {
@@ -674,7 +716,7 @@ class GitHubAdapterTests(unittest.TestCase):
             ),
         }
         with self.assertRaisesRegex(check.AuthorityError, "incomplete page"):
-            self.api(routes).reviews(7)
+            fake_api(routes).reviews(7)
 
     def test_pagination_that_leaves_the_api_fails(self) -> None:
         first = [api_review(number) for number in range(1, 101)]
@@ -684,7 +726,7 @@ class GitHubAdapterTests(unittest.TestCase):
             )
         }
         with self.assertRaisesRegex(check.AuthorityError, "pagination left"):
-            self.api(routes).reviews(7)
+            fake_api(routes).reviews(7)
 
     def test_api_error_rate_limit_and_malformed_responses_fail(self) -> None:
         url = repo_url("pulls/7")
@@ -701,7 +743,7 @@ class GitHubAdapterTests(unittest.TestCase):
         for fragment, response in cases.items():
             with self.subTest(fragment=fragment):
                 with self.assertRaisesRegex(check.AuthorityError, fragment.strip()):
-                    self.api({url: response}).pull_request(7)
+                    fake_api({url: response}).pull_request(7)
 
     def test_transport_timeout_fails(self) -> None:
         opener = mock.Mock()
@@ -713,9 +755,9 @@ class GitHubAdapterTests(unittest.TestCase):
     def test_branch_head_must_name_a_commit(self) -> None:
         url = repo_url("git/ref/heads/1.1.x")
         good = {"ref": "refs/heads/1.1.x", "object": {"type": "commit", "sha": OLDER}}
-        self.assertEqual(self.api({url: Response.ok(good)}).branch_head("1.1.x"), OLDER)
+        self.assertEqual(fake_api({url: Response.ok(good)}).branch_head("1.1.x"), OLDER)
         with self.assertRaisesRegex(check.AuthorityError, "does not name a commit"):
-            self.api(
+            fake_api(
                 {url: Response.ok({**good, "object": {"type": "tag", "sha": OLDER}})}
             ).branch_head("1.1.x")
 
@@ -796,6 +838,73 @@ class GitRunTests(unittest.TestCase):
         value.update(commit_id=head, body=record_body(head=head))
         return [value]
 
+    def commit_feature(self) -> str:
+        self.write("src/NvtFwCombiner.Cli/Other.cs", b"class Other {}\n")
+        return self.commit("code")
+
+    def merge_update(self, name: str, *, hand_edit: bool = False) -> str:
+        self.git("checkout", "-q", "1.1.x")
+        self.write(f"src/NvtFwCombiner.Cli/{name}.cs", f"class {name} {{}}\n".encode())
+        self.base = self.commit(name)
+        self.git("checkout", "-q", "feature/x")
+        self.git("merge", "--no-commit", self.base)
+        if hand_edit:
+            self.write("src/NvtFwCombiner.Cli/Other.cs", b"class Edited {}\n")
+        return self.commit("merge update")
+
+    def evaluate_review(self, head: str, reviewed: str) -> Any:
+        routes = self.routes(head, description(), self.reviewed(reviewed))
+        inputs = check.collect(check.Git(self.repo), fake_api(routes), check.RunContext(7))
+        return check.evaluate(inputs)
+
+    def test_clean_base_merge_returns_its_first_parent(self) -> None:
+        first = self.commit_feature()
+        head = self.merge_update("Update")
+        self.assertEqual(check.Git(self.repo).clean_base_merge_parent(head, self.base), first)
+
+    def test_review_carries_across_one_clean_base_merge(self) -> None:
+        reviewed = self.commit_feature()
+        head = self.merge_update("Update")
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertTrue(verdict.passed, verdict.errors)
+        self.assertIn(reviewed, verdict.valid_records[0])
+        self.assertIn("1 merge", verdict.valid_records[0])
+        summary = check.render_summary(check.RunContext(7, head=head), verdict, verdict.errors)
+        self.assertIn(verdict.valid_records[0], summary)
+
+    def test_review_carries_across_two_clean_base_merges(self) -> None:
+        reviewed = self.commit_feature()
+        self.merge_update("First")
+        head = self.merge_update("Second")
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertTrue(verdict.passed, verdict.errors)
+        self.assertIn(reviewed, verdict.valid_records[0])
+        self.assertIn("2 merges", verdict.valid_records[0])
+
+    def test_non_merge_commit_stops_review_carry(self) -> None:
+        reviewed = self.commit_feature()
+        self.write("src/NvtFwCombiner.Cli/Other.cs", b"class Revised {}\n")
+        head = self.commit("revise feature")
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
+    def test_hand_edited_merge_stops_review_carry(self) -> None:
+        reviewed = self.commit_feature()
+        head = self.merge_update("Update", hand_edit=True)
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
+    def test_merge_from_outside_the_live_base_stops_review_carry(self) -> None:
+        reviewed = self.commit_feature()
+        live_base = self.base
+        head = self.merge_update("Unrelated")
+        self.base = live_base
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
     def test_rename_into_and_deletion_of_firmware_paths_are_both_checked(self) -> None:
         self.git("mv", "src/NvtFwCombiner.Cli/Range.cs", "profiles/ranges.json")
         self.git("rm", "-q", "profiles/built-in/p.json")
@@ -817,8 +926,7 @@ class GitRunTests(unittest.TestCase):
         self.assertIn("required roles are not declared: ['firmware-owner']", summary)
 
     def test_passing_run_records_the_authority_blob_ids(self) -> None:
-        self.write("src/NvtFwCombiner.Cli/Other.cs", b"class Other {}\n")
-        head = self.commit("code")
+        head = self.commit_feature()
         code, summary = self.run_main(self.routes(head, description(), self.reviewed(head)))
         self.assertEqual(code, 0, summary)
         blob = self.git("rev-parse", f"{head}:{check.POLICY_PATH}")
