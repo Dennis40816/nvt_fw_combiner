@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Contracts.Bundles;
 using NvtFwCombiner.Contracts.Firmware;
 using NvtFwCombiner.Domain.Firmware;
