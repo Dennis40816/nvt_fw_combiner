@@ -57,14 +57,18 @@ public sealed partial class MergeWorkflowTests
             TestContext.Current.CancellationToken);
 
         Assert.All(viewModel.Merge.MergeSlots, static slot => Assert.True(slot.HasFile));
-        Assert.Equal(
-            selectedTpPath,
-            viewModel.Merge.MergeSlots.Single(static slot =>
-                slot.SlotId == CompositionAddressSpaceIds.TpAInput).FilePath);
-        Assert.Equal(
-            selectedTpPath,
-            viewModel.Merge.MergeSlots.Single(static slot =>
-                slot.SlotId == CompositionAddressSpaceIds.TpBInput).FilePath);
+        foreach ((string slotId, string svnLabel) in new[]
+        {
+            (CompositionAddressSpaceIds.TpAInput, "TP SVN (A)"),
+            (CompositionAddressSpaceIds.TpBInput, "TP SVN (B)"),
+        })
+        {
+            FirmwareSlotViewModel slot = Assert.Single(viewModel.Merge.MergeSlots, candidate => candidate.SlotId == slotId);
+            Assert.Equal(selectedTpPath, slot.FilePath);
+            Assert.Equal("Common (0x84)", Assert.Single(slot.PrimaryFirmwareFacts,
+                static fact => fact.Label == "Event Buffer Version").Value);
+            Assert.Equal("C0 19 54 17", Assert.Single(slot.PrimaryFirmwareFacts, fact => fact.Label == svnLabel).Value);
+        }
         Assert.True(viewModel.Merge.CanBuildMerge);
         Assert.True(viewModel.Merge.BuildMergeCommand.CanExecute(null));
 
