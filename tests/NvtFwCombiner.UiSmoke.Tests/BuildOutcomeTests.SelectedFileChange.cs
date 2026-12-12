@@ -31,7 +31,7 @@ public sealed partial class BuildOutcomeTests
         string oldName = shell.Merge.MergeOutputFileName;
         if (entry != "direct")
         {
-            await shell.Merge.RequestBuildOutputDeliveryAsync();
+            await shell.Merge.BuildMergeCommand.ExecuteAsync(null);
             Assert.True(shell.OutputDelivery.IsOpen);
         }
         if (entry == "bundle")
@@ -75,6 +75,8 @@ public sealed partial class BuildOutcomeTests
             ? $"Select these files again: {Path.GetFileName(dpPath)}"
             : $"請重新選取這些檔案：{Path.GetFileName(dpPath)}", shell.Reports.ReportToastText);
         AssertSelectedFileBuildBlocked(shell, output);
+        Assert.Equal("input.artifact.content-snapshot-mismatch: Artifact binding 'dp-input' no longer matches " +
+            "its accepted length and SHA-256; the run was not started.", shell.RunSession.LastRunResult.Detail);
         Assert.False(Directory.Exists(workspace.PathFor("refused-bundle")));
         Assert.Same(oldReport, shell.Reports.LoadedReport);
         Assert.Equal(oldJson, shell.Reports.LoadedReportJson);
