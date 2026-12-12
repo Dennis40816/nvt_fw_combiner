@@ -5342,11 +5342,14 @@ def run_local_bootstrap_shards(
 
 
 def verify_pre_push(*, shard_jobs: int | None = None) -> None:
-    """Build, run the quick Bootstrap inventory tests, then optionally every CI shard.
+    """Check structure, build, run the quick Bootstrap inventory tests, then optionally every CI shard.
 
-    This is a local check before a push, not a full verifier pass.
+    This is a local check before a push, not a full verifier pass. The structure
+    lane runs first because it takes seconds and catches confidential-path and
+    reference-provenance failures before the build.
     """
 
+    verify_structure(None)
     project = bootstrap_test_project()
     dotnet = resolve_dotnet()
     coverage_directory = reset_coverage_directory("dotnet")
