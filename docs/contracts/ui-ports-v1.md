@@ -344,12 +344,12 @@ observer dispatch and direct Presentation access to footer calculators/builders.
 
 ## Evidence and remaining work
 
-Each contract has one copyable fake; C1-C4 abstract contract suites live in
+Use a fake when a test needs a controlled dependency. Reuse existing fixtures and
+contract tests. The existing C1-C4 contract suites live in
 `tests/NvtFwCombiner.Application.Tests/UiPorts`, and C5's suite lives in
 `tests/NvtFwCombiner.Bootstrap.Tests/UiPorts`; fixture drivers arrange real sources
-and failures when an adapter runs the same suite. C1-C4 fakes include empty, normal,
-each refusal and 500-row data; C5 uses synthetic vendor/capability publications,
-including empty and missing-default cases. They are not production implementations.
+and failures when an adapter runs the same suite. The existing fakes are not
+production implementations.
 The existing Presentation architecture guard is extended with forbidden owner symbols
 and negative controls; staging registration guards remain in force.
 Undecided/outside this contract: production adapter wiring beyond the C4 registration above,
