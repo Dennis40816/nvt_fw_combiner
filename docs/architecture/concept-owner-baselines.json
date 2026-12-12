@@ -172,7 +172,6 @@
         "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Context.cs": 2,
         "src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralMerge.Mapping.cs": 1,
         "src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralReplace.Mapping.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2GeneralMergeDraftLoader.Values.cs": 1,
         "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2Inspector.cs": 1,
         "src/NvtFwCombiner.Infrastructure/Configuration/EventBufferFormatConfigurationStorage.cs": 1,
         "src/NvtFwCombiner.Infrastructure/Configuration/ToolchainRuntimeConfigurationStorage.cs": 1,

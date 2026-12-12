@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.TestSupport;
-using static NvtFwCombiner.Bootstrap.Tests.BootstrapTestData;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -52,17 +51,12 @@ public sealed partial class ReplaceCliCommandTests
         JsonObject json = ValidGeneralReplaceV2RuleObject();
         json["mappingFragments"]![0]!["targetOffset"] = 0x1FFF;
         string rule = await WriteGeneralReplaceRuleAsync(workspace, json);
-        string reference = workspace.Write(
-            "reference.bin",
-            CreatePattern(0x40000, 0x28));
-        string source = workspace.Write("dp-source.bin", [0xA5, 0x5A]);
 
-        SavedRuleV2DraftLoadResult<GeneralMappingDraftState> load =
-            LoadGeneralReplaceRule(rule, reference, source);
+        SavedRuleV2InspectionResult inspection = SavedRuleV2Inspector.Inspect(rule);
 
-        Assert.False(load.IsValid);
+        Assert.False(inspection.IsValid);
         Assert.Contains(
-            load.Issues,
+            inspection.Issues,
             issue => issue.Code == "saved-rule.mapping-row.target-region-unsupported");
     }
 

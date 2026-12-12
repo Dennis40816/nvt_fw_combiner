@@ -45,6 +45,19 @@ internal static partial class SavedCompositionRuleV2Admission
         SavedRuleV2GeneralMergeAdmissionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        return Validate(root, context, context.ParentTrust, targetRegions: null);
+    }
+
+    /// <summary>
+    /// Runs the schema, uniqueness, exact-parent and narrowing checks shared by
+    /// General Merge and General Replace. A null target-region map selects General Merge.
+    /// </summary>
+    private static SavedCompositionRuleV2AdmissionResult Validate(
+        JsonElement root,
+        SavedRuleV2GeneralMergeAdmissionContext context,
+        SavedRuleParentTrust parentTrust,
+        IReadOnlyDictionary<string, ByteRange>? targetRegions)
+    {
         List<SavedRuleValidationIssue> issues = [];
         if (!SavedCompositionRuleV2Schema.IsValid(root))
         {
@@ -65,13 +78,14 @@ internal static partial class SavedCompositionRuleV2Admission
 
         SavedRuleV2ParentBinding parentBinding =
             NormalizeParentBinding(root.GetProperty("parentBinding"));
-        GeneralMergeOutputInitializer? initializer =
-            NormalizeInitializer(root.GetProperty("imageInitialization"), issues);
-        if (!context.ParentTrust.Matches(parentBinding))
+        GeneralMergeOutputInitializer? initializer = targetRegions is null
+            ? NormalizeInitializer(root.GetProperty("imageInitialization"), issues)
+            : null;
+        if (!parentTrust.Matches(parentBinding))
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.V2ParentNarrowingInvalid,
-                "Saved Rule v2 parentBinding does not match the exact trusted General Merge parent.",
+                $"Saved Rule v2 parentBinding does not match the exact trusted General {(targetRegions is null ? "Merge" : "Replace")} parent.",
                 "$.parentBinding"));
         }
 
@@ -80,7 +94,7 @@ internal static partial class SavedCompositionRuleV2Admission
         ValidateSlotNarrowing(root, context, issues);
         ValidateParentReferences(root, context, issues);
         ValidateSourceSlotReferences(root, context, issues);
-        ValidateAccessNarrowing(root, targetRegions: null, issues);
+        ValidateAccessNarrowing(root, targetRegions, issues);
 
         return new SavedCompositionRuleV2AdmissionResult(
             parentBinding,
