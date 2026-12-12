@@ -34,7 +34,7 @@ public sealed partial class RepositoryBoundaryTests
     /// <summary>The guard permits only the intended Application entry points for these data operations.</summary>
     [Theory]
     [InlineData("IIcFileStateSession state; IIcFileEditor editor;")]
-    [InlineData("ISavedRuleFileService rules; IRuleRunService runner;")]
+    [InlineData("ISavedRuleFileService rules; RuleRunStep row;")]
     [InlineData("IUserScriptCatalog scripts;")]
     [InlineData("IVendorOptionsSession vendors; VendorOptionChoice choice;")]
     public void UiDataGuardAllowsApplicationPorts(string source)

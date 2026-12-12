@@ -15,6 +15,38 @@ public sealed partial class CompositionRunServiceTests
     private static readonly DateTimeOffset ThirdTimestamp = new(2026, 6, 28, 12, 0, 2, TimeSpan.Zero);
     private static readonly DateTimeOffset FourthTimestamp = new(2026, 6, 28, 12, 0, 3, TimeSpan.Zero);
 
+    /// <summary>Conflicting bytes prevent publication and retain the canonical overlap even with an advisory.</summary>
+    [Fact]
+    public async Task ExclusiveMergeConflictRetainsTypedFailure()
+    {
+        FakeArtifactReader reader = new(new Dictionary<string, byte[]>
+        {
+            ["dp-artifact"] = [1, 2, 3, 4],
+            ["tp-artifact"] = [5, 6, 7, 8],
+        });
+        FakeOutputWriter writer = new();
+        CompositionRunService service = new(reader, new FakeClock([FirstTimestamp, SecondTimestamp]), writer);
+        CompositionRunRequest source = CreateExclusiveMergeRequest();
+        CompositionIssue warning = new("warning", "Input warning", severity: CompositionIssueSeverity.Warning);
+        CompositionRunRequest request = new(source.RunId, source.CompiledComposition, source.ArtifactBindings.Values,
+            source.OutputFileName, advisoryIssues: [warning]);
+
+        CompositionRunResult result = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.False(writer.WasCalled);
+        Assert.Contains(warning, result.Report.Issues);
+        CompositionIssue error = Assert.Single(result.Report.Issues, static issue => issue.Severity == CompositionIssueSeverity.Error);
+        Assert.Equal(CompositionIssueCodes.ExecutionExclusiveMergeOverlap, error.Code);
+        Assert.Equal("merge", error.OperationId);
+        ExclusiveMergeOverlapDiagnostic payload = Assert.IsType<ExclusiveMergeOverlapDiagnostic>(error.ExclusiveMergeOverlap);
+        Assert.Same(error, Assert.Single(result.Report.Operations[0].Issues!));
+        Assert.Equal("output-image", payload.MessageArguments["targetSpaceId"]);
+        Assert.Equal("1", payload.MessageArguments["totalRangeCount"]);
+        Assert.Equal(new ByteRange(0, 4), Assert.Single(payload.Ranges).Range);
+        Assert.Equal(["dp", "tp"], payload.Ranges[0].SlotIds);
+    }
+
     /// <summary>An equal conflict builds the BIN, runs later operations, and preserves the issue throughout the report.</summary>
     [Fact]
     public async Task EqualExclusiveMergeBuildPreservesWarningAndReportJson()

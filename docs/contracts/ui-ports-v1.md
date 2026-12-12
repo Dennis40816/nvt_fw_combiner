@@ -11,7 +11,7 @@ No firmware bytes, profiles, support, checks, range rules or output behavior cha
 
 ## Shared messages and invariants
 
-`UiPortMessage` contains a localization code plus immutable `RuleValue` arguments;
+`UiPortMessage` contains a localization code plus immutable `Application.UiPorts.RuleValue` arguments.
 `IcFileLocation` projects a logical file reference and nullable one-based marks.
 No message text is parsed. Null marks mean unavailable. Collections are non-default
 immutable collections; snapshots are replaced whole. Adapters perform IO, preserve
@@ -75,7 +75,7 @@ as AtLeast plus Below. The canonical evaluator alone decides conditions.
 The Steps extension of `SavedRuleDocumentLifecycleUseCase` uses
 `SavedRuleStepCodec` to project `SavedRuleStep` / `IcStep`, edits through
 `SavedRuleReader` / `SavedRuleWriter`, then uses the existing Edit/Save lifecycle.
-Disposition: **reuse** lifecycle, revision, diagnostics and RuleRun; **extend-owner**
+Disposition: **reuse** lifecycle, revision, diagnostics and the step editor; **extend-owner**
 for row projection; **reject-duplicate** step grammar, writer or Merge/Replace model.
 Legacy files return RebuildRequired; unknown fields return InvalidDocument with
 UnknownField diagnostics; changed raw bytes return ChangedOnDisk with observed revision.
@@ -122,11 +122,11 @@ and every known rule reference. The dormant adapter leaves `LastRun` null.
 Globals retain order. Skips are exact name/hash identities, scoped to the query/run;
 stale skips remain declared but cannot skip a changed hash or rewrite the previous run.
 Owner decision 2026-12-05: every run requires its exact hashes in
-`RuleRunRequest.AllowedScriptHashes`. Import and settings writes never approve.
+`UserScriptRunPreparationRequest.AllowedScriptHashes`. Import and settings writes never approve.
 The persisted approval ports and operations are removed. Legacy approval files
-are left untouched and cannot admit any run. RuleRun/sequence returns every
+are left untouched and cannot admit any run. Script preparation returns every
 missing name/hash together before execution.
-`RuleRunScriptAudit` retains all existing warning enums, regions/ranges, lengths,
+`Application.UserScripts.UserScriptRunAudit` retains all existing warning enums, regions/ranges, lengths,
 script-authored messages and skip/applicability dispositions. Translate host warnings
 from enum plus audit facts; render script-authored text as data, never parse host prose.
 
@@ -146,8 +146,8 @@ The request owns normalized `AllowedScriptHashes` for this attempt and nullable
 `UserScriptSequenceStep` values with empty parameters, existing timeout defaults and
 path-free interpreter descriptors. Interpreter selection remains the catalog's one known
 interpreter per language; an absent automatic interpreter returns `InterpreterNotFound`.
-`Confirmation` reuses `RuleRunResult.ConfirmationRequired`, containing every missing
-`RuleRunConfirmation("rule.script.approval-required", Subject) { Sha256 }` at once.
+`Confirmation` carries `Application.UserScripts.UserScriptConfirmations` with every missing
+`UserScriptConfirmation("rule.script.approval-required", Subject) { Sha256 }` at once.
 Consent is hash-based, so aliases of allowed bytes need no additional grant.
 
 The screen retries with the confirmed hashes and preparation revision. The accepted
@@ -242,8 +242,8 @@ removal with `InterpreterNotFound`, so Desktop wiring waits for a screen that ca
 from that refusal. The catalog lives under the explicitly supplied local state directory
 and uses the existing staged host and process runner for version probes only, without a
 configured script execution adapter. Construction does not read or create the store.
-Persistence and wiring tests use isolated local-state directories. Script execution, the
-sequence and the rule-run route remain dormant under ADR 0086.
+Persistence and wiring tests use isolated local-state directories. Composition owns
+the Customized Merge script sequence. Catalog registration alone does not enable it.
 
 ## C5: generic vendor options
 

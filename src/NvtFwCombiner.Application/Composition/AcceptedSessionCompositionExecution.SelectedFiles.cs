@@ -8,6 +8,16 @@ namespace NvtFwCombiner.Application.Composition;
 
 internal static partial class AcceptedSessionCompositionExecution
 {
+    internal static async ValueTask VerifySelectedFilesAsync(IReadOnlyList<InputArtifactBinding> bindings,
+        ISelectedFileContentInspector inspector, CancellationToken cancellationToken)
+    {
+        ImmutableArray<CompositionIssue> issues = await CheckSelectedFilesAsync(bindings, inspector, cancellationToken).ConfigureAwait(false);
+        if (!issues.IsEmpty)
+        {
+            throw new CompositionPreRunRefusalException(issues);
+        }
+    }
+
     /// <summary>Checks identity only; General Merge warns while fixed workflows refuse.</summary>
     internal static async ValueTask<ImmutableArray<CompositionIssue>> CheckSelectedFilesAsync(
         IReadOnlyList<InputArtifactBinding> bindings,

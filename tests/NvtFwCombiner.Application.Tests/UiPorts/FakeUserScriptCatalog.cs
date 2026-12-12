@@ -4,7 +4,6 @@ using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.UserScripts;
 using ExternalProcessInvocation = NvtFwCombiner.Application.Composition.ExternalProcessInvocation;
 
@@ -14,7 +13,7 @@ namespace NvtFwCombiner.Application.Tests.UiPorts;
 public sealed class FakeUserScriptCatalog : IUserScriptCatalog
 {
     private readonly UserScriptStoreFailure? _refusal;
-    private readonly Task<RuleRunScriptAudit?> _lastRun;
+    private readonly Task<UserScriptRunAudit?> _lastRun;
     // UI-thread-only fixture state; public results always own their collections and bytes.
     private ImmutableArray<UserScriptCatalogEntry> _entries;
     private ImmutableDictionary<UserScriptIdentity, ImmutableArray<byte>> _sources;
@@ -37,7 +36,7 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
         _entries = [.. _sources.Keys.OrderBy(static script => script.Name, StringComparer.Ordinal)
             .Select(static (script, index) => new UserScriptCatalogEntry(script, UserScriptLanguage.Python,
                 index == 0 ? [new UserScriptRule("user-demo", "rule.yaml")] : []))];
-        _lastRun = _entries.IsEmpty ? Task.FromResult<RuleRunScriptAudit?>(null) : CreateLastRunAsync(Step(_entries[0]));
+        _lastRun = _entries.IsEmpty ? Task.FromResult<UserScriptRunAudit?>(null) : CreateLastRunAsync(Step(_entries[0]));
         _settings = new([.. _entries.Select(static entry => new UserScriptGlobalEntry(entry.Script))], 0);
     }
 
@@ -55,7 +54,7 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
             return new UserScriptCatalogResult.Refused(failure);
         }
 
-        RuleRunScriptAudit? lastRun = await _lastRun.ConfigureAwait(false);
+        UserScriptRunAudit? lastRun = await _lastRun.ConfigureAwait(false);
         return new UserScriptCatalogResult.Ready(
             new UserScriptCatalogSnapshot(_entries,
                 _settings.Entries, skippedGlobals, lastRun, _settings.Revision, _interpreters));
@@ -239,14 +238,14 @@ public sealed class FakeUserScriptCatalog : IUserScriptCatalog
         return new UserScriptSequenceStep(entry.Script, entry.Language, parameters.RootElement);
     }
 
-    private async Task<RuleRunScriptAudit?> CreateLastRunAsync(UserScriptSequenceStep step)
+    private async Task<UserScriptRunAudit?> CreateLastRunAsync(UserScriptSequenceStep step)
     {
         UserScriptSequence sequence = new(new AuditHost(), this);
         UserScriptSequenceRequest request = new(UserScriptRuleKind.User, new ReadOnlyMemory<byte>([0]),
             [], [], [step], [], UiPortSamples.MapScriptBytesAsync, UiPortSamples.CreateScriptRequest,
             allowedScriptHashes: [step.Script.Sha256]);
         UserScriptSequenceResult result = await sequence.RunAsync(request, CancellationToken.None).ConfigureAwait(false);
-        return new RuleRunScriptAudit([.. result.Audit]);
+        return new UserScriptRunAudit([.. result.Audit]);
     }
 
     private sealed class AuditHost : IUserScriptHost

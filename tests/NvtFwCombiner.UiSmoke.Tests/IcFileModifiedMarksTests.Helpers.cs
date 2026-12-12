@@ -3,7 +3,6 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.Tests.UiPorts;
 using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Bootstrap;
