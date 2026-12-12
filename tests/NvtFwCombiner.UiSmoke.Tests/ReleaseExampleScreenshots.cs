@@ -6,6 +6,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -182,7 +183,7 @@ public sealed class ReleaseExampleScreenshots
             {
                 FirmwareSlotViewModel dp = Assert.Single(selected, slot => slot.SlotId == "dp-ab-input");
                 Assert.True(dp.IsSemanticStateWarning);
-                Save("input-card");
+                await SaveAsync("input-card");
                 FirmwareSlotCard card = Assert.Single(window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
                     item => ReferenceEquals(item.DataContext, dp));
                 ToggleButton badge = Assert.Single(card.GetVisualDescendants().OfType<ToggleButton>(),
@@ -198,14 +199,14 @@ public sealed class ReleaseExampleScreenshots
                 Assert.False(ToolTip.GetIsOpen(badge));
                 Assert.Contains(issues.GetVisualDescendants().OfType<Border>(),
                     control => control.Classes.Contains("issueListDetails") && control.IsEffectivelyVisible);
-                Save("input-issues");
+                await SaveAsync("input-issues");
             }
-            else { Save("details-closed"); }
+            else { await SaveAsync("details-closed"); }
             foreach (FirmwareSlotViewModel slot in selected.Where(slot => slot.HasAdditionalFirmwareFacts))
             {
                 slot.IsAdditionalFirmwareFactsExpanded = true;
             }
-            if (!captureWarningIssue) { Save("details-open"); }
+            if (!captureWarningIssue) { await SaveAsync("details-open"); }
             if (exampleId == "nt51929-ab-ctrlram-candidate")
             {
                 OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
@@ -225,25 +226,20 @@ public sealed class ReleaseExampleScreenshots
                     control.IsEffectivelyVisible && control.Text == "a-cmi-dp-version");
                 Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), control =>
                     control.IsEffectivelyVisible && control.Text == "flash [0x401A,0x401D)");
-                Save("dp-inline");
+                await SaveAsync("dp-inline");
             }
         }
         finally { await CloseAndFlushAsync(window); }
 
-        void Save(string state)
+        async Task SaveAsync(string state)
         {
             if (string.IsNullOrWhiteSpace(outputDirectory)) { return; }
-            Dispatcher.UIThread.RunJobs();
-            window.UpdateLayout();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            Dispatcher.UIThread.RunJobs();
-            _ = Directory.CreateDirectory(outputDirectory);
-            using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
-            Assert.NotNull(frame);
             string stage = Environment.GetEnvironmentVariable("NFC_VISUAL_STAGE") ?? "after";
             string name = captureWarningIssue || selectLdc
                 ? $"{exampleId}-{stage}-{(chineseDark ? "dark-zh" : "light-en")}-{state}.png"
                 : $"{exampleId}-{state}.png";
+            using Bitmap frame = await window.CaptureSettledFrameAsync(name);
+            _ = Directory.CreateDirectory(outputDirectory);
             frame.SavePng(Path.Combine(outputDirectory, name));
         }
     }

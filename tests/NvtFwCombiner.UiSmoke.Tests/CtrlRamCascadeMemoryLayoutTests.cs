@@ -1,9 +1,8 @@
-using System.Diagnostics;
 using System.Text.Json;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -108,39 +107,8 @@ public sealed class CtrlRamCascadeMemoryLayoutTests
     {
         string? directory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
         if (string.IsNullOrWhiteSpace(directory)) { return; }
-        var elapsed = Stopwatch.StartNew();
-        while (true)
-        {
-            Render();
-            Dispatcher.UIThread.RunJobs();
-            // Reveal and rail-lift animations must finish with valid layout before capture.
-            string? pending = null;
-            foreach (Control control in window.GetVisualDescendants().OfType<Control>().Prepend(window)
-                .Where(control => control.IsEffectivelyVisible))
-            {
-                if (!control.IsMeasureValid || !control.IsArrangeValid)
-                {
-                    pending = $"layout is invalid for {control.GetType().Name}#{control.Name} (measure={control.IsMeasureValid}, arrange={control.IsArrangeValid})";
-                    break;
-                }
-                if (control.IsAnimating(Visual.RenderTransformProperty) || control.IsAnimating(Visual.OpacityProperty))
-                {
-                    pending = $"animation is active for {control.GetType().Name}#{control.Name} (transform={control.RenderTransform?.Value}, opacity={control.Opacity})";
-                    break;
-                }
-            }
-            if (pending is null)
-            {
-                Render();
-                break;
-            }
-            Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(10),
-                $"Capture '{name}' did not settle within 10 seconds: {pending}");
-            await Task.Delay(16, TestContext.Current.CancellationToken);
-        }
+        using Bitmap frame = await window.CaptureSettledFrameAsync(name);
         _ = Directory.CreateDirectory(directory);
-        using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
-        Assert.NotNull(frame);
         frame.SavePng(Path.Combine(directory, name + ".png"));
     }
 
