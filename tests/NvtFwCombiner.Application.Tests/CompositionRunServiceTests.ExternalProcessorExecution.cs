@@ -308,9 +308,8 @@ public sealed partial class CompositionRunServiceTests
     [Fact]
     public void UnexpectedChangesKeepSeparateSemantics()
     {
-        CompositionRunService service = CreateService(out _);
         CompositionExecutionResult execution = CompositionExecutionResult.Succeeded([0xAB, 0, 0xAB, 0], []);
-        List<OutputDifferenceSummary> rows = service.ForRuleRun().Differences(
+        List<OutputDifferenceSummary> rows = CompositionRunService.CreateOutputDifferences(
             CreateNumericReplaceRequest("2"), execution,
             new Dictionary<string, byte[]> { ["reference-base"] = new byte[4] }, execution.OutputBytes);
 
