@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 using static NvtFwCombiner.Profiles.IcFiles.IcMetadataBinding;
 
@@ -112,7 +113,7 @@ internal static partial class IcFileTreeLoader
             else
             {
                 at = VersionLocation(reference, field, layout, document, documents, null, false);
-                definition = "dpcmi";
+                definition = DpcmiMetadataContract.StructureId;
             }
             YamlMapping expanded = field with { Entries = [.. field.Entries.Where(static entry => entry.Key.Text is not ("version" or "space" or "region"))] };
             expanded = Set(Set(expanded, "definition", VersionText(definition, field)), "at", at);

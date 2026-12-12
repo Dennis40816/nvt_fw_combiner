@@ -1,6 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Immutable;
+using NvtFwCombiner.Domain.Firmware;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
@@ -45,10 +46,10 @@ internal static partial class IcMetadataBinding
         YamlNode fields = Required(format, "fields");
         (string Id, YamlNode Part)[] components =
         [
-            ("jira-low", Items(fields, "jira")[0]),
-            ("dp-major", Items(fields, "major")[0]),
-            ("dp-minor", Items(fields, "minor")[0]),
-            ("jira-high", Items(fields, "jira")[1]),
+            (DpcmiMetadataContract.JiraLowFieldId, Items(fields, "jira")[0]),
+            (DpcmiMetadataContract.MajorVersionFieldId, Items(fields, "major")[0]),
+            (DpcmiMetadataContract.MinorVersionFieldId, Items(fields, "minor")[0]),
+            (DpcmiMetadataContract.JiraHighFieldId, Items(fields, "jira")[1]),
         ];
         YamlMapping expanded = definition with { Entries = [.. definition.Entries.Where(static entry => entry.Key.Text != "format")] };
         return Set(expanded, "fields", new YamlSequence([.. components.Select(component => VersionComponent(component.Id, component.Part))], definition.Mark));
