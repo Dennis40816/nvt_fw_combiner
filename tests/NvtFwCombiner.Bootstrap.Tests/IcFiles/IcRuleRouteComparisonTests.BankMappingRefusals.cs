@@ -41,18 +41,36 @@ public sealed partial class IcRuleRouteComparisonTests
                 route.Local.Route.ProfileId, route.Local.Route.ProfileVersion, identity.IcId, ExperienceIds.CtrlRamReplace,
                 seed.Topology, [new FirmwareArtifactPayload("reference-base", prepared.Banks[0].Reference.Bytes)], replace);
             IcFileResult<IcCompiledRulePlan> actual = IcRuleCompiler.Compile(Comparison.Products.Catalog, selection, request);
-            IcBuiltInFirmwareSource source = Comparison.RuntimePinnedSource(identity,
-                Comparison.Products.DynamicSource.ReadDynamicRoute(identity).Require().CapabilityFingerprint);
-            IcPublishedRoute row = Assert.Single(source.Catalog.Require().PublishedRoutes, row => row.RouteId == identity.RouteId);
-            BuiltInFirmwareSourceResult<CompiledComposition> published = source.CompileBankReplace(identity, row.Publication.Selections[0], request);
 
+            const string code = "profile.v2.runtime-reference-replace.binding-invalid";
+            CompositionIssue invalid = new(code,
+                "Runtime reference-replace bindings must be unique declared reference or source instances with valid exact lengths.");
+            CompositionIssue[] issues = oversized
+                ? [invalid, new CompositionIssue(code,
+                    "Runtime reference-replace compilation requires exactly one map-capacity reference binding and one or more typed per-binding sources.")]
+                : [invalid];
             Assert.False(expected.IsCompiled);
-            Assert.NotEmpty(expected.Issues);
-            Assert.Equal(expected.IsCompiled, actual is IcFileResult<IcCompiledRulePlan>.Success);
-            Assert.Equal(expected.IsCompiled, published is BuiltInFirmwareSourceResult<CompiledComposition>.Available);
+            Assert.Empty(IcContractStructuralComparer.AllDifferences(issues, expected.Issues, "Bank.V2.Issues"));
             IcFileError error = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(actual).Error;
-            Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Issues, error.CompilationIssues, "Bank.Compiler.Issues"));
-            Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Issues, published.GetIssues(), "Bank.Public.Issues"));
+            Assert.Empty(IcContractStructuralComparer.AllDifferences(issues, error.CompilationIssues, "Bank.Compiler.Issues"));
+            Comparison.AssertBankBindingRefusal(identity, request, issues);
         }
+    }
+
+    private void AssertBankBindingRefusal(CapabilityRouteIdentity identity, IcBankReplaceCompileRequest request,
+        IReadOnlyList<CompositionIssue> issues)
+    {
+        IcBuiltInFirmwareSource source = RuntimePinnedSource(identity,
+            products.DynamicSource.ReadDynamicRoute(identity).Require().CapabilityFingerprint);
+        IcRuleCatalog catalog = source.Catalog.Require();
+        IcPublishedRoute row = Assert.Single(catalog.PublishedRoutes, row => row.RouteId == identity.RouteId);
+        IcCatalogSelectionDeclaration declaration = row.Publication.Selections[0];
+        IcFileError error = Assert.IsType<IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>.Failure>(
+            IcPublishedPlanBinding.Admit(row, declaration, catalog, source.Capture.Capture!.Identity,
+                source.ReadRuntimeAuthority(identity).Require(), request)).Error;
+        BuiltInFirmwareSourceResult<CompiledComposition> published = source.CompileBankReplace(identity, declaration, request);
+
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(issues, error.CompilationIssues, "Bank.Binding.Issues"));
+        Assert.Empty(IcContractStructuralComparer.AllDifferences(issues, published.GetIssues(), "Bank.Public.Issues"));
     }
 }
