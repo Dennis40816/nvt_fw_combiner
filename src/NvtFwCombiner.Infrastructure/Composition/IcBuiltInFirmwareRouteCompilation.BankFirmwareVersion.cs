@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -43,7 +44,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 {
                     return mapResolution is null
                         ? new BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest>.Refused(refused.Refusal)
-                        : DynamicFailure<IcBankReplaceCompileRequest>(TrustedProfileBundleCatalog.PreparationFailureIssues(refused.Refusal.CompilationIssues));
+                        : DynamicFailure<IcBankReplaceCompileRequest>(MapResolutionAdmission.PreparationFailureIssues(refused.Refusal.CompilationIssues));
                 }
                 banks.Add(bank with { FirmwareVersionMap = facts.Require() });
             }
