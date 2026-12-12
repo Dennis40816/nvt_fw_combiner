@@ -37,7 +37,8 @@ public sealed partial class IcRuleOutputBytesTests
         CanonicalCapabilityPolicyRoute policy = Assert.Single(products.Policy.Routes, row => row.Identity.RouteId == route.RouteId);
         Assert.Equal(policy.CapabilityFingerprint, Text(recipe, "capabilityFingerprint"));
         CapabilityRouteIdentity identity = policy.Identity;
-        Dictionary<string, string> paths = BindPaths(route, recipe, inputs, identity.WorkflowId);
+        Dictionary<string, string> paths = inputs.MirrorCase.HasValue
+            ? inputs.Paths : BindPaths(route, recipe, inputs, identity.WorkflowId);
         if (identity.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
         {
             return PrepareGeneralProduct(identity, recipe, inputs, paths);
@@ -50,8 +51,8 @@ public sealed partial class IcRuleOutputBytesTests
         string? format = null;
         if (identity.WorkflowId == ExperienceIds.CtrlRamReplace)
         {
-            int count = RecipeCount(route, recipe);
-            number = NumberToken(host, route.IcId, count);
+            number = inputs.MirrorCase is { } ownerCase
+                ? Text(ownerCase, "numberToken") : NumberToken(host, route.IcId, RecipeCount(route, recipe));
             CtrlRamAuthoringDraftState? draft = recipe.TryGetProperty("bank", out JsonElement bank)
                 ? new AbCtrlRamDraftState(bank.GetString() switch
                 {

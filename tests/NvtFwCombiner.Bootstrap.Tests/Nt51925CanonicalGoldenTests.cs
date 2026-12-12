@@ -17,7 +17,7 @@ public sealed class Nt51925CanonicalGoldenTests
     private const string RejectionCaseId = "nt51925-fw1x-cascade-chip-zero-standard-merge-20261014";
 
     // This scoped inventory keeps the private-only subtree out of the shared mirror inventory.
-    private static string CaseRoot => Path.Combine(CanonicalGoldenTestData.Root, "NT51925");
+    internal static string CaseRoot => Path.Combine(CanonicalGoldenTestData.Root, "NT51925");
 
     /// <summary>FW2 Standard Merge equals every byte and the SHA-256 of the independent owner output.</summary>
     [Fact]
@@ -30,7 +30,7 @@ public sealed class Nt51925CanonicalGoldenTests
         _ = CanonicalGoldenTestData.RequireDisposition(
             goldenCase, CanonicalGoldenTestDispositionKind.DirectFullOutput);
         using TempWorkspace workspace = TempWorkspace.Create("nt51925-sm-golden");
-        Dictionary<string, string> slots = CopyInputs(workspace, StandardMergeSlots(goldenCase));
+        Dictionary<string, string> slots = CopyInputs(workspace, goldenCase);
 
         // The route is an unverified candidate, so the run keeps its own output name
         // and writes it beside the copied inputs.
@@ -43,11 +43,9 @@ public sealed class Nt51925CanonicalGoldenTests
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(goldenCase.GetProperty("profileId").GetString(), result.ProfileId);
-        byte[] expected = ReadBytes(ArtifactPath(goldenCase, "expected-output"));
         byte[] actual = ReadBytes(workspace.PathFor(result.OutputFileName));
-        Assert.Equal(expected, actual);
-        Assert.Equal(CanonicalSha256.Compute(expected), CanonicalSha256.Compute(actual));
-        Assert.Equal(CanonicalSha256.Compute(expected), result.OutputSha256);
+        AssertOwnerOutput(goldenCase, actual);
+        Assert.Equal(CanonicalSha256.Compute(actual), result.OutputSha256);
         AssertArtifactsUnchanged(goldenCase);
     }
 
@@ -65,13 +63,8 @@ public sealed class Nt51925CanonicalGoldenTests
             [0x1CL, 0xFCL, 0x2E99CL, 0x2EA7CL],
             disposition.AllowedDifferenceRanges.Select(static range => range.Start));
         Assert.All(disposition.AllowedDifferenceRanges, static range => Assert.Equal(4L, range.Length));
-        Dictionary<string, string> slots = new(StringComparer.Ordinal)
-        {
-            [CompositionSlotIds.ReplaceBase] = ArtifactPath(goldenCase, "reference-base"),
-            [DynamicCtrlRamReplacementIds.Create("normal")] = ArtifactPath(goldenCase, "normal-ctrlram"),
-        };
         using TempWorkspace workspace = TempWorkspace.Create("nt51925-cr-golden");
-        slots = CopyInputs(workspace, slots);
+        Dictionary<string, string> slots = CopyInputs(workspace, goldenCase);
 
         CompositionRunResult result = await CtrlRamReplaceTestSupport.RunAsync(
             BootstrapTestHost.Canonical,
@@ -84,9 +77,8 @@ public sealed class Nt51925CanonicalGoldenTests
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(goldenCase.GetProperty("profileId").GetString(), result.ProfileId);
-        byte[] expected = ReadBytes(ArtifactPath(goldenCase, "expected-output"));
         byte[] actual = ReadBytes(workspace.PathFor(result.OutputFileName));
-        _ = CanonicalGoldenTestData.AssertAllowedByteDifferences(goldenCase, expected, actual);
+        AssertOwnerOutput(goldenCase, actual);
         Assert.Equal(CanonicalSha256.Compute(actual), result.OutputSha256);
         TestContext.Current.TestOutputHelper?.WriteLine($"CtrlRAM output SHA-256: {result.OutputSha256}");
         AssertArtifactsUnchanged(goldenCase);
@@ -144,8 +136,15 @@ public sealed class Nt51925CanonicalGoldenTests
         };
     }
 
-    private static Dictionary<string, string> CopyInputs(TempWorkspace workspace, Dictionary<string, string> slots)
+    internal static Dictionary<string, string> CopyInputs(TempWorkspace workspace, JsonElement goldenCase)
     {
+        Dictionary<string, string> slots = goldenCase.GetProperty("workflow").GetString() == ExperienceIds.StandardMerge
+            ? StandardMergeSlots(goldenCase)
+            : new(StringComparer.Ordinal)
+            {
+                [CompositionSlotIds.ReplaceBase] = ArtifactPath(goldenCase, "reference-base"),
+                [DynamicCtrlRamReplacementIds.Create("normal")] = ArtifactPath(goldenCase, "normal-ctrlram"),
+            };
         Dictionary<string, string> copies = new(StringComparer.Ordinal);
         foreach ((string slotId, string source) in slots)
         {
@@ -155,6 +154,19 @@ public sealed class Nt51925CanonicalGoldenTests
         }
 
         return copies;
+    }
+
+    internal static void AssertOwnerOutput(JsonElement goldenCase, byte[] actual)
+    {
+        byte[] expected = ReadBytes(ArtifactPath(goldenCase, "expected-output"));
+        if (goldenCase.GetProperty("workflow").GetString() == ExperienceIds.CtrlRamReplace)
+        {
+            _ = CanonicalGoldenTestData.AssertAllowedByteDifferences(goldenCase, expected, actual);
+            return;
+        }
+
+        Assert.Equal(expected, actual);
+        Assert.Equal(CanonicalSha256.Compute(expected), CanonicalSha256.Compute(actual));
     }
 
     private static string ArtifactPath(JsonElement goldenCase, string artifactId)
