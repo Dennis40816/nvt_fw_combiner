@@ -41,7 +41,8 @@ public sealed partial class GeneralWorkflowTests
         await viewModel.Merge.PreviewMergeCommand.ExecuteAsync(null);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         await File.WriteAllBytesAsync(second, [9, 9, 9, 9], TestContext.Current.CancellationToken);
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         byte[] expected = new byte[16];
         selectedBytes.CopyTo(expected, 4);
@@ -79,7 +80,8 @@ public sealed partial class GeneralWorkflowTests
         AssertInspectionTerminal(viewModel.Merge.Inspection);
 
         await File.WriteAllBytesAsync(sourcePath, MergeReselectChangedBytes, TestContext.Current.CancellationToken);
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.Equal(MergeReselectInitialBytes, File.ReadAllBytes(outputPath)[0x3E020..0x3E022]);
@@ -89,7 +91,8 @@ public sealed partial class GeneralWorkflowTests
         Assert.True(
             mapping.AcceptedFileStamp == FileStamp.FromBytes(MergeReselectChangedBytes),
             $"{mapping.InspectionIssueMessage} | {viewModel.Merge.MergeReadinessStatus}");
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.Equal(MergeReselectChangedBytes, File.ReadAllBytes(outputPath)[0x3E020..0x3E022]);

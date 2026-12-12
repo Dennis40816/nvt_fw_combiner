@@ -9,7 +9,7 @@ namespace NvtFwCombiner.Infrastructure.FlashMaps;
 internal static partial class BuiltInTpFlashMapCatalog
 {
     private const string RelativePath = "profiles/built-in/ctrlram-postbuild-v2/flash-map.json";
-    private const string ExpectedSha256 = "510699e6bff5c0acfa4e95c5532c705803774f2e744a12c7f8c5948662d98b02";
+    private const string ExpectedSha256 = "78d7dca68fdb8baa1bee3acc0871dfdfb71407988f6eda0a281a37c1d97ecd4c";
     private static LoadedCatalog LoadShippedCatalog()
     {
         string path = Path.Combine(AppContext.BaseDirectory, RelativePath.Replace('/', Path.DirectorySeparatorChar));

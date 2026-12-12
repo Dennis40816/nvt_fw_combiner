@@ -56,7 +56,8 @@ public sealed partial class GeneralWorkflowTests
         string output = workspace.PathFor(Path.Combine("delivery", "output.bin"));
         _ = Directory.CreateDirectory(Path.GetDirectoryName(output)!);
 
-        await host.Shell.Merge.BuildMergeAsync(output);
+        await host.Shell.Merge.RequestBuildOutputDeliveryAsync();
+        await host.Shell.ConfirmLooseBuildAsync(output);
 
         Assert.True(host.Shell.RunSession.LastRunResult.Succeeded, host.Shell.RunSession.LastRunResult.Detail);
         Assert.Equal(accepted, mapping.AcceptedFileStamp);

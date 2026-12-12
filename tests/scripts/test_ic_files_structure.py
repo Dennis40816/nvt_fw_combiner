@@ -30,9 +30,9 @@ def checker(monkeypatch):
 
 @pytest.fixture
 def registration_tree(checker):
-    """Use the mutated IC and retained-profile ICs; command tests admit the full tree."""
+    """Use the ICs under test; command tests admit the full tree."""
     tree = checker.Tree(IC_FILES)
-    files = {"ic/nt51926.yaml", "ic/nt51950.yaml", "ic/nt51951.yaml"}
+    files = {"ic/nt51926.yaml", "ic/nt51950.yaml"}
     tree.documents = {
         file: document for file, document in tree.documents.items()
         if not file.startswith("ic/") or file in files
@@ -207,10 +207,12 @@ def test_single_chip_mapping_does_not_admit_diff_ctrlram(checker, ic, plan) -> N
         checker.processor_stage_checks(tree)
 
 
-def test_logical_output_has_unknown_header_crc_for_every_ic_file(checker) -> None:
+def test_logical_output_has_unknown_header_crc_wherever_declared(checker) -> None:
     tree = checker.Tree(IC_FILES)
     reasons = set()
     for file in tree.ics.values():
+        if "logical-output" not in checker.index(tree.documents[file]["layouts"]):
+            continue
         layout = tree.layout(file, "logical-output")
         item = next(x for x in layout["integrity"] if x["id"] == "header-crc")
         assert item["kind"] == "unknown"
@@ -471,17 +473,6 @@ def test_registered_profile_cannot_bind_a_different_ic(checker) -> None:
         checker.registered_profile_checks(tree)
 
 
-def test_retained_desay_binding_cannot_move_to_another_ic(checker) -> None:
-    tree = checker.Tree(IC_FILES)
-    binding = copy.deepcopy(next(b for b in tree.documents["ic/nt51950.yaml"]["rules"] if b["id"].startswith("nt51950-ab-merge-desay@")))
-    binding["ic-refs"] = ["NT51926"]
-    tree.documents["ic/nt51926.yaml"]["rules"].append(binding)
-    tree.documents = {"ic/nt51926.yaml": {**tree.documents["ic/nt51926.yaml"], "rules": [binding]}}
-    message = "Binding IC differs from retained built-in profile maps: ic/nt51926.yaml:" + binding["id"] + ":nt51950-ab-merge-desay"
-    with pytest.raises(ValueError, match="^" + re.escape(message) + "$"):
-        checker.registered_profile_checks(tree)
-
-
 def test_source_identity_inventory_refuses_unused_names(checker, monkeypatch) -> None:
     names = checker.source_identity_names()
     monkeypatch.setattr(checker, "source_identity_names", lambda: names | {"unused-source-identity"})
@@ -501,18 +492,11 @@ def test_bindings_use_registered_profiles_only(checker, registration_tree, fault
         checker.registered_profile_checks(tree)
 
 
-@pytest.mark.parametrize("change", ["registered", "unused", "unregistered-profile"])
-def test_candidate_profile_list_stays_exact(checker, registration_tree, monkeypatch, change) -> None:
+def test_registration_removal_rejects_existing_binding(checker, registration_tree, monkeypatch) -> None:
     tree = registration_tree
     registered = checker.registered_profile_ics()
-    if change == "registered":
-        monkeypatch.setattr(checker, "registered_profile_ics", lambda: registered | {"nt51950-ab-merge-desay": {"NT51950"}})
-    elif change == "unused":
-        rules = tree.documents["ic/nt51951.yaml"]["rules"]
-        rules[:] = [b for b in rules if not b["id"].startswith("nt51951-ab-merge-desay@")]
-    else:
-        monkeypatch.setattr(checker, "registered_profile_ics", lambda: {k: v for k, v in registered.items() if k != "nt51950-ab-merge"})
-    message = "Binding uses an unregistered built-in profile:" if change == "unregistered-profile" else "Candidate profile list is stale"
+    monkeypatch.setattr(checker, "registered_profile_ics", lambda: {k: v for k, v in registered.items() if k != "nt51950-ab-merge"})
+    message = "Binding uses an unregistered built-in profile:"
     with pytest.raises(ValueError, match=message):
         checker.registered_profile_checks(tree)
 
@@ -540,7 +524,7 @@ def test_every_reused_builtin_stage_rejects_range_drift(checker, field, fault) -
                     run[field][0]["offset"] = "0x1"
                 with pytest.raises(ValueError, match="Processor " + field + " ranges differ from built-in profile:"):
                     checker.processor_stage_checks(tree)
-    assert len(checked) == 51
+    assert len(checked) == 50
 
 
 def test_stage_coverage_counts_match_current_document(checker) -> None:
@@ -566,7 +550,7 @@ def test_stage_coverage_counts_match_current_document(checker) -> None:
                     uses.add((item["run"], item["id"]))
     invocations = len({run for run, _ in uses})
     stage_ids = len({stage for _, stage in uses})
-    assert (invocations, stage_ids) == (51, 31)
+    assert (invocations, stage_ids) == (50, 31)
 
 
 @pytest.mark.parametrize("block", ["normal", "vn", "nf", "diff-write-0", "header-copy"])
@@ -1081,12 +1065,12 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "76 documents / 6 document types" in result.stdout
-    assert "170 rule/layout pairs" in result.stdout
-    assert "94 canonical routeId values once; 38 exact expected IDs" in result.stdout
-    assert "PASS built-in processor stages: 82 bindings; 100 rule/layout pairs" in result.stdout
-    assert "PASS built-in stage coverage: 51 distinct invocations / 31 stage IDs" in result.stdout
-    assert "NOT COMPARED (no same-id built-in profile): 48 bindings" in result.stdout
-    assert result.stdout.count("  NOT COMPARED:") == 48
+    assert "166 rule/layout pairs" in result.stdout
+    assert "94 canonical routeId values once; 34 exact expected IDs" in result.stdout
+    assert "PASS built-in processor stages: 79 bindings; 97 rule/layout pairs" in result.stdout
+    assert "PASS built-in stage coverage: 50 distinct invocations / 31 stage IDs" in result.stdout
+    assert "NOT COMPARED (no same-id built-in profile): 47 bindings" in result.stdout
+    assert result.stdout.count("  NOT COMPARED:") == 47
     assert "PASS negative controls:" in result.stdout
     engine = (
         "jsonschema Draft 2020-12"
