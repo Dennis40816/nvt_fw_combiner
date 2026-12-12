@@ -633,6 +633,386 @@ def test_converted_layouts_keep_only_authorized_integrity_records(checker) -> No
                 assert not any(name.startswith("nt51926-ctrlram-replace-") for name in records)
 
 
+@pytest.fixture(scope="module")
+def shipped():
+    from scripts import check_ic_files
+
+    return check_ic_files.Tree(IC_FILES, force_fallback=True)
+
+
+@pytest.fixture
+def envelopes(shipped):
+    return [(e, json.loads(e["document-json"])) for doc in shipped.documents.values()
+            for e in doc.get("metadata-families", [])]
+
+
+@pytest.mark.parametrize("fault, message", [
+    ("schema", "schema"),
+    ("duplicate", "Duplicate mapId"),
+    ("provider", "definition reference"),
+    ("cycle", "definition cycle"),
+    ("field", "field range"),
+    ("relation", "relation fields"),
+    ("width", "projection"),
+    ("complement", "complement"),
+    ("view", "view target"),
+    ("series", "series index"),
+    ("template", "template bindings"),
+    ("space", "address space"),
+    ("endflag", "end flag"),
+    ("predicate", "predicate value"),
+    ("capability", "capability member"),
+    ("plan", "full-image metadata plan"),
+    ("region-owner", "region owner"),
+    ("locator", "allowed region"),
+    ("prerequisite", "prerequisite field"),
+    ("slots", "version slots"),
+    ("relationship", "shared fact"),
+    ("baseline", "compatible baseline"),
+    ("recognition", "schema"),
+])
+def test_shipped_family_contracts(checker, envelopes, fault, message):
+    families = [f for _, f in envelopes]
+    structures = [s for f in families for group in f["metadataSets"] for s in group["structures"]]
+    config = next(s for s in structures if s["structureId"] == "firmware-config-general-parameters"
+                  and "fields" in s)
+    ab = next(f for f in families if "abFormatPolicy" in f)
+    if fault == "schema":
+        config["fields"][0]["encoding"] = "uint"
+    elif fault == "duplicate":
+        ab["imageMaps"].append(copy.deepcopy(ab["imageMaps"][0]))
+    elif fault == "provider":
+        next(s["definitionReference"] for s in structures if "definitionReference" in s)["structureId"] = "absent"
+    elif fault == "cycle":
+        envelope, family = next((e, f) for e, f in envelopes if e["metadata-provider"]
+                                and any("definitionReference" in s for m in f["metadataSets"] for s in m["structures"]))
+        item = next(s for m in family["metadataSets"] for s in m["structures"] if "definitionReference" in s)
+        item["definitionReference"].update(familyId=family["familyId"], familyVersion=family["familyVersion"],
+                                           familyContentHash=envelope["source-content-hash"], structureId=item["structureId"])
+    elif fault == "field":
+        config["fields"][0]["offset"] = config["length"]
+    elif fault == "relation":
+        config["relations"][0]["relatedFieldId"] = "missing"
+    elif fault == "width":
+        next(x for x in config["fields"] if x["fieldId"] == "pid")["widthBytes"] = 1
+    elif fault == "complement":
+        config["relations"][0]["relatedFieldId"] = "sensor-count-x"
+    elif fault == "view":
+        view = next(v for f in families for v in f.get("fullImageMetadataViews", []) if v["metadataBindings"])
+        view["metadataBindings"][0]["targetReferences"][0]["targetId"] = "missing"
+    elif fault == "series":
+        series = next(x for s in structures for x in s.get("tpFlashHeader", {}).get("fieldSeries", []))
+        series["members"][0]["index"] += 100
+    elif fault == "template":
+        next(i for f in families for r in f["regionSets"] for i in r.get("regionInstances", []))["resolvedRegionIds"].pop()
+    elif fault == "space":
+        ab["imageMaps"][0]["addressSpaceId"] = "wrong-space"
+    elif fault == "endflag":
+        next(m["tpReadArea"] for f in families for m in f["imageMaps"] if "tpReadArea" in m)["length"] -= 1
+    elif fault == "plan":
+        views = next(f["fullImageMetadataViews"] for f in families if f.get("fullImageMetadataViews"))
+        views.append({**views[0], "viewId": "second-view"})
+    elif fault == "predicate":
+        image = next(m for f in families for m in f["imageMaps"] if "commonFirmwareVersionFrom" in m["applicability"])
+        image["applicability"]["metadataPredicates"] = [{
+            "metadataStructureId": "firmware-config-general-parameters", "fieldId": "tp-firmware-version",
+            "operator": "equals", "expectedValues": [256],
+        }]
+    elif fault == "capability":
+        image = ab["imageMaps"][0]
+        scope = dict(image["applicability"])
+        scope.pop("memberIds")
+        ab["capabilities"].append({
+            "capabilityFactId": "test-fact", "capabilityId": "test", "memberId": "NT51917",
+            "mapId": image["mapId"], "applicability": scope, "state": "unknown",
+            "reason": "Test member", "evidenceRefs": ["test"],
+        })
+    elif fault == "region-owner":
+        next(r for f in families for g in f["regionSets"] for r in g["regions"] if r["kind"] == "ctrlram")["owner"] = "dp"
+    elif fault == "locator":
+        config["locator"]["allowedResultRegionId"] = "missing"
+    elif fault == "prerequisite":
+        next(s["locator"] for s in structures if s["locator"]["kind"] == "metadata-field-selected")[
+            "prerequisiteFieldId"] = "missing"
+    elif fault == "slots":
+        next(m["applicability"] for f in families for m in f["imageMaps"]
+             if "commonFirmwareVersionFrom" in m["applicability"])["commonFirmwareVersionFrom"] = "2.0.0"
+    elif fault == "relationship":
+        next(x for f in families for r in f.get("familyRelationships", [])
+             for x in r.get("sharedFactReferences", []))["factId"] = "missing"
+    elif fault == "baseline":
+        variant = ab["abFormatPolicy"]["variants"][0]
+        image = next(m for m in ab["imageMaps"] if m["mapId"] == variant["mapId"])
+        image["applicability"]["topologyRequirement"] = {"kind": "exact-count", "chipCount": 1}
+    elif fault == "recognition":
+        ab["abFormatPolicy"]["formats"][0]["defaultRecognitionValues"][0] = 256
+    with pytest.raises(ValueError, match=message):
+        checker.check_families(envelopes)
+
+
+@pytest.mark.parametrize("fault, message", [
+    ("counts", "topology"),
+    ("membership", "membership"),
+    ("view", "Duplicate structure-id"),
+    ("size", "physical size"),
+    ("space", "physical address space"),
+    ("owner", "region owner"),
+    ("decoder", "decoder"),
+    ("projection", "projection"),
+    ("binding", "binding uses"),
+    ("search", "search space"),
+    ("overflow", "range overflow"),
+    ("version", "version range"),
+    ("assertion", "assertion length"),
+    ("series", "series condition"),
+])
+def test_shipped_layout_contracts(checker, shipped, fault, message):
+    tree = copy.copy(shipped)
+    tree.defs = copy.deepcopy(shipped.defs)
+    file = "ic/nt51951.yaml"
+    doc = copy.deepcopy(tree.documents[file])
+    layout = copy.deepcopy(tree.layout(file, "nt51951-standard-merge-256k"))
+    definition = tree.defs["firmware-config-general-parameters"]
+    if fault == "counts":
+        doc["topology"].update({"min-count": 3, "max-count": 2})
+    elif fault == "version":
+        next(iter(doc["version-info"]["dp"].values()))["at"]["a"] = "0x7FFFFFFFFFFFFFFF"
+    elif fault == "membership":
+        layout["metadata-membership"] = ["missing"]
+    elif fault == "view":
+        metadata = doc["read-views"][0]["metadata"]
+        metadata.append({**metadata[0], "binding-id": "other"})
+    elif fault in ("size", "space", "owner"):
+        if fault == "size":
+            layout["size"] = {"setting": "requested-output-length"}
+        else:
+            regions = (checker.index(doc["physical-maps"])[layout["physical-map"]]["regions"]
+                       if "physical-map" in layout else layout["regions"])
+            next(r for r in regions if r.get("origin", "map") == "map")[fault] = "wrong"
+    elif fault == "decoder":
+        definition["fields"][0]["decoder"] = "u64le"
+    elif fault == "projection":
+        next(f for f in definition["fields"] if f["id"] == "pid")["decoder"] = "bytes"
+    elif fault == "binding":
+        next(b for f in layout["fields"] for b in f.get("bindings", []) if "uses" in b)["uses"] = ["other"]
+    elif fault == "search":
+        next(f["at"]["search"] for f in layout["fields"] if f["at"] and "search" in f["at"])["space"] = "other"
+    elif fault in ("overflow", "assertion"):
+        file, item = next((p, l) for p, d in tree.documents.items() if p.startswith("ic/")
+                          for l in d["layouts"] if any(x["definition"] == "nt51925-fwconfig-backup-envelope"
+                          for x in tree.layout(p, l["id"])["fields"]))
+        doc = tree.documents[file]
+        layout = copy.deepcopy(tree.layout(file, item["id"]))
+        if fault == "assertion":
+            tree.defs["nt51925-fwconfig-backup-envelope"]["asserts"][0]["equals"] = "00"
+        else:
+            at = next(x["at"] for x in layout["fields"] if x["at"] and "search" in x["at"])
+            at["offset"] = 2**63 - 1
+    else:
+        file, item = next((p, l) for p, d in tree.documents.items() if p.startswith("ic/")
+                          for l in d["layouts"] if any(x["definition"] == "type-ab-tp-flash-header"
+                          for x in tree.layout(p, l["id"])["fields"]))
+        doc, layout = tree.documents[file], tree.layout(file, item["id"])
+        tree.defs["type-ab-tp-flash-header"]["series"][0]["cases"][0]["when"]["fact"] = "other"
+    with pytest.raises(ValueError, match=message):
+        checker.check_layouts(tree, doc, [layout])
+
+
+@pytest.mark.parametrize("fault, message", [
+    ("braces", "template"),
+    ("contract", "naming contract"),
+    ("source", "token source"),
+    ("metadata", "token metadata"),
+    ("general", "General naming"),
+])
+def test_shipped_naming_contracts(checker, shipped, fault, message):
+    rule = "general-merge" if fault == "general" else "standard-merge"
+    naming = copy.deepcopy(shipped.rules[rule]["naming"][0])
+    if fault == "braces":
+        naming["template"] += "}"
+    elif fault == "contract":
+        del naming["invalid-characters"]
+    elif fault == "source":
+        naming["tokens"][0]["fact"] = "wrong"
+    elif fault == "metadata":
+        del next(t for t in naming["tokens"] if "metadata-space" in t)["metadata-space"]
+    else:
+        naming["tokens"][0]["formatter"] = "uppercase"
+    with pytest.raises(ValueError, match=message):
+        checker.check_naming(naming, rule)
+
+
+@pytest.mark.parametrize("fault, message", [
+    ("gap", "DiffDLM coverage"),
+    ("alignment", "backup geometry"),
+    ("selector", "branch"),
+    ("name", "plain file"),
+    ("template", "template block"),
+    ("offset", "source offset"),
+])
+def test_postbuild_data_contracts(checker, fault, message):
+    catalog = copy.deepcopy(checker.postbuild_catalog())
+    policy = catalog["diffDlmPolicies"][0]
+    profile = next(p for p in catalog["profiles"] if p.get("diffDlmPolicyId") == policy["policyId"])
+    if fault == "gap":
+        policy["writableRange"]["length"] -= 1
+    elif fault == "alignment":
+        policy["firmwareConfigBackupAlignment"] += 1
+    elif fault == "selector":
+        profile["planSelectors"] = [x for x in profile["planSelectors"] if x["branch"] != "single"]
+    elif fault == "name":
+        profile["firmwareFileName"] = "output/fw.bin"
+    elif fault == "template":
+        block = next(b for c in profile["cascadeCommands"] for b in c["blocks"]
+                     if b.get("stagedArtifactId") == policy["stagedArtifactId"])
+        block["sourceFileName"] = "other.bin"
+    else:
+        profile["singleCommands"][0]["blocks"][0]["sourceOffset"] = -1
+    with pytest.raises(ValueError, match=message):
+        checker.check_postbuild(catalog)
+
+
+@pytest.mark.parametrize("fault, message", [
+    ("authoring", "authoring"),
+    ("bank", "bank publication"),
+    ("axes", "route axes"),
+    ("blockers", "blockers"),
+    ("metadata", "plan structure"),
+    ("processor", "one processor"),
+    ("capacity", "Standard capacities"),
+    ("template", "Standard template"),
+    ("binding", "input binding"),
+    ("request", "request input binding"),
+    ("role", "input role"),
+    ("length", "discovery length"),
+    ("ab", "A/B topology"),
+    ("variant", "A/B variant route"),
+    ("naming", "TP firmware naming"),
+])
+def test_shipped_route_contracts(checker, shipped, envelopes, fault, message):
+    tree = copy.copy(shipped)
+    tree.rules = copy.deepcopy(shipped.rules)
+    tree.layout_cache = shipped.layout_cache.copy()
+    rows = [copy.deepcopy(row) for p, doc in tree.documents.items() if p.startswith("catalog/")
+            for row in doc["routes"]]
+    policy = checker.read(REPOSITORY / "docs/contracts/canonical-capability-policy-v1.json")["routes"]
+    standard = next(r for r in rows if r["workflow"] == "standard-merge" and any(
+        "source-envelope" in tree.layout(s["file"], s["layout"]) for s in r["selections"]))
+    selection = standard["selections"][0]
+    ab = next(r for r in rows if r["workflow"] == "ab-merge")
+    if fault == "authoring":
+        policy[0]["authoring"]["value"] = "unavailable"
+    elif fault == "bank":
+        row = next(r for r in rows if "composite-profile-id" in r.get("dynamic-publication", {}))
+        next(p for p in policy if p["routeId"] == row["route-id"])["publication"]["value"] = "supported"
+    elif fault == "axes":
+        rows[1].update({k: rows[0][k] for k in ("ic", "workflow", "ic-count-variant", "map-variant")})
+    elif fault == "blockers":
+        next(p for r in rows for p in r["profiles"] if p["promotion"]["stage"] == "supported")[
+            "promotion"]["blockers"].append({"blocker-id": "review"})
+    elif fault == "metadata":
+        standard["profiles"][0]["metadata-plan"][0]["structure-id"] = "absent"
+    elif fault == "processor":
+        rule = next(rule for rule in tree.rules.values() if any(
+            p["kind"] == "ctrlram-replace" and p["steps"] for p in rule["plans"]))
+        for plan in rule["plans"]:
+            plan["steps"] = []
+    elif fault in ("capacity", "template"):
+        key = selection["file"], selection["layout"]
+        tree.layout_cache[key] = copy.deepcopy(tree.layout(*key))
+        envelope = tree.layout_cache[key]["source-envelope"]
+        if fault == "capacity":
+            envelope["expected-lengths"].pop()
+        else:
+            envelope["template-map"] = "absent"
+    elif fault in ("binding", "request", "role", "length"):
+        for rule in tree.rules.values():
+            for contract in rule.get("contracts", []):
+                for binding in contract.get("bindings", []):
+                    if fault == "request" and binding["input"] == "ctrlram-source":
+                        binding["source-input"] = "missing"
+                    if fault == "binding":
+                        binding["space"] = {"tp-input": "dp-input", "dp-input": "tp-input"}.get(
+                            binding["space"], binding["space"])
+                for slot in contract.get("inputs", []):
+                    if fault == "role" and slot["role"] == "dp-ab":
+                        slot["role"] = "source"
+                    if slot["slot-id"] == "tp-input" and fault == "length":
+                        slot["acceptance"]["length-rule"]["kind"] = "bounded"
+    elif fault == "ab":
+        ab["ic-count-variant"] = "other"
+    elif fault == "variant":
+        cascade = next(r for r in rows if r["workflow"] == "ab-merge" and r["ic-count-variant"] == "2-plus-ic")
+        cascade["profiles"][0]["metadata-plan"] = []
+    else:
+        rule = tree.rules[ab["selections"][0]["rule"]]
+        rule["naming"] = [n for n in rule["naming"] if n.get("artifact-type") != "tp-firmware"]
+    with pytest.raises(ValueError, match=message):
+        checker.check_publications(tree, rows, policy, envelopes)
+
+
+@pytest.mark.parametrize("fault, message", [
+    ("empty", "regions"), ("prefix", "prefix"), ("capacity", "capacity"),
+])
+def test_flash_map_contracts(checker, fault, message):
+    profiles = checker.read(REPOSITORY / "profiles/built-in/ctrlram-postbuild-v2/flash-map.json")["profiles"]
+    profile = profiles[0]
+    if fault == "empty":
+        profile["regions"].clear()
+    elif fault == "prefix":
+        profile["tpPrefixLength"] = 0
+    else:
+        profile["fullFlashCapacities"][0] = profile["tpPrefixLength"] - 1
+    with pytest.raises(ValueError, match=message):
+        checker.check_flash_maps(profiles)
+
+
+@pytest.mark.parametrize("fault, message", [
+    ("gap", "A-bank"), ("count", "FWConfig page"), ("crc", "CRC envelope"),
+    ("rebase", "partial header"), ("capacity", "local capacity"),
+])
+def test_bank_geometry(checker, shipped, fault, message):
+    tree = copy.copy(shipped)
+    tree.layout_cache = shipped.layout_cache.copy()
+    file = "ic/nt51950.yaml" if fault == "rebase" else "ic/nt51929.yaml"
+    doc = tree.documents[file]
+    layout = copy.deepcopy(next(tree.layout(file, l["id"]) for l in doc["layouts"]
+                                if tree.layout(file, l["id"]).get("bank-processing")))
+    if fault == "gap":
+        next(r for r in layout["regions"] if r["id"] == "dp-a-before-cmi")["start"] = "0x1"
+    elif fault == "rebase":
+        bank = next(b for b in layout["bank-processing"] if b["address-rebases"])
+        bank["address-rebases"][0]["stored-at"]["start"] = "0x0"
+    else:
+        if fault == "crc":
+            layout = next(tree.layout(file, l["id"]) for l in doc["layouts"] if "ic-count2" in l["id"]
+                          and tree.layout(file, l["id"]).get("bank-processing"))
+        binding = checker.index(doc["rules"])[layout["bank-processing"][0]["rule"]]
+        key = file, binding["plan-bindings"][0]["layout"]
+        local = copy.deepcopy(tree.layout(*key))
+        tree.layout_cache[key] = local
+        if fault == "capacity":
+            local["size"] = "0x100000"
+        elif fault == "count":
+            next(r for r in local["regions"] if r["id"] == "fw-config-source")["start"] = local["size"]
+        else:
+            next(r for r in local["regions"] if r["start"] == "0x7128" and r.get("origin", "map") == "map")[
+                "end"] = "0x7129"
+    with pytest.raises(ValueError, match=message):
+        checker.check_banks(tree, file, layout)
+
+
+def test_operation_source_view_fits_input(checker, shipped):
+    tree = copy.copy(shipped)
+    tree.layout_cache = shipped.layout_cache.copy()
+    key = "ic/nt51951.yaml", "nt51951-standard-merge-256k"
+    layout = copy.deepcopy(tree.layout(*key))
+    tree.layout_cache[key] = layout
+    next(i for i in layout["inputs"] if i["id"] == "ldc-input")["min-length"] = "0x1"
+    with pytest.raises(ValueError, match="Source view exceeds input"):
+        checker.view_contract_checks(tree)
+
+
 def snapshot(root: Path) -> dict[str, tuple[bytes, int]]:
     return {
         path.relative_to(root).as_posix(): (path.read_bytes(), path.stat().st_mtime_ns)
@@ -740,6 +1120,8 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
     )
     for relative in (
         "docs/contracts/canonical-capability-policy-v1.json",
+        *(path.relative_to(REPOSITORY).as_posix()
+          for path in (REPOSITORY / "docs/contracts").glob("firmware-family-*.schema.json")),
         "docs/references/g0-output-baseline/recipes.json",
         "profiles/built-in/ctrlram-postbuild-v2/catalog.json",
         # The checker reads the V2 bank identity literals from this owner.
