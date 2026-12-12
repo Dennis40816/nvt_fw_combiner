@@ -122,14 +122,18 @@ public sealed partial class BuiltInIcTreeSourceRefusalTests
 
     /// <summary>Malformed locks are rejected using the existing restricted reader.</summary>
     [Theory]
-    [InlineData("-\n  path: \"ic/nt51917.yaml\"\n  sha256: \"wrong\"\n  uses: []\n")]
-    [InlineData("-\n  path: \"ic/extra.yaml\"\n  sha256: \"wrong\"\n  uses: []\n")]
-    [InlineData("bad: [\n")]
-    public void InvalidLockFailsClosed(string text)
+    [InlineData("-\n  path: \"ic/nt51917.yaml\"\n  sha256: \"wrong\"\n  uses: []\n", "ic/nt51917.yaml")]
+    [InlineData("-\n  path: \"ic/extra.yaml\"\n  sha256: \"wrong\"\n  uses: []\n", "ic/extra.yaml")]
+    [InlineData("bad: [\n", "ic-files.lock.yaml")]
+    public void InvalidLockFailsClosed(string text, string path)
     {
         IcTreeResourceFixture fixture = new();
         fixture.ReplaceAndReseal("ic-files.lock.yaml", text);
-        Refusal(fixture, BuiltInIcTreeRefusalCode.InvalidLock);
+
+        BuiltInIcTreeCaptureResult result = fixture.Source().Capture();
+
+        Assert.Null(result.Capture);
+        Assert.Equal(new BuiltInIcTreeRefusal(BuiltInIcTreeRefusalCode.InvalidLock, path), result.Refusal);
     }
 
     /// <summary>A malformed receipt cannot be interpreted as an empty or trusted tree.</summary>

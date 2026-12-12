@@ -1,10 +1,9 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Immutable;
-using System.Text;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Infrastructure.Composition;
-using NvtFwCombiner.Infrastructure.IcFiles;
+using static NvtFwCombiner.Infrastructure.Tests.IcFiles.IcTreeResourceFixture;
 
 namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
 
@@ -55,15 +54,5 @@ public sealed partial class IcDisclosureRefusalTests
         Assert.Equal("Disclosure.CompleteInventory", refusal.Fact);
         BuiltInFirmwareMetadataItemRefusal item = Assert.Single(refusal.MetadataItems, static item => item.Item == "NT51923");
         Assert.Equal(["Disclosure.ProfileSummaryDeclarations"], item.MissingFacts);
-    }
-
-    private static IcBuiltInFirmwareSource Changed(string before, string after, string path = "ic/nt51923.yaml")
-    {
-        IcTreeResourceFixture fixture = new();
-        string original = Encoding.UTF8.GetString(fixture.Resources[BuiltInIcTreeSource.ResourcePrefix + path]);
-        string changed = original.Replace(before, after, StringComparison.Ordinal);
-        Assert.NotEqual(original, changed);
-        fixture.ReplaceAndResealTree(path, changed);
-        return new IcBuiltInFirmwareSource(fixture.Source());
     }
 }

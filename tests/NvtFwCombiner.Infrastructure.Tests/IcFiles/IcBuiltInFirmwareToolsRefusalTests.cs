@@ -1,14 +1,49 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Collections.Immutable;
 using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.IcFiles;
+using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
 
 /// <summary>All tools/admission entry points retain the capture refusal before consulting product facts.</summary>
 public sealed class IcBuiltInFirmwareToolsRefusalTests
 {
+    /// <summary>Tool inspection reports the exact missing setting referenced by a footer condition.</summary>
+    [Fact]
+    public void ToolProjectionNamesTheMisspelledFooterSetting()
+    {
+        IcTreeResourceFixture resources = new();
+        IcFileSource rule = IcTreeResourceFixture.Success(resources.Source().Capture()).Files
+            .First(file => file.Path == "rules/standard-merge.yaml");
+        const string setting = "setting.vendor-footer";
+        int plan = rule.Text.IndexOf("id: \"standard-merge-for-nt51919-standard-merge-256k\"", StringComparison.Ordinal);
+        int condition = rule.Text.IndexOf(setting, plan, StringComparison.Ordinal);
+        resources.ReplaceAndResealTree(rule.Path, rule.Text.Insert(condition + setting.Length, "s"));
+        IcBuiltInFirmwareSource source = new(resources.Source());
+        BuiltInFirmwareToolRequest request = new("NT51923",
+            "nt51923-standard-merge-gen-flash@nt51923-standard-merge-256k",
+            ImmutableDictionary<string, IcFactValue>.Empty
+                .Add("tp-input", IcFactValue.String("present"))
+                .Add("dp-input", IcFactValue.String("present")));
+
+        BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts> result = source.ReadToolFacts(request);
+
+        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<
+            BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Refused>(result).Refusal;
+        Assert.Equal(BuiltInFirmwareSourceRefusalKind.ProjectionRejected, refusal.Kind);
+        IcFileError error = Assert.IsType<IcFileError>(refusal.IcError);
+        Assert.Equal(IcFileErrorCode.MissingFact, error.Code);
+        Assert.Equal("rules/standard-merge.yaml", error.SourcePath);
+        Assert.Equal("setting.vendor-footers", error.Subject);
+        CompositionIssue issue = Assert.Single(result.GetIssues());
+        Assert.Equal("capability.route.unavailable", issue.Code);
+        Assert.Equal("ProjectionRejected: setting.vendor-footers", issue.Message);
+    }
+
     /// <summary>No status or product can be synthesized from an unadmitted embedded tree.</summary>
     [Fact]
     public void MissingReceiptRefusesEveryToolProductAndAdmission()

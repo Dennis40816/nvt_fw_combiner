@@ -4,6 +4,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -114,6 +115,22 @@ public sealed class IntegrityRecomputeFactsQueryTests
 
         Assert.Equal(IntegrityRecomputeAvailability.Unknown, facts.Availability);
         Assert.Equal(CompositionPlanningIssueCodes.ReplaceGeneralIcNumberUnsupported, facts.Issue?.Code);
+    }
+
+    /// <summary>The General Replace planner reports the rejected selection before deriving any writes.</summary>
+    [Fact]
+    public void GeneralReplaceUnsupportedNumberNamesTheSelectedPostbuildProfile()
+    {
+        LegacyCombinerPostbuildCommandPlan? plan = BuiltInGeneralAuthoringPlanner.TryResolveGeneralReplacePostbuildPlan(
+            "NT51926", IcNumberSelection.FromToken("0"), BlankLength,
+            profileResolved: true, PostbuildTestCatalog.Nt51926, profileIssue: null, out CompositionIssue? issue);
+
+        Assert.Null(plan);
+        Assert.NotNull(issue);
+        Assert.Equal("replace.general.ic-number-unsupported", issue.Code);
+        Assert.Equal("IC number selection '0' is not supported by postbuild profile 'nfc.nt51926.ctrlram-postbuild-v1'.",
+            issue.Message);
+        Assert.Equal("number", issue.OperationId);
     }
 
     private static string[] Commands(IntegrityRecomputeFacts facts)

@@ -27,6 +27,31 @@ public sealed class GeneralMergePreparationTakeoverTests
             first, second, sameBytes ? [1, 2, 3, 4] : [5, 6, 7, 8], workspace.PathFor("output.bin"), 4, 16);
     }
 
+    /// <summary>A catalog reload invalidates the retained IC compilation even when the mapping length still matches.</summary>
+    [Fact]
+    public async Task SameLengthReselectionRefusesReloadedGeneralMergeCompilation()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("general-merge-reload");
+        var host = new IsolatedBootstrapTestHost();
+        var session = new AuthoringSessionState(ExperienceIds.GeneralMerge);
+        string source = workspace.Write("source.bin", [1, 2, 3, 4]);
+        GeneralMergeDraftState draft = GeneralTestDraftFactory.CreateMergeDraft("0x10",
+            [GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("mapping-1", source, "0", "4", "4")]);
+        GeneralAuthoringSessionPreparation accepted = await host.Services.GeneralAuthoring.PrepareMergeSessionAsync(
+            session, "NT51926", draft, TestContext.Current.CancellationToken);
+        Assert.True(accepted.Succeeded, CompositionExecutionTestSupport.FormatIssues(accepted.Issues));
+        Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
+
+        GeneralAuthoringSessionPreparation result = await host.Services.GeneralAuthoring.PrepareMergeSessionAsync(
+            session, "NT51926", draft, TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Null(result.AcceptedSession);
+        CompositionIssue issue = Assert.Single(result.Issues);
+        Assert.Equal("general-merge.v2-candidate.compilation-unexpected", issue.Code);
+        Assert.Equal("The retained General Merge compilation belongs to another publication.", issue.Message);
+    }
+
     internal static async Task VerifyReselectionAsync(
         CompositionHostServices host,
         AuthoringSessionState session,

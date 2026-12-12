@@ -242,16 +242,18 @@ public sealed partial class SavedRuleStepFileServiceTests(SavedRuleStepFixture f
         Assert.Equal(7, script.Parameters.GetProperty("count").GetInt32());
     }
 
-    /// <summary>Nested parameter values cannot be silently converted into the scalar-only rule format.</summary>
-    [Fact]
-    public void UnsupportedScriptParameterHasExactFieldIssue()
+    /// <summary>Non-scalar and fractional count values identify the rejected parameter in the editor.</summary>
+    [Theory]
+    [InlineData("{\"count\":[]}", "$.post[0].parameters.count", "saved-rule.step.unsupported-edit")]
+    [InlineData("{\"count\":1.5}", "$.post[0].parameters[0].value", "saved-rule.step.InvalidField")]
+    public void UnsupportedScriptParameterHasExactFieldIssue(string json, string path, string code)
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         ISavedRuleFileService service = fixture.Create(workspace);
         SavedRuleFileSession session = SavedRuleStepFixture.Success(service.Create(ScriptDocument("adjust.py", "python")));
         SavedRuleStepProjection.Ready rows = Rows(service, session);
         UserScriptSequenceStep script = Assert.IsType<UserScriptSequenceStep>(rows.Post[0].Script);
-        using JsonDocument parameters = JsonDocument.Parse("{\"count\":[]}");
+        using JsonDocument parameters = JsonDocument.Parse(json);
         RuleRunStep changed = rows.Post[0] with
         {
             Script = new UserScriptSequenceStep(script.Script, script.Language, parameters.RootElement),
@@ -259,8 +261,9 @@ public sealed partial class SavedRuleStepFileServiceTests(SavedRuleStepFixture f
 
         SavedRuleStepEditResult result = service.EditSteps(session, rows with { Post = [changed] });
 
-        Assert.Null(result.FileResult.Session);
-        Assert.Equal("$.post[0].parameters.count", Assert.Single(result.Issues).FieldId);
+        AssertIssue(result, path, code);
+        Assert.Equal(new RuleValue.Text(path), result.Issues[0].Message.Arguments["field"]);
+        Assert.Equal(new RuleValue.Text(path), result.Issues[0].Message.Arguments["detail"]);
     }
 
     /// <summary>Anonymous display ids cannot collide with an admitted explicit id during an unchanged edit.</summary>
