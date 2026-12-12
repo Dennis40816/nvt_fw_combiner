@@ -305,11 +305,9 @@ public sealed partial class AbMergeGoldenRegressionTests
     }
 
     /// <summary>
-    /// The execution's catalog view; the first currency check made while a run is admitted first
-    /// reloads the tool runtime, which places the reload after the readiness validation and before the
-    /// admission completes.
+    /// Reloads the selected dependency just before the first compilation check, after route lookup.
     /// </summary>
-    private sealed class ReloadOnFirstCurrencyCheck(ICanonicalCapabilityQuery inner, Action reload)
+    internal sealed class ReloadOnFirstCurrencyCheck(ICanonicalCapabilityQuery inner, Action reload)
         : ICanonicalCapabilityQuery
     {
         private bool _reloaded;

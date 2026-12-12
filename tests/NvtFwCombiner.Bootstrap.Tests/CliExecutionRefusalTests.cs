@@ -1,6 +1,4 @@
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
@@ -13,12 +11,16 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// </summary>
 public sealed class CliExecutionRefusalTests
 {
+    private const string CatalogReloadMessage =
+        "The capability catalog was reloaded after this run was accepted, so its compilation is no longer published; the run was not started.";
+
     /// <summary>A runtime reload after the CtrlRAM readiness check ends in a typed refusal, not an unhandled exception.</summary>
     [Fact]
     public async Task CtrlRamReplaceRuntimeReloadAfterReadinessIsATypedRefusal()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-ctrlram");
         CompositionHostServices host = await CreateLoadedHostAsync();
+        long generation = host.ExternalEnvironment.AcquireCurrent().Generation;
         var execution = new BeforeExecution(host.CompositionExecution, async () =>
             _ = await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
                 progress: null,
@@ -43,8 +45,9 @@ public sealed class CliExecutionRefusalTests
             error,
             TestContext.Current.CancellationToken);
 
-        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, ExperienceIds.CtrlRamReplace);
-        Assert.Contains("runtime generation changed from", error.ToString(), StringComparison.Ordinal);
+        long reloaded = host.ExternalEnvironment.AcquireCurrent().Generation;
+        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, "ctrlram-replace",
+            $"The external tool runtime generation changed from {generation} to {reloaded} after the action readiness was checked; the run was not started.");
     }
 
     /// <summary>
@@ -64,6 +67,7 @@ public sealed class CliExecutionRefusalTests
         Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
             progress: null,
             TestContext.Current.CancellationToken)).Succeeded);
+        long generation = host.ExternalEnvironment.AcquireCurrent().Generation;
         var execution = new BeforeExecution(host.CompositionExecution, () =>
         {
             toolchain.Publish(2);
@@ -90,8 +94,8 @@ public sealed class CliExecutionRefusalTests
             error,
             TestContext.Current.CancellationToken);
 
-        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, ExperienceIds.CtrlRamReplace);
-        Assert.Contains("is no longer available", error.ToString(), StringComparison.Ordinal);
+        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, "ctrlram-replace",
+            $"The external tool runtime generation {generation} that the action readiness checked is no longer available because the tool configuration changed; the run was not started.");
     }
 
     /// <summary>
@@ -125,7 +129,8 @@ public sealed class CliExecutionRefusalTests
 
         Assert.True(exitCode == 1, error + Environment.NewLine + output);
         Assert.Equal(1, execution.Calls);
-        Assert.StartsWith("error: AB_FORMAT_SESSION_STALE: ", error.ToString(), StringComparison.Ordinal);
+        Assert.Equal("error: AB_FORMAT_SESSION_STALE: Inspect the current AB inputs before continuing." +
+            Environment.NewLine, error.ToString());
         Assert.Empty(output.ToString());
         Assert.False(File.Exists(outputPath));
         Assert.False(File.Exists(reportPath));
@@ -189,7 +194,7 @@ public sealed class CliExecutionRefusalTests
             error,
             TestContext.Current.CancellationToken);
 
-        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, ExperienceIds.GeneralMerge);
+        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, "general-merge", CatalogReloadMessage);
     }
 
     /// <summary>A catalog reload after Standard Merge preparation ends in a typed refusal, not an unhandled exception.</summary>
@@ -230,7 +235,7 @@ public sealed class CliExecutionRefusalTests
             error,
             TestContext.Current.CancellationToken);
 
-        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, ExperienceIds.StandardMerge);
+        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, "standard-merge", CatalogReloadMessage);
     }
 
     /// <summary>A plain invariant failure from execution still propagates; only the typed refusal is mapped.</summary>
@@ -268,15 +273,14 @@ public sealed class CliExecutionRefusalTests
         BeforeExecution execution,
         string outputPath,
         string reportPath,
-        string workflowId)
+        string workflowId,
+        string message)
     {
         Assert.True(exitCode == 1, error + Environment.NewLine + output);
         Assert.Equal(1, execution.Calls);
-        Assert.StartsWith("Issues:", error.ToString(), StringComparison.Ordinal);
-        Assert.Contains(
-            $"  {CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale} [{workflowId}]: ",
-            error.ToString(),
-            StringComparison.Ordinal);
+        Assert.Equal("Issues:" + Environment.NewLine +
+            $"  capability.readiness.runtime-snapshot-stale [{workflowId}]: {message}" + Environment.NewLine,
+            error.ToString());
         Assert.Empty(output.ToString());
         Assert.False(File.Exists(outputPath));
         Assert.False(File.Exists(reportPath));

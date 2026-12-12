@@ -400,6 +400,27 @@ public sealed partial class CanonicalCapabilityCatalogTests
             resolution.Issue!.Code);
     }
 
+    /// <summary>An empty reload explains why the last usable routes are still shown.</summary>
+    [Fact]
+    public void EmptyReloadExplainsWhyThePreviousCatalogIsRetained()
+    {
+        var empty = new CanonicalCapabilityCatalogCandidate(
+            "canonical-capability-catalog", "1.0.0", new string('b', 64), []);
+        var catalog = new CanonicalCapabilityCatalog(new QueueCapabilitySource(
+            CapabilityCatalogLoadResult.Success(CreateCandidate()),
+            CapabilityCatalogLoadResult.Success(empty)));
+        CapabilityCatalogReloadResult first = catalog.Reload(TestContext.Current.CancellationToken);
+
+        CapabilityCatalogReloadResult reload = catalog.Reload(TestContext.Current.CancellationToken);
+
+        Assert.True(reload.RetainedLastKnownGood);
+        Assert.Same(first.Snapshot, reload.Snapshot);
+        CapabilityCatalogIssue issue = Assert.Single(reload.Issues);
+        Assert.Equal("capability.catalog.invalid-candidate", issue.Code);
+        Assert.Equal("A canonical capability candidate must contain at least one exact route. (Parameter 'candidate')",
+            issue.Message);
+    }
+
     /// <summary>An empty candidate is rejected before it can replace the current snapshot.</summary>
     [Fact]
     public void ReloadRejectsEmptyCandidate()

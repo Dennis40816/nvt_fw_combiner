@@ -5,6 +5,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Infrastructure.Tests.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
@@ -40,6 +41,40 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group04
     {
+        /// <summary>Both the version map and CtrlRAM compilation reject a bank linked to another IC in the family.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void BankBLinkedToAnotherIcRetainsTheLocalParentRefusal(bool resolveVersionMap)
+        {
+            CapabilityRouteIdentity identity = new("NT51929", ExperienceIds.CtrlRamReplace, "1-ic", "nt51929-ab-merge-512k");
+            // The published request selects both banks. The interactive request selects B alone.
+            (V2RuntimeReferenceBankReplacePlan plan, IcBankReplaceCompileRequest request, _) =
+                Comparison.PrepareBankFirmwareVersionComparison(identity.RouteId, 1, resolveVersionMap ? "both" : "b", "b-bank");
+            IcBuiltInFirmwareSource source = IcTreeResourceFixture.Changed(
+                "bank: \"b-bank\"\n        rule: \"nt51929-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash\"",
+                "bank: \"b-bank\"\n        rule: \"nt51919-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash\"",
+                "ic/nt51929.yaml");
+            IcPublishedRoute row = Assert.Single(source.Catalog.Require().PublishedRoutes,
+                candidate => candidate.RouteId == identity.RouteId);
+
+            BuiltInFirmwareSourceResult<CompiledComposition> result = resolveVersionMap
+                ? source.CompileBankReplace(identity, Assert.Single(row.Publication.Selections), request)
+                : new IcBuiltInFirmwareRouteCompilation(source).CompileCtrlRamBanks(identity, row, request.Reference,
+                    request.Topology.ChipCount, BankSelectionSourceRequests(plan, request), plan.AbLayout);
+
+            BuiltInFirmwareSourceRefusal refusal = Assert.IsType<
+                BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(result).Refusal;
+            Assert.Equal(BuiltInFirmwareSourceRefusalKind.CompilationRejected, refusal.Kind);
+            IcFileError error = Assert.IsType<IcFileError>(refusal.IcError);
+            Assert.Equal(IcFileErrorCode.InvalidField, error.Code);
+            Assert.Equal("rules/ab-replace.nt51929.yaml", error.SourcePath);
+            Assert.Equal("same-IC bank-local parent", error.Subject);
+            CompositionIssue issue = Assert.Single(result.GetIssues());
+            Assert.Equal("capability.route.unavailable", issue.Code);
+            Assert.Equal("CompilationRejected: same-IC bank-local parent", issue.Message);
+        }
+
         /// <summary>Legal bank edits succeed with the same V2 plan, processor authority, complete output and write ranges.</summary>
         [Theory]
         [MemberData(nameof(BankFirmwareVersionCases), MemberType = typeof(IcRuleRouteComparisonTests))]
