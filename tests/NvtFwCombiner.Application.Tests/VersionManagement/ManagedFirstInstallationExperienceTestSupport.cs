@@ -23,8 +23,6 @@ internal static class ManagedFirstInstallationExperienceTestSupport
         IFreshInstallationCandidateSource source,
         IManagedFirstInstallationRootMaterializer materializer,
         IImmutableBootstrapLeaseHandoff handoff,
-        TimeSpan? admissionOperationCutoff = null,
-        TimeSpan? completionOperationCutoff = null,
         TimeProvider? timeProvider = null)
     {
         return new(
@@ -35,8 +33,6 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             source,
             materializer,
             handoff,
-            admissionOperationCutoff,
-            completionOperationCutoff,
             timeProvider);
     }
 
@@ -136,6 +132,7 @@ internal static class ManagedFirstInstallationExperienceTestSupport
         private int _loadIndex;
         internal bool LeaseActive { get; private set; }
         internal VersionManagerWriteLeaseIssue LeaseIssue { get; set; }
+        internal Action? BeforeFinalization { get; set; }
         internal VersionManagerWriteLeaseIssue SecondLeaseIssue { get; set; }
         internal int LeaseCount { get; private set; }
         internal int LeaseAttemptCount { get; private set; }
@@ -149,8 +146,11 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             TimeSpan waitTimeout,
             CancellationToken cancellationToken)
         {
+            if (++LeaseAttemptCount == 2)
+            {
+                BeforeFinalization?.Invoke();
+            }
             cancellationToken.ThrowIfCancellationRequested();
-            LeaseAttemptCount++;
             VersionManagerWriteLeaseIssue issue = LeaseAttemptCount == 2 &&
                 SecondLeaseIssue != VersionManagerWriteLeaseIssue.None
                     ? SecondLeaseIssue
@@ -657,7 +657,8 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             ManagedFirstInstallationMaterializationIssue.None,
         ImmutableBootstrapAdmissionOutcome admissionOutcome =
             ImmutableBootstrapAdmissionOutcome.Admitted,
-        VersionManagerStateLoadResult? finalState = null)
+        VersionManagerStateLoadResult? finalState = null,
+        TimeProvider? timeProvider = null)
     {
         string root = Root($"install-{Guid.NewGuid():N}");
         FreshInstallationCandidate candidate = Candidate();
@@ -678,7 +679,8 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             payload,
             source,
             materializer,
-            handoff);
+            handoff,
+            timeProvider: timeProvider);
         ManagedFirstInstallationPlanResult prepared = await experience.PrepareAsync(
             root,
             TestContext.Current.CancellationToken);

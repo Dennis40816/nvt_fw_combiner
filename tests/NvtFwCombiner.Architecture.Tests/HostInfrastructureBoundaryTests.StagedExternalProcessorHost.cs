@@ -4,7 +4,7 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class HostInfrastructureBoundaryTests
 {
-    /// <summary>External diff ownership excludes the existing CompositionEngine and CompositionRunService owners.</summary>
+    /// <summary>Processors and user scripts share a single staged byte comparison.</summary>
     [Fact]
     public void ExternalProcessorStagingDiffHasOneHostOwnerExcludingCompositionEngineAndCompositionRunService()
     {
@@ -14,7 +14,7 @@ public sealed partial class HostInfrastructureBoundaryTests
                 .Select(path => (Path.GetFileName(path).Split('.')[0], File.ReadAllText(path))),
         ];
 
-        Assert.Equal(["StagedExternalProcessorHost"], FindExternalDiffOwners(sources));
+        Assert.Equal(["StagedOutputDiff"], FindExternalDiffOwners(sources));
     }
 
     /// <summary>The two compatibility wrappers remain test entry points until the g.2 wiring wave deletes them.</summary>
@@ -56,11 +56,11 @@ public sealed partial class HostInfrastructureBoundaryTests
     public void ExternalProcessorDiffOwnerRuleDetectsSecondImplementation()
     {
         (string TypeName, string Source)[] sources = [
-            ("StagedExternalProcessorHost", "ByteDiff.FindChangedRanges(before, after)"),
+            ("StagedOutputDiff", "ByteDiff.FindChangedRanges(before, after)"),
             ("AnotherProcessor", "ByteDiff.FindChangedRanges(before, after)"),
         ];
 
-        Assert.Equal(["AnotherProcessor", "StagedExternalProcessorHost"], FindExternalDiffOwners(sources));
+        Assert.Equal(["AnotherProcessor", "StagedOutputDiff"], FindExternalDiffOwners(sources));
     }
 
     /// <summary>The production composition root builds the shared host directly.</summary>

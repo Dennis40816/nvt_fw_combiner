@@ -3,7 +3,7 @@ using NvtFwCombiner.Presentation.Avalonia.HexViewport;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-internal static partial class BinInspectorViewportAdapter
+internal static class BinInspectorViewportAdapter
 {
     internal static int PresentRows(ByteRange range, int fileLength)
     {
@@ -29,7 +29,7 @@ internal static partial class BinInspectorViewportAdapter
             {
                 long address = checked(range.Start + (index * 16L));
                 int length = (int)Math.Min(16, Math.Min(range.EndExclusive, bytes.Length) - address);
-                rows.Add(ProjectBytes(bytes.Span.Slice(checked((int)address), length), address)[0]);
+                rows.Add(HexViewportRow.Create(address, bytes.Span.Slice(checked((int)address), length)));
             }
             else if (index == presentRows)
             {

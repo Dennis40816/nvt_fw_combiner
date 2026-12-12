@@ -40,7 +40,7 @@ public sealed partial class StagedExternalProcessorHost
             throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.Unavailable);
         }
 
-        if (UserProcessFailure(result) is not null)
+        if (result.UserScriptFailure is not null)
         {
             throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.Unavailable);
         }

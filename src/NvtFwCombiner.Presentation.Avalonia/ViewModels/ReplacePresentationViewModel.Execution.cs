@@ -16,15 +16,6 @@ internal sealed partial class ReplacePresentationViewModel
             ? Text.GetReplaceReadinessStatus(SelectedReplaceMode, CanRunReplace())
             : Text.GetReplaceNotSupportedStatus(SelectedIc);
 
-    public Task BuildReplaceAsync(
-        string outputPath,
-        CtrlRamAuthoringDraftState? ctrlRamFirmwareVersionEdit = null)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-        return RunReplaceAsync(
-            build: true, outputPath, ctrlRamFirmwareVersionEdit, outputPathUsesAutomaticName: false);
-    }
-
     private async Task RequestBuildFromCommandAsync()
     {
         if (IsCtrlRamReplaceModeSelected)

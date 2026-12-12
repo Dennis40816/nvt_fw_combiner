@@ -14,6 +14,27 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group01
     {
+        /// <summary>Invalid bundle options distinguish a missing compiled delivery from a non-plain folder name.</summary>
+        [Theory]
+        [InlineData(true, "delivery",
+            "error: bundle.additional-delivery-unavailable: Bundle additional delivery 'ab-a-flashcode' is not declared by the exact prepared output. (Parameter 'additionalDeliveryKind')")]
+        [InlineData(false, "release/output",
+            "error: bundle-destination.name.invalid: Bundle folder name must be one plain name without path or control syntax. (Parameter 'folderName')")]
+        public async Task BundleOptionsReportTheExactRejectedIntent(bool includeA, string folder, string expected)
+        {
+            using TempWorkspace workspace = TempWorkspace.Create("bundle-intent");
+            string tp = workspace.Write("tp.bin", DeliveryTp("NT51950", 3));
+            string[] options = DeliveryArguments("NT51950", "cascade", tp, tp, includeA);
+            CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
+
+            CliRunResult result = await CliTestHarness.RunAbAsync(host,
+                ["build", .. options, "--bundle-parent", workspace.Root, "--bundle-name", folder],
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(64, result.ExitCode);
+            Assert.Equal(expected + Environment.NewLine, result.Error);
+        }
+
         /// <summary>Compares every delivered file and receipt, including collision resolution and shared TP copies.</summary>
         [Theory]
         [InlineData("NT51929", null, 1, true, true)]

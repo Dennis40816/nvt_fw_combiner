@@ -7,6 +7,24 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Checks absent singleton seeds through the IC compiler boundary.</summary>
 public sealed partial class IcRuleCompilerTests
 {
+    /// <summary>After the optional seed is omitted, the copy still has to fit the selected source file.</summary>
+    [Fact]
+    public void ShortOverlaySourceNamesTheOperationAndBinding()
+    {
+        (IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request) = OmittedSeedFixture();
+        IcStep overlay = selection.Plan.Steps[1] with
+        {
+            From = new IcEndpoint.Absolute("ctrlram-source", new ByteRange(1, 4), selection.Plan.Mark),
+        };
+        selection = selection with { Plan = selection.Plan with { Steps = [selection.Plan.Steps[0], overlay] } };
+
+        IcFileError error = IcFileAssertions.Failure(
+            IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.InvalidCompilation);
+
+        Assert.Equal("Operation 'overlay' source range is outside address space 'source-binding'. (Parameter 'operation')",
+            error.Subject);
+    }
+
     /// <summary>Only absence of an optional singleton seed permits an overlay first write.</summary>
     [Theory]
     [InlineData(false)]

@@ -454,7 +454,8 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal(1, reader.ReadCount);
         Assert.Equal([.. sharedBytes, .. sharedBytes], result.OutputBytes.ToArray());
         Assert.Equal(["dp-input", "tp-input"], result.Report.Inputs.Select(input => input.AddressSpaceId));
-        _ = Assert.Single(result.Report.Inputs.Select(input => input.Sha256).Distinct(StringComparer.Ordinal));
+        string expectedHash = FileStamp.FromBytes(sharedBytes).Sha256;
+        Assert.All(result.Report.Inputs, input => Assert.Equal(expectedHash, input.Sha256));
     }
 
     /// <summary>A failed shared artifact read is retried so each missing binding keeps its own issue.</summary>
@@ -496,13 +497,44 @@ public sealed partial class CompositionRunServiceTests
         Assert.Contains("IC number selection", exception.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>Only a plain original filename can enter the binding alongside the artifact locator.</summary>
+    [Theory]
+    [InlineData("inputs/dp.bin")]
+    [InlineData("dp\t1.bin")]
+    public void InputBindingRejectsPathOrControlSyntax(string fileName)
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            new InputArtifactBinding("dp-input", "dp-input", "dp-artifact", fileName));
+
+        Assert.Equal("value", error.ParamName);
+        Assert.Equal(new ArgumentException(
+            "Original file name must be a plain filename without path or control syntax.", error.ParamName).Message,
+            error.Message);
+    }
+
+    /// <summary>Report construction independently rejects paths and control characters in the original name.</summary>
+    [Theory]
+    [InlineData("inputs/dp.bin")]
+    [InlineData("dp\t1.bin")]
+    public void InputSummaryRejectsPathOrControlSyntax(string fileName)
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            new InputArtifactSummary("dp-input", "dp-artifact", 4, new string('a', 64), fileName));
+
+        Assert.Equal("originalFileName", error.ParamName);
+        Assert.Equal(new ArgumentException(
+            "Original file name must be a plain filename without path or control syntax.", error.ParamName).Message,
+            error.Message);
+    }
+
     /// <summary>Verifies output overrides are validated before a writer can see them.</summary>
     [Fact]
     public void RunRequestRejectsOutputFileNameWithPathSyntax()
     {
         ArgumentException exception = Assert.Throws<ArgumentException>(() => CreateRequest(outputFileName: @"..\escape.bin"));
 
-        Assert.Contains("Output file name", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(new ArgumentException("Output file name must be a plain filename without path syntax.",
+            "outputFileName").Message, exception.Message);
     }
 
     /// <summary>Verification keeps the exact evidence class and does not create another policy state.</summary>

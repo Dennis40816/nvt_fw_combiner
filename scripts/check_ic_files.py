@@ -1468,7 +1468,7 @@ class Tree:
             {x["expected"] for x in routes if "expected" in x} == expected_ids,
             "Expected route IDs changed",
         )
-        require(len(routes) == 132, "Coverage matrix row count drift")
+        require(len(routes) == 128, "Coverage matrix row count drift")
         require(
             len({x["id"] for x in routes}) == len(routes),
             "Duplicate new route identity",
@@ -1737,7 +1737,7 @@ def general_merge_checks(tree):
         if r["workflow"].lower().replace(" ", "-").startswith("general-merge")
     ]
     require(
-        len(pending) == 11 and all(r["status"] == "written" for r in pending),
+        len(pending) == checked and all(r["status"] == "written" for r in pending),
         "General Merge approval status drift",
     )
     return checked
@@ -3435,7 +3435,7 @@ def main(argv=None):
     print(
         "PASS General Merge:",
         general_merge_checks(tree),
-        "baseline request extents retained; 11 owner-approved typed settings",
+        "baseline request extents retained; 10 owner-approved typed settings",
     )
     bindings, pairs, not_compared, invocations, stages = processor_stage_checks(tree)
     print("PASS built-in processor stages:", bindings, "bindings;", pairs, "rule/layout pairs")

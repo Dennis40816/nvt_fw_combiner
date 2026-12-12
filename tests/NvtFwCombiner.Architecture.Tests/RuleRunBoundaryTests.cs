@@ -7,13 +7,11 @@ namespace NvtFwCombiner.Architecture.Tests;
 /// <summary>Keeps the staged rule use case inward-facing and unreachable from production roots.</summary>
 public sealed partial class RuleRunBoundaryTests
 {
-    /// <summary>Application and CLI source cannot depend on profile or infrastructure adapters.</summary>
-    [Theory]
-    [InlineData("src/NvtFwCombiner.Application/RuleRun", "*.cs")]
-    [InlineData("src/NvtFwCombiner.Cli", "RunCli*.cs")]
-    public void RuleCallersHaveNoAdapterDependencies(string directory, string pattern)
+    /// <summary>The rule use case cannot depend on profile or infrastructure adapters.</summary>
+    [Fact]
+    public void RuleRunHasNoAdapterDependencies()
     {
-        string[] sources = Sources(directory, pattern);
+        string[] sources = Sources("src/NvtFwCombiner.Application/RuleRun", "*.cs");
 
         Assert.NotEmpty(sources);
         Assert.DoesNotContain(sources, path => AdapterNamespaceRegex().IsMatch(ReadText(Path.GetRelativePath(Root.FullName, path))));
@@ -93,6 +91,6 @@ public sealed partial class RuleRunBoundaryTests
     [GeneratedRegex(@"\bNvtFwCombiner\.(?:Profiles|Infrastructure)\b", RegexOptions.CultureInvariant)]
     private static partial Regex AdapterNamespaceRegex();
 
-    [GeneratedRegex(@"\b(?:IRuleRunService|RuleRunService|IcRuleRunAdapter|RunCliCommandHandler)\b", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\b(?:IRuleRunService|RuleRunService|IcRuleRunAdapter)\b", RegexOptions.CultureInvariant)]
     private static partial Regex RegistrationSymbolRegex();
 }

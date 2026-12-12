@@ -27,6 +27,16 @@ internal sealed partial class IcTreeResourceFixture
         return new BuiltInIcTreeSource(new BuiltInIcResourceAccess(Names, Open));
     }
 
+    internal static NvtFwCombiner.Infrastructure.Composition.IcBuiltInFirmwareSource Changed(string before, string after, string path = "ic/nt51923.yaml")
+    {
+        IcTreeResourceFixture fixture = new();
+        string original = Encoding.UTF8.GetString(fixture.Resources[BuiltInIcTreeSource.ResourcePrefix + path]);
+        string changed = original.Replace(before, after, StringComparison.Ordinal);
+        Assert.NotEqual(original, changed);
+        fixture.ReplaceAndResealTree(path, changed);
+        return new NvtFwCombiner.Infrastructure.Composition.IcBuiltInFirmwareSource(fixture.Source());
+    }
+
     internal void Replace(string path, byte[] bytes)
     {
         Resources[BuiltInIcTreeSource.ResourcePrefix + path] = bytes;

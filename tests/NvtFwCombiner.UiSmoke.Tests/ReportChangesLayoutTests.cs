@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -23,6 +24,37 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Rendered layout regressions for the Report Changes workspace.</summary>
 public sealed class ReportChangesLayoutTests
 {
+    /// <summary>Moving between persisted ranges clears stale bytes and scrolls the selected card into view.</summary>
+    [AvaloniaFact]
+    public async Task RangeKeysScrollAndClearMissingReplay()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("report-range-keys");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1440, 900);
+        host.Shell.Reports.LoadReportJson(CreateReplayableRangeReport(), "history.json");
+        OpenChanges(host.Window, host.Shell);
+        host.Render();
+        ListBox ranges = Assert.Single(host.Window.GetVisualDescendants().OfType<ListBox>(),
+            list => list.Classes.Contains("reportHexDiffRanges"));
+        ScrollViewer scroll = Assert.Single(ranges.GetVisualDescendants().OfType<ScrollViewer>());
+        HexViewportControl view = Assert.Single(host.Window.GetVisualDescendants().OfType<HexViewportControl>(), v => v.IsEffectivelyVisible);
+        Assert.Equal(0x11, view.Snapshot!.Rows[0].Cells[0].PrimaryValue);
+        Assert.True(ranges.ContainerFromIndex(0)!.Focus());
+        host.Press(PhysicalKey.ArrowDown);
+        Assert.Equal(1, ranges.SelectedIndex);
+        Assert.Empty(view.Snapshot.Rows);
+        Assert.Null(view.Snapshot.SelectedAddress);
+        Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible &&
+            text.Classes.Contains("hexInspectorNotice") && text.Text!.Contains("does not retain complete replay bytes", StringComparison.Ordinal));
+        for (int i = 2; i < ranges.ItemCount; i++) { host.Press(PhysicalKey.ArrowDown); }
+        Assert.Equal(ranges.ItemCount - 1, ranges.SelectedIndex);
+        Assert.True(scroll.Offset.Y > 0);
+        for (int i = ranges.ItemCount - 1; i > 0; i--) { host.Press(PhysicalKey.ArrowUp); }
+        Assert.Equal(0, ranges.SelectedIndex);
+        Assert.Equal(0, scroll.Offset.Y);
+        Assert.Equal(0, view.Snapshot.SelectedAddress);
+        Assert.Equal(0x11, view.Snapshot.Rows[0].Cells[0].PrimaryValue);
+    }
+
     /// <summary>The range navigator reserves its scrollbar beside cards instead of covering them.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]
