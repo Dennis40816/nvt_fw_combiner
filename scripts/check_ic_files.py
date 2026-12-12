@@ -15,6 +15,7 @@ import itertools
 import json
 import re
 import sys
+from decimal import Decimal
 
 if __package__:
     from . import ic_files_integrity as integrity_checks
@@ -80,6 +81,22 @@ def read(path):
     )
 
 
+def read_contract(text):
+    # Keep the raw exponent and count normalized digits without expanding the number.
+    def number(token):
+        value = Decimal(token)
+        if not value:
+            return 0
+        exponent = token.lower().partition("e")[2]
+        require(not exponent or -(2**31) <= int(exponent) < 2**31,
+                "P836: contract exponent must fit Int32")
+        require(value.adjusted() < 4096,
+                "P835: normalized contract integer exceeds 4096 decimal digits")
+        return int(value) if value == value.to_integral_value() else float(token)
+
+    return json.loads(text, object_pairs_hook=unique_pairs, parse_int=number, parse_float=number)
+
+
 def walk(data, path="$", key=None):
     yield path, data, key
     if isinstance(data, dict):
@@ -94,8 +111,8 @@ def fallback_schema_check(document, schema):
     """Small schema-subset evaluator, used only if jsonschema cannot import."""
 
     supported = {
-        "$schema", "$defs", "$ref", "schema-version", "title", "description", "default",
-        "type", "const", "enum", "oneOf", "allOf", "not", "if", "then",
+        "$schema", "$id", "$defs", "$ref", "schema-version", "title", "description", "default",
+        "type", "const", "enum", "oneOf", "anyOf", "allOf", "not", "if", "then", "else",
         "properties", "required", "additionalProperties", "minProperties",
         "items", "minItems", "maxItems", "uniqueItems", "contains",
         "minLength", "maxLength", "pattern", "minimum", "maximum", "dependentRequired",
@@ -115,10 +132,10 @@ def fallback_schema_check(document, schema):
         for keyword in ("properties", "$defs"):
             for child in rule.get(keyword, {}).values():
                 check_keywords(child)
-        for keyword in ("items", "contains", "additionalProperties", "if", "then", "not"):
+        for keyword in ("items", "contains", "additionalProperties", "if", "then", "else", "not"):
             if keyword in rule:
                 check_keywords(rule[keyword])
-        for keyword in ("oneOf", "allOf"):
+        for keyword in ("oneOf", "anyOf", "allOf"):
             for child in rule.get(keyword, []):
                 check_keywords(child)
 
@@ -132,17 +149,16 @@ def fallback_schema_check(document, schema):
                 return False
         if "oneOf" in rule and sum(valid(data, x) for x in rule["oneOf"]) != 1:
             return False
+        if "anyOf" in rule and not any(valid(data, x) for x in rule["anyOf"]):
+            return False
         if "allOf" in rule and not all(valid(data, x) for x in rule["allOf"]):
             return False
         if "not" in rule and valid(data, rule["not"]):
             return False
-        if (
-            "if" in rule
-            and valid(data, rule["if"])
-            and "then" in rule
-            and not valid(data, rule["then"])
-        ):
-            return False
+        if "if" in rule:
+            branch = "then" if valid(data, rule["if"]) else "else"
+            if branch in rule and not valid(data, rule[branch]):
+                return False
         if "const" in rule and data != rule["const"]:
             return False
         if "enum" in rule and data not in rule["enum"]:
@@ -209,13 +225,18 @@ def key(v):
     return json.dumps(v, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
-def index(xs):
+def by_id(xs, member):
     out = {}
     for x in xs:
-        if x["id"] in out:
-            raise ValueError("Duplicate id " + x["id"])
-        out[x["id"]] = {k: v for k, v in x.items() if k != "id"}
+        if x[member] in out:
+            raise ValueError(f"Duplicate {member} {x[member]}")
+        out[x[member]] = x
     return out
+
+
+def index(xs):
+    return {name: {k: v for k, v in x.items() if k != "id"}
+            for name, x in by_id(xs, "id").items()}
 
 
 def matches(w, facts):
@@ -1591,6 +1612,13 @@ def view_contract_checks(tree):
                 for view in contract["views"]:
                     require("region" not in view or view["region"] in regions,
                             "Unknown view region " + view["id"])
+                    region = regions.get(view.get("region"))
+                    if region and region.get("origin") == "operation" and region["space"] == view["space"]:
+                        source = index(layout["inputs"]).get(view["space"])
+                        if source:
+                            _, start, end = reference_range(view, regions, view["id"])
+                            limit = min(source.get("sizes") or [source["min-length"]], key=lambda s: int(s, 16))
+                            require(start < end <= int(limit, 16), "Source view exceeds input " + view["id"])
 
 
 def differences(a, b, path="$"):
@@ -1723,7 +1751,12 @@ def dynamic_registrations():
 
 @functools.lru_cache(maxsize=1)
 def builtin_documents():
-    return [read(path) for path in sorted((ROOT / "profiles/built-in").rglob("*.json"))]
+    documents = [read_contract(path.read_text(encoding="utf-8-sig"))
+                 for path in sorted((ROOT / "profiles/built-in").rglob("*.json"))]
+    for document in documents:
+        if "imageMaps" in document:
+            check_family_evidence(document)
+    return documents
 
 
 def layout_uses(tree, file, layout):
@@ -2072,6 +2105,7 @@ def catalog_geometry_checks(tree, expected_invocations):
                 policy = invocation_policy(run)
                 cascade = any(c["commandId"] == p["commandId"] for c in expected_invocations[identity] for profile in postbuild_catalog()["profiles"] for p in profile["cascadeCommands"])
                 count = invocation_ic_count(document, raw["id"], policy) if policy and cascade else None
+                require("placed-write" not in run or count is not None, "Placed-write requires a cascade policy: " + identity)
                 for command, expected in zip(run["commands"], expected_invocations[identity]):
                     context = file + ":" + raw["id"] + ":" + command["id"]
                     blocks = []
@@ -2506,6 +2540,838 @@ def rejection_cases(tree):
     return rejected
 
 
+@functools.cache
+def family_schemas():
+    contracts = ROOT / "docs/contracts"
+    full = read(contracts / "firmware-family-v1.3-full-image-metadata.schema.json")
+    common = read(contracts / "firmware-family-v1.3-common-fw-version.schema.json")
+    ab = read(contracts / "firmware-family-v1.2-ab-format.schema.json")
+    # Both successor schemas retain wire version 1.1. The IC read revision
+    # adds a TP read area with the same addressed-range contract as locators.
+    full["$defs"]["applicability"]["properties"]["commonFirmwareVersionFrom"] = (
+        common["$defs"]["applicability"]["properties"]["commonFirmwareVersionFrom"])
+    full["$defs"]["imageMap"]["properties"]["tpReadArea"] = {"$ref": "#/$defs/addressedRange"}
+    return {s["properties"]["schemaVersion"]["const"]: s for s in (full, ab)}
+
+
+def contains(bounds, start, length):
+    return bounds["start"] <= start and start + length <= bounds["start"] + bounds["length"]
+
+
+def check_projection(name, fields, relations):
+    """Widths consumed by the typed metadata readers, in bytes."""
+    if name == "firmware-config-general-parameters":
+        byte_fields = (
+            "tp-firmware-version tp-firmware-version-complement sensor-count-x sensor-count-y "
+            "maximum-operable-fingers report-irq-type tp-firmware-subversion observed-ic-count "
+            "outermost-ic-master-enable cascade-enable common-firmware-major-version "
+            "common-firmware-minor-version common-firmware-additional-version"
+        ).split()
+        if "event-buffer-format-version" in fields:
+            byte_fields.append("event-buffer-format-version")
+        words = ("display-resolution-x", "display-resolution-y", "tp-resolution-x", "tp-resolution-y", "pid")
+        require(relations.get("firmware-version-complement") ==
+                ("tp-firmware-version", "tp-firmware-version-complement"), "Missing FWConfig complement")
+    elif name == "dpcmi":
+        byte_fields, words = ["jira-low", "dp-major", "dp-minor", "jira-high"], []
+        require(all(fields.get(k, ())[2:] == (4,) for k in ("dp-minor", "jira-high")), "DPCMI nibble width")
+    elif name == "ldc-version":
+        byte_fields, words = ["ldc-version"], []
+    elif name == "tp-svn":
+        require(all(fields.get(k, ())[:2] == ("bytes", width)
+                    for k, width in (("svn-flags", 1), ("svn-revision", 3))), "TP SVN projection")
+        return
+    else:
+        return
+    for width, names in ((1, byte_fields), (2, words)):
+        for field in names:
+            require(fields.get(field, ())[:2] == ("unsigned-integer", width),
+                    f"Invalid {name} projection field {field}")
+
+
+def check_header(header, fields, length):
+    spans = by_id(header["spans"], "spanId")
+    semantics = by_id(header["fieldSemantics"], "fieldId")
+    require(semantics.keys() == fields.keys(), "Header semantics must cover every field")
+    for span in spans.values():
+        bounds = span["range"]
+        require(bounds["start"] + bounds["length"] <= length, "Header span exceeds definition")
+    end = 0
+    for name, field in sorted(fields.items(), key=lambda pair: pair[1]["offset"]):
+        semantic = semantics[name]
+        require(field["offset"] >= end, "Overlapping header fields")
+        end = field["offset"] + field["widthBytes"]
+        span = spans.get(semantic["spanId"])
+        require(span and contains(span["range"], field["offset"], field["widthBytes"]), "Invalid header span")
+        basis = {"destination-address": "absolute", "tp-bin-start-address": "tp-bin-offset"}
+        require(semantic.get("storedAddress", {}).get("basis") == basis.get(semantic["role"]),
+                "Header address basis differs from role")
+    series = by_id(header["fieldSeries"], "seriesId")
+    used = set()
+    for item in series.values():
+        members = by_id(item["members"], "index")
+        for i, member in members.items():
+            name = member["fieldId"]
+            require(name not in used and semantics.get(name, {}).get("logicalIndex") == i, "Invalid series index")
+            used.add(name)
+        for row in by_id(item["applicability"], "icCount").values():
+            require(set(row["activeIndices"]) <= members.keys(), "Unknown active index")
+    for group in by_id(header["fieldGroups"], "groupId").values():
+        names = list(group["fieldIds"])
+        for ref in group["seriesIds"]:
+            require(ref in series, "Unknown header series")
+            names.extend(member["fieldId"] for member in series[ref]["members"])
+        require(set(names) <= fields.keys() and len(names) == len(set(names)), "Invalid header group fields")
+
+
+def check_definition(s):
+    fields = by_id(s["fields"], "fieldId")
+    shapes = {}
+    for name, field in fields.items():
+        width = field["widthBytes"]
+        require(field["offset"] + width <= s["length"], "Metadata field range exceeds definition: " + name)
+        bits = field.get("bitSlice", {})
+        require(bits.get("leastSignificantBit", 0) + bits.get("bitCount", 0) <= 8 * width, "Invalid bit slice")
+        shapes[name] = (field["encoding"], width, bits.get("bitCount"))
+    for assertion in s["assertions"]:
+        expected = bytes.fromhex(assertion["expectedHex"])
+        require(assertion["offset"] + len(expected) <= s["length"], "Assertion exceeds metadata length")
+        if "maskHex" in assertion:
+            mask = bytes.fromhex(assertion["maskHex"])
+            require(len(mask) == len(expected) and all(v & ~m == 0 for v, m in zip(expected, mask)),
+                    "Invalid assertion mask")
+    relations = {}
+    for name, relation in by_id(s.get("relations", []), "relationId").items():
+        a, b = relation["sourceFieldId"], relation["relatedFieldId"]
+        require(a != b and a in fields and b in fields and shapes[a] == shapes[b]
+                and shapes[a][0] == "unsigned-integer" and shapes[a][2] is None, "Invalid relation fields")
+        relations[name] = (a, b)
+    check_projection(s["structureId"], shapes, relations)
+    if "tpFlashHeader" in s:
+        check_header(s["tpFlashHeader"], fields, s["length"])
+
+
+def check_family_locator(s, structures, definitions, regions, image):
+    locator = s["locator"]
+    length = definitions[s["structureId"]]["length"]
+    allowed = regions.get(locator["allowedResultRegionId"])
+    require(allowed, "Unknown locator allowed region")
+    kind = locator["kind"]
+    if kind == "absolute-range":
+        bounds = locator["range"]
+        require(bounds["length"] == length and contains(allowed, bounds["start"], length), "Invalid absolute locator")
+    elif kind == "region-relative":
+        base = regions.get(locator["regionId"])
+        require(base, "Unknown relative locator region")
+        start = base["start"] + locator["offset"]
+        require(contains(base, start, length) and contains(allowed, start, length), "Relative locator escapes region")
+    elif kind == "marker-relative":
+        search = locator["searchRange"]
+        starts = search["length"] - len(bytes.fromhex(locator["markerHex"])) + 1
+        last = search["start"] + starts - 1 + locator["resultOffset"]
+        require(0 <= last <= 2**63 - 1 - length, "Marker result outside address range")
+        selection = locator.get("selection", {})
+        require(selection.get("expectedMatchCount", 1) <= starts, "Marker count exceeds available starts")
+        require(selection.get("kind") != "terminal-match" or definitions[s["structureId"]]["assertions"],
+                "Terminal marker requires assertion")
+    else:
+        prerequisite = locator["prerequisiteStructureId"]
+        require(prerequisite in structures, "Missing prerequisite structure")
+        require(any(f["fieldId"] == locator["prerequisiteFieldId"] and f["encoding"] == "unsigned-integer"
+                    for f in definitions[prerequisite]["fields"]), "Invalid prerequisite field")
+        previous = -1
+        for branch in sorted(locator["branches"], key=lambda b: b["minimumValue"]):
+            require(previous < branch["minimumValue"] <= branch["maximumValue"], "Invalid locator intervals")
+            previous = branch["maximumValue"]
+            anchor = branch["anchorRange"]
+            start = anchor["start"] + locator["resultOffset"]
+            require(contains(anchor, start, length) and contains(allowed, start, length), "Selected locator escapes anchor")
+    for _, bounds, _ in walk(locator):
+        if isinstance(bounds, dict) and "addressSpaceId" in bounds:
+            require(bounds["addressSpaceId"] == image["addressSpaceId"]
+                    and bounds["start"] + bounds["length"] <= image["applicability"]["capacityBytes"],
+                    "Locator range outside map")
+
+
+def check_ab_variants(policy, maps, selected, definitions, regions):
+    formats = by_id(policy["formats"], "uniqueId")
+    require(policy["commonFormatId"] not in formats, "Reserved A/B format")
+    values = [v for f in formats.values() for v in f["defaultRecognitionValues"]]
+    require(len(values) == len(set(values)), "Duplicate A/B recognition value")
+    primary = policy["primaryBindings"]
+    a, b = primary["tpAStructureId"], primary["tpBStructureId"]
+    groups, contexts = {}, {}
+    for variant in policy["variants"]:
+        member, fmt, mid = variant["memberId"], variant["formatId"], variant["mapId"]
+        require(mid in maps and (fmt in formats or fmt == policy["commonFormatId"]), "Unknown A/B map or format")
+        scope = maps[mid]["applicability"]
+        require(member in scope["memberIds"] and "ab-merge" in scope["modeIds"], "Invalid A/B applicability")
+        groups.setdefault((member, fmt), []).append(scope["topologyRequirement"])
+        pair = selected[mid]
+        require(a in pair and b in pair and definitions[a] is definitions[b]
+                and pair[a]["artifactBindingId"] != pair[b]["artifactBindingId"], "Invalid A/B primary pair")
+        for name in (a, b):
+            locator = pair[name]["locator"]
+            context = (maps[mid]["addressSpaceId"], regions[mid][locator["allowedResultRegionId"]])
+            require(contexts.setdefault((member, name), context) == context, "Inconsistent A/B primary region")
+    definition = definitions[a]
+    require(any(f["fieldId"] == primary["fieldId"] and f["widthBytes"] == 1
+                and f["encoding"] == "unsigned-integer" and "bitSlice" not in f for f in definition["fields"]),
+            "Invalid A/B primary field")
+    require(primary["relationId"] in {r["relationId"] for r in definition.get("relations", [])},
+            "Missing A/B primary relation")
+    for group in groups.values():
+        baselines = by_id((x for x in group if x["kind"] != "exact-count"), "kind")
+        require("none" not in baselines or len(group) == 1, "Mixed A/B topology")
+        if "cascade" in baselines:
+            require(baselines["cascade"] == {"kind": "cascade", "minimumChipCount": 2}, "Invalid A/B cascade")
+        for count in by_id((x for x in group if x["kind"] == "exact-count"), "chipCount"):
+            require(("single" if count == 1 else "cascade") in baselines, "A/B override lacks compatible baseline")
+
+
+def check_relationships(family, maps, selected, definitions, regions):
+    perfect, shared = set(), set()
+    for rel in by_id(family.get("familyRelationships", []), "relationshipId").values():
+        members = set(rel["memberIds"])
+        if rel["relationshipKind"] == "perfect-like-family":
+            require(perfect.isdisjoint(members), "Overlapping perfect families")
+            perfect.update(members)
+            scopes = [set(m["applicability"]["memberIds"]) for m in maps.values()]
+            require(any(members <= scope for scope in scopes)
+                    and all(not members & scope or members <= scope for scope in scopes), "Partial perfect family")
+            continue
+        ids = rel["applicability"]["mapIds"]
+        require(set(ids) <= maps.keys() and
+                {x for mid in ids for x in maps[mid]["applicability"]["memberIds"]} == members,
+                "Shared relationship member mismatch")
+        for fact in rel["sharedFactReferences"]:
+            name = fact["factId"]
+            values = []
+            for mid in ids:
+                identity = mid, fact["factKind"], name
+                require(identity not in shared, "Duplicate shared fact")
+                shared.add(identity)
+                if fact["factKind"] == "region":
+                    values.append(regions[mid].get(name))
+                else:
+                    values.extend(definitions[s] for s in selected[mid] if definitions[s]["structureId"] == name)
+            require(len(values) == len(ids) and values[0] and all(x == values[0] for x in values),
+                    "Missing or inconsistent shared fact " + name)
+    require(not any(a[k] in perfect for a in family["factAliases"] for k in ("sourceMemberId", "targetMemberId"))
+            and not any(c["memberId"] in perfect for c in family["capabilities"]), "Member-specific perfect family fact")
+
+
+def check_region_owner(region):
+    owners = {"ctrlram": "tp", "customer-information": "customer", "reserved": "reserved", "unmapped": "unknown"}
+    if region["kind"] in owners:
+        require(region["owner"] == owners[region["kind"]], "Invalid region owner for " + region["kind"])
+
+
+def check_family_maps(family, definitions):
+    members = by_id(family["members"], "memberId")
+    maps = by_id(family["imageMaps"], "mapId")
+    metadata = by_id(family["metadataSets"], "metadataSetId")
+    sets = {}
+    for name, group in by_id(family["regionSets"], "regionSetId").items():
+        by_id(group["regions"], "regionId")
+        for region in group["regions"]:
+            check_region_owner(region)
+        by_id(group.get("regionInstances", []), "instanceId")
+        for template in by_id(group.get("regionTemplates", []), "templateId").values():
+            local = by_id(template["regions"], "regionId")
+            for r in local.values():
+                check_region_owner(r)
+                if "parentRegionId" in r:
+                    parent = local.get(r["parentRegionId"])
+                    require(parent and contains(parent["range"], **r["range"]), "Invalid template parent")
+        sets[name] = profile_checks.builtin_region_set(group)
+        for region in group["regions"]:
+            sets[name][region["regionId"]]["declaration"] = region
+    aliases, metadata_aliases = {}, {}
+    for alias in family["factAliases"]:
+        scope = alias["applicability"]
+        for side in ("source", "target"):
+            image = maps[alias[side + "MapId"]]["applicability"]
+            require(alias[side + "MemberId"] in image["memberIds"] and
+                    all(image.get(k) == v for k, v in scope.items()), "Invalid alias applicability")
+        if alias["factKind"] == "region-set":
+            aliases[alias["targetMapId"], alias["targetRegionSetId"]] = alias["sourceRegionSetId"]
+        if alias["factKind"] == "metadata-set":
+            metadata_aliases[alias["targetMapId"], alias["targetMemberId"], alias["targetMetadataSetId"]] = (
+                alias["sourceMetadataSetId"])
+    regions, selected, slots = {}, {}, {}
+    used = set()
+    for mid, image in maps.items():
+        scope = image["applicability"]
+        require(set(scope["memberIds"]) <= members.keys(), "Unknown map member")
+        topology = scope["topologyRequirement"]
+        if "maximumChipCount" in topology:
+            require(topology["minimumChipCount"] <= topology["maximumChipCount"], "Inverted cascade counts")
+        capacity, space = scope["capacityBytes"], image["addressSpaceId"]
+        if "tpReadArea" in image:
+            area = image["tpReadArea"]
+            require(area["addressSpaceId"] == space and area["start"] + area["length"] <= capacity,
+                    "Invalid TP read area")
+        regions[mid] = {}
+        for name in image["regionSetIds"]:
+            group = sets[aliases.get((mid, name), name)]
+            require(all(r["space"] == space and r["start"] + r["length"] <= capacity for r in group.values()),
+                    "Invalid map address space or capacity: " + mid)
+            require(regions[mid].keys().isdisjoint(group), "Duplicate map region")
+            regions[mid].update(group)
+        set_ids = []
+        for sid in image["metadataSetIds"]:
+            sources = {metadata_aliases.get((mid, member, sid), sid) for member in scope["memberIds"]}
+            require(len(sources) == 1 and sources <= metadata.keys(), "Ambiguous or unknown metadata set " + sid)
+            set_ids.extend(sources)
+        used.update(set_ids)
+        structures = by_id((s for sid in set_ids for s in metadata[sid]["structures"]), "structureId")
+        selected[mid] = structures
+        check_predicates(scope, structures, definitions)
+        markers = [s["locator"] for s in structures.values() if s["locator"].get("markerHex") == "004e5654"]
+        flags = [m["searchRange"] for m in markers if m["searchRange"]["length"] == 4
+                 and m["resultOffset"] == -0xFFC and m.get("selection", {}).get("kind") == "unique"]
+        if flags:
+            require(len(flags) == len(markers) and all(f == flags[0] for f in flags), "Inconsistent NVT end flag")
+            if "tpReadArea" in image:
+                require(contains(image["tpReadArea"], flags[0]["start"], 4), "TP read area misses end flag")
+        for s in structures.values():
+            check_family_locator(s, structures, definitions, regions[mid], image)
+            seen = set()
+            while "prerequisiteStructureId" in s["locator"]:
+                require(s["structureId"] not in seen, "Metadata prerequisite cycle")
+                seen.add(s["structureId"])
+                s = structures[s["locator"]["prerequisiteStructureId"]]
+        for member, mode in itertools.product(scope["memberIds"], scope["modeIds"]):
+            slots.setdefault((member, mode, key(topology), capacity), []).append(mid)
+    require(used == metadata.keys(), "Unreferenced metadata set")
+    for alias in family["factAliases"]:
+        source, target = alias["sourceMapId"], alias["targetMapId"]
+        for scope in (alias["applicability"], maps[source]["applicability"], maps[target]["applicability"]):
+            for predicate in scope.get("metadataPredicates", []):
+                name = predicate["metadataStructureId"]
+                require(name in selected[source] and name in selected[target], "Alias predicate structure mismatch")
+    facts = set()
+    for fact in family["capabilities"]:
+        mid, member = fact["mapId"], fact["memberId"]
+        require(mid in maps and member in maps[mid]["applicability"]["memberIds"], "Invalid capability member or map")
+        identity = mid, member, fact["capabilityFactId"]
+        require(identity not in facts, "Duplicate capability fact")
+        facts.add(identity)
+        check_predicates(fact["applicability"], selected[mid], definitions)
+    bindings = set()
+    for ids in slots.values():
+        versions = [maps[mid]["applicability"].get("commonFirmwareVersionFrom") for mid in ids]
+        if any(versions):
+            values = [tuple(map(int, (v or "1.0.0").split("."))) for v in versions]
+            require(values[0] == (1, 0, 0) and values == sorted(set(values)), "Invalid Common FW version slots")
+            require(not family["factAliases"], "Version slots cannot use aliases")
+            for mid in ids:
+                name = "firmware-config-general-parameters"
+                require(name in selected[mid] and definitions[name]["structureId"] == name, "Missing FWConfig anchor")
+                bindings.add(selected[mid][name]["artifactBindingId"])
+    require(len(bindings) <= 1, "Common FW artifact varies")
+    views = set()
+    for view in by_id(family.get("fullImageMetadataViews", []), "viewId").values():
+        mid = view["mapId"]
+        for member in view["memberIds"]:
+            require(member in maps[mid]["applicability"]["memberIds"] and (mid, member) not in views,
+                    "Invalid full-image view member")
+            views.add((mid, member))
+        by_id(view["metadataBindings"], "bindingId")
+        entries = by_id(view["metadataBindings"], "structureId")
+        for name, entry in entries.items():
+            require(name in selected[mid], "Unknown view structure")
+            locator = selected[mid][name]["locator"]
+            require(locator.get("prerequisiteStructureId", name) in entries, "Missing view prerequisite")
+            fields = {x["fieldId"] for x in definitions[name]["fields"]}
+            require(all(t["targetKind"] == "field" and t["targetId"] in fields for t in entry["targetReferences"]),
+                    "Unknown view target")
+    check_relationships(family, maps, selected, definitions, regions)
+    if "abFormatPolicy" in family:
+        check_ab_variants(family["abFormatPolicy"], maps, selected, definitions, regions)
+
+
+def check_family_evidence(family):
+    require(not family["capabilities"] and
+            not any(a["factKind"] == "capability" for a in family["factAliases"]),
+            "P810/P812: verify capability satisfiability and image-map containment for "
+            + family["familyId"])
+    for item in family["imageMaps"] + family["factAliases"]:
+        for predicate in item["applicability"].get("metadataPredicates", []):
+            require(not any(type(v) in (int, float) for v in predicate["expectedValues"]),
+                    "P835/P836: verify numeric predicate digit and exponent bounds for "
+                    + family["familyId"])
+
+
+def check_families(envelopes):
+    providers = {}
+    full_images = set()
+    for envelope, family in envelopes:
+        schema = family_schemas().get(family["schemaVersion"])
+        require(schema, "Unsupported embedded family schema")
+        try:
+            fallback_schema_check(family, schema)
+        except ValueError as error:
+            raise ValueError(f"{envelope['source-path']}: {error}") from error
+        if envelope["metadata-provider"]:
+            providers[family["familyId"], family["familyVersion"], envelope["source-content-hash"]] = family
+        capacities = {m["mapId"]: m["applicability"]["capacityBytes"] for m in family["imageMaps"]}
+        for view in family.get("fullImageMetadataViews", []):
+            for member in view["memberIds"]:
+                slot = (member, capacities[view["mapId"]])
+                require(slot not in full_images, "Ambiguous full-image metadata plan")
+                full_images.add(slot)
+
+    for _, family in envelopes:
+        structures = by_id((s for group in family["metadataSets"] for s in group["structures"]), "structureId")
+        definitions = {}
+        for name, s in structures.items():
+            if "definitionReference" not in s:
+                check_definition(s)
+            seen = set()
+            while "definitionReference" in s:
+                ref = s["definitionReference"]
+                identity = ref["familyId"], ref["familyVersion"], ref["familyContentHash"]
+                require((identity, ref["structureId"]) not in seen, "Metadata definition cycle")
+                seen.add((identity, ref["structureId"]))
+                provider = providers.get(identity)
+                matches = [x for m in provider["metadataSets"] for x in m["structures"]
+                           if x["structureId"] == ref["structureId"]] if provider else []
+                require(len(matches) == 1, "Invalid metadata definition reference: " + name)
+                s = matches[0]
+            definitions[name] = s
+        check_family_maps(family, definitions)
+        check_family_evidence(family)
+
+
+def check_naming(naming, rule):
+    tokens = naming["tokens"]
+    template = naming["template"]
+    require(re.fullmatch(r"(?:[^{}]|\{[^{}]+\})*", template)
+            and set(re.findall(r"\{([^{}]+)\}", template)) == {t["id"] for t in tokens},
+            "Invalid naming template " + naming["id"])
+    require(not tokens or {"artifact-type", "invalid-characters"} <= naming.keys(), "Missing naming contract")
+    for token in tokens:
+        source = token.get("source-kind") or token.get("fact") or token.get("formatter")
+        facts = {"unspecified", "compiled-ic", "run-date-local", "run-date-utc"}
+        metadata = source in {"dpcmi-version", "firmware-config-tp-version"}
+        require(token.get("fact", "unspecified") in facts and (source in facts or metadata)
+                and not ("source-kind" in token and "from-fields" in token), "Invalid naming token source")
+        require(bool(token.get("metadata-bindings")) == metadata == bool(token.get("metadata-space")),
+                "Invalid naming token metadata")
+    if rule == "general-merge":
+        require(naming.get("rule-id") is None and naming.get("artifact-type") == "unspecified"
+                and naming.get("invalid-characters") == "reject" and len(tokens) == 1
+                and tokens[0].get("fact") == "compiled-ic" and tokens[0].get("formatter") == "lowercase"
+                and tokens[0]["missing"] == "reject", "Invalid General naming")
+
+
+def check_located_fields(tree, layout):
+    regions = index(layout["regions"])
+    located = {x["id"]: tree.located(x) for x in layout["fields"]}
+    require(set(layout.get("metadata-membership", [])) <= located.keys(), "Unknown metadata membership")
+    for placement in layout["fields"]:
+        name = placement["id"]
+        f = located[name]
+        if f["kind"] != "structure":
+            require("definition-id" not in placement, "Only structures have a definition-id")
+            if f["kind"] == "group":
+                for policy in f.get("format-policy", []):
+                    require(len(set(policy["primaries"])) == len(policy["primaries"]) == 2, "Invalid format primaries")
+                continue
+            refs = f["from-fields"]
+            require(f["kind"] == "projection" and f["decoder"] == "common-fw-version"
+                    and f["target"] == "common-firmware-version" and len(set(refs)) == len(refs) == 3,
+                    "Invalid Common FW projection")
+            for ref in refs:
+                parent, _, field = ref.partition(".")
+                require(located.get(parent, {}).get("fields", {}).get(field, {}).get("decoder") in ("u8le", "u8be"),
+                        "Invalid Common FW component " + ref)
+            continue
+        at = f["at"]
+        length = int(at["length"], 16) if "length" in at else int(at["end"], 16) - int(at["start"], 16)
+        if at.get("kind") == "marker":
+            search = at["search"]
+            require(search["space"] == at["space"], "Invalid marker search space")
+            require((at["match"] == "unique") == ("match-count" not in at), "Invalid marker match count")
+            start = int(search["end"], 16) - len(bytes.fromhex(at["bytes"])) + at["offset"]
+            require(0 <= start <= 2**63 - 1 - length, "Marker range overflow")
+        elif at.get("kind") == "selected":
+            ref = at["from-fields"].split(".")
+            require(len(ref) == 3 and ref[0] == "fields"
+                    and located.get(ref[1], {}).get("fields", {}).get(ref[2], {}).get("decoder", "").startswith("u"),
+                    "Invalid selected locator prerequisite")
+            offsets = set()
+            for case in at["cases"]:
+                when, result, anchor = case["when"], case["result"], case["anchor"]
+                require(when["kind"] == "interval" and when["fact"] == at["from-fields"]
+                        and when["at-least"] <= when["at-most"] and anchor["space"] == result["space"] == at["space"]
+                        and int(result["end"], 16) - int(result["start"], 16) == length, "Invalid selected locator")
+                offsets.add(int(result["start"], 16) - int(anchor["start"], 16))
+            require(len(offsets) == 1, "Selected locator needs one common offset")
+        elif "region" in at:
+            base = regions[at["region"]]
+            start = int(base["start"], 16) + int(at.get("offset", "0"), 16)
+            require(int(base["start"], 16) <= start and start + length <= int(base["end"], 16),
+                    "Relative field outside region")
+            if "within" in at:
+                require(at["within"] in regions, "Unknown relative locator region")
+        else:
+            region = regions.get(at.get("within"))
+            require(region and int(region["start"], 16) <= int(at["start"], 16)
+                    and int(at["end"], 16) <= int(region["end"], 16), "Absolute field outside region")
+        if layout["banks"] and at["space"] == "reference-base":
+            require("start" in at or at.get("kind") == "marker", "Invalid bank locator")
+            bounds = at.get("search", at)
+            start, end = int(bounds["start"], 16), int(bounds["end"], 16)
+            banks = sorted(layout["banks"], key=lambda b: int(b["start"], 16))
+            tp = regions[banks[0]["tp-code-region"]]
+            owners = [b for b in banks if int(regions[b["tp-code-region"]]["start"], 16) <= start
+                      and end <= int(regions[b["tp-code-region"]]["end"], 16)]
+            require(len(owners) == 1, "Ambiguous bank locator")
+            base = int(owners[0]["start"], 16)
+            require(int(tp["start"], 16) <= start - base and end - base <= int(tp["end"], 16),
+                    "Bank-local locator outside TP")
+        shapes = {}
+        for field, item in f["fields"].items():
+            pos, decoder = item["at"], item["decoder"]
+            width = int(pos["end"], 16) - int(pos["start"], 16)
+            require(item["kind"] == "scalar" and pos["space"] == name and int(pos["end"], 16) <= length,
+                    "Invalid structure field range " + field)
+            numeric = re.fullmatch(r"(u24|[ui](?:8|16|32))(le|be)", decoder)
+            require(item.get("encoding", decoder) == decoder and
+                    (decoder in ("bytes", "printable-ascii") or numeric and int(decoder[1:-2]) == width * 8),
+                    "Invalid field decoder " + field)
+            bits = item.get("bits", [])
+            if bits:
+                require(len(bits) == 1 and decoder.startswith("u")
+                        and bits[0]["bit-offset"] + bits[0]["bit-length"] <= width * 8,
+                        "Invalid bit slice")
+            shapes[field] = ("unsigned-integer" if decoder.startswith("u") else decoder,
+                             width, bits[0]["bit-length"] if bits else None)
+        for assertion in f.get("asserts", []):
+            pos = assertion["at"]
+            require(pos["space"] == name and int(pos["end"], 16) <= length
+                    and int(pos["end"], 16) - int(pos["start"], 16) == len(bytes.fromhex(assertion["equals"])),
+                    "Invalid assertion length")
+        relations = {r["id"]: (r["field"], r["other"]) for r in f.get("relations", [])}
+        for relation in f.get("relations", []):
+            a, b = relations[relation["id"]]
+            require(relation["relation"] == "bitwise-complement" and a != b and shapes[a] == shapes[b]
+                    and shapes[a][0] == "unsigned-integer" and shapes[a][2] is None, "Invalid IC field relation")
+        check_projection(placement["definition"], shapes, relations)
+        for binding in f.get("bindings", []):
+            uses, targets = binding.get("uses", []), binding.get("targets", [])
+            require(set(uses) <= {"map-resolution", "validation", "output-naming", "display", "version", "inspection",
+                                  "formatting", "copy", "relocation", "integrity", "processor", "memory-projection",
+                                  "report-classification"} and len({key(t) for t in targets}) == len(targets),
+                    "Invalid binding uses or targets")
+        if f.get("semantics") or f.get("series") or f.get("groups"):
+            require(f.get("spans"), "Missing TP header spans")
+            semantics = family_schemas()["1.1"]["$defs"]["tpFlashHeaderFieldSemantics"]["properties"]
+            for item in f["semantics"]:
+                require(all(item[k] in semantics[k]["enum"] for k in ("subject", "role")), "Unknown header semantics")
+                basis = {"destination-address": "absolute", "tp-bin-start-address": "tp-bin-offset"}.get(item["role"])
+                require(item.get("basis") == basis and bool(item.get("space")) == bool(basis), "Invalid stored address")
+            for series in f.get("series", []):
+                require(all(c["when"]["fact"] == "ic-count" and c["when"]["kind"] == "equals"
+                            for c in series["cases"]), "Invalid header series condition")
+
+
+def check_layouts(tree, doc, layouts):
+    topology = doc.get("topology", {})
+    if "max-count" in topology:
+        require(topology["min-count"] <= topology["max-count"], "Inverted topology counts")
+    for source in doc.get("version-info", {}).get("dp", {}).values():
+        length = version_checks.version_format(tree.defs, source["format"])["length"]
+        for _, value, bank in walk(source["at"]):
+            if bank in ("a", "b", "single") and isinstance(value, str):
+                require(int(value, 16) <= 2**63 - 1 - length, "IC version range overflow")
+    for view in doc.get("read-views", []):
+        if view["metadata"] != "none":
+            by_id(view["metadata"], "structure-id")
+    physical = index(doc.get("physical-maps", []))
+    props = family_schemas()["1.1"]["$defs"]["region"]["properties"]
+    logical = {link["layout"] for rule in doc["rules"] if rule["rule"] == "general-merge"
+               for link in rule["plan-bindings"]}
+    for layout in layouts:
+        if layout["id"] in logical:
+            source = index(layout["inputs"]).get("source")
+            require(source and source["required"] and source["kind"] == "source" and source["count"] == {"min": 1}
+                    and int(source["min-length"], 16) == 1 and int(source["max-length"], 16) == 2**31 - 1
+                    and not source.get("sizes") and "padding" not in source and source["too-short"] == "reject"
+                    and source["too-long"] in ("coverage-warning", "reject"), "Invalid General source")
+            continue
+        require(isinstance(layout["size"], str), "Missing physical size")
+        if "physical-map" in layout:
+            regions = version_checks.expand_regions(physical[layout["physical-map"]], layout, doc, tree.defs)["regions"]
+        else:
+            regions = [r for r in layout["regions"] if r.get("origin", "map") == "map"]
+        require(len({r["space"] for r in regions}) == 1, "Expected one physical address space")
+        for region in regions:
+            for field in ("owner", "kind"):
+                require(region.get(field) in props[field]["enum"], "Unknown region " + field)
+            check_region_owner(region)
+            require(int(region["end"], 16) <= int(layout["size"], 16) < 2**63, "Physical range overflow")
+        if layout["banks"]:
+            bounds = index(layout["regions"])
+            bank_sizes = {int(bounds[b["id"]]["end"], 16) - int(b["start"], 16) for b in layout["banks"]}
+            require(len(layout["banks"]) == 2 and len(bank_sizes) == 1 and
+                    all(int(bounds[b["id"]]["end"], 16) <= int(layout["size"], 16)
+                    for b in layout["banks"]), "Unequal or oversized banks")
+        check_located_fields(tree, layout)
+
+
+def check_postbuild(catalog):
+    def plain(name):
+        require(name.strip() and name not in (".", "..") and not set(name) & set("/\\:"),
+                "Expected plain file name: " + name)
+
+    policies = by_id(catalog["diffDlmPolicies"], "policyId")
+    for policy in policies.values():
+        plain(policy["sourceFileName"])
+        plain(policy["independentNfSourceFileName"])
+        minimum = policy["minimumIcCount"]
+        require(2 <= minimum <= policy["maximumIcCount"] and -minimum < policy["activeRecordCountOffset"] < 0,
+                "Invalid DiffDLM active counts")
+        alignment = policy["firmwareConfigBackupAlignment"]
+        require(alignment > 0 and not alignment & (alignment - 1) and policy["firmwareConfigBackupLength"] > 0
+                and policy.get("fixedFirmwareConfigBackupStart", 0) >= 0, "Invalid backup geometry")
+        masks = policy["preservationMasks"]
+        require(masks and all(m["kind"] == "keep-reference" for m in masks), "Missing keep-reference mask")
+        ranges = [policy["writableRange"], *(m["range"] for m in masks)]
+        cursor = 0
+        for bounds in sorted(ranges, key=lambda r: r["start"]):
+            require(bounds["start"] == cursor and bounds["length"] > 0, "Gap or overlap in DiffDLM coverage")
+            cursor += bounds["length"]
+        require(policy["targetBase"] >= 0 and cursor == policy["sourceRecordStride"] == policy["targetRecordStride"],
+                "DiffDLM coverage differs from stride")
+        refs = policy["evidenceRefs"]
+        require(refs and all(r.strip() for r in refs) and len(refs) == len(set(refs)), "Invalid DiffDLM evidence")
+    branches = {"single": "singleCommands", "cascade": "cascadeCommands",
+                "two-chip": "twoChipCommands", "three-chip": "threeChipCommands"}
+    for profile in catalog["profiles"]:
+        plain(profile["firmwareFileName"])
+        selectors = profile["planSelectors"]
+        require(any(s["branch"] == "single" for s in selectors), "Missing single branch")
+        selected = {branches[s["branch"]] for s in selectors}
+        for branch in branches.values():
+            if branch not in selected and branch not in profile and branch in ("twoChipCommands", "threeChipCommands"):
+                continue
+            require(profile.get(branch), "Empty postbuild branch " + branch)
+            for cmd in profile[branch]:
+                require(cmd["family"] == "crc-only-mode" or cmd["blocks"], "Missing command blocks")
+                for block in cmd["blocks"]:
+                    plain(block["sourceFileName"])
+                    require(block["sourceOffset"] >= 0, "Negative block source offset")
+                    kind = block["sourceKind"]
+                    if kind == "staged-artifact" or "stagedArtifactId" in block:
+                        require(kind in ("staged-file", "staged-artifact") and
+                                re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", block.get("stagedArtifactId", "")),
+                                "Invalid staged artifact")
+        if "diffDlmPolicyId" in profile:
+            policy = policies[profile["diffDlmPolicyId"]]
+            require(sum(b["sourceKind"] == "staged-file" and b["sourceFileName"] == policy["sourceFileName"]
+                        and b.get("stagedArtifactId") == policy["stagedArtifactId"]
+                        for cmd in profile["cascadeCommands"] for b in cmd["blocks"]) == 1,
+                    "Expected one DiffDLM template block")
+            for s in selectors:
+                if s["branch"] == "cascade":
+                    require(s.get("minimumCount", 2) <= policy["maximumIcCount"]
+                            and s.get("maximumCount", sys.maxsize) >= policy["minimumIcCount"],
+                            "Cascade selector misses DiffDLM policy")
+
+
+def check_publications(tree, rows, policy, envelopes):
+    policies = by_id(policy, "routeId")
+    contracts = resolve_view_contracts(tree.rules)
+    for rule in tree.rules.values():
+        for plan in rule["plans"]:
+            if plan["kind"] == "ctrlram-replace" and plan["user-mappings"]:
+                runs = [step["run"] for phase in ("pre", "steps", "post") for step in plan[phase]
+                        if step["kind"] == "integrity" and tree.invocations[step["run"]].get("commands")]
+                require(len(runs) == 1, "CtrlRAM postbuild requires one processor: " + plan["id"])
+    axes, ab_routes, standard, templates = set(), {}, {}, {}
+    traces = {}
+    for row in rows:
+        ic, workflow, count, variant = axis = tuple(row[k] for k in ("ic", "workflow", "ic-count-variant", "map-variant"))
+        require(axis not in axes and all(re.fullmatch("[a-z0-9]+(?:-[a-z0-9]+)*", x)
+                for x in (ic.lower(), workflow, count, variant)), "Invalid or duplicate route axes")
+        axes.add(axis)
+        decisions = policies[row["route-id"]]
+        require(decisions["authoring"]["value"] == "available", "Route unavailable for authoring: " + row["route-id"])
+        publication = row.get("dynamic-publication", {})
+        require(("logical-family-id" not in publication or workflow == "general-merge")
+                and (workflow == "ctrlram-replace" or not publication.keys() &
+                     {"composite-profile-id", "report-metadata-routes", "memory-layout-routes"}),
+                "Invalid publication workflow")
+        for profile in row["profiles"]:
+            promotion = profile["promotion"]
+            require(promotion["stage"] != "supported" or not promotion["blockers"], "Supported profile has blockers")
+            by_id(promotion["blockers"], "blocker-id")
+            plan = profile["metadata-plan"]
+            require(len({(m["map-source"]["map"], m["binding-id"]) for m in plan}) == len(plan),
+                    "Duplicate metadata binding in one map")
+        if workflow == "ab-merge":
+            # Discovery groups all multi-chip selections before choosing the format.
+            topology = {"selector-free": "none", "1-ic": "single", "2-ic": "cascade", "2-plus-ic": "cascade"}.get(count)
+            require(topology and (ic, topology) not in ab_routes,
+                    "Ambiguous or invalid A/B topology")
+            require(len(row["profiles"]) == 1 and "ab" in row["profiles"][0], "Expected one A/B definition")
+            ab_routes[ic, topology] = {m["map-source"]["map"] for m in row["profiles"][0]["metadata-plan"]}
+        for s in row["selections"]:
+            rule = tree.rules[s["rule"]]
+            plan = index(rule["plans"])[s["plan"]]
+            trace_key = (ic, s["file"], s["binding"])
+            if workflow != "ctrlram-replace" or not plan["user-mappings"]:
+                trace_key += (s["layout"], s["plan"])
+                if workflow != "ab-merge":
+                    trace_key += (key(s["facts"]),)
+            matches = traces.setdefault(trace_key, set())
+            matches.update((row["route-id"], p["profile-id"]) for p in row["profiles"] if "static-trace" in p)
+            require(len(matches) <= 1, "Ambiguous static trace")
+            binding = index(tree.documents[s["file"]]["rules"])[s["binding"]]
+            layout = tree.layout(s["file"], s["layout"])
+            cid = binding.get("contract", rule.get("default-contract"))
+            require(cid in contracts[s["rule"]], "Missing published view contract")
+            contract = contracts[s["rule"]][cid]
+            slots = {i["slot-id"]: i for i in contract["inputs"]}
+            spaces = {b["space"]: b for b in contract["bindings"]}
+            for space, b in spaces.items():
+                require(space not in slots or b["input"] == space, "Ambiguous input binding")
+            if workflow in ("ctrlram-replace", "general-replace"):
+                require(set(plan["uses-inputs"]) <= {b.get("source-input", b["input"]) for b in spaces.values()},
+                        "Missing request input binding")
+            if workflow in ("ab-merge", "standard-merge"):
+                require(all(i["acceptance"]["length-rule"]["kind"] in
+                            ("exact-bytes", "exact-resolved-map-capacity", "source-view-coverage")
+                            for i in slots.values()), "Unsupported discovery length")
+            if workflow == "general-merge":
+                require(plan["initial"]["kind"] == "blank" and not contract["access"] and not contract["views"],
+                        "General Merge must use a blank logical output")
+            if workflow == "ab-merge":
+                roles = {i["role"] for i in slots.values()}
+                require(layout["banks"] and {"tp-a", "tp-b"} <= roles <= {"tp-a", "tp-b", "dp-ab", "ldc"},
+                        "Invalid A/B bank or input role")
+                require(any(n.get("artifact-type") == "tp-firmware" for n in rule["naming"]), "Missing TP firmware naming")
+            if workflow == "ctrlram-replace":
+                source = slots["ctrlram-source"]
+                require(source["acceptance"]["normalization"]["kind"] == "truncate-ctrlram"
+                        and source["artifact-class"] == "ctrlram-replacement"
+                        and index(layout["inputs"])["ctrlram-source"]["too-long"] == "truncate-warning",
+                        "Invalid CtrlRAM truncation")
+            if workflow == "ctrlram-replace" and layout.get("bank-processing"):
+                require(decisions["publication"]["value"] == "candidate" and decisions["evidence"]["value"] == "contract-only",
+                        "Invalid bank publication")
+            fields = index(layout["fields"])
+            for profile in row["profiles"]:
+                require(all(m["structure-id"] in fields for m in profile["metadata-plan"]), "Unknown plan structure")
+            if "source-envelope" in layout:
+                envelope = layout["source-envelope"]
+                sources = [slots[b["input"]] for b in spaces.values()
+                           if b.get("source-input", b["input"]) == envelope["input"]]
+                require(sources and all(i["artifact-class"] in ("reference-image", "dp-firmware") for i in sources),
+                        "Invalid source envelope input")
+                if workflow == "standard-merge":
+                    require(templates.setdefault(ic, envelope) == envelope, "Conflicting Standard templates")
+            if workflow == "standard-merge":
+                standard.setdefault(ic, {}).setdefault(variant, set()).add(int(layout["size"], 16))
+    for ic, template in templates.items():
+        routes = standard[ic]
+        require(template["template-map"] in routes, "Missing Standard template route")
+        lengths = [int(x, 16) for x in template["expected-lengths"]]
+        require(all(len(v) == 1 for v in routes.values()) and len(routes) == len(lengths) == len(set(lengths))
+                and {n for v in routes.values() for n in v} == set(lengths), "Invalid Standard capacities")
+    for _, family in envelopes:
+        topologies = {m["mapId"]: m["applicability"]["topologyRequirement"]["kind"] for m in family["imageMaps"]}
+        for variant in family.get("abFormatPolicy", {}).get("variants", []):
+            mid = variant["mapId"]
+            require(mid in ab_routes.get((variant["memberId"], topologies[mid]), set()), "Missing A/B variant route")
+
+
+def check_flash_maps(profiles):
+    for profile in profiles:
+        prefix = profile["tpPrefixLength"]
+        require(prefix > 0, "Invalid TP prefix")
+        require(profile["fullFlashCapacities"] and min(profile["fullFlashCapacities"]) >= prefix,
+                "Flash capacity shorter than TP prefix")
+        require(profile["regions"], "Flash map needs regions")
+
+
+def check_banks(tree, file, layout):
+    regions = index(layout["regions"])
+    delivery = ("dp-a-before-cmi", "a-cmi-dp-version", "dp-a-after-cmi", "tpa-code")
+    if all(name in regions for name in delivery):
+        end = 0
+        for name in delivery:
+            require(int(regions[name]["start"], 16) == end, "Non-contiguous A-bank delivery")
+            end = int(regions[name]["end"], 16)
+        require(end <= int(layout["size"], 16), "A-bank exceeds capacity")
+    processing = layout.get("bank-processing", [])
+    if not processing:
+        return
+    doc = tree.documents[file]
+    partial = any("finalize" in bank for bank in processing)
+    capacities = set()
+    for bank in processing:
+        bounds = regions[bank["bank"]]
+        base = int(bounds["start"], 16)
+        if partial and base:
+            fields = [(int(r["stored-at"]["start"], 16) - base, int(r["stored-at"]["end"], 16) - base)
+                      for r in bank["address-rebases"]]
+            require(sorted(fields) == [(n, n + 4) for n in (0xA100, 0xA110, 0xA120)], "Invalid partial header rebases")
+        binding = index(doc["rules"])[bank["rule"]]
+        for link in binding["plan-bindings"]:
+            local = tree.layout(file, link["layout"])
+            capacity = int(local["size"], 16)
+            capacities.add(capacity)
+            require(0 < capacity <= int(bounds["end"], 16) - base, "Invalid bank local capacity")
+            if partial:
+                continue
+            facts = {tree.source_aliases.get(r["id"], r["id"]): r for r in local["regions"]}
+            require(int(facts["fw-config-source"]["start"], 16) + 0x1000 <= capacity, "Bank cannot fit FWConfig page")
+            if local.get("source-checks"):
+                policy = next(p for item in local["integrity"] if "run" in item
+                              if (p := invocation_policy(tree.invocations[item["run"]])))
+                count = invocation_ic_count(doc, local["id"], policy)
+                crc = facts.get("header-dlm-crc-7128-7144")
+                require(count <= 8 and crc and int(crc["start"], 16) == 0x7128
+                        and int(crc["end"], 16) >= 0x7128 + (count - 1) * 4, "Invalid bank CRC envelope")
+    require(len(capacities) == 1, "Bank local capacity differs")
+
+
+def check_predicates(scope, structures, definitions):
+    for predicate in scope.get("metadataPredicates", []):
+        name = predicate["metadataStructureId"]
+        require(name in structures, "Unknown predicate structure")
+        fields = by_id(definitions[name]["fields"], "fieldId")
+        field = fields.get(predicate["fieldId"])
+        require(field, "Unknown predicate field")
+        values = predicate["expectedValues"]
+        require(predicate["operator"] == "one-of" or len(values) == 1, "Expected one predicate value")
+        width = field["widthBytes"]
+        for v in values:
+            if field["encoding"] == "bytes":
+                valid = isinstance(v, str) and len(v) == 2 * width and re.fullmatch("[0-9a-f]+", v)
+            elif field["encoding"] == "printable-ascii":
+                valid = isinstance(v, str) and len(v) == width and v.isascii() and v.isprintable()
+            else:
+                bits = field.get("bitSlice", {}).get("bitCount", 8 * width)
+                minimum = -(1 << (bits - 1)) if field["encoding"] == "signed-integer" else 0
+                valid = type(v) is int and minimum <= v < minimum + (1 << bits)
+            require(valid, "Unrepresentable predicate value for " + field["fieldId"])
+
+
+def check_saved_rule_declarations(registry, sources):
+    # The registry is compiled into the host. IC-file aliases are unrelated to saved-rule history.
+    require(re.search(r"\bCurrent\s*\{[^}]+\}\s*=\s*new\(\s*CurrentVersion,\s*\[\s*\]\s*\)", registry),
+            "P866: verify that every shipped saved-rule migration emits version + 1")
+    history = re.compile(r"\bSavedRuleIdHistory\s*\.\s*Create\s*\((?!\s*\[\s*\]\s*,\s*\[\s*\]\s*,)")
+    require(not any(history.search(source) for source in sources),
+            "P879/P880: verify saved-rule history kinds, IDs, nonblank reasons and unique IDs per kind")
+
+
 def check_runtime_census_reads():
     """Ratchet dynamic-read sites after consolidating three competing census loops."""
     folder = ROOT / "tests/NvtFwCombiner.Bootstrap.Tests/IcFiles"
@@ -2523,10 +3389,35 @@ def main(argv=None):
     parser.add_argument("--force-fallback", action="store_true")
     args = parser.parse_args(argv)
     print("PASS runtime census read-site ratchet:", check_runtime_census_reads(), "<= 3")
+    registry = ROOT / "src/NvtFwCombiner.Profiles/SavedRules/SavedRuleMigrationRegistry.cs"
+    sources = (path.read_text(encoding="utf-8") for path in (ROOT / "src").rglob("*.cs")
+               if "obj" not in path.parts and "bin" not in path.parts)
+    check_saved_rule_declarations(registry.read_text(encoding="utf-8"), sources)
+    print("PASS no shipped saved-rule migrations or ID history")
     tree = Tree(args.root.resolve(), args.force_fallback)
     print("Engine:", tree.engine, "; restricted offline YAML reader")
     print("PASS schemas:", len(tree.documents), "documents / 6 document types")
+    families = [(e, read_contract(e["document-json"])) for doc in tree.documents.values()
+                for e in doc.get("metadata-families", [])]
+    check_families(families)
+    print("PASS embedded family schemas, references and geometry:", len(families))
     links = tree.validate_links()
+    for name, rule in tree.rules.items():
+        for naming in rule["naming"]:
+            check_naming(naming, name)
+    for file, doc in tree.documents.items():
+        if file.startswith("ic/"):
+            layouts = [tree.layout(file, item["id"]) for item in doc["layouts"]]
+            check_layouts(tree, doc, layouts)
+            for layout in layouts:
+                if layout["banks"]:
+                    check_banks(tree, file, layout)
+    print("PASS IC layout, metadata and naming contracts")
+    check_postbuild(postbuild_catalog())
+    check_flash_maps(read(ROOT / "profiles/built-in/ctrlram-postbuild-v2/flash-map.json")["profiles"])
+    rows = [row for path, doc in tree.documents.items() if path.startswith("catalog/") for row in doc["routes"]]
+    check_publications(tree, rows, read(ROOT / "docs/contracts/canonical-capability-policy-v1.json")["routes"], families)
+    print("PASS postbuild and publication contracts:", len(rows), "routes")
     print(
         "PASS ID index, references, region use, metadata, bank/recompute bindings:",
         links,
