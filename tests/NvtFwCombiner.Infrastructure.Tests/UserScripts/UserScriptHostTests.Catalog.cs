@@ -1,6 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Immutable;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.UserScripts;
@@ -20,9 +21,7 @@ public sealed partial class UserScriptHostTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-catalog-version");
         ExternalProcessResult version = new(0, false, standardError ? string.Empty : "3.13", standardError ? "3.13" : string.Empty);
         ScriptRunner runner = new(versionResult: version);
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
-        UserScriptCatalog catalog = host.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
-            NoCatalogRulesAsync, new UserScriptInterpreterResolver(false, workspace.PathFor));
+        UserScriptCatalog catalog = CreateCatalog(workspace, runner, workspace.PathFor);
         SeedCatalogInterpreters(workspace);
 
         UserScriptCatalogSnapshot snapshot = Assert.IsType<UserScriptCatalogResult.Ready>(
@@ -69,9 +68,7 @@ public sealed partial class UserScriptHostTests
             Cleanup = cleanup,
         };
         ScriptRunner runner = new(versionResult: version);
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
-        UserScriptCatalog catalog = host.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
-            NoCatalogRulesAsync, new UserScriptInterpreterResolver(false, workspace.PathFor));
+        UserScriptCatalog catalog = CreateCatalog(workspace, runner, workspace.PathFor);
         SeedCatalogInterpreters(workspace);
 
         UserScriptCatalogResult result = await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken);
@@ -91,9 +88,7 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-catalog-version");
         ScriptRunner runner = new(versionResult: new ExternalProcessResult(0, false, output, string.Empty));
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
-        UserScriptCatalog catalog = host.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
-            NoCatalogRulesAsync, new UserScriptInterpreterResolver(false, workspace.PathFor));
+        UserScriptCatalog catalog = CreateCatalog(workspace, runner, workspace.PathFor);
         SeedCatalogInterpreters(workspace);
 
         UserScriptCatalogSnapshot snapshot = Assert.IsType<UserScriptCatalogResult.Ready>(
@@ -109,9 +104,7 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-catalog-version");
         ScriptRunner runner = new(versionResult: new ExternalProcessResult(0, false, new string('1', 257), string.Empty));
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
-        UserScriptCatalog catalog = host.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
-            NoCatalogRulesAsync, new UserScriptInterpreterResolver(false, workspace.PathFor));
+        UserScriptCatalog catalog = CreateCatalog(workspace, runner, workspace.PathFor);
         SeedCatalogInterpreters(workspace);
 
         UserScriptCatalogResult result = await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken);
@@ -130,9 +123,7 @@ public sealed partial class UserScriptHostTests
         Exception failure = capacity ? new ExternalProcessCleanupCapacityException(1, 1)
             : new ExternalProcessStartFailedException(new IOException("Synthetic process start failure."));
         ScriptRunner runner = new(startFailure: failure);
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
-        UserScriptCatalog catalog = host.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
-            NoCatalogRulesAsync, new UserScriptInterpreterResolver(false, workspace.PathFor));
+        UserScriptCatalog catalog = CreateCatalog(workspace, runner, workspace.PathFor);
         SeedCatalogInterpreters(workspace);
 
         UserScriptCatalogResult result = await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken);
@@ -147,9 +138,7 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-catalog-discovery");
         ScriptRunner runner = new(startFailure: new ExternalProcessStartFailedException(new IOException("No probe is allowed.")));
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
-        UserScriptCatalog catalog = host.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
-            NoCatalogRulesAsync, new UserScriptInterpreterResolver(false, workspace.PathFor));
+        UserScriptCatalog catalog = CreateCatalog(workspace, runner, workspace.PathFor);
 
         UserScriptCatalogSnapshot snapshot = Assert.IsType<UserScriptCatalogResult.Ready>(
             await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken)).Snapshot;
@@ -175,9 +164,7 @@ public sealed partial class UserScriptHostTests
             ? new(PythonPath: savedPath) : new(PowerShellPath: savedPath);
         ScriptCatalogFixture.SeedInterpreterSettings(workspace, settings);
         ScriptRunner runner = new(versionResult: new ExternalProcessResult(0, false, "3.13", string.Empty));
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
-        UserScriptCatalog catalog = host.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
-            NoCatalogRulesAsync, new UserScriptInterpreterResolver(false, workspace.PathFor));
+        UserScriptCatalog catalog = CreateCatalog(workspace, runner, workspace.PathFor);
 
         _ = Assert.IsType<UserScriptInterpreterSettingsResult.Ready>(
             await catalog.ReadInterpreterSettingsAsync(TestContext.Current.CancellationToken));
@@ -204,10 +191,8 @@ public sealed partial class UserScriptHostTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-catalog-missing");
         ScriptCatalogFixture.SeedInterpreterSettings(workspace, new(PythonPath: workspace.PathFor("missing-python")));
         ScriptRunner runner = new();
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
-        UserScriptCatalog catalog = host.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
-            NoCatalogRulesAsync, new UserScriptInterpreterResolver(false,
-                name => Path.IsPathFullyQualified(name) ? null : workspace.PathFor(name)));
+        UserScriptCatalog catalog = CreateCatalog(workspace, runner,
+            name => Path.IsPathFullyQualified(name) ? null : workspace.PathFor(name));
 
         UserScriptCatalogResult result = await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken);
 
@@ -222,9 +207,7 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-catalog-save");
         ScriptRunner runner = new(startFailure: new ExternalProcessStartFailedException(new IOException("No probe is allowed.")));
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
-        UserScriptCatalog catalog = host.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
-            NoCatalogRulesAsync, new UserScriptInterpreterResolver(false, workspace.PathFor));
+        UserScriptCatalog catalog = CreateCatalog(workspace, runner, workspace.PathFor);
         UserScriptInterpreterSettings settings = new(workspace.PathFor("python"), workspace.PathFor("powershell"));
 
         UserScriptInterpreterSettingsResult saved = await catalog.SaveInterpreterSettingsAsync(
@@ -234,6 +217,14 @@ public sealed partial class UserScriptHostTests
         Assert.Equal(saved, await catalog.ReadInterpreterSettingsAsync(TestContext.Current.CancellationToken));
         Assert.Empty(runner.Commands);
         Assert.False(Directory.Exists(workspace.PathFor("staging")));
+    }
+
+    private static UserScriptCatalog CreateCatalog(TempWorkspace workspace, ScriptRunner runner, Func<string, string?> findExecutable)
+    {
+        StagedExternalProcessorHost host = new(new ExternalCombinerToolRegistry([]), workspace.Root,
+            workspace.PathFor("staging"), runner, [], null);
+        return host.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
+            NoCatalogRulesAsync, new UserScriptInterpreterResolver(false, findExecutable));
     }
 
     private static void SeedCatalogInterpreters(TempWorkspace workspace)
