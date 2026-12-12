@@ -44,9 +44,9 @@ new implementation merge before its wiring and before the old path left:
 Inspection, execution and reporting consume the same evaluation result for an
 unchanged binding. Preserve issue identity and diagnostic evidence.
 
-The rest of ADR 0069 decision 2 stays: one single-pass typed result, the exact
-`CompositionIssue` instance, and no issue matching by code, message or
-operation.
+The rest of ADR 0069 decision 2 stays: one single-pass typed result and the
+exact `CompositionIssue` instance. From the replaced sentence, the ban on
+matching issues by code, message or operation also stays.
 
 ### 3. Same-batch retirement (amends ADR 0087 and ADR 0088)
 
@@ -75,6 +75,9 @@ pull requests after the 1.3.0 release on 2026-12-18:
 - Architecture tests that pin source text, method call counts or staging
   isolation are replaced by behavior and dependency-boundary tests in the same
   changes that touch their subjects.
+- The test-class size limit of
+  [ADR 0079 section 7](0079-test-architecture.md#7-class-size-naming-and-mechanical-splits)
+  stays unchanged. A later decision may align it with this rule.
 
 ## Consequences
 
