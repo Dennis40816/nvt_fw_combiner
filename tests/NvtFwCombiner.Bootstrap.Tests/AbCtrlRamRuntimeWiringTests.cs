@@ -298,7 +298,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         var processor = new CountingProcessor(RealProcessor(workspace));
         CompositionRunService service = Service(original, processor, writer);
         CompositionRunRequest request = Request(capability);
-        CompositionRunResult preview = await service.PreviewAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
         AssertSucceeded(preview);
         Assert.Equal(0, writer.Count);
         int banks = (a ? 1 : 0) + (b ? 1 : 0);
@@ -344,7 +344,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         original[0x61000] ^= 1;
         var processor = new CountingProcessor(null);
         var writer = new Writer();
-        CompositionRunResult result = await Service(original, processor, writer).PreviewAsync(Request(capability), TestContext.Current.CancellationToken);
+        CompositionRunResult result = await Service(original, processor, writer).PreviewOrBuildAsync(Request(capability), build: false, TestContext.Current.CancellationToken);
         Assert.NotEqual(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Contains(result.Report.Issues, static issue => issue.Code == "input.bank-reference.identity-mismatch");
         Assert.Equal(0, processor.Calls);
@@ -358,7 +358,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         byte[] original = Reference();
         var processor = new CountingProcessor(null);
         var writer = new Writer();
-        CompositionRunResult result = await Service(original, processor, writer).PreviewAsync(Request(Resolve(Compile(original, true, true))), TestContext.Current.CancellationToken);
+        CompositionRunResult result = await Service(original, processor, writer).PreviewOrBuildAsync(Request(Resolve(Compile(original, true, true))), build: false, TestContext.Current.CancellationToken);
         Assert.NotEqual(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Contains(result.Report.Issues, static issue => issue.Code == "test.tool.failure");
         Assert.Equal(1, processor.Calls);
@@ -382,7 +382,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         var writer = new Writer();
         CompositionRunService service = Service(original, processor, writer);
         CompositionRunRequest request = Request(Resolve(Compile(original, true, true, editVersions: true)));
-        CompositionRunResult preview = await service.PreviewAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
         AssertSucceeded(preview);
         CompositionRunResult build = await service.BuildAsync(request, TestContext.Current.CancellationToken);
         Assert.NotEqual(CompositionExecutionStatus.Succeeded, build.Status);
@@ -453,7 +453,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         CompiledComposition compiled = Compile(reference, false, true, extraTestValidation: validation);
         var processor = new CountingProcessor(new PassthroughProcessor());
         var writer = new Writer();
-        CompositionRunResult result = await Service(reference, processor, writer).PreviewAsync(Request(Resolve(compiled)), TestContext.Current.CancellationToken);
+        CompositionRunResult result = await Service(reference, processor, writer).PreviewOrBuildAsync(Request(Resolve(compiled)), build: false, TestContext.Current.CancellationToken);
         if (rule == "uniform")
         {
             Assert.NotEqual(CompositionExecutionStatus.Succeeded, result.Status);

@@ -192,58 +192,32 @@ public sealed partial class CompositionOutputNameResolverTests
         Assert.True(resolved.Summary.IsExplicitOverride);
     }
 
-    /// <summary>A snapshot from different bytes is rejected before any of its values can name output.</summary>
-    [Fact]
-    public void DifferentAcceptedInputIdentityBlocksNameResolution()
+    /// <summary>Neither changed bytes nor metadata beyond the execution prefix can name an output.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StaleInspectionBlocksNameResolution(bool truncated)
     {
         InspectionFixture fixture = CreateInspectionFixture(includeDpcmi: true);
-        var changedSummary = new InputArtifactSummary(
-            ArtifactBindingId,
-            "changed-artifact",
-            fixture.InputSummary.Size,
-            new string('c', 64));
-
-        OutputNameResolution resolved = CompiledOutputNameResolver.ResolveNormal(
-            "NT51929",
-            NormalFlashCodeOutput(),
+        CompiledComposition composition = CreateRuntimeComposition(fixture);
+        CompositionRunRequest request = new("stale-name", composition, [CreateInputBinding()],
             CompiledOutputNamingRequirement.NormalFlashCodeV1Template,
-            isExplicitOverride: false,
-            fixture.AcceptedInspection,
-            [changedSummary],
-            RunTime);
-
-        Assert.Null(resolved.Summary);
-        CompositionIssue issue = Assert.Single(resolved.Issues);
-        Assert.Equal("output-naming.inspection-stale", issue.Code);
-        Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
-    }
-
-    /// <summary>Metadata outside an accepted execution prefix cannot influence a committed name.</summary>
-    [Fact]
-    public void MetadataOutsideAcceptedExecutionPrefixBlocksNameResolution()
-    {
-        InspectionFixture fixture = CreateInspectionFixture(includeDpcmi: true);
+            outputNamingInspection: new AcceptedOutputNamingInspection(
+                OutputNamingRouteId, composition.CompilationFingerprint, fixture.Plan, fixture.Snapshot),
+            outputNamingAdmission: CreateAdmission(composition, fixture));
         const int AcceptedBytes = 4;
-        string acceptedSha256 = Convert.ToHexStringLower(
-            SHA256.HashData(fixture.Bytes.AsSpan(0, AcceptedBytes)));
-        var prefixSummary = new InputArtifactSummary(
+        InputArtifactSummary summary = new(
             ArtifactBindingId,
             "input-artifact",
             fixture.InputSummary.Size,
-            fixture.InputSummary.Sha256,
-            executionSnapshot: new InputArtifactExecutionSnapshotSummary(
+            truncated ? fixture.InputSummary.Sha256 : new string('c', 64),
+            executionSnapshot: truncated ? new InputArtifactExecutionSnapshotSummary(
                 new ByteRange(0, AcceptedBytes),
-                acceptedSha256,
-                new ByteRange(AcceptedBytes, CapacityBytes - AcceptedBytes)));
+                Convert.ToHexStringLower(SHA256.HashData(fixture.Bytes.AsSpan(0, AcceptedBytes))),
+                new ByteRange(AcceptedBytes, CapacityBytes - AcceptedBytes)) : null);
 
-        OutputNameResolution resolved = CompiledOutputNameResolver.ResolveNormal(
-            "NT51929",
-            NormalFlashCodeOutput(),
-            CompiledOutputNamingRequirement.NormalFlashCodeV1Template,
-            isExplicitOverride: false,
-            fixture.AcceptedInspection,
-            [prefixSummary],
-            RunTime);
+        OutputNameResolution resolved = CompiledOutputNameResolver.Resolve(request,
+            new Dictionary<string, byte[]> { [ArtifactBindingId] = fixture.Bytes }, [summary], RunTime);
 
         Assert.Null(resolved.Summary);
         CompositionIssue issue = Assert.Single(resolved.Issues);

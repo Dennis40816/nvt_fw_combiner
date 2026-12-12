@@ -213,7 +213,7 @@ public sealed partial class CompositionRunRequestV2Tests
         var request = new CompositionRunRequest("v2-run", composition, [CreateBinding()], "caller-output.bin");
 
         AssertBindingSnapshotCannotBeMutated(request);
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
         AssertBindingSnapshotCannotBeMutated(request);
         CompositionRunResult build = await service.BuildAsync(
             request,
@@ -253,7 +253,7 @@ public sealed partial class CompositionRunRequestV2Tests
             [CreateBinding()],
             "other-output.bin");
 
-        CompositionRunResult preview = await service.PreviewAsync(previewRequest, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(previewRequest, build: false, CancellationToken.None);
         CompositionRunResult build = await service.BuildAsync(
             changedOutputRequest,
             CancellationToken.None);
@@ -282,7 +282,7 @@ public sealed partial class CompositionRunRequestV2Tests
             [CreateBinding("renamed.bin")],
             "v2-output.bin");
 
-        CompositionRunResult preview = await service.PreviewAsync(previewRequest, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(previewRequest, build: false, CancellationToken.None);
         CompositionRunResult build = await service.BuildAsync(
             changedNameRequest,
             CancellationToken.None);
@@ -328,7 +328,7 @@ public sealed partial class CompositionRunRequestV2Tests
             "v2-output.bin",
             icNumberSelection: new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]));
 
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
         CompositionRunResult build = await service.BuildAsync(
             request,
             CancellationToken.None);

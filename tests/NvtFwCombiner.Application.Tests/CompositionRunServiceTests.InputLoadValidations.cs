@@ -182,8 +182,8 @@ public sealed partial class CompositionRunServiceTests
             }),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewAsync(
-            request,
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            request, build: false,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
@@ -217,8 +217,8 @@ public sealed partial class CompositionRunServiceTests
             }),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewAsync(
-            request,
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            request, build: false,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);

@@ -87,7 +87,7 @@ public sealed partial class CompositionRunServiceTests
                 acceptedContentStamp: FileStamp.FromBytes([9, 8, 7, 6])),
         ]);
         CompositionRunResult preview =
-            await service.PreviewAsync(request, CancellationToken.None);
+            await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
         reader.Set("dp-artifact", [1, 2, 9, 4]);
 
         CompositionRunResult build = await service.BuildAsync(

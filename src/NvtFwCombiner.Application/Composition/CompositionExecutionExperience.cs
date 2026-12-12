@@ -183,7 +183,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalDelivery: null,
                 advisoryIssues: selectedFileIssues,
                 generalExecution: (plan.Admission, draft.Mappings),
-                capability,
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -243,7 +242,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalDelivery: null,
                 advisoryIssues: null,
                 generalExecution: (plan.Admission, draft),
-                capability,
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -289,7 +287,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalDelivery: null,
                 advisoryIssues: plan.AdvisoryIssues,
                 generalExecution: null,
-                capability,
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -332,7 +329,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             additionalDelivery,
             advisoryIssues: null,
             generalExecution: null,
-            capability,
             cancellationToken,
             abMergeTopologySelection,
             abMergeFormat is null ? null : AbMergeFormatRunSummary.Create(abMergeFormat, composition, bindings));
@@ -352,7 +348,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         CompositionExecutionDeliveryTarget? additionalDelivery,
         IReadOnlyList<CompositionIssue>? advisoryIssues,
         (GeneralAuthoringAdmissionResult Admission, GeneralMappingDraftState Draft)? generalExecution,
-        ResolvedCapability capability,
         CancellationToken cancellationToken,
         TopologySelection? abMergeTopologySelection = null,
         AbMergeFormatRunSummary? abMergeFormat = null)
@@ -413,19 +408,16 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         ResolvedCapability? intermediateCapability = request.Build && request.AcceptedSession.WorkflowId == ExperienceIds.AbMerge
             ? _abMergeAuthoring.CompileIntermediateCapability(request.AcceptedSession, out intermediateNaming)
             : null;
-        // The single admission point, before destination preparation: a processor-backed run's lease is
-        // acquired here and Admit checks it together with the catalog, with no await in between. The
-        // admitted run carries the inputs and the processor that execution then uses.
+        // Admit the catalog and processor lease together before destination preparation, without an intervening await.
         ProcessorLeaseAdmission? processorLease = processorReadiness is null
             ? null
             : new ProcessorLeaseAdmission(
                 processorReadiness.RuntimeDependencyGeneration,
                 _acquireExternalProcessor(),
                 _externalProcessorGenerationIsCurrent);
-        AcceptedSessionExecutionInputs admitted = AcceptedSessionCompositionExecution.Admit(
+        AcceptedSessionExecutionInputs admitted = AcceptedSessionExecutionInputs.Create(
             _capabilities,
             request.AcceptedSession,
-            capability,
             bindings,
             artifacts,
             processorLease);
@@ -444,7 +436,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalDelivery,
                 bundleDelivery,
                 intermediate));
-        string executionOutputFileName = bundleDelivery is null || bundleDelivery.OutputFileNameIsOverride
+        string executionOutputFileName = bundleDelivery is null
             ? outputFileName
             : composition.V2Details.OutputNamingRequirement.FileNameTemplate;
         return await AcceptedSessionCompositionExecution.ExecuteAsync(
@@ -458,8 +450,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 icNumberSelection,
                 (request.OutputPath is not null &&
                  !request.OutputPathUsesAutomaticName) ||
-                    request.PreviewOutputFileName is not null ||
-                    bundleDelivery?.OutputFileNameIsOverride == true,
+                    request.PreviewOutputFileName is not null,
                 abMergeTopologySelection,
                 advisoryIssues,
                 generalExecution?.Admission.ToSummary(),

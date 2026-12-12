@@ -190,7 +190,7 @@ public sealed partial class CompositionRunExecutionMetricsTests
         CompositionRunService service,
         CompositionRunRequest request)
     {
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
         return await service.BuildAsync(
             request,

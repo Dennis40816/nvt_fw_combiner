@@ -134,15 +134,16 @@ public sealed class AcceptedOutputNamingInspection
             .V2Details.OutputNamingRequirement.RendererKind;
         bool usesLdc = renderer == CompiledOutputNameRendererKind.AbCodeV1 &&
             session.InputSlotStatuses.Any(static status => status.AddressSpaceId == CompositionAddressSpaceIds.LdcInput);
-        return !usesLdc && renderer is not (
+        if (!usesLdc && renderer is not (
             CompiledOutputNameRendererKind.NormalFlashCodeV1 or
-            CompiledOutputNameRendererKind.TpFirmwareV1)
-                ? null
-                : new AcceptedOutputNamingPublication(
-                    Accept(session),
-                    OutputNamingAdmissionIdentity.Capture(
-                        capability,
-                        session.AuthoringRevision.Value));
+            CompiledOutputNameRendererKind.TpFirmwareV1))
+        {
+            return null;
+        }
+
+        AcceptedOutputNamingInspection inspection = Accept(session);
+        return new AcceptedOutputNamingPublication(inspection, new OutputNamingAdmissionIdentity(
+            inspection.RouteId, inspection.CompilationFingerprint, inspection.ResolutionToken, inspection.AuthoringRevision));
     }
 
     /// <summary>Stable exact route of the accepted capability publication.</summary>

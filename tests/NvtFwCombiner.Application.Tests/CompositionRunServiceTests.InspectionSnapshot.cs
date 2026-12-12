@@ -21,8 +21,8 @@ public sealed partial class CompositionRunServiceTests
             }),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateMultiReferenceReplaceRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateMultiReferenceReplaceRequest(), build: false,
             CancellationToken.None);
 
         CompositionRunInspectionSnapshot snapshot = Assert.IsType<CompositionRunInspectionSnapshot>(
@@ -50,13 +50,13 @@ public sealed partial class CompositionRunServiceTests
     public async Task InspectionSnapshotIsAbsentWithoutCompletedReplaceExecution()
     {
         CompositionRunService mergeService = CreateService(out _);
-        CompositionRunResult merge = await mergeService.PreviewAsync(CreateRequest(), CancellationToken.None);
+        CompositionRunResult merge = await mergeService.PreviewOrBuildAsync(CreateRequest(), build: false, CancellationToken.None);
 
         var failedReplaceService = new CompositionRunService(
             new FakeArtifactReader([]),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
-        CompositionRunResult failedReplace = await failedReplaceService.PreviewAsync(
-            CreateDpReplaceRequest("51923"),
+        CompositionRunResult failedReplace = await failedReplaceService.PreviewOrBuildAsync(
+            CreateDpReplaceRequest("51923"), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, merge.Status);

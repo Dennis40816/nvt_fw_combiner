@@ -64,7 +64,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 new FakeClock([instant, instant, instant, instant]), new AtomicFileCompositionOutputWriter(workspace.PathFor("output")),
                 new ParityIdentityProcessor());
 
-            CompositionRunResult preview = await service.PreviewAsync(request, TestContext.Current.CancellationToken);
+            CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
             CompositionRunResult build = await service.BuildAsync(request, TestContext.Current.CancellationToken);
 
             Assert.True(preview.Succeeded);

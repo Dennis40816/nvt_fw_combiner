@@ -8,20 +8,10 @@ public sealed partial class CompositionRunService
 {
     internal static List<OutputDifferenceSummary> CreateOutputDifferences(
         CompositionRunRequest request,
-        CompositionExecutionResult execution,
+        byte[] referenceBytes,
         IReadOnlyDictionary<string, byte[]> inputBytes,
         ReadOnlyMemory<byte> outputBytes)
     {
-        if (execution.Status != CompositionExecutionStatus.Succeeded ||
-            request.CompiledComposition.V2Details.CompositionKind != CompositionKind.Replace ||
-            request.CompiledComposition.Plan.OutputInitialization.Kind != ImageInitializationKind.Reference ||
-            request.CompiledComposition.Plan.OutputInitialization.ReferenceSpaceId is not { } referenceSpaceId ||
-            !inputBytes.TryGetValue(referenceSpaceId, out byte[]? referenceBytes) ||
-            referenceBytes.Length != outputBytes.Length)
-        {
-            return [];
-        }
-
         IReadOnlyList<ByteRange> changedRanges = ByteDiff.FindChangedRanges(referenceBytes, outputBytes.Span);
         if (changedRanges.Count == 0)
         {

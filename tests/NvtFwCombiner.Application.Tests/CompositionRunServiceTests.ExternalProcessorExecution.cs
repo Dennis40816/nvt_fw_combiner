@@ -49,8 +49,8 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateExternalProcessorRequest(protocolPlan),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateExternalProcessorRequest(protocolPlan), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -109,7 +109,7 @@ public sealed partial class CompositionRunServiceTests
             processor);
         CompositionRunRequest request = CreateFirmwareConfigBackupValidationRequest();
 
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
         CompositionRunResult build = await service.BuildAsync(
             request,
             CancellationToken.None);
@@ -127,6 +127,8 @@ public sealed partial class CompositionRunServiceTests
         Assert.Null(build.CommittedOutputId);
         Assert.False(writer.WasCalled);
         Assert.Equal(0x1100L, build.Report.Output.Size);
+        Assert.NotNull(build.InspectionSnapshot);
+        Assert.Equal(build.Report.Output.Sha256, build.InspectionSnapshot.OutputSha256);
         Assert.Equal("replace.ctrlram.fw-version-output-mismatch", Assert.Single(build.Report.Issues).Code);
         Assert.Equal(ValidationRunStatus.Failed, Assert.Single(build.Report.Validations).Status);
         OperationRunSummary operation = Assert.Single(build.Report.Operations);
@@ -147,8 +149,8 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateFirmwareConfigBackupValidationRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateFirmwareConfigBackupValidationRequest(), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
@@ -197,8 +199,8 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateFirmwareConfigBackupValidationRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateFirmwareConfigBackupValidationRequest(), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
@@ -232,8 +234,8 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateStagedSourceExternalProcessorRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateStagedSourceExternalProcessorRequest(), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -265,12 +267,12 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
             CreateStagedSourceExternalProcessorRequest(
                 stagedSourceSpaceId: "replace-ctrlram-nf-master",
                 writeRangeSections: [
                     new ExternalProcessorWriteRangeSection(PostbuildWriteSectionIds.FlashHeaderCrc, new ByteRange(3, 1)),
-                ]),
+                ]), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -308,10 +310,11 @@ public sealed partial class CompositionRunServiceTests
     [Fact]
     public void UnexpectedChangesKeepSeparateSemantics()
     {
-        CompositionExecutionResult execution = CompositionExecutionResult.Succeeded([0xAB, 0, 0xAB, 0], []);
+        byte[] reference = new byte[4];
+        byte[] output = [0xAB, 0, 0xAB, 0];
         List<OutputDifferenceSummary> rows = CompositionRunService.CreateOutputDifferences(
-            CreateNumericReplaceRequest("2"), execution,
-            new Dictionary<string, byte[]> { ["reference-base"] = new byte[4] }, execution.OutputBytes);
+            CreateNumericReplaceRequest("2"), reference,
+            new Dictionary<string, byte[]> { ["reference-base"] = reference }, output);
 
         Assert.Equal([new ByteRange(0, 1), new ByteRange(2, 1)], rows.Select(row => row.Range));
         string hash = FileStamp.FromBytes([0xAB]).Sha256;
@@ -346,8 +349,8 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateMappedExternalProcessorRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateMappedExternalProcessorRequest(), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -380,8 +383,8 @@ public sealed partial class CompositionRunServiceTests
             }),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateMultiReferenceReplaceRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateMultiReferenceReplaceRequest(), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -412,11 +415,11 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult first = await service.PreviewAsync(
-            CreateStagedSourceExternalProcessorRequest(new ByteRange(1, 2)),
+        CompositionRunResult first = await service.PreviewOrBuildAsync(
+            CreateStagedSourceExternalProcessorRequest(new ByteRange(1, 2)), build: false,
             CancellationToken.None);
-        CompositionRunResult second = await service.PreviewAsync(
-            CreateStagedSourceExternalProcessorRequest(new ByteRange(2, 2)),
+        CompositionRunResult second = await service.PreviewOrBuildAsync(
+            CreateStagedSourceExternalProcessorRequest(new ByteRange(2, 2)), build: false,
             CancellationToken.None);
 
         Assert.Equal(first.OutputBytes.ToArray(), second.OutputBytes.ToArray());
@@ -439,15 +442,15 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult first = await service.PreviewAsync(
+        CompositionRunResult first = await service.PreviewOrBuildAsync(
             CreateStagedSourceExternalProcessorRequest(
                 writeRangeSections:
-                [new ExternalProcessorWriteRangeSection("header-a", new ByteRange(0, 2), new ByteRange(0, 2))]),
+                [new ExternalProcessorWriteRangeSection("header-a", new ByteRange(0, 2), new ByteRange(0, 2))]), build: false,
             CancellationToken.None);
-        CompositionRunResult second = await service.PreviewAsync(
+        CompositionRunResult second = await service.PreviewOrBuildAsync(
             CreateStagedSourceExternalProcessorRequest(
                 writeRangeSections:
-                [new ExternalProcessorWriteRangeSection("header-b", new ByteRange(0, 2), new ByteRange(2, 2))]),
+                [new ExternalProcessorWriteRangeSection("header-b", new ByteRange(0, 2), new ByteRange(2, 2))]), build: false,
             CancellationToken.None);
 
         Assert.Equal(first.OutputBytes.ToArray(), second.OutputBytes.ToArray());
@@ -474,8 +477,8 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateExternalProcessorRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateExternalProcessorRequest(), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);

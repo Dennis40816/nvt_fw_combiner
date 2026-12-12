@@ -23,30 +23,6 @@ internal sealed record ProcessorLeaseAdmission(
 /// </summary>
 internal static partial class AcceptedSessionCompositionExecution
 {
-    /// <summary>
-    /// Admits one accepted run at a single point before any destination is prepared (ADR 0072,
-    /// 2026-09-26 amendment). It captures the immutable inputs, requires the catalog to still publish
-    /// the accepted compilation and, for a processor-backed run, requires the lease acquired for this
-    /// admission to be the current runtime its readiness checked. The admitted run carries the inputs
-    /// and the processor; execution uses only them and reads neither the live catalog nor a new lease.
-    /// </summary>
-    internal static AcceptedSessionExecutionInputs Admit(
-        ICanonicalCapabilityQuery capabilities,
-        ActiveSessionSnapshot acceptedSession,
-        ResolvedCapability acceptedCapability,
-        IReadOnlyList<InputArtifactBinding> bindings,
-        IReadOnlyDictionary<string, byte[]> acceptedArtifacts,
-        ProcessorLeaseAdmission? processorLease)
-    {
-        return AcceptedSessionExecutionInputs.Create(
-            capabilities,
-            acceptedSession,
-            acceptedCapability,
-            bindings,
-            acceptedArtifacts,
-            processorLease);
-    }
-
     internal static async ValueTask<CompositionRunResult> ExecuteAsync(
         AcceptedSessionExecutionInputs inputs,
         string runId,
@@ -174,9 +150,8 @@ internal sealed class AcceptedSessionExecutionInputs
             .InputSlotStatuses
             .Where(static status => status.AcceptedByteArray is not null)
             .ToDictionary(static status => status.AddressSpaceId, StringComparer.Ordinal);
-        if (!acceptedSession.HasCurrentInputInspection ||
-            compiledComposition.Plan.RequiredInputAddressSpaceIds.Any(
-                addressSpaceId => !CompositionRunService.IsPrivateBankReference(compiledComposition, addressSpaceId) && !statuses.ContainsKey(addressSpaceId)))
+        if (compiledComposition.Plan.RequiredInputAddressSpaceIds.Any(addressSpaceId =>
+            !CompositionRunService.IsPrivateBankReference(compiledComposition, addressSpaceId) && !statuses.ContainsKey(addressSpaceId)))
         {
             throw new InvalidOperationException(
                 "Execution requires one current immutable inspection publication for every required input.");
@@ -362,7 +337,7 @@ internal sealed class AcceptedSessionExecutionInputs
             StringComparer.Ordinal.Equals(session.WorkflowId, workflowId) &&
             StringComparer.Ordinal.Equals(
                 capability.Identity.IcId,
-                NormalizeIcId(icId)) &&
+                IcIdentifier.Normalize(icId)) &&
             (resultKind != AuthoringDerivedResultKind.Inspection || session.HasCurrentInputInspection)
                 ? capability
                 : throw new InvalidOperationException(
@@ -469,45 +444,19 @@ internal sealed class AcceptedSessionExecutionInputs
                 acceptedContentStamp);
     }
 
+    /// <summary>Admits the session and its processor lease before destination preparation (ADR 0072).</summary>
     internal static AcceptedSessionExecutionInputs Create(
         ICanonicalCapabilityQuery capabilities,
         ActiveSessionSnapshot acceptedSession,
-        ResolvedCapability acceptedCapability,
         IReadOnlyList<InputArtifactBinding> bindings,
         IReadOnlyDictionary<string, byte[]> acceptedArtifacts,
         ProcessorLeaseAdmission? processorLease)
     {
         ArgumentNullException.ThrowIfNull(capabilities);
         ArgumentNullException.ThrowIfNull(acceptedSession);
-        ArgumentNullException.ThrowIfNull(acceptedCapability);
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(acceptedArtifacts);
-        CompiledComposition composition = acceptedCapability.CompiledComposition;
-
-        // An invalid or self-contradictory request is an invariant failure and is checked first; the
-        // live catalog and the processor lease are checked only afterwards, together, at this one
-        // admission point (ADR 0072, 2026-09-26 amendment).
-        if (!ReferenceEquals(acceptedSession.ExactCapability, acceptedCapability))
-        {
-            throw new InvalidOperationException(
-                "Execution requires the session to retain the exact accepted capability.");
-        }
-
-        if (!StringComparer.Ordinal.Equals(
-                acceptedSession.CompilationFingerprint,
-                composition.CompilationFingerprint))
-        {
-            throw new InvalidOperationException(
-                "Execution requires the session to retain the exact compilation fingerprint.");
-        }
-
-        bool hasAcceptedPublication = ReferenceEquals(
-                acceptedSession.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection),
-                acceptedCapability) ||
-            ReferenceEquals(
-                acceptedSession.GetAcceptedCapability(AuthoringDerivedResultKind.Validation),
-                acceptedCapability);
-        if (!acceptedSession.ExecutionAdmitted || !hasAcceptedPublication)
+        if (!acceptedSession.ExecutionAdmitted || acceptedSession.ExactCapability is not { } acceptedCapability)
         {
             throw new InvalidOperationException(
                 "Execution requires one current admitted inspection or validation publication.");
@@ -534,7 +483,7 @@ internal sealed class AcceptedSessionExecutionInputs
         // A catalog or tool-configuration reload since acceptance is an expected concurrent change, not
         // an invariant: it refuses the run before any destination is prepared.
         if (!ReferenceEquals(
-                capabilities.ResolveCurrentCompilation(composition, acceptedCapability),
+                capabilities.ResolveCurrentCompilation(acceptedCapability.CompiledComposition, acceptedCapability),
                 acceptedCapability))
         {
             throw CreateStaleRefusal(
@@ -610,14 +559,5 @@ internal sealed class AcceptedSessionExecutionInputs
                         artifactId))
                 : ValueTask.FromResult<ReadOnlyMemory<byte>>(bytes);
         }
-    }
-
-    private static string NormalizeIcId(string icId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        string trimmed = icId.Trim();
-        return trimmed.StartsWith("NT", StringComparison.OrdinalIgnoreCase)
-            ? $"NT{trimmed[2..]}"
-            : $"NT{trimmed}";
     }
 }

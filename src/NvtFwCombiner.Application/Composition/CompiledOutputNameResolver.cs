@@ -22,6 +22,13 @@ internal static partial class CompiledOutputNameResolver
         {
             null or CompiledOutputNameRendererKind.Static =>
                 OutputNameResolution.Static(request.OutputFileName),
+            _ when request.OutputNamingInspection is { } inspection && !inspection.IsCurrent(inputSummaries) =>
+                new OutputNameResolution(request.OutputFileName, null,
+                    [new CompositionIssue("output-naming.inspection-stale",
+                        output.RendererKind == CompiledOutputNameRendererKind.AbCodeV1
+                            ? "The accepted metadata inspection does not match the immutable execution input."
+                            : "The accepted metadata inspection does not match the immutable execution input; no inspected value was used for output naming.",
+                        severity: CompositionIssueSeverity.Error)]),
             CompiledOutputNameRendererKind.AbCodeV1 when output.IsAbFlashCode =>
                 ResolveBankFields(
                     request,
@@ -78,20 +85,6 @@ internal static partial class CompiledOutputNameResolver
                 nameof(output));
         }
 
-        if (acceptedInspection is not null &&
-            !acceptedInspection.IsCurrent(inputSummaries))
-        {
-            return new OutputNameResolution(
-                requestedFileName,
-                Summary: null,
-                [
-                    new CompositionIssue(
-                        "output-naming.inspection-stale",
-                        "The accepted metadata inspection does not match the immutable execution input; no inspected value was used for output naming.",
-                        severity: CompositionIssueSeverity.Error),
-                ]);
-        }
-
         if (markUnverified && isExplicitOverride)
         {
             return new OutputNameResolution(
@@ -141,6 +134,7 @@ internal static partial class CompiledOutputNameResolver
         if (markUnverified)
         {
             automaticFileName = UnverifiedCandidateOutputName.Apply(automaticFileName);
+            CompiledOutputNamingRequirement.ValidateRuntimeLiteralFileName(automaticFileName, nameof(automaticFileName));
             tokens.Add(new OutputNamingTokenSummary(
                 "verification",
                 "unverified",
@@ -148,16 +142,6 @@ internal static partial class CompiledOutputNameResolver
                 null,
                 null,
                 "compiled-promotion-stage"));
-        }
-
-        CompiledOutputNamingRequirement.ValidateRuntimeLiteralFileName(
-            automaticFileName,
-            nameof(automaticFileName));
-        if (isExplicitOverride)
-        {
-            CompiledOutputNamingRequirement.ValidateRuntimeLiteralFileName(
-                requestedFileName,
-                nameof(requestedFileName));
         }
 
         string actualFileName =

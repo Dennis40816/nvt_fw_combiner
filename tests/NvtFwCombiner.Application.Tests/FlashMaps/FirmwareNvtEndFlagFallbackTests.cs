@@ -117,7 +117,7 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
         CompositionRunRequest request = new("fallback-read", Composition(),
             [new InputArtifactBinding("tp-input", "tp-input", "tp", "tp.bin", CompiledInputArtifactClass.TpFirmware)], "output.bin");
 
-        CompositionRunResult result = await service.PreviewAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
         Assert.Equal(image, result.OutputBytes.ToArray());
