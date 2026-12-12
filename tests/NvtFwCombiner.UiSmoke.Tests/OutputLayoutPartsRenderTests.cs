@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
-using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -19,7 +18,7 @@ public sealed class OutputLayoutPartsRenderTests
     public void StandalonePartsRenderAt960WithoutHorizontalOverflow(bool dark, bool chinese)
     {
         using var host = new OutputLayoutPartsTestHost(
-            CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane(chinese: chinese)), dark: dark, chinese: chinese);
+            OutputLayoutPartsTestHost.Lane(chinese: chinese), dark: dark, chinese: chinese);
         host.Banks.IsViewingBankB = true;
         host.Zoom.SelectedIndex = 1;
         host.Layout();
@@ -29,7 +28,7 @@ public sealed class OutputLayoutPartsRenderTests
         Assert.True(host.Bounds(host.Zoom).Bottom < host.Bounds(host.Hint).Top);
         AssertSurfaceFits(host);
         Capture(host, $"ctrlparts-960-{(dark ? "dark" : "light")}-{(chinese ? "zh-TW" : "en")}-detail");
-        host.Zoom.Data = CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane(tiny: true, chinese: chinese));
+        host.Zoom.Lane = OutputLayoutPartsTestHost.Lane(tiny: true, chinese: chinese);
         host.Zoom.SelectedIndex = 0;
         host.Layout();
         AssertSurfaceFits(host);

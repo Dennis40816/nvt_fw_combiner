@@ -6,6 +6,8 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -119,7 +121,7 @@ public sealed class OutputLayoutTinyBlockTests
                 SourceSlotId: "replace-ctrlram-nf", IsSelectedForWrite: true, RangeStart: NfStart, RangeEndExclusive: NfEndExclusive
             });
         Assert.True(block.Width < host.Bar.Bounds.Width * 0.02);
-        OutputLayoutPanelAlignmentTests.Near(3, block.Bounds.Width);
+        Assert.InRange(block.Bounds.Width, 3, 3.5);
         OutputLayoutPanelAlignmentTests.Near(host.Bar.Bounds.Width * NfStart / ImageLength, Canvas.GetLeft(block));
         return block;
     }
@@ -137,26 +139,50 @@ public sealed class OutputLayoutTinyBlockTests
     {
         Control block = TinyWrite(host);
         Assert.Contains("active", block.Classes);
-        Button row = AssertZoomSelection(host, block);
+        (Button row, CtrlRamZoomBar zoom) = AssertZoomSelection(host, block);
         Assert.True(row.IsFocused);
         Assert.True(OutputLayoutPanelTestHost.Body(row).IsEffectivelyVisible);
-        return Assert.IsType<OutputLayoutDisplayRange>(host.Panel.Model!.RangeFor((MemoryCoverageSegmentViewModel)block.DataContext!));
+        var segment = (MemoryCoverageSegmentViewModel)block.DataContext!;
+        AssertZoomFills(zoom, segment);
+        return Assert.IsType<OutputLayoutDisplayRange>(host.Panel.Model!.RangeFor(segment));
     }
 
-    private static Button AssertZoomSelection(OutputLayoutPanelTestHost host, Control block)
+    private static (Button Row, CtrlRamZoomBar Zoom) AssertZoomSelection(OutputLayoutPanelTestHost host, Control block)
     {
         MemoryCoverageSegmentViewModel segment = Assert.IsType<MemoryCoverageSegmentViewModel>(block.DataContext);
         Button row = MergeOutputLayoutTestHost.RowFor(host.Panel, segment);
         CtrlRamZoomBar zoom = Assert.Single(OutputLayoutPanelTestHost.Body(row).GetLogicalDescendants().OfType<CtrlRamZoomBar>());
-        CtrlRamZoomData data = Assert.IsType<CtrlRamZoomData>(zoom.Data);
-        Assert.InRange(zoom.SelectedIndex, 0, data.Slices.Count - 1);
-        CtrlRamZoomSlice slice = data.Slices[zoom.SelectedIndex];
-        Assert.Equal(segment.AddressSpaceId, data.AddressSpace);
-        Assert.Contains(slice.Fills, static fill => !fill.IsKept && fill.Start == NfStart && fill.EndExclusive == NfEndExclusive);
+        MemoryCoverageSegmentViewModel member = Assert.Single(Assert.IsType<OutputLayoutPanelRow>(row.DataContext).Members);
+        MemoryFocusLaneViewModel lane = Assert.Single(host.Panel.Model!.LaneLinks,
+            link => link.Row == OutputLayoutRowIdentity.For(member)).Lane;
+        Assert.Same(lane, zoom.Lane);
+        Assert.InRange(zoom.SelectedIndex, 0, lane.Ranges.Count - 1);
+        MemoryCoverageSegmentViewModel slice = lane.Ranges[zoom.SelectedIndex];
+        Assert.Equal(segment.AddressSpaceId, slice.AddressSpaceId);
+        Assert.Contains(segment, slice.Parts);
         Button selected = Assert.Single(zoom.GetLogicalDescendants().OfType<Button>(),
             static button => button.Classes.Contains("layoutPartSlice") && button.Classes.Contains("selected"));
-        Assert.Equal(slice.AccessibleName, AutomationProperties.GetName(selected));
-        return row;
+        Assert.Equal(slice.AccessibleDetail, AutomationProperties.GetName(selected));
+        return (row, zoom);
+    }
+
+    private static void AssertZoomFills(CtrlRamZoomBar zoom, MemoryCoverageSegmentViewModel segment)
+    {
+        Border[] fills = [.. zoom.GetVisualDescendants().OfType<Border>()
+            .Where(static fill => fill.Classes.Contains("memoryCoverageFill"))];
+        MemoryCoverageSegmentViewModel[] parts = [.. zoom.Lane!.Ranges.SelectMany(static range => range.Parts)];
+        Assert.Equal(parts.Length, fills.Length);
+        Assert.All(fills, (fill, index) =>
+        {
+            Assert.Same(parts[index], fill.DataContext);
+            Border hatch = Assert.IsType<Border>(fill.Child);
+            Assert.Equal(parts[index].UsesKeptPattern, hatch.IsVisible);
+        });
+        Border write = Assert.Single(fills, fill => ReferenceEquals(fill.DataContext, segment));
+        Assert.True(write.IsEffectivelyVisible && write.Bounds.Width >= 3);
+        Assert.Contains(fills, static fill => fill.DataContext is MemoryCoverageSegmentViewModel
+        { IsSelectedForWrite: false, UsesKeptPattern: true } &&
+            fill.Child is Border { IsEffectivelyVisible: true, Background: DrawingBrush, Bounds.Width: > 0 });
     }
 
     private static (string? Pin, double Left, OutputLayoutDisplayRange Range)[] PinRanges(OutputLayoutPanelTestHost host)

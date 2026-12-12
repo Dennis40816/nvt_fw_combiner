@@ -114,7 +114,7 @@ public sealed partial class ReplaceOutputLayoutRenderTests
         }
         else if (state == "expanded")
         {
-            OutputLayoutPreparedLaneLink link = host.Model.LaneLinks[0];
+            OutputLayoutLaneLink link = host.Model.LaneLinks[0];
             MemoryCoverageSegmentViewModel member = link.Lane.Ranges.First(range => OutputLayoutRowIdentity.For(range) == link.Row);
             host.Open(member);
             Assert.Contains(host.Panel.GetVisualDescendants().OfType<CtrlRamZoomBar>(), static zoom => zoom.IsEffectivelyVisible);
