@@ -222,7 +222,7 @@ public sealed partial class UserScriptHostTests
     private static UserScriptCatalog CreateCatalog(TempWorkspace workspace, ScriptRunner runner, Func<string, string?> findExecutable)
     {
         StagedExternalProcessorHost host = new(new ExternalCombinerToolRegistry([]), workspace.Root,
-            workspace.PathFor("staging"), runner, [], null);
+            workspace.PathFor("staging"), runner, []);
         return host.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
             NoCatalogRulesAsync, new UserScriptInterpreterResolver(false, findExecutable));
     }
