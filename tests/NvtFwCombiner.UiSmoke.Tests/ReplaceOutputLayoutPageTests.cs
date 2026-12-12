@@ -370,11 +370,17 @@ public sealed class ReplaceOutputLayoutPageTests
         second.TargetStartAddress = "0x50000";
         await host.SettleAsync();
 
-        Assert.Contains(host.Shell.Replace.GeneralReplaceAdmission!.Issues,
-            static issue => issue.Intersection is not null);
+        IReadOnlyList<GeneralAuthoringAdmissionIssue> issues = host.Shell.Replace.GeneralReplaceAdmission!.Issues;
+        GeneralAuthoringAdmissionIssue overlap = Assert.Single(issues,
+            static issue => issue.Code == GeneralAuthoringIssueCodes.TargetIntersection);
+        _ = Assert.NotNull(overlap.Intersection);
+        Assert.Equal(host.Shell.Replace.GeneralReplaceMappings.Select(static mapping => mapping.MappingId).Order(StringComparer.Ordinal),
+            overlap.MappingIds);
+        Assert.Equal(overlap.MappingIds, issues.Where(static issue => issue.Code == GeneralAuthoringIssueCodes.TargetOutOfBounds)
+            .SelectMany(static issue => issue.MappingIds).Order(StringComparer.Ordinal));
         Assert.False(host.Shell.Replace.CanBuildReplace);
         Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
-        Assert.Equal(host.Shell.Replace.GeneralReplaceAdmission!.Issues.Count, host.Model.ErrorCount);
+        Assert.Equal(issues.Count, host.Model.ErrorCount);
     }
 
     /// <summary>Finds one bank choice on the currently published panel.</summary>

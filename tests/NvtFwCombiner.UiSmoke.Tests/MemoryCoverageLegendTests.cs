@@ -37,7 +37,39 @@ public sealed class MemoryCoverageLegendTests
         Assert.NotEqual(rows[0].ContentArtifactIdentity, rows[1].ContentArtifactIdentity);
         Assert.Equal(raw, rows.SelectMany(static row => row.DisplayParts.Count == 0 ? [row] : row.DisplayParts));
         Assert.Equal(raw.SelectMany(static row => row.ProcessingFacts).Distinct(), rows.SelectMany(static row => row.ProcessingFacts).Distinct());
+        IReadOnlyList<OutputLayoutArea> areas = host.Model.DisplayAreas;
+        Assert.Equal(host.Model.InputAreas!.Values, areas.Select(static area => area.Input));
+        Assert.Equal([("dp-ab-input", 0L, 0x26000L), ("tp-a-input", 0x26000L, 0x2D000L), ("tp-b-input", 0x53000L, 0x2D000L)],
+            areas.Select(static area => (area.Input.SourceSlotId, area.DisplayOffset, area.Length)));
+        Assert.Equal([(0L, 0xA000L, 0L), (0x37000L, 0x4A000L, 0xA000L), (0x77000L, 0x80000L, 0x1D000L)],
+            areas[0].Ranges.Select(static part => (part.Output.Range.Start, part.Output.Range.EndExclusive, part.DisplayOffset)));
+        Assert.Equal(raw, areas.SelectMany(static area => area.Ranges).OrderBy(static part => part.Output.Range.Start)
+            .SelectMany(static part => part.Members));
+        Assert.All(areas, area => Assert.Equal(area.Input.OutputRanges, area.Ranges.Select(static part => part.Output)));
         Assert.Empty(host.Shell.Reports.ReportHistoryEntries);
+    }
+
+    /// <summary>One TP display share retains both contributors to the Standard overlay.</summary>
+    [AvaloniaFact]
+    public async Task StandardSharedWindowCountsOnceAndKeepsBothSources()
+    {
+        using var workspace = TempWorkspace.Create("standard-shared-window");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadStandardAsync("NT51950", "51950-dp-256k");
+        OutputLayoutPanelModel model = host.Model;
+        MemoryLayoutSnapshot layout = host.Shell.Merge.OutputLayout.Current.Layout!;
+        Assert.Same(layout.InputAreas, model.InputAreas);
+        Assert.Equal([("dp-input", 0L, 0x13000L), ("tp-input", 0x13000L, 0x2D000L)],
+            model.DisplayAreas.Select(static area => (area.Input.SourceSlotId, area.DisplayOffset, area.Length)));
+        MemoryLayoutSegment shared = Assert.Single(layout.AfterSegments, static segment => segment.Range.Contains(0xA000));
+        Assert.Null(shared.ContentSource);
+        Assert.Equal(["dp-input", "tp-input"], shared.ContributingOperations
+            .SelectMany(static step => step.ExclusiveMergeSlots).Select(static slot => slot.SourceSpaceId));
+        (Domain.Firmware.FirmwareAddressedRange? Output, long DisplayOffset, IReadOnlyList<MemoryCoverageSegmentViewModel>? Members) = Assert.Single(model.DisplayAreas[1].Ranges);
+        MemoryCoverageSegmentViewModel member = Assert.Single(Members, segment => segment.RangeStart == shared.Range.Start);
+        Assert.Same(Assert.Single(model.Segments, segment => segment.RangeStart == shared.Range.Start), member);
+        Assert.Equal("DP BIN + TP BIN", member.SourceLabel);
+        Assert.Equal(layout.Capacity, model.DisplayAreas.Sum(static area => area.Length));
     }
 
     /// <summary>Actual CtrlRAM keeps section context, partial focus and exact raw content ownership under the shared legend.</summary>
@@ -70,6 +102,9 @@ public sealed class MemoryCoverageLegendTests
                 static control => control.IsEffectivelyVisible);
             OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
             Assert.Same(model, panel.Model);
+            Assert.Equal(MemoryLayoutFactStatus.Unavailable, model.InputAreas!.Status);
+            Assert.Equal(MemoryLayoutFactUnavailableReason.NotDeclared, model.InputAreas.UnavailableReason);
+            Assert.Empty(model.DisplayAreas);
             Assert.All(model.Segments, static section => Assert.Null(section.ContentArtifactIdentity));
             Assert.Contains(model.Rows.SelectMany(static row => row.Members),
                 static segment => segment.IsSelectedForWrite && segment.CtrlRamRegionRole == CtrlRamRegionRole.Nf);

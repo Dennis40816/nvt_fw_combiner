@@ -18,9 +18,9 @@ public sealed class MergeOutputLayoutRenderTests
         get
         {
             var cases = new TheoryData<string, int, bool, bool>();
-            foreach (string state in new[] { "standard", "general", "expanded", "ab", "waiting", "blocked" })
+            foreach (string state in new[] { "standard", "expanded", "general", "general-expanded", "ab", "ab-expanded", "waiting", "blocked" })
             {
-                foreach (int width in new[] { 1280, 960 })
+                foreach (int width in new[] { 1280, 980, 960 })
                 {
                     cases.Add(state, width, false, false);
                     cases.Add(state, width, false, true);
@@ -32,7 +32,7 @@ public sealed class MergeOutputLayoutRenderTests
         }
     }
 
-    /// <summary>Writes 96 production-page screenshots and asserts the reference hierarchy and containment.</summary>
+    /// <summary>Captures the production page and asserts the reference hierarchy and containment.</summary>
     [AvaloniaTheory]
     [MemberData(nameof(Cases))]
     public async Task RenderProductionMergeReviewMatrix(string state, int width, bool dark, bool chinese)
@@ -91,8 +91,6 @@ public sealed class MergeOutputLayoutRenderTests
             Assert.Equal(OutputLayoutNoticeKind.Waiting, host.Model.Notice!.Kind);
             return;
         }
-        if (state == "general") { await host.LoadGeneralAsync(workspace); return; }
-        if (state == "ab") { await host.LoadAbAsync(); return; }
         if (state == "blocked")
         {
             await host.LoadGeneralAsync(workspace);
@@ -103,11 +101,19 @@ public sealed class MergeOutputLayoutRenderTests
             Assert.Equal($"{card.Summary} {card.DiagnosticCode}", host.Model.Notice.Reason);
             return;
         }
-        await host.LoadStandardAsync();
-        if (state == "expanded")
+        string mode = state switch
         {
-            host.Open(host.Model.Rows.First(static row => row.Group ==
-                Presentation.Avalonia.ViewModels.OutputLayoutGroupKind.Write).Members[0]);
+            "general" or "general-expanded" => ExperienceIds.GeneralMerge,
+            "ab" or "ab-expanded" => ExperienceIds.AbMerge,
+            _ => ExperienceIds.StandardMerge,
+        };
+        await MergeOutputLayoutPageTests.LoadAsync(host, workspace, mode);
+        Assert.Equal(mode, host.Shell.Merge.SelectedMergeMode);
+        if (state is "expanded" or "ab-expanded" or "general-expanded")
+        {
+            MemoryCoverageSegmentViewModel member = host.Model.Rows.First(static row => row.Group == OutputLayoutGroupKind.Write).Members[0];
+            host.Open(member);
+            Assert.True(OutputLayoutPanelTestHost.Body(host.RowFor(member)).IsEffectivelyVisible);
         }
     }
 }

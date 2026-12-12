@@ -63,7 +63,7 @@ public sealed class ReleaseExampleScreenshots
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(exampleId);
         string? outputDirectory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
-        using TempWorkspace inputs = TempWorkspace.Create("ab-ldc-visual-inputs");
+        using var inputs = TempWorkspace.Create("ab-ldc-visual-inputs");
         string[] args;
         if (selectLdc)
         {
@@ -81,12 +81,12 @@ public sealed class ReleaseExampleScreenshots
         {
             args = Arguments(exampleId);
         }
-        UiLaunchOptions options = UiLaunchOptions.Parse(args);
+        var options = UiLaunchOptions.Parse(args);
         Assert.Empty(options.Issues);
         Assert.True(options.HasStartupInputs, $"No startup request for {exampleId}");
-        using TempWorkspace workspace = TempWorkspace.Create("release-example-visual");
+        using var workspace = TempWorkspace.Create("release-example-visual");
         PresentationHostServices services = await CreateServicesAsync(workspace);
-        using MainWindow window = new MainWindow(options, StartupTraceSession.Disabled,
+        using var window = new MainWindow(options, StartupTraceSession.Disabled,
             services, ShellPreferenceSnapshot.Default)
         {
             Width = 1440,
@@ -99,7 +99,7 @@ public sealed class ReleaseExampleScreenshots
         {
             ShellPreloadSession preload = Assert.IsType<ShellPreloadSession>(
                 window.FindControl<Border>("OptionalPreloadStatusHost")!.DataContext);
-            using (CancellationTokenSource wait = new CancellationTokenSource(TimeSpan.FromSeconds(45)))
+            using (var wait = new CancellationTokenSource(TimeSpan.FromSeconds(45)))
             {
                 while (preload.Stage(ShellPreloadSession.HistoryStageId).State is not
                     (ShellPreloadStageState.Succeeded or ShellPreloadStageState.Failed or ShellPreloadStageState.Cancelled) ||
@@ -115,7 +115,7 @@ public sealed class ReleaseExampleScreenshots
             MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
             if (chineseDark) { shell.SelectedLanguage = "Traditional Chinese"; }
             Grid interaction = window.FindControl<Grid>("ShellInteractionHost")!;
-            using (CancellationTokenSource wait = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
+            using (var wait = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
             {
                 while (!interaction.IsEnabled)
                 {
@@ -206,6 +206,24 @@ public sealed class ReleaseExampleScreenshots
                 slot.IsAdditionalFirmwareFactsExpanded = true;
             }
             if (!captureWarningIssue) { Save("details-open"); }
+            if (selectLdc || exampleId == "nt51950-ab-boe-d82t80")
+            {
+                OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
+                    static control => control.IsEffectivelyVisible);
+                OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(panel.Model);
+                string[] expected = selectLdc ? ["dp-ab-input", "tp-a-input", "tp-b-input", "ldc-input"]
+                    : ["dp-ab-input", "tp-a-input", "tp-b-input"];
+                Assert.Equal(expected, model.DisplayAreas.Select(static area => area.Input.SourceSlotId));
+                MemoryCoverageSegmentViewModel dp = model.DisplayAreas[0].Ranges[0].Members[0];
+                Control body = OutputLayoutPanelTestHost.Body(MergeOutputLayoutTestHost.RowFor(panel, dp));
+                Assert.False(body.IsVisible);
+                Save("layout-closed");
+                MergeOutputLayoutTestHost.Open(window, panel, dp);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.True(body.IsEffectivelyVisible);
+                Save("layout-expanded");
+            }
             if (exampleId == "nt51929-ab-ctrlram-candidate")
             {
                 OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
@@ -321,7 +339,7 @@ public sealed class ReleaseExampleScreenshots
     {
         string file = Assert.Single(Directory.EnumerateFiles(CanonicalGoldenTestData.Root, "case.json",
             SearchOption.AllDirectories), path => Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(path))) == caseId);
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file));
+        using var document = JsonDocument.Parse(File.ReadAllText(file));
         return document.RootElement.Clone();
     }
 }

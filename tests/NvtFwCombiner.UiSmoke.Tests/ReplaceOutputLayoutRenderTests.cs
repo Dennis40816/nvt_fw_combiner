@@ -24,7 +24,7 @@ public sealed partial class ReplaceOutputLayoutRenderTests
             foreach (string state in new[] { "general", "ctrlram", "ab-a", "ab-b", "expanded",
                 "general-waiting", "ctrlram-waiting", "general-blocked", "ctrlram-blocked" })
             {
-                foreach (int width in new[] { 1280, 960 })
+                foreach (int width in new[] { 1280, 980, 960 })
                 {
                     cases.Add(state, width, false, false);
                     cases.Add(state, width, false, true);
@@ -52,10 +52,11 @@ public sealed partial class ReplaceOutputLayoutRenderTests
         Assert.Contains("replaceOutputColumn", outputColumn.Classes);
         Grid layout = Assert.IsType<Grid>(outputColumn.Parent);
         Assert.Equal(2, layout.ColumnDefinitions.Count);
-        Assert.Equal(width == 960 ? 2 : 1, Grid.GetColumnSpan(outputColumn));
-        Assert.Equal(width == 960 ? 3 : 2, Grid.GetRow(outputColumn));
-        Assert.Equal(width == 960 ? 0 : 1, Grid.GetColumn(outputColumn));
-        Assert.InRange(Math.Abs(panel.Bounds.Width - (width == 960 ? layout.Bounds.Width : 430)), 0, 0.5);
+        bool narrow = layout.Bounds.Width <= 1000;
+        Assert.Equal(narrow ? 2 : 1, Grid.GetColumnSpan(outputColumn));
+        Assert.Equal(narrow ? 3 : 2, Grid.GetRow(outputColumn));
+        Assert.Equal(narrow ? 0 : 1, Grid.GetColumn(outputColumn));
+        Assert.InRange(Math.Abs(panel.Bounds.Width - (narrow ? layout.Bounds.Width : 430)), 0, 0.5);
         Assert.InRange(host.Bounds(panel).Right, 1, width);
         Assert.Equal(chinese ? "輸出配置" : "Output layout", panel.FindControl<TextBlock>("LayoutTitle")!.Text);
         Control next = host.Model.BlockingInputIssueCount > 0 ? panel.FindControl<TextBlock>("LayoutIssues")!
