@@ -50,6 +50,13 @@ jobs:
           $dotnetRoot | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           "DOTNET_ROOT=$dotnetRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           & (Join-Path $dotnetRoot 'dotnet.exe') --version
+      - name: Setup Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.13'
+      - name: Fetch the pinned Core packages
+        shell: pwsh
+        run: python -B scripts/fetch_core_packages.py --manifest core-packages.json
       - name: Build the UiSmoke tests
         shell: pwsh
         run: dotnet build $env:NFC_VISUAL_PROJECT --configuration Release
