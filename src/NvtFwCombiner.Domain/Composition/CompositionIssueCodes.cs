@@ -50,4 +50,11 @@ public static class CompositionIssueCodes
 
     /// <summary>A scalar transform result did not fit the declared unsigned width.</summary>
     public const string ExecutionScalarTransformOverflow = "execution.scalar-transform.overflow";
+
+    internal const string BankReferenceInvalid = "input.bank-reference.invalid";
+    internal const string CommonFwVersionRequired = "profile.v2.compile.common-fw-version-required";
+    internal const string CommonFwVersionBelowMinimum = "profile.v2.compile.common-fw-version-below-minimum";
+
+    /// <summary>The requested map selection is invalid for the declared compilation.</summary>
+    public const string MapSelectionInvalid = "profile.v2.compile.map-selection-invalid";
 }

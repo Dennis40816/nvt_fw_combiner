@@ -17,7 +17,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            return new(null, new CapabilityCatalogIssue("profile.v2.builtin-bundle-load-failed",
+            return new(null, new CapabilityCatalogIssue(CapabilityCatalogIssueCodes.BuiltInBundleLoadFailed,
                 $"The declared Standard metadata could not be loaded: {exception.Message}", IcIdentifier.Normalize(icId)));
         }
     }

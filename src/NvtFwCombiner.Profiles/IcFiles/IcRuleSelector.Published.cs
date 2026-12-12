@@ -16,7 +16,7 @@ internal static partial class IcRuleSelector
             !(key == "setting.banks" && DeclaresBankSelection(catalog, route, declaration, requestFacts[key]))))
         {
             return new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.InvalidCompilation,
-                new SourceMark(1, 1, declaration.SourcePath), "profile.v2.selection.stale"));
+                new SourceMark(1, 1, declaration.SourcePath), ProfileCompilationIssueCodes.SelectionStale));
         }
         IcFileResult<IcRuleSelection> result = Select(catalog, route.Publication.Axes.IcId, declaration.BindingId,
             declaration.Facts.SetItems(requestFacts));

@@ -89,7 +89,7 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
         if (!_adapters.TryGetValue(processorKind, out IStagedExternalProcessorAdapter? adapter))
         {
             return Fail(
-                "external-processor.protocol.unsupported",
+                ExternalToolIssueCodes.ProcessorProtocolUnsupported,
                 $"No external-processor adapter is registered for processor kind '{processorKind}'.");
         }
 
@@ -223,7 +223,7 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
         if (outputBytes.LongLength != session.Request.InputBytes.Length)
         {
             return Fail(
-                "external-tool.output-length.changed",
+                ExternalToolIssueCodes.OutputLengthChanged,
                 "External processor changed the firmware image length.",
                 session.ExecutedCommands);
         }

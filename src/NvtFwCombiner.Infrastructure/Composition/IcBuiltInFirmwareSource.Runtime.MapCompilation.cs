@@ -76,11 +76,11 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         }
         catch (ArgumentException)
         {
-            return DynamicFailure<CanonicalCompiledRoute>("profile.v2.compile.map-selection-invalid");
+            return DynamicFailure<CanonicalCompiledRoute>(CompositionIssueCodes.MapSelectionInvalid);
         }
         catch (OverflowException)
         {
-            return DynamicFailure<CanonicalCompiledRoute>("profile.v2.compile.map-selection-invalid");
+            return DynamicFailure<CanonicalCompiledRoute>(CompositionIssueCodes.MapSelectionInvalid);
         }
     }
 

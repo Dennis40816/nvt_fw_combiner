@@ -214,7 +214,7 @@ internal static partial class V2BankReferenceAdmission
     internal static CompositionIssue? AbNativeCountMismatch(int countA, int countB)
     {
         return countA is >= 1 and <= 8 && countA == countB ? null
-            : new CompositionIssue("input.bank-reference.invalid",
+            : new CompositionIssue(CompositionIssueCodes.BankReferenceInvalid,
                 $"AB native IC count mismatch: A Read {countA}, B Read {countB}; expected equal counts in 1..8.",
                 "replace-base");
     }

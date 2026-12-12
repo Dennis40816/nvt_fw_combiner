@@ -30,8 +30,8 @@ public sealed partial class ApplicationBoundaryTests
         Assert.Contains("ExternalProcessorProtocolPlan? plan = request.ProtocolPlan", adapter, StringComparison.Ordinal);
         Assert.Contains("LegacyCombinerPostbuildPlanCompiler.ProtocolId", adapter, StringComparison.Ordinal);
         Assert.Contains("adapter.ValidateRequest(request)", host, StringComparison.Ordinal);
-        Assert.Contains("external-processor.protocol.unsupported", host, StringComparison.Ordinal);
-        Assert.Contains("external-processor.protocol.unsupported", adapter, StringComparison.Ordinal);
+        Assert.Contains("ExternalToolIssueCodes.ProcessorProtocolUnsupported", host, StringComparison.Ordinal);
+        Assert.Contains("ExternalToolIssueCodes.ProcessorProtocolUnsupported", adapter, StringComparison.Ordinal);
         Assert.DoesNotContain("legacyPostbuildProcessorIds", host + adapter, StringComparison.Ordinal);
         Assert.DoesNotContain("request.ProcessorId", host + adapter, StringComparison.Ordinal);
     }

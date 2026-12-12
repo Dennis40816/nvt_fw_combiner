@@ -47,6 +47,13 @@ public static class CapabilityCatalogIssueCodes
     /// <summary>A support claim has no approved evidence declaration.</summary>
     public const string SupportedWithoutEvidence =
         "capability.certification.supported-without-evidence";
+
+    internal const string DynamicCapturedCompilationUnsupported =
+        "capability.dynamic.captured-compilation-unsupported";
+    internal const string DynamicExplicitMapUnsupported = "capability.dynamic.explicit-map-unsupported";
+
+    /// <summary>The trusted built-in profile bundle could not be loaded.</summary>
+    public const string BuiltInBundleLoadFailed = "profile.v2.builtin-bundle-load-failed";
 }
 
 /// <summary>Port that loads and compiles a complete candidate without publishing it.</summary>

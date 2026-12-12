@@ -133,7 +133,7 @@ internal static partial class V2CompositionPlanCompiler
             return V2CompositionPlanCompileResult.Failed(
             [
                 new CompositionIssue(
-                    "profile.v2.plan.retired-experience",
+                    ProfileCompilationIssueCodes.RetiredExperience,
                     "DP Replace is retired and cannot produce a composition artifact."),
             ]);
         }

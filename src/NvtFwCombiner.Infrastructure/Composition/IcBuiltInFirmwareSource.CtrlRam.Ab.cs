@@ -201,6 +201,6 @@ internal sealed partial class IcBuiltInFirmwareSource
     private static ImmutableArray<CompositionIssue> BankReferenceIssues(IcFileError? error, string fallback)
     {
         return error is { CompilationIssues.IsEmpty: false } ? error.CompilationIssues
-            : [new CompositionIssue("input.bank-reference.invalid", error?.Subject ?? fallback, CompositionSlotIds.ReplaceBase)];
+            : [new CompositionIssue(CompositionIssueCodes.BankReferenceInvalid, error?.Subject ?? fallback, CompositionSlotIds.ReplaceBase)];
     }
 }

@@ -45,7 +45,7 @@ internal sealed partial class V2BuiltInFirmwareSource
                 details.Provenance.ResolvedMap.ImageMap.MapId != source.MapId)
             {
                 return new(hasTrustedShape,
-                    [new("input.bank-reference.invalid", "AB detection requires the exact trusted layout definition.")]);
+                    [new(CompositionIssueCodes.BankReferenceInvalid, "AB detection requires the exact trusted layout definition.")]);
             }
             BankReferenceDefinitionSource local = definition.Local;
             IReadOnlyList<FirmwareImageMap> maps = BuiltInV2BundleRegistry.All[definitionRoute.Local.Route.BundleId]
@@ -62,7 +62,7 @@ internal sealed partial class V2BuiltInFirmwareSource
         catch (Exception exception) when (exception is ArgumentException or InvalidDataException or InvalidOperationException or OverflowException)
         {
             return new(hasTrustedShape,
-                [new("input.bank-reference.invalid", exception.Message, CompositionSlotIds.ReplaceBase)]);
+                [new(CompositionIssueCodes.BankReferenceInvalid, exception.Message, CompositionSlotIds.ReplaceBase)]);
         }
     }
 
@@ -131,7 +131,7 @@ internal sealed partial class V2BuiltInFirmwareSource
             return new BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute>.Refused(new(
                 BuiltInFirmwareSourceRefusalKind.CompilationRejected, "CtrlRam.Ab.Reference")
             {
-                CompilationIssues = [new CompositionIssue("input.bank-reference.invalid", exception.Message, CompositionSlotIds.ReplaceBase)],
+                CompilationIssues = [new CompositionIssue(CompositionIssueCodes.BankReferenceInvalid, exception.Message, CompositionSlotIds.ReplaceBase)],
             });
         }
     }

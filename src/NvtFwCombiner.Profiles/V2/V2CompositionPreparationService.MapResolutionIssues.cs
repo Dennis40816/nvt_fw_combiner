@@ -12,10 +12,10 @@ internal static partial class V2CompositionPreparationService
         return rejectionKind switch
         {
             FirmwareMapResolutionRejectionKind.CommonFirmwareVersionRequired =>
-                [new CompositionIssue("profile.v2.compile.common-fw-version-required",
+                [new CompositionIssue(CompositionIssueCodes.CommonFwVersionRequired,
                     "A readable TP FWConfig Common FW version is required for map selection.")],
             FirmwareMapResolutionRejectionKind.CommonFirmwareVersionBelowMinimum =>
-                [new CompositionIssue("profile.v2.compile.common-fw-version-below-minimum",
+                [new CompositionIssue(CompositionIssueCodes.CommonFwVersionBelowMinimum,
                     "TP FWConfig Common FW version must be at least 1.0.0.")],
             null or FirmwareMapResolutionRejectionKind.NoMatchingMap or
                 FirmwareMapResolutionRejectionKind.AmbiguousMaps => [],

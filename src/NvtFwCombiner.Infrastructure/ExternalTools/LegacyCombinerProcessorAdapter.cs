@@ -48,10 +48,10 @@ internal sealed partial class LegacyCombinerProcessorAdapter : IStagedExternalPr
             ? null
             : _mode == LegacyCombinerInvocationMode.Automatic
             ? new CompositionIssue(
-                "external-processor.protocol.unsupported",
+                ExternalToolIssueCodes.ProcessorProtocolUnsupported,
                 $"No external-processor adapter is registered for compiled protocol '{plan!.ProtocolId}'.")
             : new CompositionIssue(
-                "legacy-combiner.compiled-plan.missing",
+                ExternalToolIssueCodes.LegacyCompiledPlanMissing,
                 "Legacy combiner execution requires the exact compiled protocol plan.");
     }
 
@@ -72,7 +72,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter : IStagedExternalPr
                 if (Path.IsPathFullyQualified(argument) && argument.Length > LegacyMaximumArgumentPathLength)
                 {
                     return new CompositionIssue(
-                        "external-tool.argument-path.too-long",
+                        ExternalToolIssueCodes.ArgumentPathTooLong,
                         $"Legacy combiner command '{command.CommandId}' has an argument path of {argument.Length} characters; the maximum is {LegacyMaximumArgumentPathLength}.");
                 }
             }

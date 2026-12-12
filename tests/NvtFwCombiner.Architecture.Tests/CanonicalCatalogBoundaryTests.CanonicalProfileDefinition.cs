@@ -364,7 +364,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
                             return V2CompositionPlanCompileResult.Failed(
                             [
                                 new CompositionIssue(
-                                    "profile.v2.plan.retired-experience",
+                                    ProfileCompilationIssueCodes.RetiredExperience,
                                     "DP Replace is retired and cannot produce a composition artifact."),
                             ]);
                         }

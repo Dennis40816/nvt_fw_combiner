@@ -326,7 +326,7 @@ public sealed partial class CompositionRunService
         catch (Exception exception)
         {
             issues.Add(new CompositionIssue(
-                "input.artifact.read-failed",
+                CompositionPlanningIssueCodes.InputArtifactReadFailed,
                 $"Unable to read artifact binding '{binding.BindingId}' ({exception.GetType().Name}).",
                 binding.AddressSpaceId));
         }

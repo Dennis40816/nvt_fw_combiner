@@ -91,7 +91,7 @@ internal sealed partial class IcRuleRunAdapter(
         IcRuleSelection basis = new(saved.Ic, bindings[0], saved.Layout, parent.Plans[links[0].PlanId],
             parent.Naming[links[0].NamingId], facts);
         return Ok(Declaration(new IcRunHandle(SavedRuleBinder.PrepareRunSelection(saved, basis), saved.Document with { IcId = saved.IcId }, path,
-            [.. diagnostics.Select(static diagnostic => new CompositionIssue("rule.saved.notice", diagnostic.Code.ToString(),
+            [.. diagnostics.Select(static diagnostic => new CompositionIssue(CompositionRunIssueCodes.SavedRuleNotice, diagnostic.Code.ToString(),
                 diagnostic.Subject, CompositionIssueSeverity.Warning))])));
     }
 
