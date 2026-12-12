@@ -57,21 +57,15 @@ internal static class MemoryLayoutFactProjection
             MemoryLayoutContentSource? input = segment.ContentSource;
             if (input is null && experienceId == ExperienceIds.StandardMerge)
             {
-                // Only the display share follows the accepted window over DP. Keep all real contributors.
+                // The last covering TP or LDC window gets the display share. All contributors stay on the segment.
                 foreach (ExclusiveMergeSlot slot in segment.ContributingOperations.SelectMany(static step => step.ExclusiveMergeSlots))
                 {
-                    if (!slot.DestinationRange.Contains(segment.Range) ||
-                        !inputs.TryGetValue(slot.SourceSpaceId, out MemoryLayoutContentSource? window) ||
-                        window.ArtifactKind is not (MemoryArtifactKind.Tp or MemoryArtifactKind.Ldc))
+                    if (slot.DestinationRange.Contains(segment.Range) &&
+                        inputs.TryGetValue(slot.SourceSpaceId, out MemoryLayoutContentSource? window) &&
+                        window.ArtifactKind is MemoryArtifactKind.Tp or MemoryArtifactKind.Ldc)
                     {
-                        continue;
+                        input = window;
                     }
-                    if (input is not null && input.SourceSlotId != window.SourceSlotId)
-                    {
-                        return MemoryLayoutFactSet<MemoryLayoutInputArea>.Unavailable(
-                            MemoryLayoutFactUnavailableReason.OutputLocationNotResolved);
-                    }
-                    input = window;
                 }
             }
             if (input is null)

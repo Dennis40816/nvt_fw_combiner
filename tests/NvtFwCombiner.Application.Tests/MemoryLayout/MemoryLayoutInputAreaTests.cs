@@ -62,6 +62,26 @@ public sealed class MemoryLayoutInputAreaTests
         }
     }
 
+    /// <summary>The last declared window gets the display share without hiding the other contributors.</summary>
+    [Fact]
+    public void Nt51951Standard256kDisplaysWholeFileLdcOverTp()
+    {
+        JsonElement standard = LoadDirectCase(ExperienceIds.StandardMerge, "51950-dp-256k");
+        MemoryLayoutSnapshot layout = Project(new("NT51951", ExperienceIds.StandardMerge, "selector-free", "nt51951-standard-merge-256k"),
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["dp-input"] = PathOf(standard, "dp-input"),
+                ["tp-input"] = PathOf(standard, "tp-input"),
+                ["ldc-input"] = LdcPath(),
+            });
+
+        MemoryLayoutSegment shared = Assert.Single(layout.AfterSegments, static segment => segment.Range.Contains(0xA000));
+        Assert.Null(shared.ContentSource);
+        Assert.Equal(["dp-input", "tp-input", "ldc-input"], shared.ContributingOperations
+            .SelectMany(static step => step.ExclusiveMergeSlots).Select(static slot => slot.SourceSpaceId));
+        AssertAreas(layout, ("ldc-input", MemoryArtifactKind.Ldc, [0, 0x80000]));
+    }
+
     /// <summary>Two slots sharing a physical TP file stay separate across relocation and processor writes.</summary>
     [Theory]
     [InlineData(true)]
@@ -181,7 +201,8 @@ public sealed class MemoryLayoutInputAreaTests
 
     private static void AssertAreas(MemoryLayoutSnapshot layout, params (string Slot, MemoryArtifactKind Kind, long[] Bounds)[] expected)
     {
-        Assert.Equal(MemoryLayoutFactStatus.KnownWithValues, layout.InputAreas.Status);
+        Assert.Equal((MemoryLayoutFactStatus.KnownWithValues, MemoryLayoutFactUnavailableReason.None),
+            (layout.InputAreas.Status, layout.InputAreas.UnavailableReason));
         Assert.Equal(expected.Select(static item => (item.Slot, item.Kind)),
             layout.InputAreas.Values.Select(static area => (area.SourceSlotId, area.ArtifactKind)));
         for (int index = 0; index < expected.Length; index++)
