@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using System.Text;
-using System.Text.Json;
 using NvtFwCombiner.Application.Composition.UserRules;
 using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.Tests.VersionManagement;
@@ -47,13 +46,12 @@ public sealed partial class RuleRunSavedRuleTests
         Assert.Equal(1, Assert.Single(result.Report.Inputs).Length);
         Assert.Equal(["user-rule.region.restricted-write", "user-rule.write.overlap", "user-rule.region.restricted-write"],
             result.Report.CheckEvidence.Select(static issue => issue.Cause.Code));
-        using JsonDocument json = JsonDocument.Parse(RunCliCommandHandler.Serialize(result));
-        Assert.Equal(10, RunCliCommandHandler.ExitCode(result));
-        JsonElement overlap = Assert.Single(json.RootElement.GetProperty("evidence").EnumerateArray(),
-            static issue => issue.GetProperty("code").GetString() == "user-rule.write.overlap");
-        Assert.Equal(2, overlap.GetProperty("locations").GetArrayLength());
-        Assert.Equal(CompositionAddressSpaceIds.OutputImage, overlap.GetProperty("locations")[0].GetProperty("addressSpaceId").GetString());
-        Assert.Equal(1, overlap.GetProperty("locations")[0].GetProperty("outputRange").GetProperty("endExclusive").GetInt64());
+        CompositionIssueReference overlap = Assert.Single(result.Report.CheckEvidence,
+            static issue => issue.Cause.Code == "user-rule.write.overlap");
+        Assert.Equal(CompositionIssueSeverity.Warning, overlap.Severity);
+        Assert.Equal(2, overlap.Locations.Count);
+        Assert.Equal(CompositionAddressSpaceIds.OutputImage, overlap.Locations[0].AddressSpaceId);
+        Assert.Equal(1, overlap.Locations[0].OutputRange?.EndExclusive);
     }
 
     /// <summary>Separate loose report publication is refused before either output can be committed.</summary>
@@ -106,13 +104,13 @@ public sealed partial class RuleRunSavedRuleTests
             ImmutableDictionary<string, IcRule>.Empty.Add(rule.Id, rule), []);
     }
 
-    private static RuleRunApplicationStages Stages(IcRuleRunAdapter adapter, TempWorkspace workspace)
+    internal static RuleRunApplicationStages Stages(IcRuleRunAdapter adapter, TempWorkspace workspace)
     {
         return new RuleRunApplicationStages(adapter, new FileContentSnapshotInspector([workspace.Root]),
             new ProtectedCompositionDestinationProvider(), new ManualTimeProvider(), new SavedRunCheckPolicy());
     }
 
-    private static IcRuleRunAdapter Adapter(IcRuleCatalog catalog, TempWorkspace workspace)
+    internal static IcRuleRunAdapter Adapter(IcRuleCatalog catalog, TempWorkspace workspace)
     {
         return new IcRuleRunAdapter(catalog, SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!,
             [], new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]));

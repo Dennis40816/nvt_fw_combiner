@@ -37,6 +37,16 @@ public sealed class CompositionExecutionBundleDeliveryTests
         Assert.Equal("automatic.bin", original.FileName);
     }
 
+    /// <summary>The run request's plain-name check preserves tabs in caller-selected overrides. V0 pins today's result; the owner decides the union in V1.</summary>
+    [Fact]
+    public void AdditionalNameOverrideRetainsEmbeddedTab()
+    {
+        CompositionAdditionalDeliveryPlan original = new("profile", "delivery", new ByteRange(0, 4), "automatic.bin");
+
+        // V0 pins current behavior; owner decides the union in V1.
+        Assert.Equal("customer\t1.bin", original.WithFileName("customer\t1.bin").FileName);
+    }
+
     /// <summary>One bundle selects only a compiled delivery retained by its exact preparation.</summary>
     [Fact]
     public void AdditionalDeliverySelectionUsesExactPreparedPlan()

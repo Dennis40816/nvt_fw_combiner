@@ -86,7 +86,7 @@ public sealed class ManagedApplicationStartupCoordinatorTests
         await store.WaitObserved.WaitAsync(TestContext.Current.CancellationToken);
 
         Assert.False(waiting.IsCompleted);
-        Assert.Equal(ManagedActivationCoordinator.DefaultWriterLeaseTimeout, store.LastWaitTimeout);
+        Assert.Equal(Timeout.InfiniteTimeSpan, store.LastWaitTimeout);
         launcherLease.Dispose();
         VersionManagementSnapshot reloaded = await waiting;
 

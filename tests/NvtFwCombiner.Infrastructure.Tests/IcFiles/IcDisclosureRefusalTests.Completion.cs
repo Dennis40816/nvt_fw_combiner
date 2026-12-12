@@ -5,6 +5,7 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
+using static NvtFwCombiner.Infrastructure.Tests.IcFiles.IcTreeResourceFixture;
 
 namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
 
