@@ -1,7 +1,6 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Composition;
 
@@ -89,7 +88,7 @@ public sealed class FirmwareMetadataPlanAuthorityResolver(
             }
 
             ResolvedMetadataPlan? exactPlan = ctrlRamInputBatch.ExactMetadataPlan;
-            if (exactPlan is not null && DeclaresDpcmi(exactPlan))
+            if (DpcmiMetadataProjector.DeclaresDpcmi(exactPlan))
             {
                 return FirmwareMetadataPlanAuthority.Terminal(exactPlan);
             }
@@ -142,12 +141,5 @@ public sealed class FirmwareMetadataPlanAuthorityResolver(
         return FirmwareMetadataPlanAuthority.Terminal(
             resolution.MetadataPlan,
             resolution.Issue);
-    }
-
-    private static bool DeclaresDpcmi(ResolvedMetadataPlan plan)
-    {
-        return plan.Entries.Any(entry => StringComparer.Ordinal.Equals(
-            entry.Definition.StructureDefinition.Definition.DefinitionId,
-            DpcmiMetadataContract.StructureId));
     }
 }
