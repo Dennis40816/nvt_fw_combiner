@@ -23,10 +23,7 @@ public sealed partial class HexViewportControl
 
     private void SetHoveredAddress(long? address)
     {
-        if (HoveredAddress == address)
-        {
-            return;
-        }
+        if (HoveredAddress == address) { return; }
 
         HoveredAddress = address;
         InvalidateVisual();
@@ -37,10 +34,7 @@ public sealed partial class HexViewportControl
     {
         ArgumentNullException.ThrowIfNull(e);
         base.OnPointerWheelChanged(e);
-        if (Snapshot is null || e.Delta.Y == 0)
-        {
-            return;
-        }
+        if (Snapshot is null || e.Delta.Y == 0) { return; }
 
         const int rowsPerWheelStep = 3;
         int delta = e.Delta.Y < 0 ? rowsPerWheelStep : -rowsPerWheelStep;
@@ -88,10 +82,7 @@ public sealed partial class HexViewportControl
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (Snapshot is not { } snapshot)
-        {
-            return;
-        }
+        if (Snapshot is not { } snapshot) { return; }
 
         int delta = e.Key == Key.Left ? -1
             : e.Key == Key.Right ? 1
@@ -101,17 +92,15 @@ public sealed partial class HexViewportControl
         if (delta != 0)
         {
             RaiseIntent(new(HexViewportInteractionTrigger.MoveSelection, snapshot.SelectedAddress, default, delta));
-            e.Handled = true;
-            return;
         }
-
-        if (e.Key is Key.Enter or Key.F2 &&
-            snapshot.SelectedAddress is long selected &&
-            TryGetCellBounds(selected, out Rect bounds))
+        else if (e.Key is Key.Enter or Key.F2 && snapshot.SelectedAddress is long selected &&
+                 TryGetCellBounds(selected, out Rect bounds))
         {
             RaiseIntent(new(HexViewportInteractionTrigger.Activate, selected, bounds));
-            e.Handled = true;
         }
+        else { return; }
+
+        e.Handled = true;
     }
 
     internal bool TryGetCellAt(Point point, out HexViewportCell cell, out Rect bounds)
@@ -128,10 +117,7 @@ public sealed partial class HexViewportControl
     {
         cell = default;
         bounds = default;
-        if (Snapshot is not { } snapshot)
-        {
-            return false;
-        }
+        if (Snapshot is not { } snapshot) { return false; }
 
         double y = ColumnHeaderHeight;
         foreach (HexViewportRow row in snapshot.Rows)
@@ -140,23 +126,18 @@ public sealed partial class HexViewportControl
             if (index >= 0)
             {
                 cell = row.Cells[index];
-                bounds = new Rect(first.X + (index * first.Width), y, first.Width, RowHeight);
+                bounds = GetCellRect(index, y, first.X, first.Width);
                 return true;
             }
 
-            y += IsComparisonRowVisible(snapshot, row) ? RowHeight * 2 : RowHeight;
+            y += GetRowHeight(snapshot, row);
         }
 
         return false;
     }
 
-    internal static int ResolveCellIndex(
-        Point point,
-        double cellStart,
-        double cellWidth,
-        int cellCount,
-        double rowTop,
-        double rowHeight)
+    internal static int ResolveCellIndex(Point point, double cellStart, double cellWidth,
+        int cellCount, double rowTop, double rowHeight)
     {
         return point.Y < rowTop || point.Y >= rowTop + rowHeight ||
             point.X < cellStart || point.X >= cellStart + (cellWidth * cellCount)

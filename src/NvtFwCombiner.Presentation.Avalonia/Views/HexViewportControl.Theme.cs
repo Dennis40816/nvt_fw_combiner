@@ -11,6 +11,8 @@ public sealed partial class HexViewportControl
     private ThemeVariant? _resolvedTheme;
     private Typeface NormalTypeface { get; set; }
     private Typeface StrongTypeface { get; set; }
+    private CellText _normal, _selected, _changed, _structural, _searchMatch;
+    private CellText _reference, _referenceChanged;
 
     // Resolved together before drawing. Per-cell rendering never looks up a resource.
     private IBrush NormalTextBrush { get; set; } = Brushes.Transparent;
@@ -44,10 +46,7 @@ public sealed partial class HexViewportControl
     private void EnsureThemePalette()
     {
         ThemeVariant theme = ActualThemeVariant;
-        if (Equals(_resolvedTheme, theme))
-        {
-            return;
-        }
+        if (Equals(_resolvedTheme, theme)) { return; }
 
         T Resource<T>(string key)
         {
@@ -82,21 +81,13 @@ public sealed partial class HexViewportControl
         FontFamily fontFamily = Resource<FontFamily>("NfcTechnicalFontFamily");
         NormalTypeface = new Typeface(fontFamily);
         StrongTypeface = new Typeface(fontFamily, FontStyle.Normal, FontWeight.SemiBold);
-        IBrush changedText = Resource<IBrush>("NfcCautionTextBrush");
-        IBrush searchText = Resource<IBrush>("NfcSuccessTextBrush");
-        _normalHex = CreateHexTextCache(NormalTextBrush, NormalTypeface);
-        _selectedHex = CreateHexTextCache(SelectedTextBrush, StrongTypeface);
-        _changedHex = CreateHexTextCache(changedText, StrongTypeface);
-        _structuralHex = CreateHexTextCache(StructuralTextBrush, NormalTypeface);
-        _referenceHex = CreateHexTextCache(ReferenceTextBrush, NormalTypeface);
-        _referenceChangedHex = CreateHexTextCache(ReferenceTextBrush, StrongTypeface);
-        _searchMatchHex = CreateHexTextCache(searchText, StrongTypeface);
-        _normalAscii = CreateAsciiTextCache(Resource<IBrush>("NfcTextSecondaryBrush"), NormalTypeface);
-        _changedAscii = CreateAsciiTextCache(changedText, StrongTypeface);
-        _referenceAscii = CreateAsciiTextCache(ReferenceTextBrush, NormalTypeface);
-        _referenceChangedAscii = CreateAsciiTextCache(ReferenceTextBrush, StrongTypeface);
-        _structuralAscii = CreateAsciiTextCache(StructuralTextBrush, NormalTypeface);
-        _searchMatchAscii = CreateAsciiTextCache(searchText, StrongTypeface);
+        _normal = CreateCellText(NormalTextBrush, NormalTypeface, Resource<IBrush>("NfcTextSecondaryBrush"));
+        _selected = new(CreateHexTextCache(SelectedTextBrush, StrongTypeface), _normal.Ascii);
+        _changed = CreateCellText(Resource<IBrush>("NfcCautionTextBrush"), StrongTypeface);
+        _structural = CreateCellText(StructuralTextBrush, NormalTypeface);
+        _reference = CreateCellText(ReferenceTextBrush, NormalTypeface);
+        _referenceChanged = CreateCellText(ReferenceTextBrush, StrongTypeface);
+        _searchMatch = CreateCellText(Resource<IBrush>("NfcSuccessTextBrush"), StrongTypeface);
         RefreshHistoryFeedbackBrush();
         _resolvedTheme = theme;
     }

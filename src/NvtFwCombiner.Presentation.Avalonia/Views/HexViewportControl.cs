@@ -28,26 +28,10 @@ public sealed partial class HexViewportControl : Control
         AvaloniaProperty.Register<HexViewportControl, ICommand?>(nameof(InteractionCommand));
 
     internal static readonly StyledProperty<string> ComparisonRowLabelProperty =
-        AvaloniaProperty.Register<HexViewportControl, string>(
-            nameof(ComparisonRowLabel),
-            "orig");
+        AvaloniaProperty.Register<HexViewportControl, string>(nameof(ComparisonRowLabel), "orig");
 
     internal static readonly StyledProperty<bool> IsReducedMotionEnabledProperty =
         AvaloniaProperty.Register<HexViewportControl, bool>(nameof(IsReducedMotionEnabled));
-
-    private FormattedText[] _normalHex = [];
-    private FormattedText[] _selectedHex = [];
-    private FormattedText[] _changedHex = [];
-    private FormattedText[] _structuralHex = [];
-    private FormattedText[] _referenceHex = [];
-    private FormattedText[] _referenceChangedHex = [];
-    private FormattedText[] _searchMatchHex = [];
-    private FormattedText[] _normalAscii = [];
-    private FormattedText[] _changedAscii = [];
-    private FormattedText[] _referenceAscii = [];
-    private FormattedText[] _referenceChangedAscii = [];
-    private FormattedText[] _structuralAscii = [];
-    private FormattedText[] _searchMatchAscii = [];
 
     internal long? HoveredAddress { get; private set; }
 
@@ -101,16 +85,10 @@ public sealed partial class HexViewportControl : Control
         ArgumentNullException.ThrowIfNull(context);
         base.Render(context);
         EnsureThemePalette();
-        if (Snapshot is not { } snapshot)
-        {
-            return;
-        }
+        if (Snapshot is not { } snapshot) { return; }
 
         RefreshAddressWidth(snapshot);
-        if (Bounds.Width <= _addressWidth + AsciiWidth)
-        {
-            return;
-        }
+        if (Bounds.Width <= _addressWidth + AsciiWidth) { return; }
 
         DrawColumnHeader(context);
         double y = ColumnHeaderHeight;
@@ -134,10 +112,7 @@ public sealed partial class HexViewportControl : Control
     internal bool TryGetCellBounds(long address, out Rect bounds)
     {
         bounds = default;
-        if (Snapshot is not { } snapshot)
-        {
-            return false;
-        }
+        if (Snapshot is not { } snapshot) { return false; }
 
         double y = ColumnHeaderHeight;
         foreach (HexViewportRow row in snapshot.Rows)
@@ -149,7 +124,7 @@ public sealed partial class HexViewportControl : Control
                 return true;
             }
 
-            y += IsComparisonRowVisible(snapshot, row) ? RowHeight * 2 : RowHeight;
+            y += GetRowHeight(snapshot, row);
         }
 
         return false;
@@ -169,19 +144,14 @@ public sealed partial class HexViewportControl : Control
     protected override Size MeasureOverride(Size availableSize)
     {
         double width = double.IsInfinity(availableSize.Width) ? 1080 : availableSize.Width;
-        int displayRows = Snapshot is { } snapshot
-            ? snapshot.Rows.Sum(row => IsComparisonRowVisible(snapshot, row) ? 2 : 1)
-            : 1;
-        return new Size(width, ColumnHeaderHeight + Math.Max(RowHeight, displayRows * RowHeight));
+        double height = Snapshot is { } snapshot ? snapshot.Rows.Sum(row => GetRowHeight(snapshot, row)) : 0;
+        return new Size(width, ColumnHeaderHeight + Math.Max(RowHeight, height));
     }
 
     private void RefreshAddressWidth(HexViewportSnapshot snapshot)
     {
         _addressWidth = MinimumAddressWidth;
-        if (snapshot.Rows.Count == 0)
-        {
-            return;
-        }
+        if (snapshot.Rows.Count == 0) { return; }
 
         long largestVisibleAddress = snapshot.Rows.Max(static row => row.Address);
         string longestLabel = snapshot.ShowComparisonRows && snapshot.Rows.Any(static row => row.HasComparison)
@@ -256,10 +226,7 @@ public sealed partial class HexViewportControl : Control
             DrawByte(context, cells[index], GetCellRect(index, y).Deflate(1), index == selectedIndex, isReference);
         }
 
-        if (!isReference)
-        {
-            DrawAsciiSearchRanges(context, cells, y);
-        }
+        if (!isReference) { DrawAsciiSearchRanges(context, cells, y); }
 
         for (int index = 0; index < cells.Count; index++)
         {
@@ -269,54 +236,31 @@ public sealed partial class HexViewportControl : Control
 
     private void DrawByte(DrawingContext context, HexViewportCell cell, Rect rect, bool selected, bool isReference)
     {
-        HexViewportCellVisualState state = GetVisualState(cell, selected, isReference);
-        (IBrush? background, IPen? pen, FormattedText[] cache) = state switch
+        CellStyle style = GetCellStyle(cell, selected, isReference);
+        if (style.Background is not null)
         {
-            HexViewportCellVisualState.Selected => (SelectedBrush, SelectedPen, _selectedHex),
-            HexViewportCellVisualState.SearchMatch => (SearchMatchBrush, SearchMatchPen, _searchMatchHex),
-            HexViewportCellVisualState.Changed when isReference =>
-                (ReferenceChangedBrush, ReferenceChangedPen, _referenceChangedHex),
-            HexViewportCellVisualState.Changed => (ChangedBrush, ChangedPen, _changedHex),
-            HexViewportCellVisualState.Structural => (null, null, _structuralHex),
-            HexViewportCellVisualState.Normal => (null, null, isReference ? _referenceHex : _normalHex),
-            _ => throw new InvalidOperationException($"Unknown Hex cell state {state}."),
-        };
-        if (background is not null)
-        {
-            DrawRoundedRectangle(context, background, pen, rect, 3);
+            DrawRoundedRectangle(context, style.Background, style.Pen, rect, 3);
         }
 
-        DrawHoverOutline(context, rect, isReference, HoveredAddress == cell.Address, state);
+        DrawHoverOutline(context, rect, isReference, HoveredAddress == cell.Address, style.State);
         DrawHistoryFeedback(context, cell, rect, isReference);
         byte? value = isReference ? cell.ComparisonValue : cell.PrimaryValue;
-        DrawCenteredText(context, rect, value is byte index
-            ? cache[index]
-            : CreateText("--", ReferenceTextBrush, NormalTypeface));
+        DrawCenteredText(context, rect, value is byte index ? style.Text.Hex[index] : MissingByteText);
     }
 
     private void DrawAscii(DrawingContext context, HexViewportCell cell, Rect rect, bool isReference)
     {
         // Selection colors the hex cell only. Search ranges already have a continuous background.
-        HexViewportCellVisualState state = GetVisualState(cell, selected: false, isReference);
-        if (state == HexViewportCellVisualState.Changed)
+        CellStyle style = GetCellStyle(cell, selected: false, isReference);
+        if (style.State == HexViewportCellVisualState.Changed)
         {
-            DrawRoundedRectangle(context, isReference ? ReferenceChangedBrush : ChangedBrush,
-                isReference ? ReferenceChangedPen : ChangedPen, rect, 3);
+            DrawRoundedRectangle(context, style.Background, style.Pen, rect, 3);
         }
 
-        DrawHoverOutline(context, rect, isReference, HoveredAddress == cell.Address, state);
+        DrawHoverOutline(context, rect, isReference, HoveredAddress == cell.Address, style.State);
         DrawHistoryFeedback(context, cell, rect, isReference);
-        FormattedText[] cache = state switch
-        {
-            HexViewportCellVisualState.SearchMatch => _searchMatchAscii,
-            HexViewportCellVisualState.Changed => isReference ? _referenceChangedAscii : _changedAscii,
-            HexViewportCellVisualState.Structural => _structuralAscii,
-            HexViewportCellVisualState.Normal or HexViewportCellVisualState.Selected =>
-                isReference ? _referenceAscii : _normalAscii,
-            _ => throw new InvalidOperationException($"Unknown Hex cell state {state}."),
-        };
         char value = ResolveAsciiCharacter(isReference ? cell.ComparisonValue : cell.PrimaryValue, isReference);
-        DrawCenteredText(context, rect, cache[value]);
+        DrawCenteredText(context, rect, style.Text.Ascii[value]);
     }
 
     private static void DrawCenteredText(DrawingContext context, Rect rect, FormattedText text)
@@ -326,15 +270,20 @@ public sealed partial class HexViewportControl : Control
             rect.Y + ((rect.Height - text.Height) / 2)));
     }
 
-    private static HexViewportCellVisualState GetVisualState(HexViewportCell cell, bool selected, bool isReference)
+    private readonly record struct CellStyle(HexViewportCellVisualState State, CellText Text, IBrush? Background, IPen? Pen);
+
+    private CellStyle GetCellStyle(HexViewportCell cell, bool selected, bool isReference)
     {
         return cell switch
         {
-            _ when selected => HexViewportCellVisualState.Selected,
-            { IsSearchMatch: true } when !isReference => HexViewportCellVisualState.SearchMatch,
-            { IsDataChanged: true } => HexViewportCellVisualState.Changed,
-            { IsStructuralChanged: true } => HexViewportCellVisualState.Structural,
-            _ => HexViewportCellVisualState.Normal,
+            _ when selected => new(HexViewportCellVisualState.Selected, _selected, SelectedBrush, SelectedPen),
+            { IsSearchMatch: true } when !isReference =>
+                new(HexViewportCellVisualState.SearchMatch, _searchMatch, SearchMatchBrush, SearchMatchPen),
+            { IsDataChanged: true } when isReference =>
+                new(HexViewportCellVisualState.Changed, _referenceChanged, ReferenceChangedBrush, ReferenceChangedPen),
+            { IsDataChanged: true } => new(HexViewportCellVisualState.Changed, _changed, ChangedBrush, ChangedPen),
+            { IsStructuralChanged: true } => new(HexViewportCellVisualState.Structural, _structural, null, null),
+            _ => new(HexViewportCellVisualState.Normal, isReference ? _reference : _normal, null, null),
         };
     }
 
@@ -378,41 +327,38 @@ public sealed partial class HexViewportControl : Control
 
             Rect first = GetAsciiCellRect(start, y).Deflate(1);
             Rect last = GetAsciiCellRect(end - 1, y).Deflate(1);
-            DrawRoundedRectangle(
-                context,
-                SearchMatchBrush,
-                SearchMatchPen,
-                new Rect(first.X, first.Y, last.Right - first.X, first.Height),
-                3);
+            DrawRoundedRectangle(context, SearchMatchBrush, SearchMatchPen,
+                new Rect(first.X, first.Y, last.Right - first.X, first.Height), 3);
             start = end;
         }
     }
 
     private Rect GetCellRect(int index, double y)
     {
-        double width = GetCellWidth();
-        return new Rect(GetByteStart() + (index * width), y, width, RowHeight);
+        return GetCellRect(index, y, ByteStart, GetCellWidth());
     }
 
     private Rect GetAsciiCellRect(int index, double y)
     {
-        double width = Math.Max(1, (AsciiWidth - 4) / BytesPerRow);
-        return new Rect(GetAsciiStart() + 2 + (index * width), y, width, RowHeight);
+        return GetCellRect(index, y, AsciiStart + 2, (AsciiWidth - 4) / BytesPerRow);
     }
 
-    private double GetByteStart()
+    private static Rect GetCellRect(int index, double y, double start, double width)
     {
-        return _addressWidth + ColumnGap;
+        return new Rect(start + (index * width), y, width, RowHeight);
     }
 
-    private double GetAsciiStart()
-    {
-        return Bounds.Width - AsciiWidth;
-    }
+    private double ByteStart => _addressWidth + ColumnGap;
+    private double AsciiStart => Bounds.Width - AsciiWidth;
 
     private double GetCellWidth()
     {
-        return Math.Max(1, (GetAsciiStart() - ColumnGap - GetByteStart()) / BytesPerRow);
+        return Math.Max(1, (AsciiStart - ColumnGap - ByteStart) / BytesPerRow);
+    }
+
+    private static double GetRowHeight(HexViewportSnapshot snapshot, HexViewportRow row)
+    {
+        return IsComparisonRowVisible(snapshot, row) ? RowHeight * 2 : RowHeight;
     }
 
     private static bool IsComparisonRowVisible(HexViewportSnapshot snapshot, HexViewportRow row)

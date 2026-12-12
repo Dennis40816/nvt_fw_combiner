@@ -15,11 +15,9 @@ public sealed partial class IcRuleGoldenExecutionTests
 {
     /// <summary>Any changed byte or newly refused Golden is a finding; no expected byte is rebound.</summary>
     [Theory]
-    [InlineData("51950-dp-256k", false)]
-    [InlineData("51950-dp-256k", true)]
-    [InlineData("51951-dp-512k", false)]
-    [InlineData("51951-dp-512k", true)]
-    public async Task OverlayCandidateComparesCompleteUnchangedGoldenAsync(string caseId, bool includeDifferenceReport)
+    [InlineData("51950-dp-256k")]
+    [InlineData("51951-dp-512k")]
+    public async Task OverlayCandidateComparesCompleteUnchangedGoldenAsync(string caseId)
     {
         ArgumentNullException.ThrowIfNull(caseId);
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("standard-merge", caseId);
@@ -43,12 +41,9 @@ public sealed partial class IcRuleGoldenExecutionTests
                 output.WriteLine($"{caseId} | overlay candidate | {actual.Status} | length={actual.OutputBytes.Length} | sha256={Hash(actual.OutputBytes.Span)}");
                 Assert.All(actual.Issues, issue => output.WriteLine($"{issue.Code} | {issue.Message}"));
                 Assert.Equal(CompositionExecutionStatus.Succeeded, actual.Status);
-                if (includeDifferenceReport)
-                {
-                    IReadOnlyList<ByteRange> differences = ByteDiff.FindChangedRanges(baseline.OutputBytes.Span, actual.OutputBytes.Span);
-                    output.WriteLine($"difference report | {caseId} | ranges={differences.Count} | " + JsonSerializer.Serialize(differences));
-                    Assert.Empty(differences);
-                }
+                IReadOnlyList<ByteRange> differences = ByteDiff.FindChangedRanges(baseline.OutputBytes.Span, actual.OutputBytes.Span);
+                output.WriteLine($"difference report | {caseId} | ranges={differences.Count} | " + JsonSerializer.Serialize(differences));
+                Assert.Empty(differences);
                 AssertSameBytes(baseline.OutputBytes.Span, actual.OutputBytes.Span);
                 AssertGoldenContract(goldenCase, route.ExpectedView, actual.OutputBytes.Span);
             }

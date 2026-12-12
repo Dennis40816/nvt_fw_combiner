@@ -11,27 +11,20 @@ public sealed partial class HexViewportControl
         return FormattableString.Invariant($"0x{address:X6}  {ComparisonRowLabel}");
     }
 
-    private static void DrawRoundedRectangle(
-        DrawingContext context,
-        IBrush? brush,
-        IPen? pen,
-        Rect rect,
-        double radius)
+    private static void DrawRoundedRectangle(DrawingContext context, IBrush? brush, IPen? pen, Rect rect, double radius)
     {
         context.DrawRectangle(brush, pen, rect, radius, radius, default);
     }
 
-    private static void DrawText(
-        DrawingContext context,
-        string value,
-        IBrush brush,
-        Typeface typeface,
-        double x,
-        double y)
+    private static void DrawText(DrawingContext context, string value, IBrush brush, Typeface typeface, double x, double y)
     {
         FormattedText text = CreateText(value, brush, typeface);
         context.DrawText(text, new Point(x, y + ((RowHeight - text.Height) / 2)));
     }
+
+    private FormattedText MissingByteText => CreateText("--", ReferenceTextBrush, NormalTypeface);
+
+    private readonly record struct CellText(FormattedText[] Hex, FormattedText[] Ascii);
 
     private static FormattedText[] CreateHexTextCache(IBrush brush, Typeface typeface)
     {
@@ -44,16 +37,16 @@ public sealed partial class HexViewportControl
         return result;
     }
 
-    private static FormattedText[] CreateAsciiTextCache(IBrush brush, Typeface typeface)
+    private static CellText CreateCellText(IBrush brush, Typeface typeface, IBrush? asciiBrush = null)
     {
-        var result = new FormattedText[128];
-        for (int value = 0; value < result.Length; value++)
+        var ascii = new FormattedText[128];
+        for (int value = 0; value < ascii.Length; value++)
         {
             char character = ResolveAsciiCharacter((byte)value, isReference: false);
-            result[value] = CreateText(character.ToString(), brush, typeface);
+            ascii[value] = CreateText(character.ToString(), asciiBrush ?? brush, typeface);
         }
 
-        return result;
+        return new(CreateHexTextCache(brush, typeface), ascii);
     }
 
     private static FormattedText CreateText(string value, IBrush brush, Typeface typeface, double size = 13)
