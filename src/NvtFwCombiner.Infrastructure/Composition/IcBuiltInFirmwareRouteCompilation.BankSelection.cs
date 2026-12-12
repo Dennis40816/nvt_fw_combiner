@@ -7,10 +7,13 @@ using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
+internal readonly record struct IcBankReplaceCandidate(
+    IcPublishedRoute Route, IcCatalogSelectionDeclaration Declaration,
+    IcRuleSelection Selection, ImmutableDictionary<string, IcFactValue> Facts);
+
 internal sealed partial class IcBuiltInFirmwareRouteCompilation
 {
-    internal BuiltInFirmwareSourceResult<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
-        ImmutableDictionary<string, IcFactValue> Facts)> SelectBankReplaceCandidate(
+    internal BuiltInFirmwareSourceResult<IcBankReplaceCandidate> SelectBankReplaceCandidate(
         CapabilityRouteIdentity identity, IcPublishedRoute row, int count, string banks,
         IReadOnlyList<V2RuntimeReferenceBankReplaceRequest> requests)
     {
@@ -19,36 +22,33 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             declaration.Facts.TryGetValue("setting.banks", out IcFactValue? selected) && selected.Text == banks)];
         if (exact.Length > 1)
         {
-            return _source.Missing<(IcCatalogSelectionDeclaration, IcRuleSelection, ImmutableDictionary<string, IcFactValue>)>(
-                "Dynamic.ReferenceBanks.ExactCountAndBankSelection");
+            return _source.Missing<IcBankReplaceCandidate>("Dynamic.ReferenceBanks.ExactCountAndBankSelection");
         }
-        List<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection, ImmutableDictionary<string, IcFactValue> Facts)> matches = [];
+        List<IcBankReplaceCandidate> matches = [];
         IEnumerable<IcCatalogSelectionDeclaration> candidates = exact.Length == 1 ? exact : row.Publication.Selections;
         foreach (IcCatalogSelectionDeclaration declaration in candidates)
         {
             ImmutableDictionary<string, IcFactValue> facts = declaration.Facts
                 .SetItem("ic-count", IcFactValue.Integer(count)).SetItem("setting.banks", IcFactValue.String(banks));
-            BuiltInFirmwareSourceResult<IcRuleSelection> result = SelectDynamicDeclaration(identity, declaration, facts, out _);
+            BuiltInFirmwareSourceResult<IcRuleSelection> result = SelectDynamicDeclaration(identity, declaration, facts,
+                out (IcPublishedRoute Route, IcCatalogSelectionDeclaration Declaration) published);
             if (result is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
             {
                 if (exact.Length == 0 && IcBuiltInFirmwareSource.IsCountMismatch(refused.Refusal))
                 {
                     continue;
                 }
-                return new BuiltInFirmwareSourceResult<(IcCatalogSelectionDeclaration, IcRuleSelection,
-                    ImmutableDictionary<string, IcFactValue>)>.Refused(refused.Refusal);
+                return new BuiltInFirmwareSourceResult<IcBankReplaceCandidate>.Refused(refused.Refusal);
             }
             IcRuleSelection selection = result.Require();
             if (exact.Length == 0 && requests.Any(bank => !selection.Layout.Banks.Any(declared => declared.Id == bank.BankInstanceId)))
             {
                 continue;
             }
-            matches.Add((declaration, selection, facts));
+            matches.Add(new IcBankReplaceCandidate(published.Route, published.Declaration, selection, facts));
         }
         return matches.Count == 1
-            ? new BuiltInFirmwareSourceResult<(IcCatalogSelectionDeclaration, IcRuleSelection,
-                ImmutableDictionary<string, IcFactValue>)>.Available(matches[0])
-            : _source.Missing<(IcCatalogSelectionDeclaration, IcRuleSelection, ImmutableDictionary<string, IcFactValue>)>(
-                "Dynamic.ReferenceBanks.ExactCountAndBankSelection");
+            ? new BuiltInFirmwareSourceResult<IcBankReplaceCandidate>.Available(matches[0])
+            : _source.Missing<IcBankReplaceCandidate>("Dynamic.ReferenceBanks.ExactCountAndBankSelection");
     }
 }

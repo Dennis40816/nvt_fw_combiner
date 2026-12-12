@@ -64,7 +64,7 @@ internal sealed partial class IcTreeResourceFixture
 
     internal static Dictionary<string, byte[]> RepositoryResources()
     {
-        string root = RepositoryPaths.FromRepositoryRoot("profiles", "ic-files");
+        string root = RepositoryPaths.ExpandedIcTree;
         Dictionary<string, byte[]> resources = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
             .ToDictionary(path => BuiltInIcTreeSource.ResourcePrefix + Path.GetRelativePath(root, path).Replace('\\', '/'),
                 static path =>
@@ -72,17 +72,9 @@ internal sealed partial class IcTreeResourceFixture
                     using FileStream stream = File.OpenRead(path);
                     return Read(stream);
                 }, StringComparer.Ordinal);
-        BuiltInIcResourceAccess access = BuiltInIcTreeSource.AssemblyAccess();
-        resources.Add(BuiltInIcTreeSource.ReceiptName, Read(access.Open(BuiltInIcTreeSource.ReceiptName)!));
-        IcTreeResourceFixture fixture = new();
-        fixture.Resources.Clear();
-        foreach ((string name, byte[] bytes) in resources)
-        {
-            fixture.Resources.Add(name, bytes);
-        }
-
-        fixture.ResealRawFiles();
-        return fixture.Resources;
+        using FileStream receipt = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "ic-tree-receipt.json"));
+        resources.Add(BuiltInIcTreeSource.ReceiptName, Read(receipt));
+        return resources;
     }
 
     internal static BuiltInIcTreeCapture Success(BuiltInIcTreeCaptureResult result)

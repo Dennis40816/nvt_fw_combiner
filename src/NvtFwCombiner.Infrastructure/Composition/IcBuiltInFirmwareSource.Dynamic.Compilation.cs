@@ -166,7 +166,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? physicalFacts = null)
     {
         (IcPublishedRoute row, IcCatalogSelectionDeclaration declaration) = published;
-        if (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && topology is null)
+        if (selection.Plan.Traits.IsCtrlRam && topology is null)
         {
             return _source.Missing<CompiledComposition>("Dynamic.ReferenceReplace.RequestedTopology");
         }
@@ -197,7 +197,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         {
             return _source.Missing<CompiledComposition>("Dynamic.ExactPublishedProfile");
         }
-        if (physicalFacts is null && selection.Plan.Kind is ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralReplace)
+        if (physicalFacts is null && selection.Plan.Traits.IsReference)
         {
             BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap> factsResult =
                 ReadDynamicPhysicalFacts(identity, selection, capturedArtifacts ?? [], topology);

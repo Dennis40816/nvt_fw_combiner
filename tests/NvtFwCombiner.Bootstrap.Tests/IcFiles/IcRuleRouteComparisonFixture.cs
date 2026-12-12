@@ -18,7 +18,7 @@ internal static partial class IcRuleRouteComparisonFixture
 {
     internal static IcRuleCatalog LoadCatalog()
     {
-        string root = RepositoryPaths.FromRepositoryRoot("profiles", "ic-files");
+        string root = RepositoryPaths.ExpandedIcTree;
         string[] folders = ["ic", "parts", "definitions", "rules", "tools", "catalog"];
         IcFileSource[] sources = [.. Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
             .Where(path =>
