@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
@@ -114,6 +115,13 @@ public sealed partial class CompositionRunServiceTests
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
+        IReadOnlyList<OutputDifferenceSummary> fragments = preview.Report.OutputDifferences;
+        Assert.All(fragments, row =>
+        {
+            Assert.Equal(OutputDifferenceClassifications.PostbuildCrcHeader, row.Classification);
+            Assert.NotNull(row.Semantic);
+        });
+        Assert.NotSame(fragments[0].Semantic, fragments[^1].Semantic);
         Assert.Equal(CompositionExecutionStatus.Failed, build.Status);
         Assert.Empty(build.OutputBytes.ToArray());
         Assert.Null(build.CommittedOutputId);
@@ -294,6 +302,29 @@ public sealed partial class CompositionRunServiceTests
         Assert.True(crcHeader.IsHexPreviewComplete);
         Assert.Null(crcHeader.Replay);
         Assert.DoesNotContain(result.Report.Issues, issue => issue.Code == ReportIssueCodes.UnexpectedOutputDifference);
+    }
+
+    /// <summary>Changes in a preserved prefix and outside any mapping need separate review evidence.</summary>
+    [Fact]
+    public void UnexpectedChangesKeepSeparateSemantics()
+    {
+        CompositionRunService service = CreateService(out _);
+        CompositionExecutionResult execution = CompositionExecutionResult.Succeeded([0xAB, 0, 0xAB, 0], []);
+        List<OutputDifferenceSummary> rows = service.ForRuleRun().Differences(
+            CreateNumericReplaceRequest("2"), execution,
+            new Dictionary<string, byte[]> { ["reference-base"] = new byte[4] }, execution.OutputBytes);
+
+        Assert.Equal([new ByteRange(0, 1), new ByteRange(2, 1)], rows.Select(row => row.Range));
+        string hash = FileStamp.FromBytes([0xAB]).Sha256;
+        Assert.All(rows, row =>
+        {
+            Assert.Equal("ab", row.AfterHexPreview);
+            Assert.Equal(hash, row.AfterSha256);
+            Assert.Equal(OutputDifferenceClassifications.Unexpected, row.Classification);
+            Assert.False(row.IsAccepted);
+            Assert.Equal("unexpected-range", row.Semantic?.SubjectId);
+        });
+        Assert.NotSame(rows[0].Semantic, rows[1].Semantic);
     }
 
     /// <summary>Explicit Replace mappings remain payload evidence when a final processor has broader write authority.</summary>

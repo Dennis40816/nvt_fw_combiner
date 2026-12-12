@@ -81,7 +81,8 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.True(viewModel.Merge.BuildMergeCommand.CanExecute(null));
 
         string outputPath = workspace.PathFor("nt51951-standard-merge.bin");
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.Equal(outputPath, viewModel.RunSession.LastRunResult.Output);
