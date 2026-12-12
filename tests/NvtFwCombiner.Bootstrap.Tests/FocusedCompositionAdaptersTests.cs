@@ -261,7 +261,6 @@ public sealed class FocusedCompositionAdaptersTests
             GeneralTestDraftFactory.CreateReplaceDraft([
                 GeneralTestDraftFactory.ReplaceFile("general-map-1", replacementPath, "0x00100", "0x2"),
             ]),
-            savedRulePolicy: null,
             TestContext.Current.CancellationToken);
 
         Assert.False(prepared.Succeeded);
@@ -295,7 +294,6 @@ public sealed class FocusedCompositionAdaptersTests
             GeneralTestDraftFactory.CreateReplaceDraft([
                 GeneralTestDraftFactory.ReplaceFile("general-map-1", replacementPath, "0x22C00", "0x2"),
             ]),
-            savedRulePolicy: null,
             TestContext.Current.CancellationToken);
 
         Assert.False(prepared.Succeeded);
@@ -326,7 +324,6 @@ public sealed class FocusedCompositionAdaptersTests
             GeneralTestDraftFactory.CreateReplaceDraft([
                 GeneralTestDraftFactory.ReplaceFile("general-map-1", replacementPath, "0x36000", "0x1"),
             ]),
-            savedRulePolicy: null,
             TestContext.Current.CancellationToken);
 
         Assert.False(prepared.Succeeded);
@@ -543,7 +540,6 @@ public sealed class FocusedCompositionAdaptersTests
             "single",
             slotPaths,
             GeneralTestDraftFactory.CreateReplaceDraft([]),
-            savedRulePolicy: null,
             CancellationToken.None);
 
         Assert.False(prepared.Succeeded);

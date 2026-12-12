@@ -25,13 +25,11 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
         string icId,
         GeneralMergeV2CandidateRegistration? registration,
         GeneralMergeDraftState draft,
-        GeneralSavedRuleResourcePolicy? savedRulePolicy,
         IReadOnlyDictionary<string, long> observedFileLengths,
         ResolvedCapability? retainedCapability,
         IBuiltInFirmwareSource firmwareSource)
     {
         GeneralMappingDraftState mappingDraft = draft.Mappings;
-        savedRulePolicy ??= mappingDraft.SavedRuleResourcePolicy;
         SavedRuleV2GeneralMergeAdmissionContext parent;
         if (firmwareSource is IcBuiltInFirmwareSource ic)
         {
@@ -51,15 +49,13 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
         GeneralTrustedParentResourcePolicy trustedParent =
             GeneralAuthoringAdmissionUseCase.CreateTrustedParentPolicy(
                 parent.ParentBinding.ProfileId,
-                mappingDraft,
-                parent.ParentBinding);
+                mappingDraft);
         GeneralAuthoringAdmissionResult admission =
             GeneralAuthoringAdmissionUseCase.ResolveCandidate(
                 mappingDraft,
                 draft.OutputInitializer.Capacity,
                 trustedParent,
-                observedFileLengths,
-                savedRulePolicy);
+                observedFileLengths);
         if (!admission.IsAdmitted)
         {
             return new(null, admission, [], admission.ToCompositionIssues());

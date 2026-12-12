@@ -4,10 +4,7 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
-/// <summary>
-/// Projects the already versioned Saved Rule v2 initializer and mapping fragments into the one
-/// canonical General Merge draft used by manual CLI, Preview, and Build.
-/// </summary>
+/// <summary>Projects the admitted Saved Rule v2 initializer and mappings for inspection.</summary>
 internal static partial class SavedRuleV2GeneralMergeDraftLoader
 {
     internal static SavedRuleV2DraftLoadResult<GeneralMergeDraftState> Load(
@@ -39,7 +36,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                 null,
                 admission.ParentBinding,
                 null,
-                null,
                 admission.Issues);
         }
 
@@ -67,7 +63,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                 null,
                 admission.ParentBinding,
                 null,
-                null,
                 issues)
             : new SavedRuleV2DraftLoadResult<GeneralMergeDraftState>(
                 new GeneralMergeDraftState(
@@ -75,7 +70,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                     projection.Draft),
                 admission.ParentBinding,
                 projection.ExecutionIdentity,
-                projection.ResourcePolicy,
                 []);
     }
 
@@ -122,8 +116,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
             issues = [];
             return new SavedRuleV2MappingProjection(
                 new GeneralMappingDraftState(rows),
-                executionIdentity,
-                CreateSavedRuleResourcePolicy(root, executionIdentity, rows));
+                executionIdentity);
         }
         catch (ArgumentException exception)
         {
@@ -138,8 +131,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
 
     private sealed record SavedRuleV2MappingProjection(
         GeneralMappingDraftState Draft,
-        SavedRuleExecutionIdentity ExecutionIdentity,
-        GeneralSavedRuleResourcePolicy ResourcePolicy);
+        SavedRuleExecutionIdentity ExecutionIdentity);
 
     private static SavedRuleExecutionIdentity CreateExecutionIdentity(
         JsonElement root,
@@ -152,32 +144,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
             ruleVersion,
             SavedCompositionRuleV2ContentHasher.Calculate(root),
             parent);
-    }
-
-    private static GeneralSavedRuleResourcePolicy CreateSavedRuleResourcePolicy(
-        JsonElement root,
-        SavedRuleExecutionIdentity executionIdentity,
-        IReadOnlyList<GeneralMappingDraftRow> rows)
-    {
-        JsonElement accessEnvelope = root.GetProperty("accessEnvelope");
-        GeneralResourceLimits technical =
-            GeneralAuthoringTechnicalLimits.Default;
-        return new GeneralSavedRuleResourcePolicy(
-            executionIdentity,
-            new GeneralResourceLimits(
-                accessEnvelope.GetProperty("maximumMappingCount").GetInt32(),
-                accessEnvelope.GetProperty("maximumTotalWriteBytes").GetInt64(),
-                technical.MaximumFileBytes,
-                technical.MaximumSafeMaterializationBytes,
-                rows
-                    .Where(static row =>
-                        row.Source.Kind ==
-                        GeneralMappingSourceKind.FileArtifact)
-                    .Select(static row =>
-                        new GeneralSlotLengthLimits(
-                            row.MappingId,
-                            minimumBytes: 1,
-                            maximumBytes: int.MaxValue))));
     }
 
     private static HashSet<string> ReadSlotTemplateIds(
@@ -364,7 +330,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.MappingRowSourceReference,
-                $"Saved Rule v2 mapping '{fragmentId}' requires --slot {slotId}=<path>.",
+                $"Saved Rule v2 mapping '{fragmentId}' requires a binding for source slot '{slotId}'.",
                 $"{path}.sourceSlot"));
         }
 

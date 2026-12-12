@@ -659,8 +659,7 @@ public sealed partial class AuthoringSessionState
                 draft.Rows.Select(row =>
                     ReferenceEquals(row, selected)
                         ? replace(row)
-                        : row),
-                draft.SavedRuleResourcePolicy);
+                        : row));
     }
 
     private static GeneralMappingDraftState? ReplaceGeneralDraftRowByDefinition(
@@ -677,7 +676,6 @@ public sealed partial class AuthoringSessionState
                 draft.Rows.Select(row =>
                     ReferenceEquals(row, selected)
                         ? replace(row)
-                        : row),
-                draft.SavedRuleResourcePolicy);
+                        : row));
     }
 }

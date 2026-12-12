@@ -220,15 +220,9 @@ public interface IGeneralAuthoring
         IProgress<AuthoringInspectionProgress>? progress = null);
 }
 
-/// <summary>Focused trusted Saved Rule v2 authoring operations.</summary>
+/// <summary>Saved Rule v2 inspection against the trusted Parent catalog.</summary>
 public interface ISavedRuleAuthoring
 {
-    /// <summary>Loads one exact General Merge Saved Rule through its trusted Parent.</summary>
-    SavedRuleV2DraftLoadResult<GeneralMergeDraftState> LoadGeneralMergeSavedRule(
-        string icId,
-        string path,
-        IReadOnlyDictionary<string, string> slotsById);
-
     /// <summary>Inspects one Saved Rule v2 document against its exact trusted Parent.</summary>
     SavedRuleV2InspectionResult InspectSavedRuleV2(string path);
 }

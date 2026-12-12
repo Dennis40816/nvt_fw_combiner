@@ -50,14 +50,14 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         ("BuiltInGeneralAuthoringPlanner.cs", "GetGeneralMergeAdmission", "BuiltInV2RegistrationRegistry.GeneralMergeByIc", 1,
             "V2 General Merge admission parent profile."),
         ("BuiltInGeneralAuthoringPlanner.cs", "GetGeneralReplaceAdmission", "BuiltInV2RegistrationRegistry.GeneralReplaceByIc", 1,
-            "V2 current Saved Rule parent, earlier parents and admission authority."),
-        ("BuiltInGeneralAuthoringPlanner.cs", "GetGeneralReplaceAdmission", "registration.ExactParent.Admission", 3,
-            "V2 current Saved Rule parent, earlier parents and admission authority."),
+            "V2 General Replace admission parent profile."),
+        ("BuiltInGeneralAuthoringPlanner.cs", "GetGeneralReplaceAdmission", "registration.ExactParent.Admission", 1,
+            "V2 General Replace admission parent profile."),
         ("BuiltInGeneralAuthoringPlanner.cs", "PlanGeneralMerge", "BuiltInV2RegistrationRegistry.GeneralMergeByIc", 1,
             "V2 General Merge registration and current parent authority."),
         ("BuiltInGeneralAuthoringPlanner.cs", "PlanGeneralReplace", "BuiltInV2RegistrationRegistry.GeneralReplaceByIc", 1,
             "V2 General Replace admission and runtime authority."),
-        ("BuiltInGeneralAuthoringPlanner.cs", "PlanGeneralReplace", "registration.ExactParent.Admission", 3,
+        ("BuiltInGeneralAuthoringPlanner.cs", "PlanGeneralReplace", "registration.ExactParent.Admission", 1,
             "V2 General Replace admission and runtime authority."),
         ("BuiltInGeneralAuthoringPlanner.cs", "PlanGeneralReplace", "registration.ExactParent.Runtime", 1,
             "V2 General Replace admission and runtime authority."),
@@ -69,10 +69,6 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
             "V2 General Replace compiled profile and metadata identity."),
         ("BuiltInGeneralAuthoringPlanner.GeneralReplace.Readiness.cs", "TryResolveGeneralReplaceRoute", "registration.GetMapVariants", 1,
             "V2 General Replace map variants."),
-        ("BuiltInSavedRuleAuthoring.cs", "LoadGeneralMergeSavedRule", "BuiltInV2RegistrationRegistry.GeneralMergeByIc", 1,
-            "V2 Saved Rule current parent, profile-entry hash and input policy."),
-        ("BuiltInSavedRuleAuthoring.cs", "LoadGeneralMergeSavedRule", "registration.Bundle.GetGeneralMergeSavedRuleAdmissionContext", 1,
-            "V2 Saved Rule current parent, profile-entry hash and input policy."),
         ("BuiltInV2BundlePreload.cs", "Run", "BuiltInV2BundleRegistry.TrustIndex", 1,
             "V2 preload trust index and installed bundles."),
         ("BuiltInV2BundlePreload.cs", "Run", "BuiltInV2BundleRegistry.All", 1,
@@ -231,7 +227,6 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         ("BuiltInGeneralAuthoringPlanner.cs", "GetGeneralMergeAdmission", "registration.ProfileId", 1, "Retained V2 data owner access."),
         ("BuiltInGeneralAuthoringPlanner.cs", "PlanGeneralReplace", "BuiltInTpFlashMapCatalog.GetRegionsOf", 2, "Retained V2 data owner access."),
         ("BuiltInPostbuildProfileResolver.cs", "TryResolvePostbuildProfile", "BuiltInPostbuildProfileCatalog.TrySelectProfileForCommonFwVersion", 1, "Retained V2 data owner access."),
-        ("BuiltInSavedRuleAuthoring.cs", "LoadGeneralMergeSavedRule", "registration.ProfileId", 1, "Retained V2 data owner access."),
         ("BuiltInV2Bundle.cs", "GetSelectedBundleEvidence", "bundle.GetLoadedEvidence", 1, "Retained V2 data owner access."),
         ("BuiltInV2Bundle.cs", "LoadCatalog", "ProfileBundleLoader.Load", 1, "Retained V2 data owner access."),
         ("BuiltInV2Bundle.cs", "LoadSelected", "ProfileBundleLoader.Load", 2, "Retained V2 data owner access."),
@@ -340,7 +335,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         Assert.All(RemainingV2Reads, static point => Assert.False(string.IsNullOrWhiteSpace(point.Fact)));
         Assert.All(RemainingV2Reads, point => Assert.True(File.Exists(Path.Combine(root, CompositionPath, point.File)), point.File));
         Assert.Empty(unexpected);
-        Assert.True(RemainingV2Reads.Sum(static point => point.Count) <= 241, "Frozen total: 241 V2 reads; lower it as reads migrate.");
+        Assert.True(RemainingV2Reads.Sum(static point => point.Count) <= 234, "Frozen total: 234 V2 reads; lower it as reads migrate.");
     }
 
     /// <summary>The same listed consumer cannot add a read, move it to a new member or read a new symbol.</summary>

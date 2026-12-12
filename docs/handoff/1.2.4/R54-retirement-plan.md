@@ -2,6 +2,9 @@
 
 ## 1. Status and purpose
 
+> The General Merge rule entry discussed below has since been removed.
+> [In 1.3.0](../../architecture/saved-rule-promotion.md#current-implementation-status), General Merge Preview and Build take manual mappings only.
+
 Status: Owner-decided retirement plan; 2026-10-02; refreshed against branch `feature/1.2.4/r54-step-1`.
 Version: 1.2.4, R54; local plan and step 1 tests on `feature/1.2.4/r54-step-1`.
 The original matching-file inventory was captured at `d38f4e7c3`; dispositions now follow decisions 264, 266 and 269.

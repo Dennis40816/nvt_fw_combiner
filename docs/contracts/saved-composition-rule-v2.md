@@ -7,56 +7,38 @@ alternate executor or script format.
 
 ## Runtime version policy
 
-Production validation, inspection, and execution accept only
+Production validation and mapping inspection accept only
 `schemaVersion = 2.0`. Saved Rule v1 remains historical contract evidence, but
 has no production parser, projection, import, migration, or emission path.
 `saved-rule validate` and `saved-rule mappings` reject a v1 document with
 `saved-rule.schema-version.unsupported` and direct the operator to migrate the
-document to v2 before validation or execution. Migration is an external,
+document to v2 before inspection. Migration is an external,
 owner-reviewed document change; the runtime never guesses a v2 Parent binding
 or access envelope from v1 content.
+
+In 1.3.0, these commands inspect documents only. General Merge Preview and Build
+require manual `--mapping` values with `--size` and optional `--fill`.
 
 ## Exact parent binding
 
 Every rule binds the exact parent bundle, profile, and firmware-family ids, versions, and SHA-256
 values plus the canonical map id. A changed parent invalidates the rule until it is reviewed and
-republished, except for an explicitly certified earlier publication described below. A separate `mapContentHash` is forbidden
+republished. A separate `mapContentHash` is forbidden
 because a map is not an independently hashed artifact. The rule cannot broaden parent region
 access, map write constraints, input policy, processor authority, or output naming.
 
 `parentBinding` is an exact identity/reference, not an embedded copy of the
 trusted profile, family, map, or bundle. Moving or importing a rule alone never
 imports trust. The separately installed Trusted Catalog must resolve every
-declared identity to the current parent or a certified earlier published identity; a missing
-or undeclared changed parent makes the rule incompatible and review-required rather than
-falling back to a similar profile. Portable distribution therefore transfers
-the versioned trusted bundle through its own verification path and the saved
-rule through its own rule path.
+declared identity to the current parent. A missing or changed parent is
+incompatible. Neither command rewrites the document or its canonical hash.
 
-The trusted registration owning the current parent may declare a closed, ordered
-list of earlier published parent identities. Each entry records the publishing
-product version and the complete bundle/profile/family/map identity above.
-Every entry must preserve the current profile id, version and SHA-256, family
-id, version and SHA-256, and map id. Only bundle identity may differ. A violation
-is a typed failure the first time the exact parent of that registration is needed,
-and on every later use. It is never silently ignored, and it does not affect another
-registration. One matcher serves schema admission, draft loading, trusted
-publication resolution and execution trust. No similar-profile, cross-IC,
-version-range or hash-prefix fallback exists. All undeclared identities retain
-the existing incompatibility issue code and message.
-
-The only declared earlier identity is the NT51926 General Replace parent
-published by product 1.2.1, verified against commit `0cb57b907`.
-General Merge declares none and retains its existing exact-current behavior.
-The rule keeps its recorded parent and canonical content hash; matching never
-rewrites the document or changes any hash definition. Reports retain that
-recorded parent. The Application run report additionally captures the complete
-current identity as `GeneralAdmission.ExecutingParent` only when it differs.
-This is an additive Application projection; the frozen canonical report schema
-does not change, and absent historical evidence is never inferred.
-This exception does not broaden General Replace region, processor, POSTBUILD,
-promotion or execution authority. See [ADR 0091](../adr/0091-saved-rule-earlier-published-parents.md)
-(Proposed; owner approval accompanies the 1.14.0 x64 pull request).
+The 2026-12-12 owner decision retires the only earlier registration,
+the NT51926 General Replace parent published in 1.2.1
+([ADR 0091](../adr/0091-saved-rule-earlier-published-parents.md)).
+Both inspection commands refuse that binding with
+`saved-rule.v2.parent-narrowing-invalid`. General Merge already required
+the current parent.
 
 ## Editable file and immutable publication lifecycle
 
@@ -122,20 +104,11 @@ scripts, or new mutation primitives.
 
 ## Resource-limit resolution
 
-Resource limits have three authorities:
-
-1. Application owns product-wide technical ceilings that protect parsing,
-   memory, and execution resources.
-2. The exact Trusted Parent owns firmware-semantic limits and each slot's
-   exact, minimum, or maximum accepted file length.
-3. The Saved Rule `accessEnvelope` may only narrow the Parent's maximum mapping
-   count, maximum total write bytes, allowed regions, and per-slot length
-   envelope.
-
-The compiler uses the intersection of all applicable limits. No UI, CLI, or
-consumer adapter may substitute a different limit or treat a Saved Rule value
-as permission to exceed its Parent. A limit failure reports the authority,
-bound, and observed value through the common Application issue model.
+General authoring intersects Application technical ceilings with the exact
+Trusted Parent's semantic and per-slot length limits. During Saved Rule
+inspection, the v2 admission checks the declared regions, mapping count and
+total write bytes against the document's `accessEnvelope`. Inspection does
+not supply a resource policy to the planner.
 
 Bytes outside a mapping's declared source range are not rejected solely
 because they form an unreferenced file tail. The complete file must still fit
@@ -165,14 +138,11 @@ the reviewed final stage and its golden/evidence and firmware-owner gates are
 satisfied. There is no projection-only fallback that executes bytes under a
 weaker profile.
 
-The current executable boundary is the exact
+The General Replace mapping boundary is the exact
 `nt51926-general-replace-dp-single-candidate` Parent and its
-`general-replace-full-flash-dp-code` explicit-range region. It clones the
-required immutable Reference, resolves rule targets relative to that canonical
-region, and lowers them into the Parent's normal DP-only runtime-reference
-Replace compiler and shared executor. The rule identity and exact Parent are
-retained in admission and report provenance. Rule-defined processor authority
-does not exist.
+`general-replace-full-flash-dp-code` explicit-range region. Inspection resolves
+target offsets relative to that region and rejects mappings outside it.
+The CLI does not execute a General Replace Saved Rule.
 
 All TP-touching and POSTBUILD-dependent General Replace saved rules remain
 closed. Enabling one requires an exact Parent stage declaration, strict
@@ -191,15 +161,12 @@ one blank fill byte, and its mapping fragments as one reviewed unit. The fill
 defaults to `0x00` only when the versioned rule declaration omits it under a
 schema rule that explicitly defines that default; an explicit value may be any
 byte in `0x00..0xFF`. Rule consumers cannot supply a hidden capacity or fill
-override. Either change creates a new rule revision and changes the
-compilation/Preview identity.
+override. Either change creates a new rule revision and changes its canonical identity.
 
 General Replace never declares this logical-output initializer. Its output
 capacity and initial bytes come from the required immutable Reference and the
 exact resolved parent map.
 
 The pinned v2 JSON schema carries this initializer as
-`imageInitialization`. Strict loader/round-trip support defaults an omitted
-`fillByte` to `0x00`; normal rule consumption rejects out-of-band `--size` and
-`--fill` overrides. The initializer, canonical rule hash, exact Parent, and
-accepted input snapshots participate in Preview/Build identity.
+`imageInitialization`. Inspection defaults an omitted `fillByte` to `0x00`.
+Manual General Merge commands supply their own initializer independently.

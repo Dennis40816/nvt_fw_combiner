@@ -89,7 +89,6 @@ Archived records are retained for historical tracing.
 | 0088 | [Bind embedded IC files to the reviewed executable release](0088-embedded-ic-file-receipt.md) | Accepted | — | IC custody |
 | 0089 | [Exclusive merge step](0089-exclusive-merge-step.md) | Accepted | — | Standard Merge |
 | 0090 | [Separate NT51951 LDC slot](0090-nt51951-separate-ldc-slot.md) | Accepted | — | Standard Merge |
-| 0091 | [Saved Rule Earlier Published Parent Identities](0091-saved-rule-earlier-published-parents.md) | Accepted | — | Saved Rules |
 | 0092 | [Generic vendor options port](0092-generic-vendor-options-port.md) | Accepted | — | UI |
 | 0093 | [Aggregate source size, one shared evaluation, same-batch retirement](0093-source-size-shared-evaluation-and-retirement.md) | Accepted | — | governance |
 
@@ -107,6 +106,7 @@ Archived records are retained for historical tracing.
 | 0061 | [Normalize tree-transparent containment merges in evidence history](0061-tree-transparent-merge-history-normalization.md) | Superseded | 0080 | governance |
 | 0070 | [Separate bounded local R1 work from integration admission](0070-bounded-local-r1-continuation.md) | Superseded | 0080 | governance |
 | 0071 | [Preserve change provenance with unique final integration ownership](0071-final-integration-path-ownership.md) | Superseded | 0080 | governance |
+| 0091 | [Saved Rule Earlier Published Parent Identities](0091-saved-rule-earlier-published-parents.md) | Superseded | 0015 | Saved Rules |
 
 ADR 0021 currently names three separate files; each has its own row above.
 Numbering and file locations are unchanged in this index.

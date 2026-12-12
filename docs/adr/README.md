@@ -66,9 +66,9 @@ only the flash-map primary LDC windows, chosen by the TP IC count, in the
 512k and 1024k Standard routes; 256k keeps the 1.2.1 whole-file LDC overlay.
 ADR 0085 remains unallocated.
 
-[ADR 0091](0091-saved-rule-earlier-published-parents.md) records the accepted
-closed earlier-published-parent exception for Saved Rule v2, limited to unchanged
-profile bytes, family bytes and map. The owner accepted it on 2026-12-09.
+[ADR 0015](0015-canonical-firmware-map-and-compiled-composition.md) reinstates
+current-parent-only inspection for 1.3.0. The earlier NT51926 exception in
+[ADR 0091](0091-saved-rule-earlier-published-parents.md) ended on 2026-12-12.
 
 [ADR 0092](0092-generic-vendor-options-port.md) records the accepted generic
 vendor options port and Build confirmation design of 2026-12-02, replacing

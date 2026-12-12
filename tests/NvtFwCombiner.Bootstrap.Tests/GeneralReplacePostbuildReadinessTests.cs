@@ -118,7 +118,6 @@ public sealed class GeneralReplacePostbuildReadinessTests
             number,
             slotPaths,
             mappingDraft,
-            savedRulePolicy: null,
             cancellationToken);
     }
 

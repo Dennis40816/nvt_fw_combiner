@@ -167,8 +167,7 @@ public sealed class GeneralReplaceDiagnosticPreviewTests
             GeneralAuthoringTechnicalLimits.Default,
             new GeneralTrustedParentResourcePolicy(
                 "parent-profile",
-                GeneralAuthoringTechnicalLimits.Default),
-            savedRule: null);
+                GeneralAuthoringTechnicalLimits.Default));
     }
 
     private static CapabilityActionReadinessSnapshot CreateReadiness(

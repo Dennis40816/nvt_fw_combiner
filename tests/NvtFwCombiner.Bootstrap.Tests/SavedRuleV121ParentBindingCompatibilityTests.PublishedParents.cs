@@ -5,7 +5,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Closed earlier-publication admission and preserved document identities.</summary>
+/// <summary>Exact parent admission and registration checks.</summary>
 public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
 {
     /// <summary>Every undeclared identity change retains the existing exact-parent issue.</summary>
@@ -20,10 +20,10 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
     [InlineData("familyVersion")]
     [InlineData("familyContentHash")]
     [InlineData("mapId")]
-    public void UndeclaredEarlierParentChangeIsRefused(string field)
+    public void ChangedCurrentParentIsRefused(string field)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(field);
-        JsonObject rule = EarlierReplaceRule();
+        JsonObject rule = ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject();
         JsonObject parent = Assert.IsType<JsonObject>(rule["parentBinding"]);
         string value = parent[field]!.GetValue<string>();
         parent[field] = ChangedIdentityValue(field, value);
@@ -40,15 +40,6 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
         Assert.Equal(
             "Saved Rule v2 parentBinding does not match the exact trusted General Replace parent.",
             issue.Message);
-    }
-
-    /// <summary>The earlier declaration is scoped to one IC and one profile.</summary>
-    [Theory]
-    [InlineData("NT51923", "nt51926-general-replace-dp-single-candidate")]
-    [InlineData("NT51926", "nt51926-ctrlram-replace-fw141-cascade")]
-    public void AnotherRegistrationHasNoEarlierParent(string icId, string profileId)
-    {
-        Assert.Empty(GeneralReplaceV2Registration.GetEarlierPublishedParents(icId, profileId));
     }
 
     /// <summary>An earlier identity cannot enter a General Merge registration.</summary>
@@ -94,15 +85,13 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
         Assert.Equal("saved-rule.parent-registration.invalid", failure.Code);
     }
 
-    /// <summary>Every declared earlier parent is valid for its built-in registration.</summary>
+    /// <summary>Built-in General Replace registrations accept only the current parent.</summary>
     [Fact]
-    public void BuiltInRegistrationsAcceptTheirDeclaredEarlierParents()
+    public void GeneralReplaceHasNoEarlierPublishedParent()
     {
         foreach (GeneralReplaceV2Registration registration in BuiltInV2RegistrationRegistry.GeneralReplaceByIc.Values)
         {
-            Assert.Equal(
-                GeneralReplaceV2Registration.GetEarlierPublishedParents(registration.IcId, registration.ProfileId),
-                registration.SavedRuleAdmissionContext.ParentTrust.EarlierPublishedParents);
+            Assert.Empty(registration.SavedRuleAdmissionContext.ParentTrust.EarlierPublishedParents);
         }
     }
 
@@ -121,42 +110,18 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
         Assert.True(context.ParentTrust.Matches(context.ParentBinding));
     }
 
-    /// <summary>Inspection resolves the declared publication without rewriting its canonical identity.</summary>
+    /// <summary>The current General Replace document retains its recorded parent and content hash.</summary>
     [Fact]
-    public void EarlierParentInspectionPreservesDocumentIdentity()
+    public void CurrentParentInspectionPreservesDocumentIdentity()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
-        JsonObject rule = EarlierReplaceRule();
-        SavedRuleExecutionIdentity declared = ReadIdentity(rule);
-        string path = workspace.Write("earlier-rule.json", System.Text.Encoding.UTF8.GetBytes(rule.ToJsonString()));
+        JsonObject rule = ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject();
+        string path = workspace.Write("current-rule.json", System.Text.Encoding.UTF8.GetBytes(rule.ToJsonString()));
 
         SavedRuleV2InspectionResult inspected = SavedRuleV2Inspector.Inspect(path);
 
-        Assert.True(inspected.IsValid, DescribeIssues(inspected.Issues));
-        Assert.Equal(declared, inspected.Identity);
-    }
-
-    /// <summary>Earlier and current parents load successfully and retain their own document identities.</summary>
-    [Fact]
-    public void EarlierAndCurrentParentsLoadAndPreserveRecordedIdentity()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        string reference = workspace.Write("reference.bin", new byte[0x40000]);
-        string source = workspace.Write("source.bin", [0xA5, 0x5A]);
-        JsonObject earlierRule = EarlierReplaceRule();
-        JsonObject currentRule = ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject();
-        currentRule["parentBinding"] = JsonSerializer.SerializeToNode(
-            ReplaceRegistration.SavedRuleAdmissionContext.ParentBinding,
-            JsonSerializerOptions.Web);
-        string earlierPath = workspace.Write("earlier.json", System.Text.Encoding.UTF8.GetBytes(earlierRule.ToJsonString()));
-        string currentPath = workspace.Write("current.json", System.Text.Encoding.UTF8.GetBytes(currentRule.ToJsonString()));
-
-        SavedRuleV2DraftLoadResult<GeneralMappingDraftState> earlier = LoadReplaceRule(earlierPath, reference, source);
-        SavedRuleV2DraftLoadResult<GeneralMappingDraftState> current = LoadReplaceRule(currentPath, reference, source);
-
-        Assert.Equal(ReadIdentity(earlierRule), earlier.ExecutionIdentity);
-        Assert.Equal(ReadIdentity(currentRule), current.ExecutionIdentity);
-        Assert.NotEqual(earlier.ParentBinding, current.ParentBinding);
+        Assert.True(inspected.IsValid, string.Join(Environment.NewLine, inspected.Issues));
+        Assert.Equal(ReadIdentity(rule), inspected.Identity);
     }
 
     private static GeneralReplaceV2Registration ReplaceRegistration =>
@@ -196,22 +161,5 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
                 parent.GetProperty("familyVersion").GetString()!,
                 parent.GetProperty("familyContentHash").GetString()!,
                 parent.GetProperty("mapId").GetString()!));
-    }
-
-    private static SavedRuleV2DraftLoadResult<GeneralMappingDraftState> LoadReplaceRule(
-        string rulePath, string reference, string source)
-    {
-        SavedRuleV2DraftLoadResult<GeneralMappingDraftState> loaded =
-            SavedRuleV2GeneralMergeDraftLoader.LoadGeneralReplace(
-                rulePath,
-                new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    [ReplaceRegistration.ReferenceSlotId] = reference,
-                    ["source-bin"] = source,
-                },
-                ReplaceRegistration.SavedRuleAdmissionContext);
-        Assert.True(loaded.IsValid, DescribeIssues(loaded.Issues));
-        _ = TrustedPublishedPolicy(loaded);
-        return loaded;
     }
 }

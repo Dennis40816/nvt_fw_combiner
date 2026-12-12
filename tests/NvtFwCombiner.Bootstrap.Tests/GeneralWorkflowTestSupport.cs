@@ -13,31 +13,11 @@ internal static class GeneralWorkflowTestSupport
         CancellationToken cancellationToken,
         string? outputPath = null)
     {
-        return await RunGeneralMergeAsync(
-            canonical,
-            icId,
-            draft,
-            savedRulePolicy: null,
-            build,
-            cancellationToken,
-            outputPath).ConfigureAwait(false);
-    }
-
-    internal static async ValueTask<CompositionRunResult> RunGeneralMergeAsync(
-        CanonicalTestContext canonical,
-        string icId,
-        GeneralMergeDraftState draft,
-        GeneralSavedRuleResourcePolicy? savedRulePolicy,
-        bool build,
-        CancellationToken cancellationToken,
-        string? outputPath = null)
-    {
         GeneralAuthoringSessionPreparation prepared =
             await PrepareGeneralMergeAsync(
                 canonical,
                 icId,
                 draft,
-                savedRulePolicy,
                 cancellationToken).ConfigureAwait(false);
         GeneralAuthoringSessionPreparation accepted = prepared.Succeeded
             ? prepared
@@ -61,29 +41,7 @@ internal static class GeneralWorkflowTestSupport
         GeneralMergeDraftState draft,
         CancellationToken cancellationToken)
     {
-        return PrepareGeneralMergeAsync(
-            canonical,
-            icId,
-            draft,
-            savedRulePolicy: null,
-            cancellationToken);
-    }
-
-    internal static ValueTask<GeneralAuthoringSessionPreparation> PrepareGeneralMergeAsync(
-        CanonicalTestContext canonical,
-        string icId,
-        GeneralMergeDraftState draft,
-        GeneralSavedRuleResourcePolicy? savedRulePolicy,
-        CancellationToken cancellationToken)
-    {
         ArgumentNullException.ThrowIfNull(draft);
-        if (savedRulePolicy is not null)
-        {
-            draft = new GeneralMergeDraftState(
-                draft.OutputInitializer,
-                draft.Mappings.WithSavedRuleResourcePolicy(savedRulePolicy));
-        }
-
         return canonical.GeneralAuthoring
             .PrepareMergeSessionAsync(
             new AuthoringSessionState(ExperienceIds.GeneralMerge),
@@ -106,29 +64,6 @@ internal static class GeneralWorkflowTestSupport
             number,
             slotPaths,
             draft,
-            savedRulePolicy: null,
-            build: false,
-            outputPath: null,
-            progress: null,
-            cancellationToken);
-    }
-
-    internal static ValueTask<CompositionRunResult> PreviewGeneralReplaceAsync(
-        CanonicalTestContext canonical,
-        string icId,
-        string number,
-        IReadOnlyDictionary<string, string> slotPaths,
-        GeneralMappingDraftState draft,
-        GeneralSavedRuleResourcePolicy? savedRulePolicy,
-        CancellationToken cancellationToken)
-    {
-        return RunGeneralReplaceAsync(
-            canonical,
-            icId,
-            number,
-            slotPaths,
-            draft,
-            savedRulePolicy,
             build: false,
             outputPath: null,
             progress: null,
@@ -150,30 +85,6 @@ internal static class GeneralWorkflowTestSupport
             number,
             slotPaths,
             draft,
-            savedRulePolicy: null,
-            build: true,
-            outputPath,
-            progress: null,
-            cancellationToken);
-    }
-
-    internal static ValueTask<CompositionRunResult> BuildGeneralReplaceAsync(
-        CanonicalTestContext canonical,
-        string icId,
-        string number,
-        IReadOnlyDictionary<string, string> slotPaths,
-        GeneralMappingDraftState draft,
-        string? outputPath,
-        GeneralSavedRuleResourcePolicy? savedRulePolicy,
-        CancellationToken cancellationToken)
-    {
-        return RunGeneralReplaceAsync(
-            canonical,
-            icId,
-            number,
-            slotPaths,
-            draft,
-            savedRulePolicy,
             build: true,
             outputPath,
             progress: null,
@@ -197,7 +108,6 @@ internal static class GeneralWorkflowTestSupport
             number,
             slotPaths,
             draft,
-            savedRulePolicy: null,
             build,
             outputPath,
             progress,
@@ -210,7 +120,6 @@ internal static class GeneralWorkflowTestSupport
         string number,
         IReadOnlyDictionary<string, string> slotPaths,
         GeneralMappingDraftState draft,
-        GeneralSavedRuleResourcePolicy? savedRulePolicy,
         bool build,
         string? outputPath,
         CompositionRunProgressFeed? progress,
@@ -223,7 +132,6 @@ internal static class GeneralWorkflowTestSupport
                 number,
                 slotPaths,
                 draft,
-                savedRulePolicy,
                 cancellationToken).ConfigureAwait(false);
         if (!prepared.Succeeded)
         {
@@ -252,14 +160,8 @@ internal static class GeneralWorkflowTestSupport
         string number,
         IReadOnlyDictionary<string, string> slotPaths,
         GeneralMappingDraftState draft,
-        GeneralSavedRuleResourcePolicy? savedRulePolicy,
         CancellationToken cancellationToken)
     {
-        if (savedRulePolicy is not null)
-        {
-            draft = draft.WithSavedRuleResourcePolicy(savedRulePolicy);
-        }
-
         return canonical.GeneralAuthoring
             .PrepareReplaceSessionAsync(
             new AuthoringSessionState(ExperienceIds.GeneralReplace),

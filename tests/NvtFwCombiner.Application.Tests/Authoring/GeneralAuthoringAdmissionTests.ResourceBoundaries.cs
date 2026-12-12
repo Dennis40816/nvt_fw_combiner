@@ -27,19 +27,6 @@ public sealed partial class GeneralAuthoringAdmissionTests
             [slot]));
         _ = Assert.Throws<ArgumentException>(() =>
             new GeneralResourceResolutionResult(null, [null!]));
-        GeneralResourceLimits limits = CreateLimits();
-        _ = Assert.Throws<ArgumentNullException>(() =>
-            new GeneralTrustedParentResourcePolicy(
-                (SavedRuleParentIdentity)null!,
-                limits));
-        _ = Assert.Throws<ArgumentNullException>(() =>
-            new GeneralSavedRuleResourcePolicy(
-                (SavedRuleExecutionIdentity)null!,
-                limits));
-        _ = Assert.Throws<ArgumentNullException>(() =>
-            new GeneralSavedRuleResourcePolicy(
-                (SavedRuleLifecycleSnapshot)null!,
-                limits));
     }
 
     /// <summary>Every discrete-length intersection shape resolves through the same deterministic owner.</summary>
@@ -68,8 +55,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
                     16,
                     8,
                     8,
-                    [new GeneralSlotLengthLimits("slot", 1, 4, [1, 2, 4])])),
-                savedRule: null);
+                    [new GeneralSlotLengthLimits("slot", 1, 4, [1, 2, 4])])));
         Assert.Equal(
             [1L, 2L],
             Assert.Single(parentOnly.EffectiveLimits!.SlotLimits).AllowedLengths);
@@ -82,8 +68,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
             var parent = new GeneralResourceLimits(4, 16, 8, 8, [parentSlot]);
             GeneralResourceResolutionResult result = GeneralResourceLimitResolver.Resolve(
                 technical,
-                Parent(parent),
-                savedRule: null);
+                Parent(parent));
             Assert.True(result.IsResolved);
             return Assert.Single(result.EffectiveLimits!.SlotLimits);
         }
@@ -108,82 +93,11 @@ public sealed partial class GeneralAuthoringAdmissionTests
 
         GeneralResourceResolutionResult result = GeneralResourceLimitResolver.Resolve(
             technical,
-            Parent(parent),
-            savedRule: null);
+            Parent(parent));
 
         Assert.False(result.IsResolved);
         Assert.Contains(
             result.Issues,
             issue => issue.Code == GeneralAuthoringIssueCodes.EffectiveLimitsEmpty);
-    }
-
-    /// <summary>Saved Rule slot narrowing covers discrete, interval, and undeclared Parent shapes.</summary>
-    [Fact]
-    public void SavedRuleSlotSubsetChecksEveryCanonicalShape()
-    {
-        var technical = new GeneralResourceLimits(
-            8,
-            64,
-            64,
-            64,
-            [new GeneralSlotLengthLimits("slot", 1, 32)]);
-        GeneralResourceLimits parentInterval = new(
-            8,
-            64,
-            64,
-            64,
-            [new GeneralSlotLengthLimits("slot", 4, 16)]);
-        GeneralResourceLimits parentDiscrete = new(
-            8,
-            64,
-            64,
-            64,
-            [new GeneralSlotLengthLimits("slot", 4, 16, [4, 8, 16])]);
-
-        GeneralResourceResolutionResult interval = GeneralResourceLimitResolver.Resolve(
-            technical,
-            Parent(parentInterval),
-            Saved(new GeneralResourceLimits(
-                8,
-                64,
-                64,
-                64,
-                [new GeneralSlotLengthLimits("slot", 5, 12)])));
-        GeneralResourceResolutionResult discretePoint = GeneralResourceLimitResolver.Resolve(
-            technical,
-            Parent(parentDiscrete),
-            Saved(new GeneralResourceLimits(
-                8,
-                64,
-                64,
-                64,
-                [new GeneralSlotLengthLimits("slot", 8, 8)])));
-        GeneralResourceResolutionResult nonPoint = GeneralResourceLimitResolver.Resolve(
-            technical,
-            Parent(parentDiscrete),
-            Saved(new GeneralResourceLimits(
-                8,
-                64,
-                64,
-                64,
-                [new GeneralSlotLengthLimits("slot", 4, 8)])));
-        GeneralResourceResolutionResult undeclared = GeneralResourceLimitResolver.Resolve(
-            technical,
-            Parent(parentInterval),
-            Saved(new GeneralResourceLimits(
-                8,
-                64,
-                64,
-                64,
-                [new GeneralSlotLengthLimits("other", 4, 8)])));
-
-        Assert.True(interval.IsResolved);
-        Assert.True(discretePoint.IsResolved);
-        Assert.Contains(
-            nonPoint.Issues,
-            issue => issue.Code == GeneralAuthoringIssueCodes.SavedRuleBroadensParent);
-        Assert.Contains(
-            undeclared.Issues,
-            issue => issue.Code == GeneralAuthoringIssueCodes.SavedRuleBroadensParent);
     }
 }
