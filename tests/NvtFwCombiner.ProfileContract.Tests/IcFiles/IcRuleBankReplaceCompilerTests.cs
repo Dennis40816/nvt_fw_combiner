@@ -12,6 +12,41 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Exercises captured-reference AB Replace admission through the IC compiler.</summary>
 public sealed partial class IcRuleBankReplaceCompilerTests
 {
+    /// <summary>Inspection cannot infer a native count from a single bank of a two-bank image.</summary>
+    [Fact]
+    public void BankInspectionReportsIncompleteReferenceViews()
+    {
+        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
+        IcRuleSelection selection = Selection(catalog);
+        FirmwareArtifactPayload complete = Request(catalog, selection).Reference;
+        FirmwareArtifactPayload singleBank = new(complete.ArtifactId, complete.Bytes[..0x40000]);
+
+        IcFileError error = IcFileAssertions.Failure(
+            IcRuleCompiler.InspectBankReplaceReference(catalog, selection, singleBank, out bool trusted),
+            IcFileErrorCode.InvalidCompilation);
+
+        Assert.False(trusted);
+        Assert.Equal("AB native count requires two complete canonical bank views.", error.Subject);
+    }
+
+    /// <summary>Combining images for different chip counts identifies the bank with the conflicting count.</summary>
+    [Fact]
+    public void BankCompilationReportsTheConflictingNativeCount()
+    {
+        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
+        IcRuleSelection selection = Selection(catalog);
+        IcBankReplaceCompileRequest request = Request(catalog, selection);
+        byte[] bytes = request.Reference.Bytes.ToArray();
+        bytes[0x40000 + 0x702B] = 2;
+        FirmwareArtifactPayload reference = new(request.Reference.ArtifactId, bytes);
+
+        IcFileError error = IcFileAssertions.Failure(
+            IcRuleCompiler.Compile(catalog, selection, request with { Reference = reference }),
+            IcFileErrorCode.InvalidCompilation);
+
+        Assert.Equal("AB native IC count mismatch: bank=0x40000, read=2, expected=1.", error.Subject);
+    }
+
     /// <summary>A bank request cannot silently discard a firmware-version edit.</summary>
     [Fact]
     public void BankFirmwareVersionEditFailsClosed()

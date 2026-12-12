@@ -1,49 +1,97 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using NvtFwCombiner.Bootstrap;
 
 namespace NvtFwCombiner.DistributionLauncher;
 
 internal sealed partial class App : Avalonia.Application
 {
-    private static ManagedDistributionLauncherHostResult? _startup;
-    private static string? _initialRoot;
-    private static int _exitCode;
-
-    internal static int ConfigureAndRun(
-        ManagedDistributionLauncherHostResult startup,
-        string initialRoot)
-    {
-        _startup = startup ?? throw new ArgumentNullException(nameof(startup));
-        _initialRoot = Path.GetFullPath(initialRoot);
-        _exitCode = (int)Program.MapExitCode(
-            startup.PayloadIssue,
-            startup.Entry?.Outcome,
-            startup.Setup is not null);
-        return Program.BuildAvaloniaApp().StartWithClassicDesktopLifetime([]) == 0
-            ? _exitCode
-            : (int)DistributionLauncherExitCode.HostUnavailable;
-    }
-
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
     }
 
-    public override void OnFrameworkInitializationCompleted()
+    internal static int ConfigureAndRun(
+        Task<ManagedDistributionLauncherHostResult> startup,
+        string initialRoot,
+        CancellationTokenSource lifetime)
     {
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        _ = Program.BuildAvaloniaApp().SetupWithClassicDesktopLifetime([]);
+        ClassicDesktopStyleApplicationLifetime desktop =
+            (ClassicDesktopStyleApplicationLifetime)Current!.ApplicationLifetime!;
+        desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        int exitCode = (int)DistributionLauncherExitCode.HostUnavailable;
+        Task show = Dispatcher.CurrentDispatcher.InvokeAsync(ShowAsync);
+        int status = desktop.Start();
+        show.GetAwaiter().GetResult();
+        return status == 0 ? exitCode : (int)DistributionLauncherExitCode.HostUnavailable;
+
+        async Task ShowAsync()
         {
-            desktop.MainWindow = new LauncherWindow(
-                _startup ?? throw new InvalidOperationException("Launcher startup is unavailable."),
-                _initialRoot ?? throw new InvalidOperationException("Launcher root is unavailable."),
-                code =>
+            try
+            {
+                ManagedDistributionLauncherHostResult result = await WaitForEntryAsync(startup, lifetime);
+                exitCode = (int)Program.MapExitCode(result.PayloadIssue, result.Entry?.Outcome, result.Setup is not null);
+                if (result.Setup is not null || result.Recovery is not null)
                 {
-                    _exitCode = code;
+                    desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
+                    desktop.MainWindow = new LauncherWindow(result, result.Entry!.ManagedRoot ?? initialRoot, code =>
+                    {
+                        exitCode = code;
+                        desktop.Shutdown();
+                    });
+                    desktop.MainWindow.Show();
+                }
+            }
+            catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+            {
+                exitCode = (int)DistributionLauncherExitCode.Cancelled;
+            }
+            finally
+            {
+                if (desktop.MainWindow is null)
+                {
                     desktop.Shutdown();
-                });
+                }
+            }
         }
-        base.OnFrameworkInitializationCompleted();
+    }
+
+    internal static async Task<ManagedDistributionLauncherHostResult> WaitForEntryAsync(
+        Task<ManagedDistributionLauncherHostResult> startup,
+        CancellationTokenSource lifetime)
+    {
+        if (startup.IsCompleted)
+        {
+            return await startup;
+        }
+
+        Window hint = new()
+        {
+            Title = "NVT FW Combiner",
+            Content = new TextBlock { Text = "Checking installation...", Margin = new Thickness(32, 20) },
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            CanResize = false,
+        };
+        hint.Closed += Closed;
+        hint.Show();
+        try
+        {
+            return await startup;
+        }
+        finally
+        {
+            hint.Closed -= Closed;
+            hint.Close();
+        }
+
+        void Closed(object? sender, EventArgs args)
+        {
+            lifetime.Cancel();
+        }
     }
 }

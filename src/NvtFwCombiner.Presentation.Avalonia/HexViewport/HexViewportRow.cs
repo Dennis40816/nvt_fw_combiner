@@ -39,6 +39,18 @@ internal sealed class HexViewportRow
         HasComparison = cells.Any(cell => cell.IsChanged);
     }
 
+    internal static HexViewportRow Create(long address, ReadOnlySpan<byte> bytes)
+    {
+        var cells = new HexViewportCell[bytes.Length];
+        for (int index = 0; index < cells.Length; index++)
+        {
+            cells[index] = new HexViewportCell(
+                checked(address + index), bytes[index], null, HexViewportCellDecoration.None);
+        }
+
+        return CreateOwned(address, cells);
+    }
+
     internal static HexViewportRow CreateOwned(long address, HexViewportCell[] cells)
     {
         return new HexViewportRow(address, cells);

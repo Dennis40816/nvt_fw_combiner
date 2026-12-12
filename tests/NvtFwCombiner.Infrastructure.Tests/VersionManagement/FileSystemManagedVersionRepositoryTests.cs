@@ -333,7 +333,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 new JsonVersionManagerStateStore(seedPath),
                 repository)
             .EnsureInitializedAsync(
-                LauncherBootstrapCoordinator.StartupWriterLeaseTimeout,
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 TestContext.Current.CancellationToken);
         Assert.Equal(ManagedVersionSeedOutcome.Seeded, seedOutcome);
         ManagedLauncherResult seeded = await RunLauncherAsync();

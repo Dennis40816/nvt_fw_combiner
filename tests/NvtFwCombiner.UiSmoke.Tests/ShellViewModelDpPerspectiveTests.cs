@@ -315,7 +315,8 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         Assert.True(viewModel.Replace.CanBuildReplace);
         Assert.True(viewModel.Replace.BuildReplaceCommand.CanExecute(null));
 
-        await viewModel.Replace.BuildReplaceAsync(outputPath);
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.True(File.Exists(outputPath), outputPath);
