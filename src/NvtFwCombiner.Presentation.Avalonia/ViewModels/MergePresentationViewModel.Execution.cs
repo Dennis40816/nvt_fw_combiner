@@ -6,21 +6,6 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class MergePresentationViewModel
 {
-    public Task BuildMergeAsync(
-        string outputPath,
-        string? aFlashCodeOutputPath = null,
-        bool outputPathUsesAutomaticName = false,
-        bool aFlashCodeOutputPathUsesAutomaticName = false)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-        return RunMergeAsync(
-            build: true,
-            outputPath,
-            aFlashCodeOutputPath,
-            outputPathUsesAutomaticName,
-            aFlashCodeOutputPathUsesAutomaticName);
-    }
-
     internal async Task RequestBuildOutputDeliveryAsync()
     {
         CompositionRunContext context = CaptureRunContext(SelectedMergeMode, build: true);

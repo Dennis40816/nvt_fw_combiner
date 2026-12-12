@@ -55,12 +55,13 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("RefreshMergeSlotRequirements", mergeRequirements, StringComparison.Ordinal);
         Assert.Contains("AddGeneralMergeMapping", mergeGeneral, StringComparison.Ordinal);
         Assert.Contains("RefreshMergeMemoryMapState", mergeMemory, StringComparison.Ordinal);
-        Assert.Contains("public Task BuildMergeAsync", mergeExecution, StringComparison.Ordinal);
+        Assert.Contains("internal async Task RequestBuildOutputDeliveryAsync", mergeExecution, StringComparison.Ordinal);
+        Assert.DoesNotContain("BuildMergeAsync", mergeExecution, StringComparison.Ordinal);
         Assert.Contains("DataTemplate DataType=\"vm:MergePresentationViewModel\"", shell, StringComparison.Ordinal);
         Assert.Contains("LoadContent(MergePageHost, viewModel.IsMergeVisible, viewModel.Merge)", shellCode, StringComparison.Ordinal);
         Assert.DoesNotContain("public ObservableCollection<FirmwareSlotViewModel> MergeSlots", shellPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("public string MergeReadinessStatus", shellPartials, StringComparison.Ordinal);
-        Assert.DoesNotContain("public Task BuildMergeAsync", shellPartials, StringComparison.Ordinal);
+        Assert.DoesNotContain("internal async Task RequestBuildOutputDeliveryAsync", shellPartials, StringComparison.Ordinal);
     }
 
     /// <summary>Replace-only selection policy and modal lifetime belong to a focused child.</summary>
@@ -93,14 +94,15 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("public string SelectedReplaceMode", replaceState, StringComparison.Ordinal);
         Assert.Contains("RefreshReplaceMemoryMapState", replaceMemory, StringComparison.Ordinal);
         Assert.Contains("AddGeneralReplaceMapping", replaceGeneral, StringComparison.Ordinal);
-        Assert.Contains("public Task BuildReplaceAsync", replaceExecution, StringComparison.Ordinal);
+        Assert.Contains("internal async Task<bool> RequestBuildOutputDeliveryAsync", replaceExecution, StringComparison.Ordinal);
+        Assert.DoesNotContain("BuildReplaceAsync", replaceExecution, StringComparison.Ordinal);
         Assert.Contains("TryOpenCtrlRamFirmwareVersionModalAsync", ctrlRamVersion, StringComparison.Ordinal);
         Assert.Contains("CreateReplaceSelectionMissingRows", replaceSelection, StringComparison.Ordinal);
         Assert.Contains("DataTemplate DataType=\"vm:ReplacePresentationViewModel\"", shell, StringComparison.Ordinal);
         Assert.Contains("LoadContent(ReplacePageHost, viewModel.IsReplaceVisible, viewModel.Replace)", shellCode, StringComparison.Ordinal);
         Assert.DoesNotContain("public ObservableCollection<FirmwareSlotViewModel> ReplaceSlots", shellPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("public string SelectedReplaceMode", shellPartials, StringComparison.Ordinal);
-        Assert.DoesNotContain("public Task BuildReplaceAsync", shellPartials, StringComparison.Ordinal);
+        Assert.DoesNotContain("internal async Task<bool> RequestBuildOutputDeliveryAsync", shellPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("public bool IsCtrlRamFirmwareVersionModalOpen", shellPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("public bool IsReplaceSelectionModalOpen", shellPartials, StringComparison.Ordinal);
     }
