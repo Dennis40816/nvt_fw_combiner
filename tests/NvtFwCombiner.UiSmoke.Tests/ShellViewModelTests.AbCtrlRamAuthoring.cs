@@ -77,6 +77,12 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Contains("TPB Version", labels);
         Assert.Contains(labels, static label => label.StartsWith("PID", StringComparison.Ordinal));
         Assert.Contains(labels, static label => label.StartsWith("Common FW", StringComparison.Ordinal));
+        IReadOnlyList<FirmwareSlotFactViewModel> facts = viewModel.Replace.ReplaceBaseSlot.PrimaryFirmwareFacts;
+        foreach (string bank in new[] { "A", "B" })
+        {
+            Assert.Equal("Common (0x84)", Assert.Single(facts, fact => fact.Label == $"Event Buffer Version ({bank})").Value);
+            Assert.Equal("C0 19 54 17", Assert.Single(facts, fact => fact.Label == $"TP SVN ({bank})").Value);
+        }
         await viewModel.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf", AbCtrlRamNfPath, TestContext.Current.CancellationToken);
         await viewModel.Replace.SelectCtrlRamBanksCommand.ExecuteAsync(AbCtrlRamBankSelection.A);
         Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);
@@ -172,6 +178,7 @@ public sealed partial class CtrlRamWorkflowTests
             Assert.True(FirmwareConfigMetadataReader.TryReadBackup(actual.AsSpan(start, 0x40000), out FirmwareConfigMetadata after));
             bool edited = editedBank == (start == 0 ? "a-bank" : "b-bank");
             Assert.Equal(edited ? 0x2A : before.FirmwareVersion, after.FirmwareVersion);
+            Assert.Equal(edited ? 0xD5 : before.FirmwareVersionBar, after.FirmwareVersionBar);
             Assert.Equal(edited ? 0x0C : before.FirmwareSubVersion, after.FirmwareSubVersion);
         }
         Assert.False(viewModel.OutputDelivery.IsOpen);
@@ -185,6 +192,9 @@ public sealed partial class CtrlRamWorkflowTests
         MainWindowViewModel other = PresentationTestHost.CreateViewModel();
         Assert.True(other.Replace.IsStandardCtrlRamReference);
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
+        Assert.Equal([("a-bank", "TPA Version", "05 / 00"), ("b-bank", "TPB Version", "05 / 00")],
+            viewModel.Replace.AbCtrlRamVersionEditors.Select(static editor => (editor.BankId, editor.Title, editor.CurrentValue)));
+        Assert.All(viewModel.Replace.AbCtrlRamVersionEditors, static editor => Assert.True(editor.IsPreserveSelected));
         CtrlRamFirmwareVersionEditorViewModel a = viewModel.Replace.AbCtrlRamVersionEditors[0];
         CtrlRamFirmwareVersionEditorViewModel b = viewModel.Replace.AbCtrlRamVersionEditors[1];
         b.EditCommand.Execute(null);

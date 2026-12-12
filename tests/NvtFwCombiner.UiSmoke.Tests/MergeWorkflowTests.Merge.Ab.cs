@@ -13,30 +13,9 @@ public sealed partial class MergeWorkflowTests
     [Fact]
     public async Task AbAdditionalDeliveryAndSourcesCommitInsideOneAtomicBundle()
     {
-        const int dpLength = 0x80000;
-        const int tpLength = 0x40000;
         using var inputs = TempWorkspace.Create("nvt-fw-combiner-ui-ab-bundle-inputs");
         using var destination = TempWorkspace.Create("nvt-fw-combiner-ui-ab-bundle-output");
-        byte[] dp = new byte[dpLength];
-        WriteUiAbCmi(dp, 0, major: 0x06, minor: 0x05, jira: 0x123);
-        WriteUiAbCmi(dp, tpLength, major: 0x07, minor: 0x08, jira: 0x456);
-        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-        viewModel.ShowMergeCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51929";
-        viewModel.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
-        await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionAddressSpaceIds.DpAbInput,
-            inputs.Write("dp-ab.bin", dp),
-            TestContext.Current.CancellationToken);
-        await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionAddressSpaceIds.TpAInput,
-            inputs.Write("tp-a.bin", CreateUiAbTpImage(0x81, 0x00, 1, 4, 1, 0x5102)),
-            TestContext.Current.CancellationToken);
-        await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionAddressSpaceIds.TpBInput,
-            inputs.Write("tp-b.bin", CreateUiAbTpImage(0x82, 0x03, 2, 0, 0, 0x6A5C)),
-            TestContext.Current.CancellationToken);
-        Assert.True(viewModel.Merge.CanBuildMerge);
+        MainWindowViewModel viewModel = await CreateAbOutputNamingModelAsync(inputs);
 
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
         Assert.True(viewModel.OutputDelivery.OffersAdditionalDelivery);
@@ -94,8 +73,8 @@ public sealed partial class MergeWorkflowTests
         JsonElement delivery = Assert.Single(
             report.RootElement.GetProperty("DeliveryArtifacts").EnumerateArray());
         Assert.Equal(0, delivery.GetProperty("SourceRange").GetProperty("Start").GetInt64());
-        Assert.Equal(additionalBytes.LongLength, delivery.GetProperty("SourceRange").GetProperty("Length").GetInt64());
-        Assert.True(primaryBytes.AsSpan(0, additionalBytes.Length).SequenceEqual(additionalBytes));
+        Assert.Equal(0x40000, delivery.GetProperty("SourceRange").GetProperty("Length").GetInt64());
+        Assert.Equal(primaryBytes[..0x40000], additionalBytes);
         Assert.Equal(
             Convert.ToHexStringLower(SHA256.HashData(additionalBytes)),
             delivery.GetProperty("Sha256").GetString());
@@ -117,34 +96,20 @@ public sealed partial class MergeWorkflowTests
         Assert.Equal(dummyBytes, intermediateBytes);
     }
 
-    /// <summary>Cancelling the loose A-only picker after choosing a primary publishes nothing.</summary>
-    [Fact]
-    public async Task AbLooseAdditionalPickerCancellationDoesNotRunOrPublishPrimary()
+    /// <summary>Each eligible IC offers A FlashCode unchecked. Cancelling the second picker publishes nothing.</summary>
+    [Theory]
+    [InlineData("NT51919")]
+    [InlineData("NT51929")]
+    [InlineData("NT51932")]
+    public async Task AbLooseAdditionalPickerCancellationDoesNotRunOrPublishPrimary(string icId)
     {
-        const int dpLength = 0x80000;
-        const int tpLength = 0x40000;
         using var inputs = TempWorkspace.Create("nvt-fw-combiner-ui-ab-cancel-inputs");
         using var destination = TempWorkspace.Create("nvt-fw-combiner-ui-ab-cancel-output");
-        byte[] dp = new byte[dpLength];
-        WriteUiAbCmi(dp, 0, major: 0x06, minor: 0x05, jira: 0x123);
-        WriteUiAbCmi(dp, tpLength, major: 0x07, minor: 0x08, jira: 0x456);
-        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-        viewModel.ShowMergeCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51929";
-        viewModel.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
-        await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionAddressSpaceIds.DpAbInput,
-            inputs.Write("dp-ab.bin", dp),
-            TestContext.Current.CancellationToken);
-        await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionAddressSpaceIds.TpAInput,
-            inputs.Write("tp-a.bin", CreateUiAbTpImage(0x81, 0x00, 1, 4, 1, 0x5102)),
-            TestContext.Current.CancellationToken);
-        await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionAddressSpaceIds.TpBInput,
-            inputs.Write("tp-b.bin", CreateUiAbTpImage(0x82, 0x03, 2, 0, 0, 0x6A5C)),
-            TestContext.Current.CancellationToken);
+        MainWindowViewModel viewModel = await CreateAbOutputNamingModelAsync(inputs, icId);
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        Assert.True(viewModel.OutputDelivery.OffersAdditionalDelivery);
+        Assert.False(viewModel.OutputDelivery.AdditionalDeliveryEnabled);
+        Assert.Equal("256 KiB (262,144 bytes)", viewModel.OutputDelivery.AdditionalOutputSize);
         viewModel.OutputDelivery.SetBundleEnabled(false);
         viewModel.OutputDelivery.SetAdditionalDeliveryEnabled(true);
         UiRunResultViewModel before = viewModel.RunSession.LastRunResult;

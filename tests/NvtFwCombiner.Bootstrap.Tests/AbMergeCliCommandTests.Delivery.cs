@@ -62,9 +62,17 @@ public sealed partial class AbMergeCliCommandTests
             TestContext.Current.CancellationToken, execution);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.Contains("test.capture", result.Error, StringComparison.Ordinal);
+        Assert.Equal($"error: test.capture: Captured before writing.{Environment.NewLine}", result.Error);
         CompositionOutputBundleIntent bundle = Assert.IsType<CompositionOutputBundleIntent>(Assert.Single(execution.Requests).OutputBundle);
-        Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, bundle.AdditionalDelivery!.DeliveryKind);
+        CompositionOutputPreparation prepared = bundle.Admission.OutputPreparation;
+        CompositionAdditionalDeliveryPlan offer = Assert.Single(prepared.AdditionalDeliveries);
+        string date = Assert.Single(prepared.OutputName.OutputNaming!.Tokens, static token => token.TokenId == "date").Value;
+        Assert.Equal("ab-a-flashcode", offer.DeliveryKind);
+        Assert.Equal(new ByteRange(0, 0x40000), offer.SourceRange);
+        Assert.Equal($"{icId}_FlashCode_D0000T8001_{date}.bin", offer.SuggestedFileName);
+        CompositionAdditionalDeliveryPlan selected = Assert.IsType<CompositionAdditionalDeliveryPlan>(bundle.AdditionalDelivery);
+        Assert.Equal((offer.DeliveryKind, offer.SourceRange, offer.SuggestedFileName),
+            (selected.DeliveryKind, selected.SourceRange, selected.FileName));
         Assert.Equal(Path.GetFileNameWithoutExtension(bundle.OutputFileName), bundle.FolderName);
     }
 

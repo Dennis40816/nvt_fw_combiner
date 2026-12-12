@@ -77,6 +77,9 @@ public sealed partial class FirmwareInspectionSlotTests
             fact.Label == "DP Version" && fact.Value == "D05-00");
         Assert.Contains(dpSlot.FirmwareFacts, static fact =>
             fact.Label == "Jira Index" && fact.Value == "AUTO_PRJ-695");
+        Assert.Equal("Common (0x84)", Assert.Single(tpSlot.PrimaryFirmwareFacts,
+            static fact => fact.Label == "Event Buffer Version").Value);
+        Assert.Equal("C0 19 76 54", Assert.Single(tpSlot.PrimaryFirmwareFacts, static fact => fact.Label == "TP SVN").Value);
         Assert.True(viewModel.Merge.CanBuildMerge);
         Assert.True(viewModel.Merge.BuildMergeCommand.CanExecute(null));
 

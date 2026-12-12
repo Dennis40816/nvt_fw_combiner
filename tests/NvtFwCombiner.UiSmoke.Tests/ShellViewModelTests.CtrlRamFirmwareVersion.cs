@@ -267,7 +267,10 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(viewModel.Replace.IsCtrlRamFirmwareVersionPreserveSelected);
         Assert.False(viewModel.Replace.IsCtrlRamFirmwareVersionEditSelected);
         Assert.True(viewModel.Replace.CanEditCtrlRamFirmwareVersion, viewModel.Replace.CtrlRamFirmwareVersionMetadataDetail);
-        Assert.Matches("^[0-9A-F]{2} / [0-9A-F]{2}$", viewModel.Replace.CtrlRamFirmwareVersionCurrentValue);
+        Assert.Equal("01 / 00", viewModel.Replace.CtrlRamFirmwareVersionCurrentValue);
+        Assert.Equal("01", viewModel.Replace.CtrlRamFirmwareVersionText);
+        Assert.Equal("00", viewModel.Replace.CtrlRamFirmwareSubVersionText);
+        Assert.Empty(viewModel.Replace.AbCtrlRamVersionEditors);
         (bool preserveSucceeded, CtrlRamAuthoringDraftState? preserveEdit) =
             await viewModel.Replace.TryCreateCtrlRamFirmwareVersionEditAsync(cancellationToken);
         Assert.True(preserveSucceeded);
