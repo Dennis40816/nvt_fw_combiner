@@ -232,6 +232,25 @@ public sealed partial class CompiledCompositionTests
             CreatePatchComposition(overlapPolicy: OverlapPolicy.ReplaceExisting).CompilationFingerprint);
     }
 
+    /// <summary>A staged target cannot select a directory.</summary>
+    [Fact]
+    public void ProtocolTargetRejectsDirectorySeparator()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            CreateProtocolPlan(targetFileName: "staging/firmware.bin"));
+
+        Assert.Equal(new ArgumentException("External processor staging file names must be plain file names.",
+            "targetFileName").Message, error.Message);
+    }
+
+    /// <summary>Protocol admission preserves an embedded tab in the target name.</summary>
+    [Fact]
+    public void ProtocolTargetRetainsEmbeddedTab()
+    {
+        // V0 pins current behavior; owner decides the union in V1.
+        Assert.Equal("firmware\t1.bin", CreateProtocolPlan(targetFileName: "firmware\t1.bin").TargetFileName);
+    }
+
     /// <summary>Verifies external processor authority and staged-source provenance affect compilation identity.</summary>
     [Fact]
     public void FingerprintBindsExternalProcessorDeclaration()
