@@ -63,7 +63,7 @@ Archived records are retained for historical tracing.
 | 0057 | [v0.9.16 Black-box Parity Certification](0057-v0916-black-box-parity-certification.md) | Accepted | — | parity |
 | 0058 | [Deliver an exact update handoff and a genuine 1.0.1 validation package](0058-release-update-handoff-and-upgrade-validation.md) | Accepted | — | release |
 | 0060 | [Use one temporary complete-release-package ceiling](0060-temporary-release-package-size-ceiling.md) | Accepted | — | release |
-| 0062 | [Single-entry Launcher and first-run managed Setup](0062-first-run-managed-setup.md) | Accepted | — | launcher |
+| 0062 | [Single-entry Launcher and first-run managed Setup](0062-first-run-managed-setup.md) | Partially superseded | 0094 | launcher |
 | 0063 | [Read-only managed Setup recovery diagnosis](0063-managed-setup-recovery-diagnosis.md) | Accepted | — | launcher |
 | 0064 | [Explicit Windows child-handle containment](0064-windows-child-handle-containment.md) | Accepted | — | processes |
 | 0065 | [Exact managed Setup recovery execution](0065-managed-setup-recovery-execution.md) | Accepted | — | launcher |
@@ -92,6 +92,7 @@ Archived records are retained for historical tracing.
 | 0091 | [Saved Rule Earlier Published Parent Identities](0091-saved-rule-earlier-published-parents.md) | Accepted | — | Saved Rules |
 | 0092 | [Generic vendor options port](0092-generic-vendor-options-port.md) | Accepted | — | UI |
 | 0093 | [Aggregate source size, one shared evaluation, same-batch retirement](0093-source-size-shared-evaluation-and-retirement.md) | Accepted | — | governance |
+| 0094 | [Launcher startup waits](0094-launcher-startup-waits.md) | Accepted | — | launcher |
 | 0095 | [Retire the unused IC file editor](0095-retire-ic-file-editor.md) | Accepted | — | IC files |
 
 ## Archived
