@@ -43,28 +43,26 @@ internal static class CliFixedWorkflowInputReader
         List<CompiledAuthoringSelectedInput> inputs = [];
         foreach ((string addressSpaceId, string path) in pathsByAddressSpace)
         {
-            long maximumBytes = maximumForSpace(addressSpaceId);
-            byte[] bytes;
-            try
-            {
-                bytes = await ReadBytesAsync(
-                        localFiles,
-                        path,
-                        maximumBytes,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            catch (LocalFileReadException exception)
-            {
-                throw new CliFixedWorkflowInputReadException(
-                    addressSpaceId,
-                    path,
-                    exception);
-            }
+            byte[] bytes = await ReadSlotAsync(localFiles, addressSpaceId, path, cancellationToken,
+                maximumForSpace(addressSpaceId)).ConfigureAwait(false);
             inputs.Add(new CompiledAuthoringSelectedInput(addressSpaceId, path, bytes));
         }
 
         return inputs;
+    }
+
+    internal static async ValueTask<byte[]> ReadSlotAsync(
+        ILocalFileStore localFiles, string slotId, string path, CancellationToken cancellationToken,
+        long maximumBytes = CompiledInputArtifactInspectionService.MaximumContentReadBytes)
+    {
+        try
+        {
+            return await ReadBytesAsync(localFiles, path, maximumBytes, cancellationToken).ConfigureAwait(false);
+        }
+        catch (LocalFileReadException exception)
+        {
+            throw new CliFixedWorkflowInputReadException(slotId, exception);
+        }
     }
 
     internal static ValueTask<byte[]> ReadBytesAsync(
@@ -82,15 +80,18 @@ internal static class CliFixedWorkflowInputReader
     }
 }
 
-internal sealed class CliFixedWorkflowInputReadException(
-    string addressSpaceId,
-    string path,
-    LocalFileReadException innerException)
+internal sealed class CliFixedWorkflowInputReadException(string slotId, LocalFileReadException innerException)
     : IOException(innerException.Message, innerException)
 {
-    internal string AddressSpaceId { get; } = addressSpaceId;
-
-    internal string Path { get; } = path;
-
-    internal bool IsMissing { get; } = innerException is LocalFileNotFoundException;
+    internal CompositionIssue ToIssue(string? standardMergeIc = null)
+    {
+        string message = InnerException is LocalFileNotFoundException ? slotId switch
+        {
+            CompositionSlotIds.ReplaceBase => "Base firmware BIN path does not exist.",
+            CompositionAddressSpaceIds.DpInput when standardMergeIc is not null =>
+                $"Selected DP BIN path does not exist for {standardMergeIc} Standard Merge.",
+            _ => Message,
+        } : Message;
+        return new CompositionIssue(CompositionPlanningIssueCodes.InputArtifactReadFailed, message, slotId);
+    }
 }

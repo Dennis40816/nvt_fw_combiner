@@ -52,8 +52,8 @@ When bundle intent is enabled, optional additional artifacts, including the ADR
 0037 A-only FlashCode, are members of that same transaction. Effective primary output,
 additional artifacts, and accepted sources are staged together and promoted
 once; bundle mode never requests an independent secondary destination. This
-does not remove ADR 0037's loose A-only desktop delivery. The CLI separately
-rejects loose A-only delivery and requires bundle intent. Neither path changes
+does not remove ADR 0037's loose A-only desktop delivery. The CLI also accepts
+loose A-only delivery with `--loose-files` (2026-12-12). Neither path changes
 A-only eligibility, half-open range, bytes, naming tokens, or canonical
 firmware result identity.
 
@@ -194,8 +194,8 @@ semantics change. Independent R2 design admission: `name_validation_design`,
   basename suffixes, destination races, cancellation, and injected copy failure.
 - Test that an optional AB A-only artifact selected with bundle intent is
   included in the same promotion and never survives as a loose or partial
-  output; separately retain the GUI loose-delivery and CLI bundle-only
-  admission regressions owned by ADR 0037.
+  output; separately retain the GUI and CLI loose-delivery regressions owned
+  by ADR 0037.
 - Test that no visible folder survives failure and no selected input is reopened
   or mutated.
 - Test UI cancellation/state retention, localization, keyboard/focus behavior,

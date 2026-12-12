@@ -13,15 +13,12 @@ internal static class SavedRuleCliSupport
         slotsById = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (string value in values)
         {
-            int separatorIndex = value.IndexOf('=', StringComparison.Ordinal);
-            if (separatorIndex <= 0 || separatorIndex == value.Length - 1)
+            if (!CliOptionParser.TrySplitAssignment(value, out string slotId, out string path))
             {
                 error.WriteLine("error: --slot must use <slot-id=path>");
                 return false;
             }
 
-            string slotId = value[..separatorIndex].Trim();
-            string path = value[(separatorIndex + 1)..].Trim();
             if (slotId.Length == 0 || path.Length == 0)
             {
                 error.WriteLine("error: --slot must use non-empty slot id and path");

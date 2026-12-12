@@ -1,32 +1,46 @@
+using NvtFwCombiner.Domain.Composition;
+
 namespace NvtFwCombiner.Cli;
 
 public static partial class CliApplication
 {
-    private static async Task PrintRunResultAsync(
-        CompositionRunResult result,
-        string icId,
-        TextWriter output,
-        TextWriter error)
+    internal static async Task PrintRunResultAsync(
+        AcceptedCompositionExecutionRequest request, CompositionRunResult result, TextWriter output, TextWriter error,
+        bool reportRequested)
     {
+        string workflow = request.AcceptedSession.WorkflowId;
         await output.WriteLineAsync($"Status: {result.OutcomeStatus}").ConfigureAwait(false);
-        await output.WriteLineAsync($"Profile: {result.ProfileId} ({icId})").ConfigureAwait(false);
-        await CliCompositionRunSupport.PrintOutputSummaryAsync(result, output).ConfigureAwait(false);
-        await CliCompositionRunSupport.PrintCommittedOutputAsync(result, output).ConfigureAwait(false);
-        await CliCompositionRunSupport.PrintMutationsAsync(result.Report.Mutations, output).ConfigureAwait(false);
-
-        if (result.Report.Issues.Count == 0)
+        await output.WriteLineAsync($"Profile: {result.ProfileId} ({request.IcId})").ConfigureAwait(false);
+        if (workflow != ExperienceIds.StandardMerge)
         {
-            return;
+            await output.WriteLineAsync($"Experience: {workflow}").ConfigureAwait(false);
         }
 
-        await error.WriteLineAsync("Issues:").ConfigureAwait(false);
-        foreach (Domain.Composition.CompositionIssue issue in result.Report.Issues)
+        await CliCompositionRunSupport.PrintOutputSummaryAsync(result, output).ConfigureAwait(false);
+        if (workflow == ExperienceIds.GeneralMerge)
         {
-            await error.WriteLineAsync(
-                    string.IsNullOrWhiteSpace(issue.OperationId)
-                        ? $"  {issue.Code}: {issue.Message}"
-                        : $"  {issue.Code} [{issue.OperationId}]: {issue.Message}")
-                .ConfigureAwait(false);
+            await MergeCliCommandHandler.PrintResultAsync(result, error, reportRequested).ConfigureAwait(false);
+        }
+        else
+        {
+            if (workflow != ExperienceIds.AbMerge)
+            {
+                await CliCompositionRunSupport.PrintMutationsAsync(result.Report.Mutations, output).ConfigureAwait(false);
+            }
+            if (result.Report.Issues.Count > 0)
+            {
+                await CliCompositionRunSupport.PrintIssuesAsync(error, result.Report.Issues).ConfigureAwait(false);
+            }
+        }
+
+        await CliBundleOptions.PrintReceiptAsync(result, output).ConfigureAwait(false);
+        if (request.AdditionalDeliveryOutputPath is not null)
+        {
+            foreach (CompositionDeliveryArtifact artifact in result.DeliveryArtifacts)
+            {
+                await output.WriteLineAsync($"  additional-delivery: {artifact.OutputFileName} ({artifact.Sha256})")
+                    .ConfigureAwait(false);
+            }
         }
     }
 

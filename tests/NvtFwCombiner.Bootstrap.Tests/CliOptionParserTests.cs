@@ -72,4 +72,40 @@ public sealed class CliOptionParserTests
         Assert.Equal($"error: option '--profile' requires a value{Environment.NewLine}", result.Error);
         Assert.Empty(result.Output);
     }
+
+    /// <summary>Public invocations retain both output streams and the exit code without opening user state.</summary>
+    [Fact]
+    public async Task CliTranscriptG0PublicHelpMissingCommandAndRetiredCommand()
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        Assert.Equal(0, await CliApplication.RunAsync(["--help"], output, error, token));
+        string help = output.ToString();
+        Assert.StartsWith($"Usage:{Environment.NewLine}", help, StringComparison.Ordinal);
+        Assert.Empty(error.ToString());
+
+        _ = output.GetStringBuilder().Clear();
+        Assert.Equal(64, await CliApplication.RunAsync([], output, error, token));
+        Assert.Equal(help, output.ToString());
+        Assert.Empty(error.ToString());
+
+        _ = output.GetStringBuilder().Clear();
+        Assert.Equal(64, await CliApplication.RunAsync(["dp-replace"], output, error, token));
+        Assert.Empty(output.ToString());
+        Assert.Equal($"error: cli.retired-experience: DP Replace is retired.{Environment.NewLine}", error.ToString());
+    }
+
+    /// <summary>Required values retain each workflow's original blank-selector diagnostic.</summary>
+    [Theory]
+    [InlineData("general-merge", "--profile is required")]
+    [InlineData("ctrlram-replace", "unknown ctrlram-replace profile ' '")]
+    [InlineData("standard-merge", "unknown standard merge profile ' '")]
+    [InlineData("ab-merge", "unknown AB Merge profile ' '")]
+    public async Task BlankProfilePreservesCommandDiagnostic(string command, string message)
+    {
+        CliRunResult run = await CliTestHarness.RunAsync(
+            [command, "build", "--profile", " "], TestContext.Current.CancellationToken);
+        Assert.Equal(new CliRunResult(64, "", $"error: {message}{Environment.NewLine}"), run);
+    }
 }

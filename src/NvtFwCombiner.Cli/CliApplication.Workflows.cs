@@ -60,9 +60,7 @@ public static partial class CliApplication
         string[] icIds = [.. selector.IcIds.Where(ic => selector.IsWorkflowAuthorable(ic, workflowId))];
         if (options.Values.TryGetValue("--profile", out string? profileFilter))
         {
-            string? selectedIc = selector.IcIds.FirstOrDefault(ic =>
-                StringComparer.OrdinalIgnoreCase.Equals(ic, profileFilter.Trim()) ||
-                StringComparer.OrdinalIgnoreCase.Equals(CliCompositionRunSupport.GetIcNumber(ic), profileFilter.Trim()));
+            string? selectedIc = ResolveIc(selector.IcIds, profileFilter);
             if (selectedIc is null)
             {
                 await error.WriteLineAsync($"error: unknown IC '{profileFilter}'").ConfigureAwait(false);
@@ -79,28 +77,24 @@ public static partial class CliApplication
         }
 
         string? numberFilter = options.Values.GetValueOrDefault("--ic-num");
+        bool ab = workflowId == ExperienceIds.AbMerge;
+        string numberOption = ab ? "ab-topology" : "ic-num";
         var lines = new List<string>();
         foreach (string icId in icIds)
         {
-            string[] numbers = workflowId == ExperienceIds.AbMerge
-                ? [.. selector.GetAbMergeTopologyChoices(icId).Select(static choice => choice.Token)]
-                : [.. selector.GetNumberSelectionChoices(icId, workflowId).Select(static choice => choice.Token)];
-            if (numberFilter is not null)
+            IEnumerable<string> numbers = ab
+                ? selector.GetAbMergeTopologyChoices(icId).Select(static choice => choice.Token)
+                : selector.GetNumberSelectionChoices(icId, workflowId).Select(static choice => choice.Token);
+            foreach (string? number in numbers.Order(StringComparer.Ordinal).DefaultIfEmpty())
             {
-                numbers = [.. numbers.Where(number => StringComparer.OrdinalIgnoreCase.Equals(number, numberFilter.Trim()))];
-            }
+                if (numberFilter is not null && !StringComparer.OrdinalIgnoreCase.Equals(number, numberFilter.Trim()))
+                {
+                    continue;
+                }
 
-            if (numbers.Length == 0 && numberFilter is null)
-            {
-                lines.Add($"profile={icId}");
-            }
-
-            foreach (string number in numbers.Order(StringComparer.Ordinal))
-            {
-                string numberOption = workflowId == ExperienceIds.AbMerge ? "ab-topology" : "ic-num";
-                string context = $"profile={icId} {numberOption}={number}";
+                string context = number is null ? $"profile={icId}" : $"profile={icId} {numberOption}={number}";
                 lines.Add(context);
-                if (workflowId == ExperienceIds.CtrlRamReplace)
+                if (number is not null && workflowId == ExperienceIds.CtrlRamReplace)
                 {
                     foreach (string slotId in ctrlRamAuthoring.GetDiscoveryDisplay(icId, number).InputSlots
                                  .Select(static slot => slot.SlotId).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
@@ -121,7 +115,6 @@ public static partial class CliApplication
         {
             await output.WriteLineAsync(line).ConfigureAwait(false);
         }
-
         return Success;
     }
 }
