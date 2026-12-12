@@ -1,5 +1,5 @@
 using NvtFwCombiner.Application.Ports;
-using System.Security.Cryptography;
+using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Infrastructure.Files;
 
@@ -27,20 +27,15 @@ public sealed partial class AtomicFileCompositionOutputWriter : ICompositionOutp
         CancellationToken cancellationToken)
     {
         string destinationPath = FileSystemPathGuard.ResolveFileNameUnderRoot(fileName, _outputRoot);
-        string tempPath = Path.Combine(
-            _outputRoot,
-            $".{Guid.NewGuid():N}.tmp");
+        CompositionOutputCommitReceipt receipt = CompositionOutputCommitReceipt.CreateLoose(destinationPath, fileName, outputBytes.Span);
+        string tempPath = TemporaryPath();
         try
         {
             await WriteStagedFileAsync(tempPath, outputBytes, cancellationToken).ConfigureAwait(false);
 
             cancellationToken.ThrowIfCancellationRequested();
             File.Move(tempPath, destinationPath, _overwrite);
-            return new CompositionOutputCommitReceipt(
-                destinationPath,
-                fileName,
-                outputBytes.Length,
-                Convert.ToHexStringLower(SHA256.HashData(outputBytes.Span)));
+            return receipt;
         }
         catch
         {
@@ -51,6 +46,25 @@ public sealed partial class AtomicFileCompositionOutputWriter : ICompositionOutp
 
             throw;
         }
+    }
+
+    private string TemporaryPath()
+    {
+        return Path.Combine(_outputRoot, $".{Guid.NewGuid():N}.tmp");
+    }
+
+    internal static CompositionOutputBundleArtifactReceipt CreateArtifactReceipt(
+        string role, string? bindingId, string fileName, ReadOnlySpan<byte> bytes)
+    {
+        return new(role, bindingId, fileName, bytes.Length, CanonicalSha256.Compute(bytes));
+    }
+
+    internal static CompositionOutputCommitReceipt CreateBundleReceipt(
+        string directory, IReadOnlyList<CompositionOutputBundleArtifactReceipt> artifacts)
+    {
+        CompositionOutputBundleArtifactReceipt primary = artifacts[0];
+        return new(Path.Combine(directory, primary.DeliveredFileName), primary.DeliveredFileName,
+            primary.Size, primary.Sha256, new CompositionOutputBundleCommitReceipt(directory, artifacts));
     }
 
     internal static async ValueTask WriteStagedFileAsync(
