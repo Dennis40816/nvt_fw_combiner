@@ -5,28 +5,14 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class HostInfrastructureBoundaryTests
 {
-    /// <summary>Release guidance must retain the one canonical local-admission budget.</summary>
+    /// <summary>Setup and release guidance use the accepted startup guard.</summary>
     [Fact]
-    public void LauncherReleaseGuidanceMatchesCanonicalAdmissionBudget()
+    public void LauncherReleaseGuidanceMatchesStartupGuard()
     {
-        string entry = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedLauncherEntry.cs");
-        string contract = ReadText("docs/contracts/managed-setup-v1.md");
-        string release = ReadText("docs/ci/release-package.md");
-
-        AssertContainsAll(
-            entry,
-            "DefaultAdmissionOperationCutoff = TimeSpan.FromSeconds(5)",
-            "DefaultAdmissionDeadline =",
-            "DefaultAdmissionOperationCutoff + DefaultCleanupObservationBudget");
-        Assert.Contains("5.5-second end-to-end hard local-admission deadline", contract,
-            StringComparison.Ordinal);
-        AssertContainsAll(
-            release,
-            "five-second operation cutoff",
-            "deadline is 5.5 seconds",
-            "final 0.5 seconds");
-        Assert.DoesNotContain("two-second local deadline", release, StringComparison.Ordinal);
+        const string guard = "60-second anti-hang guard";
+        Assert.Contains(guard, ReadText("docs/adr/0094-launcher-startup-waits.md"), StringComparison.Ordinal);
+        Assert.Contains(guard, ReadText("docs/contracts/managed-setup-v1.md"), StringComparison.Ordinal);
+        Assert.Contains(guard, ReadText("docs/ci/release-package.md"), StringComparison.Ordinal);
     }
 
     /// <summary>Every production child start crosses the one Platform containment gate.</summary>
@@ -155,7 +141,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         AssertContainsAll(
             program,
             "ManagedDistributionLauncherHostServices.Create()",
-            ".RunAsync(CancellationToken.None)",
+            ".RunAsync(lifetime.Token, checking.SetResult)",
             "App.ConfigureAndRun(result",
             "DistributionLauncherExitCode");
         AssertDoesNotContainAny(
@@ -289,7 +275,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             "BootstrapStartGate.Capture()",
             "BootstrapAdmissionSignal.Capture()",
             "TryAcquireWriteLeaseAsync",
-            "LauncherBootstrapCoordinator.StartupWriterLeaseTimeout");
+            "ManagedLauncherEntryCoordinator.StartupHangGuard");
         Assert.True(
             bootstrapParser.IndexOf("JsonVersionManagerStateStore.GetDefaultPath()", StringComparison.Ordinal) >
             bootstrapParser.IndexOf("for (int index = 0; index < args.Length; index++)", StringComparison.Ordinal));

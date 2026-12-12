@@ -1,17 +1,17 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Immutable;
-using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition.UserRules;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.Bootstrap.Tests.IcFiles.RuleRunSavedRuleTests;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Canonical warning transport through the result and CLI output.</summary>
+/// <summary>Canonical warning evidence in the rule report.</summary>
 public sealed partial class RuleRunWarningDeliveryTests
 {
     /// <summary>One behavioral witness per warning kind, with independent wire codes.</summary>
@@ -39,77 +39,34 @@ public sealed partial class RuleRunWarningDeliveryTests
         Assert.Equal(expected, WarningCases.Count);
     }
 
-    /// <summary>Each classified occurrence retains its code, text and captured locations in CLI output.</summary>
+    /// <summary>Each classified occurrence retains its code, text and captured locations in the report.</summary>
     [Theory]
     [MemberData(nameof(WarningCases))]
-    public async Task EveryWarningReachesResultAndCli(string kind, string code)
+    public async Task EveryWarningReachesReport(string kind, string code)
     {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        RuleRunApplicationStages stages = Stages(Adapter(Catalog(), workspace), workspace);
+        RuleRunContext context = new(new RuleRunRequest(new RuleReference.SavedFile("rule.yaml"), [], []),
+            new AuthoringRevision(1), DateTimeOffset.UnixEpoch);
         UserRuleCheckResult classified = UserRuleCheckClassifier.Classify(WarningRequest(kind));
         CompositionIssueReference reference = Assert.Single(classified.Warnings);
         CompositionIssue issue = Assert.IsType<CompositionIssueUserRuleDetail>(reference.Detail).Issue;
-        RuleRunReport report = new("rule", 1, "fingerprint", "image.bin", [issue], [], DateTimeOffset.UnixEpoch)
-        {
-            CheckEvidence = [reference],
-        };
-        RuleRunResult.Completed result = new(report, CompositionOutputCommitReceipt.CreateLoose("image.bin", "image.bin", [1]));
-        using StringWriter stdout = new();
+        CheckedRunRule checks = new(Executed(), [issue]) { CheckEvidence = [reference] };
 
-        int exitCode = await RunCliCommandHandler.RunAsync(["rule.yaml"], new ResultService(result), stdout, TestContext.Current.CancellationToken);
+        RuleRunStageResult<ReportedRunRule> result = await stages.ReportAsync(context, new NamedRunRule(checks, "image.bin"),
+            TestContext.Current.CancellationToken);
 
         Assert.True(classified.CanProduceOutput);
         Assert.Empty(classified.Failures);
-        Assert.Equal(kind, Assert.IsType<CompositionIssueUserRuleDetail>(reference.Detail).Kind.ToString());
-        Assert.Equal(code, Assert.Single(result.Report.Checks).Code);
-        Assert.Equal(10, exitCode);
-        using JsonDocument cli = JsonDocument.Parse(stdout.ToString());
-        JsonElement cliIssue = Assert.Single(cli.RootElement.GetProperty("issues").EnumerateArray());
-        Assert.Equal(code, cliIssue.GetProperty("code").GetString());
-        Assert.Equal(issue.Message, cliIssue.GetProperty("message").GetString());
-        JsonElement cliEvidence = Assert.Single(cli.RootElement.GetProperty("evidence").EnumerateArray());
-        Assert.Equal(code, cliEvidence.GetProperty("code").GetString());
-        AssertLocations(cliEvidence.GetProperty("locations"), reference.Locations);
-    }
-
-    /// <summary>Success without warnings keeps exit zero and the documented warning code remains distinct.</summary>
-    [Fact]
-    public async Task NoWarningExitCodeRemainsZero()
-    {
-        RuleRunReport report = new("rule", 1, "fingerprint", "image.bin", [], [], DateTimeOffset.UnixEpoch);
-        RuleRunResult.Completed completed = new(report, CompositionOutputCommitReceipt.CreateLoose("image.bin", "image.bin", [1]));
-        using StringWriter stdout = new();
-
-        int code = await RunCliCommandHandler.RunAsync(["rule.yaml"], new ResultService(completed), stdout, TestContext.Current.CancellationToken);
-
-        Assert.Equal(0, code);
-        Assert.Contains("10 completed with warnings", RunCliCommandHandler.Usage, StringComparison.Ordinal);
-    }
-
-    private static void AssertLocations(JsonElement locations, IReadOnlyList<CompositionIssueLocation> expected)
-    {
-        JsonElement[] actual = [.. locations.EnumerateArray()];
-        Assert.Equal(expected.Count, actual.Length);
-        foreach ((JsonElement item, CompositionIssueLocation location) in actual.Zip(expected))
-        {
-            Assert.Equal(location.AddressSpaceId, item.GetProperty("addressSpaceId").GetString());
-            Assert.Equal(location.SlotId, item.GetProperty("slotId").GetString());
-            Assert.Equal(location.OperationId, item.GetProperty("operationId").GetString());
-            Assert.Equal(location.RegionId, item.GetProperty("regionId").GetString());
-            AssertRange(item.GetProperty("sourceRange"), location.SourceRange);
-            AssertRange(item.GetProperty("outputRange"), location.OutputRange);
-        }
-    }
-
-    private static void AssertRange(JsonElement actual, ByteRange? expected)
-    {
-        if (expected is { } range)
-        {
-            Assert.Equal(range.Start, actual.GetProperty("start").GetInt64());
-            Assert.Equal(range.EndExclusive, actual.GetProperty("endExclusive").GetInt64());
-        }
-        else
-        {
-            Assert.Equal(JsonValueKind.Null, actual.ValueKind);
-        }
+        RuleRunReport report = Assert.IsType<ReportedRunRule>(result.Value).Report;
+        CompositionIssue warning = Assert.Single(report.Checks);
+        Assert.Equal(code, warning.Code);
+        Assert.Equal(CompositionIssueSeverity.Warning, warning.Severity);
+        Assert.Equal(issue.Message, warning.Message);
+        CompositionIssueReference evidence = Assert.Single(report.CheckEvidence);
+        Assert.Equal(kind, Assert.IsType<CompositionIssueUserRuleDetail>(evidence.Detail).Kind.ToString());
+        Assert.Equal(code, evidence.Cause.Code);
+        Assert.Equal(reference.Locations, evidence.Locations);
     }
 
     private static UserRuleCheckRequest WarningRequest(string kind)
@@ -172,13 +129,4 @@ public sealed partial class RuleRunWarningDeliveryTests
     }
 
     private sealed record Handle : RuleRunHandle;
-
-    private sealed class ResultService(RuleRunResult result) : IRuleRunService
-    {
-        public ValueTask<RuleRunResult> RunAsync(RuleRunRequest request, CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return ValueTask.FromResult(result);
-        }
-    }
 }

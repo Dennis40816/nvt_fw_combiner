@@ -113,6 +113,7 @@ public sealed partial class LauncherBootstrapCoordinatorTests
         : IManagedLauncherProcess
     {
         private int _index;
+        public Action<TimeSpan>? WaitForReady { get; init; }
         public RecordingAppStateStore? AppStateStore { get; set; }
         public List<ManagedLauncherIdentity> Started { get; } = [];
         public Queue<ManagedProcessLifetimeStatus> ApplicationLifetimeStatuses { get; } = [];
@@ -143,6 +144,7 @@ public sealed partial class LauncherBootstrapCoordinatorTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             Started.Add(launcher);
+            WaitForReady?.Invoke(readyDeadline);
             LauncherProcessStartOutcome outcome = outcomes[Math.Min(_index++, outcomes.Length - 1)];
             ManagedVersionAdmission? admission = outcome == LauncherProcessStartOutcome.Ready
                 ? AppStateStore?.ReadyState.Admissions.SingleOrDefault(

@@ -5,17 +5,7 @@ namespace NvtFwCombiner.Application.VersionManagement;
 /// <summary>Single Application owner for genuinely-absent first installation.</summary>
 public sealed class ManagedFirstInstallationExperience
 {
-    /// <summary>Bounded wait for the canonical cross-process state writer.</summary>
-    public static readonly TimeSpan WriterLeaseTimeout = TimeSpan.FromSeconds(5);
-
-    /// <summary>
-    /// Bounded first-install admission wait, including initial state seeding and package inventory.
-    /// </summary>
-    public static readonly TimeSpan DefaultAdmissionOperationCutoff = TimeSpan.FromSeconds(30);
-
     private readonly IFreshInstallationCandidateSource _candidateSource;
-    private readonly TimeSpan _admissionOperationCutoff;
-    private readonly TimeSpan _completionOperationCutoff;
     private readonly IImmutableBootstrapLeaseHandoff _handoff;
     private readonly IManagedDistributionPayloadSource _payloadSource;
     private readonly IManagedInstallationRootProbe _rootProbe;
@@ -33,8 +23,6 @@ public sealed class ManagedFirstInstallationExperience
         IFreshInstallationCandidateSource candidateSource,
         IManagedFirstInstallationRootMaterializer rootMaterializer,
         IImmutableBootstrapLeaseHandoff handoff,
-        TimeSpan? admissionOperationCutoff = null,
-        TimeSpan? completionOperationCutoff = null,
         TimeProvider? timeProvider = null)
     {
         if (string.IsNullOrWhiteSpace(statePathIdentity) ||
@@ -49,11 +37,6 @@ public sealed class ManagedFirstInstallationExperience
         _candidateSource = candidateSource ?? throw new ArgumentNullException(nameof(candidateSource));
         _rootMaterializer = rootMaterializer ?? throw new ArgumentNullException(nameof(rootMaterializer));
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
-        _admissionOperationCutoff = admissionOperationCutoff ?? DefaultAdmissionOperationCutoff;
-        _completionOperationCutoff = completionOperationCutoff ??
-            ManagedLauncherEntryCoordinator.DefaultCompletionOperationCutoff;
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(_admissionOperationCutoff, TimeSpan.Zero);
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(_completionOperationCutoff, TimeSpan.Zero);
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
@@ -170,7 +153,7 @@ public sealed class ManagedFirstInstallationExperience
         try
         {
             using (VersionManagerWriteLeaseResult lease = await _stateStore.TryAcquireWriteLeaseAsync(
-                WriterLeaseTimeout,
+                Timeout.InfiniteTimeSpan,
                 cancellationToken).ConfigureAwait(false))
             {
                 if (!lease.IsAcquired)
@@ -262,7 +245,7 @@ public sealed class ManagedFirstInstallationExperience
 
                 admissionStarted = _timeProvider.GetTimestamp();
                 admissionDeadline = new CancellationTokenSource(
-                    _admissionOperationCutoff,
+                    ManagedLauncherEntryCoordinator.StartupHangGuard,
                     _timeProvider);
                 admissionLinked = CancellationTokenSource.CreateLinkedTokenSource(
                     cancellationToken,
@@ -288,7 +271,7 @@ public sealed class ManagedFirstInstallationExperience
                         ManagedFirstInstallationLaunchIssue.TimedOut);
                 }
                 cancellationToken.ThrowIfCancellationRequested();
-                if (_timeProvider.GetElapsedTime(admissionStarted) >= _admissionOperationCutoff)
+                if (_timeProvider.GetElapsedTime(admissionStarted) >= ManagedLauncherEntryCoordinator.StartupHangGuard)
                 {
                     return LaunchFailure(
                         plan,
@@ -375,10 +358,8 @@ public sealed class ManagedFirstInstallationExperience
                 {
                     admission = await admittedLaunch
                         .WaitForAdmissionAsync(
-                            RemainingBudget(
-                                admissionStarted,
-                                _admissionOperationCutoff,
-                                ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget),
+                            ManagedLauncherEntryCoordinator.RemainingBudget(
+                                _timeProvider.GetElapsedTime(admissionStarted)),
                             activeAdmissionLinked.Token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (
@@ -417,7 +398,7 @@ public sealed class ManagedFirstInstallationExperience
                         ManagedFirstInstallationLaunchIssue.TerminationUnconfirmed,
                         admission.ExitCode);
                 }
-                if (_timeProvider.GetElapsedTime(admissionStarted) >= _admissionOperationCutoff)
+                if (_timeProvider.GetElapsedTime(admissionStarted) >= ManagedLauncherEntryCoordinator.StartupHangGuard)
                 {
                     return LaunchFailure(
                         plan,
@@ -442,7 +423,7 @@ public sealed class ManagedFirstInstallationExperience
 
                 long completionStarted = _timeProvider.GetTimestamp();
                 using var completionDeadline = new CancellationTokenSource(
-                    _completionOperationCutoff,
+                    ManagedLauncherEntryCoordinator.StartupHangGuard,
                     _timeProvider);
                 using var completionLinked = CancellationTokenSource.CreateLinkedTokenSource(
                     cancellationToken,
@@ -450,10 +431,8 @@ public sealed class ManagedFirstInstallationExperience
                 try
                 {
                     completion = await admittedLaunch.WaitForCompletionAsync(
-                        RemainingBudget(
-                            completionStarted,
-                            _completionOperationCutoff,
-                            ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget),
+                        ManagedLauncherEntryCoordinator.RemainingBudget(
+                            _timeProvider.GetElapsedTime(completionStarted)),
                         completionLinked.Token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (
@@ -492,22 +471,20 @@ public sealed class ManagedFirstInstallationExperience
                         ManagedFirstInstallationLaunchIssue.TerminationUnconfirmed,
                         completion.ExitCode);
                 }
-                if (_timeProvider.GetElapsedTime(completionStarted) >= _completionOperationCutoff ||
-                    completion.Outcome != ImmutableBootstrapCompletionOutcome.Ready)
+                bool timedOut = _timeProvider.GetElapsedTime(completionStarted) >=
+                    ManagedLauncherEntryCoordinator.StartupHangGuard;
+                if (timedOut || completion.Outcome != ImmutableBootstrapCompletionOutcome.Ready)
                 {
                     return LaunchFailure(
                         plan,
                         ManagedFirstInstallationOutcome.InstalledButLaunchFailed,
                         ManagedFirstInstallationLaunchStage.ApplicationReady,
-                        _timeProvider.GetElapsedTime(completionStarted) >= _completionOperationCutoff
+                        timedOut
                             ? ManagedFirstInstallationLaunchIssue.TimedOut
                             : cancellationToken.IsCancellationRequested
                                 ? ManagedFirstInstallationLaunchIssue.Cancelled
                                 : MapBootstrapCompletionFailure(completion),
-                        _timeProvider.GetElapsedTime(completionStarted) >= _completionOperationCutoff ||
-                            cancellationToken.IsCancellationRequested
-                                ? null
-                                : completion.ExitCode);
+                        timedOut || cancellationToken.IsCancellationRequested ? null : completion.ExitCode);
                 }
             }
             finally
@@ -515,13 +492,13 @@ public sealed class ManagedFirstInstallationExperience
                 launch?.Dispose();
             }
             using var finalizationDeadline = new CancellationTokenSource(
-                WriterLeaseTimeout,
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 _timeProvider);
             try
             {
                 using VersionManagerWriteLeaseResult finalizeLease = await _stateStore
                     .TryAcquireWriteLeaseAsync(
-                        WriterLeaseTimeout,
+                        Timeout.InfiniteTimeSpan,
                         finalizationDeadline.Token).ConfigureAwait(false);
                 if (!finalizeLease.IsAcquired)
                 {
@@ -734,22 +711,6 @@ public sealed class ManagedFirstInstallationExperience
                 _ => throw new InvalidOperationException(
                     "Bootstrap completion returned an undefined outcome."),
             };
-    }
-
-    private ImmutableBootstrapWaitBudget RemainingBudget(
-        long started,
-        TimeSpan operationCutoff,
-        TimeSpan cleanupBudget)
-    {
-        TimeSpan elapsed = _timeProvider.GetElapsedTime(started);
-        TimeSpan operationRemaining = elapsed >= operationCutoff
-            ? TimeSpan.Zero
-            : operationCutoff - elapsed;
-        TimeSpan totalCutoff = operationCutoff + cleanupBudget;
-        TimeSpan totalRemaining = elapsed >= totalCutoff
-            ? TimeSpan.Zero
-            : totalCutoff - elapsed;
-        return new(operationRemaining, totalRemaining);
     }
 
     private static ManagedFirstInstallationOutcome MapDestinationAdmissionIssue(

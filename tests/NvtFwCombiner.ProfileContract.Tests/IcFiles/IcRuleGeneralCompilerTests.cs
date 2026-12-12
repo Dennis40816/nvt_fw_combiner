@@ -212,6 +212,22 @@ public sealed partial class IcRuleGeneralCompilerTests
             new IcRuleCompileRequest([new IcResolvedInput("source-1", "source", 4)], [first, second], [])), IcFileErrorCode.InvalidCompilation);
     }
 
+    /// <summary>General Merge reports path syntax after expanding the compiled member token.</summary>
+    [Fact]
+    public void GeneralNamingReportsFolderInOutputTemplate()
+    {
+        (_, IcRuleSelection selection) = Merge();
+        IcNaming naming = selection.Naming with { Template = "release/{ic}-general-merge.bin" };
+
+        IcFileError error = IcFileAssertions.Failure(
+            IcContractProjector.ProjectNaming(selection with { Naming = naming }, "NT51926"),
+            IcFileErrorCode.InvalidCompilation);
+
+        Assert.Equal("CompiledOutputNamingRequirement", error.Subject);
+        Assert.Equal("Output file-name templates must not contain path or control syntax. (Parameter 'fileNameTemplate')",
+            error.RelatedSubject);
+    }
+
     private static (IcRuleCatalog Catalog, IcRuleSelection Selection) Merge()
     {
         IcRuleCatalog catalog = Catalog();
