@@ -248,9 +248,8 @@ Storage failures are `InvalidName`, `NameCaseConflict`, `UnsafePath`, `TooLarge`
 reserved legacy enum member for Presentation compatibility and has no producer.
 The code-coverage contract tests enumerate every terminal, storage, audit and
 warning code; behavioral tests exercise order, skips, failures and storage
-refusals. At this preparation checkpoint, report projection and CLI
-`--allow-script` parsing were pending; the dormant RuleRun integration below
-now implements both without activating a production route.
+refusals. The dormant RuleRun integration below retains the typed report.
+The reserved `run` command was removed before it was ever routed.
 
 ## Required policy amendments (quoted proposed text; not applied)
 
@@ -334,7 +333,7 @@ review remain outstanding.
 | `UserScriptSequence` and staged host | `extend-owner` / `reuse` | Per-slot pre copies and request-local consent; retain host process, hash, diff and cleanup ownership. |
 | `IcRuleRunAdapter` | `extend-owner` | One request builder projects compiled geometry and canonical fields, delegating scalar decoding to `FirmwareMetadataField.TryDecode`. |
 | `UserRuleCheckClassifier`, saved check policy | `extend-owner` | Consume host findings directly; evaluate supported final checks after the last script. |
-| `RunCliArgumentParser`, source-generated report | `extend-owner` | Repeatable exact-hash consent and an optional audit block. |
+| `RuleRunRequest`, `RuleRunReport` | `extend-owner` | Run-local exact-hash consent and an optional script audit. |
 | Built-in/IC/production composition roots | `reject-duplicate` | No script dependency or registration is introduced. |
 
 The [saved-rule contract](../contracts/saved-rule-v1.md) owns positional phase
@@ -345,9 +344,9 @@ input geometry before the single mapping execution. Post/global scripts adopt
 the current output bytes, including length changes.
 
 All applicable sources and request-local hash grants are checked before any process and the
-mapping callback. `RuleRunRequest.AllowedScriptHashes` and repeatable CLI
-`--allow-script` consent last for this run only. Saved approvals never admit a run
-(owner decision 2026-12-05). `--yes` cannot
+mapping callback. `RuleRunRequest.AllowedScriptHashes` grants consent for this
+run only. Saved approvals never admit a run
+(owner decision 2026-12-05). `ConfirmAll` cannot
 grant script execution. Missing consent returns one `ConfirmationRequired`
 with each applicable name and SHA-256; skipped globals need no approval.
 
@@ -370,10 +369,10 @@ declared severity and supported evaluators. Unsupported final-output
 requirement types return `rule.saved.check-not-supported`; they cannot pass
 through the input-only uniform evaluator.
 
-The unversioned CLI envelope adds `userScripts` only when applicable declarations
+The service sets `RuleRunReport.UserScripts` only when applicable declarations
 exist, including skipped globals. It records the complete host audit and
-`processedByUserScript`; output names are unchanged. A no-script run omits the
-block and preserves the old envelope byte for byte. Failed sequences retain
+`ProcessedByUserScript` without changing output names. A no-script run leaves
+the audit null. Failed sequences retain
 completed and failing audit entries without usable bytes or publication.
 
 The service's existing generation/adoption gate also cancels a superseded run's
