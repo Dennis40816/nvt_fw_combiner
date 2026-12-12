@@ -65,8 +65,10 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         _ = Directory.CreateDirectory(evidenceRoot);
         List<object> cases = [];
         var runner = new Nt51929EvidenceRunner(evidenceRoot, plan.ProtocolPlan.TargetFileName);
-        var processor = new LegacyCombinerPostbuildProcessor(
-            new ExternalCombinerToolRegistry([manifest]), toolRoot, workspace.PathFor("staging"), runner);
+        var processor = new StagedExternalProcessorHost(
+            new ExternalCombinerToolRegistry([manifest]), toolRoot, workspace.PathFor("staging"), runner,
+            [new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild)],
+            runtimeDeployment: null);
 
         async Task<ExternalProcessorResult> RunAsync(string name, byte[] input)
         {

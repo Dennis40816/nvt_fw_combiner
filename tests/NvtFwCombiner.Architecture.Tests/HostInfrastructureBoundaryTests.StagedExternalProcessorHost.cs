@@ -17,33 +17,6 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Equal(["StagedExternalProcessorHost"], FindExternalDiffOwners(sources));
     }
 
-    /// <summary>The two compatibility wrappers remain test entry points until the g.2 wiring wave deletes them.</summary>
-    [Fact]
-    public void ProductionSourcesCannotConstructLegacyProcessorTestEntryPoints()
-    {
-        string[] productionSources = [
-            .. Directory.EnumerateFiles(Path.Combine(Root.FullName, "src"), "*.cs", SearchOption.AllDirectories)
-                .Where(path => !HasPathSegment(path, "bin") && !HasPathSegment(path, "obj"))
-                .Where(path => Path.GetFileName(path) is not ("ExternalCombinerProcessor.cs" or "LegacyCombinerPostbuildProcessor.cs"))
-                .Select(File.ReadAllText),
-        ];
-
-        // Banning all references also catches qualified names and target-typed construction.
-        Assert.All(productionSources, source => Assert.False(ReferencesLegacyProcessorTestEntryPoint(source)));
-    }
-
-    /// <summary>The forbidden-reference rule detects explicit, qualified and target-typed wrapper construction.</summary>
-    [Theory]
-    [InlineData("new ExternalCombinerProcessor(registry, tools, staging, runner, profiles)")]
-    [InlineData("new LegacyCombinerPostbuildProcessor(registry, tools, staging, runner)")]
-    [InlineData("new NvtFwCombiner.Infrastructure.ExternalTools.ExternalCombinerProcessor(registry, tools, staging, runner, profiles)")]
-    [InlineData("LegacyCombinerPostbuildProcessor processor = new(registry, tools, staging, runner)")]
-    public void LegacyProcessorTestEntryPointRuleDetectsProductionConstruction(string source)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        Assert.True(ReferencesLegacyProcessorTestEntryPoint(source));
-    }
-
     /// <summary>Only the exact user-script environment policy file can override the child environment.</summary>
     [Fact]
     public void ChildEnvironmentOverrideHasExactlyOneUserScriptOwner()
@@ -73,8 +46,6 @@ public sealed partial class HostInfrastructureBoundaryTests
 
         Assert.Equal(1, CountOccurrences(loader, "new StagedExternalProcessorHost("));
         Assert.DoesNotContain("new ExternalProcessorRouter(", loader, StringComparison.Ordinal);
-        Assert.DoesNotContain("new ExternalCombinerProcessor(", loader, StringComparison.Ordinal);
-        Assert.DoesNotContain("new LegacyCombinerPostbuildProcessor(", loader, StringComparison.Ordinal);
         Assert.DoesNotContain("ByteDiff", adapters, StringComparison.Ordinal);
         Assert.DoesNotContain("ChangedRangePolicy", adapters, StringComparison.Ordinal);
         Assert.DoesNotContain("_processRunner.RunAsync", adapters, StringComparison.Ordinal);
@@ -93,11 +64,5 @@ public sealed partial class HostInfrastructureBoundaryTests
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal),
         ];
-    }
-
-    private static bool ReferencesLegacyProcessorTestEntryPoint(string source)
-    {
-        return source.Contains("ExternalCombinerProcessor", StringComparison.Ordinal) ||
-            source.Contains("LegacyCombinerPostbuildProcessor", StringComparison.Ordinal);
     }
 }

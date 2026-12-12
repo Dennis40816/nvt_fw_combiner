@@ -59,11 +59,13 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         try
         {
             var registry = new ExternalCombinerToolRegistry([manifest]);
-            var processor = new LegacyCombinerPostbuildProcessor(
+            var processor = new StagedExternalProcessorHost(
                 registry,
                 toolRoot,
                 stagingRoot,
-                new SystemExternalProcessRunner());
+                new SystemExternalProcessRunner(),
+                [new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild)],
+                runtimeDeployment: null);
             byte[] output = await RunPostbuildProcessorAsync(
                 processor,
                 profile,

@@ -18,18 +18,14 @@ public sealed partial class HostInfrastructureBoundaryTests
     {
         string host = ReadExternalToolSources("StagedExternalProcessorHost*.cs");
         string adapters = ReadExternalToolSources("LegacyCombinerProcessorAdapter*.cs");
-        string manifest = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalCombinerProcessor.cs");
-        string postbuild = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerPostbuildProcessor.cs");
         string stagingFileSystem = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalStagingDirectory.cs")
             .ReplaceLineEndings("\n");
 
-        Assert.DoesNotContain("private static void TryDeleteDirectory", host + adapters + manifest + postbuild, StringComparison.Ordinal);
+        Assert.DoesNotContain("private static void TryDeleteDirectory", host + adapters, StringComparison.Ordinal);
         Assert.Contains("internal sealed partial class ExternalStagingDirectory : IDisposable", stagingFileSystem, StringComparison.Ordinal);
         Assert.Contains("using ExternalStagingDirectory? staging = ExternalStagingDirectory.TryAcquire(session.RunDirectory);", host, StringComparison.Ordinal);
         Assert.Contains("if (staging is null)", host, StringComparison.Ordinal);
-        Assert.DoesNotContain("ExternalStagingDirectory.TryAcquire", manifest, StringComparison.Ordinal);
-        Assert.DoesNotContain("ExternalStagingDirectory.TryAcquire", postbuild, StringComparison.Ordinal);
-        string[] processors = [host, adapters, manifest, postbuild];
+        string[] processors = [host, adapters];
         foreach (string processor in processors)
         {
             Assert.DoesNotContain("ExternalStagingDirectory.TryDelete", processor, StringComparison.Ordinal);

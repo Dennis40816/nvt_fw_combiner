@@ -69,26 +69,18 @@ public sealed partial class HostInfrastructureBoundaryTests
     {
         string host = ReadExternalToolSources("StagedExternalProcessorHost*.cs");
         string adapters = ReadExternalToolSources("LegacyCombinerProcessorAdapter*.cs");
-        string manifest = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalCombinerProcessor.cs");
-        string postbuild = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerPostbuildProcessor.cs");
         string manifestStaging = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerProcessorAdapter.ManifestStaging.cs");
         string postbuildStaging = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerProcessorAdapter.PostbuildStaging.cs");
         string toolResolution = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalCombinerToolResolver.cs");
         string artifactVerifier = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/StagedArtifactFileVerifier.cs");
-        string processors = host + adapters + manifest + postbuild;
+        string processors = host + adapters;
 
         Assert.Contains("public sealed partial class StagedExternalProcessorHost", host, StringComparison.Ordinal);
-        Assert.Contains("public sealed class ExternalCombinerProcessor", manifest, StringComparison.Ordinal);
-        Assert.Contains("TransformAsync", manifest, StringComparison.Ordinal);
-        Assert.Contains("_host.TransformAsync(request, cancellationToken)", manifest, StringComparison.Ordinal);
-        Assert.Contains("_host.TransformAsync(request, cancellationToken)", postbuild, StringComparison.Ordinal);
         Assert.DoesNotContain("private bool TryResolveManifest", processors, StringComparison.Ordinal);
         Assert.DoesNotContain("private bool TryResolveExecutable", processors, StringComparison.Ordinal);
         Assert.DoesNotContain("private static IReadOnlyList<string> ExpandArguments", host, StringComparison.Ordinal);
         Assert.DoesNotContain("private static CompositionIssue? FindUnexpectedStagingFileIssue", host, StringComparison.Ordinal);
         Assert.DoesNotContain("private static string GetLowerSha256", processors, StringComparison.Ordinal);
-        Assert.DoesNotContain("_toolResolver", manifest, StringComparison.Ordinal);
-        Assert.DoesNotContain("_toolResolver", postbuild, StringComparison.Ordinal);
         Assert.Contains("_toolResolver.TryResolve", host, StringComparison.Ordinal);
         Assert.Contains("ExpandArguments", manifestStaging, StringComparison.Ordinal);
         Assert.Contains("FindUnexpectedStagingFileIssue", manifestStaging, StringComparison.Ordinal);

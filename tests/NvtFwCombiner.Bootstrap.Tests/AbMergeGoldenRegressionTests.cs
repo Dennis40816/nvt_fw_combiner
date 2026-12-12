@@ -228,12 +228,13 @@ public sealed partial class AbMergeGoldenRegressionTests
                     manifest.ToolId,
                     manifest.ToolVersion,
                     manifest.ExecutableName))));
-            var processor = new ExternalCombinerProcessor(
+            var processor = new StagedExternalProcessorHost(
                 new ExternalCombinerToolRegistry([manifest]),
                 Path.Combine(repositoryRoot, "external-tools"),
                 stagingRoot,
                 new SystemExternalProcessRunner(),
-                ExternalCombinerInvocationCatalog.All);
+                [new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All, LegacyCombinerInvocationMode.Manifest)],
+                runtimeDeployment: null);
 
             CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
                 composition.Plan,
@@ -341,12 +342,13 @@ public sealed partial class AbMergeGoldenRegressionTests
         {
             ExternalCombinerToolManifest manifest = LoadManifest(
                 Path.Combine(repositoryRoot, "external-tools", "legacy-combiner", "1.14.0", "manifest.json"));
-            var processor = new ExternalCombinerProcessor(
+            var processor = new StagedExternalProcessorHost(
                 new ExternalCombinerToolRegistry([manifest]),
                 Path.Combine(repositoryRoot, "external-tools"),
                 stagingRoot,
                 new SystemExternalProcessRunner(),
-                ExternalCombinerInvocationCatalog.All);
+                [new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All, LegacyCombinerInvocationMode.Manifest)],
+                runtimeDeployment: null);
             CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
                 composition.Plan,
                 new CompositionExecutionInput(new Dictionary<string, byte[]>(StringComparer.Ordinal)

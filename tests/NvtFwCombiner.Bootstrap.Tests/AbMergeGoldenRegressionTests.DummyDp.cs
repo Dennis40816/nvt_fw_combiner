@@ -51,9 +51,11 @@ public sealed partial class AbMergeGoldenRegressionTests
         string repository = RepositoryPaths.FindRepositoryRoot();
         ExternalCombinerToolManifest manifest = LoadManifest(Path.Combine(repository,
             "external-tools", "legacy-combiner", "1.14.0", "manifest.json"));
-        var processor = new ExternalCombinerProcessor(new ExternalCombinerToolRegistry([manifest]),
+        var processor = new StagedExternalProcessorHost(new ExternalCombinerToolRegistry([manifest]),
             Path.Combine(repository, "external-tools"), workspace.PathFor("staging"),
-            new SystemExternalProcessRunner(), ExternalCombinerInvocationCatalog.All);
+            new SystemExternalProcessRunner(),
+            [new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All, LegacyCombinerInvocationMode.Manifest)],
+            runtimeDeployment: null);
         ExternalProcessorResult? postbuild = null;
         CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(composition.Plan,
             new CompositionExecutionInput(new Dictionary<string, byte[]>

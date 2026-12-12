@@ -46,7 +46,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             }
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(
             executableSha256,
             runner,
             runtimeDeployment: deployment);
@@ -107,7 +107,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         ExternalProcessorRequest request = new(
             "run-nt51926",
             LegacyCombinerPostbuildCatalog.Nt51926.ProcessorId,
@@ -152,7 +152,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
         LegacyCombinerPostbuildProfile profile = CreateStagedReplacementProfile();
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-staged-source",
             profile.ProcessorId,
@@ -187,7 +187,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
                 File.ReadAllBytes(Path.Combine(startInfo.WorkingDirectory, "BIN", "Replacement.bin")));
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-short-exact-staged-file",
             profile.ProcessorId,
@@ -213,7 +213,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string sha256 = workspace.CreateToolExecutable();
         LegacyCombinerPostbuildProfile profile = CreateExactStagedFileProfile(sourceOffset: 1);
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("Process should not run."));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-short-offset-staged-file",
             profile.ProcessorId,
@@ -254,7 +254,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             File.WriteAllBytes(firmwarePath, output);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-staged-artifacts",
             profile.ProcessorId,
@@ -286,7 +286,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string sha256 = workspace.CreateToolExecutable();
         LegacyCombinerPostbuildProfile profile = CreateArtifactSourceProfile();
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("Process should not run."));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-missing-staged-artifact",
             profile.ProcessorId,
@@ -313,7 +313,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string sha256 = workspace.CreateToolExecutable();
         LegacyCombinerPostbuildProfile profile = CreateArtifactSourceProfile();
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("Process should not run."));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-unused-staged-artifact",
             profile.ProcessorId,
@@ -345,7 +345,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string sha256 = workspace.CreateToolExecutable();
         LegacyCombinerPostbuildProfile profile = CreateArtifactSourceProfile();
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("Process should not run."));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-staged-artifact-range",
             profile.ProcessorId,
@@ -383,7 +383,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             File.WriteAllBytes(artifactPath, artifact);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-modified-staged-artifact",
             profile.ProcessorId,
@@ -414,7 +414,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string sha256 = workspace.CreateToolExecutable();
         LegacyCombinerPostbuildProfile profile = CreateArtifactSourceThenCrcProfile();
         FakeProcessRunner runner = new(_ => new ExternalProcessResult(0, false, string.Empty, string.Empty));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-later-staged-artifact",
             profile.ProcessorId,
@@ -466,7 +466,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             File.WriteAllBytes(firmwarePath, output);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         ExternalProcessorRequest request = new(
             "run-nt51923-cascade",
             LegacyCombinerPostbuildCatalog.Nt51923.ProcessorId,
@@ -508,7 +508,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         ExternalProcessorRequest request = new(
             "run-nt51927-2chip",
             LegacyCombinerPostbuildCatalog.Nt51927.ProcessorId,
@@ -559,7 +559,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
         LegacyCombinerPostbuildProfile profile = CreateCopyThenRestoreProfile();
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-copy-then-restore",
             profile.ProcessorId,
@@ -596,7 +596,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
         LegacyCombinerPostbuildProfile profile = CreateShortenedOutputProfile();
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-shortened",
             profile.ProcessorId,
@@ -643,7 +643,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             commands,
             "test counted sequential pipeline");
         FakeProcessRunner runner = new(_ => new ExternalProcessResult(0, false, string.Empty, string.Empty));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             $"run-{commandCount}-command-pipeline",
             profile.ProcessorId,
@@ -719,7 +719,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-pipeline-shortened",
             profile.ProcessorId,

@@ -341,7 +341,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             return Sha256(executablePath);
         }
 
-        internal LegacyCombinerPostbuildProcessor CreateProcessor(
+        internal StagedExternalProcessorHost CreateProcessor(
             string executableSha256,
             IExternalProcessRunner runner,
             IEnumerable<LegacyCombinerPostbuildProfile>? profiles = null,
@@ -350,11 +350,12 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         {
             _ = profiles;
             var registry = new ExternalCombinerToolRegistry([Manifest(executableSha256)]);
-            return new LegacyCombinerPostbuildProcessor(
+            return new StagedExternalProcessorHost(
                 registry,
                 ToolRoot,
                 stagingRoot ?? StagingRoot,
                 runner,
+                [new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild)],
                 runtimeDeployment);
         }
 
