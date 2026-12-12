@@ -12,24 +12,25 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Equal(1, CountOccurrences(loader, "JsonTypeInfo<T> typeInfo"));
     }
 
-    /// <summary>The staged host alone acquires custody; protocol adapters never delete an unowned run directory.</summary>
+    /// <summary>The staged host and script runner use the same directory custody and cleanup.</summary>
     [Fact]
     public void InfrastructureConvergenceSharesStagingCleanup()
     {
         string host = ReadExternalToolSources("StagedExternalProcessorHost*.cs");
+        string scripts = ReadExternalToolSources("UserScriptRunner.cs");
         string adapters = ReadExternalToolSources("LegacyCombinerProcessorAdapter*.cs");
         string manifest = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalCombinerProcessor.cs");
         string postbuild = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerPostbuildProcessor.cs");
         string stagingFileSystem = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalStagingDirectory.cs")
             .ReplaceLineEndings("\n");
 
-        Assert.DoesNotContain("private static void TryDeleteDirectory", host + adapters + manifest + postbuild, StringComparison.Ordinal);
+        Assert.DoesNotContain("private static void TryDeleteDirectory", host + scripts + adapters + manifest + postbuild, StringComparison.Ordinal);
         Assert.Contains("internal sealed partial class ExternalStagingDirectory : IDisposable", stagingFileSystem, StringComparison.Ordinal);
         Assert.Contains("using ExternalStagingDirectory? staging = ExternalStagingDirectory.TryAcquire(session.RunDirectory);", host, StringComparison.Ordinal);
         Assert.Contains("if (staging is null)", host, StringComparison.Ordinal);
         Assert.DoesNotContain("ExternalStagingDirectory.TryAcquire", manifest, StringComparison.Ordinal);
         Assert.DoesNotContain("ExternalStagingDirectory.TryAcquire", postbuild, StringComparison.Ordinal);
-        string[] processors = [host, adapters, manifest, postbuild];
+        string[] processors = [host, scripts, adapters, manifest, postbuild];
         foreach (string processor in processors)
         {
             Assert.DoesNotContain("ExternalStagingDirectory.TryDelete", processor, StringComparison.Ordinal);

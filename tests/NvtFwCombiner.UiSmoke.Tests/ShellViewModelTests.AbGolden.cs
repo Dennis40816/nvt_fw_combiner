@@ -69,7 +69,8 @@ public sealed partial class MergeWorkflowTests
         Assert.True(viewModel.Merge.BuildMergeCommand.CanExecute(null));
 
         string outputPath = workspace.PathFor("nt51929-ab-output.bin");
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.Equal(outputPath, viewModel.RunSession.LastRunResult.Output);

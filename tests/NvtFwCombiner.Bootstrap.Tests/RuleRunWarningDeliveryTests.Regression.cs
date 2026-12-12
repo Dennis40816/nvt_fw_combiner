@@ -2,11 +2,13 @@
 
 using System.Collections.Immutable;
 using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition.UserRules;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.Bootstrap.Tests.IcFiles.RuleRunSavedRuleTests;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -94,28 +96,26 @@ public sealed partial class RuleRunWarningDeliveryTests
         Assert.Equal("user-rule.write.past-output-length", Assert.Single(checks.Failures).Cause.Code);
     }
 
-    /// <summary>General Merge accepts a positive requested capacity outside IC sizes without warning exit ten.</summary>
+    /// <summary>General Merge accepts a positive requested capacity outside IC sizes without a warning.</summary>
     [Fact]
-    public async Task GeneralRequestedOutputLengthDoesNotCreateSizeWarningOrExitTen()
+    public async Task GeneralRequestedOutputLengthDoesNotCreateSizeWarning()
     {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        RuleRunApplicationStages stages = Stages(Adapter(Catalog(), workspace), workspace);
+        RuleRunContext context = new(new RuleRunRequest(new RuleReference.SavedFile("rule.yaml"), [], []),
+            new AuthoringRevision(1), DateTimeOffset.UnixEpoch);
         ExecutedRunRule executed = Output(48, 48, ExperienceIds.GeneralMerge);
         CheckedRunRule checks = new SavedRunCheckPolicy().Check(executed, new RuleRunSavedFacts([32], [], [], false), []);
-        RuleRunReport report = new("rule", 1, "fingerprint", "image.bin", checks.Issues, [], DateTimeOffset.UnixEpoch)
-        {
-            CheckEvidence = checks.CheckEvidence,
-        };
-        RuleRunResult.Completed result = new(report, CompositionOutputCommitReceipt.CreateLoose("image.bin", "image.bin", executed.Execution.OutputBytes.Span));
-        using StringWriter stdout = new();
 
-        int exitCode = await RunCliCommandHandler.RunAsync(["rule.yaml"], new ResultService(result), stdout, TestContext.Current.CancellationToken);
+        RuleRunStageResult<ReportedRunRule> result = await stages.ReportAsync(context, new NamedRunRule(checks, "image.bin"),
+            TestContext.Current.CancellationToken);
 
         Assert.Null(checks.Blocker);
         Assert.Empty(checks.Issues);
         Assert.Empty(checks.CheckEvidence);
-        Assert.Equal(0, exitCode);
-        using JsonDocument json = JsonDocument.Parse(stdout.ToString());
-        Assert.Empty(json.RootElement.GetProperty("issues").EnumerateArray());
-        Assert.Empty(json.RootElement.GetProperty("evidence").EnumerateArray());
+        RuleRunReport report = Assert.IsType<ReportedRunRule>(result.Value).Report;
+        Assert.Empty(report.Checks);
+        Assert.Empty(report.CheckEvidence);
     }
 
     private static ExecutedRunRule Output(long capacity, int finalLength, string experience = ExperienceIds.StandardMerge)

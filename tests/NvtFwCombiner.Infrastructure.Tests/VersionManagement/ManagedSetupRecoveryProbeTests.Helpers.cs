@@ -125,7 +125,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             candidate.Package.Identity,
             candidate.Package.ReleaseManifestSha256);
         var materializer = new FileSystemManagedFirstInstallationRootMaterializer(
-            new RecoveryMaterializingRepository(admission),
+            new ManagedDistributionLauncherRuntimeTests.MaterializingRepository(admission),
             stagingCustodyAcquired: (_, cancellationToken) =>
             {
                 cancellation.Cancel();
@@ -159,7 +159,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             candidate.Package.Identity,
             candidate.Package.ReleaseManifestSha256);
         var materializer = new FileSystemManagedFirstInstallationRootMaterializer(
-            new RecoveryMaterializingRepository(admission));
+            new ManagedDistributionLauncherRuntimeTests.MaterializingRepository(admission));
         using var payload = new RecoveryPayloadCapture(CreatePayloadIdentity());
         ManagedFirstInstallationMaterializationResult result = await materializer.MaterializeAsync(
             root,
@@ -291,81 +291,6 @@ public sealed partial class ManagedSetupRecoveryProbeTests
 
         public void Dispose()
         {
-        }
-    }
-
-    private sealed class RecoveryMaterializingRepository(ManagedVersionAdmission admission)
-        : IManagedVersionRepository, IWindowsCustodiedManagedVersionRepository
-    {
-        public ValueTask<ManagedVersionInstallResult> InstallAsync(
-            string managedRoot,
-            string sourceRoot,
-            UpdateCatalogVersionSnapshot package,
-            CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            string versionRoot = Path.Combine(managedRoot, "versions", package.Version.ToString());
-            _ = Directory.CreateDirectory(versionRoot);
-            File.WriteAllText(Path.Combine(versionRoot, "payload.txt"), "installed");
-            return ValueTask.FromResult(new ManagedVersionInstallResult(
-                admission,
-                ManagedVersionInstallIssue.None,
-                WasAlreadyInstalled: false));
-        }
-
-        async ValueTask<ManagedVersionPayloadMaterializationResult>
-            IWindowsCustodiedManagedVersionRepository.MaterializeVerifiedPayloadWithinHeldRootAsync(
-                WindowsStableRelativeWriteRoot writeRoot,
-                string sourceRoot,
-                UpdateCatalogVersionSnapshot package,
-                Action<string>? afterPackageDirectoryCreated,
-                CancellationToken cancellationToken)
-        {
-            ManagedVersionInstallResult result = await InstallAsync(
-                writeRoot.RootPath,
-                sourceRoot,
-                package,
-                cancellationToken);
-            return new(result.Admission, result.Issue, result.WasAlreadyInstalled);
-        }
-
-        public ValueTask<ManagedVersionInventoryReadResult> InventoryAsync(
-            string managedRoot,
-            IReadOnlyList<ManagedVersionAdmission> admissions,
-            ManagedAppVersion? activeVersion,
-            ManagedAppVersion? lastKnownGoodVersion,
-            ManagedAppVersion? failedActivationVersion,
-            CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            ManagedVersionInventory inventory = ManagedVersionInventory.Create(
-                [new(
-                    admission.Version,
-                    admission.AdmissionIdentity,
-                    ManagedVersionIntegrity.Healthy,
-                    DamageReason: null,
-                    IsActive: true,
-                    IsLastKnownGood: true,
-                    ManagedVersionAdmissionState.Admitted,
-                    admission)]);
-            return ValueTask.FromResult(ManagedVersionInventoryReadResult.Success(inventory));
-        }
-
-        public ValueTask<ManagedPackageVerificationResult> VerifyPackageAsync(
-            string sourceRoot,
-            UpdateCatalogVersionSnapshot package,
-            CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
-
-        public ValueTask<ManagedVersionDeleteIssue> DeleteAsync(
-            string managedRoot,
-            ManagedVersionAdmission target,
-            ManagedAppVersion? activeVersion,
-            CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
         }
     }
 
