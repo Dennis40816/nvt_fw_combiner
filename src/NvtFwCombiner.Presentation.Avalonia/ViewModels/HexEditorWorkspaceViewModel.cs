@@ -510,7 +510,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
             rows[index] = CreateViewportRow(viewport.Rows[index]);
         }
 
-        PublishViewportSnapshot(HexViewportSnapshot.CreateOwned(
+        PublishViewportSnapshot(new HexViewportSnapshot(
             HexViewportCapabilityProfile.RawEditor,
             "raw-binary-work-buffer",
             _state.WorkingLength,

@@ -1,77 +1,41 @@
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Styling;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
 public sealed partial class HexViewportControl
 {
-    private static readonly string[] ThemeBrushKeys =
-    [
-        "NfcTextBrush",
-        "NfcTextSecondaryBrush",
-        "NfcAccentStrongBrush",
-        "NfcCautionTextBrush",
-        "NfcReferenceInputTextBrush",
-        "NfcHexOriginalTextBrush",
-        "NfcSuccessTextBrush",
-        "NfcInfoSurfaceStrongBrush",
-        "NfcAccentSurfaceSubtleBrush",
-        "NfcCautionSurfaceBrush",
-        "NfcWarningSurfaceBrush",
-        "NfcHexOriginalRowSurfaceBrush",
-        "NfcHexOriginalChangedSurfaceBrush",
-        "NfcHexOriginalMarkerBrush",
-        "NfcReferenceInputSurfaceBrush",
-        "NfcSuccessSurfaceBrush",
-        "NfcWarningAccentStrongBrush",
-        "NfcAccentBrush",
-        "NfcCautionBorderSoftBrush",
-        "NfcHexEditorAccentBrush",
-        "NfcInfoTextBrush",
-        "NfcSuccessAccentBrush",
-        "NfcHexOriginalChangedBorderBrush",
-        "NfcHexEditorAccentBrush",
-    ];
-
-    private IBrush[] _themeBrushes = [];
+    private static readonly IPen NoPen = new ImmutablePen(Brushes.Transparent);
     private ThemeVariant? _resolvedTheme;
-    private IPen? SelectedPenValue { get; set; }
-    private IPen? ChangedPenValue { get; set; }
-    private IPen? StructuralPenValue { get; set; }
-    private IPen? HoverPenValue { get; set; }
-    private IPen? SearchMatchPenValue { get; set; }
-    private IPen? ReferenceChangedPenValue { get; set; }
+    private Typeface NormalTypeface { get; set; }
+    private Typeface StrongTypeface { get; set; }
+    private CellText _normal, _selected, _changed, _structural, _searchMatch;
+    private CellText _reference, _referenceChanged;
 
-    private IBrush NormalTextBrush => ThemeBrush(HexViewportBrushRole.NormalText);
-    private IBrush SecondaryTextBrush => ThemeBrush(HexViewportBrushRole.SecondaryText);
-    private IBrush SelectedTextBrush => ThemeBrush(HexViewportBrushRole.SelectedText);
-    private IBrush ChangedTextBrush => ThemeBrush(HexViewportBrushRole.ChangedText);
-    private IBrush StructuralTextBrush => ThemeBrush(HexViewportBrushRole.StructuralText);
-    private IBrush ReferenceTextBrush => ThemeBrush(HexViewportBrushRole.ReferenceText);
-    private IBrush SearchMatchTextBrush => ThemeBrush(HexViewportBrushRole.SearchMatchText);
-    private IBrush SelectedBrush => ThemeBrush(HexViewportBrushRole.SelectedSurface);
-    private IBrush SelectedRowBrush => ThemeBrush(HexViewportBrushRole.SelectedRowSurface);
-    private IBrush ChangedBrush => ThemeBrush(HexViewportBrushRole.ChangedSurface);
-    private IBrush ChangedRowBrush => ThemeBrush(HexViewportBrushRole.ChangedRowSurface);
-    private IBrush ReferenceRowBrush => ThemeBrush(HexViewportBrushRole.ReferenceRowSurface);
-    private IBrush ReferenceChangedBrush => ThemeBrush(HexViewportBrushRole.ReferenceChangedSurface);
-    private IBrush ReferenceMarkerBrush => ThemeBrush(HexViewportBrushRole.ReferenceMarker);
-    private IBrush StructuralLabelBrush => ThemeBrush(HexViewportBrushRole.StructuralLabelSurface);
-    private IBrush SearchMatchBrush => ThemeBrush(HexViewportBrushRole.SearchMatchSurface);
-    private IBrush ChangedMarkerBrush => ThemeBrush(HexViewportBrushRole.ChangedMarker);
-    private IBrush HistoryFeedbackAccentBrush => ThemeBrush(HexViewportBrushRole.HistoryFeedbackAccent);
-    private IPen SelectedPen => SelectedPenValue ?? throw ThemePaletteNotResolved();
-    private IPen ChangedPen => ChangedPenValue ?? throw ThemePaletteNotResolved();
-    private IPen StructuralPen => StructuralPenValue ?? throw ThemePaletteNotResolved();
-    private IPen HoverPen => HoverPenValue ?? throw ThemePaletteNotResolved();
-    private IPen SearchMatchPen => SearchMatchPenValue ?? throw ThemePaletteNotResolved();
-    private IPen ReferenceChangedPen => ReferenceChangedPenValue ?? throw ThemePaletteNotResolved();
-
-    private void InitializeThemePalette()
-    {
-        ActualThemeVariantChanged += OnActualThemeVariantChanged;
-    }
+    // Resolved together before drawing. Per-cell rendering never looks up a resource.
+    private IBrush NormalTextBrush { get; set; } = Brushes.Transparent;
+    private IBrush SelectedTextBrush { get; set; } = Brushes.Transparent;
+    private IBrush StructuralTextBrush { get; set; } = Brushes.Transparent;
+    private IBrush ReferenceTextBrush { get; set; } = Brushes.Transparent;
+    private IBrush SelectedBrush { get; set; } = Brushes.Transparent;
+    private IBrush SelectedRowBrush { get; set; } = Brushes.Transparent;
+    private IBrush ChangedBrush { get; set; } = Brushes.Transparent;
+    private IBrush ChangedRowBrush { get; set; } = Brushes.Transparent;
+    private IBrush ReferenceRowBrush { get; set; } = Brushes.Transparent;
+    private IBrush ReferenceChangedBrush { get; set; } = Brushes.Transparent;
+    private IBrush ReferenceMarkerBrush { get; set; } = Brushes.Transparent;
+    private IBrush StructuralLabelBrush { get; set; } = Brushes.Transparent;
+    private IBrush SearchMatchBrush { get; set; } = Brushes.Transparent;
+    private IBrush ChangedMarkerBrush { get; set; } = Brushes.Transparent;
+    private IBrush HistoryFeedbackAccentBrush { get; set; } = Brushes.Transparent;
+    private IPen SelectedPen { get; set; } = NoPen;
+    private IPen ChangedPen { get; set; } = NoPen;
+    private IPen StructuralPen { get; set; } = NoPen;
+    private IPen HoverPen { get; set; } = NoPen;
+    private IPen SearchMatchPen { get; set; } = NoPen;
+    private IPen ReferenceChangedPen { get; set; } = NoPen;
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs eventArgs)
     {
@@ -82,109 +46,49 @@ public sealed partial class HexViewportControl
     private void EnsureThemePalette()
     {
         ThemeVariant theme = ActualThemeVariant;
-        if (_themeBrushes.Length == (int)HexViewportBrushRole.Count &&
-            Equals(_resolvedTheme, theme))
+        if (Equals(_resolvedTheme, theme)) { return; }
+
+        T Resource<T>(string key)
         {
-            return;
+            return this.TryFindResource(key, theme, out object? value) && value is T resource
+                ? resource
+                : throw new InvalidOperationException($"Hex viewport resource '{key}' is unavailable for {theme}.");
         }
 
-        if (ThemeBrushKeys.Length != (int)HexViewportBrushRole.Count)
-        {
-            throw new InvalidOperationException("Hex viewport theme role and resource counts do not match.");
-        }
+        NormalTextBrush = Resource<IBrush>("NfcTextBrush");
+        SelectedTextBrush = Resource<IBrush>("NfcAccentStrongBrush");
+        StructuralTextBrush = Resource<IBrush>("NfcReferenceInputTextBrush");
+        ReferenceTextBrush = Resource<IBrush>("NfcHexOriginalTextBrush");
+        SelectedBrush = Resource<IBrush>("NfcInfoSurfaceStrongBrush");
+        SelectedRowBrush = Resource<IBrush>("NfcAccentSurfaceSubtleBrush");
+        ChangedBrush = Resource<IBrush>("NfcCautionSurfaceBrush");
+        ChangedRowBrush = Resource<IBrush>("NfcWarningSurfaceBrush");
+        ReferenceRowBrush = Resource<IBrush>("NfcHexOriginalRowSurfaceBrush");
+        ReferenceChangedBrush = Resource<IBrush>("NfcHexOriginalChangedSurfaceBrush");
+        ReferenceMarkerBrush = Resource<IBrush>("NfcHexOriginalMarkerBrush");
+        StructuralLabelBrush = Resource<IBrush>("NfcReferenceInputSurfaceBrush");
+        SearchMatchBrush = Resource<IBrush>("NfcSuccessSurfaceBrush");
+        ChangedMarkerBrush = Resource<IBrush>("NfcWarningAccentStrongBrush");
+        HistoryFeedbackAccentBrush = Resource<IBrush>("NfcHexEditorAccentBrush");
 
-        var brushes = new IBrush[ThemeBrushKeys.Length];
-        for (int index = 0; index < ThemeBrushKeys.Length; index++)
-        {
-            string key = ThemeBrushKeys[index];
-            if (!this.TryFindResource(key, theme, out object? resource) || resource is not IBrush brush)
-            {
-                throw new InvalidOperationException($"Hex viewport theme resource '{key}' is unavailable for {theme}.");
-            }
+        SelectedPen = new Pen(Resource<IBrush>("NfcAccentBrush"), 1);
+        ChangedPen = new Pen(Resource<IBrush>("NfcCautionBorderSoftBrush"), 1);
+        StructuralPen = new Pen(HistoryFeedbackAccentBrush, 1.5);
+        HoverPen = new Pen(Resource<IBrush>("NfcInfoTextBrush"), 1.5);
+        SearchMatchPen = new Pen(Resource<IBrush>("NfcSuccessAccentBrush"), 1);
+        ReferenceChangedPen = new Pen(Resource<IBrush>("NfcHexOriginalChangedBorderBrush"), 1);
 
-            brushes[index] = brush;
-        }
-
-        _themeBrushes = brushes;
-        SelectedPenValue = new Pen(ThemeBrush(HexViewportBrushRole.SelectedBorder), 1);
-        ChangedPenValue = new Pen(ThemeBrush(HexViewportBrushRole.ChangedBorder), 1);
-        StructuralPenValue = new Pen(ThemeBrush(HexViewportBrushRole.StructuralBorder), 1.5);
-        HoverPenValue = new Pen(ThemeBrush(HexViewportBrushRole.HoverBorder), 1.5);
-        SearchMatchPenValue = new Pen(ThemeBrush(HexViewportBrushRole.SearchMatchBorder), 1);
-        ReferenceChangedPenValue = new Pen(ThemeBrush(HexViewportBrushRole.ReferenceChangedBorder), 1);
-        RebuildThemeTextCaches();
-        _resolvedTheme = theme;
-    }
-
-    private void RebuildThemeTextCaches()
-    {
-        FontFamily fontFamily = ResolveThemeFontFamily("NfcTechnicalFontFamily");
-        _normalTypeface = new Typeface(fontFamily);
-        _strongTypeface = new Typeface(fontFamily, FontStyle.Normal, FontWeight.SemiBold);
-        _normalHex = CreateHexTextCache(NormalTextBrush, NormalTypeface);
-        _selectedHex = CreateHexTextCache(SelectedTextBrush, StrongTypeface);
-        _changedHex = CreateHexTextCache(ChangedTextBrush, StrongTypeface);
-        _structuralHex = CreateHexTextCache(StructuralTextBrush, NormalTypeface);
-        _referenceHex = CreateHexTextCache(ReferenceTextBrush, NormalTypeface);
-        _referenceChangedHex = CreateHexTextCache(ReferenceTextBrush, StrongTypeface);
-        _referenceStructuralHex = CreateHexTextCache(StructuralTextBrush, NormalTypeface);
-        _searchMatchHex = CreateHexTextCache(SearchMatchTextBrush, StrongTypeface);
-        _normalAscii = CreateAsciiTextCache(SecondaryTextBrush, NormalTypeface);
-        _changedAscii = CreateAsciiTextCache(ChangedTextBrush, StrongTypeface);
-        _referenceAscii = CreateAsciiTextCache(ReferenceTextBrush, NormalTypeface);
-        _referenceChangedAscii = CreateAsciiTextCache(ReferenceTextBrush, StrongTypeface);
-        _structuralAscii = CreateAsciiTextCache(StructuralTextBrush, NormalTypeface);
-        _searchMatchAscii = CreateAsciiTextCache(SearchMatchTextBrush, StrongTypeface);
+        FontFamily fontFamily = Resource<FontFamily>("NfcTechnicalFontFamily");
+        NormalTypeface = new Typeface(fontFamily);
+        StrongTypeface = new Typeface(fontFamily, FontStyle.Normal, FontWeight.SemiBold);
+        _normal = CreateCellText(NormalTextBrush, NormalTypeface, Resource<IBrush>("NfcTextSecondaryBrush"));
+        _selected = new(CreateHexTextCache(SelectedTextBrush, StrongTypeface), _normal.Ascii);
+        _changed = CreateCellText(Resource<IBrush>("NfcCautionTextBrush"), StrongTypeface);
+        _structural = CreateCellText(StructuralTextBrush, NormalTypeface);
+        _reference = CreateCellText(ReferenceTextBrush, NormalTypeface);
+        _referenceChanged = CreateCellText(ReferenceTextBrush, StrongTypeface);
+        _searchMatch = CreateCellText(Resource<IBrush>("NfcSuccessTextBrush"), StrongTypeface);
         RefreshHistoryFeedbackBrush();
-    }
-
-    private FontFamily ResolveThemeFontFamily(string key)
-    {
-        return this.TryFindResource(key, ActualThemeVariant, out object? resource) && resource is FontFamily fontFamily
-            ? fontFamily
-            : throw new InvalidOperationException(
-                $"Hex viewport theme font resource '{key}' is unavailable for {ActualThemeVariant}.");
-    }
-
-    private IBrush ThemeBrush(HexViewportBrushRole role)
-    {
-        int index = (int)role;
-        return index >= 0 && index < _themeBrushes.Length
-            ? _themeBrushes[index]
-            : throw ThemePaletteNotResolved();
-    }
-
-    private static InvalidOperationException ThemePaletteNotResolved()
-    {
-        return new InvalidOperationException("Hex viewport theme palette has not been resolved.");
-    }
-
-    private enum HexViewportBrushRole
-    {
-        NormalText,
-        SecondaryText,
-        SelectedText,
-        ChangedText,
-        StructuralText,
-        ReferenceText,
-        SearchMatchText,
-        SelectedSurface,
-        SelectedRowSurface,
-        ChangedSurface,
-        ChangedRowSurface,
-        ReferenceRowSurface,
-        ReferenceChangedSurface,
-        ReferenceMarker,
-        StructuralLabelSurface,
-        SearchMatchSurface,
-        ChangedMarker,
-        SelectedBorder,
-        ChangedBorder,
-        StructuralBorder,
-        HoverBorder,
-        SearchMatchBorder,
-        ReferenceChangedBorder,
-        HistoryFeedbackAccent,
-        Count,
+        _resolvedTheme = theme;
     }
 }

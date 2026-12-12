@@ -6,13 +6,12 @@ namespace NvtFwCombiner.Presentation.Avalonia.HexViewport;
 internal sealed class HexViewportRow
 {
     public HexViewportRow(long address, IEnumerable<HexViewportCell> cells)
-        : this(address, CopyCells(cells))
+        : this(address, [.. cells])
     {
     }
 
     private HexViewportRow(long address, HexViewportCell[] cells, int missingByteCount = 0, bool endOfFile = false)
     {
-        ArgumentNullException.ThrowIfNull(cells);
         ArgumentOutOfRangeException.ThrowIfNegative(address);
 
         if ((!endOfFile && cells.Length + missingByteCount < 1) ||
@@ -23,20 +22,21 @@ internal sealed class HexViewportRow
 
         for (int index = 0; index < cells.Length; index++)
         {
-            if (cells[index].Address != checked(address + index))
+            HexViewportCell cell = cells[index];
+            if (cell.Address != checked(address + index))
             {
                 throw new ArgumentException("Hex viewport cell addresses must be contiguous within a row.", nameof(cells));
             }
+
+            HasDataChanges |= cell.IsDataChanged;
+            HasStructuralBoundary |= cell.IsStructuralBoundary;
+            HasComparison |= cell.IsChanged;
         }
 
         MissingByteCount = missingByteCount;
         IsEndOfFile = endOfFile;
         Address = address;
         Cells = Array.AsReadOnly(cells);
-        HasDataChanges = cells.Any(cell => cell.IsDataChanged);
-        HasStructuralChanges = cells.Any(cell => cell.IsStructuralChanged);
-        HasStructuralBoundary = cells.Any(cell => cell.IsStructuralBoundary);
-        HasComparison = cells.Any(cell => cell.IsChanged);
     }
 
     internal static HexViewportRow Create(long address, ReadOnlySpan<byte> bytes)
@@ -54,12 +54,6 @@ internal sealed class HexViewportRow
     internal static HexViewportRow CreateOwned(long address, HexViewportCell[] cells)
     {
         return new HexViewportRow(address, cells);
-    }
-
-    private static HexViewportCell[] CopyCells(IEnumerable<HexViewportCell> cells)
-    {
-        ArgumentNullException.ThrowIfNull(cells);
-        return [.. cells];
     }
 
     internal static HexViewportRow Missing(long address, int count)
@@ -82,9 +76,13 @@ internal sealed class HexViewportRow
 
     public ReadOnlyCollection<HexViewportCell> Cells { get; }
 
-    public bool HasDataChanges { get; }
+    internal int CellIndex(long address)
+    {
+        long index = address - Address;
+        return (ulong)index < (ulong)Cells.Count ? (int)index : -1;
+    }
 
-    public bool HasStructuralChanges { get; }
+    public bool HasDataChanges { get; }
 
     public bool HasStructuralBoundary { get; }
 
