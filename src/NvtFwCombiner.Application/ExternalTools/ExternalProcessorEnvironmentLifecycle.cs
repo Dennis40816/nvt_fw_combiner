@@ -155,3 +155,91 @@ public interface IExternalProcessorEnvironmentLoader
             "External environment loading completed without a terminal result.");
     }
 }
+
+/// <summary>Tracks external environment publications for one window.</summary>
+public sealed class ExternalEnvironmentPublication
+{
+    private readonly Lock _environmentPublicationGate = new();
+    private Task<ExternalProcessorEnvironmentLoadResult>? _latestEnvironmentPublication;
+
+    /// <summary>Registers a publication before its environment load starts.</summary>
+    public TaskCompletionSource<ExternalProcessorEnvironmentLoadResult> Begin()
+    {
+        var publication = new TaskCompletionSource<ExternalProcessorEnvironmentLoadResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_environmentPublicationGate)
+        {
+            _latestEnvironmentPublication = publication.Task;
+        }
+        return publication;
+    }
+
+    /// <summary>Waits for the latest newer publication and reports failure if it was canceled.</summary>
+    public async Task<(bool Succeeded, string ErrorMessage)> AwaitSupersedingAsync(
+        Task<ExternalProcessorEnvironmentLoadResult> ownPublication,
+        long ownRequestGeneration,
+        CancellationToken cancellationToken)
+    {
+        Task<ExternalProcessorEnvironmentLoadResult> observed = ownPublication;
+        while (true)
+        {
+            Task<ExternalProcessorEnvironmentLoadResult>? latest;
+            lock (_environmentPublicationGate)
+            {
+                latest = _latestEnvironmentPublication;
+            }
+            if (latest is null || ReferenceEquals(latest, observed))
+            {
+                return (false, "External environment reload was superseded without a newer publication.");
+            }
+
+            ExternalProcessorEnvironmentLoadResult result;
+            try
+            {
+                result = await latest.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                return (false, "The newer external environment reload was canceled before publication.");
+            }
+            observed = latest;
+            if (result.RequestGeneration <= ownRequestGeneration)
+            {
+                return (false, "External environment reload did not publish a newer request.");
+            }
+
+            lock (_environmentPublicationGate)
+            {
+                if (!ReferenceEquals(_latestEnvironmentPublication, latest))
+                {
+                    continue;
+                }
+            }
+            return Project(result);
+        }
+    }
+
+    /// <summary>Maps a terminal load result to success or a failure description.</summary>
+    public static (bool Succeeded, string ErrorMessage) Project(
+        ExternalProcessorEnvironmentLoadResult result)
+    {
+        return result.Outcome switch
+        {
+            ExternalProcessorEnvironmentLoadOutcome.Succeeded => (true, string.Empty),
+            ExternalProcessorEnvironmentLoadOutcome.Failed => (false, EnvironmentError(result)),
+            ExternalProcessorEnvironmentLoadOutcome.Superseded =>
+                (false, "External environment reload was superseded without a settled publication."),
+            ExternalProcessorEnvironmentLoadOutcome.Unknown =>
+                (false, "External environment loading returned an invalid terminal result."),
+            _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, null),
+        };
+    }
+
+    private static string EnvironmentError(ExternalProcessorEnvironmentLoadResult result)
+    {
+        string error = string.Join(" ", result.Issues.Select(static issue => issue.Message));
+        return string.IsNullOrWhiteSpace(error)
+            ? "External environment reload failed without a diagnostic issue."
+            : error;
+    }
+}
