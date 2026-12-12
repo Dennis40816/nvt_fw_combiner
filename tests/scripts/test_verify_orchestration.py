@@ -7009,13 +7009,14 @@ class VerifyOrchestrationTests(unittest.TestCase):
         ))
         self.assertEqual(MODULE.BOOTSTRAP_TEST_PROJECT, MODULE.bootstrap_test_project().name)
 
-    def test_pre_push_builds_then_runs_the_quick_filter_then_optional_shards(self) -> None:
+    def test_pre_push_checks_structure_builds_then_runs_the_quick_filter_then_optional_shards(self) -> None:
         project = MODULE.bootstrap_test_project()
         for shard_jobs in (None, 4):
             with self.subTest(shard_jobs=shard_jobs), tempfile.TemporaryDirectory() as temporary:
                 coverage = Path(temporary)
                 steps = MagicMock()
                 with (
+                    patch.object(MODULE, "verify_structure", steps.structure),
                     patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
                     patch.object(MODULE, "reset_coverage_directory", return_value=coverage),
                     patch.object(MODULE, "dotnet_batch_environment", return_value={}),
@@ -7027,9 +7028,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     MODULE.verify_pre_push(shard_jobs=shard_jobs)
 
                 self.assertEqual(
-                    ["build", "quick", *(("shards",) if shard_jobs else ()), "cleanup"],
+                    ["structure", "build", "quick", *(("shards",) if shard_jobs else ()), "cleanup"],
                     [name for name, _args, _kwargs in steps.mock_calls],
                 )
+                steps.structure.assert_called_once_with(None)
                 # The full plan keeps the repository and format prechecks.
                 steps.build.assert_called_once_with("dotnet", environment={}, log_path=None)
                 quick = steps.quick.call_args.kwargs
@@ -7041,8 +7043,23 @@ class VerifyOrchestrationTests(unittest.TestCase):
                         "dotnet", {}, coverage / "bootstrap-shards", jobs=shard_jobs,
                     )
 
+    def test_pre_push_structure_failure_stops_before_the_build(self) -> None:
+        with (
+            patch.object(MODULE, "verify_structure",
+                         side_effect=RuntimeError("confidential path in docs/references")),
+            patch.object(MODULE, "resolve_dotnet") as resolve,
+            patch.object(MODULE, "run_dotnet_build_plan") as build,
+            patch.object(MODULE, "cleanup_dotnet_batch") as cleanup,
+            self.assertRaisesRegex(RuntimeError, "confidential path"),
+        ):
+            MODULE.verify_pre_push()
+        resolve.assert_not_called()
+        build.assert_not_called()
+        cleanup.assert_not_called()
+
     def test_pre_push_quick_failure_skips_shards_and_still_cleans_up(self) -> None:
         with (
+            patch.object(MODULE, "verify_structure"),
             patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
             patch.object(MODULE, "reset_coverage_directory", return_value=Path("coverage")),
             patch.object(MODULE, "dotnet_batch_environment", return_value={}),

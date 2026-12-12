@@ -1505,7 +1505,12 @@ Bootstrap shards, and its longest shard job took 17.2 minutes.
 
 ### Decision
 
-- `python scripts/verify.py --pre-push` runs the full solution build plan,
+- `python scripts/verify.py --pre-push` first runs the structure lane
+  (`verify_structure`, about 6 s) and stops if it fails. Reason: all four CI
+  failures on pull requests #936 and #948 were confidential-path findings that
+  this lane reports locally. The repository-scripts policy tests (about
+  6 minutes in CI) stay in CI only.
+- It then runs the full solution build plan,
   prechecks included, and then the Bootstrap tests whose names contain
   `Inventory`, `HasExact` or `Exactly`, plus `IcMetadataConsumerInspectionTests`
   and `IcMetadataProjectionComparisonTests`. The filter is
