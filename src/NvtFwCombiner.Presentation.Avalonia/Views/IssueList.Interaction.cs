@@ -15,12 +15,12 @@ public sealed partial class IssueList
         // A key that matches no row is not a selection the user can see.
         if (e.Key == Key.Escape && SelectedRow() is not null)
         {
-            _clear.Execute(null);
+            SetCurrentValue(SelectedKeyProperty, null);
             e.Handled = true;
         }
-        else if (e.Key is Key.Up or Key.Down && _parts is { } parts)
+        else if (e.Key is Key.Up or Key.Down)
         {
-            Button[] rows = [.. parts.Rows.Children.OfType<Button>()];
+            Button[] rows = [.. Rows];
             int index = Array.FindIndex(rows, row => row.IsFocused);
             if (index < 0)
             {
@@ -33,22 +33,17 @@ public sealed partial class IssueList
         }
     }
 
-    private bool RestoreRowFocus(string? key, int previousIndex, bool keyboard)
+    private void RestoreRowFocus(string? key, int previousIndex, NavigationMethod method)
     {
-        if (key is null || _parts is not { } parts)
+        if (key is null)
         {
-            return false;
+            RevealSelection();
+            return;
         }
-        Button[] rows = [.. parts.Rows.Children.OfType<Button>()];
-        if (rows.Length == 0)
-        {
-            return false;
-        }
-        Button target = rows.FirstOrDefault(row => string.Equals(row.CommandParameter as string, key, StringComparison.Ordinal))
-            ?? rows[Math.Min(previousIndex, rows.Length - 1)];
-        _ = target.Focus(keyboard ? NavigationMethod.Directional : NavigationMethod.Unspecified);
+        Button target = Rows.FirstOrDefault(row => (row.CommandParameter as string) == key)
+            ?? (Button)IssueListRows.Children[Math.Min(previousIndex, IssueListRows.Children.Count - 1)];
+        _ = target.Focus(method);
         RevealAfterLayout(target);
-        return true;
     }
 
     private void RevealSelection()
@@ -61,7 +56,7 @@ public sealed partial class IssueList
 
     private Button? SelectedRow()
     {
-        return _parts?.Rows.Children.OfType<Button>().FirstOrDefault(row => row.Classes.Contains("selected"));
+        return Rows.FirstOrDefault(row => row.Classes.Contains("selected"));
     }
 
     // Posted: a new or expanded row has no final bounds until layout has run.
