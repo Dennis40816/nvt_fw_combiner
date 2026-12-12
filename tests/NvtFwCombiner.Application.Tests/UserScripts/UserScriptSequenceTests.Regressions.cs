@@ -8,6 +8,17 @@ namespace NvtFwCombiner.Application.Tests.UserScripts;
 /// <summary>Preparation identity and mapping exception custody.</summary>
 public sealed partial class UserScriptSequenceTests
 {
+    /// <summary>A malformed grant fails at preparation with the grant diagnostic.</summary>
+    [Fact]
+    public void InvalidGrantStopsPreparation()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            new UserScriptRunPreparationRequest(allowedScriptHashes: [new string('A', 63) + "G"]));
+
+        Assert.Equal(new ArgumentException("A script grant must contain exactly 64 hexadecimal characters.",
+            "hashes").Message, error.Message);
+    }
+
     /// <summary>Mapping exceptions keep the completed pre script and every not-started step.</summary>
     [Fact]
     public async Task MappingExceptionAfterPreRetainsAuditWithoutOutput()

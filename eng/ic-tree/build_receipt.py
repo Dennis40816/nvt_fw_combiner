@@ -4,12 +4,12 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 import hashlib
 import json
 from pathlib import Path
 import sys
 import tempfile
-from types import SimpleNamespace
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
@@ -75,17 +75,18 @@ def generate(root: Path, output: Path, embedded_output: Path | None = None) -> d
             destination = normalized / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(raw)
-        if ic_files.format_tree(normalized, config, True) != 0:
+        sources = ic_files.prepare_tree(normalized, config, True)
+        if sources is None:
             raise ValueError("IC lock, H1, dependency or canonical format mismatch")
     entries = ic_files.YamlDocument("ic-files.lock.yaml", files["ic-files.lock.yaml"]).root.plain()
     hashes = {entry["path"]: entry["sha256"] for entry in entries}
     if set(hashes) | SCHEMAS | {"ic-files.lock.yaml"} != files.keys():
         raise ValueError("IC lock inventory differs from embedded inputs")
-    sources = {entry["path"]: SimpleNamespace(uses=entry["uses"]) for entry in entries}
     units: dict[str, str] = {}
     versions: set[int] = set()
-    for path in hashes:
-        document = ic_files.YamlDocument(path, files[path]).root.plain()
+    for path, source in sources.items():
+        files[path] = source.document.render()
+        document = source.document.root.plain()
         schema_version = document["schema-version"]
         if type(schema_version) is not int:
             raise ValueError("IC schema version must be an integer")
@@ -101,7 +102,7 @@ def generate(root: Path, output: Path, embedded_output: Path | None = None) -> d
     # H3 over the union of all locked source closures uses the existing H3 owner.
     first = min(sources)
     union = dict(sources)
-    union[first] = SimpleNamespace(uses=list(sources))
+    union[first] = replace(sources[first], uses=set(sources))
     receipt = {
         "TreeDigest": ic_files.ic_unit_sha256(first, union, hashes, version),
         "SchemaVersion": 1,

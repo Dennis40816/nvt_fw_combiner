@@ -208,16 +208,11 @@ public sealed partial class RetirementBoundaryTests
     {
         AssertRuleAdapterExistsAndStaysUnregistered(RuleCompilerAdapterPath);
         Assert.Contains("IcRuleCompiler.Compile(", ReadText(RuleCompilerAdapterPath), StringComparison.Ordinal);
-        // IcReload and IcOverrides are part of the same preparation: they use the loader, and no production code uses them.
-        string[] seamFolders = ["IcFiles", "IcReload", "IcOverrides"];
-        string[] seams = [.. seamFolders.Select(name =>
-            Path.Combine(Root.FullName, "src", "NvtFwCombiner.Profiles", name) + Path.DirectorySeparatorChar)];
-        string[] seamOwners = ["IcRuleCompiler", "IcFileTreeLoader", "IcRuleSelector", "IcTreeReloader", "IcOverrideApplier"];
+        string[] seamOwners = ["IcRuleCompiler", "IcFileTreeLoader", "IcRuleSelector"];
         string[] callers =
         [
             .. Directory.GetFiles(Path.Combine(Root.FullName, "src"), "*.cs", SearchOption.AllDirectories)
                 .Where(static path => !HasPathSegment(path, "obj"))
-                .Where(path => !seams.Any(seam => path.StartsWith(seam, StringComparison.OrdinalIgnoreCase)))
                 .Where(path => seamOwners.Any(owner => File.ReadAllText(path).Contains(owner, StringComparison.Ordinal)))
                 .Where(path => !IsAllowedRuleSeamCaller(Path.GetRelativePath(Root.FullName, path))),
         ];
