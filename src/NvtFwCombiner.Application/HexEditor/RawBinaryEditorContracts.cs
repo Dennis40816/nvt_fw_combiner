@@ -78,6 +78,9 @@ public sealed record RawBinaryEditorSearchResult(
 
     /// <summary>Address of the currently selected search match, or -1 when no match exists.</summary>
     public long Address => SelectedAddress;
+
+    /// <summary>A failed search or a result starting at its first match can answer later offsets.</summary>
+    public bool IsAnchored => !Succeeded || (MatchIndex == 0 && Matches.Count > 0 && Matches[0] == SelectedAddress);
 }
 
 /// <summary>Independent reasons why a raw-BIN byte belongs to a changed block.</summary>

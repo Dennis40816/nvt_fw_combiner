@@ -188,9 +188,9 @@ internal sealed partial class MainWindowViewModel
         OpenSettingsCommand = new RelayCommand(OpenSettings);
         CloseSettingsCommand = new RelayCommand(CloseSettings);
         ShowHexEditorCommand = new RelayCommand(ShowHexEditor);
-        RequestHexEditorSaveCommand = new RelayCommand(RequestHexEditorSave, CanRequestHexEditorSave);
-        RequestHexEditorUndoCommand = new RelayCommand(RequestHexEditorUndo, CanRequestHexEditorUndo);
-        RequestHexEditorRedoCommand = new RelayCommand(RequestHexEditorRedo, CanRequestHexEditorRedo);
+        RequestHexEditorSaveCommand = CreateHexEditorShortcut(editor => editor.RequestSaveCommand);
+        RequestHexEditorUndoCommand = CreateHexEditorShortcut(editor => editor.UndoCommand);
+        RequestHexEditorRedoCommand = CreateHexEditorShortcut(editor => editor.RedoCommand);
         Navigation = new ShellNavigationViewModel(new ShellNavigationBindings(
             () => SelectedPage, () => Text, HasPageSelectedFiles,
             WorkflowSession.InvalidateFirmwareNumberMismatch, WorkflowSession.ClearSelectedInputs,

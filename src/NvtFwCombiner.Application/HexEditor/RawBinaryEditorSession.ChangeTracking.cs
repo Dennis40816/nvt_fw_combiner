@@ -31,16 +31,13 @@ public sealed partial class RawBinaryEditorSession
         List<int> originalOffsets = _originalOffsets!;
         List<byte> working = _working!;
         List<RawBinaryEditorValueChange> valueChanges = GetValueChanges(
-            original,
-            originalOffsets,
-            working,
-            out bool hasIdentityOriginalOffsets);
+            0, working.Count, out bool hasIdentityOriginalOffsets);
 
         if (hasIdentityOriginalOffsets)
         {
             _hasIdentityOriginalOffsets = true;
             _identityChangedRanges = [.. valueChanges.Select(CreateIdentityChangedRange)];
-            return CreateIdentityChangedRangeSnapshot(_identityChangedRanges);
+            return _identityChangedRanges.AsReadOnly();
         }
 
         _hasIdentityOriginalOffsets = false;
@@ -137,7 +134,7 @@ public sealed partial class RawBinaryEditorSession
             next.Add(_identityChangedRanges[index]);
         }
 
-        foreach (RawBinaryEditorValueChange change in GetIdentityValueChanges(scanStart, scanEndExclusive))
+        foreach (RawBinaryEditorValueChange change in GetValueChanges(scanStart, scanEndExclusive, out _))
         {
             next.Add(CreateIdentityChangedRange(change));
         }
@@ -148,48 +145,8 @@ public sealed partial class RawBinaryEditorSession
         }
 
         _identityChangedRanges = next;
-        _cachedChangedRanges = CreateIdentityChangedRangeSnapshot(next);
+        _cachedChangedRanges = next.AsReadOnly();
         _changedRangesDirty = false;
-    }
-
-    private List<RawBinaryEditorValueChange> GetIdentityValueChanges(int start, int endExclusive)
-    {
-        byte[] original = _original!;
-        List<byte> working = _working!;
-        var result = new List<RawBinaryEditorValueChange>();
-        int? runStart = null;
-        byte firstOriginal = 0;
-        byte firstCurrent = 0;
-        for (int index = start; index < endExclusive; index++)
-        {
-            bool changed = original[index] != working[index];
-            if (changed && runStart is null)
-            {
-                runStart = index;
-                firstOriginal = original[index];
-                firstCurrent = working[index];
-            }
-            else if (!changed && runStart is int valueChangeStart)
-            {
-                result.Add(new RawBinaryEditorValueChange(
-                    valueChangeStart,
-                    index,
-                    firstOriginal,
-                    firstCurrent));
-                runStart = null;
-            }
-        }
-
-        if (runStart is int finalStart)
-        {
-            result.Add(new RawBinaryEditorValueChange(
-                finalStart,
-                endExclusive,
-                firstOriginal,
-                firstCurrent));
-        }
-
-        return result;
     }
 
     private static RawBinaryEditorChangedRange CreateIdentityChangedRange(
@@ -201,12 +158,6 @@ public sealed partial class RawBinaryEditorSession
             RawBinaryEditorChangeKind.Data,
             Array.AsReadOnly([change]),
             NoStructuralChanges);
-    }
-
-    private static ReadOnlyCollection<RawBinaryEditorChangedRange> CreateIdentityChangedRangeSnapshot(
-        List<RawBinaryEditorChangedRange> ranges)
-    {
-        return ranges.AsReadOnly();
     }
 
     private static bool IsStructuralChangeInBoundary(
@@ -239,18 +190,18 @@ public sealed partial class RawBinaryEditorSession
         return result;
     }
 
-    private static List<RawBinaryEditorValueChange> GetValueChanges(
-        byte[] original,
-        List<int> originalOffsets,
-        List<byte> working,
-        out bool hasIdentityOriginalOffsets)
+    private List<RawBinaryEditorValueChange> GetValueChanges(
+        int startIndex, int endExclusive, out bool hasIdentityOriginalOffsets)
     {
+        byte[] original = _original!;
+        List<int> originalOffsets = _originalOffsets!;
+        List<byte> working = _working!;
         var result = new List<RawBinaryEditorValueChange>();
         hasIdentityOriginalOffsets = original.Length == working.Count;
         int? runStart = null;
         byte firstOriginal = 0;
         byte firstCurrent = 0;
-        for (int index = 0; index < working.Count; index++)
+        for (int index = startIndex; index < endExclusive; index++)
         {
             int sourceAddress = originalOffsets[index];
             hasIdentityOriginalOffsets &= sourceAddress == index;
@@ -270,7 +221,7 @@ public sealed partial class RawBinaryEditorSession
 
         if (runStart is int finalStart)
         {
-            result.Add(new RawBinaryEditorValueChange(finalStart, working.Count, firstOriginal, firstCurrent));
+            result.Add(new RawBinaryEditorValueChange(finalStart, endExclusive, firstOriginal, firstCurrent));
         }
 
         return result;

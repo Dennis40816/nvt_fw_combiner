@@ -93,7 +93,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("DrawHistoryFeedback", historyFeedback, StringComparison.Ordinal);
         Assert.Contains("DrawAsciiSearchRanges", viewport, StringComparison.Ordinal);
         Assert.Equal(2, viewport.Split("DrawHoverOutline(context, rect", StringSplitOptions.None).Length - 1);
-        Assert.Contains("TextChanged=\"HexByteEditBox_OnTextChanged\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("behaviors:HexTextInputBehavior.Mode=\"Byte\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("behaviors:HexTextInputBehavior.Mode=\"ByteSequence\"", hexEditor, StringComparison.Ordinal);
         Assert.Equal(3, hexEditor.Split("behaviors:HexTextInputBehavior.Mode=\"Address\"", StringSplitOptions.None).Length - 1);

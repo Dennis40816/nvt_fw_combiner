@@ -6,127 +6,88 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class HexEditorWorkspaceViewModel
 {
+    // Reuse the label and immutable selection for repeated clicks in the same window.
+    private readonly Dictionary<long, (string Label, HexViewportSnapshot Snapshot)> _selections = [];
+    private HexEditorColumnHeaderViewModel? _selectedColumn;
+
     private HexViewportRow CreateViewportRow(RawBinaryEditorViewportRow row)
     {
         var cells = new HexViewportCell[row.Bytes.Count];
         for (int index = 0; index < cells.Length; index++)
         {
-            cells[index] = CreateViewportCell(row.Bytes[index]);
+            RawBinaryEditorByte value = row.Bytes[index];
+            long address = value.Address;
+            HexViewportCellDecoration flags = HexViewportCellDecoration.None;
+            if (value.IsDataChanged) { flags |= HexViewportCellDecoration.DataChange; }
+            if (value.IsStructuralChanged) { flags |= HexViewportCellDecoration.StructuralChange; }
+            if (IsAsciiSearchMatch(address)) { flags |= HexViewportCellDecoration.Search; }
+            if (HistoryFeedbackAddresses.Contains(address)) { flags |= HexViewportCellDecoration.HistoryFeedback; }
+
+            int block = FindChangedBlock(address, address + 1);
+            if (block >= 0 && _changedRanges[block].ChangeKind.HasFlag(RawBinaryEditorChangeKind.Structural))
+            {
+                (long start, long end) = DisplayBounds(_changedRanges[block]);
+                if (address == start) { flags |= HexViewportCellDecoration.StructuralBoundaryStart; }
+                if (address == end) { flags |= HexViewportCellDecoration.StructuralBoundaryEnd; }
+            }
+            else
+            {
+                block = -1;
+            }
+
+            cells[index] = new HexViewportCell(address, value.CurrentValue, value.OriginalValueAtAddress, flags, block);
         }
 
         return HexViewportRow.CreateOwned(row.Address, cells);
     }
 
-    private HexViewportCell CreateViewportCell(RawBinaryEditorByte value)
+    private void UpdateSelection(long? address, bool selectRange = false)
     {
-        HexEditorStructuralBoundaryInfo boundary = GetStructuralBoundary(value.Address);
-        HexViewportCellDecoration decorations = HexViewportCellDecoration.None;
-        if (value.IsDataChanged)
+        HexViewportSnapshot snapshot = ViewportSnapshot;
+        HexEditorColumnHeaderViewModel? column = null;
+        string? label = null;
+        if (address is long selected)
         {
-            decorations |= HexViewportCellDecoration.DataChange;
+            if (!_selections.TryGetValue(selected, out (string Label, HexViewportSnapshot Snapshot) entry))
+            {
+                entry = (FormatAddress(selected), snapshot.SelectedAddress == selected ? snapshot : snapshot with { SelectedAddress = selected });
+                _selections.Add(selected, entry);
+            }
+
+            (label, snapshot) = entry;
+            column = ColumnHeaders[(int)(selected % BytesPerRow)];
+            if (selectRange)
+            {
+                RangeStartAddress = label;
+                RangeEndAddress = label;
+            }
+        }
+        else if (snapshot.SelectedAddress.HasValue)
+        {
+            snapshot = snapshot with { SelectedAddress = null };
         }
 
-        if (value.IsStructuralChanged)
+        bool snapshotChanged = !ReferenceEquals(snapshot, ViewportSnapshot);
+        ViewportSnapshot = snapshot;
+        SelectedByteAddress = label;
+        OnPropertyChanged(nameof(SelectedByteAddress));
+        OnPropertyChanged(nameof(SelectedByteAccessibleLabel));
+        if (snapshotChanged)
         {
-            decorations |= HexViewportCellDecoration.StructuralChange;
+            OnPropertyChanged(nameof(ViewportSnapshot));
         }
 
-        if (boundary.IsStart)
+        if (column != _selectedColumn)
         {
-            decorations |= HexViewportCellDecoration.StructuralBoundaryStart;
+            _ = (_selectedColumn?.IsSelected = false);
+            _selectedColumn = column;
+            _ = (column?.IsSelected = true);
         }
-
-        if (boundary.IsEnd)
-        {
-            decorations |= HexViewportCellDecoration.StructuralBoundaryEnd;
-        }
-
-        if (IsAsciiSearchMatch(value.Address))
-        {
-            decorations |= HexViewportCellDecoration.Search;
-        }
-
-        if (HistoryFeedbackAddresses.Contains(value.Address))
-        {
-            decorations |= HexViewportCellDecoration.HistoryFeedback;
-        }
-
-        return new HexViewportCell(
-            value.Address,
-            value.CurrentValue,
-            value.OriginalValueAtAddress,
-            decorations,
-            boundary.Index);
-    }
-
-    private void PublishViewportSnapshot(HexViewportSnapshot snapshot)
-    {
-        if (ReferenceEquals(CurrentViewportSnapshot, snapshot))
-        {
-            return;
-        }
-
-        if (!ReferenceEquals(CurrentViewportSnapshot.Rows, snapshot.Rows) ||
-            CurrentViewportSnapshot.DecorationVersion != snapshot.DecorationVersion)
-        {
-            _selectionSnapshots = null;
-            _selectionAddressLabels = null;
-            _unselectedSnapshot = null;
-        }
-
-        CurrentViewportSnapshot = snapshot;
-        OnPropertyChanged(nameof(ViewportSnapshot));
-    }
-
-    private HexViewportSnapshot GetSelectionSnapshot(long? selectedAddress)
-    {
-        if (CurrentViewportSnapshot.SelectedAddress == selectedAddress)
-        {
-            return CurrentViewportSnapshot;
-        }
-
-        if (selectedAddress is null)
-        {
-            return _unselectedSnapshot ??= CurrentViewportSnapshot with { SelectedAddress = null };
-        }
-
-        _selectionSnapshots ??= [];
-        if (CurrentViewportSnapshot.SelectedAddress is long currentAddress)
-        {
-            _ = _selectionSnapshots.TryAdd(currentAddress, CurrentViewportSnapshot);
-        }
-
-        if (!_selectionSnapshots.TryGetValue(selectedAddress.Value, out HexViewportSnapshot? snapshot))
-        {
-            snapshot = CurrentViewportSnapshot with { SelectedAddress = selectedAddress };
-            _selectionSnapshots.Add(selectedAddress.Value, snapshot);
-        }
-
-        return snapshot;
-    }
-
-    private string GetSelectionAddressLabel(long address)
-    {
-        _selectionAddressLabels ??= [];
-        if (!_selectionAddressLabels.TryGetValue(address, out string? label))
-        {
-            label = FormatAddress(address);
-            _selectionAddressLabels.Add(address, label);
-        }
-
-        return label;
     }
 
     internal bool TryGetViewportCell(long address, out HexViewportCell cell)
     {
-        return CurrentViewportSnapshot.TryGetVisibleCell(address, out cell);
-    }
-
-    private bool TryGetViewportCell(string? address, out HexViewportCell cell)
-    {
-        cell = default;
-        return TryParseAddressLabel(address ?? string.Empty, out long parsed) &&
-               TryGetViewportCell(parsed, out cell);
+        return ViewportSnapshot.TryGetVisibleCell(address, out cell);
     }
 
     internal string GetCurrentHex(long address)

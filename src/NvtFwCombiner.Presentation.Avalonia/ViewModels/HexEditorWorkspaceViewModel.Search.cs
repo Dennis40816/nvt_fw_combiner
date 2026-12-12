@@ -1,41 +1,46 @@
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.HexEditor;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class HexEditorWorkspaceViewModel
 {
-    private IReadOnlyList<long> _asciiMatches = [];
-    private int _asciiMatchIndex = -1;
-    private int _asciiMatchCount;
-    private int _asciiSearchLength;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AsciiSearchResultLabel), nameof(HasAsciiSearchResults))]
+    private partial RawBinaryEditorSearchResult? SearchResult { get; set; }
 
-    public string AsciiSearchResultLabel => _asciiMatchIndex >= 0
-        ? string.Format(CultureInfo.InvariantCulture, Text.HexEditorAsciiSearchIndexTemplate, _asciiMatchIndex + 1, _asciiMatchCount)
+    public string AsciiSearchResultLabel => SearchResult is { } result
+        ? string.Format(CultureInfo.InvariantCulture, Text.HexEditorAsciiSearchIndexTemplate, result.MatchIndex + 1, result.TotalMatchCount)
         : string.Empty;
 
-    /// <summary>True after a valid search has at least one result to expose in the toolbar.</summary>
-    public bool HasAsciiSearchResults => _asciiMatchIndex >= 0;
+    public bool HasAsciiSearchResults => SearchResult is not null;
 
-    private bool CanFindAscii()
+    private bool CanFindAscii => HasDocument && !string.IsNullOrWhiteSpace(AsciiSearchText);
+
+    partial void OnAsciiSearchTextChanged(string value)
     {
-        return HasDocument && !string.IsNullOrWhiteSpace(AsciiSearchText);
+        FindAsciiCommand.Cancel();
+        if (HasAsciiSearchResults)
+        {
+            SearchResult = null;
+            RefreshViewportSnapshot();
+        }
+        FindAsciiCommand.NotifyCanExecuteChanged();
     }
 
+    [RelayCommand(CanExecute = nameof(CanFindAscii))]
     private async Task FindAsciiAsync(CancellationToken cancellationToken)
     {
-        if (!CanFindAscii())
+        // Enter also invokes this command directly from the search box.
+        if (!CanFindAscii)
         {
             return;
         }
 
-        long startOffset = 0;
-        if (TryParseAddressLabel(SelectedByteAddress ?? string.Empty, out long selectedAddress) &&
-            selectedAddress < _state.WorkingLength - 1)
-        {
-            startOffset = selectedAddress + 1;
-        }
-
+        long startOffset = ViewportSnapshot.SelectedAddress is long address && address < _state.WorkingLength - 1
+            ? address + 1 : 0;
         string searchText = AsciiSearchText;
         RawBinaryEditorSearchResult result;
         try
@@ -60,68 +65,27 @@ internal sealed partial class HexEditorWorkspaceViewModel
         }
 
         UpdateState(result.State);
-        _asciiMatches = result.Matches;
-        _asciiMatchIndex = result.MatchIndex;
-        _asciiMatchCount = result.TotalMatchCount;
-        _asciiSearchLength = result.Length;
-        OnPropertyChanged(nameof(AsciiSearchResultLabel));
-        OnPropertyChanged(nameof(HasAsciiSearchResults));
-        int row = checked((int)(result.Address / BytesPerRow));
-        SetViewportStartRow(Math.Max(0, row - 4));
+        SearchResult = result;
+        ViewportStartRow = Math.Clamp(checked((int)(result.Address / BytesPerRow)) - 4, 0, DocumentScrollMaximum);
         RefreshViewportSnapshot();
-        string startAddress = FormatAddress(result.Address);
-        string endAddress = FormatAddress(result.Address + result.Length - 1L);
-        ViewportAddress = startAddress;
-        RangeStartAddress = startAddress;
-        RangeEndAddress = endAddress;
-        UpdateSelection(startAddress);
+        ViewportAddress = FormatAddress(result.Address);
+        RangeStartAddress = ViewportAddress;
+        RangeEndAddress = FormatAddress(result.Address + result.Length - 1L);
+        UpdateSelection(result.Address);
         EditorStatus = string.Format(
-            CultureInfo.InvariantCulture,
-            Text.HexEditorAsciiSearchFoundDetail,
+            CultureInfo.InvariantCulture, Text.HexEditorAsciiSearchFoundDetail,
             result.Wrapped ? Text.HexEditorAsciiSearchWrappedLabel : string.Empty,
-            result.MatchIndex + 1,
-            result.TotalMatchCount,
-            startAddress);
+            result.MatchIndex + 1, result.TotalMatchCount, ViewportAddress);
     }
 
     private bool IsAsciiSearchMatch(long address)
     {
-        if (_asciiSearchLength == 0 || _asciiMatches.Count == 0)
+        if (SearchResult is not { } result)
         {
             return false;
         }
 
-        long earliestStart = address - _asciiSearchLength + 1L;
-        int lower = 0;
-        int upper = _asciiMatches.Count;
-        while (lower < upper)
-        {
-            int middle = lower + ((upper - lower) / 2);
-            if (_asciiMatches[middle] < earliestStart)
-            {
-                lower = middle + 1;
-            }
-            else
-            {
-                upper = middle;
-            }
-        }
-
-        return lower < _asciiMatches.Count && _asciiMatches[lower] <= address;
-    }
-
-    private void ClearAsciiSearchResults(bool refreshViewport)
-    {
-        bool hadResults = _asciiMatches.Count > 0 || _asciiMatchIndex >= 0;
-        _asciiMatches = [];
-        _asciiMatchIndex = -1;
-        _asciiMatchCount = 0;
-        _asciiSearchLength = 0;
-        OnPropertyChanged(nameof(AsciiSearchResultLabel));
-        OnPropertyChanged(nameof(HasAsciiSearchResults));
-        if (hadResults && refreshViewport && HasDocument)
-        {
-            RefreshViewportSnapshot();
-        }
+        int index = RawBinaryEditorSearch.FindFirstMatchAtOrAfter(result.Matches, address - result.Length + 1);
+        return index >= 0 && result.Matches[index] <= address;
     }
 }

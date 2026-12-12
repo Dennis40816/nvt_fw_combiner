@@ -17,7 +17,6 @@ public sealed partial class HexEditorSaveModal : UserControl
     private async void ConfirmHexEditorSaveButton_OnClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not HexEditorWorkspaceViewModel viewModel ||
-            !viewModel.CanSave ||
             TopLevel.GetTopLevel(this) is not { StorageProvider: { } storageProvider })
         {
             return;
@@ -45,7 +44,7 @@ public sealed partial class HexEditorSaveModal : UserControl
             return;
         }
 
-        viewModel.CancelSaveCommand.Execute(null);
+        viewModel.IsSaveConfirmationOpen = false;
         await viewModel.SaveAsAsync(outputPath);
     }
 }

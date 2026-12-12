@@ -4,26 +4,11 @@ using NvtFwCombiner.Application.HexEditor;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-/// <summary>Available raw-memory writes for the selected inclusive Hex Editor range.</summary>
-internal enum HexEditorRangeWriteMode
-{
-    /// <summary>Write the supplied byte sequence from Start without crossing End.</summary>
-    Overwrite,
-
-    /// <summary>Repeat one supplied byte across the selected range.</summary>
-    Fill,
-}
-
 internal sealed partial class HexEditorWorkspaceViewModel
 {
-    /// <summary>Selected range-write behavior in the inspector.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsFillModeSelected))]
-    [NotifyPropertyChangedFor(nameof(CurrentWriteModeLabel))]
-    [NotifyPropertyChangedFor(nameof(CurrentWriteModeTooltip))]
-    [NotifyPropertyChangedFor(nameof(EditGuidance))]
-    [NotifyPropertyChangedFor(nameof(EditNotice))]
-    public partial HexEditorRangeWriteMode RangeWriteMode { get; set; } = HexEditorRangeWriteMode.Overwrite;
+    [NotifyPropertyChangedFor(nameof(CurrentWriteModeLabel), nameof(CurrentWriteModeTooltip), nameof(EditGuidance), nameof(EditNotice))]
+    public partial bool IsFillModeSelected { get; set; }
 
     /// <summary>Inline diagnostic for the Edit Region only; the document header remains informational.</summary>
     [ObservableProperty]
@@ -32,15 +17,6 @@ internal sealed partial class HexEditorWorkspaceViewModel
     public partial string EditFeedback { get; set; } = string.Empty;
 
     public bool HasEditFeedback => !string.IsNullOrWhiteSpace(EditFeedback);
-
-    /// <summary>Gets or sets whether the inspector repeats one byte across the range.</summary>
-    public bool IsFillModeSelected
-    {
-        get => RangeWriteMode == HexEditorRangeWriteMode.Fill;
-        set => RangeWriteMode = value
-            ? HexEditorRangeWriteMode.Fill
-            : HexEditorRangeWriteMode.Overwrite;
-    }
 
     public string CurrentWriteModeLabel => IsFillModeSelected
         ? Text.HexEditorFillModeLabel
@@ -57,42 +33,51 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
     public string EditNotice => HasEditFeedback ? EditFeedback : EditGuidance;
 
-    partial void OnRangeWriteModeChanged(HexEditorRangeWriteMode value)
+    private bool CanApplyRangeEdit => HasDocument && !string.IsNullOrWhiteSpace(RangeStartAddress) &&
+        !string.IsNullOrWhiteSpace(RangeEndAddress) && !string.IsNullOrWhiteSpace(RangeValue);
+
+    partial void OnIsFillModeSelectedChanged(bool value) => ClearEditFeedback();
+    partial void OnRangeStartAddressChanged(string value) => RangeInputChanged();
+    partial void OnRangeEndAddressChanged(string value) => RangeInputChanged();
+    partial void OnRangeValueChanged(string value) => RangeInputChanged();
+
+    private void RangeInputChanged()
     {
         ClearEditFeedback();
+        ApplyOverwriteRangeCommand.NotifyCanExecuteChanged();
+        ApplyRangeEditCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>Applies the selected range-write mode to the in-memory work buffer.</summary>
-    public IRelayCommand ApplyRangeEditCommand { get; }
-
+    [RelayCommand(CanExecute = nameof(CanApplyRangeEdit))]
     private void ApplyRangeEdit()
     {
-        if (RangeWriteMode == HexEditorRangeWriteMode.Fill)
-        {
-            ApplyFillRange();
-            return;
-        }
-
-        ApplyOverwriteRange();
+        ApplyRangeOperation(IsFillModeSelected);
     }
 
-    private void ApplyRangeOperation(RawBinaryEditorOperationResult result, string selectedAddress)
+    [RelayCommand(CanExecute = nameof(CanApplyRangeEdit))]
+    private void ApplyOverwriteRange()
     {
-        if (!result.Succeeded)
+        ApplyRangeOperation(fill: false);
+    }
+
+    private void ApplyRangeOperation(bool fill)
+    {
+        RawBinaryEditorOperationResult result = fill
+            ? _editor.FillRange(RangeStartAddress, RangeEndAddress, RangeValue)
+            : _editor.OverwriteRange(RangeStartAddress, RangeEndAddress, RangeValue);
+        if (result.Issue is { } issue)
         {
-            EditFeedback = DescribeIssue(result.Issue!);
+            EditFeedback = DescribeIssue(issue);
             return;
         }
 
         ClearEditFeedback();
-        ApplySuccessfulOperation(result, selectedAddress);
+        _ = RawBinaryEditorSession.TryParseAddress(RangeStartAddress, out long start);
+        ApplyOperation(result, start);
     }
 
     private void ClearEditFeedback()
     {
-        if (!string.IsNullOrEmpty(EditFeedback))
-        {
-            EditFeedback = string.Empty;
-        }
+        EditFeedback = string.Empty;
     }
 }

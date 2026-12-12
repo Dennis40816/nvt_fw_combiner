@@ -392,7 +392,7 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("cancellationToken.ThrowIfCancellationRequested();", factory, StringComparison.Ordinal);
         Assert.Contains("new UTF8Encoding(", factory, StringComparison.Ordinal);
         Assert.Contains("throwOnInvalidBytes: true", factory, StringComparison.Ordinal);
-        Assert.Contains("private readonly ObservableCollection<object> _items", pager, StringComparison.Ordinal);
+        Assert.Contains("private readonly ResettableObservableCollection<object> _items", pager, StringComparison.Ordinal);
         Assert.Contains("ReadOnlyObservableCollection<object> Items", pager, StringComparison.Ordinal);
         Assert.Contains("LoadMoreCommand", pager, StringComparison.Ordinal);
         Assert.Contains("OutputDifferenceGroupPage", bindings, StringComparison.Ordinal);

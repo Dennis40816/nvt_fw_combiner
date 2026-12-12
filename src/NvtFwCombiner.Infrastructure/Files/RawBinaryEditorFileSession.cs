@@ -16,15 +16,8 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
     private RawBinaryEditorFileResult? _acceptedLoad;
     private readonly Func<byte[], RawBinaryEditorState, string, long, CancellationToken, RawBinaryEditorSearchResult>
         _asciiSearch;
-    private AsciiSearchResultCache? _asciiSearchResultCache;
     private AsciiSearchSnapshot? _asciiSearchSnapshot;
     private int _asciiSearchSnapshotCaptureCount;
-
-    internal RawBinaryEditorFileSession(
-        Func<byte[], RawBinaryEditorState, string, long, CancellationToken, RawBinaryEditorSearchResult> asciiSearch)
-        : this(new RawBinaryEditorSession(), asciiSearch)
-    {
-    }
 
     internal RawBinaryEditorFileSession(
         RawBinaryEditorSession editor,
@@ -99,9 +92,8 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
                     return RawBinaryEditorFileResult.Failure("A newer BIN selection superseded this read.");
                 }
 
-                InvalidateAsciiSearchSnapshot();
-                _ = _editor.Load(bytes.Span);
-                var accepted = RawBinaryEditorFileResult.Success(fullPath, _editor.State);
+                _asciiSearchSnapshot = null;
+                var accepted = RawBinaryEditorFileResult.Success(fullPath, _editor.Load(bytes.Span));
                 Volatile.Write(ref _acceptedLoad, accepted);
                 return accepted;
             }
@@ -129,21 +121,22 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
     {
         ArgumentNullException.ThrowIfNull(text);
         RawBinaryEditorState state = _editor.State;
-        if (state.HasDocument)
+        if (!state.HasDocument)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            return new RawBinaryEditorSearchResult(state, [], Issue: new RawBinaryEditorIssue(RawBinaryEditorIssueCode.NoDocument));
         }
 
-        AsciiSearchSnapshot? snapshot = GetOrCreateAsciiSearchSnapshot(state);
-        if (snapshot is null)
+        cancellationToken.ThrowIfCancellationRequested();
+        AsciiSearchSnapshot? snapshot = _asciiSearchSnapshot;
+        if (snapshot is null || snapshot.State != state)
         {
-            return new RawBinaryEditorSearchResult(
-                state,
-                [],
-                Issue: new RawBinaryEditorIssue(RawBinaryEditorIssueCode.NoDocument));
+            _ = _editor.TryCopyWorkingBytes(out byte[]? bytes);
+            snapshot = _asciiSearchSnapshot = new AsciiSearchSnapshot(bytes!, state);
+            _ = Interlocked.Increment(ref _asciiSearchSnapshotCaptureCount);
         }
 
-        if (TryFindCachedAsciiResult(snapshot, text, startOffset, out RawBinaryEditorSearchResult cached))
+        if (snapshot.Cache is { } cache && cache.Text == text &&
+            RawBinaryEditorSearch.TrySelectFromAnchoredResult(cache.Result, startOffset, out RawBinaryEditorSearchResult cached))
         {
             ThrowIfAsciiSearchSnapshotInvalidated(snapshot);
             return cached;
@@ -157,25 +150,13 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
             },
             cancellationToken).ConfigureAwait(false);
         ThrowIfAsciiSearchSnapshotInvalidated(snapshot);
-        return CacheAsciiSearchResult(snapshot, text, result);
-    }
-
-    private AsciiSearchSnapshot? GetOrCreateAsciiSearchSnapshot(RawBinaryEditorState state)
-    {
-        if ((_asciiSearchSnapshot is null || _asciiSearchSnapshot.State != state) &&
-            _editor.TryCopyWorkingBytes(out byte[]? snapshot))
+        if (result.IsAnchored)
         {
-            _asciiSearchSnapshot = new AsciiSearchSnapshot(snapshot!, state);
-            _ = Interlocked.Increment(ref _asciiSearchSnapshotCaptureCount);
+            result = result with { Matches = Array.AsReadOnly(result.Matches.ToArray()) };
+            snapshot.Cache = new AsciiSearchResultCache(text, result);
         }
 
-        return _asciiSearchSnapshot;
-    }
-
-    private void InvalidateAsciiSearchSnapshot()
-    {
-        _asciiSearchSnapshot = null;
-        Volatile.Write(ref _asciiSearchResultCache, null);
+        return result;
     }
 
     private void ThrowIfAsciiSearchSnapshotInvalidated(AsciiSearchSnapshot snapshot)
@@ -186,48 +167,13 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
         }
     }
 
-    private bool TryFindCachedAsciiResult(
-        AsciiSearchSnapshot snapshot,
-        string text,
-        long startOffset,
-        out RawBinaryEditorSearchResult result)
+    private sealed record AsciiSearchResultCache(string Text, RawBinaryEditorSearchResult Result);
+
+    private sealed record AsciiSearchSnapshot(byte[] Bytes, RawBinaryEditorState State)
     {
-        result = null!;
-        AsciiSearchResultCache? cache = Volatile.Read(ref _asciiSearchResultCache);
-        return cache is not null &&
-            ReferenceEquals(cache.Snapshot, snapshot) &&
-            StringComparer.Ordinal.Equals(cache.Text, text) &&
-            RawBinaryEditorSearch.TrySelectFromAnchoredResult(cache.Result, startOffset, out result);
+        public volatile AsciiSearchResultCache? Cache;
     }
 
-    private RawBinaryEditorSearchResult CacheAsciiSearchResult(
-        AsciiSearchSnapshot snapshot,
-        string text,
-        RawBinaryEditorSearchResult result)
-    {
-        bool canAnchor = !result.Succeeded ||
-            (result.MatchIndex == 0 &&
-             result.Matches.Count > 0 &&
-             result.Matches[0] == result.SelectedAddress);
-        if (!canAnchor)
-        {
-            return result;
-        }
-
-        RawBinaryEditorSearchResult stable = result with
-        {
-            Matches = Array.AsReadOnly(result.Matches.ToArray()),
-        };
-        Volatile.Write(ref _asciiSearchResultCache, new AsciiSearchResultCache(text, snapshot, stable));
-        return stable;
-    }
-
-    private sealed record AsciiSearchSnapshot(byte[] Bytes, RawBinaryEditorState State);
-
-    private sealed record AsciiSearchResultCache(
-        string Text,
-        AsciiSearchSnapshot Snapshot,
-        RawBinaryEditorSearchResult Result);
     /// <summary>
     /// Exports the current memory buffer through the atomic writer. The loaded source path is never
     /// a valid output target, and output files are never overwritten.
@@ -269,8 +215,7 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
                     bytes,
                     cancellationToken)
                 .ConfigureAwait(false);
-            string savedPath = receipt.OutputId;
-            return RawBinaryEditorFileResult.Success(savedPath, exportedState);
+            return RawBinaryEditorFileResult.Success(receipt.OutputId, exportedState);
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
         {

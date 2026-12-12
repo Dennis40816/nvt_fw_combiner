@@ -14,21 +14,19 @@ namespace NvtFwCombiner.Presentation.Avalonia.Views;
 /// <summary>Standalone raw-BIN utility surface with a bounded hexadecimal document viewport.</summary>
 public sealed partial class HexEditorPanel : UserControl
 {
-    private readonly MenuItem _contextDeleteByte;
-    private readonly MenuItem _contextEdit;
-    private readonly MenuItem _contextInsertAfter;
-    private readonly MenuItem _contextInsertBefore;
-    private readonly MenuItem _contextInsertManyAfter;
-    private readonly MenuItem _contextInsertManyBefore;
-    private readonly MenuItem _contextSetToFf;
-    private readonly MenuItem _contextSetToZero;
+    private readonly MenuItem _contextDeleteByte = new();
+    private readonly MenuItem _contextEdit = new();
+    private readonly MenuItem _contextInsertAfter = new();
+    private readonly MenuItem _contextInsertBefore = new();
+    private readonly MenuItem _contextInsertManyAfter = new();
+    private readonly MenuItem _contextInsertManyBefore = new();
+    private readonly MenuItem _contextSetToFf = new();
+    private readonly MenuItem _contextSetToZero = new();
     private readonly ContextMenu _hexByteContextMenu;
-    private readonly MenuItem _structuralGoToEnd;
-    private readonly MenuItem _structuralGoToStart;
+    private readonly MenuItem _structuralGoToEnd = new();
+    private readonly MenuItem _structuralGoToStart = new();
     private readonly ContextMenu _structuralBlockContextMenu;
     private long? _contextAddress;
-    private long? _inlineEditAddress;
-    private bool _isCompletingInlineEdit;
     private bool _isDocumentScrollQueued;
     private TopLevel? _layoutTopLevel;
     private int _pendingDocumentScrollRow;
@@ -42,31 +40,17 @@ public sealed partial class HexEditorPanel : UserControl
     {
         InitializeComponent();
 
-        _contextEdit = new MenuItem();
-        _contextInsertBefore = new MenuItem();
-        _contextInsertAfter = new MenuItem();
-        _contextInsertManyBefore = new MenuItem();
-        _contextInsertManyAfter = new MenuItem();
-        _contextDeleteByte = new MenuItem();
-        _contextSetToZero = new MenuItem();
-        _contextSetToFf = new MenuItem();
         _contextEdit.Click += ContextEdit_OnClick;
-        _hexByteContextMenu = new ContextMenu();
-        _ = _hexByteContextMenu.Items.Add(_contextEdit);
-        _ = _hexByteContextMenu.Items.Add(new Separator());
-        _ = _hexByteContextMenu.Items.Add(_contextInsertBefore);
-        _ = _hexByteContextMenu.Items.Add(_contextInsertAfter);
-        _ = _hexByteContextMenu.Items.Add(_contextInsertManyBefore);
-        _ = _hexByteContextMenu.Items.Add(_contextInsertManyAfter);
-        _ = _hexByteContextMenu.Items.Add(_contextDeleteByte);
-        _ = _hexByteContextMenu.Items.Add(new Separator());
-        _ = _hexByteContextMenu.Items.Add(_contextSetToZero);
-        _ = _hexByteContextMenu.Items.Add(_contextSetToFf);
-        _structuralGoToStart = new MenuItem();
-        _structuralGoToEnd = new MenuItem();
-        _structuralBlockContextMenu = new ContextMenu();
-        _ = _structuralBlockContextMenu.Items.Add(_structuralGoToStart);
-        _ = _structuralBlockContextMenu.Items.Add(_structuralGoToEnd);
+        _hexByteContextMenu = new ContextMenu()
+        {
+            Items =
+            {
+                _contextEdit, new Separator(),
+                _contextInsertBefore, _contextInsertAfter, _contextInsertManyBefore, _contextInsertManyAfter,
+                _contextDeleteByte, new Separator(), _contextSetToZero, _contextSetToFf,
+            },
+        };
+        _structuralBlockContextMenu = new ContextMenu { Items = { _structuralGoToStart, _structuralGoToEnd } };
         HexViewport.InteractionRequested += HexViewport_OnInteractionRequested;
         AddHandler(KeyDownEvent, HexEditorPanel_OnKeyDown, RoutingStrategies.Tunnel);
         AttachedToVisualTree += HexEditorPanel_OnAttachedToVisualTree;
@@ -81,7 +65,7 @@ public sealed partial class HexEditorPanel : UserControl
         _layoutTopLevel = TopLevel.GetTopLevel(this);
         if (_layoutTopLevel is { } layoutTopLevel)
         {
-            layoutTopLevel.SizeChanged += LayoutTopLevel_OnSizeChanged;
+            layoutTopLevel.SizeChanged += HexEditorPanel_OnSizeChanged;
         }
 
         QueueViewportLayout();
@@ -92,17 +76,12 @@ public sealed partial class HexEditorPanel : UserControl
         _pickerContextGeneration++;
         if (_layoutTopLevel is { } layoutTopLevel)
         {
-            layoutTopLevel.SizeChanged -= LayoutTopLevel_OnSizeChanged;
+            layoutTopLevel.SizeChanged -= HexEditorPanel_OnSizeChanged;
             _layoutTopLevel = null;
         }
     }
 
     private void HexEditorPanel_OnSizeChanged(object? sender, SizeChangedEventArgs e)
-    {
-        QueueViewportLayout();
-    }
-
-    private void LayoutTopLevel_OnSizeChanged(object? sender, SizeChangedEventArgs e)
     {
         QueueViewportLayout();
     }
@@ -133,34 +112,21 @@ public sealed partial class HexEditorPanel : UserControl
             return;
         }
 
-        TextBox? target = null;
-        if (e.Key == Key.F)
-        {
-            target = AsciiSearchTextBox;
-        }
-        else if (e.Key == Key.G)
-        {
-            target = GoToAddressTextBox;
-        }
-
-        if (target is null)
-        {
-            return;
-        }
-
-        if (_inlineEditAddress is not null)
+        if (e.Key is Key.F or Key.G)
         {
             CompleteInlineEdit(viewModel, commit: true);
+            FocusAndSelectAll(e.Key == Key.F ? AsciiSearchTextBox : GoToAddressTextBox);
+            e.Handled = true;
         }
+    }
 
-        Dispatcher.UIThread.Post(
-            () =>
-            {
-                _ = target.Focus();
-                target.SelectAll();
-            },
-            DispatcherPriority.Input);
-        e.Handled = true;
+    private static void FocusAndSelectAll(TextBox target)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            _ = target.Focus();
+            target.SelectAll();
+        }, DispatcherPriority.Input);
     }
 
     private void GoToAddressTextBox_OnKeyDown(object? sender, KeyEventArgs e)
@@ -183,22 +149,16 @@ public sealed partial class HexEditorPanel : UserControl
 
     private async void OpenHexEditorSourceButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        var topLevel = TopLevel.GetTopLevel(this);
         if (DataContext is not HexEditorWorkspaceViewModel viewModel ||
-            topLevel?.StorageProvider is not { } storageProvider)
+            TopLevel.GetTopLevel(this)?.StorageProvider is not { } storageProvider)
         {
             return;
         }
 
         long contextGeneration = _pickerContextGeneration;
         long selectionGeneration = viewModel.BeginSourceSelection();
-        string? sourcePath = await PickFirmwareFileAsync(
-            storageProvider,
-            "Open BIN in Hex Editor");
-        if (!string.IsNullOrWhiteSpace(sourcePath) &&
-            contextGeneration == _pickerContextGeneration &&
-            ReferenceEquals(DataContext, viewModel) &&
-            ReferenceEquals(TopLevel.GetTopLevel(this), topLevel))
+        string? sourcePath = await PickFirmwareFileAsync(storageProvider, "Open BIN in Hex Editor");
+        if (!string.IsNullOrWhiteSpace(sourcePath) && contextGeneration == _pickerContextGeneration)
         {
             await viewModel.LoadFromSelectionAsync(selectionGeneration, sourcePath);
         }
@@ -247,34 +207,28 @@ public sealed partial class HexEditorPanel : UserControl
         }
 
         HexViewportInteractionIntent intent = e.Intent;
-        if (intent.Trigger == HexViewportInteractionTrigger.Select && intent.Address is long selectAddress)
+        switch (intent)
         {
-            viewModel.SelectByte(selectAddress);
-        }
-        else if (intent.Trigger == HexViewportInteractionTrigger.Activate && intent.Address is long activateAddress)
-        {
-            BeginInlineHexByteEdit(viewModel, activateAddress, intent.Bounds);
-        }
-        else if (intent.Trigger == HexViewportInteractionTrigger.Context && intent.Address is long contextAddress)
-        {
-            OpenByteContextMenu(viewModel, contextAddress);
-        }
-        else if (intent.Trigger == HexViewportInteractionTrigger.StructuralContext)
-        {
-            OpenStructuralContextMenu(viewModel, intent.StructuralBlockIndex);
-        }
-        else if (intent.Trigger == HexViewportInteractionTrigger.MoveSelection)
-        {
-            viewModel.MoveSelection(intent.Delta);
-        }
-        else if (intent.Trigger == HexViewportInteractionTrigger.Scroll)
-        {
-            if (_inlineEditAddress is not null)
-            {
-                CompleteInlineEdit(viewModel, commit: true);
-            }
-
-            RequestDocumentScroll(viewModel, intent.Delta);
+            case { Trigger: HexViewportInteractionTrigger.Select, Address: long selected }:
+                viewModel.SelectByte(selected);
+                break;
+            case { Trigger: HexViewportInteractionTrigger.Activate, Address: long activated }:
+                BeginInlineHexByteEdit(viewModel, activated, intent.Bounds);
+                break;
+            case { Trigger: HexViewportInteractionTrigger.Context, Address: long address }:
+                OpenByteContextMenu(viewModel, address);
+                break;
+            case { Trigger: HexViewportInteractionTrigger.StructuralContext }:
+                OpenStructuralContextMenu(viewModel, intent.StructuralBlockIndex);
+                break;
+            case { Trigger: HexViewportInteractionTrigger.MoveSelection }:
+                viewModel.MoveSelection(intent.Delta);
+                break;
+            case { Trigger: HexViewportInteractionTrigger.Scroll }:
+                RequestDocumentScroll(viewModel, intent.Delta);
+                break;
+            default:
+                break;
         }
     }
 
@@ -294,13 +248,7 @@ public sealed partial class HexEditorPanel : UserControl
 
     private void OpenStructuralContextMenu(HexEditorWorkspaceViewModel viewModel, int blockIndex)
     {
-        if (blockIndex < 0 || blockIndex >= viewModel.ChangedBlockCount)
-        {
-            return;
-        }
-
-        HexEditorChangedBlockViewModel? block = viewModel.GetChangedBlock(blockIndex);
-        if (block is null)
+        if (viewModel.GetChangedBlock(blockIndex) is not { } block)
         {
             return;
         }
@@ -312,30 +260,16 @@ public sealed partial class HexEditorPanel : UserControl
 
     private void HexByteEditBox_OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (DataContext is not HexEditorWorkspaceViewModel viewModel ||
-            sender is not TextBox ||
-            _inlineEditAddress is null)
+        if (e.Key is Key.Enter or Key.Escape && DataContext is HexEditorWorkspaceViewModel { IsInlineEditActive: true } viewModel)
         {
-            return;
-        }
-
-        if (e.Key == Key.Enter)
-        {
-            CompleteInlineEdit(viewModel, commit: true);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
-        {
-            CompleteInlineEdit(viewModel, commit: false);
+            CompleteInlineEdit(viewModel, commit: e.Key == Key.Enter);
             e.Handled = true;
         }
     }
 
     private void HexByteEditBox_OnLostFocus(object? sender, RoutedEventArgs e)
     {
-        if (!_isCompletingInlineEdit &&
-            DataContext is HexEditorWorkspaceViewModel viewModel &&
-            _inlineEditAddress is not null)
+        if (DataContext is HexEditorWorkspaceViewModel viewModel)
         {
             CompleteInlineEdit(viewModel, commit: true);
         }
@@ -357,20 +291,17 @@ public sealed partial class HexEditorPanel : UserControl
         }
     }
 
-    private void HexByteEditBox_OnTextChanged(object? sender, TextChangedEventArgs e)
-    {
-        _ = sender;
-        _ = e;
-    }
-
     private void AsciiSearch_OnTextInput(object? sender, TextInputEventArgs e)
     {
-        if (string.IsNullOrEmpty(e.Text) || e.Text.All(character => character is >= (char)0x20 and <= (char)0x7E))
+        if (e.Text?.Any(character => !IsPrintableAscii(character)) == true)
         {
-            return;
+            e.Handled = true;
         }
+    }
 
-        e.Handled = true;
+    private static bool IsPrintableAscii(char value)
+    {
+        return value is >= (char)0x20 and <= (char)0x7E;
     }
 
     private static void AsciiSearch_OnTextChanged(object? sender, TextChangedEventArgs e)
@@ -380,7 +311,7 @@ public sealed partial class HexEditorPanel : UserControl
             return;
         }
 
-        string filtered = new([.. text.Where(character => character is >= (char)0x20 and <= (char)0x7E)]);
+        string filtered = new([.. text.Where(IsPrintableAscii)]);
         if (string.Equals(text, filtered, StringComparison.Ordinal))
         {
             return;
@@ -406,70 +337,46 @@ public sealed partial class HexEditorPanel : UserControl
         long address,
         Rect bounds)
     {
-        if (_inlineEditAddress is not null)
-        {
-            CompleteInlineEdit(viewModel, commit: true);
-        }
-
+        CompleteInlineEdit(viewModel, commit: true);
         viewModel.BeginByteEditCommand.Execute(address);
         if (!viewModel.IsInlineEditActive)
         {
             return;
         }
 
-        _inlineEditAddress = address;
         HexInlineEditor.Text = viewModel.GetCurrentHex(address);
         HexInlineEditor.Width = Math.Max(24, bounds.Width - 2);
         HexInlineEditor.Height = bounds.Height;
         HexInlineEditor.Margin = new Thickness(bounds.X + 1, bounds.Y, 0, 0);
         HexInlineEditor.IsVisible = true;
-        Dispatcher.UIThread.Post(() =>
-        {
-            _ = HexInlineEditor.Focus();
-            HexInlineEditor.SelectAll();
-        }, DispatcherPriority.Input);
+        FocusAndSelectAll(HexInlineEditor);
     }
 
     private void CompleteInlineEdit(HexEditorWorkspaceViewModel viewModel, bool commit)
     {
-        if (_isCompletingInlineEdit || _inlineEditAddress is not long address)
+        if (viewModel.ActiveInlineEditAddress is not long address)
         {
             return;
         }
 
-        _isCompletingInlineEdit = true;
-        try
+        if (commit)
         {
-            if (commit)
+            viewModel.CommitByteEditCommand.Execute(new HexEditorByteEditRequest(address, HexInlineEditor.Text ?? string.Empty));
+            if (viewModel.IsInlineEditActive)
             {
-                viewModel.CommitByteEditCommand.Execute(new HexEditorByteEditRequest(
-                    address,
-                    HexInlineEditor.Text ?? string.Empty));
-                if (viewModel.IsInlineEditActive)
-                {
-                    viewModel.SetTextEntryFocused(true);
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        _ = HexInlineEditor.Focus();
-                        HexInlineEditor.SelectAll();
-                    }, DispatcherPriority.Input);
-                    return;
-                }
+                viewModel.SetTextEntryFocused(true);
+                FocusAndSelectAll(HexInlineEditor);
+                return;
             }
-            else
-            {
-                viewModel.CancelByteEditCommand.Execute(address);
-            }
+        }
+        else
+        {
+            viewModel.CancelByteEditCommand.Execute(address);
+        }
 
-            HexInlineEditor.IsVisible = false;
-            _inlineEditAddress = null;
-            viewModel.SetTextEntryFocused(false);
-            _ = HexViewport.Focus();
-        }
-        finally
-        {
-            _isCompletingInlineEdit = false;
-        }
+        HexInlineEditor.IsVisible = false;
+        viewModel.SetTextEntryFocused(false);
+        _ = HexViewport.Focus();
     }
 
     private static void BindContextCommand(MenuItem menuItem, string header, ICommand command, object parameter)
@@ -486,11 +393,7 @@ public sealed partial class HexEditorPanel : UserControl
             return;
         }
 
-        if (_inlineEditAddress is not null)
-        {
-            CompleteInlineEdit(viewModel, commit: true);
-        }
-
+        CompleteInlineEdit(viewModel, commit: true);
         _pendingDocumentScrollRow = checked((int)Math.Floor(e.NewValue));
         QueueDocumentScroll(viewModel);
     }
@@ -500,11 +403,6 @@ public sealed partial class HexEditorPanel : UserControl
         if (DataContext is not HexEditorWorkspaceViewModel viewModel || e.Delta.Y == 0)
         {
             return;
-        }
-
-        if (_inlineEditAddress is not null)
-        {
-            CompleteInlineEdit(viewModel, commit: true);
         }
 
         const int rowsPerWheelStep = 3;
@@ -531,11 +429,7 @@ public sealed partial class HexEditorPanel : UserControl
 
         Point point = e.GetPosition(HexViewport);
         bool isRightButton = e.GetCurrentPoint(HexDocumentSurface).Properties.IsRightButtonPressed;
-        if (isRightButton &&
-            HexViewport.TryGetStructuralBlockAt(
-                point,
-                out HexViewportCell structuralCell,
-                out _))
+        if (isRightButton && HexViewport.TryGetStructuralBlockAt(point, out HexViewportCell structuralCell, out _))
         {
             _ = HexViewport.Focus();
             OpenStructuralContextMenu(viewModel, structuralCell.StructuralBlockIndex);
@@ -571,6 +465,7 @@ public sealed partial class HexEditorPanel : UserControl
 
     private void RequestDocumentScroll(HexEditorWorkspaceViewModel viewModel, int rowDelta)
     {
+        CompleteInlineEdit(viewModel, commit: true);
         int currentTarget = _isDocumentScrollQueued
             ? _pendingDocumentScrollRow
             : viewModel.ViewportStartRow;
