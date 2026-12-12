@@ -10,6 +10,7 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 // matching firmware version establishes a counterpart or a logical family.
 internal sealed partial record IcPublishedRoute
 {
+    internal PlanKindTraits Traits => PlanKindTraits.For(Publication.Axes.WorkflowId);
     internal IcDynamicRoutePublication? DynamicPublication { get; init; }
 }
 
@@ -47,9 +48,8 @@ internal static partial class IcContractProjector
         {
             return null;
         }
-        string workflow = Text(route, "workflow");
-        bool reference = workflow == ExperienceIds.CtrlRamReplace;
-        if (reference && (Optional(node, "report-metadata-routes") is null || Optional(node, "memory-layout-routes") is null))
+        PlanKindTraits traits = PlanKindTraits.For(Text(route, "workflow"));
+        if (traits.IsCtrlRam && (Optional(node, "report-metadata-routes") is null || Optional(node, "memory-layout-routes") is null))
         {
             throw Error(node, IcFileErrorCode.MissingField, "DynamicPublication.Counterparts");
         }
@@ -58,19 +58,12 @@ internal static partial class IcContractProjector
         string? family = OptionalText(node, "logical-family-id");
         string? compositeId = OptionalText(node, "composite-profile-id");
         string? compositeVersion = OptionalText(node, "composite-profile-version");
-        bool hasCompositeId = compositeId is not null;
-        bool hasCompositeVersion = compositeVersion is not null;
-        if ((!reference && (!report.IsEmpty || !memory.IsEmpty || compositeId is not null || compositeVersion is not null)) ||
-            (workflow != ExperienceIds.GeneralMerge && family is not null) || hasCompositeId != hasCompositeVersion)
-        {
-            throw Error(node, IcFileErrorCode.InvalidField, "DynamicPublication.WorkflowBindings");
-        }
-        if (report.Length > 1 || memory.Length > 1)
-        {
-            throw Error(node, IcFileErrorCode.InvalidField, "DynamicPublication.Counterparts");
-        }
-        IcDynamicRoutePublication publication = new(family, report, memory, compositeId, compositeVersion);
-        return publication;
+        return (!traits.IsCtrlRam && (!report.IsEmpty || !memory.IsEmpty || compositeId is not null || compositeVersion is not null)) ||
+            (!traits.IsLogical && family is not null) || (compositeId is null) != (compositeVersion is null)
+            ? throw Error(node, IcFileErrorCode.InvalidField, "DynamicPublication.WorkflowBindings")
+            : report.Length > 1 || memory.Length > 1
+                ? throw Error(node, IcFileErrorCode.InvalidField, "DynamicPublication.Counterparts")
+                : new IcDynamicRoutePublication(family, report, memory, compositeId, compositeVersion);
     }
 
     private static ImmutableArray<IcDynamicCounterpart> ReadCounterparts(YamlNode node, string key)

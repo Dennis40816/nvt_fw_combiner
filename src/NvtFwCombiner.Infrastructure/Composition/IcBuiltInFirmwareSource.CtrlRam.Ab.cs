@@ -117,9 +117,9 @@ internal sealed partial class IcBuiltInFirmwareSource
                 }
                 if (inspection is not IcFileResult<int>.Success native)
                 {
-                    nativeCountMismatch ??= IcRuleCompiler.InspectBankCountMismatch(_catalog.Value.Require(), selection, reference);
-                    if (inspection is IcFileResult<int>.Failure failure &&
-                        (referenceError is null || IcRuleCompiler.MatchesBankReferenceNativeCount(_catalog.Value.Require(), selection, reference)))
+                    (CompositionIssue? issue, bool matches) = IcRuleCompiler.InspectBankCounts(_catalog.Value.Require(), selection, reference);
+                    nativeCountMismatch ??= issue;
+                    if (inspection is IcFileResult<int>.Failure failure && (referenceError is null || matches))
                     {
                         referenceError = failure.Error;
                     }
@@ -186,9 +186,9 @@ internal sealed partial class IcBuiltInFirmwareSource
                 {
                     return new(true, []);
                 }
-                nativeCountMismatch ??= IcRuleCompiler.InspectBankCountMismatch(_catalog.Value.Require(), available.Value, payload);
-                if (inspected is IcFileResult<int>.Failure failure &&
-                    (referenceError is null || IcRuleCompiler.MatchesBankReferenceNativeCount(_catalog.Value.Require(), available.Value, payload)))
+                (CompositionIssue? issue, bool matches) = IcRuleCompiler.InspectBankCounts(_catalog.Value.Require(), available.Value, payload);
+                nativeCountMismatch ??= issue;
+                if (inspected is IcFileResult<int>.Failure failure && (referenceError is null || matches))
                 {
                     referenceError = failure.Error;
                 }

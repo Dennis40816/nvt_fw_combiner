@@ -1,3 +1,4 @@
+using System.Globalization;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -7,6 +8,69 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Locks CtrlRAM V2 routing to profile and typed-plan authority.</summary>
 public sealed class CtrlRamV2RouteRegistryTests
 {
+    // BUG-20261212-nt51923-cascade-ctrlram-binding: the shipped DiffDLM annotation spans both 0xC00 allocations.
+    // Remove a map here when its data is fixed. The test fails until then if the map starts to bind.
+    private static readonly HashSet<string> KnownUnboundMaps = new(StringComparer.Ordinal)
+    {
+        "nt51923-ctrlram-fw141-cascade3-full-flash",
+        "nt51923-ctrlram-fw141-cascade3-tp-work-240k",
+    };
+
+    /// <summary>Every displayed allocation binds to a distinct canonical CtrlRAM region, including active DiffDLM prefixes.</summary>
+    [Fact]
+    public void EveryCtrlRamTopologyBindsDisplayRegionsOneToOne()
+    {
+        var seenKnown = new HashSet<string>(StringComparer.Ordinal);
+        Assert.NotEmpty(CtrlRamV2RouteRegistry.All);
+        Assert.All(CtrlRamV2RouteRegistry.All, route =>
+        {
+            LegacyCombinerPostbuildProfile profile = Assert.Single(
+                LegacyCombinerPostbuildCatalog.GetProfiles(route.Key.IcId),
+                candidate => candidate.ProcessorId == route.Key.PostbuildProcessorId);
+            Assert.All(CanonicalDynamicRouteInventory.CreateCtrlRamDefinitions(route), definition =>
+            {
+                TopologyRequirement topology = definition.Map.Applicability.TopologyRequirement;
+                int first = topology.ExactChipCount ?? topology.MinimumChipCount ?? definition.Selector.MinimumCount;
+                // An unbounded generic cascade has one fixed shape. Finite maps can vary by count.
+                int last = topology.MaximumChipCount ?? first;
+                for (int count = first; count <= last; count++)
+                {
+                    string number = first == last ? definition.Selector.Token : count.ToString(CultureInfo.InvariantCulture);
+                    CtrlRamInspectionDisplay display = BuiltInCtrlRamAuthoringAdapter.CreateDisplay(
+                        route.Key.IcId, number, profile,
+                        profile.EffectiveCommonFwVersion.ToString(), hasReadableBase: true);
+                    Assert.Null(display.Issue);
+                    Assert.NotEmpty(display.Regions);
+                    var bound = new HashSet<string>(StringComparer.Ordinal);
+                    bool allBound = true;
+                    foreach (CtrlRamRegion annotation in display.Regions)
+                    {
+                        FirmwareRegion[] matches =
+                        [
+                            .. definition.Map.Regions.Where(region =>
+                                region.Kind == FirmwareRegionKind.CtrlRam && region.Range.Start == annotation.Start &&
+                                (region.Range.Length == annotation.Length ||
+                                 (annotation.Role == CtrlRamRegionRole.DiffDlm &&
+                                  annotation.Length > 0 && annotation.Length < region.Range.Length))),
+                        ];
+                        allBound &= matches.Length == 1 && bound.Add(matches[0].RegionId);
+                    }
+                    string mapId = definition.Map.MapId;
+                    if (KnownUnboundMaps.Contains(mapId))
+                    {
+                        _ = seenKnown.Add(mapId);
+                        Assert.False(allBound, $"{mapId} now binds one-to-one: close the bug and remove it from {nameof(KnownUnboundMaps)}.");
+                    }
+                    else
+                    {
+                        Assert.True(allBound, $"{mapId}: a CtrlRAM annotation does not bind to exactly one distinct allocation.");
+                    }
+                }
+            });
+        });
+        Assert.True(KnownUnboundMaps.SetEquals(seenKnown), $"Known unbound maps not found: {string.Join(", ", KnownUnboundMaps.Except(seenKnown))}");
+    }
+
     /// <summary>Every declared CtrlRAM route must normalize through its trusted bundle.</summary>
     [Fact]
     public void EveryDeclaredRouteNormalizesThroughItsTrustedBundle()

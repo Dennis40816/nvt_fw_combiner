@@ -28,7 +28,7 @@ The test sees pasted and inline uses. It does not see a second implementation wr
 | Lowercase SHA-256 digest predicate | `CanonicalSha256` (Domain) | 18 in 18 files, including distinct case/length variants | Reuse `IsValid` for lowercase ASCII digests; preserve boundary null handling and failures. `FileStamp`, excluded catalog/IC-tree sites and VersionManagement remain for later work. |
 | Hex text of bytes | none yet | 85 in 55 files | Same owner as SHA-256 when the text is a digest. `Convert.ToHexStringLower` is the platform call. |
 | Full path before a guard check | `FileSystemPathGuard`, `ProtectedPathGuard` (Infrastructure); `ManagedPathSafety` (version management); `WindowsNoFollowPath` (Platform no-follow custody) | 177 in 86 files | Call a guard. Do not call `Path.GetFullPath` in new code. |
-| Region-kind string to `FirmwareRegionKind` | none yet. Two private switches. | 24 arms in 2 files | `FirmwareFamilyResolutionNormalizer.Scalars.cs` and `IcContractProjector.Memory.cs` hold identical copies. One Domain parser replaces both in a separate change. |
+| Region-kind string to `FirmwareRegionKind` | `FirmwareRegion.ParseKind` (Domain) | 12 arms in 1 file | Family and IC readers share the Domain parser and report errors at their own declaration sites. |
 
 "Inline uses" are matches of the pattern in `concept-owner-baselines.json`, measured on `1.3.0` at ca0968807.
 
