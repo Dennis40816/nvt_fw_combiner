@@ -65,4 +65,5 @@
           DestinationFiles="@(CatalogEvidenceFiles->'$(OutDir)ceh\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
+  <Import Project="..\..\eng\ic-tree\NvtFwCombiner.BuiltInIcTree.targets" />
 </Project>
