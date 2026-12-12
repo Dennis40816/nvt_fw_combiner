@@ -50,9 +50,9 @@ internal static partial class FirmwareFamilyResolutionNormalizer
             static map => map.MapId,
             StringComparer.Ordinal);
         FirmwareMapFactBinding<FirmwareCapabilityFact>[] capabilities = NormalizeCapabilities(
-            document.Capabilities, aliases, normalizedMapsById, structuresByMap, mapApplicabilities, aliasApplicabilities);
+            document.Capabilities, aliases, normalizedMapsById, structuresByMap, aliasApplicabilities);
         FirmwareFamilyRelationship[] familyRelationships = NormalizeFamilyRelationships(
-            document, normalizedMaps, structuresByMap);
+            document.FamilyRelationships ?? [], membersById, normalizedMapsById, structuresByMap);
         FirmwareAbFormatPolicy? abFormatPolicy = NormalizeAbFormatPolicy(document.AbFormatPolicy);
 
         try
