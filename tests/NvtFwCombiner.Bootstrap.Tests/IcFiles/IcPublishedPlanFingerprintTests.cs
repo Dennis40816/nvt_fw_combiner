@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -14,7 +15,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     [Fact]
     public void GeneratePublishedV2PlanFingerprintRows()
     {
-        ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints();
+        ImmutableArray<PublishedPlanFingerprintRow> rows = PublishedPlanFingerprints;
 
         Assert.Equal(94, rows.Select(static row => row.RouteId).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(118, rows.Length);
@@ -29,7 +30,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     [Fact]
     public void EveryDeclaredPlanFingerprintEqualsCurrentV2Product()
     {
-        ImmutableArray<PublishedPlanFingerprintRow> rows = CapturePublishedPlanFingerprints();
+        ImmutableArray<PublishedPlanFingerprintRow> rows = PublishedPlanFingerprints;
 
         Assert.Equal(118, rows.Length);
         Assert.All(rows, row =>
@@ -39,7 +40,16 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
             Assert.NotNull(row.V2PlanFingerprint);
             Assert.Equal(row.PublishedPlanFingerprint ?? row.V2PlanFingerprint, selection.V2PlanFingerprint);
         });
+
+        using JsonDocument baseline = JsonDocument.Parse(File.ReadAllBytes(RepositoryPaths.FromRepositoryRoot(
+            "tests", "NvtFwCombiner.Bootstrap.Tests", "IcFiles", "IcPublishedPlanFingerprintBaseline.json")));
+        FrozenPlan[] expected = baseline.RootElement.GetProperty("rows").Deserialize<FrozenPlan[]>()!;
+        Assert.Equal(expected, rows.Select(static row => new FrozenPlan(row.RouteId, row.SelectionIndex,
+            row.Binding, row.Layout, row.Plan, row.V2PlanFingerprint, row.Status)));
     }
+
+    private ImmutableArray<PublishedPlanFingerprintRow> PublishedPlanFingerprints =>
+        products.GetOrCompile("published-plan-fingerprints", "v2", CapturePublishedPlanFingerprints);
 
     private ImmutableArray<PublishedPlanFingerprintRow> CapturePublishedPlanFingerprints()
     {
@@ -68,6 +78,9 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
         }
         return rows.ToImmutable();
     }
+
+    private sealed record FrozenPlan(string RouteId, int SelectionIndex, string Binding, string Layout,
+        string Plan, string? Fingerprint, string Status);
 
     private sealed record PublishedPlanFingerprintRow(string RouteId, int SelectionIndex, string File,
         string Binding, string Layout, string Plan, string? V2PlanFingerprint, string? PublishedPlanFingerprint, string Status, string Detail);

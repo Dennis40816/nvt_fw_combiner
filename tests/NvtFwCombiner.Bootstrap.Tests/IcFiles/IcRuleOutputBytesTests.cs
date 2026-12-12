@@ -87,7 +87,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             {
                 observedPins.Add(new NotRunPin(route.RouteId, reason));
             }
-            else if (result.Status is "NOT-RUN" or "BYTES-DIFF")
+            else if (result.Status != (ExpectsRefusal(route.RouteId) ? "EXPECTED-REFUSAL" : "BYTES-EQUAL"))
             {
                 failures.Add(line);
             }
@@ -98,6 +98,14 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             observedPins.OrderBy(static pin => pin.RouteId, StringComparer.Ordinal));
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
+
+    // At 81fcebd3f, ADR 0089 refuses these four conflicting DP/TP recipes.
+    // The other measured routes must match g.0 even if both live plans agree.
+    private static bool ExpectsRefusal(string routeId) => routeId is
+        "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k" or
+        "route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k" or
+        "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k" or
+        "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k";
 
     private async Task<ByteResult> MeasureRouteAsync(
         IcRuleInventoryRoute route, JsonElement recipe, JsonElement capture, TempWorkspace workspace)
@@ -115,13 +123,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             try
             {
                 IcCompiledRulePlan candidate = CompileCandidate(route, seed, product);
-                // These frozen synthetic recipes share the same conflicting DP/TP pattern.
-                // ADR 0089 requires refusal; no frozen input, output byte or hash is rebound.
-                if (route.RouteId is
-                    "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k" or
-                    "route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k" or
-                    "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k" or
-                    "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k")
+                if (ExpectsRefusal(route.RouteId))
                 {
                     CompositionExecutionResult refused = await ExecuteResultAsync(product, candidate.Plan);
                     Assert.Equal(CompositionExecutionStatus.Failed, refused.Status);
