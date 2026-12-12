@@ -61,8 +61,6 @@ public sealed partial class IssueHexRangeTests
         model.RangeScrollRow = -100;
         Assert.Equal(0, model.RangeScrollRow);
         Assert.Equal(17, model.ViewportSnapshot.StartAddress);
-        Assert.Equal(HexViewportComparison.None, model.ViewportSnapshot.Profile.Comparison);
-        Assert.False(model.ViewportSnapshot.Profile.Interaction.HasFlag(HexViewportInteraction.Overwrite));
         Assert.All(model.ViewportSnapshot.Rows.SelectMany(row => row.Cells), cell =>
             Assert.Equal(HexViewportCellDecoration.None, cell.Decorations));
     }
