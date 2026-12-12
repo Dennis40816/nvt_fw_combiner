@@ -151,12 +151,10 @@ SHA-256. Before any process starts, the host verifies source bytes and requires
 that exact hash in the current request's `AllowedScriptHashes`. A missing hash
 returns `ApprovalRequired`; saved approval never admits a run. The owner decision
 of 2026-12-05 applies consent to this run only, even when the next run uses
-identical bytes. The dormant CLI accepts repeatable `--allow-script <sha256>`:
-exactly 64 hex characters, with case-insensitive input normalized to lowercase.
-Prefixes, whitespace and other forms are refused. Missing confirmations include
-each name/hash and the exact `--allow-script` argument to add. `--yes` does not
-approve scripts.
-GUI confirmation and production command dispatch remain integration work.
+identical bytes. Missing confirmations include each name and hash.
+`ConfirmAll` does not approve scripts.
+No command line entry exists for script runs. GUI confirmation and production
+command dispatch remain integration work.
 
 Evidence records script identity, exact interpreter path/arguments, observed
 version, phase/step, parameters, exit code, duration, final 4 KiB of UTF-8 stderr,

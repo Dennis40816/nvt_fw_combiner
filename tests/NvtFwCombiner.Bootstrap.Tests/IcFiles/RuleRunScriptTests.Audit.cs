@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using System.Text;
-using System.Text.Json;
 using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
@@ -47,8 +46,6 @@ public sealed partial class UserScriptHostTests
         Assert.All(audit.Steps, static step => Assert.Equal(UserScriptSequenceDisposition.NotStarted, step.Disposition));
         Assert.Empty(runner.Commands);
         Assert.Equal([0xA5], await ReadBytesAsync(destination, TestContext.Current.CancellationToken));
-        using JsonDocument json = JsonDocument.Parse(RunCliCommandHandler.Serialize(result));
-        Assert.Equal("HashMismatch", json.RootElement.GetProperty("storeFailure").GetString());
     }
 
     /// <summary>Caller cancellation after one completed invocation keeps its audit and starts no next process.</summary>
@@ -74,8 +71,6 @@ public sealed partial class UserScriptHostTests
         Assert.Equal(2, runner.Commands.Count);
         Assert.Equal([0xA5], await ReadBytesAsync(destination, TestContext.Current.CancellationToken));
         Assert.Empty(Directory.EnumerateDirectories(workspace.PathFor("staging")));
-        using JsonDocument json = JsonDocument.Parse(RunCliCommandHandler.Serialize(result));
-        Assert.Equal("Ran", json.RootElement.GetProperty("userScripts").GetProperty("steps")[0].GetProperty("disposition").GetString());
     }
 
     /// <summary>An exception while recompiling changed pre bytes cannot erase the completed script evidence.</summary>

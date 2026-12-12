@@ -1,14 +1,14 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Security.Cryptography;
 using System.Text.Json;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
 
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
-/// <summary>Protocol-only preparation and parsing. The staged host owns processes, custody and mutation facts.</summary>
+/// <summary>Prepares and parses the script protocol. UserScriptRunner owns processes, custody and mutation facts.</summary>
 internal sealed class UserScriptProcessorAdapter(
     UserScriptInterpreterSettings settings,
     UserScriptInterpreterResolver resolver,
@@ -33,7 +33,7 @@ internal sealed class UserScriptProcessorAdapter(
             refusal = UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.UnsupportedScript,
                 "Only Python .py and PowerShell .ps1 source is supported.");
         }
-        else if (!string.Equals(Hash(request.ScriptBytes.Span), request.Script.Sha256, StringComparison.Ordinal))
+        else if (!string.Equals(CanonicalSha256.Compute(request.ScriptBytes.Span), request.Script.Sha256, StringComparison.Ordinal))
         {
             refusal = UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.IdentityMismatch,
                 "Script content does not match the declared SHA-256.");
@@ -84,7 +84,7 @@ internal sealed class UserScriptProcessorAdapter(
                 region.Range.AddressSpace, region.Range.Start, region.Range.End, AccessName(region.Access)))],
             [.. request.Fields],
             [.. request.Inputs.Select(input => new UserScriptInputDocument(input.Slot,
-                "inputs/" + input.Slot + ".bin", input.Bytes.Length, Hash(input.Bytes.Span)))],
+                "inputs/" + input.Slot + ".bin", input.Bytes.Length, CanonicalSha256.Compute(input.Bytes.Span)))],
             [.. request.Writable], request.OutputLength);
         await WriteAsync(Path.Combine(runDirectory, "request.json"),
             JsonSerializer.SerializeToUtf8Bytes(document, UserScriptProtocolJson.Default.UserScriptRequestDocument),
@@ -143,11 +143,6 @@ internal sealed class UserScriptProcessorAdapter(
         {
             throw new IOException("A staged protocol file must not be a link or reparse point.");
         }
-    }
-
-    internal static string Hash(ReadOnlySpan<byte> bytes)
-    {
-        return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
     }
 
     private static void ValidateResult(UserScriptResultDocument result, UserScriptRequest request)

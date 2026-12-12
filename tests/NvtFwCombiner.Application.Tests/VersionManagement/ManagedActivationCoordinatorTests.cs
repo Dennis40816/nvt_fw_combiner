@@ -17,8 +17,7 @@ public sealed partial class ManagedActivationCoordinatorTests
             "managed",
             store,
             new HealthyRepository(),
-            process,
-            TimeSpan.FromSeconds(1));
+            process);
 
         ManagedLauncherResult result = await coordinator.RunAsync(TestContext.Current.CancellationToken);
 
@@ -26,6 +25,7 @@ public sealed partial class ManagedActivationCoordinatorTests
         Assert.Equal("0.10.6", store.State.ActiveVersion?.ToString());
         Assert.Equal("0.10.6", store.State.LastKnownGoodVersion?.ToString());
         Assert.Equal(["0.10.6"], process.Starts);
+        Assert.Equal(TimeSpan.FromSeconds(60), process.ReadyDeadline);
     }
 
     /// <summary>Candidate failure starts the prior last-known-good once and clears pending before fallback.</summary>
@@ -570,6 +570,7 @@ public sealed partial class ManagedActivationCoordinatorTests
     {
         private readonly Queue<ManagedProcessStartOutcome> _outcomes = new(outcomes);
 
+        internal TimeSpan ReadyDeadline { get; private set; }
         internal List<string> Starts { get; } = [];
         internal Queue<ManagedProcessLifetimeStatus> LifetimeStatuses { get; } = [];
 
@@ -591,6 +592,7 @@ public sealed partial class ManagedActivationCoordinatorTests
             TimeSpan readyDeadline,
             CancellationToken cancellationToken)
         {
+            ReadyDeadline = readyDeadline;
             Starts.Add(version.ToString());
             return ValueTask.FromResult(new ManagedProcessStartResult(_outcomes.Dequeue(), null));
         }

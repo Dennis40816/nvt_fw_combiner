@@ -828,7 +828,6 @@ UISMOKE_PARTITION_PART_1 = (
     "MemoryCoverageDpFieldTests",
     "MemoryPostprocessingTextTests",
     "NavigationCheckedStateTests",
-    "RecalculationConfirmFactsTests",
     "ReportHistoryPersistenceTests",
     "ReportInputFeedbackTests",
     "ReportProjectionConcurrencyTests",

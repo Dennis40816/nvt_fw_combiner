@@ -3,6 +3,7 @@
 using System.Text.Json;
 using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.UserScripts;
@@ -85,13 +86,13 @@ public sealed partial class UserScriptHostTests
         RuleRunResult.Failed failed = Assert.IsType<RuleRunResult.Failed>(await service.RunAsync(fixture.Request, TestContext.Current.CancellationToken));
 
         Assert.Equal([0xAA, 0xBB], await ReadBytesAsync(destination, TestContext.Current.CancellationToken));
+        RuleRunScriptAudit audit = Assert.IsType<RuleRunScriptAudit>(failed.UserScripts);
+        Assert.True(audit.ProcessedByUserScript);
         Assert.Equal([UserScriptSequenceDisposition.Ran, UserScriptSequenceDisposition.Failed,
             UserScriptSequenceDisposition.NotStarted, UserScriptSequenceDisposition.SkippedByRule],
-            Assert.IsType<RuleRunScriptAudit>(failed.UserScripts).Steps.Select(static step => step.Disposition));
+            audit.Steps.Select(static step => step.Disposition));
         Assert.Equal(4, runner.Commands.Count);
         Assert.Empty(Directory.EnumerateDirectories(workspace.PathFor("staging")));
-        using JsonDocument report = JsonDocument.Parse(RunCliCommandHandler.Serialize(failed));
-        Assert.True(report.RootElement.GetProperty("userScripts").GetProperty("processedByUserScript").GetBoolean());
     }
 
     /// <summary>Length changes, outside writes, input-copy edits and script warnings adopt bytes and appear in checks.</summary>
@@ -115,15 +116,15 @@ public sealed partial class UserScriptHostTests
         Assert.Contains(completed.Report.Checks, static issue => issue.Code == "user-rule.script.length-changed");
         Assert.Contains(completed.Report.Checks, static issue => issue.Code == "user-rule.script.outside-declared-range");
         Assert.Contains(completed.Report.Checks, static issue => issue.Code == "user-rule.script.input-copy-changed");
-        Assert.Contains(completed.Report.Checks, static issue => issue.Message == "Inspect the result.");
+        Assert.Contains(completed.Report.Checks, static issue =>
+            issue.Severity == CompositionIssueSeverity.Warning && issue.Message == "Inspect the result.");
         UserScriptSequenceAudit global = Assert.IsType<RuleRunScriptAudit>(completed.Report.UserScripts).Steps[0];
         Assert.Equal(32, global.OriginalLength);
         Assert.Equal(33, global.ResultLength);
         Assert.Equal([new UserScriptRange("work", 32, 33)], global.OutsideWriteRanges);
-        Assert.Equal(10, RunCliCommandHandler.ExitCode(completed));
     }
 
-    /// <summary>No-script runs preserve complete bytes and complete report JSON, and use the same output name.</summary>
+    /// <summary>No-script runs preserve the complete bytes, report and output receipt across generations.</summary>
     [Fact]
     public async Task NoScriptRunKeepsBytesNameAndReport()
     {
@@ -137,11 +138,11 @@ public sealed partial class UserScriptHostTests
 
         Assert.Equal([1, .. new byte[31]], await ReadBytesAsync(first.Receipt.OutputId, TestContext.Current.CancellationToken));
         Assert.Equivalent(first.Report with { Generation = second.Report.Generation }, second.Report, strict: true);
-        Assert.Equal(RunCliCommandHandler.Serialize(first), RunCliCommandHandler.Serialize(second));
-        const string oldReport = """{"status":"completed","code":null,"subject":null,"output":"WORKSPACE/output/example.bin","sha256":"01d0fabd251fcbbe2b93b4b927b26ad2a1a99077152e45ded1e678afa45dbec5","confirmations":[],"issues":[],"usage":null,"evidence":[]}""";
-        Assert.Equal(oldReport, RunCliCommandHandler.Serialize(first)
-            .Replace(JsonEncodedText.Encode(workspace.Root).ToString(), "WORKSPACE", StringComparison.Ordinal)
-            .Replace("\\\\", "/", StringComparison.Ordinal));
+        Assert.Equivalent(first.Receipt, second.Receipt, strict: true);
+        Assert.Equal(workspace.PathFor("output/example.bin"), first.Receipt.OutputId);
+        Assert.Equal("01d0fabd251fcbbe2b93b4b927b26ad2a1a99077152e45ded1e678afa45dbec5", first.Receipt.OutputSha256);
+        Assert.Empty(first.Report.Checks);
+        Assert.Empty(first.Report.CheckEvidence);
         Assert.Null(first.Report.UserScripts);
         Assert.Equal("example.bin", first.Report.OutputName);
         Assert.Empty(runner.Commands);

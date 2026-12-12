@@ -22,7 +22,8 @@ public sealed partial class GeneralSelectedFileWarningTests
             workspace, 1280, 800, chinese: chinese);
         await LoadChangedAndUnavailableAsync(host, workspace);
         string output = workspace.PathFor("output.bin");
-        await host.Shell.Merge.BuildMergeAsync(output);
+        await host.Shell.Merge.RequestBuildOutputDeliveryAsync();
+        await host.Shell.ConfirmLooseBuildAsync(output);
         Assert.True(host.Shell.RunSession.LastRunResult.Succeeded, host.Shell.RunSession.LastRunResult.Detail);
         Assert.Equal(2, host.Shell.Reports.LoadedReport.Issues.Count);
         host.Shell.ShowMergeCommand.Execute(null);

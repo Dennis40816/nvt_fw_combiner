@@ -128,7 +128,8 @@ public sealed partial class ShellNavigationSystemTests
         Assert.NotSame(previous, current);
         Assert.False(await shell.Replace.RequestBuildOutputDeliveryAsync(exactSession: previous));
         string recoveredOutput = workspace.PathFor("recovered.bin");
-        await shell.Replace.BuildReplaceAsync(recoveredOutput);
+        Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
+        await shell.ConfirmLooseBuildAsync(recoveredOutput);
         Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
 
         MainWindowViewModel fresh = await PresentationTestHost.CreateViewModelAsync(host, TestContext.Current.CancellationToken);
@@ -141,7 +142,8 @@ public sealed partial class ShellNavigationSystemTests
         await RestoreCtrlRamInputsAsync(fresh, inputs);
         Assert.True(fresh.Replace.CanBuildReplace, fresh.Replace.ReplaceReadinessStatus);
         string freshOutput = workspace.PathFor("fresh.bin");
-        await fresh.Replace.BuildReplaceAsync(freshOutput);
+        Assert.True(await fresh.Replace.RequestCtrlRamBuildSettingsAsync());
+        await fresh.ConfirmLooseBuildAsync(freshOutput);
         Assert.True(fresh.RunSession.LastRunResult.Succeeded, fresh.RunSession.LastRunResult.Detail);
         Assert.Equal(File.ReadAllBytes(freshOutput), File.ReadAllBytes(recoveredOutput));
     }
