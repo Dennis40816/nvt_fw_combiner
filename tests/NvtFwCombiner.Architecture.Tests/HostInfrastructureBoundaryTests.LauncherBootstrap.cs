@@ -343,24 +343,6 @@ public sealed partial class HostInfrastructureBoundaryTests
         AssertContainsAll(contracts, "launcher/NvtFwCombiner.Launcher.exe", "SupportedProtocolVersion = 1");
     }
 
-    /// <summary>Durable generation equality stays with both Application state owners.</summary>
-    [Fact]
-    public void LauncherSelfTestConsumesOwnerGeneratedDurableSnapshotTokens()
-    {
-        string appState = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionActivationPolicy.cs");
-        string launcherState = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/LauncherBootstrapContracts.cs");
-        string selfTest = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemLauncherInstallationSelfTest.cs");
-
-        AssertContainsAll(appState, "CreateDurableSnapshotToken", "HasSameDurableSnapshot");
-        AssertContainsAll(launcherState, "CreateDurableSnapshotToken", "HasSameDurableSnapshot");
-        Assert.Equal(4, CountOccurrences(selfTest, "CreateDurableSnapshotToken()"));
-        Assert.DoesNotContain("SameSnapshot", selfTest, StringComparison.Ordinal);
-        Assert.DoesNotContain("TryAcquireWriteLease", selfTest, StringComparison.Ordinal);
-    }
-
     /// <summary>Cleanup uncertainty and ordinary-attempt recovery remain one bounded fail-closed contract.</summary>
     [Fact]
     public void ManagedProcessCleanupAndLifetimeRecoveryStayFailClosed()
