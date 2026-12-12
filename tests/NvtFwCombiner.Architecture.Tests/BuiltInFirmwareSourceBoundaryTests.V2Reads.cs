@@ -208,8 +208,6 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         ("V2BuiltInFirmwareSource.Tools.cs", "ReadCtrlRamRoute", "CtrlRamV2RouteRegistry.All", 1,
             "V2 CtrlRAM postbuild branch."),
         ("../Bundles/AcceptedPrebuiltProfileCatalog.cs", "TryAccept", "ProfileBundleLoader.AdmitManifest", 1, "Retained V2 data owner access."),
-        ("../FlashMaps/BuiltInTpFlashMapCatalog.Selection.cs", "Catalog", "BuiltInTpFlashMapCatalog.GetRegions", 1, "Retained V2 data owner access."),
-        ("../FlashMaps/BuiltInTpFlashMapCatalog.Selection.cs", "Catalog", "BuiltInTpFlashMapCatalog.GetRegionsForPlan", 1, "Retained V2 data owner access."),
         ("BuiltInCommonFwSelector.cs", "FindTpFlashMap", "BuiltInTpFlashMapCatalog.ShippedCatalog", 1, "Retained V2 data owner access."),
         ("BuiltInCommonFwSelector.cs", "MustRefuseWithoutTpRegions", "BuiltInTpFlashMapCatalog.IcIds", 1, "Retained V2 data owner access."),
         ("BuiltInCommonFwSelector.cs", "TrySelect", "BuiltInPostbuildProfileCatalog.GetProfiles", 1, "Retained V2 data owner access."),
