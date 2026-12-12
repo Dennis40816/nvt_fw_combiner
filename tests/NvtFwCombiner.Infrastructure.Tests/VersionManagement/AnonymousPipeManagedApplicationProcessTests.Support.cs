@@ -127,8 +127,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
 
     internal static async Task<int> WaitForProcessMarkerAsync(string marker)
     {
-        long deadline = Environment.TickCount64 + 5_000;
-        while (Environment.TickCount64 < deadline)
+        using CancellationTokenSource guard = new(ManagedLauncherEntryCoordinator.StartupHangGuard);
+        while (!guard.IsCancellationRequested)
         {
             try
             {
