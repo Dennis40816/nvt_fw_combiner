@@ -166,6 +166,9 @@ public sealed class ActiveSessionSnapshot
     public ResolvedCapability? GetAcceptedCapability(AuthoringDerivedResultKind kind)
     {
         return ExactCapability is { } capability &&
+            capability.Identity.WorkflowId == WorkflowId && capability.Identity.RouteId == SelectedRouteId &&
+            capability.ResolutionToken == ResolutionToken && capability.CapabilityFingerprint == CapabilityFingerprint &&
+            capability.CompiledComposition.CompilationFingerprint == CompilationFingerprint &&
             DerivedPublications.Any(publication =>
                 publication.Kind == kind &&
                 StringComparer.Ordinal.Equals(

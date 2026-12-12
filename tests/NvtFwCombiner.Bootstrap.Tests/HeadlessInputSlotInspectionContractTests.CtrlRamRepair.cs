@@ -344,7 +344,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.Equal(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted, readiness.Build.PrimaryBlocker!.Code);
         _ = Assert.Throws<InvalidOperationException>(() => AcceptedSessionExecutionInputs.RequireCapability(
             healthyShape, ExperienceIds.CtrlRamReplace, "NT51929", AuthoringDerivedResultKind.Inspection));
-        InvalidOperationException refusedAdmission = Assert.Throws<InvalidOperationException>(() => AcceptedSessionCompositionExecution.Admit(
+        InvalidOperationException refusedAdmission = Assert.Throws<InvalidOperationException>(() => AcceptedSessionExecutionInputs.Create(
             _host.Canonical.Catalog, healthyShape, capability, [], bytes, processorLease: null));
         Assert.Equal("Execution requires one current admitted inspection or validation publication.", refusedAdmission.Message);
         ICompositionExecution executor = _host.Services.CompositionExecution;

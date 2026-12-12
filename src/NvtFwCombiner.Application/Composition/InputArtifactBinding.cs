@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -57,6 +58,15 @@ public sealed class InputArtifactBinding
     /// opens this artifact and before any bytes are consumed.
     /// </summary>
     public FileStamp? AcceptedContentStamp { get; }
+
+    internal CompiledInputArtifactInspectionResult? AcceptedInspection { get; init; }
+
+    internal CompiledComposition? InspectedComposition { get; init; }
+
+    internal CompiledInputArtifactInspectionResult? InspectionFor(CompiledComposition composition)
+    {
+        return ReferenceEquals(InspectedComposition, composition) ? AcceptedInspection : null;
+    }
 
     private static void EnsureReportSafeId(string value)
     {

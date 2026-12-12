@@ -349,7 +349,8 @@ public sealed class CompositionRunRequest
 
             string originalFileName = binding.OriginalFileName ?? throw new InvalidOperationException(
                 "A contract-matching V2 binding must retain its original file name.");
-            if (!CompiledInputArtifactInspectionService.AcceptsOriginalFileName(
+            if (binding.InspectionFor(compiledComposition) is null &&
+                !CompiledInputArtifactInspectionService.AcceptsOriginalFileName(
                     compiledComposition,
                     expected.AddressSpaceId,
                     originalFileName))

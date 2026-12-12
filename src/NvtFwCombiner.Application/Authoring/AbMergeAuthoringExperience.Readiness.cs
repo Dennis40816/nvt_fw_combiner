@@ -1,8 +1,10 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Authoring;
 
@@ -30,7 +32,7 @@ internal sealed partial class AbMergeAuthoringExperience
         return session.WorkflowId == ExperienceIds.AbMerge ? session.CurrentInputCapability : null;
     }
 
-    private async ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)> AssessAcceptedFormatAsync(
+    internal async ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)> AssessAcceptedFormatAsync(
         ActiveSessionSnapshot session, ResolvedCapability? accepted, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -50,16 +52,42 @@ internal sealed partial class AbMergeAuthoringExperience
         {
             return (null, issues);
         }
-        AbMergeDpMode mode = GetAcceptedAbDpMode(accepted, definition);
-        CompiledAuthoringSelectedInput[] inputs = CaptureAcceptedAbInputs(session);
-        FormatResolution resolved = await ResolveAbFormatAsync(accepted.Identity.IcId,
-            CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(accepted), inputs, mode, cancellationToken).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
-        return resolved.Capability is null
-            ? (null, resolved.Issues)
-            : !CompiledAuthoringWorkflowService.IsEquivalentExactCapability(accepted, resolved.Capability)
-                ? (null, [new CompositionIssue("AB_FORMAT_CHANGED", "Event Buffer Format rules changed the output layout. Reapply the selected inputs before continuing.")])
-                : (resolved.Format, resolved.Issues);
+        TopologySelection? topology = CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(accepted);
+        if (definition.Family.AbFormatPolicy is null)
+        {
+            return (null, []);
+        }
+
+        // Settings can change across awaits. The primary fields and counts belong to the accepted TP pair.
+        AbMergeFormatSelection? format = session.InputSlotStatuses.FirstOrDefault(static status =>
+            status.AddressSpaceId == CompositionAddressSpaceIds.TpAInput)?.Inspection?.AcceptedPair?.Format;
+        EventBufferFormatConfigurationState? state = await LoadFormatConfigurationAsync(definition, cancellationToken).ConfigureAwait(false);
+        if (_catalog.GetCurrentSnapshot().ResolutionToken != accepted.ResolutionToken)
+        {
+            return (null, StaleAbPublication(currentRoute.Route, definition).Issues);
+        }
+        if (format is null || !ReferenceEquals(format, session.InputSlotStatuses.FirstOrDefault(static status =>
+            status.AddressSpaceId == CompositionAddressSpaceIds.TpBInput)?.Inspection?.AcceptedPair?.Format))
+        {
+            // A session assembled from independent slot inspections has no shared format decision yet.
+            FormatResolution first = ResolveCapturedFormat(currentRoute.Route, definition, topology,
+                CaptureAcceptedAbInputs(session), GetAcceptedAbDpMode(accepted, definition), state);
+            if (first.Capability is null || CompiledAuthoringWorkflowService.IsEquivalentExactCapability(accepted, first.Capability))
+            {
+                return (first.Capability is null ? null : first.Format, first.Issues);
+            }
+        }
+        else
+        {
+            AbMergeFormatAdmissionResult refreshed = AbMergeFormatAdmission.Reassess(
+                definition.Family, accepted.Identity.IcId, state, topology, format);
+            if (refreshed.Selection is null || refreshed.Selection.MapId == format.MapId)
+            {
+                return (refreshed.Selection, refreshed.Issues);
+            }
+        }
+        return (null, [new CompositionIssue("AB_FORMAT_CHANGED",
+            "Event Buffer Format rules changed the output layout. Reapply the selected inputs before continuing.")]);
     }
 
     private static AbMergeDpMode GetAcceptedAbDpMode(ResolvedCapability accepted, CanonicalAbAuthoringDefinition definition)

@@ -1,6 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -109,7 +108,11 @@ public static class AcceptedSessionOutputNameResolver
                     ? null
                     : Path.GetFileName(status.SelectedPathHint),
                 slot.ArtifactClass,
-                stamp));
+                stamp)
+            {
+                AcceptedInspection = status.Inspection,
+                InspectedComposition = composition,
+            });
             summaries.Add(new InputArtifactSummary(
                 addressSpaceId,
                 status.SlotId,
@@ -118,7 +121,7 @@ public static class AcceptedSessionOutputNameResolver
                 status.SelectedPathHint is null
                     ? null
                     : Path.GetFileName(status.SelectedPathHint),
-                CreateExecutionSnapshot(status.Inspection)));
+                status.Inspection?.ExecutionSnapshot));
         }
 
         AcceptedOutputNamingPublication? naming =
@@ -170,17 +173,5 @@ public static class AcceptedSessionOutputNameResolver
             capability.GeneralExecutionPlan?.IcNumberSelection ??
             throw new InvalidOperationException(
                 "Replace output naming requires the exact accepted IC-number selection.");
-    }
-
-    private static InputArtifactExecutionSnapshotSummary? CreateExecutionSnapshot(
-        CompiledInputArtifactInspectionResult? inspection)
-    {
-        return inspection?.AcceptedSnapshotRange is { } acceptedRange &&
-               inspection.AcceptedSnapshotSha256 is { } acceptedSha256
-            ? new InputArtifactExecutionSnapshotSummary(
-                acceptedRange,
-                acceptedSha256,
-                inspection.IgnoredTrailingRange)
-            : null;
     }
 }
