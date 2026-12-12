@@ -226,6 +226,11 @@ Implemented:
   rejects unsupported processor dependencies, and enforces the declared
   mapping-count and total-write limits before compilation.
 - `saved-rule mappings <rule.json>` prints normalized mapping rows and CLI mapping fragments without reading or writing firmware bytes.
+- Release status (1.3.0): production builds every loaded rule as an imported Draft
+  (`SavedRuleLifecycle.Import`), and no production code publishes a rule to the Trusted
+  Catalog. So `--rule` Preview and Build always stop with
+  `saved-rule.lifecycle.execution-not-trusted-published`. Only `saved-rule validate` and
+  `saved-rule mappings` are usable. The owner kept this state for 1.3.0 (12-12).
 - `general-merge preview|build --rule <v2-rule.json> --slot <slot-id=path>` consumes the rule's closed output initializer and General Merge mapping fragments only after explicit slot binding. `--size` and `--fill` cannot override that initializer; the resulting draft compiles through the same General Merge planner/executor as manual mappings.
 - General Merge v2 rules own exact capacity and arbitrary blank fill. Canonical
   semantic hashing excludes path and display name, while reports retain exact
