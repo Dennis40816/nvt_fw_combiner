@@ -26,8 +26,8 @@ def sources():
             checker.builtin_documents(), checker.dynamic_registrations())
 
 
-def first_row(documents):
-    return next(iter(documents.values()))["routes"][0]
+def first_routes(documents):
+    return next(document["routes"] for document in documents.values() if document.get("routes"))
 
 
 def test_all_published_routes_are_owned_by_ic_declarations(sources):
@@ -60,30 +60,32 @@ def test_changed_provenance_is_rejected(sources, field):
 
 def test_changed_selection_is_rejected(sources):
     documents = copy.deepcopy(sources[0])
-    first_row(documents)["selections"][0]["binding"] = "undeclared-binding"
+    first_routes(documents)[0]["selections"][0]["binding"] = "undeclared-binding"
     with pytest.raises(ValueError, match="Checked route selections differ"):
         declarations.admit(documents, *sources[1:])
 
 
 def test_missing_route_is_rejected(sources):
     documents = copy.deepcopy(sources[0])
-    next(iter(documents.values()))["routes"].pop()
+    first_routes(documents).pop()
     with pytest.raises(ValueError, match="94 exact canonical routes"):
         declarations.admit(documents, *sources[1:])
 
 
 def test_extra_route_is_rejected(sources):
     documents = copy.deepcopy(sources[0])
-    extra = copy.deepcopy(first_row(documents))
+    routes = first_routes(documents)
+    extra = copy.deepcopy(routes[0])
     extra["route-id"] = "undeclared-route"
-    next(iter(documents.values()))["routes"].append(extra)
+    routes.append(extra)
     with pytest.raises(ValueError, match="94 exact canonical routes"):
         declarations.admit(documents, *sources[1:])
 
 
 def test_duplicate_route_is_rejected(sources):
     documents = copy.deepcopy(sources[0])
-    next(iter(documents.values()))["routes"].append(copy.deepcopy(first_row(documents)))
+    routes = first_routes(documents)
+    routes.append(copy.deepcopy(routes[0]))
     with pytest.raises(ValueError, match="Duplicate declared route id"):
         declarations.admit(documents, *sources[1:])
 
@@ -127,14 +129,14 @@ def test_each_mapping_rejects_unknown_fields(path, key):
 @pytest.mark.parametrize("value", [None, "invalid", "A" * 64, "0" * 63, "0" * 65])
 def test_malformed_plan_fingerprint_is_rejected(sources, value):
     documents = copy.deepcopy(sources[0])
-    first_row(documents)["selections"][0]["v2-plan-fingerprint"] = value
+    first_routes(documents)[0]["selections"][0]["v2-plan-fingerprint"] = value
     with pytest.raises(ValueError, match="Missing or invalid V2 plan fingerprint"):
         declarations.admit(documents, *sources[1:])
 
 
 def test_missing_plan_fingerprint_is_rejected(sources):
     documents = copy.deepcopy(sources[0])
-    del first_row(documents)["selections"][0]["v2-plan-fingerprint"]
+    del first_routes(documents)[0]["selections"][0]["v2-plan-fingerprint"]
     with pytest.raises(ValueError, match="Missing or invalid V2 plan fingerprint"):
         declarations.admit(documents, *sources[1:])
 

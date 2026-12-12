@@ -44,7 +44,7 @@ public sealed class IcRouteDeclarationAdmissionTests
         ArgumentNullException.ThrowIfNull(prefix);
 
         BuiltInIcTreeCapture capture = Capture();
-        IcFileSource source = capture.Sources.First(static candidate => candidate.Path.StartsWith("catalog/", StringComparison.Ordinal));
+        IcFileSource source = capture.Sources.First(static candidate => candidate.Path.StartsWith("catalog/routes-", StringComparison.Ordinal));
         string line = source.Text.Split('\n').First(candidate => candidate.StartsWith(prefix, StringComparison.Ordinal));
         IcFileSource[] sources = [.. capture.Sources.Select(item => item.Path == source.Path
             ? item with { Text = item.Text.Replace(line + "\n", string.Empty, StringComparison.Ordinal) } : item)];
@@ -68,7 +68,7 @@ public sealed class IcRouteDeclarationAdmissionTests
     private static IcFileResult<IcRuleCatalog> LoadChanged(string original, string replacement)
     {
         BuiltInIcTreeCapture capture = Capture();
-        IcFileSource source = capture.Sources.First(static candidate => candidate.Path.StartsWith("catalog/", StringComparison.Ordinal));
+        IcFileSource source = capture.Sources.First(static candidate => candidate.Path.StartsWith("catalog/routes-", StringComparison.Ordinal));
         Assert.Contains(original, source.Text, StringComparison.Ordinal);
         int position = source.Text.IndexOf(original, StringComparison.Ordinal);
         string changed = source.Text[..position] + replacement + source.Text[(position + original.Length)..];
