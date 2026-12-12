@@ -408,7 +408,9 @@ public sealed partial class CompositionRunServiceTests
         var plan = new CompositionPlan(
             ImageInitialization.Reference("output-image", "reference-base", 4),
             addressSpaces,
-            []);
+            [CompositionOperation.CopyRange(
+                "preserve-base", 10, "reference-base", new ByteRange(0, 2),
+                "output-image", new ByteRange(0, 2), OverlapPolicy.Reject, "Preserve the reference prefix.")]);
         return new CompositionRunRequest(
             "run-numeric-replace",
             CreateCompiledComposition(
