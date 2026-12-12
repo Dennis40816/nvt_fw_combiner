@@ -37,7 +37,7 @@ public sealed class CompositionExecutionBundleDeliveryTests
         Assert.Equal("automatic.bin", original.FileName);
     }
 
-    /// <summary>The run request's plain-name check preserves tabs in caller-selected overrides.</summary>
+    /// <summary>The run request's plain-name check preserves tabs in caller-selected overrides. V0 pins today's result; the owner decides the union in V1.</summary>
     [Fact]
     public void AdditionalNameOverrideRetainsEmbeddedTab()
     {

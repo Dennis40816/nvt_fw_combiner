@@ -36,13 +36,13 @@ public sealed class IcMetadataProjectorTests
     [Fact]
     public void RelativeFieldAtRegionEndNamesTheParent()
     {
-        IcLayout layout = IcMetadataTestFactory.Layout();
-        IcEndpoint.Region endpoint = new("input", "image", 0x100, null, layout.Mark);
+        IcLocatedField field = IcMetadataTestFactory.Field(IcMetadataTestFactory.Declaration.Replace(
+            "region: \"image\"\n  offset: \"0x0\"", "region: \"image\"\n  offset: \"0x100\"", StringComparison.Ordinal));
 
-        IcBindingException failure = Assert.Throws<IcBindingException>(() => IcRuleRanges.Resolve(layout, endpoint));
+        IcFileError error = IcFileAssertions.Failure(
+            IcMetadataProjector.ProjectField(IcMetadataTestFactory.Layout(field), field), IcFileErrorCode.RegionOutsideParent);
 
-        Assert.Equal(IcFileErrorCode.RegionOutsideParent, failure.Error.Code);
-        Assert.Equal("image", failure.Error.Subject);
+        Assert.Equal("image", error.Subject);
     }
 
     /// <summary>Projects a typed header as complete Domain values, including its physical address space.</summary>

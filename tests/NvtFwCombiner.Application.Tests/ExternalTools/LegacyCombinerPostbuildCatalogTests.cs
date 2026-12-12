@@ -454,7 +454,7 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
             error.Message);
     }
 
-    /// <summary>Both postbuild names retain an embedded tab in the selected command plan.</summary>
+    /// <summary>Both postbuild names retain an embedded tab in the selected command plan. V0 pins today's result; the owner decides the union in V1.</summary>
     [Fact]
     public void PostbuildPlanRetainsEmbeddedTabsInSourceAndFirmwareNames()
     {

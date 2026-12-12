@@ -243,7 +243,7 @@ public sealed partial class CompiledCompositionTests
             "targetFileName").Message, error.Message);
     }
 
-    /// <summary>Protocol admission preserves an embedded tab in the target name.</summary>
+    /// <summary>Protocol admission preserves an embedded tab in the target name. V0 pins today's result; the owner decides the union in V1.</summary>
     [Fact]
     public void ProtocolTargetRetainsEmbeddedTab()
     {

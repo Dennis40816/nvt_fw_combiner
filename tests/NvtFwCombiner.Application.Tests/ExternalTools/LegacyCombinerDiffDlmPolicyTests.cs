@@ -57,7 +57,7 @@ public sealed class LegacyCombinerDiffDlmPolicyTests
             error.Message);
     }
 
-    /// <summary>Source admission preserves a tab inside the filename.</summary>
+    /// <summary>Source admission preserves a tab inside the filename. V0 pins today's result; the owner decides the union in V1.</summary>
     [Fact]
     public void DiffDlmSourceRetainsEmbeddedTab()
     {
