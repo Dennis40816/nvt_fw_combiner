@@ -97,8 +97,16 @@ public sealed partial class IcRuleOutputBytesTests
         ImmutableArray<IcResolvedInput> inputs = [.. existing.V2Details.InputContract.SpaceBindings.Select(binding =>
             new IcResolvedInput(binding.AddressSpaceId,
                 rule.Contract?.Bindings.FirstOrDefault(declaration => declaration.Definition.SlotId == binding.SlotId)?.SourceInput
-                    ?? binding.SlotId, bytes[binding.AddressSpaceId].LongLength))];
+                    ?? binding.SlotId, InputLength(existing, binding, bytes)))];
         return new IcRuleCompileRequest(inputs, MappingInputs(existing), ResolveProcessors(catalog, rule, existing, icId));
+    }
+
+    // CtrlRAM binds the declared execution prefix even when a recipe supplies a larger file.
+    private static long InputLength(CompiledComposition composition, CompiledInputSpaceBinding binding, Dictionary<string, byte[]> bytes)
+    {
+        return binding.SlotId == "ctrlram-source"
+            ? Assert.Single(composition.Plan.AddressSpaces, space => space.AddressSpaceId == binding.AddressSpaceId).Length
+            : bytes[binding.AddressSpaceId].LongLength;
     }
 
     private static ImmutableArray<ExplicitMapping> MappingInputs(CompiledComposition composition)
@@ -159,7 +167,8 @@ public sealed partial class IcRuleOutputBytesTests
         TopologySelection topology = new(count, count == 1 ? "single" : "cascade", TopologySelectionSource.Requested, "baseline-recipe");
         ImmutableArray<IcResolvedInput> inputs = [.. product.Composition.V2Details.InputContract.SpaceBindings
             .Where(binding => !CompositionRunService.IsPrivateBankReference(product.Composition, binding.AddressSpaceId))
-            .Select(binding => new IcResolvedInput(binding.AddressSpaceId, binding.SlotId, product.Bytes[binding.AddressSpaceId].LongLength))];
+            .Select(binding => new IcResolvedInput(binding.AddressSpaceId, binding.SlotId,
+                InputLength(product.Composition, binding, product.Bytes)))];
         IcResolvedInput reference = Assert.Single(inputs, static input => input.SlotId == "reference-base");
         ImmutableArray<IcResolvedInput> sources = [.. inputs.Where(static input => input.SlotId == "ctrlram-source")];
         ImmutableDictionary<string, IcResolvedProcessor>.Builder finalizers =
