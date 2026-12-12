@@ -104,11 +104,18 @@ public sealed class AbDpMetadataTests
         Assert.Equal(["T81-00", "T82-03"], slot.FirmwareFacts.Select(static fact => fact.Value));
     }
 
-    /// <summary>A read-only common TP byte fills an absent AB format fact without changing admitted format display.</summary>
+    /// <summary>Admitted bytes prefer observed names, then the alias. Common bytes have no alias.</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AbTouchSlotUsesCommonEventBufferOnlyWhenAdmittedFormatIsAbsent(bool admittedFormat)
+    [InlineData(false, false, 0xA3, "Auto STLA v1 (0xA3)")]
+    [InlineData(true, false, 0xA3, "Auto STLA v1 (0xA3)")]
+    [InlineData(false, false, 0x7F, "Unknown (0x7F)")]
+    [InlineData(true, false, 0x7F, "未知 (0x7F)")]
+    [InlineData(false, true, 0x97, "Auto Desay (0x97)")]
+    [InlineData(true, true, 0x97, "Auto Desay (0x97)")]
+    [InlineData(false, true, 0xF1, "My vendor (0xF1)")]
+    [InlineData(true, true, 0xF1, "My vendor (0xF1)")]
+    public void AbTouchSlotUsesCommonEventBufferOnlyWhenAdmittedFormatIsAbsent(
+        bool chinese, bool admittedFormat, byte raw, string expected)
     {
         var slot = new FirmwareSlotViewModel(CompositionAddressSpaceIds.TpAInput,
             "TP A", "TP A input", FirmwareSlotKind.Tp);
@@ -120,21 +127,21 @@ public sealed class AbDpMetadataTests
                 [new(CompiledInputVersionKind.TpA, 0x81, 0)])
             {
                 EventBufferFormat = admittedFormat
-                    ? new(0x97, "desay", "Desay", 1, new string('a', 64), "primary",
+                    ? new(raw, "desay", "My_vendor", 1, new string('a', 64), "primary",
                         new(CompositionAddressSpaceIds.TpAInput, new ByteRange(0x22200, 0x100)),
                         new FirmwareArtifactPayload(CompositionAddressSpaceIds.TpAInput, new byte[0x37000]).Identity)
                     : null,
             },
-            AbCommonEventBufferFormatVersion = 0xA3,
+            AbCommonEventBufferFormatVersion = admittedFormat ? (byte)0xA3 : raw,
         };
-        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
 
         FirmwareInspectionProjection.ApplyFirmwareFacts(slot, inspection, text);
 
         FirmwareSlotFactViewModel fact = Assert.Single(slot.FirmwareFacts,
-            candidate => candidate.Label == text.EventBufferVersionLabel);
-        Assert.Equal(admittedFormat ? "Auto Desay (0x97)" : "Auto STLA v1 (0xA3)", fact.Value);
-        Assert.Contains(fact, slot.PrimaryFirmwareFacts);
+            candidate => candidate.Label == (chinese ? "事件緩衝區版本" : "Event Buffer Version"));
+        Assert.Equal(expected, fact.Value);
+        Assert.True(fact.IsPrimary);
     }
 
     /// <summary>AB retains its accepted bank version and shows shared identity facts only once.</summary>

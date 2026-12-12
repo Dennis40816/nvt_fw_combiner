@@ -242,6 +242,7 @@ public sealed partial class OutputConfirmationTests
     [InlineData(true, false, true, 1, 1, false, false, 0x97, 0xA6, false, "NT51929")]
     [InlineData(true, false, true, 1, 1, true)]
     [InlineData(true, false, false, 1, 1, false, false, 0xA3, 0xA4, true)]
+    [InlineData(true, false, false, 1, 1, false, false, 0xF1, 0xF2, true)]
     [InlineData(true, false, true, 1, 1, false, false, 0xF1, 0xF2, true)]
     public async Task ApprovedOutputConfirmationStates(bool bundle, bool additional, bool chineseDark, byte countA,
         byte countB, bool tallerCjkMetrics = false, bool oversizedTp = false, byte rawA = 0x97, byte rawB = 0xA6,
@@ -300,6 +301,9 @@ public sealed partial class OutputConfirmationTests
         }
         else if (ic == "NT51950")
         {
+            Assert.Empty(proposal.OutputPreparation.AdditionalDeliveries);
+            Assert.False(vm.OffersAdditionalDelivery);
+            Assert.Empty(vm.AdditionalSuggestedFileName);
             string expectedA = rawA == 0xA3 ? "0xA3 - Auto STLA v1" : rawA == 0xF1 ? "0xF1 - My_vendor" : "0x97 - Auto Desay";
             string expectedB = rawB == 0xA4 ? "0xA4 - Auto INX v7" : rawB == 0xF2 ? "0xF2 - My_vendor" : "0xA6 - Auto Desay Palminfo";
             string eventLabel = chineseDark ? "Event Buffer 格式" : "Event Buffer Format";
@@ -352,6 +356,15 @@ public sealed partial class OutputConfirmationTests
             window.Arrange(new Rect(0, 0, 980, 820));
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            CheckBox offer = modal.FindControl<CheckBox>("AdditionalToggle")!;
+            Assert.Equal(ic != "NT51950", offer.IsEffectivelyVisible);
+            if (additional)
+            {
+                string expectedLabel = bundle
+                    ? chineseDark ? "在 bundle 中包含 A FlashCode" : "Include A FlashCode in the bundle"
+                    : chineseDark ? "另外輸出 A FlashCode loose BIN" : "Also export A FlashCode as a loose BIN";
+                Assert.Equal(expectedLabel, offer.Content);
+            }
             TextBlock target = modal.FindControl<TextBlock>("OutputTargetValue")!;
             TextBlock mode = modal.FindControl<TextBlock>("OutputModeValue")!;
             TextBlock flashMap = Assert.IsType<TextBlock>(modal.FindControl<TextBlock>("OutputFlashMapValue"));
