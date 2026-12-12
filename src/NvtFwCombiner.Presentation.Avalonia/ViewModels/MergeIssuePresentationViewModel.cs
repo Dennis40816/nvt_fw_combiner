@@ -177,19 +177,17 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
 
     private IssueHexRangeViewModel? HexRange(CompositionIssueLocation location)
     {
-        if (_merge?.IsGeneralMergeModeSelected == true || location.SourceRange is not { } range ||
-            location.AddressSpaceId is not { } addressSpace || location.SlotId is not { } slotId ||
+        if (_merge?.IsGeneralMergeModeSelected == true || location.SlotId is not { } slotId ||
             Projection.Snapshot?.Identity is not { } identity) { return null; }
         FirmwareSlotViewModel? slot = Slots.FirstOrDefault(slot => slot.InspectedSlotId == slotId);
-        FirmwareInspectionSnapshot? inspection = slot?.CurrentInspectionProjection;
+        if (slot?.CurrentInspectionProjection is not { } inspection) { return null; }
         // Application may rebind an inspected batch to the adopted revision; join its current status by the captured file identity.
         AuthoringInputSlotStatus? status = CurrentSession?.InputSlotStatuses.FirstOrDefault(status => status.SlotId == slotId);
-        return inspection?.Capture is not { } capture || capture.FileStamp != inspection.FileStamp ||
-            inspection.InputSlotStatus?.FileStamp != capture.FileStamp ||
-            status?.FileStamp != capture.FileStamp || status.AddressSpaceId != addressSpace || status.WorkflowId != identity.WorkflowId ||
-            status.RouteId != identity.RouteId || status.AuthoringRevision != identity.Revision ||
-            status.ResolutionToken != identity.Publication ? null
-            : new IssueHexRangeViewModel(slot!.DisplayName, addressSpace, range, capture, Text, Projection.CloseHex);
+        return status is not null && status.FileStamp == inspection.FileStamp &&
+            inspection.InputSlotStatus?.FileStamp == inspection.FileStamp && status.AddressSpaceId == location.AddressSpaceId &&
+            status.WorkflowId == identity.WorkflowId && status.RouteId == identity.RouteId &&
+            status.AuthoringRevision == identity.Revision && status.ResolutionToken == identity.Publication
+            ? Projection.HexRange(slot.DisplayName, location, inspection, Text) : null;
     }
 
     internal string? LocationName(string id)

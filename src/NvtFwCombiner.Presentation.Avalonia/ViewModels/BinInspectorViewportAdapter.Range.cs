@@ -5,43 +5,32 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal static class BinInspectorViewportAdapter
 {
-    internal static int PresentRows(ByteRange range, int fileLength)
-    {
-        return checked((int)((Math.Max(0, Math.Min(range.EndExclusive, fileLength) - range.Start) + 15) / 16));
-    }
-
-    internal static int RangeRows(ByteRange range, int fileLength)
-    {
-        return checked(PresentRows(range, fileLength) +
-            (range.EndExclusive > fileLength ? 1 + (int)((range.EndExclusive - Math.Max(range.Start, fileLength) + 15) / 16) : 0));
-    }
-
     internal static HexViewportSnapshot CreateRange(string addressSpaceId, ByteRange range,
-        ReadOnlyMemory<byte> bytes, int firstRow, long? selectedAddress)
+        ReadOnlyMemory<byte> bytes, int presentRows, int totalRows, int firstRow, long? selectedAddress)
     {
-        int presentRows = PresentRows(range, bytes.Length);
-        int totalRows = RangeRows(range, bytes.Length);
-        int visibleRows = Math.Min(HexViewportCapabilityProfile.BinInspector.InitialRows, totalRows - firstRow);
-        List<HexViewportRow> rows = [];
-        for (int index = firstRow; index < firstRow + visibleRows; index++)
+        const int width = HexViewportSnapshot.BytesPerRow;
+        HexViewportCapabilityProfile profile = HexViewportCapabilityProfile.BinInspector;
+        var rows = new HexViewportRow[Math.Min(profile.InitialRows, totalRows - firstRow)];
+        for (int row = 0; row < rows.Length; row++)
         {
+            int index = firstRow + row;
             if (index < presentRows)
             {
-                long address = checked(range.Start + (index * 16L));
-                int length = (int)Math.Min(16, Math.Min(range.EndExclusive, bytes.Length) - address);
-                rows.Add(HexViewportRow.Create(address, bytes.Span.Slice(checked((int)address), length)));
+                long address = checked(range.Start + ((long)index * width));
+                int length = (int)Math.Min(width, Math.Min(range.EndExclusive, bytes.Length) - address);
+                rows[row] = HexViewportRow.Create(address, bytes.Span.Slice(checked((int)address), length));
             }
             else if (index == presentRows)
             {
-                rows.Add(HexViewportRow.EndOfFile(bytes.Length));
+                rows[row] = HexViewportRow.EndOfFile(bytes.Length);
             }
             else
             {
-                long address = checked(Math.Max(range.Start, bytes.Length) + ((index - presentRows - 1) * 16L));
-                rows.Add(HexViewportRow.Missing(address, (int)Math.Min(16, range.EndExclusive - address)));
+                long address = checked(Math.Max(range.Start, bytes.Length) + ((long)(index - presentRows - 1) * width));
+                rows[row] = HexViewportRow.Missing(address, (int)Math.Min(width, range.EndExclusive - address));
             }
         }
-        return new HexViewportSnapshot(HexViewportCapabilityProfile.BinInspector, addressSpaceId,
-            range.EndExclusive, rows.Count > 0 ? rows[0].Address : range.Start, [.. rows], selectedAddress, false);
+
+        return new HexViewportSnapshot(profile, addressSpaceId, range.EndExclusive, rows[0].Address, rows, selectedAddress, false);
     }
 }
