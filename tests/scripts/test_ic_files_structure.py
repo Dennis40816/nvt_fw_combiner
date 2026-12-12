@@ -649,6 +649,9 @@ def envelopes(shipped):
 @pytest.mark.parametrize("fault, message", [
     ("schema", "schema"),
     ("duplicate", "Duplicate mapId"),
+    ("duplicate-format", "Duplicate uniqueId"),
+    ("duplicate-field", "Duplicate fieldId"),
+    ("instance-overflow", "Bank instance range overflow"),
     ("provider", "definition reference"),
     ("cycle", "definition cycle"),
     ("field", "field range"),
@@ -661,7 +664,9 @@ def envelopes(shipped):
     ("space", "address space"),
     ("endflag", "end flag"),
     ("predicate", "predicate value"),
+    ("numeric-predicate", "P835.*P836"),
     ("capability", "capability member"),
+    ("direct-capability", "P810.*P812"),
     ("plan", "full-image metadata plan"),
     ("region-owner", "region owner"),
     ("locator", "allowed region"),
@@ -681,6 +686,17 @@ def test_shipped_family_contracts(checker, envelopes, fault, message):
         config["fields"][0]["encoding"] = "uint"
     elif fault == "duplicate":
         ab["imageMaps"].append(copy.deepcopy(ab["imageMaps"][0]))
+    elif fault == "duplicate-format":
+        formats = ab["abFormatPolicy"]["formats"]
+        formats.append({**formats[0], "displayName": "Second format"})
+    elif fault == "duplicate-field":
+        config["fields"][1]["fieldId"] = config["fields"][0]["fieldId"]
+    elif fault == "instance-overflow":
+        group = next(r for f in families for r in f["regionSets"] if r.get("regionInstances"))
+        instance = group["regionInstances"][0]
+        template = next(t for t in group["regionTemplates"]
+                        if t["templateId"] == instance["templateId"])
+        instance["baseOffset"] = 2**63 - template["capacityBytes"]
     elif fault == "provider":
         next(s["definitionReference"] for s in structures if "definitionReference" in s)["structureId"] = "absent"
     elif fault == "cycle":
@@ -712,18 +728,19 @@ def test_shipped_family_contracts(checker, envelopes, fault, message):
     elif fault == "plan":
         views = next(f["fullImageMetadataViews"] for f in families if f.get("fullImageMetadataViews"))
         views.append({**views[0], "viewId": "second-view"})
-    elif fault == "predicate":
+    elif fault in ("predicate", "numeric-predicate"):
         image = next(m for f in families for m in f["imageMaps"] if "commonFirmwareVersionFrom" in m["applicability"])
         image["applicability"]["metadataPredicates"] = [{
             "metadataStructureId": "firmware-config-general-parameters", "fieldId": "tp-firmware-version",
-            "operator": "equals", "expectedValues": [256],
+            "operator": "equals", "expectedValues": [256 if fault == "predicate" else 1],
         }]
-    elif fault == "capability":
+    elif fault in ("capability", "direct-capability"):
         image = ab["imageMaps"][0]
         scope = dict(image["applicability"])
-        scope.pop("memberIds")
+        member = scope.pop("memberIds")[0]
         ab["capabilities"].append({
-            "capabilityFactId": "test-fact", "capabilityId": "test", "memberId": "NT51917",
+            "capabilityFactId": "test-fact", "capabilityId": "test",
+            "memberId": "NT51917" if fault == "capability" else member,
             "mapId": image["mapId"], "applicability": scope, "state": "unknown",
             "reason": "Test member", "evidenceRefs": ["test"],
         })
@@ -748,6 +765,31 @@ def test_shipped_family_contracts(checker, envelopes, fault, message):
         ab["abFormatPolicy"]["formats"][0]["defaultRecognitionValues"][0] = 256
     with pytest.raises(ValueError, match=message):
         checker.check_families(envelopes)
+
+
+@pytest.mark.parametrize("token, message", [
+    pytest.param("1" + "0" * 4096, "P835", id="4097-digits"),
+    ("1e4096", "P835"),
+    ("1e2147483648", "P836"),
+])
+def test_shipped_contract_integer_bounds(checker, shipped, token, message):
+    envelope = next(e for doc in shipped.documents.values() for e in doc.get("metadata-families", []))
+    document = re.sub(r'"capacityBytes":\s*\d+', '"capacityBytes":' + token,
+                      envelope["document-json"], count=1)
+    with pytest.raises(ValueError, match=message):
+        checker.read_contract(document)
+
+
+@pytest.mark.parametrize("steps, host, message", [
+    ("[new(1, UpgradeV1)]", "", "P866"),
+    ("[]", "SavedRuleIdHistory.Create([new(SavedRuleIdKind.Ic, oldId, id)], [], scope)", "P879.*P880"),
+    ("[]", "SavedRuleIdHistory.Create([], [new(SavedRuleIdKind.Rule, id, reason)], scope)", "P879.*P880"),
+])
+def test_shipped_saved_rule_declarations(checker, steps, host, message):
+    registry = REPOSITORY / "src/NvtFwCombiner.Profiles/SavedRules/SavedRuleMigrationRegistry.cs"
+    source = registry.read_text(encoding="utf-8").replace("CurrentVersion, []", "CurrentVersion, " + steps)
+    with pytest.raises(ValueError, match=message):
+        checker.check_saved_rule_declarations(source, [host])
 
 
 @pytest.mark.parametrize("fault, message", [
@@ -1126,6 +1168,7 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         "profiles/built-in/ctrlram-postbuild-v2/catalog.json",
         # The checker reads the V2 bank identity literals from this owner.
         "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs",
+        "src/NvtFwCombiner.Profiles/SavedRules/SavedRuleMigrationRegistry.cs",
         *refs["generalMergeProfiles"].values(),
         *(path.relative_to(REPOSITORY).as_posix()
           for path in (REPOSITORY / "profiles/built-in").rglob("*.json")),

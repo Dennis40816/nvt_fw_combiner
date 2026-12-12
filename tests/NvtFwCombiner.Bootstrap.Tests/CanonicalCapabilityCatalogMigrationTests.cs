@@ -10,6 +10,44 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Tests the first canonical route and the remaining one-way migration seam.</summary>
 public sealed partial class CanonicalCapabilityCatalogMigrationTests
 {
+    /// <summary>Classification must reach exactly the published maps of each dynamic Standard route.</summary>
+    [Fact]
+    public void EveryDynamicStandardRouteCompilesExactlyItsAllowedMaps()
+    {
+        CanonicalTestContext host = BootstrapTestHost.ProductCanonical;
+        CanonicalCapabilityCatalogSnapshot snapshot = host.Catalog.GetCurrentSnapshot();
+        ResolvedCapabilityRoute[] routes =
+            [.. snapshot.DynamicRoutes.Where(static route => route.Identity.WorkflowId == ExperienceIds.StandardMerge)];
+        Assert.NotEmpty(routes);
+        foreach (ResolvedCapabilityRoute route in routes)
+        {
+            string ic = route.Identity.IcId;
+            Assert.True(host.Compiler.TryGetPublishedStandardSourceEnvelopeClassificationRoutes(
+                snapshot, ic, out IReadOnlyList<(ResolvedCapabilityRoute Route, long Capacity)> envelopes));
+            long? capacity = envelopes.Count == 0 ? null : Assert.Single(envelopes, item => item.Route == route).Capacity;
+            CanonicalCapabilityCompilationContract contract = route.CompilationContract;
+            IReadOnlyList<string> offered = contract.OfferedSelectionGroupMemberSlotIds;
+            IReadOnlyList<string>[] selections = offered.Count == 0 ? [[]] : [[], offered];
+            IReadOnlyList<string?> maps = host.Compiler.GetStandardMapSelectionPrerequisite(ic) is null
+                ? [null] : [.. contract.AllowedMapVariantIds];
+            var compiled = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (string? map in maps)
+            {
+                foreach (IReadOnlyList<string> selection in selections)
+                {
+                    bool success = capacity is long length
+                        ? host.Compiler.TryCompilePublishedClassificationCandidate(
+                            route, length, selection, out ResolvedCapability? candidate)
+                        : host.Compiler.TryCompilePublishedClassificationCandidate(route, selection, out candidate, map);
+                    Assert.True(success, route.Identity.RouteId);
+                    Assert.NotNull(candidate);
+                    _ = compiled.Add(candidate.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
+                }
+            }
+            Assert.Equal(contract.AllowedMapVariantIds, compiled);
+        }
+    }
+
     /// <summary>Format variants retain exact route pins without claiming independent Golden support.</summary>
     [Theory]
     [InlineData("NT51950", "2-plus-ic", "nt51950-ab-cascade-maps", "nt51950-ab-merge-1024k")]

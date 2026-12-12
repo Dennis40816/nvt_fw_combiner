@@ -15,6 +15,7 @@ import itertools
 import json
 import re
 import sys
+from decimal import Decimal
 
 if __package__:
     from . import ic_files_integrity as integrity_checks
@@ -78,6 +79,22 @@ def read(path):
     return json.loads(
         path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_pairs
     )
+
+
+def read_contract(text):
+    # Keep the raw exponent and count normalized digits without expanding the number.
+    def number(token):
+        value = Decimal(token)
+        if not value:
+            return 0
+        exponent = token.lower().partition("e")[2]
+        require(not exponent or -(2**31) <= int(exponent) < 2**31,
+                "P836: contract exponent must fit Int32")
+        require(value.adjusted() < 4096,
+                "P835: normalized contract integer exceeds 4096 decimal digits")
+        return int(value) if value == value.to_integral_value() else float(token)
+
+    return json.loads(text, object_pairs_hook=unique_pairs, parse_int=number, parse_float=number)
 
 
 def walk(data, path="$", key=None):
@@ -1734,7 +1751,12 @@ def dynamic_registrations():
 
 @functools.lru_cache(maxsize=1)
 def builtin_documents():
-    return [read(path) for path in sorted((ROOT / "profiles/built-in").rglob("*.json"))]
+    documents = [read_contract(path.read_text(encoding="utf-8-sig"))
+                 for path in sorted((ROOT / "profiles/built-in").rglob("*.json"))]
+    for document in documents:
+        if "imageMaps" in document:
+            check_family_evidence(document)
+    return documents
 
 
 def layout_uses(tree, file, layout):
@@ -2870,6 +2892,18 @@ def check_family_maps(family, definitions):
         check_ab_variants(family["abFormatPolicy"], maps, selected, definitions, regions)
 
 
+def check_family_evidence(family):
+    require(not family["capabilities"] and
+            not any(a["factKind"] == "capability" for a in family["factAliases"]),
+            "P810/P812: verify capability satisfiability and image-map containment for "
+            + family["familyId"])
+    for item in family["imageMaps"] + family["factAliases"]:
+        for predicate in item["applicability"].get("metadataPredicates", []):
+            require(not any(type(v) in (int, float) for v in predicate["expectedValues"]),
+                    "P835/P836: verify numeric predicate digit and exponent bounds for "
+                    + family["familyId"])
+
+
 def check_families(envelopes):
     providers = {}
     full_images = set()
@@ -2908,6 +2942,7 @@ def check_families(envelopes):
                 s = matches[0]
             definitions[name] = s
         check_family_maps(family, definitions)
+        check_family_evidence(family)
 
 
 def check_naming(naming, rule):
@@ -3328,6 +3363,15 @@ def check_predicates(scope, structures, definitions):
             require(valid, "Unrepresentable predicate value for " + field["fieldId"])
 
 
+def check_saved_rule_declarations(registry, sources):
+    # The registry is compiled into the host. IC-file aliases are unrelated to saved-rule history.
+    require(re.search(r"\bCurrent\s*\{[^}]+\}\s*=\s*new\(\s*CurrentVersion,\s*\[\s*\]\s*\)", registry),
+            "P866: verify that every shipped saved-rule migration emits version + 1")
+    history = re.compile(r"\bSavedRuleIdHistory\s*\.\s*Create\s*\((?!\s*\[\s*\]\s*,\s*\[\s*\]\s*,)")
+    require(not any(history.search(source) for source in sources),
+            "P879/P880: verify saved-rule history kinds, IDs, nonblank reasons and unique IDs per kind")
+
+
 def check_runtime_census_reads():
     """Ratchet dynamic-read sites after consolidating three competing census loops."""
     folder = ROOT / "tests/NvtFwCombiner.Bootstrap.Tests/IcFiles"
@@ -3345,10 +3389,15 @@ def main(argv=None):
     parser.add_argument("--force-fallback", action="store_true")
     args = parser.parse_args(argv)
     print("PASS runtime census read-site ratchet:", check_runtime_census_reads(), "<= 3")
+    registry = ROOT / "src/NvtFwCombiner.Profiles/SavedRules/SavedRuleMigrationRegistry.cs"
+    sources = (path.read_text(encoding="utf-8") for path in (ROOT / "src").rglob("*.cs")
+               if "obj" not in path.parts and "bin" not in path.parts)
+    check_saved_rule_declarations(registry.read_text(encoding="utf-8"), sources)
+    print("PASS no shipped saved-rule migrations or ID history")
     tree = Tree(args.root.resolve(), args.force_fallback)
     print("Engine:", tree.engine, "; restricted offline YAML reader")
     print("PASS schemas:", len(tree.documents), "documents / 6 document types")
-    families = [(e, json.loads(e["document-json"])) for doc in tree.documents.values()
+    families = [(e, read_contract(e["document-json"])) for doc in tree.documents.values()
                 for e in doc.get("metadata-families", [])]
     check_families(families)
     print("PASS embedded family schemas, references and geometry:", len(families))
