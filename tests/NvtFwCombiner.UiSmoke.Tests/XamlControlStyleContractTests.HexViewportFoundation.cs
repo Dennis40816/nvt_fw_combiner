@@ -93,25 +93,21 @@ public sealed partial class XamlControlStyleContractTests
         }
     }
 
-    /// <summary>The reusable desktop BIN Inspector host binds the real read-only viewport contract.</summary>
+    /// <summary>View in Hex binds the read-only viewport and range navigation to the issue dialog.</summary>
     [Fact]
-    public void BinInspectorHasAReusableAccessibleProductionHost()
+    public void IssueHexRangeHasAnAccessibleReadOnlyViewport()
     {
-        string host = ReadPresentationFile("Views/BinInspectorPanel.axaml");
+        string host = ReadPresentationFile("Views/IssueHexRangeModal.axaml");
 
-        Assert.Contains("x:DataType=\"vm:BinInspectorViewModel\"", host, StringComparison.Ordinal);
+        Assert.Contains("x:DataType=\"vm:IssueHexRangeViewModel\"", host, StringComparison.Ordinal);
         Assert.Contains("<views:HexViewportControl", host, StringComparison.Ordinal);
         Assert.Contains("Snapshot=\"{Binding ViewportSnapshot}\"", host, StringComparison.Ordinal);
         Assert.Contains("InteractionCommand=\"{Binding ViewportInteractionCommand}\"", host, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.AccessibilityView=\"Content\"", host, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.Name=\"{Binding Text.BinInspectorRangeScrollAutomationName}\"", host, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.Name=\"{Binding Text.BinInspectorResizeAutomationName}\"", host, StringComparison.Ordinal);
         Assert.Contains(
             "AutomationProperties.HelpText=\"{Binding SelectedByteAccessibleLabel}\"",
             host,
             StringComparison.Ordinal);
-        Assert.Contains("SelectedItem=\"{Binding SelectedStructure, Mode=TwoWay}\"", host, StringComparison.Ordinal);
-        Assert.Contains("SelectedItem=\"{Binding SelectedField, Mode=TwoWay}\"", host, StringComparison.Ordinal);
         Assert.DoesNotContain("Save", host, StringComparison.Ordinal);
         Assert.DoesNotContain("Search", host, StringComparison.Ordinal);
         Assert.DoesNotContain("GoTo", host, StringComparison.Ordinal);

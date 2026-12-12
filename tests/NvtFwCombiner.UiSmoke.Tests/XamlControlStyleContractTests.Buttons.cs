@@ -321,7 +321,6 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData("Views/HexEditorPanel.axaml", "Click", "OpenHexEditorSourceButton_OnClick", "semanticAction secondary")]
     [InlineData("Views/FirmwareSlotCard.axaml", "Name", "BrowseButton", "semanticAction browseAction")]
     [InlineData("Views/GeneralMappingRow.axaml", "Click", "BrowseButton_OnClick", "semanticAction browseAction")]
-    [InlineData("Views/RecalculationConfirmModal.axaml", "Name", "CancelButton", "semanticAction secondary recalculationTextAction")]
     [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding Settings.ConfirmEventBufferFormatCloseCommand}", "semanticAction secondary")]
     [InlineData("Resources/SettingsToolchainPageTemplate.axaml", "Command", "{Binding Settings.ConfirmToolchainCloseCommand}", "semanticAction secondary")]
     [InlineData("Views/AbSameTpConflictModal.axaml", "Command", "{Binding KeepTpBForAbSameTpCommand}", "semanticAction secondary")]

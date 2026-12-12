@@ -1,19 +1,25 @@
-// Copyright (c) 2026. All rights reserved.
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.ComponentModel;
 using System.Text;
-using NvtFwCombiner.Application.ExternalTools;
+using System.Text.Json;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.Infrastructure.UserScripts;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
 
-public sealed partial class StagedExternalProcessorHost : IUserScriptHost
+/// <summary>Runs one approved script on staged copies and returns its audited result to the sequence.</summary>
+public sealed class UserScriptRunner : IUserScriptHost
 {
-    private readonly UserScriptProcessorAdapter? _userScriptAdapter;
+    private readonly string _stagingRoot;
+    private readonly IExternalProcessRunner _processRunner;
+    private readonly UserScriptProcessorAdapter _adapter;
 
-    /// <summary>Creates an explicitly selected user-script host. This constructor is not wired into production routes.</summary>
-    public StagedExternalProcessorHost(
+    /// <summary>Uses the configured interpreters and the supplied staging root and process runner.</summary>
+    public UserScriptRunner(
         string stagingRoot,
         IExternalProcessRunner processRunner,
         UserScriptInterpreterSettings settings,
@@ -25,13 +31,14 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
     {
     }
 
-    internal StagedExternalProcessorHost(
+    internal UserScriptRunner(
         string stagingRoot,
         IExternalProcessRunner processRunner,
         UserScriptProcessorAdapter userScriptAdapter)
-        : this(new ExternalCombinerToolRegistry([]), stagingRoot, stagingRoot, processRunner, [], null)
     {
-        _userScriptAdapter = userScriptAdapter;
+        _stagingRoot = ProtectedPathGuard.CombineFullPath(".", stagingRoot);
+        _processRunner = processRunner ?? throw new ArgumentNullException(nameof(processRunner));
+        _adapter = userScriptAdapter;
     }
 
     /// <inheritdoc />
@@ -40,33 +47,23 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
-        if (_userScriptAdapter is null)
-        {
-            return UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.NotConfigured,
-                "The user-script protocol was not selected for this host.");
-        }
 
         try
         {
-            UserScriptOutcome? admission = _userScriptAdapter.Admit(request);
+            UserScriptOutcome? admission = _adapter.Admit(request);
             if (admission is not null)
             {
                 return admission;
             }
 
-            ResolvedUserScriptInterpreter? interpreter = _userScriptAdapter.Resolve(request.Language);
+            ResolvedUserScriptInterpreter? interpreter = _adapter.Resolve(request.Language);
             if (interpreter is null)
             {
                 return UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.MissingInterpreter,
                     "The selected interpreter could not be found. Configure its executable path in settings.");
             }
 
-            string runDirectory = Path.GetFullPath(Path.Combine(_stagingRoot, request.RunId));
-            if (!ExternalCombinerToolResolver.IsInsideDirectory(_stagingRoot, runDirectory))
-            {
-                return UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.StagingUnavailable,
-                    "The run directory escapes the staging root.");
-            }
+            string runDirectory = FileSystemPathGuard.ResolveFileNameUnderRoot(request.RunId, _stagingRoot);
 
             using ExternalStagingDirectory? staging = ExternalStagingDirectory.TryAcquire(runDirectory);
             if (staging is null)
@@ -78,10 +75,6 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
             using StagedArtifactFileLease artifacts = new(staging);
             await UserScriptProcessorAdapter.PrepareAsync(request, runDirectory, artifacts, cancellationToken).ConfigureAwait(false);
             return await ExecuteUserScriptAsync(request, interpreter, runDirectory, artifacts, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
         }
         catch (ExternalProcessStartFailedException exception)
         {
@@ -112,12 +105,11 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
     {
         UserScriptProcessObservation version = await RunUserProcessAsync(
             request, interpreter, runDirectory, interpreter.VersionArguments(), cancellationToken).ConfigureAwait(false);
-        UserScriptFailureReason? versionFailure = UserProcessFailure(version.Result);
-        if (versionFailure is { } reason)
+        if (version.Result.UserScriptFailure is { } reason)
         {
             return UserScriptOutcome.Unusable(request.Script, reason,
                 "Interpreter version probe failed." + ExternalProcessCleanupText.Suffix(version.Result),
-                CreateUserScriptAudit(request, version, null, null));
+                CreateUserScriptAudit(request, version, null));
         }
 
         string versionText = version.Result.StandardOutput.Trim();
@@ -144,9 +136,8 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
 
         UserScriptProcessObservation execution = await RunUserProcessAsync(
             request, interpreter, runDirectory, interpreter.ScriptArguments(scriptPath), cancellationToken, artifacts).ConfigureAwait(false);
-        UserScriptExecutionAudit audit = CreateUserScriptAudit(request, execution, versionText, null);
-        UserScriptFailureReason? failure = UserProcessFailure(execution.Result);
-        return failure is { } failureReason
+        UserScriptExecutionAudit audit = CreateUserScriptAudit(request, execution, versionText);
+        return execution.Result.UserScriptFailure is { } failureReason
             ? UserScriptOutcome.Unusable(request.Script, failureReason,
                 "User script did not complete successfully." + ExternalProcessCleanupText.Suffix(execution.Result), audit)
             : await ImportUserScriptOutputAsync(request, runDirectory, audit, cancellationToken).ConfigureAwait(false);
@@ -166,7 +157,7 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
         {
             LaunchCustody = artifacts?.Transfer(),
         };
-        TimeProvider clock = _userScriptAdapter!.TimeProvider;
+        TimeProvider clock = _adapter.TimeProvider;
         long started = clock.GetTimestamp();
         try
         {
@@ -180,19 +171,8 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
         }
     }
 
-    private static UserScriptFailureReason? UserProcessFailure(ExternalProcessResult result)
-    {
-        return result switch
-        {
-            { TimedOut: true } => UserScriptFailureReason.Timeout,
-            { ExitCode: not 0 } => UserScriptFailureReason.NonZeroExit,
-            { Cleanup: not ExternalProcessCleanup.Complete } => UserScriptFailureReason.CleanupIncomplete,
-            _ => null,
-        };
-    }
-
     private static UserScriptExecutionAudit CreateUserScriptAudit(
-        UserScriptRequest request, UserScriptProcessObservation execution, string? version, string? afterHash)
+        UserScriptRequest request, UserScriptProcessObservation execution, string? version)
     {
         byte[] errorBytes = Encoding.UTF8.GetBytes(execution.Result.StandardError);
         int start = Math.Max(0, errorBytes.Length - UserScriptLimits.MaximumStandardErrorBytes);
@@ -204,9 +184,96 @@ public sealed partial class StagedExternalProcessorHost : IUserScriptHost
         return new(request.Script, request.Phase, request.StepNumber, request.Parameters.Clone(),
             execution.Command.ToExecutedCommand(), version, execution.Result.ExitCode,
             execution.Duration, Encoding.UTF8.GetString(errorBytes.AsSpan(start)),
-            UserScriptProcessorAdapter.Hash(request.WorkBytes.Span), afterHash);
+            CanonicalSha256.Compute(request.WorkBytes.Span), null);
     }
 
     private sealed record UserScriptProcessObservation(
         ExternalProcessStartInfo Command, ExternalProcessResult Result, TimeSpan Duration);
+
+    private static async ValueTask<UserScriptOutcome> ImportUserScriptOutputAsync(
+        UserScriptRequest request,
+        string runDirectory,
+        UserScriptExecutionAudit audit,
+        CancellationToken cancellationToken)
+    {
+        byte[] output;
+        try
+        {
+            UserScriptProcessorAdapter.RejectLink(runDirectory);
+            string workPath = Path.Combine(runDirectory, "work.bin");
+            UserScriptProcessorAdapter.RejectLink(workPath);
+            RegularFileGuard.RequirePath(workPath);
+            await using FileStream stream = new(workPath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.Asynchronous);
+            RegularFileGuard.RequireOpenHandle(stream.SafeFileHandle, workPath);
+            if (stream.Length > int.MaxValue)
+            {
+                throw new IOException("work.bin is too large to import into a managed image.");
+            }
+
+            output = new byte[(int)stream.Length];
+            await stream.ReadExactlyAsync(output, cancellationToken).ConfigureAwait(false);
+            if (stream.Length != output.Length)
+            {
+                throw new IOException("work.bin changed while being imported.");
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.UnreadableOutput,
+                $"work.bin could not be imported ({exception.GetType().Name}).", audit);
+        }
+
+        audit = audit with { AfterSha256 = CanonicalSha256.Compute(output) };
+        UserScriptWarning[] warnings;
+        string[] notes;
+        try
+        {
+            (warnings, notes) = await UserScriptProcessorAdapter.ReadResultAsync(runDirectory, request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.UnreadableResult,
+                $"result.json could not be admitted ({exception.GetType().Name}).", audit);
+        }
+
+        List<string> changedInputs = [];
+        foreach (UserScriptInput input in request.Inputs)
+        {
+            if (!await UserScriptInputMatchesAsync(runDirectory, input, cancellationToken).ConfigureAwait(false))
+            {
+                changedInputs.Add(input.Slot);
+            }
+        }
+
+        IReadOnlyList<ByteRange> changed = StagedOutputDiff.FindChangedRanges(request.WorkBytes.Span, output);
+        ByteRange[] writable = [.. request.Writable.Select(range => ByteRange.FromStartEndExclusive(range.Start, range.End))];
+        UserScriptMutationAudit mutation = new(request.OutputLength,
+            Array.AsReadOnly(changed.Select(ToWorkRange).ToArray()),
+            Array.AsReadOnly(changed.SelectMany(range => range.Subtract(writable)).Select(ToWorkRange).ToArray()),
+            changedInputs.AsReadOnly());
+        return UserScriptOutcome.FromAudit(output, mutation, audit, warnings, notes);
+    }
+
+    private static async ValueTask<bool> UserScriptInputMatchesAsync(
+        string runDirectory, UserScriptInput input, CancellationToken cancellationToken)
+    {
+        try
+        {
+            UserScriptProcessorAdapter.RejectLink(Path.Combine(runDirectory, "inputs"));
+            string path = Path.Combine(runDirectory, "inputs", input.Slot + ".bin");
+            UserScriptProcessorAdapter.RejectLink(path);
+            RegularFileGuard.RequirePath(path);
+            return await StagedArtifactFileVerifier.MatchesAsync(path, input.Bytes, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Missing, replaced and unreadable input copies are equally ignored; originals remain owned snapshots.
+            return false;
+        }
+    }
+
+    private static UserScriptRange ToWorkRange(ByteRange range)
+    {
+        return new("work", range.Start, range.EndExclusive);
+    }
 }
