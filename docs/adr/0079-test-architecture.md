@@ -1488,3 +1488,75 @@ cannot finish in 600 s, and the release would stop at this step.
 exactly the evidence methods of the plan, that a filtered run passes the
 filter to the second discovery and the execution only, and that an approved
 skip missing from the complete discovery fails before execution.
+
+
+## Amendment 2026-12-12: local pre-push check and parallel Bootstrap shards
+
+- Status: Accepted with the pull request that adds it. It adds a local check.
+  No CI job, release gate, partition term or time limit changes.
+
+### Context
+
+Pull request #913 went red in CI twice on Bootstrap exact-count tests. The
+local run before each push had selected only the tests near the change. A
+full local Bootstrap run is slow when it runs serially: push CI run
+48794851741 at `85ea6ca8c` spent about 170 job minutes on the 13
+Bootstrap shards, and its longest shard job took 17.2 minutes.
+
+### Decision
+
+- `python scripts/verify.py --pre-push` runs the full solution build plan,
+  prechecks included, and then the Bootstrap tests whose names contain
+  `Inventory`, `HasExact` or `Exactly`, plus `IcMetadataConsumerInspectionTests`
+  and `IcMetadataProjectionComparisonTests`. The filter is
+  `PRE_PUSH_QUICK_FILTER`. It runs through the release Golden path: one complete
+  discovery, one filtered discovery, one filtered execution, and a TRX that
+  must match the filtered discovery.
+- `--bootstrap-shards` also runs every CI Bootstrap shard from the built
+  Release output, `--jobs` at a time (1 to 4, default 3), in the existing lane
+  pool. Each shard uses `ci_bootstrap_filter` and
+  `require_ci_bootstrap_discovery`, as CI does. The shards therefore run the
+  complete discovery once. The Release output hashes must be the same after
+  the run. Failed shards are not retried.
+- `--pre-push` cannot be combined with `--all`, skip flags, `--structure-only`,
+  `--release-golden`, CI modes, internal lanes or `--lane-timeout-seconds`.
+  `--jobs` is accepted only with `--bootstrap-shards`.
+- The check does not replace CI or `--all`.
+
+### Measurement
+
+Experiment at `85ea6ca8c` on the owner's Windows workstation, 2026-12-12. One
+Release build of Bootstrap.Tests took 57.1 s. The 13 shards then ran from
+that output with the CI filters, in a fixed longest-first order:
+
+| Concurrency | Wall time | Sum of shard times | Longest shard | Tests run | Failed | Peak private memory of test processes |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 20.4 min | 59.8 min | 415 s | 10,985 | 0 | 1.0 GB |
+| 5 | 15.4 min | 69.4 min | 447 s | 10,985 | 0 | 1.5 GB |
+
+Both rounds ran the complete discovery of 10,985 tests exactly once, with
+five approved private-reference skips. No shard failed, so no shard was rerun.
+
+`--bootstrap-shards` starts the shards in their declaration order, not
+longest first. A replay of the concurrency-3 shard times in declaration order
+gives 1,298 s, 6% more than the measured 1,223 s. At concurrency 4 a
+longest-first replay is no faster than the declaration order. The order is not
+worth a second list.
+
+The command itself then ran once end to end with `--jobs 4`. It took 21.9
+minutes: 55 s for the prechecks and an incremental build, 68 s for the quick
+tests, about 1 minute for the complete discovery and the output hashes, and
+18.8 minutes for the shards. All 10,985 tests ran once and none failed. The
+shard test times added up to 60.0 minutes, the same as at concurrency 3, and
+the test processes peaked at 1.2 GB of private memory. Concurrency 5 saved
+more time, but each shard ran 16% slower on average. The default stays 3 and
+the limit stays 4.
+
+### Verification
+
+`tests/scripts/test_verify_orchestration.py` checks the quick filter, the step
+order (build, quick tests, optional shards, cleanup), the flag rejections, and
+that `--jobs` reaches the shard pool. A fake VSTest lists and runs the CI
+Bootstrap cases through the real admission and TRX checks. The test requires
+every case to run once at concurrency 1 and 3, a failed shard to be named in
+the error, and a changed Release output to fail the run.

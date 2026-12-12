@@ -6990,6 +6990,210 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 ):
                     MODULE.ci_partition_approved_skips(project, without_private, selected)
 
+    def test_pre_push_quick_filter_selects_inventory_and_exact_count_tests(self) -> None:
+        self.assertEqual(
+            "FullyQualifiedName~Inventory|FullyQualifiedName~HasExact|FullyQualifiedName~Exactly"
+            "|FullyQualifiedName~IcMetadataConsumerInspectionTests"
+            "|FullyQualifiedName~IcMetadataProjectionComparisonTests",
+            MODULE.PRE_PUSH_QUICK_FILTER,
+        )
+        for selected in (
+            "NvtFwCombiner.Bootstrap.Tests.AbGroupTests.AbGroupInventoryHasExactly23Rows",
+            "NvtFwCombiner.Bootstrap.Tests.FormatTests.FormatConsumerInventoryHasExactCounts",
+            "NvtFwCombiner.Bootstrap.Tests.IcFiles.IcMetadataConsumerInspectionTests.Case",
+            "NvtFwCombiner.Bootstrap.Tests.IcFiles.IcMetadataProjectionComparisonTests.Case",
+        ):
+            self.assertTrue(self.partition_filter_selects(MODULE.PRE_PUSH_QUICK_FILTER, selected))
+        self.assertFalse(self.partition_filter_selects(
+            MODULE.PRE_PUSH_QUICK_FILTER, "NvtFwCombiner.Bootstrap.Tests.Other.Case1",
+        ))
+        self.assertEqual(MODULE.BOOTSTRAP_TEST_PROJECT, MODULE.bootstrap_test_project().name)
+
+    def test_pre_push_builds_then_runs_the_quick_filter_then_optional_shards(self) -> None:
+        project = MODULE.bootstrap_test_project()
+        for shard_jobs in (None, 4):
+            with self.subTest(shard_jobs=shard_jobs), tempfile.TemporaryDirectory() as temporary:
+                coverage = Path(temporary)
+                steps = MagicMock()
+                with (
+                    patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
+                    patch.object(MODULE, "reset_coverage_directory", return_value=coverage),
+                    patch.object(MODULE, "dotnet_batch_environment", return_value={}),
+                    patch.object(MODULE, "run_dotnet_build_plan", steps.build),
+                    patch.object(MODULE, "collect_local_dotnet_coverage", steps.quick),
+                    patch.object(MODULE, "run_local_bootstrap_shards", steps.shards),
+                    patch.object(MODULE, "cleanup_dotnet_batch", steps.cleanup),
+                ):
+                    MODULE.verify_pre_push(shard_jobs=shard_jobs)
+
+                self.assertEqual(
+                    ["build", "quick", *(("shards",) if shard_jobs else ()), "cleanup"],
+                    [name for name, _args, _kwargs in steps.mock_calls],
+                )
+                # The full plan keeps the repository and format prechecks.
+                steps.build.assert_called_once_with("dotnet", environment={}, log_path=None)
+                quick = steps.quick.call_args.kwargs
+                self.assertEqual((project,), quick["projects"])
+                self.assertFalse(quick["collect_coverage"])
+                self.assertEqual({project.name: MODULE.PRE_PUSH_QUICK_FILTER}, quick["test_case_filters"])
+                if shard_jobs:
+                    steps.shards.assert_called_once_with(
+                        "dotnet", {}, coverage / "bootstrap-shards", jobs=shard_jobs,
+                    )
+
+    def test_pre_push_quick_failure_skips_shards_and_still_cleans_up(self) -> None:
+        with (
+            patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
+            patch.object(MODULE, "reset_coverage_directory", return_value=Path("coverage")),
+            patch.object(MODULE, "dotnet_batch_environment", return_value={}),
+            patch.object(MODULE, "run_dotnet_build_plan"),
+            patch.object(MODULE, "collect_local_dotnet_coverage",
+                         side_effect=RuntimeError("local .NET coverage projects failed")),
+            patch.object(MODULE, "run_local_bootstrap_shards") as shards,
+            patch.object(MODULE, "cleanup_dotnet_batch") as cleanup,
+            self.assertRaisesRegex(RuntimeError, "coverage projects failed"),
+        ):
+            MODULE.verify_pre_push(shard_jobs=3)
+        shards.assert_not_called()
+        cleanup.assert_called_once()
+
+    def test_pre_push_rejects_other_modes_and_passes_jobs_only_with_shards(self) -> None:
+        with patch.object(MODULE, "verify_pre_push") as verify:
+            with self.assertRaisesRegex(SystemExit, "requires --pre-push"):
+                MODULE.execute_verification(MODULE.parse_args(["--bootstrap-shards"]))
+            for flag in ("--all", "--skip-python", "--skip-dotnet", "--skip-structure",
+                         "--structure-only", "--release-golden", "--ci-dotnet-build",
+                         "--ci-dotnet-test-shard=bootstrap", "--ci-python-shard=python",
+                         f"--lane-timeout-seconds={MODULE.DEFAULT_LANE_TIMEOUT_SECONDS}",
+                         "--jobs=2"):
+                with self.subTest(flag=flag), self.assertRaises(SystemExit):
+                    MODULE.execute_verification(MODULE.parse_args(["--pre-push", flag]))
+            verify.assert_not_called()
+            with self.assertRaisesRegex(SystemExit, "public verification flags"):
+                MODULE.validate_internal_lane_arguments(
+                    MODULE.parse_args(["--internal-lane=dotnet", "--pre-push"])
+                )
+            for arguments, shard_jobs in (
+                (["--pre-push"], None),
+                (["--pre-push", "--bootstrap-shards"], MODULE.DEFAULT_VERIFY_JOBS),
+                (["--pre-push", "--bootstrap-shards", "--jobs=4"], 4),
+            ):
+                with self.subTest(arguments=arguments), contextlib.redirect_stdout(io.StringIO()):
+                    verify.reset_mock()
+                    self.assertEqual(0, MODULE.execute_verification(MODULE.parse_args(arguments)))
+                    verify.assert_called_once_with(shard_jobs=shard_jobs)
+            verify.side_effect = RuntimeError("Bootstrap CI shards failed: bootstrap")
+            with contextlib.redirect_stderr(io.StringIO()) as stderr:
+                self.assertEqual(1, MODULE.execute_verification(MODULE.parse_args(["--pre-push"])))
+            self.assertIn("VERIFICATION FAILED: Bootstrap CI shards failed", stderr.getvalue())
+
+    def run_fake_bootstrap_shards(
+        self, root: Path, cases: tuple[str, ...], *, jobs: int, failing: frozenset[str] = frozenset(),
+    ) -> tuple[list[str], MagicMock]:
+        """Run the shard runner with a fake VSTest that lists and runs ``cases``."""
+
+        executed: list[str] = []
+        output = root / "bin"
+        output.mkdir()
+
+        def argument(arguments: list[str], prefix: str) -> str | None:
+            return next((item.removeprefix(prefix) for item in arguments if item.startswith(prefix)), None)
+
+        def fake_run(command, *, environment, log_path, **_kwargs) -> None:
+            del environment
+            arguments = [str(item) for item in command]
+            test_filter = argument(arguments, "--TestCaseFilter:")
+            selected = tuple(
+                case for case in cases
+                if test_filter is None or self.partition_filter_selects(test_filter, case)
+            )
+            if "--ListFullyQualifiedTests" in arguments:
+                Path(argument(arguments, "--ListTestsTargetPath:")).write_text(
+                    "\n".join(selected), encoding="utf-8",
+                )
+            elif "--ListTests" in arguments:
+                self.write_vstest_discovery(log_path, selected)
+            else:
+                outcomes = tuple("Failed" if case in failing else "Passed" for case in selected)
+                self.write_ci_trx(
+                    Path(argument(arguments, "--ResultsDirectory:")) / "test-results.trx",
+                    total=len(selected), skipped=0, identities=selected, outcomes=outcomes,
+                )
+                executed.extend(selected)
+                if "Failed" in outcomes:
+                    raise subprocess.CalledProcessError(1, command)
+
+        with (
+            patch.object(MODULE, "find_project_release_output", return_value=(output, Path("net10.0"))),
+            patch.object(MODULE, "regular_tree_hashes", return_value={"a.dll": "1"}),
+            patch.object(MODULE, "require_regular_tree_hashes") as require_hashes,
+            patch.object(MODULE, "current_dotnet_producer_platform", return_value="this-host"),
+            patch.object(
+                MODULE, "approved_platform_skip_identities", return_value=Counter(),
+            ) as approved_skips,
+            patch.object(MODULE, "run", side_effect=fake_run),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            try:
+                MODULE.run_local_bootstrap_shards("dotnet", {}, root / "shards", jobs=jobs)
+            finally:
+                require_hashes.assert_called_once_with(
+                    output, {"a.dll": "1"}, boundary=MODULE.ROOT,
+                    description=f"{MODULE.BOOTSTRAP_TEST_PROJECT} pre-push Release output",
+                )
+                self.assertTrue(approved_skips.call_args_list)
+                self.assertEqual(
+                    {"this-host"},
+                    {call.args[1] for call in approved_skips.call_args_list},
+                )
+        return executed, require_hashes
+
+    def test_bootstrap_shards_run_every_ci_shard_once_and_keep_the_output(self) -> None:
+        cases = self.ci_bootstrap_cases()
+        for jobs in (1, 3):
+            with self.subTest(jobs=jobs), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                with patch.object(MODULE, "run_lanes", wraps=MODULE.run_lanes) as run_lanes:
+                    executed, _ = self.run_fake_bootstrap_shards(root, cases, jobs=jobs)
+                self.assertEqual(Counter(cases), Counter(executed))
+                self.assertEqual(jobs, run_lanes.call_args.kwargs["jobs"])
+                self.assertEqual(
+                    ["bootstrap", *MODULE.CI_BOOTSTRAP_PARTS],
+                    [lane.name for lane in run_lanes.call_args.args[0]],
+                )
+                self.assertEqual(
+                    sorted(("bootstrap", *MODULE.CI_BOOTSTRAP_PARTS)),
+                    sorted(path.name for path in (root / "shards").iterdir()
+                           if path.is_dir() and path.name != "logs"),
+                )
+
+    def test_bootstrap_shards_report_every_failed_shard_and_a_changed_output(self) -> None:
+        cases = self.ci_bootstrap_cases()
+        failing = frozenset((f"{MODULE.CI_BOOTSTRAP_COMPARISON}+Group01.Case", cases[0]))
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(
+                RuntimeError, r"^Bootstrap CI shards failed: bootstrap, bootstrap-group01$",
+            ):
+                self.run_fake_bootstrap_shards(Path(temporary), cases, jobs=3, failing=failing)
+        with tempfile.TemporaryDirectory() as temporary, patch.object(
+            MODULE, "require_regular_tree_hashes",
+            side_effect=RuntimeError("pre-push Release output inventory or hash changed"),
+        ):
+            root = Path(temporary)
+            (root / "bin").mkdir()
+            with (
+                patch.object(MODULE, "find_project_release_output",
+                             return_value=(root / "bin", Path("net10.0"))),
+                patch.object(MODULE, "regular_tree_hashes", return_value={}),
+                patch.object(MODULE, "run_lanes", return_value=()),
+                patch.object(MODULE, "run"),
+                patch.object(MODULE, "parse_vstest_discovery", return_value=Counter()),
+                patch.object(MODULE, "ci_bootstrap_partition"),
+                contextlib.redirect_stdout(io.StringIO()),
+                self.assertRaisesRegex(RuntimeError, "hash changed"),
+            ):
+                MODULE.run_local_bootstrap_shards("dotnet", {}, root / "shards", jobs=3)
+
     def test_ci_bootstrap_aggregate_rejects_a_removed_approved_skip(self) -> None:
         source_sha = "3" * 40
         with tempfile.TemporaryDirectory() as temporary:
