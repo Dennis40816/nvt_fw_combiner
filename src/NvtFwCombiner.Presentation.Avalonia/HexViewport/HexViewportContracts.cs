@@ -59,7 +59,7 @@ internal sealed record HexViewportSnapshot
 {
     internal const int BytesPerRow = 16;
 
-    public HexViewportSnapshot(
+    internal HexViewportSnapshot(
         HexViewportCapabilityProfile profile, string addressSpaceId, long documentLength, long startAddress,
         ReadOnlySpan<HexViewportRow> rows, long? selectedAddress, bool showComparisonRows, int decorationVersion = 0)
     {
