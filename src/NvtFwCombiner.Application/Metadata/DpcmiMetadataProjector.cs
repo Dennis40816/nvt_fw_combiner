@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -33,6 +35,94 @@ public static class DpcmiMetadataProjector
                  field.FieldId == DpcmiMetadataContract.MinorVersionFieldId) &&
                 entry.TargetReferences.Any(target =>
                     entry.StructureDefinition.Definition.ReferenceTargetContainsField(target, field))).ToArray());
+    }
+
+    /// <summary>
+    /// Returns true for an applicable DPCMI declaration even when the read yields only a prerequisite or no value.
+    /// The declared route owns both success and failure. Never fall back to another physical offset.
+    /// </summary>
+    public static bool TryReadCanonicalDpcmi(
+        byte[] image,
+        byte[]? tpImage,
+        string? standardMergeAddressSpaceId,
+        bool requiresSeparateTp,
+        FirmwareMetadataPlanAuthority metadataAuthority,
+        out DpcmiMetadataFacts? facts,
+        out FirmwareMetadataPrerequisite? prerequisite)
+    {
+        facts = null;
+        prerequisite = null;
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentNullException.ThrowIfNull(metadataAuthority);
+        ResolvedMetadataPlan? plan = metadataAuthority.Plan;
+        if (!metadataAuthority.IsApplicable || !DeclaresDpcmi(plan))
+        {
+            return false;
+        }
+
+        if (image.Length == 0)
+        {
+            return true;
+        }
+
+        MetadataInspectionSnapshot snapshot;
+        if (plan.Definition.FullImageContext is not null)
+        {
+            snapshot = FirmwareMetadataInspector.InspectFullImage(plan,
+                new FirmwareArtifactPayload("full-image", image));
+        }
+        else
+        {
+            bool requiresTpArtifact = requiresSeparateTp || StringComparer.Ordinal.Equals(
+                standardMergeAddressSpaceId,
+                CompositionAddressSpaceIds.DpInput);
+            FirmwareArtifactPayload[] artifacts =
+            [
+                .. plan.Entries
+                    .Select(static entry => entry.Definition.SpaceId)
+                    .Distinct(StringComparer.Ordinal)
+                    .Where(spaceId =>
+                        !requiresTpArtifact ||
+                        tpImage is not null ||
+                        !StringComparer.Ordinal.Equals(
+                            spaceId,
+                            CompositionAddressSpaceIds.TpInput))
+                    .Select(spaceId => new FirmwareArtifactPayload(
+                        spaceId,
+                        StringComparer.Ordinal.Equals(
+                                spaceId,
+                                CompositionAddressSpaceIds.TpInput) &&
+                            tpImage is not null
+                                ? tpImage
+                                : image)),
+            ];
+            snapshot = FirmwareMetadataInspector.Inspect(
+                plan,
+                artifacts);
+        }
+        if (TryProject(snapshot, out DpcmiMetadataFacts projected))
+        {
+            facts = projected;
+        }
+        else
+        {
+            prerequisite = snapshot.Results
+                .Single(result => StringComparer.Ordinal.Equals(
+                    result.PlanEntry.Definition.StructureDefinition.Definition.DefinitionId,
+                    DpcmiMetadataContract.StructureId))
+                .Resolution?
+                .Prerequisite;
+        }
+
+        return true;
+    }
+
+    internal static bool DeclaresDpcmi([NotNullWhen(true)] ResolvedMetadataPlan? plan)
+    {
+        return plan?.Entries.Any(entry =>
+            StringComparer.Ordinal.Equals(
+                entry.Definition.StructureDefinition.Definition.DefinitionId,
+                DpcmiMetadataContract.StructureId)) == true;
     }
 
     /// <summary>Projects exactly one successful DPCMI result.</summary>
