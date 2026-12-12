@@ -10,7 +10,7 @@ public sealed partial class PresentationBoundaryTests
         (string Path, string Symbol, int Count)[] allowed = UiStorageLogicAllowances;
 
         Assert.InRange(allowed.Length, 0, 24);
-        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 31);
+        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 30);
         Assert.Empty(UiLogicMismatchMessages(allowed, ReadUiLogicReferences(UiStorageLogicRule())));
     }
 
@@ -41,9 +41,9 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/LocalJsonDocument.cs",
             "JsonSerializer.DeserializeAsync", 2),
         (UiLogicSourceDirectory + "/ReportHistoryFileStore.cs",
-            "Encoding.UTF8.GetByteCount", 2),
-        (UiLogicSourceDirectory + "/ReportHistoryFileStore.cs",
             "files.ReadAsync", 1),
+        (UiLogicSourceDirectory + "/ReportHistoryFileStore.cs",
+            "ReportPresentationViewModel.TryRetainHistoryBytes", 1),
         (UiLogicSourceDirectory + "/ReportHistoryFileStore.cs",
             "files.WriteAsync", 1),
         (UiLogicSourceDirectory + "/ReportHistoryFileStore.cs",
@@ -69,7 +69,7 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ViewModels/ReportPresentationViewModel.cs",
             "JsonSerializer.Serialize", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReportPresentationViewModel.History.cs",
-            "ExceedsReportHistoryStorageBudget", 2),
+            "TryRetainHistoryBytes", 2),
         (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.OutputDifferenceJson.cs",
             "Encoding.UTF8.GetCharCount", 2),
         (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.OutputDifferenceJson.cs",

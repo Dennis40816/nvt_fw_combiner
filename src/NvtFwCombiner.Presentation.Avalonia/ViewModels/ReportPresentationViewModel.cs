@@ -125,10 +125,6 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         CloseReportHistoryCommand = new RelayCommand(CloseReportHistory);
         ClearReportHistoryCommand = new RelayCommand(RequestClearReportHistory, () => CanClearReportHistory && !IsOtherModalOpen);
         OpenReportHistoryEntryAsyncCommand = new AsyncRelayCommand<ReportHistoryEntryViewModel>(OpenReportHistoryEntryAsync);
-        OpenReportHistoryEntryCommand = new RelayCommand<ReportHistoryEntryViewModel>(
-            entry => OpenReportHistoryEntryAsyncCommand.Execute(entry),
-            entry => OpenReportHistoryEntryAsyncCommand.CanExecute(entry));
-        OpenReportHistoryEntryAsyncCommand.CanExecuteChanged += OpenReportHistoryEntryAsyncCommand_CanExecuteChanged;
         RemoveReportHistoryEntryCommand = new RelayCommand<ReportHistoryEntryViewModel>(RemoveReportHistoryEntry);
     }
 
@@ -253,7 +249,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         return new(ReportPublicationOutcome.Published);
     }
 
-    internal async Task<ReportReviewViewModel> ProjectReportAsync(
+    internal Task<ReportReviewViewModel> ProjectReportAsync(
         string json,
         string sourceName,
         string? outputArtifactPath,
@@ -261,35 +257,32 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         bool materializationErrorsAsReport = true,
         CompositionRunInspectionSnapshot? inspectionSnapshot = null)
     {
+        return ProjectReportAsync(language =>
+        {
+            try
+            {
+                return ReportReviewViewModel.FromJsonCancellable(
+                    json, sourceName, outputArtifactPath, inspectionSnapshot, language, cancellationToken);
+            }
+            catch (Exception exception) when (materializationErrorsAsReport && IsReportMaterializationException(exception))
+            {
+                return ReportReviewViewModel.Error(sourceName, exception.Message, language: language);
+            }
+        }, cancellationToken);
+    }
+
+    private async Task<T> ProjectReportAsync<T>(Func<ShellLanguage, T> project, CancellationToken cancellationToken)
+    {
         ShellLanguage language;
-        ReportReviewViewModel report;
+        T result;
         do
         {
             language = Text.Language;
-            try
-            {
-                report = await Task.Run(
-                    () => ReportReviewViewModel.FromJsonCancellable(
-                        json,
-                        sourceName,
-                        outputArtifactPath,
-                        inspectionSnapshot,
-                        language,
-                        cancellationToken),
-                    cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
-            }
-            catch (Exception exception) when (
-                materializationErrorsAsReport && IsReportMaterializationException(exception))
-            {
-                report = ReportReviewViewModel.Error(sourceName, exception.Message, language: language);
-            }
-
+            result = await Task.Run(() => project(language), cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
         }
         while (language != Text.Language);
-
-        return report;
+        return result;
     }
 
     internal async Task<ReportReviewViewModel> ProjectReportAsync(
@@ -505,10 +498,20 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
     /// <summary>Opens the review of the loaded report; it only assigns state and raises isolated notifications.</summary>
     private void OpenLoadedReport()
     {
+        SetReportModalOpen(showHistory: false);
+        NotifyReportModalOpened();
+    }
+
+    private void SetReportModalOpen(bool showHistory)
+    {
         IsReportModalOpen = true;
-        IsReportHistoryViewOpen = false;
+        IsReportHistoryViewOpen = showHistory;
         HasReportToast = false;
         ReportToastOpacity = 0;
+    }
+
+    private void NotifyReportModalOpened()
+    {
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(IsReportModalOpen)));
         NotifyReportViewModeChanged();
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasReportToast)));

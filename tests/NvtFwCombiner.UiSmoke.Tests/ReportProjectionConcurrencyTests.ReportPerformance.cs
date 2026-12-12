@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -434,18 +435,18 @@ public sealed partial class ReportProjectionConcurrencyTests
             IReadOnlyList<ReportHistorySnapshot> history = viewModel.Reports.ExportReportHistory();
             ReportReviewViewModel currentReport = viewModel.Reports.LoadedReport;
 
-            int legacyCanExecuteNotifications = 0;
-            viewModel.Reports.OpenReportHistoryEntryCommand.CanExecuteChanged += (_, _) => legacyCanExecuteNotifications++;
-            viewModel.Reports.OpenReportHistoryEntryAsyncCommand.Execute(olderEntry);
-            Task reopening = Assert.IsType<Task>(
-                viewModel.Reports.OpenReportHistoryEntryAsyncCommand.ExecutionTask,
-                exactMatch: false);
-            Assert.True(viewModel.Reports.OpenReportHistoryEntryAsyncCommand.IsRunning);
-            Assert.False(viewModel.Reports.OpenReportHistoryEntryCommand.CanExecute(olderEntry));
+            int canExecuteNotifications = 0;
+            IAsyncRelayCommand<ReportHistoryEntryViewModel> command = viewModel.Reports.OpenReportHistoryEntryAsyncCommand;
+            command.CanExecuteChanged += (_, _) => canExecuteNotifications++;
+            command.Execute(olderEntry);
+            Task reopening = Assert.IsType<Task>(command.ExecutionTask, exactMatch: false);
+            Assert.True(command.IsRunning);
+            Assert.False(command.CanExecute(olderEntry));
+            Assert.True(canExecuteNotifications > 0);
             switch (action)
             {
                 case "cancel":
-                    viewModel.Reports.OpenReportHistoryEntryAsyncCommand.Cancel();
+                    command.Cancel();
                     break;
                 case "close":
                     viewModel.Reports.CloseReportCommand.Execute(null);
@@ -486,9 +487,9 @@ public sealed partial class ReportProjectionConcurrencyTests
 
             await reopening;
 
-            Assert.False(viewModel.Reports.OpenReportHistoryEntryAsyncCommand.IsRunning);
-            Assert.True(viewModel.Reports.OpenReportHistoryEntryCommand.CanExecute(olderEntry));
-            Assert.True(legacyCanExecuteNotifications >= 2);
+            Assert.False(command.IsRunning);
+            Assert.True(command.CanExecute(olderEntry));
+            Assert.True(canExecuteNotifications >= 2);
             Assert.Equal("current-before-action.json", viewModel.Reports.LoadedReport.SourceName);
             Assert.Equal(currentJson, viewModel.Reports.LoadedReportJson);
             Assert.False(viewModel.Reports.HasReportToast);

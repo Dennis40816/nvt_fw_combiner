@@ -555,7 +555,7 @@ public sealed partial class ReportReviewHistoryTests
     public async Task ReportHistoryDefersOlderReviewMaterialization()
     {
         string latestJson = ReportJsonSamples.Succeeded(runId: "latest-run");
-        string deferredJson = ReportJsonSamples.Succeeded(runId: "deferred-run");
+        string deferredJson = ReportJsonSamples.CtrlRamWarning(runId: "deferred-run");
         ReportHistoryMetadataSnapshot latestMetadata = ReportHistoryMetadataSnapshot.Empty with
         {
             Title = "Latest report",
@@ -576,8 +576,11 @@ public sealed partial class ReportReviewHistoryTests
 
         Assert.Equal(2, viewModel.Reports.ReportHistoryCount);
         Assert.Equal("latest-run", viewModel.Reports.LoadedReport.RunId);
+        Assert.True(viewModel.Reports.ReportHistoryEntries[0].IsSuccess);
         ReportHistoryEntryViewModel deferredEntry = viewModel.Reports.ReportHistoryEntries[1];
         Assert.Equal("Deferred report", deferredEntry.Title);
+        Assert.True(deferredEntry.IsWarning);
+        Assert.Equal("1", deferredEntry.Issues);
         Assert.Equal(
             Encoding.UTF8.GetByteCount(deferredJson) + Encoding.UTF8.GetByteCount(deferred.OutputArtifactPath),
             deferredEntry.StoredByteCount);
@@ -587,6 +590,7 @@ public sealed partial class ReportReviewHistoryTests
 
         Assert.Equal(deferredJson, viewModel.Reports.LoadedReportJson);
         Assert.Equal("deferred-run", viewModel.Reports.LoadedReport.RunId);
+        Assert.True(viewModel.Reports.LoadedReport.HasWarnings);
         Assert.NotEqual(deferredEntry.Title, viewModel.Reports.LoadedReport.Title);
         Assert.Equal(2, viewModel.Reports.ReportHistoryCount);
     }

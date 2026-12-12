@@ -9,8 +9,8 @@ public sealed partial class PresentationBoundaryTests
     {
         (string Path, string Symbol, int Count)[] allowed = UiReportProtocolLogicAllowances;
 
-        Assert.InRange(allowed.Length, 0, 35);
-        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 57);
+        Assert.InRange(allowed.Length, 0, 34);
+        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 56);
         Assert.Empty(UiLogicMismatchMessages(allowed, ReadUiLogicReferences(UiReportProtocolLogicRule())));
     }
 
@@ -40,8 +40,6 @@ public sealed partial class PresentationBoundaryTests
             "CompositionRunReportJson.SerializeDiagnosticPreview", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReportHexDiffViewModel.cs",
             "OutputDifferenceReplaySegment.CreateWithAlignedContext", 1),
-        (UiLogicSourceDirectory + "/ViewModels/ReportHistoryEntryViewModel.cs",
-            "JsonDocument.Parse", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReportPresentationViewModel.History.cs",
             "CompositionRunReportJson.AssessReadCompleteness", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReportPresentationViewModel.History.cs",

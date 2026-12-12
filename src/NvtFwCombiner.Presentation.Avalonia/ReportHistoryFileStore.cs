@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -78,20 +77,15 @@ internal static class ReportHistoryFileStore
     {
         var retained = new List<ReportHistorySnapshot>(ReportPresentationViewModel.MaxReportHistoryEntries);
         long bytes = 0;
-        long budget = ReportPresentationViewModel.MaximumReportHistoryStorageBytes;
         foreach (ReportHistorySnapshot snapshot in snapshots
                      .Where(snapshot => !string.IsNullOrWhiteSpace(snapshot.ReportJson))
                      .Take(ReportPresentationViewModel.MaxReportHistoryEntries))
         {
-            long candidate = Encoding.UTF8.GetByteCount(snapshot.ReportJson) +
-                Encoding.UTF8.GetByteCount(snapshot.OutputArtifactPath);
-            if (retained.Count > 0 && (candidate > budget || bytes > budget - candidate))
+            long candidate = ReportHistoryEntryViewModel.GetStoredByteCount(snapshot);
+            if (ReportPresentationViewModel.TryRetainHistoryBytes(ref bytes, candidate))
             {
-                continue;
+                retained.Add(snapshot);
             }
-
-            retained.Add(snapshot);
-            bytes += candidate;
         }
 
         return retained;
@@ -118,7 +112,7 @@ internal static class ReportHistoryFileStore
                 entry.SourceName ?? string.Empty,
                 entry.ReportJson,
                 entry.OutputArtifactPath ?? string.Empty,
-                entry.Metadata ?? ReportHistoryMetadataSnapshot.Empty);
+                entry.Metadata);
     }
 
     private sealed record ReportHistoryFile(
