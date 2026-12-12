@@ -32,7 +32,7 @@ internal static partial class IcContractProjector
     private static CompiledAdditionalDelivery[] ProjectDynamicDeliveries(IcRuleSelection selection,
         IcPublishedProfile profile, V2CompilationContext context, CompiledOutputNamingRequirement naming)
     {
-        if (selection.Plan.Kind != ExperienceIds.AbMerge)
+        if (!selection.Plan.Traits.IsAb)
         {
             return [];
         }

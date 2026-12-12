@@ -172,7 +172,7 @@ internal sealed partial class IcRuleRunAdapter(
                 Naming(selection.Naming),
                 [.. compilation.Inputs.Select(static input => new RuleRunSlot(input.BindingId, input.SlotId, input.Length))],
                 selection.Layout.Integrity.FirstOrDefault(static item => item.Kind == "unknown")?.Id,
-                selection.Plan.Pre.Concat(selection.Plan.Steps).Concat(selection.Plan.Post).Any(static step => step.Kind == IcStepKind.Integrity),
+                selection.Plan.AllSteps.Any(static step => step.Kind == IcStepKind.Integrity),
                 runtime is null ? null : new RuleRunHostAdmission(runtime.Request, runtime.Processor,
                     runtime.Confirmations, runtime.BindingId, runtime.LayoutId))
             {

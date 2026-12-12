@@ -111,10 +111,12 @@ public sealed class TpSvnFactPresentationTests
     }
 
     /// <summary>An AB Reference shows each bank code's stamp after Event Buffer Version (A)/(B).</summary>
-    [Fact]
-    public void AbReferenceShowsBothBankStampsAfterEventBuffer()
+    [Theory]
+    [InlineData(false, "No SVN stamp. InsertPID.py may not have run.")]
+    [InlineData(true, "沒有 SVN stamp。InsertPID.py 可能沒有執行。")]
+    public void AbReferenceShowsBothBankStampsAfterEventBuffer(bool chinese, string warning)
     {
-        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         CtrlRamBaseBankInspection[] banks =
         [
             new("a-bank", new ByteRange(0, 0x40000), Metadata, new(CompiledInputVersionKind.TpA, 0x80, 0),
@@ -133,8 +135,17 @@ public sealed class TpSvnFactPresentationTests
         Assert.Equal(
             [$"{text.EventBufferVersionLabel} (A)", $"{text.EventBufferVersionLabel} (B)", "TP SVN (A)", "TP SVN (B)"],
             facts.Where(static fact => fact.IsPrimary).TakeLast(4).Select(static fact => fact.Label));
-        Assert.Equal(FirmwareSlotFactNoteKind.Info, facts.Single(static fact => fact.Label == "TP SVN (A)").Note!.Kind);
-        Assert.Equal(FirmwareSlotFactNoteKind.Warning, facts.Single(static fact => fact.Label == "TP SVN (B)").Note!.Kind);
+        FirmwareSlotFactViewModel a = Assert.Single(facts, static fact => fact.Label == "TP SVN (A)");
+        FirmwareSlotFactViewModel b = Assert.Single(facts, static fact => fact.Label == "TP SVN (B)");
+        Assert.Equal("C0 19 49 14", a.Value);
+        Assert.Equal(FirmwareSlotFactNoteKind.Info, a.Note!.Kind);
+        Assert.Equal("00 00 00 00", b.Value);
+        Assert.Equal(FirmwareSlotFactState.Ordinary, b.State);
+        FirmwareSlotFactNote note = Assert.IsType<FirmwareSlotFactNote>(b.Note);
+        Assert.Equal(FirmwareSlotFactNoteKind.Warning, note.Kind);
+        Assert.Equal(warning, Assert.Single(note.Warnings).Text);
+        Assert.Equal([new FirmwareSlotFactNoteRow("Flags:", "none"), new FirmwareSlotFactNoteRow("Revision:", "000000")],
+            note.Rows);
         Assert.DoesNotContain(facts, static fact => fact.Label == "TP SVN");
     }
 
@@ -164,6 +175,10 @@ public sealed class TpSvnFactPresentationTests
 
         Assert.Equal([versionLabel, "PID", "Common FW Version", "IC Count", text.EventBufferVersionLabel, svnLabel],
             facts.Select(static fact => fact.Label));
+        FirmwareSlotFactViewModel svn = Assert.Single(facts, fact => fact.Label == svnLabel);
+        Assert.True(svn.IsPrimary);
+        Assert.Equal("C0 19 49 14", svn.Value);
+        Assert.Equal(FirmwareSlotFactNoteKind.Info, svn.Note!.Kind);
     }
 
     /// <summary>A value note never changes a non-ordinary fact such as the TP Version warning.</summary>
