@@ -10,6 +10,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.Views;
 /// <summary>Standalone issue list. All instance state is UI thread only.</summary>
 public sealed partial class IssueList : UserControl
 {
+    private readonly RelayCommand<string?> _select;
+
     internal static readonly StyledProperty<IssueListModel?> ModelProperty =
         AvaloniaProperty.Register<IssueList, IssueListModel?>(nameof(Model));
 
@@ -32,22 +34,12 @@ public sealed partial class IssueList : UserControl
         set => SetValue(EmptyMessageProperty, value);
     }
 
-    private readonly RelayCommand<string?> _select;
-    private readonly RelayCommand _clear;
-    private readonly ListParts? _parts;
-
     /// <summary>Creates an unwired list without workflow or service subscriptions.</summary>
     public IssueList()
     {
         _select = new RelayCommand<string?>(key => SetCurrentValue(SelectedKeyProperty,
             string.Equals(SelectedKey, key, StringComparison.Ordinal) ? null : key));
-        _clear = new RelayCommand(() => SetCurrentValue(SelectedKeyProperty, null));
         InitializeComponent();
-        _parts = new ListParts(this.FindControl<Border>("IssueListCard")!,
-            this.FindControl<TextBlock>("IssueListTitle")!,
-            this.FindControl<StackPanel>("IssueListErrors")!,
-            this.FindControl<StackPanel>("IssueListWarnings")!,
-            this.FindControl<StackPanel>("IssueListRows")!);
         Rebuild();
     }
 
@@ -78,10 +70,6 @@ public sealed partial class IssueList : UserControl
     {
         ArgumentNullException.ThrowIfNull(change);
         base.OnPropertyChanged(change);
-        if (_parts is null)
-        {
-            return;
-        }
         if (change.Property == SourceProperty)
         {
             BindSource();
@@ -97,6 +85,5 @@ public sealed partial class IssueList : UserControl
         }
     }
 
-    private sealed record ListParts(Border Card, TextBlock Title, StackPanel Errors, StackPanel Warnings, StackPanel Rows);
-    private sealed record RowContent(IssueListItem Item, Border Details);
+    private IEnumerable<Button> Rows => IssueListRows.Children.Cast<Button>();
 }

@@ -149,6 +149,48 @@ public sealed partial class MergeIssueHostTests
         host.Capture("merge-issue-standard-error");
     }
 
+    /// <summary>The Build badge follows the current files in a grouped issue across a language change.</summary>
+    [AvaloniaFact]
+    public async Task GroupedIssueOpensReplacementFileFromBuildBadge()
+    {
+        using var workspace = TempWorkspace.CreateShort();
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadStandardAsync();
+        WorkflowSessionPresentationViewModel session = host.Shell.WorkflowSession;
+        await session.SetSlotFileAsync(CompositionSlotIds.MergeDp, workspace.Write("first.bin", [1]), TestContext.Current.CancellationToken);
+        await session.SetSlotFileAsync(CompositionSlotIds.MergeTp, workspace.Write("second.bin", [2]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        IssueList list = Named<IssueList>(host, "MergeIssues");
+        IssueListItem group = Assert.Single(list.Model!.Issues, item => item.OccurrenceCount == 2);
+        list.SelectedKey = group.Key;
+        host.Shell.SelectedLanguage = "Traditional Chinese";
+        host.Render();
+        Assert.Equal(group.Key, list.SelectedKey);
+        Assert.NotEqual(group.Sentence, Assert.Single(list.Model.Issues, item => item.Key == group.Key).Sentence);
+
+        await session.SetSlotFileAsync(CompositionSlotIds.MergeDp, workspace.Write("replacement.bin", [3, 4]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        Border badge = host.Window.BuildPart<Border>("Merge", "BuildBlockerTarget");
+        host.Window.MouseDown(host.Bounds(badge).Center, MouseButton.Left);
+        host.Window.MouseUp(host.Bounds(badge).Center, MouseButton.Left);
+        host.Render();
+
+        Assert.Equal(2, list.Model.ErrorCount);
+        Button selected = SelectedRow(list);
+        Assert.True(selected.IsFocused);
+        Assert.Contains(selected.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "×2");
+        Button[] eyes = [.. selected.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("issueHexButton"))];
+        Assert.Equal(2, eyes.Length);
+        Button replacement = Assert.Single(eyes, eye => AutomationProperties.GetName(eye)!.Contains("replacement.bin", StringComparison.Ordinal));
+        Assert.Contains(eyes, eye => AutomationProperties.GetName(eye)!.Contains("second.bin", StringComparison.Ordinal));
+        host.Window.MouseDown(host.Bounds(replacement).Center, MouseButton.Left);
+        host.Window.MouseUp(host.Bounds(replacement).Center, MouseButton.Left);
+        host.Render();
+        IssueHexRangeViewModel dialog = Assert.IsType<IssueHexRangeViewModel>(host.Shell.Merge.Issues.Projection.HexDialog);
+        Assert.Equal("replacement.bin", dialog.FileName);
+        Assert.Equal(new byte[] { 3, 4 }, dialog.Capture.Bytes.ToArray());
+    }
+
     /// <summary>A refused General initializer withdraws the old scope and retains the existing blocker tooltip.</summary>
     [AvaloniaFact]
     public async Task GeneralRequiresItsEstablishedCurrentDraft()

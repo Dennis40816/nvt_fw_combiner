@@ -2,11 +2,93 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
+             xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
              x:Class="NvtFwCombiner.Presentation.Avalonia.Views.IssueList"
              x:DataType="views:IssueList">
   <UserControl.Styles>
     <StyleInclude Source="avares://NvtFwCombiner.Presentation.Avalonia/Styles/IssueListStyles.axaml" />
+    <!-- Keep the left stroke of the eye and the rounded chip edges outside the item bounds. -->
+    <Style Selector="ItemsControl">
+      <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+    <Style Selector="Button.issueListRow:not(.selected) Border.issueListDetails, Border.issueListDetails.empty">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ContentPresenter.issueSentence">
+      <Setter Property="ContentTemplate">
+        <DataTemplate x:DataType="vm:IssueListItem">
+          <TextBlock Classes="issueListSentence" Text="{Binding Sentence}" />
+        </DataTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ContentPresenter.issueSentence.repeated">
+      <Setter Property="ContentTemplate">
+        <DataTemplate x:DataType="vm:IssueListItem">
+          <TextBlock Classes="issueListSentence">
+            <Run Text="{Binding Sentence}" /><Run Text=" " /><InlineUIContainer>
+              <Border Classes="issueListBadge">
+                <TextBlock Classes="issueListMultiplicity" Text="{Binding Multiplicity}" />
+              </Border>
+            </InlineUIContainer>
+          </TextBlock>
+        </DataTemplate>
+      </Setter>
+    </Style>
   </UserControl.Styles>
+  <UserControl.Resources>
+    <ItemsPanelTemplate x:Key="IssueLines"><StackPanel Spacing="{DynamicResource NfcSpace4}" /></ItemsPanelTemplate>
+    <DataTemplate x:Key="IssueRow" x:DataType="vm:IssueListItem">
+      <Button Classes="command issueListRow" Cursor="{x:Null}" Classes.error="{Binding IsError}" Classes.warning="{Binding !IsError}"
+              CommandParameter="{Binding Key}" AutomationProperties.AutomationId="{Binding Key, StringFormat='IssueList.Row.{0}'}">
+        <Grid ColumnDefinitions="20,*,16" ColumnSpacing="{DynamicResource NfcSpace12}">
+          <Path Classes="issueListSeverity" Classes.error="{Binding IsError}" Classes.warning="{Binding !IsError}"
+                Data="{Binding IconPath}" Stretch="Uniform" VerticalAlignment="Top" AutomationProperties.AccessibilityView="Raw" />
+          <StackPanel Grid.Column="1" Spacing="{DynamicResource NfcSpace4}">
+            <ContentPresenter Classes="issueSentence" Classes.repeated="{Binding IsRepeated}"
+                              Content="{Binding}" HorizontalContentAlignment="Stretch" />
+            <ItemsControl ItemsSource="{Binding LocationChips}" IsVisible="{Binding !!LocationChips.Count}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Border Classes="issueListChip"><TextBlock Classes="issueListTechnical" Text="{Binding}" /></Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Classes="issueListDetails" Classes.empty="{Binding !DetailLines.Count}">
+              <StackPanel Spacing="{DynamicResource NfcSpace4}">
+                <ItemsControl ItemsSource="{Binding HexLocations}" IsVisible="{Binding !!HexLocations.Count}" ItemsPanel="{StaticResource IssueLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:IssueListHexLocation">
+                      <Grid ColumnDefinitions="32,*">
+                        <Button Classes="command issueHexButton" Cursor="{x:Null}" Width="32" Height="32" MinWidth="32" MinHeight="32"
+                                Padding="0" Margin="-7,0,0,0" HorizontalAlignment="Left" Click="OpenHex"
+                                AutomationProperties.AutomationId="IssueList.ViewInHex"
+                                AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding Tooltip}">
+                          <Path Classes="issueHexEye" Data="{StaticResource NfcEyeIconGeometry}" Width="18" Height="18"
+                                Stretch="Uniform" AutomationProperties.AccessibilityView="Raw" />
+                        </Button>
+                        <TextBlock Grid.Column="1" Classes="issueListTechnical" VerticalAlignment="Center" Text="{Binding Label}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding DetailLines}" ItemsPanel="{StaticResource IssueLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Classes="issueListTechnical" Text="{Binding}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <TextBlock Grid.Column="2" Classes="issueListChevron" Text="›" />
+        </Grid>
+      </Button>
+    </DataTemplate>
+  </UserControl.Resources>
   <Border Name="IssueListCard" Classes="issueListCard" AutomationProperties.AutomationId="IssueList.Card">
     <Grid RowDefinitions="Auto,*">
       <Border Classes="issueListHeader">
@@ -22,7 +104,11 @@
       </Border>
       <ScrollViewer Name="IssueListScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
                     VerticalScrollBarVisibility="Auto" AllowAutoHide="False">
-        <StackPanel Name="IssueListRows" />
+        <Grid>
+          <StackPanel Name="IssueListRows" />
+          <TextBlock Name="EmptyText" Margin="16" TextWrapping="Wrap" AutomationProperties.AutomationId="IssueList.EmptyMessage"
+                     AutomationProperties.LiveSetting="Polite" />
+        </Grid>
       </ScrollViewer>
     </Grid>
   </Border>
