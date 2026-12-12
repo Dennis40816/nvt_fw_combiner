@@ -180,6 +180,9 @@ public sealed class OutputLayoutTinyBlockTests
         });
         Border write = Assert.Single(fills, fill => ReferenceEquals(fill.DataContext, segment));
         Assert.True(write.IsEffectivelyVisible && write.Bounds.Width >= 3);
+        // The write itself is never drawn as kept, whatever the model says.
+        Assert.False(segment.UsesKeptPattern);
+        Assert.False(Assert.IsType<Border>(write.Child).IsVisible);
         Assert.Contains(fills, static fill => fill.DataContext is MemoryCoverageSegmentViewModel
         { IsSelectedForWrite: false, UsesKeptPattern: true } &&
             fill.Child is Border { IsEffectivelyVisible: true, Background: DrawingBrush, Bounds.Width: > 0 });
