@@ -27,6 +27,7 @@ public sealed partial class ProjectDependencyTests
     [Fact]
     public void CoreCompositionProjectsKeepVersionBoundedContextSeparate()
     {
+        Assert.DoesNotContain("NvtFwCombiner.Profiles", ProjectReferences("NvtFwCombiner.Cli"));
         Assert.Empty(ProjectReferences("NvtFwCombiner.Platform"));
         Assert.Equal(
             ["NvtFwCombiner.Contracts", "NvtFwCombiner.Domain"],
