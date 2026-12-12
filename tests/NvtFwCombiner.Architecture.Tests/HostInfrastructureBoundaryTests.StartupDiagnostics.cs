@@ -122,7 +122,6 @@ public sealed partial class HostInfrastructureBoundaryTests
         string decision = ReadText("docs/adr/0049-unified-preload-lifecycle.md");
         string sizeAdr = ReadText("docs/adr/0021-code-size-ratchet-and-convergence.md");
         string changelog = ReadText("CHANGELOG.md");
-        string codeSizePolicy = ReadText("scripts/code_size_policy.py");
         string mainWindow = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/MainWindow.axaml.cs");
         string preloadSession = ReadText(
@@ -226,10 +225,6 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Contains("98,133 to **99,563**", baseline, StringComparison.Ordinal);
         Assert.Contains("67,981 to **68,109**", baseline, StringComparison.Ordinal);
         Assert.Contains("98,135 to **98,133**", baseline, StringComparison.Ordinal);
-        Assert.Contains("HOTSPOT_LINES", codeSizePolicy, StringComparison.Ordinal);
-        Assert.Contains("HOTSPOT_ENTRY_LINES = 2_000", codeSizePolicy, StringComparison.Ordinal);
-        Assert.Contains("HOTSPOT_EXIT_LINES = 1_500", codeSizePolicy, StringComparison.Ordinal);
-        Assert.DoesNotContain("_allowance", codeSizePolicy, StringComparison.Ordinal);
         Assert.Contains("Historical original PL-00 instrumentation/semantic-control envelope", baseline, StringComparison.Ordinal);
         Assert.Contains("except for the owner-approved 2026-08-18", specification, StringComparison.Ordinal);
         Assert.Contains("from 98,137 to 98,135", specification, StringComparison.Ordinal);

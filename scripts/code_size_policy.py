@@ -1,13 +1,25 @@
-"""Measure repository source size and enforce ADR 0080 dynamic hotspot enrollment."""
+"""Report tracked product source size against the PR merge base (ADR 0093)."""
 
 from __future__ import annotations
 
+import argparse
 import hashlib
+import os
 import re
+import subprocess
+import sys
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
+
+if __package__:
+    from .authority_check import AuthorityError, Git
+    from .ci_scope import event_revisions
+    from .dup_ratchet import read_source_files
+else:
+    from authority_check import AuthorityError, Git
+    from ci_scope import event_revisions
+    from dup_ratchet import read_source_files
 
 
 EXCLUDED_DIRECTORY_NAMES = frozenset(
@@ -26,23 +38,7 @@ EXCLUDED_DIRECTORY_NAMES = frozenset(
 PYTHON_RUNTIME_EXCLUDED_DIRECTORIES = frozenset(
     {".mypy_cache", ".pytest_cache", ".ruff_cache", ".venv", "__pycache__", "venv"}
 )
-# Exact measured baselines, not allowances. Enrollment/growth needs owner approval
-# in the pull request; reductions lower the entry, and below 1,500 it is removed.
-HOTSPOT_LINES: dict[str, int] = {
-    "NvtFwCombiner.Application.Composition.CompositionRunService": 2_140,
-    "NvtFwCombiner.Application.VersionManagement.VersionManagementExperience": 2_440,
-    "NvtFwCombiner.Infrastructure.VersionManagement.WindowsStablePathCustody": 1_505,
-    "NvtFwCombiner.Presentation.Avalonia.MainWindow": 2_003,
-    "NvtFwCombiner.Presentation.Avalonia.ViewModels.MergePresentationViewModel": 2_091,
-    "NvtFwCombiner.Presentation.Avalonia.ViewModels.ReplacePresentationViewModel": 2_217,
-    "NvtFwCombiner.Presentation.Avalonia.ViewModels.ReportReviewViewModel": 2_625,
-    "NvtFwCombiner.Presentation.Avalonia.ViewModels.ShellTextResources": 3_081,
-    "NvtFwCombiner.Presentation.Avalonia.ViewModels.SettingsViewModel": 2_178,
-    "NvtFwCombiner.Presentation.Avalonia.ViewModels.WorkflowSessionPresentationViewModel": 2_793,
-    "NvtFwCombiner.Profiles.V2.V2CompositionPlanCompiler": 3_397,
-}
-HOTSPOT_ENTRY_LINES = 2_000
-HOTSPOT_EXIT_LINES = 1_500
+LARGE_TYPE_LINES = 2_000
 
 
 @dataclass(frozen=True)
@@ -54,6 +50,7 @@ class TypeAggregate:
 
 @dataclass(frozen=True)
 class CodeSizeSnapshot:
+    base_nonblank: int | None
     production_files: int
     production_nonblank: int
     duplicate_json_groups: int
@@ -84,23 +81,8 @@ def is_physical_source_file(
     )
 
 
-def _matching_files(root: Path, directory: str, suffixes: frozenset[str]) -> list[Path]:
-    search_root = root / directory
-    if not search_root.is_dir():
-        return []
-    return sorted(
-        path
-        for path in search_root.rglob("*")
-        if is_physical_source_file(path, root, suffixes)
-        and not any(part.casefold() == "generated" for part in path.relative_to(root).parts[:-1])
-        and not path.name.casefold().endswith((".g.cs", ".generated.cs"))
-    )
-
-
-def _nonblank_line_count(path: Path) -> int:
-    return sum(
-        bool(line.strip()) for line in path.read_text(encoding="utf-8-sig").splitlines()
-    )
+def _nonblank_line_count(text: str) -> int:
+    return sum(bool(line.strip()) for line in text.splitlines())
 
 
 def _worker_runtime_files(root: Path) -> list[Path]:
@@ -126,18 +108,6 @@ def _worker_runtime_files(root: Path) -> list[Path]:
         ):
             files.append(path)
     return sorted(files)
-
-
-def _runtime_production_files(root: Path) -> list[Path]:
-    """Return the non-UI/runtime source measurement set."""
-
-    csharp_files = [
-        path
-        for path in _matching_files(root, "src", frozenset({".cs"}))
-        if path.relative_to(root).parts[1:2] != ("NvtFwCombiner.Presentation.Avalonia",)
-    ]
-    worker_files = _worker_runtime_files(root)
-    return [*csharp_files, *worker_files]
 
 
 # Mask comments and literals before recognizing declarations. Counting still
@@ -235,62 +205,90 @@ def _declared_types(text: str) -> set[str]:
     return names
 
 
-def measure_code_size(root: Path) -> CodeSizeSnapshot:
-    """Sum each declaring file once per qualified type, including single files."""
-    source_files = _matching_files(root, "src", frozenset({".cs", ".axaml"}))
-    counts = {path: _nonblank_line_count(path) for path in source_files}
-    runtime = _runtime_production_files(root)
-    declaring: dict[str, list[Path]] = defaultdict(list)
-    for path in source_files:
-        if path.suffix.casefold() == ".cs":
-            for name in _declared_types(path.read_text(encoding="utf-8-sig")):
+def _product_sources(root: Path, ref: str) -> list[tuple[str, str]]:
+    return read_source_files(root, ref, lambda path: path.endswith((".cs", ".axaml")))
+
+
+def measure_code_size(root: Path, base: str | None = None, head: str = "HEAD") -> CodeSizeSnapshot:
+    """Count each tracked file once. Only the head needs type diagnostics."""
+    base_total = None
+    if base is not None:
+        merge_base = Git(root).merge_base(base, head)
+        base_total = sum(_nonblank_line_count(text) for _, text in _product_sources(root, merge_base))
+
+    counts: dict[str, int] = {}
+    declaring: dict[str, list[str]] = defaultdict(list)
+    runtime = [
+        _nonblank_line_count(path.read_text(encoding="utf-8-sig"))
+        for path in _worker_runtime_files(root)
+    ]
+    for path, text in _product_sources(root, head):
+        counts[path] = _nonblank_line_count(text)
+        if path.endswith(".cs"):
+            if not path.startswith("src/NvtFwCombiner.Presentation.Avalonia/"):
+                runtime.append(counts[path])
+            for name in _declared_types(text):
                 declaring[name].append(path)
     by_hash: dict[bytes, list[Path]] = defaultdict(list)
-    for path in [*_matching_files(root, "profiles", frozenset({".json"})),
-                 *_matching_files(root, "docs/contracts", frozenset({".json"}))]:
-        by_hash[hashlib.sha256(path.read_bytes()).digest()].append(path)
+    json_suffixes = frozenset({".json"})
+    for directory in ("profiles", "docs/contracts"):
+        for path in (root / directory).rglob("*"):
+            if is_physical_source_file(path, root, json_suffixes) and not any(
+                part.casefold() == "generated" for part in path.relative_to(root).parts[:-1]
+            ):
+                by_hash[hashlib.sha256(path.read_bytes()).digest()].append(path)
     duplicates = [paths for paths in by_hash.values() if len(paths) > 1]
     return CodeSizeSnapshot(
-        production_files=len(source_files),
+        base_nonblank=base_total,
+        production_files=len(counts),
         production_nonblank=sum(counts.values()),
         duplicate_json_groups=len(duplicates),
         duplicate_json_copies=sum(len(paths) - 1 for paths in duplicates),
-        duplicate_json_nonblank=sum((len(paths) - 1) * _nonblank_line_count(paths[0]) for paths in duplicates),
+        duplicate_json_nonblank=sum(
+            (len(paths) - 1) * _nonblank_line_count(paths[0].read_text(encoding="utf-8-sig"))
+            for paths in duplicates
+        ),
         type_aggregates=tuple(TypeAggregate(name, len(paths), sum(counts[path] for path in paths))
                               for name, paths in sorted(declaring.items())),
         runtime_production_files=len(runtime),
-        runtime_production_nonblank=sum(_nonblank_line_count(path) for path in runtime),
+        runtime_production_nonblank=sum(runtime),
     )
 
 
-def review_code_size_policy(root: Path) -> list[str]:
-    """One advisory block; no allocation, allowance or secondary size gate."""
-    snapshot = measure_code_size(root)
-    return [
-        f"code-size advisory: production {snapshot.production_files} files / "
-        f"{snapshot.production_nonblank} nonblank lines; runtime "
+def validate_code_size_policy(root: Path, base: str | None = None) -> list[str]:
+    """Report the change for owner review. Only measurement failures block."""
+    head = "HEAD"
+    try:
+        if base is None and os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+            _, base, head = event_revisions(os.environ)
+        snapshot = measure_code_size(root, base, head)
+    except (AuthorityError, KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
+        return [f"Cannot measure source size: {error}"]
+
+    total = snapshot.production_nonblank
+    if snapshot.base_nonblank is None:
+        print(f"Source size: head {total} nonblank lines (no PR base)")
+    else:
+        net = total - snapshot.base_nonblank
+        change = f"{net:+}" if net else "0"
+        print(f"Source size: base {snapshot.base_nonblank}, head {total}, net {change}")
+    print(
+        f"Diagnostics: {snapshot.production_files} source files; runtime "
         f"{snapshot.runtime_production_files} files / {snapshot.runtime_production_nonblank} nonblank lines; "
         f"{len(snapshot.type_aggregates)} C# type aggregates; duplicate JSON "
         f"{snapshot.duplicate_json_groups} groups / {snapshot.duplicate_json_copies} copies / "
-        f"{snapshot.duplicate_json_nonblank} nonblank lines. "
-        "Only hotspot enrollment and measured baselines block under ADR 0080 item 17."
-    ]
+        f"{snapshot.duplicate_json_nonblank} nonblank lines."
+    )
+    for aggregate in snapshot.type_aggregates:
+        if aggregate.nonblank_lines >= LARGE_TYPE_LINES:
+            print(f"Large type: {aggregate.name} ({aggregate.nonblank_lines} nonblank lines)")
+    return []
 
 
-def validate_code_size_policy(root: Path, hotspots: Mapping[str, int] | None = None) -> list[str]:
-    """Require dynamic enrollment and exact current baselines, never allowances."""
-    hotspots = HOTSPOT_LINES if hotspots is None else hotspots
-    measured = {a.name: a.nonblank_lines for a in measure_code_size(root).type_aggregates}
-    errors = []
-    for name in sorted(measured.keys() | hotspots.keys()):
-        actual = measured.get(name, 0)
-        if name not in hotspots:
-            if actual >= HOTSPOT_ENTRY_LINES:
-                errors.append(f"code-size hotspot {name}: enroll measured baseline {actual} with owner approval in the pull request")
-        elif actual < HOTSPOT_EXIT_LINES:
-            errors.append(f"code-size hotspot {name}: remove entry; measured {actual} is below {HOTSPOT_EXIT_LINES}")
-        elif actual > hotspots[name]:
-            errors.append(f"code-size hotspot {name}: raise baseline {hotspots[name]} to measured {actual} with owner approval in the pull request")
-        elif actual < hotspots[name]:
-            errors.append(f"code-size hotspot {name}: lower baseline {hotspots[name]} to measured {actual}; no approval needed for reduction")
-    return errors
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("base", help="Target branch or commit to compare with HEAD")
+    errors = validate_code_size_policy(Path(__file__).resolve().parents[1], parser.parse_args().base)
+    for error in errors:
+        print(error, file=sys.stderr)
+    raise SystemExit(int(bool(errors)))

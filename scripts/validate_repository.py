@@ -34,7 +34,6 @@ from canonical_golden_validation import (
 )
 from code_size_policy import (
     is_physical_source_file,
-    review_code_size_policy,
     validate_code_size_policy,
 )
 from coverage_configuration_policy import (
@@ -2035,8 +2034,6 @@ def main(arguments: list[str] | None = None) -> int:
         )
         return 0
 
-    for finding in review_code_size_policy(ROOT):
-        print(f"WARNING: {finding}", file=sys.stderr)
     errors = validate()
     if errors:
         for error in errors:
