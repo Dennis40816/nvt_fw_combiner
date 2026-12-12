@@ -38,6 +38,12 @@ public enum RawBinaryEditorIssueCode
 
     /// <summary>The requested ASCII sequence does not occur in the current in-memory work buffer.</summary>
     AsciiTextNotFound,
+
+    /// <summary>Save As cannot replace the opened source.</summary>
+    SourcePathReadOnly,
+
+    /// <summary>Save As requires a new output file.</summary>
+    OutputAlreadyExists,
 }
 
 /// <summary>One structured user-data issue returned by the raw-BIN editor service.</summary>

@@ -30,6 +30,9 @@ public sealed partial class RawBinaryEditorSession
     private int _differenceCount;
     private bool _hasUnsavedChanges;
 
+    /// <summary>Changes on every load or applied edit, including undo and redo.</summary>
+    public long WorkingRevision { get; private set; }
+
     /// <summary>Gets the current memory-only editor state.</summary>
     public RawBinaryEditorState State => new(
         _working is not null, _original?.LongLength ?? 0, _working?.Count ?? 0,
@@ -48,6 +51,7 @@ public sealed partial class RawBinaryEditorSession
 
         _original = source.ToArray();
         _working = [.. source];
+        WorkingRevision++;
         _originalOffsets = [.. Enumerable.Range(0, source.Length)];
         _undo.Clear();
         _redo.Clear();
@@ -363,6 +367,7 @@ public sealed partial class RawBinaryEditorSession
                 throw new InvalidOperationException("Unknown raw binary editor action.");
         }
 
+        WorkingRevision++;
         if (action is ReplaceAction afterReplace && hasComparableLength)
         {
             _differenceCount += CountDifferences(afterReplace.Start, afterReplace.Bytes.Length) - previousDifferenceCount;

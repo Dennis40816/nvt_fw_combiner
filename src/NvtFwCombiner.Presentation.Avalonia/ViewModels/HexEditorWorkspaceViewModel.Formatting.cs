@@ -26,6 +26,8 @@ internal sealed partial class HexEditorWorkspaceViewModel
             RawBinaryEditorIssueCode.NothingToRedo => Text.HexEditorNothingToRedoDetail,
             RawBinaryEditorIssueCode.InvalidAsciiText => Text.HexEditorInvalidAsciiSearchDetail,
             RawBinaryEditorIssueCode.AsciiTextNotFound => Text.HexEditorAsciiSearchNotFoundDetail,
+            RawBinaryEditorIssueCode.SourcePathReadOnly or RawBinaryEditorIssueCode.OutputAlreadyExists
+                => Text.HexEditorFileOperationFailedDetail,
             _ => Text.HexEditorFileOperationFailedDetail,
         };
     }

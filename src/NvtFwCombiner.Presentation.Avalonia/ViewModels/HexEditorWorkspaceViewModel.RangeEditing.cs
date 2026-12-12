@@ -44,25 +44,13 @@ internal sealed partial class HexEditorWorkspaceViewModel
     private void RangeInputChanged()
     {
         ClearEditFeedback();
-        ApplyOverwriteRangeCommand.NotifyCanExecuteChanged();
         ApplyRangeEditCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand(CanExecute = nameof(CanApplyRangeEdit))]
     private void ApplyRangeEdit()
     {
-        ApplyRangeOperation(IsFillModeSelected);
-    }
-
-    [RelayCommand(CanExecute = nameof(CanApplyRangeEdit))]
-    private void ApplyOverwriteRange()
-    {
-        ApplyRangeOperation(fill: false);
-    }
-
-    private void ApplyRangeOperation(bool fill)
-    {
-        RawBinaryEditorOperationResult result = fill
+        RawBinaryEditorOperationResult result = IsFillModeSelected
             ? _editor.FillRange(RangeStartAddress, RangeEndAddress, RangeValue)
             : _editor.OverwriteRange(RangeStartAddress, RangeEndAddress, RangeValue);
         if (result.Issue is { } issue)

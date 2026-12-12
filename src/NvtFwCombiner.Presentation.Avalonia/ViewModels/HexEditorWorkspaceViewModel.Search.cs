@@ -39,8 +39,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
             return;
         }
 
-        long startOffset = ViewportSnapshot.SelectedAddress is long address && address < _state.WorkingLength - 1
-            ? address + 1 : 0;
+        long startOffset = ViewportSnapshot.SelectedAddress is long address ? address + 1 : 0;
         string searchText = AsciiSearchText;
         RawBinaryEditorSearchResult result;
         try

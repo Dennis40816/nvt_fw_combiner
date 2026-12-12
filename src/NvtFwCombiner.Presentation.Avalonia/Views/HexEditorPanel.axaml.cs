@@ -348,7 +348,6 @@ public sealed partial class HexEditorPanel : UserControl
         HexInlineEditor.Width = Math.Max(24, bounds.Width - 2);
         HexInlineEditor.Height = bounds.Height;
         HexInlineEditor.Margin = new Thickness(bounds.X + 1, bounds.Y, 0, 0);
-        HexInlineEditor.IsVisible = true;
         FocusAndSelectAll(HexInlineEditor);
     }
 
@@ -374,7 +373,6 @@ public sealed partial class HexEditorPanel : UserControl
             viewModel.CancelByteEditCommand.Execute(address);
         }
 
-        HexInlineEditor.IsVisible = false;
         viewModel.SetTextEntryFocused(false);
         _ = HexViewport.Focus();
     }

@@ -127,11 +127,12 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+        long revision = _editor.WorkingRevision;
         AsciiSearchSnapshot? snapshot = _asciiSearchSnapshot;
-        if (snapshot is null || snapshot.State != state)
+        if (snapshot is null || snapshot.Revision != revision)
         {
             _ = _editor.TryCopyWorkingBytes(out byte[]? bytes);
-            snapshot = _asciiSearchSnapshot = new AsciiSearchSnapshot(bytes!, state);
+            snapshot = _asciiSearchSnapshot = new AsciiSearchSnapshot(bytes!, revision);
             _ = Interlocked.Increment(ref _asciiSearchSnapshotCaptureCount);
         }
 
@@ -161,7 +162,7 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
 
     private void ThrowIfAsciiSearchSnapshotInvalidated(AsciiSearchSnapshot snapshot)
     {
-        if (!ReferenceEquals(snapshot, _asciiSearchSnapshot) || snapshot.State != _editor.State)
+        if (!ReferenceEquals(snapshot, _asciiSearchSnapshot) || snapshot.Revision != _editor.WorkingRevision)
         {
             throw new OperationCanceledException("The raw-BIN document changed while the ASCII search was running.");
         }
@@ -169,7 +170,7 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
 
     private sealed record AsciiSearchResultCache(string Text, RawBinaryEditorSearchResult Result);
 
-    private sealed record AsciiSearchSnapshot(byte[] Bytes, RawBinaryEditorState State)
+    private sealed record AsciiSearchSnapshot(byte[] Bytes, long Revision)
     {
         public volatile AsciiSearchResultCache? Cache;
     }
@@ -199,7 +200,9 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
             string fullOutputPath = Path.GetFullPath(outputPath);
             if (string.Equals(fullOutputPath, SourcePath, StringComparison.OrdinalIgnoreCase))
             {
-                return RawBinaryEditorFileResult.Failure("Save As must use a new path; the opened BIN is read-only.");
+                return RawBinaryEditorFileResult.Failure(
+                    "Save As must use a new path; the opened BIN is read-only.",
+                    new RawBinaryEditorIssue(RawBinaryEditorIssueCode.SourcePathReadOnly));
             }
 
             string? outputDirectory = Path.GetDirectoryName(fullOutputPath);
@@ -216,6 +219,12 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
                     cancellationToken)
                 .ConfigureAwait(false);
             return RawBinaryEditorFileResult.Success(receipt.OutputId, exportedState);
+        }
+        catch (IOException) when (File.Exists(outputPath))
+        {
+            return RawBinaryEditorFileResult.Failure(
+                "The output BIN already exists. Choose a new path.",
+                new RawBinaryEditorIssue(RawBinaryEditorIssueCode.OutputAlreadyExists));
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
         {

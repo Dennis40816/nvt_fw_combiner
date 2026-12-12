@@ -63,6 +63,11 @@ internal sealed partial class HexEditorWorkspaceViewModel
             throw new InvalidOperationException("Accepted Hex load must contain a successful document receipt.");
         }
         _publishedLoad = result;
+        if (IsInlineEditActive)
+        {
+            ActiveInlineEditAddress = null;
+            SetTextEntryFocused(false);
+        }
         SourcePath = result.Path;
         ViewportAddress = "0x000000";
         SearchResult = null;

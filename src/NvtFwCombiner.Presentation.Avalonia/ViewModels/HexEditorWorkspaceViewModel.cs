@@ -384,7 +384,6 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         OnPropertyChanged(nameof(DocumentScrollMaximum));
         OnPropertyChanged(nameof(ChangeCount));
         OnPropertyChanged(nameof(SuggestedOutputFileName));
-        ApplyOverwriteRangeCommand.NotifyCanExecuteChanged();
         ApplyRangeEditCommand.NotifyCanExecuteChanged();
         UndoCommand.NotifyCanExecuteChanged();
         RedoCommand.NotifyCanExecuteChanged();
