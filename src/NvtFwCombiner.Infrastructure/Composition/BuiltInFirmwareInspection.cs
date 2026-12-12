@@ -16,7 +16,6 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 /// <summary>Single built-in firmware inspection owner over one canonical runtime publication.</summary>
 internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
 {
-    private const int FirmwareIcHintHeaderProbeLength = 256 * 1024;
     private readonly IBuiltInFirmwareSource _firmwareSource;
     private readonly IFirmwareMetadataPlanAuthorityResolver _metadataPlanAuthority;
     private readonly ICompositionCapabilityExperience _projection;
@@ -340,7 +339,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                         !string.Equals(path, tpPath, StringComparison.Ordinal),
                     metadataAuthority)
                 : (null, null, null);
-        if (detectedIcId is null && DetectFirmwareIcHintFromHeader(image) is { } headerHint)
+        if (detectedIcId is null && FirmwareInspectionSnapshot.DetectFirmwareIcHintFromHeader(image) is { } headerHint)
         {
             detectedIcId = headerHint;
             detectedIcHintSource = FirmwareIcHintSource.PrintableHeader;
@@ -539,43 +538,6 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 commonFwVersion,
                 out postbuildProfile,
                 out _);
-    }
-
-    private static string? DetectFirmwareIcHintFromHeader(ReadOnlySpan<byte> image)
-    {
-        int length = Math.Min(image.Length, FirmwareIcHintHeaderProbeLength);
-        ReadOnlySpan<byte> probe = image[..length];
-        for (int index = 0; index <= probe.Length - 5; index++)
-        {
-            if (probe[index] != (byte)'5' ||
-                probe[index + 1] != (byte)'1' ||
-                probe[index + 2] != (byte)'9' ||
-                !IsAsciiDigit(probe[index + 3]) ||
-                !IsAsciiDigit(probe[index + 4]))
-            {
-                continue;
-            }
-
-            if (index > 0 && IsAsciiDigit(probe[index - 1]))
-            {
-                continue;
-            }
-
-            int endExclusive = index + 5;
-            if (endExclusive < probe.Length && IsAsciiDigit(probe[endExclusive]))
-            {
-                continue;
-            }
-
-            return $"NT519{(char)probe[index + 3]}{(char)probe[index + 4]}";
-        }
-
-        return null;
-    }
-
-    private static bool IsAsciiDigit(byte value)
-    {
-        return value is >= (byte)'0' and <= (byte)'9';
     }
 
     [GeneratedRegex(@"(?<!\d)(?:NT)?(?<ic>519\d{2})(?:TT)?(?!\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
