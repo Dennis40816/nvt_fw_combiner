@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace NvtFwCombiner.Architecture.Tests;
 
-/// <summary>Keeps IC identities and numeric bank geometry in declarations on the IC-file path.</summary>
+/// <summary>Checks IC declaration ownership and the consumers of the embedded tree.</summary>
 public sealed partial class IcFileDeclarationBoundaryTests
 {
     /// <summary>IC identities have a zero budget; numeric IO occurrence counts must equal their declared numbers. Raising a declared number is caught only by diff review.</summary>
@@ -102,6 +102,32 @@ public sealed partial class IcFileDeclarationBoundaryTests
 
         Assert.True(ViolatesBoundary(path, reduced));
         Assert.False(ViolatesBoundary(path, reduced, NumericLimitBudget(path) - 1));
+    }
+
+    /// <summary>Only the factory, IC source and typed port consume the captured tree outside its adapter.</summary>
+    [Fact]
+    public void BuiltInTreeCaptureHasOnlyDeclaredSourceConsumers()
+    {
+        string root = Path.Combine(Root.FullName, "src");
+        string[] consumers = [.. Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+            .Where(static path => !path.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            .Where(static path => File.ReadAllText(path).Contains("BuiltInIcTree", StringComparison.Ordinal))
+            .Select(path => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/'))
+            .Where(static path => !path.StartsWith("NvtFwCombiner.Infrastructure/IcFiles/", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)];
+
+        Assert.Equal(
+            ["NvtFwCombiner.Bootstrap/CompositionHostServices.FirmwareSource.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IBuiltInFirmwareSource.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.Dynamic.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.Static.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Disclosure.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Banks.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Compilation.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Runtime.Compiler.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.SavedRuleParents.cs",
+                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs"], consumers);
     }
 
     private static bool ViolatesBoundary(string path, string source, int? declaredBudget = null)

@@ -1,13 +1,19 @@
+using System.Collections.ObjectModel;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -18,6 +24,91 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiAvaloniaRuntimeCollection.Name)]
 public sealed partial class OutputConfirmationTests
 {
+    /// <summary>The shell picker loads the selected IC and preserves the catalog and confirmation displays.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WorkflowIcPickerLoadsSelectionAndPreservesMatrixAndConfirmation(bool darkChinese)
+    {
+        using var workspace = TempWorkspace.Create("workflow-ic-picker");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
+            dark: darkChinese, chinese: darkChinese);
+        string theme = darkChinese ? "dark-zh" : "light-en";
+        host.Shell.SelectedTheme = darkChinese ? "Dark" : "Light";
+        host.Render();
+        ComboBox picker = Assert.Single(host.Window.GetVisualDescendants().OfType<ComboBox>(),
+            static control => control.Name == "WorkflowIcPicker");
+        Assert.Equal(154, picker.Width);
+        Assert.Equal("NT51929", picker.SelectedItem);
+        Assert.True(picker.Focus(NavigationMethod.Tab));
+        host.Window.KeyTextInput("NT51932");
+        await host.SettleAsync();
+        WorkflowSessionPresentationViewModel session = host.Shell.WorkflowSession;
+        Assert.Equal(session.IcChoices, picker.Items.Cast<string>());
+        Assert.Equal("NT51932", picker.SelectedItem);
+        Assert.Equal("NT51932", AutomationProperties.GetName(picker));
+        Assert.Equal("NT51932", session.SelectedIc);
+        Assert.Equal("NT51932", session.GetWorkflowPageIc(WorkflowInspectionOwner.Merge));
+        Assert.Contains("NT51932", session.DeviceContextStatus, StringComparison.Ordinal);
+        host.Capture($"workflow-ic-{theme}-picker");
+        picker.IsDropDownOpen = true;
+        host.Render();
+        ComboBoxItem item = Assert.IsType<ComboBoxItem>(picker.ContainerFromItem("NT51932"));
+        Assert.Equal("NT51932", AutomationProperties.GetName(item));
+        Assert.Equal("NT51932", Assert.Single(item.GetVisualDescendants().OfType<TextBlock>()).Text);
+        picker.IsDropDownOpen = false;
+
+        host.Shell.OpenSettingsCommand.Execute(null);
+        host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.SupportMatrix);
+        host.Render();
+        PresentationHostServices reference = await ReportControlTestHost.CreateServicesAsync(workspace);
+        await foreach (CanonicalCapabilityCatalogLoadUpdate update in reference.CanonicalCatalogLoader.LoadAsync(
+            TestContext.Current.CancellationToken))
+        {
+            _ = update;
+        }
+
+        Assert.Equal(reference.Composition.Capabilities.GetIcIds(), session.IcChoices);
+        Assert.Equal(reference.Composition.Capabilities.GetIcFamilySummary("NT51932"), session.SelectedIcFamilySummary);
+        var baseline = new SupportMatrixPresentationViewModel(reference.SupportMatrix);
+        baseline.Refresh(host.Shell.Text);
+        Assert.NotEmpty(baseline.IcRows);
+        ObservableCollection<SupportMatrixIcRowViewModel> rows = host.Shell.Settings.SupportMatrix.IcRows;
+        Assert.Equal(baseline.IcRows.SelectMany(static item => item.Cells)
+                .Select(static cell => (cell.IcId, cell.WorkflowLabel, cell.StatusLabel, cell.AccessibleLabel)),
+            rows.SelectMany(static item => item.Cells)
+                .Select(static cell => (cell.IcId, cell.WorkflowLabel, cell.StatusLabel, cell.AccessibleLabel)));
+        SupportMatrixIcRowViewModel row = Assert.Single(rows, static row => row.IcId == "NT51929");
+        Assert.Equal(darkChinese ? "可用" : "Available", row.Cells[0].StatusLabel);
+        Assert.All(rows.SelectMany(static item => item.Cells),
+            cell => Assert.DoesNotContain(host.Shell.Text.SupportMatrixContractOnlyLabel, cell.StatusLabel, StringComparison.Ordinal));
+        host.Capture($"workflow-ic-{theme}-matrix");
+        host.Shell.Settings.SupportMatrix.ShowDeveloperDetails = true;
+        host.Render();
+        SupportMatrixCellViewModel reviewed = Assert.Single(rows, static row => row.IcId == "NT51932").Cells[0];
+        Assert.Equal(SupportMatrixCellStatus.ReviewedEvidence, reviewed.Status);
+        Assert.True(reviewed.IsReviewedEvidence);
+        Assert.False(reviewed.IsContractOnly);
+        Border cell = Assert.Single(host.Window.GetVisualDescendants().OfType<Border>(),
+            control => control.Classes.Contains("supportMatrixCell") && ReferenceEquals(control.DataContext, reviewed));
+        Assert.Contains("reviewed", cell.Classes);
+        Assert.DoesNotContain("contract", cell.Classes);
+        host.Shell.CloseSettingsCommand.Execute(null);
+
+        CompositionHostServices services = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        CompositionOutputBundleProposal proposal = await PrepareLegacyProposalAsync(services, workspace);
+        host.Shell.OutputDelivery.Open(new OutputDeliveryRequest(proposal, false, null, () => true,
+            null, null, null, _ => Task.CompletedTask));
+        host.Render();
+        OutputDeliveryConfirmationModal modal = Assert.Single(host.Window.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());
+        TextBlock target = modal.FindControl<TextBlock>("OutputTargetValue")!;
+        Assert.True(target.IsEffectivelyVisible);
+        Assert.Contains(session.SelectedIc, target.Text, StringComparison.Ordinal);
+        Assert.True(host.Shell.OutputDelivery.CanConfirm);
+        host.Capture($"workflow-ic-{theme}-confirmation");
+        host.Shell.OutputDelivery.CancelCommand.Execute(null);
+    }
+
     /// <summary>A completed preparation cannot be applied to a later output confirmation.</summary>
     [Fact]
     public async Task OutputPreparationRejectsCancelledAndReopenedRequest()
@@ -356,8 +447,7 @@ public sealed partial class OutputConfirmationTests
             TextBlock mode = modal.FindControl<TextBlock>("OutputModeValue")!;
             TextBlock flashMap = Assert.IsType<TextBlock>(modal.FindControl<TextBlock>("OutputFlashMapValue"));
             Assert.Equal("Common", flashMap.Text);
-            // The target shares its cell with the modified badge, so measure it in the summary grid.
-            double targetX = target.TranslatePoint(default, modal.FindControl<Grid>("OutputConfirmationSummary")!)!.Value.X;
+            double targetX = target.Bounds.X;
             Assert.Equal(targetX, flashMap.Bounds.X);
             Assert.True(flashMap.Bounds.Y >= mode.Bounds.Bottom);
             TextBlock size = modal.FindControl<TextBlock>("FlashOutputSizeValue")!;

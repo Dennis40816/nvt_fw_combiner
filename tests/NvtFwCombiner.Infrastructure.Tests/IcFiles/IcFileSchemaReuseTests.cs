@@ -98,7 +98,7 @@ public sealed partial class IcFileSchemaReuseTests
         timer.Stop();
 
         TestContext.Current.TestOutputHelper?.WriteLine(FormattableString.Invariant(
-            $"Per-file schema oracle / cached loader, warmed single sample: before={beforeMilliseconds:F3} ms after={timer.Elapsed.TotalMilliseconds:F3} ms. The oracle uses BindSnapshotChanges; concurrent machine load is uncontrolled."));
+            $"Per-file schema oracle / cached loader, warmed single sample: before={beforeMilliseconds:F3} ms after={timer.Elapsed.TotalMilliseconds:F3} ms. Concurrent machine load is uncontrolled."));
         AssertCompleteValue(before, after);
     }
 

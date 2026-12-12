@@ -55,8 +55,6 @@ internal sealed partial class MainWindowViewModel
         _systemInformationService = systemInformationService ?? hostServices.SystemInformation;
         ShellVersion = shellVersion;
         AppVersion = appVersion;
-        IcFileEditor = hostServices.IcFileStateSession is { } state && hostServices.IcFileEditor is { } editor
-            ? new IcFileEditorViewModel(state, editor, new IcEditorText(language == ShellLanguage.ChineseTraditional)) : null;
         Settings = new SettingsViewModel(
             appVersion,
             supportMatrixQuery ?? hostServices.SupportMatrix,
@@ -216,8 +214,5 @@ internal sealed partial class MainWindowViewModel
         RevealFileCommand = new RelayCommand<string>(RevealFile);
         PropertyChanged += MainWindowViewModel_OnPropertyChanged;
         _isInitializing = false;
-        IcFiles = new IcFileStatePresentationViewModel(this, hostServices.IcFileStateSession);
-        Settings.SupportMatrix.RefreshIcFiles(IcFiles);
-        OutputDelivery.IcFiles = IcFiles;
     }
 }

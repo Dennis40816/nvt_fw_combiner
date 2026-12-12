@@ -193,6 +193,10 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 - Verification: Tests read the version for 1 IC and 2 ICs, show it in both languages and themes, and check the output name with and without an LDC BIN.
 - Limitations: NFC reads the version at LDC offset `0x4320A` for 1 IC and `0x4420A` for 2 ICs. The 1 IC location matches a real sample. The 2 IC location is not yet confirmed with a real sample. NT51951 256k does not show the LDC version.
 
+### Removed
+
+- Removed the unused IC file editor, user IC overrides and incremental reload code. Desktop never exposed the editor, so existing workflows and firmware output are unchanged.
+
 ### Security
 
 Source BINs remain read-only during composition. Imported scripts are not trusted merely because they are in the library: a run requires consent for the exact script contents. Check scripts before granting that consent. The read-only Hex view cannot change an input file.
