@@ -4,19 +4,8 @@ namespace NvtFwCombiner.Cli;
 
 internal static partial class MergeCliCommandHandler
 {
-    private static async Task PrintResultAsync(
-        CompositionRunResult result,
-        string icId,
-        TextWriter output,
-        TextWriter error,
-        bool reportWritten)
+    internal static async Task PrintResultAsync(CompositionRunResult result, TextWriter error, bool reportWritten)
     {
-        await output.WriteLineAsync($"Status: {result.OutcomeStatus}").ConfigureAwait(false);
-        await output.WriteLineAsync($"Profile: {result.ProfileId} ({icId})").ConfigureAwait(false);
-        await output.WriteLineAsync("Experience: general-merge").ConfigureAwait(false);
-        await CliCompositionRunSupport.PrintOutputSummaryAsync(result, output).ConfigureAwait(false);
-        await CliCompositionRunSupport.PrintCommittedOutputAsync(result, output).ConfigureAwait(false);
-
         if (result.Succeeded)
         {
             CompositionIssue[] warnings = [.. result.Report.Issues.Where(static issue => issue.Severity == CompositionIssueSeverity.Warning)];
@@ -33,8 +22,7 @@ internal static partial class MergeCliCommandHandler
             return;
         }
 
-        await error.WriteLineAsync("General Merge failed; no JSON report was written. Issues:").ConfigureAwait(false);
-        await PrintReportIssuesAsync(result.Report.Issues, error).ConfigureAwait(false);
+        await PrintFailureAsync(result.Report.Issues, error).ConfigureAwait(false);
     }
 
     private static async Task PrintReportIssuesAsync(
@@ -56,7 +44,7 @@ internal static partial class MergeCliCommandHandler
         }
     }
 
-    private static async Task PrintPreparationIssuesAsync(
+    private static async Task PrintFailureAsync(
         IReadOnlyList<CompositionIssue> issues,
         TextWriter error)
     {
@@ -65,5 +53,4 @@ internal static partial class MergeCliCommandHandler
             .ConfigureAwait(false);
         await PrintReportIssuesAsync(issues, error).ConfigureAwait(false);
     }
-
 }

@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
@@ -23,335 +22,154 @@ public static partial class CliApplication
         TextWriter error,
         CancellationToken cancellationToken)
     {
-        if (args.Length == 0 || args[0] is "--help")
+        (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
+            ExperienceIds.StandardMerge, args, InputOptionsByAddressSpace.Values, [], [], output, error).ConfigureAwait(false);
+        if (options is null)
         {
-            await WriteStandardMergeUsageAsync(output).ConfigureAwait(false);
-            return args.Length == 0 ? UsageError : Success;
+            return exitCode;
         }
-
-        string action = args[0];
-        if (action is not ("preview" or "build"))
-        {
-            await error.WriteLineAsync($"error: unknown standard-merge command '{action}'").ConfigureAwait(false);
-            return UsageError;
-        }
-
-        string[] valueOptions = ["--profile", "--dp", "--tp", "--ldc", "--output", "--report", CliBundleOptions.ParentOption, CliBundleOptions.NameOption];
-        if (!CliOptionParser.TryParse(
-                args[1..],
-                valueOptions,
-                [],
-                [],
-                error,
-                out ParsedCliOptions options))
+        if (!options.RequireOption("--profile", error, out string? selector))
         {
             return UsageError;
         }
 
-        string? profileSelector = await CliCompositionRunSupport.GetProfileSelectorAsync(
-                action, options.Values, error)
-            .ConfigureAwait(false);
-        if (profileSelector is null)
+        CapabilityProfileSummary? profile = FindProfile(services.Capabilities.GetStandardMergeProfileSummaries(), selector);
+        if (profile is null)
         {
+            await error.WriteLineAsync($"error: unknown standard merge profile '{selector}'").ConfigureAwait(false);
             return UsageError;
         }
 
-        if (!TryFindStandardMergeProfileSummary(
-                services.Capabilities,
-                profileSelector,
-                out CapabilityProfileSummary? selectedProfile))
+        string icId = profile.IcId;
+        var revision = new AuthoringRevision(1);
+        var stamps = new Dictionary<string, FileStamp>(StringComparer.Ordinal);
+        if (!profile.CompileSucceeded && !profile.DeclarationReady)
         {
-            await error.WriteLineAsync($"error: unknown standard merge profile '{profileSelector}'").ConfigureAwait(false);
-            return UsageError;
-        }
-
-        if (!selectedProfile.CompileSucceeded && !selectedProfile.DeclarationReady)
-        {
-            CompiledAuthoringSelectionSnapshot unavailable =
-                services.StandardMergeAuthoring.GetAuthoringSnapshot(
-                selectedProfile.IcId,
-                [],
-                new Dictionary<string, FileStamp>(StringComparer.Ordinal),
-                new AuthoringRevision(1));
-            await CliCompositionRunSupport.PrintIssuesAsync(error, unavailable.Issues)
-                .ConfigureAwait(false);
+            CompiledAuthoringSelectionSnapshot unavailable = services.StandardMergeAuthoring.GetAuthoringSnapshot(
+                icId, [], stamps, revision);
+            await CliCompositionRunSupport.PrintIssuesAsync(error, unavailable.Issues).ConfigureAwait(false);
             return SoftwareError;
         }
 
-        IReadOnlyList<string> availableInputAddressSpaces =
-            services.StandardMergeAuthoring.GetInputAddressSpaces(
-                selectedProfile.IcId);
-        foreach ((string addressSpaceId, string optionName) in InputOptionsByAddressSpace)
+        IReadOnlyList<string> available = services.StandardMergeAuthoring.GetInputAddressSpaces(icId);
+        foreach ((string space, string option) in InputOptionsByAddressSpace)
         {
-            if (options.Values.ContainsKey(optionName) &&
-                !availableInputAddressSpaces.Contains(addressSpaceId, StringComparer.Ordinal))
+            if (options.Values.ContainsKey(option) && !available.Contains(space, StringComparer.Ordinal))
             {
-                await error.WriteLineAsync($"error: {optionName} is not used by this profile")
-                    .ConfigureAwait(false);
+                await error.WriteLineAsync($"error: {option} is not used by this profile").ConfigureAwait(false);
                 return UsageError;
             }
         }
 
         var slotPaths = InputOptionsByAddressSpace
             .Where(pair => options.Values.ContainsKey(pair.Value))
-            .ToDictionary(
-                static pair => pair.Key,
-                pair => Path.GetFullPath(options.Values[pair.Value]),
-                StringComparer.Ordinal);
+            .ToDictionary(static pair => pair.Key, pair => Path.GetFullPath(options.Values[pair.Value]), StringComparer.Ordinal);
         if (!slotPaths.ContainsKey(CompositionAddressSpaceIds.DpInput))
         {
-            await error.WriteLineAsync(
-                    $"error: {InputOptionsByAddressSpace[CompositionAddressSpaceIds.DpInput]} is required for address space '{CompositionAddressSpaceIds.DpInput}'")
-                .ConfigureAwait(false);
-            return UsageError;
+            return MissingInput(CompositionAddressSpaceIds.DpInput, error);
         }
 
-        IReadOnlyList<CompiledAuthoringSelectedInput> inputs;
+        var inputs = new List<CompiledAuthoringSelectedInput>();
         try
         {
-            CompiledAuthoringSelectionSnapshot exactSelection =
-                services.StandardMergeAuthoring.GetAuthoringSnapshot(
-                    selectedProfile.IcId,
-                    [.. slotPaths.Keys],
-                    new Dictionary<string, FileStamp>(StringComparer.Ordinal),
-                    new AuthoringRevision(1));
-            ResolvedCapability? exactCapability = exactSelection.Catalog.Routes
-                .SingleOrDefault()?.ExactCapability;
-            if (exactCapability is null)
+            string[] slots = [.. slotPaths.Keys];
+            CompiledAuthoringSelectionSnapshot selection = services.StandardMergeAuthoring.GetAuthoringSnapshot(
+                icId, slots, stamps, revision);
+            ResolvedCapability? capability = selection.Catalog.Routes.SingleOrDefault()?.ExactCapability;
+            Dictionary<string, string> remaining = slotPaths;
+            if (capability is null)
             {
-                string prerequisiteId = services.StandardMergeAuthoring.GetCapturedSelectionSlotId(selectedProfile.IcId);
-                if (!slotPaths.TryGetValue(prerequisiteId, out string? prerequisitePath))
+                remaining = new Dictionary<string, string>(slotPaths, StringComparer.Ordinal);
+                string prerequisite = services.StandardMergeAuthoring.GetCapturedSelectionSlotId(icId);
+                if (!remaining.Remove(prerequisite, out string? path))
                 {
-                    await error.WriteLineAsync(
-                            $"error: {InputOptionsByAddressSpace.GetValueOrDefault(prerequisiteId, prerequisiteId)} is required for address space '{prerequisiteId}'")
-                        .ConfigureAwait(false);
-                    return UsageError;
-                }
-                byte[] prerequisiteBytes;
-                try
-                {
-                    prerequisiteBytes = await CliFixedWorkflowInputReader.ReadBytesAsync(
-                            localFiles,
-                            prerequisitePath,
-                            CompiledInputArtifactInspectionService.MaximumContentReadBytes,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
-                catch (LocalFileReadException exception)
-                {
-                    throw new CliFixedWorkflowInputReadException(
-                        prerequisiteId,
-                        prerequisitePath,
-                        exception);
+                    return MissingInput(prerequisite, error);
                 }
 
-                exactSelection = selectedProfile.DeclarationReady &&
-                    !selectedProfile.CompileSucceeded
-                    ? services.StandardMergeAuthoring.ResolveCapturedDpSelection(
-                        selectedProfile.IcId,
-                        prerequisiteBytes,
-                        [.. slotPaths.Keys],
-                        new AuthoringRevision(1))
-                    : services.StandardMergeAuthoring.GetAuthoringSnapshot(
-                        selectedProfile.IcId,
-                        [.. slotPaths.Keys],
-                        new Dictionary<string, FileStamp>(StringComparer.Ordinal)
-                        {
-                            [prerequisiteId] = FileStamp.FromBytes(prerequisiteBytes),
-                        },
-                        new AuthoringRevision(1));
-                exactCapability = exactSelection.Catalog.Routes
-                    .SingleOrDefault()?.ExactCapability;
-                if (exactCapability is null)
+                byte[] bytes = await CliFixedWorkflowInputReader.ReadSlotAsync(
+                    localFiles, prerequisite, path, cancellationToken).ConfigureAwait(false);
+                selection = profile.DeclarationReady && !profile.CompileSucceeded
+                    ? services.StandardMergeAuthoring.ResolveCapturedDpSelection(icId, bytes, slots, revision)
+                    : services.StandardMergeAuthoring.GetAuthoringSnapshot(icId, slots,
+                        new Dictionary<string, FileStamp>(StringComparer.Ordinal) { [prerequisite] = FileStamp.FromBytes(bytes) },
+                        revision);
+
+                capability = selection.Catalog.Routes.SingleOrDefault()?.ExactCapability;
+                if (capability is null)
                 {
-                    await CliCompositionRunSupport.PrintIssuesAsync(
-                            error,
-                            exactSelection.Issues)
-                        .ConfigureAwait(false);
+                    await CliCompositionRunSupport.PrintIssuesAsync(error, selection.Issues).ConfigureAwait(false);
                     return SoftwareError;
                 }
 
-                long prerequisiteMaximum = CompiledInputArtifactInspectionService
-                    .ResolveMaximumContentReadBytes(
-                        exactCapability.CompiledComposition,
-                        prerequisiteId);
-                if (prerequisiteBytes.LongLength > prerequisiteMaximum)
+                long limit = CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(
+                    capability.CompiledComposition, prerequisite);
+                if (bytes.LongLength > limit)
                 {
-                    throw new CliFixedWorkflowInputReadException(
-                        prerequisiteId,
-                        prerequisitePath,
-                        new LocalFileTooLargeException(
-                            $"File length {prerequisiteBytes.LongLength} exceeds the {prerequisiteMaximum}-byte limit."));
+                    throw new CliFixedWorkflowInputReadException(prerequisite,
+                        new LocalFileTooLargeException($"File length {bytes.LongLength} exceeds the {limit}-byte limit."));
                 }
+                inputs.Add(new(prerequisite, path, bytes));
+            }
 
-                var remainingPaths = slotPaths
-                    .Where(pair => !StringComparer.Ordinal.Equals(pair.Key, prerequisiteId))
-                    .ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
-                inputs =
-                [
-                    new CompiledAuthoringSelectedInput(
-                        prerequisiteId,
-                        prerequisitePath,
-                        prerequisiteBytes),
-                    .. await CliFixedWorkflowInputReader.ReadAsync(
-                        localFiles,
-                        exactCapability.CompiledComposition,
-                        remainingPaths,
-                        cancellationToken).ConfigureAwait(false),
-                ];
-            }
-            else
-            {
-                inputs = await CliFixedWorkflowInputReader.ReadAsync(
-                        localFiles,
-                        exactCapability.CompiledComposition,
-                        slotPaths,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
+            inputs.AddRange(await CliFixedWorkflowInputReader.ReadAsync(
+                localFiles, capability.CompiledComposition, remaining, cancellationToken).ConfigureAwait(false));
         }
         catch (CliFixedWorkflowInputReadException exception)
         {
-            await CliCompositionRunSupport.PrintIssuesAsync(
-                    error,
-                    [new CompositionIssue(
-                        CompositionPlanningIssueCodes.InputArtifactReadFailed,
-                        StringComparer.Ordinal.Equals(
-                                exception.AddressSpaceId,
-                                CompositionAddressSpaceIds.DpInput) &&
-                            exception.IsMissing
-                                ? $"Selected DP BIN path does not exist for {selectedProfile.IcId} Standard Merge."
-                                : exception.Message,
-                        exception.AddressSpaceId)])
-                .ConfigureAwait(false);
+            await CliCompositionRunSupport.PrintIssuesAsync(error, [exception.ToIssue(icId)]).ConfigureAwait(false);
             return SoftwareError;
         }
-        var session = new AuthoringSessionState(ExperienceIds.StandardMerge);
-        CompiledAuthoringSessionPreparation prepared =
-            services.StandardMergeAuthoring.PrepareSession(
-                session,
-                selectedProfile.IcId,
-                inputs);
-        ResolvedCapability? acceptedCapability = prepared.Snapshot?.ExactCapability;
-        if (acceptedCapability is not null)
+
+        CompiledAuthoringSessionPreparation prepared = services.StandardMergeAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.StandardMerge), icId, inputs);
+        CompiledComposition? composition = prepared.Snapshot?.ExactCapability?.CompiledComposition;
+        string? missing = composition?.Plan.RequiredInputAddressSpaceIds.FirstOrDefault(id => !slotPaths.ContainsKey(id));
+        if (missing is not null)
         {
-            foreach (string required in acceptedCapability.CompiledComposition.Plan
-                .RequiredInputAddressSpaceIds.Where(required => !slotPaths.ContainsKey(required)))
-            {
-                string option = InputOptionsByAddressSpace.GetValueOrDefault(required, required);
-                await error.WriteLineAsync(
-                        $"error: {option} is required for address space '{required}'")
-                    .ConfigureAwait(false);
-                return UsageError;
-            }
+            return MissingInput(missing, error);
         }
-        if (!prepared.Succeeded || acceptedCapability is null)
+        if (!prepared.Succeeded || composition is null)
         {
-            await CliCompositionRunSupport.PrintIssuesAsync(
-                    error,
-                    CreateStandardMergePreparationIssues(prepared))
+            await CliCompositionRunSupport.PrintIssuesAsync(error, CreateStandardMergePreparationIssues(prepared))
                 .ConfigureAwait(false);
             return SoftwareError;
         }
 
-        CompiledComposition compiledComposition = acceptedCapability.CompiledComposition;
-        InputArtifactBinding[] bindings =
-        [
-            .. slotPaths.Select(static pair => new InputArtifactBinding(
-                pair.Key,
-                pair.Key,
-                pair.Value)),
-        ];
-
-        bool build = action == "build";
-        bool bundleBuild = CliBundleOptions.IsEnabled(options.Values);
-        if (!CliBundleOptions.TryCreateIntent(
-                services.OutputNaming,
-                prepared.Snapshot!,
-                options.Values,
-                error,
-                out CompositionOutputBundleIntent? outputBundle))
+        bool build = args[0] == "build";
+        ActiveSessionSnapshot accepted = prepared.Snapshot!;
+        if (!CliBundleOptions.TryCreateIntent(services.OutputNaming, accepted, options.Values, error,
+                out CompositionOutputBundleIntent? bundle))
         {
             return UsageError;
         }
 
-        bool hasExplicitOutput = options.Values.ContainsKey("--output");
-        CliOutputTarget outputTarget = CliCompositionRunSupport.ResolveOutputTarget(
-            options.Values.GetValueOrDefault("--output"),
-            compiledComposition.V2Details.OutputNamingRequirement.FileNameTemplate);
-        if (build && !hasExplicitOutput && !bundleBuild)
+        CliOutputTarget target = CliCompositionRunSupport.ResolveOutputTarget(
+            options.Values.GetValueOrDefault("--output"), composition.V2Details.OutputNamingRequirement.FileNameTemplate);
+        if (build && bundle is null && !options.Values.ContainsKey("--output"))
         {
             try
             {
                 CompositionOutputPreparation preparation = await services.OutputNaming
-                    .PrepareAutomaticOutputAsync(
-                        prepared.Snapshot!,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                outputTarget = new CliOutputTarget(
-                    outputTarget.OutputDirectory,
-                    preparation.OutputName.FileName);
+                    .PrepareAutomaticOutputAsync(accepted, cancellationToken).ConfigureAwait(false);
+                target = target with { FileName = preparation.OutputName.FileName };
             }
             catch (InvalidOperationException)
             {
-                // Execution repeats the same admission and returns the typed failure
-                // without committing the unresolved automatic output.
+                // Execution repeats admission and reports the typed failure without committing.
             }
         }
 
-        bool outputIdentityVerified = build && !bundleBuild &&
-            CliCompositionRunSupport.EnsureOutputDoesNotAliasInputs(outputTarget, bindings);
+        InputArtifactBinding[] bindings = CliCompositionRunSupport.CheckFixedPaths(
+            accepted, slotPaths, target, build && bundle is null, options.Values.GetValueOrDefault("--report"));
+        return await CliCompositionRunSupport.ExecuteAsync(services, accepted, slotPaths, options, build,
+            target, bundle, bindings, output, error, cancellationToken).ConfigureAwait(false);
+    }
 
-        string? reportPath = options.Values.GetValueOrDefault("--report");
-        CliCompositionRunSupport.EnsureReportDoesNotAliasProtectedPaths(
-            reportPath,
-            bindings,
-            outputTarget,
-            outputIdentityVerified);
-
-        CompositionRunResult result;
-        try
-        {
-            result = await services.Execution
-                .ExecuteAsync(
-                    new AcceptedCompositionExecutionRequest(
-                        prepared.Snapshot!,
-                        slotPaths,
-                        build,
-                        outputPath: build && hasExplicitOutput && !bundleBuild
-                            ? outputTarget.FullPath
-                            : null,
-                        previewOutputFileName: !build && hasExplicitOutput
-                            ? outputTarget.FileName
-                            : null,
-                        automaticOutputDirectory: build && !hasExplicitOutput && !bundleBuild
-                            ? outputTarget.OutputDirectory
-                            : null,
-                        reportPath: build ? reportPath : null,
-                        outputBundle: outputBundle),
-                    new CompositionRunProgressFeed(),
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (CompositionPreRunRefusalException refusal)
-        {
-            await CliCompositionRunSupport.PrintIssuesAsync(error, refusal.Issues).ConfigureAwait(false);
-            return CompositionFailed;
-        }
-        await CliCompositionRunSupport.WriteReportJsonAsync(
-                result,
-                string.IsNullOrWhiteSpace(reportPath) ? null : reportPath,
-                path => CliCompositionRunSupport.EnsureReportDoesNotAliasProtectedPaths(
-                    path,
-                    bindings,
-                    new CliOutputTarget(outputTarget.OutputDirectory, result.OutputFileName),
-                    build && !bundleBuild),
-                () => PrintRunResultAsync(result, selectedProfile.IcId, output, error),
-                output,
-                error,
-                cancellationToken)
-            .ConfigureAwait(false);
-        return result.Succeeded ? Success : CompositionFailed;
+    private static int MissingInput(string space, TextWriter error)
+    {
+        string option = InputOptionsByAddressSpace.GetValueOrDefault(space, space);
+        error.WriteLine($"error: {option} is required for address space '{space}'");
+        return UsageError;
     }
 
     private static IReadOnlyList<CompositionIssue> CreateStandardMergePreparationIssues(
@@ -374,20 +192,5 @@ public static partial class CliApplication
                     prepared.SessionIssue?.Code ?? AuthoringSessionIssueCodes.StaleInspection,
                     prepared.SessionIssue?.Message ??
                         "Standard Merge preparation did not produce one accepted session.")];
-    }
-
-    private static bool TryFindStandardMergeProfileSummary(
-        ICompositionCapabilityExperience capabilities,
-        string selector,
-        [NotNullWhen(true)]
-        out CapabilityProfileSummary? profile)
-    {
-        string normalized = selector.Trim();
-        profile = capabilities.GetStandardMergeProfileSummaries()
-            .FirstOrDefault(candidate =>
-            string.Equals(candidate.ProfileId, normalized, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(candidate.IcId, normalized, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(CliCompositionRunSupport.GetIcNumber(candidate.IcId), normalized, StringComparison.OrdinalIgnoreCase));
-        return profile is not null;
     }
 }

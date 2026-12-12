@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using static NvtFwCombiner.Cli.CliApplication;
 
 namespace NvtFwCombiner.Cli;
 
@@ -9,14 +10,14 @@ internal static partial class ReplaceCliCommandHandler
     private static async Task<int> RunCtrlRamReplaceAsync(
         CliCompositionServices services,
         ILocalFileStore localFiles,
-        string action,
+        bool build,
         string icId,
         ParsedCliOptions options,
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken)
     {
-        if (action == "preview" && CtrlRamChoiceOptions.Any(option =>
+        if (!build && CtrlRamChoiceOptions.Any(option =>
                 option != "--bank" && options.Values.ContainsKey(option)))
         {
             await error.WriteLineAsync("error: firmware-version options are available only for ctrlram-replace build")
@@ -24,21 +25,10 @@ internal static partial class ReplaceCliCommandHandler
             return UsageError;
         }
 
-        if (!TryParseCtrlRamChoices(options, error, out CtrlRamCliChoices choices))
-        {
-            return UsageError;
-        }
-
-        if (!RequireOption(options, "--ic-num", error, out string? icNumber) ||
-            !RequireOption(options, "--base", error, out string? basePath))
-        {
-            return UsageError;
-        }
-
-        if (!TryParseCtrlRamSlotArguments(
-                options,
-                error,
-                out IReadOnlyList<CtrlRamSlotArgument>? ctrlRamArguments))
+        if (!TryParseCtrlRamChoices(options, error, out CtrlRamCliChoices choices) ||
+            !options.RequireOption("--ic-num", error, out string? icNumber) ||
+            !options.RequireOption("--base", error, out string? basePath) ||
+            !TryParseCtrlRamSlotArguments(options, error, out IReadOnlyList<CtrlRamSlotArgument>? ctrlRamArguments))
         {
             return UsageError;
         }
@@ -51,89 +41,38 @@ internal static partial class ReplaceCliCommandHandler
             return CompositionFailed;
         }
 
-        string resolvedBasePath = Path.GetFullPath(basePath);
-        byte[] acceptedBaseBytes;
+        var inputBytes = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        Dictionary<string, string>? slotPaths;
         try
         {
-            acceptedBaseBytes = await CliFixedWorkflowInputReader.ReadBytesAsync(
-                    localFiles,
-                    resolvedBasePath,
-                    CompiledInputArtifactInspectionService.MaximumContentReadBytes,
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (LocalFileReadException exception)
-        {
-            string message = exception is LocalFileNotFoundException
-                ? "Base firmware BIN path does not exist."
-                : exception.Message;
-            await CliCompositionRunSupport.PrintIssuesAsync(
-                    error,
-                    [new CompositionIssue(
-                        CompositionPlanningIssueCodes.InputArtifactReadFailed,
-                        message,
-                        CompositionSlotIds.ReplaceBase)])
-                .ConfigureAwait(false);
-            return CompositionFailed;
-        }
-
-        if (!TryCreateCtrlRamSlotPaths(
-                services.CtrlRamAuthoring,
-                icId,
-                icNumber,
-                resolvedBasePath,
-                acceptedBaseBytes,
-                ctrlRamArguments,
-                error,
-                out Dictionary<string, string>? slotPaths))
-        {
-            return UsageError;
-        }
-
-        var inputBytes = new Dictionary<string, byte[]>(StringComparer.Ordinal)
-        {
-            [CompositionSlotIds.ReplaceBase] = acceptedBaseBytes,
-        };
-        IReadOnlyList<CompositionIssue> inputReadIssues = [];
-        foreach ((string slotId, string path) in slotPaths.Where(static pair =>
-                     !StringComparer.Ordinal.Equals(
-                         pair.Key,
-                         CompositionSlotIds.ReplaceBase)))
-        {
-            try
+            string resolvedBasePath = Path.GetFullPath(basePath);
+            byte[] acceptedBaseBytes = await CliFixedWorkflowInputReader.ReadSlotAsync(
+                localFiles, CompositionSlotIds.ReplaceBase, resolvedBasePath, cancellationToken).ConfigureAwait(false);
+            if (!TryCreateCtrlRamSlotPaths(services.CtrlRamAuthoring, icId, icNumber, resolvedBasePath,
+                    acceptedBaseBytes, ctrlRamArguments, error, out slotPaths))
             {
-                inputBytes[slotId] = await CliFixedWorkflowInputReader.ReadBytesAsync(
-                        localFiles,
-                        path,
-                        CompiledInputArtifactInspectionService.MaximumContentReadBytes,
-                        cancellationToken)
-                    .ConfigureAwait(false);
+                return UsageError;
             }
-            catch (LocalFileReadException exception)
+
+            inputBytes.Add(CompositionSlotIds.ReplaceBase, acceptedBaseBytes);
+            foreach ((string slotId, string path) in slotPaths)
             {
-                inputReadIssues = [new CompositionIssue(
-                    CompositionPlanningIssueCodes.InputArtifactReadFailed,
-                    exception.Message,
-                    slotId)];
-                break;
+                if (slotId != CompositionSlotIds.ReplaceBase)
+                {
+                    inputBytes.Add(slotId, await CliFixedWorkflowInputReader.ReadSlotAsync(
+                        localFiles, slotId, path, cancellationToken).ConfigureAwait(false));
+                }
             }
         }
-
-        if (inputReadIssues.Count != 0)
+        catch (CliFixedWorkflowInputReadException exception)
         {
-            await CliCompositionRunSupport.PrintIssuesAsync(error, inputReadIssues)
-                .ConfigureAwait(false);
+            await CliCompositionRunSupport.PrintIssuesAsync(error, [exception.ToIssue()]).ConfigureAwait(false);
             return CompositionFailed;
         }
 
         var session = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
-        CtrlRamAuthoringSessionPreparation prepared =
-            services.CtrlRamAuthoring.PrepareSession(
-                session,
-                icId,
-                icNumber,
-                slotPaths,
-                inputBytes);
+        CtrlRamAuthoringSessionPreparation prepared = services.CtrlRamAuthoring.PrepareSession(
+            session, icId, icNumber, slotPaths, inputBytes);
         if (!prepared.Succeeded)
         {
             await CliCompositionRunSupport.PrintIssuesAsync(error, prepared.Issues)
@@ -141,87 +80,33 @@ internal static partial class ReplaceCliCommandHandler
             return CompositionFailed;
         }
 
-        ActiveSessionSnapshot acceptedSession = prepared.AcceptedSession!;
         CtrlRamAuthoringTransitionResult selected = ApplyCtrlRamChoices(
-            services.CtrlRamAuthoring, session, icId, icNumber, slotPaths, acceptedSession, choices);
+            services.CtrlRamAuthoring, session, icId, icNumber, slotPaths, prepared.AcceptedSession!, choices);
         if (!selected.Succeeded)
         {
             await CliCompositionRunSupport.PrintIssuesAsync(error, selected.Issues).ConfigureAwait(false);
             return CompositionFailed;
         }
 
-        acceptedSession = selected.Session!;
-        CapabilityActionReadinessSnapshot? readiness =
-            await services.CtrlRamAuthoring.GetActionReadinessAsync(
-                    icId,
-                    icNumber,
-                    slotPaths,
-                    acceptedSession,
-                    cancellationToken)
-                .ConfigureAwait(false);
-        bool build = action == "build";
-        CapabilityActionAvailability? selectedAction = build
-            ? readiness?.Build
-            : readiness?.Preview;
-        if (readiness is null || selectedAction?.IsAvailable != true)
+        ActiveSessionSnapshot accepted = selected.Session!;
+        CapabilityActionReadinessSnapshot? readiness = await services.CtrlRamAuthoring
+            .GetActionReadinessAsync(icId, icNumber, slotPaths, accepted, cancellationToken).ConfigureAwait(false);
+        if (!await CliCompositionRunSupport.CheckReadinessAsync(readiness, build, accepted.WorkflowId, error).ConfigureAwait(false))
         {
-            CapabilityActionBlocker? blocker = selectedAction?.PrimaryBlocker;
-            await CliCompositionRunSupport.PrintIssuesAsync(
-                    error,
-                    [new CompositionIssue(
-                        blocker?.Code ?? CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
-                        blocker?.Message ??
-                            "CtrlRAM action readiness is unavailable for the accepted publication.",
-                        blocker?.SubjectId ?? ExperienceIds.CtrlRamReplace)])
-                .ConfigureAwait(false);
             return CompositionFailed;
         }
 
-        string defaultOutputFileName = services.OutputNaming
-            .ResolveAcceptedOutput(acceptedSession)
-            .OutputName.FileName;
-        if (!CliBundleOptions.TryCreateIntent(
-                services.OutputNaming,
-                acceptedSession,
-                options.Values,
-                error,
-                out CompositionOutputBundleIntent? outputBundle))
+        string defaultName = services.OutputNaming.ResolveAcceptedOutput(accepted).OutputName.FileName;
+        if (!CliBundleOptions.TryCreateIntent(services.OutputNaming, accepted, options.Values, error,
+                out CompositionOutputBundleIntent? bundle))
         {
             return UsageError;
         }
 
-        ValueTask<CompositionRunResult> RunAcceptedAsync(
-            string? outputPath,
-            string? automaticOutputDirectory,
-            CompositionOutputBundleIntent? bundle,
-            bool executeBuild,
-            CancellationToken token)
-        {
-            return services.Execution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(
-                    acceptedSession,
-                    slotPaths,
-                    executeBuild,
-                    outputPath: outputPath,
-                    automaticOutputDirectory: automaticOutputDirectory,
-                    actionReadiness: readiness,
-                    outputBundle: bundle),
-                new CompositionRunProgressFeed(),
-                token);
-        }
-
-        return await CompleteReplaceRunAsync(
-                action,
-                icId,
-                ExperienceIds.CtrlRamReplace,
-                options,
-                slotPaths,
-                defaultOutputFileName,
-                outputBundle,
-                RunAcceptedAsync,
-                output,
-                error,
-                cancellationToken)
-            .ConfigureAwait(false);
+        CliOutputTarget target = CliCompositionRunSupport.ResolveOutputTarget(options.Values.GetValueOrDefault("--output"), defaultName);
+        InputArtifactBinding[] bindings = CliCompositionRunSupport.CheckFixedPaths(
+            accepted, slotPaths, target, build && bundle is null, options.Values.GetValueOrDefault("--report"));
+        return await CliCompositionRunSupport.ExecuteAsync(services, accepted, slotPaths, options, build,
+            target, bundle, bindings, output, error, cancellationToken, readiness).ConfigureAwait(false);
     }
 }

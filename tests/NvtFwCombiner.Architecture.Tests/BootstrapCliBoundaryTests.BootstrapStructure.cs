@@ -27,7 +27,8 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain(".PreviewOrBuildAsync(", abCliRouter, StringComparison.Ordinal);
         Assert.Contains("services.AbMergeAuthoring.PrepareSession", abCliHandler, StringComparison.Ordinal);
         Assert.Contains(".ExecuteAsync(", abCliHandler, StringComparison.Ordinal);
-        Assert.Contains("AcceptedCompositionExecutionRequest", abCliHandler, StringComparison.Ordinal);
+        Assert.Contains("AcceptedCompositionExecutionRequest",
+            ReadText("src/NvtFwCombiner.Cli/CliCompositionRunSupport.cs"), StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeForCliAsync", abCliHandler, StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeAsync(", abExecution, StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeWithProgressAsync(", abExecution, StringComparison.Ordinal);
@@ -83,8 +84,8 @@ public sealed partial class BootstrapCliBoundaryTests
             "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.Slots.cs");
         string ctrlRamAdapter = ReadText(
             "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.cs");
-        string support = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs");
-        string report = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.Report.cs");
+        string support = ReadText("src/NvtFwCombiner.Cli/CliCompositionRunSupport.cs");
+        string report = ReadText("src/NvtFwCombiner.Cli/CliApplication.Result.cs");
 
         Assert.Contains("RunCtrlRamReplaceAsync", ctrlRam, StringComparison.Ordinal);
         Assert.DoesNotContain("private static bool TryResolveIc", ctrlRam, StringComparison.Ordinal);
@@ -92,21 +93,19 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain("private static async Task WriteWorkbenchReportFileIfRequestedAsync", ctrlRam, StringComparison.Ordinal);
         Assert.DoesNotContain("private static async Task PrintCompositionRunResultAsync", ctrlRam, StringComparison.Ordinal);
         Assert.DoesNotContain("private static bool TryCreateCtrlRamSlotPaths", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains("CliFixedWorkflowInputReader.ReadBytesAsync", ctrlRam, StringComparison.Ordinal);
+        Assert.Contains("CliFixedWorkflowInputReader.ReadSlotAsync", ctrlRam, StringComparison.Ordinal);
         Assert.DoesNotContain("File.ReadAllBytes", ctrlRam, StringComparison.Ordinal);
         Assert.DoesNotContain("File.Exists", ctrlRam, StringComparison.Ordinal);
         Assert.DoesNotContain("GetAuthoringCatalog", ctrlRam, StringComparison.Ordinal);
         Assert.Contains("private static bool TryCreateCtrlRamSlotPaths", ctrlRamSlots, StringComparison.Ordinal);
         Assert.Contains("GetDiscoveryDisplayFromAcceptedBase", ctrlRamSlots, StringComparison.Ordinal);
         Assert.DoesNotContain("GetDiscoveryDisplay(", ctrlRamSlots, StringComparison.Ordinal);
-        Assert.Contains("private static Dictionary<string, ReplaceInputSlot> CreateCtrlRamSlotLookup", ctrlRamSlots, StringComparison.Ordinal);
+        AssertContainsAll(ctrlRamSlots, "CliOptionParser.TrySplitAssignment", "slot.SlotId", "slot.RegionId");
         Assert.Contains("TryResolvePostbuildProfileFromAcceptedBaseForDisplay", ctrlRamAdapter, StringComparison.Ordinal);
         Assert.Contains("acceptedBaseBytes.Span", ctrlRamAdapter, StringComparison.Ordinal);
-        Assert.Contains("private static bool TryResolveIc", support, StringComparison.Ordinal);
-        Assert.Contains("private static InputArtifactBinding[] CreateBindings", support, StringComparison.Ordinal);
+        AssertContainsAll(support, "CheckFixedPaths(", "CompositionAddressSpaceIds.ReferenceBase", "WriteReportJsonAsync(");
         Assert.DoesNotContain("WriteWorkbenchReportFileIfRequestedAsync", report, StringComparison.Ordinal);
-        Assert.Contains("CliCompositionRunSupport.WriteReportJsonAsync", support, StringComparison.Ordinal);
-        Assert.Contains("private static async Task PrintCompositionRunResultAsync", report, StringComparison.Ordinal);
+        Assert.Contains("PrintRunResultAsync", report, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies surviving Replace reaches the shared engine from the trusted V2 bundle, not legacy profiles.</summary>
@@ -124,7 +123,7 @@ public sealed partial class BootstrapCliBoundaryTests
             ReadText("src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutProjector.Banks.cs"));
         string replaceCli = string.Concat(
             ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs"),
-            ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs"));
+            ReadText("src/NvtFwCombiner.Cli/CliCompositionRunSupport.cs"));
         string bundle = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2Bundle.cs");
         string registrations = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs");
         string packageTrustIndex = ReadText("profiles/built-in/package-trust-index.json");
