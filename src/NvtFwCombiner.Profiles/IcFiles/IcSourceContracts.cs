@@ -74,9 +74,9 @@ internal static class IcSourceContracts
         if (layout.SourceEnvelope is { } envelope)
         {
             bool valid = envelope.Reference
-                ? plan.Kind == ExperienceIds.CtrlRamReplace && plan.Initial.Kind == IcInitialKind.Clone &&
+                ? plan.Traits.IsCtrlRam && plan.Initial.Kind == IcInitialKind.Clone &&
                     plan.Initial.Input == envelope.Binding.SourceSlotId
-                : (plan.Kind is ExperienceIds.StandardMerge or ExperienceIds.AbMerge) &&
+                : plan.Traits.IsMapBound &&
                     plan.Initial.Kind == IcInitialKind.Blank && plan.Initial.Input == envelope.Binding.SourceSlotId &&
                     plan.Initial.Root == envelope.Binding.RootRegionId && plan.Initial.SizeWithoutSource is not null;
             if (!valid)
@@ -85,7 +85,7 @@ internal static class IcSourceContracts
             }
         }
 
-        if (layout.SourceChecks.Any(check => plan.Kind != ExperienceIds.CtrlRamReplace ||
+        if (layout.SourceChecks.Any(check => !plan.Traits.IsCtrlRam ||
             !plan.UserMappings.Any(mapping => mapping.Input == check.Input && mapping.AllowedRegions.Contains(check.TargetRegion, StringComparer.Ordinal))))
         {
             throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, layout.Mark, "source-checks.mapping-policy"));
@@ -150,7 +150,7 @@ internal static class IcSourceContracts
 
         if (sources is not [IcResolvedInput source] || source.Length <= 0)
         {
-            throw Refusal(selection, IcFileErrorCode.InvalidField, CompositionIssueCodes.InputAddressSpaceLengthMismatch);
+            throw selection.Error(IcFileErrorCode.InvalidField, CompositionIssueCodes.InputAddressSpaceLengthMismatch);
         }
 
         long capacity = selection.Layout.Size.Length!.Value;
@@ -159,7 +159,7 @@ internal static class IcSourceContracts
         if (declaration is { Reference: false } && source.Length < capacity &&
             IcContractProjector.SourceEnvelopeViewIssues(selection, request.Inputs).Length > 0)
         {
-            throw Refusal(selection, IcFileErrorCode.InvalidCompilation, "profile.v2.plan.invalid-view");
+            throw selection.Error(IcFileErrorCode.InvalidCompilation, "profile.v2.plan.invalid-view");
         }
         // Fixed layouts retain their existing input-length admission. The
         // envelope here only records output growth caused by another input.
@@ -173,7 +173,7 @@ internal static class IcSourceContracts
             ? null
             : (declaration is { Reference: true } && source.Length < capacity) ||
             (declaration is { Reference: false } && source.Length != capacity && binding.ExpectedOuterLengths.Contains(source.Length))
-            ? throw Refusal(selection, IcFileErrorCode.InvalidField, CompositionIssueCodes.InputAddressSpaceLengthMismatch)
+            ? throw selection.Error(IcFileErrorCode.InvalidField, CompositionIssueCodes.InputAddressSpaceLengthMismatch)
             : new SourceEnvelopeExtent(binding.SourceSlotId, binding.RootRegionId,
                 binding.LayoutTemplateMapId, capacity, outputLength,
                 binding.ExpectedOuterLengths, binding.UnexpectedLengthIssueCode, source.Length);
@@ -233,12 +233,7 @@ internal static class IcSourceContracts
         if (checks.Length != 1 || !validations.Any(validation =>
             validation.RuleId == "verify-dynamic-diffdlm-active-source-records"))
         {
-            throw Refusal(selection, IcFileErrorCode.InvalidField, "source-checks.host-policy-mismatch");
+            throw selection.Error(IcFileErrorCode.InvalidField, "source-checks.host-policy-mismatch");
         }
-    }
-
-    private static IcBindingException Refusal(IcRuleSelection selection, IcFileErrorCode code, string subject)
-    {
-        return new IcBindingException(new IcFileError(code, selection.Plan.Mark, subject));
     }
 }

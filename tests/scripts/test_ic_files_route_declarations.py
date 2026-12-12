@@ -18,9 +18,8 @@ BASE = ROOT / "profiles/ic-files"
 
 @pytest.fixture(scope="module")
 def sources():
-    documents = {p.relative_to(BASE).as_posix(): checker.load_yaml(p)
-                 for folder in ("catalog", "rules", "ic", "definitions")
-                 for p in sorted((BASE / folder).glob("*.yaml"))}
+    documents = {path: doc for path, doc in sorted(checker.load_documents(BASE).items())
+                 if path.startswith(("catalog/", "rules/", "ic/", "definitions/"))}
     return (documents, checker.read(ROOT / "scripts/ic_files_routes.json"),
             checker.read(ROOT / "docs/contracts/canonical-capability-policy-v1.json")["routes"],
             checker.builtin_documents(), checker.dynamic_registrations())
@@ -99,7 +98,7 @@ def required_fields(value, schema, path=()):
 
 
 SCHEMA = json.loads((BASE / "schema/routes.schema.json").read_text(encoding="utf-8"))
-SAMPLE = checker.load_yaml(BASE / "catalog/routes-nt51925-part1.yaml")
+SAMPLE = checker.load_documents(BASE)["catalog/routes-nt51925-part1.yaml"]
 
 
 @pytest.mark.parametrize("path,key", list(required_fields(SAMPLE, SCHEMA)))

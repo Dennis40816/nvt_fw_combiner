@@ -48,6 +48,16 @@ public sealed class GeneralSelectedFileContentTests
         Assert.DoesNotContain(first.Sha256, static character => character is >= 'A' and <= 'F');
     }
 
+    /// <summary>A file stamp requires canonical lowercase text even for a complete hexadecimal digest.</summary>
+    [Fact]
+    public void FileStampRejectsUppercaseDigest()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => new FileStamp(4, new string('A', 64)));
+
+        Assert.Equal(new ArgumentException("File-stamp SHA-256 must contain 64 lowercase hexadecimal characters.",
+            "sha256").Message, error.Message);
+    }
+
     /// <summary>Retained bytes are cloned and must agree with their exact content identity.</summary>
     [Fact]
     public void SelectedFileInspectionRetainsOnlyMatchingImmutableBytes()
