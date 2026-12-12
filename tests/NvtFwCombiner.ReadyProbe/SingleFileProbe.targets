@@ -1,0 +1,12 @@
+<Project>
+  <!-- Importing projects declare their own ReadyProbe ProjectReference so the
+       repository validator sees each dependency in the importing csproj. -->
+  <Target Name="PublishSingleFileReadyProbe" AfterTargets="Build"
+          Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <!-- Custody admits one executable only. Bundle the already-built fixture;
+         test runners provide .NET, so do not include another runtime payload. -->
+    <MSBuild Projects="..\NvtFwCombiner.ReadyProbe\NvtFwCombiner.ReadyProbe.csproj"
+             Targets="Publish"
+             Properties="Configuration=$(Configuration);TargetFramework=$(TargetFramework);RuntimeIdentifier=win-x64;AppendRuntimeIdentifierToOutputPath=false;SelfContained=false;PublishSingleFile=true;NoBuild=true;PublishDir=$(TargetDir)ready-probe-single-file\" />
+  </Target>
+</Project>
