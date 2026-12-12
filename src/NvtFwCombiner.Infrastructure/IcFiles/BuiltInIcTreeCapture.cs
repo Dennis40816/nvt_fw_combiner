@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.IcReload;
 
 namespace NvtFwCombiner.Infrastructure.IcFiles;
 
@@ -27,11 +26,6 @@ internal sealed record BuiltInIcTreeCapture(
     internal int FileCount => Identity.FileCount;
 
     internal IEnumerable<IcFileSource> Sources => Files.Where(static source => source.Path != "ic-files.lock.yaml");
-
-    internal IcTreeUpdateResult CreateSnapshot(IEnumerable<IcFileSource> userSources)
-    {
-        return IcTreeReloader.Create(Sources, userSources, UnitHashes, Identity);
-    }
 }
 
 internal sealed record BuiltInIcTreeCaptureResult(

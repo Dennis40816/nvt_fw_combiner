@@ -17,15 +17,13 @@ internal static partial class RepositoryBoundaryTestSupport
     }
 
     /// <summary>
-    /// The wider loader and selector seam: the run adapter, the embedded tree reader, the Saved Rule binder and the
-    /// unselected IC firmware source.
+    /// The loader and selector also serve the run adapter, Saved Rule binder and embedded IC firmware source.
     /// </summary>
     internal static bool IsAllowedRuleSeamCaller(string relativePath)
     {
         return IsAllowedRuleCompilerCaller(relativePath) || relativePath.Replace('\\', '/') is
             SavedRuleAdapterPath or
             "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Selection.cs" or
-            "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeCapture.cs" or
             "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs" or
             "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.cs" or
             "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.Bank.cs" or

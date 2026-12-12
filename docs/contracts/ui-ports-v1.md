@@ -22,42 +22,6 @@ Members inherited from `IUserScriptLibrary` keep their
 existing behavior: an adapter throws `OperationCanceledException` there. A cancelled editor call is
 `Unavailable` with `ic.edit.cancelled`, a cancelled catalog call is Refused with `Unavailable`.
 
-## C1: IC file state
-
-Port: `IIcFileStateSession.Current`, `Changed`, `ReloadAsync`.
-New projections: `IcFileOrigin`, `IcFileValueChange`, `IcFileState`,
-`IcFileLoadProblem`, `IcFileStateSnapshot`. They expose file/source provenance,
-old/new typed scalars and source marks without a Profiles dependency.
-The future `IcFileSessionAdapter` projects `IcTreeSnapshot`, `IcSnapshotUnit`,
-`SourceOrigins`, `ValueOrigins`, `IcOverrideReportEntry` and `IcChangeIssue`.
-Disposition: **reuse** those facts; **extend-owner** with an Application publication
-seam; **reject-duplicate** watchers, hashers, loaders and support inference.
-Source codes use `ic.change.<IcChangeIssueCode>`; source-validation arguments retain
-the original cause code/subject. IO and cancellation have separate `ic.reload.*` keys.
-A refused reload publishes located `Refusal` problems beside the same last-good files.
-`ic.change.BaseChanged` is a `Notice`: the new files are adopted and the stale override is
-not applied. `IcFileState.Origin` covers every source of the unit, shared files included. Successful
-partial reload preserves unaffected file objects. Adopt before notifying once;
-isolate observer exceptions. Identical user shadows remain user-modified.
-
-## C2: IC editing
-
-Port: `IIcFileEditor` (Open, Validate, Save, RestoreField, RestoreFile).
-New projections: `IcFileTargetKind`, `IcFileEditTarget` mirror `IcOverrideTarget`;
-`IcFileFieldKind`, `IcFileField` supply label keys, scalar kind, allowed values,
-children, explicit target and read-only reason. `IcFileEditDocument` retains the
-formatter-produced H3 stamp; `IcFileEdit` carries value and mandatory reason;
-`UiPortFieldIssue` locates a message by field id. Scalars reuse `RuleValue`.
-`IcFileEditResult` variants: Opened, Valid, Saved, Invalid, BaseChanged,
-CannotWrite, NotFound, Unavailable. Invalid/stale/unwritable transactions save nothing.
-Validate neither writes nor publishes. BaseChanged never authorizes a new H6 stamp.
-RestoreField preserves other customizations; RestoreFile reveals packed content.
-The future `IcFileEditorAdapter` reuses `IcOverrideReader`, `IcOverrideValidator`,
-`IcOverrideApplier`, schema/binders and `IcTreeReloader`; disposition **extend-owner**
-through projections, **reject-duplicate** validation or base hashing.
-Only existing scalar targets allowed by the override schema are editable. Unsupported
-source-shadow field restoration must refuse; whole-file shadow removal already exists.
-
 ## C3: one rule row and one file lifecycle
 
 Port: existing `ISavedRuleFileService`, extended in its Steps partial with ReadSteps

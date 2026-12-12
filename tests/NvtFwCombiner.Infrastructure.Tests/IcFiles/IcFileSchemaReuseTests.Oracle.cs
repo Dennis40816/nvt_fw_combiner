@@ -45,10 +45,7 @@ public sealed partial class IcFileSchemaReuseTests
                 IcSchemaValidator.Validate(document, schema.RootElement);
                 documents.Add(path, document);
             }
-            ImmutableDictionary<string, YamlMapping> snapshot = documents.ToImmutable();
-            return new IcFileResult<IcRuleCatalog>.Success(IcFileTreeLoader.BindSnapshotChanges(snapshot, null,
-                snapshot.Keys.ToImmutableHashSet(StringComparer.Ordinal),
-                snapshot.Keys.Where(static path => path.StartsWith("ic/", StringComparison.Ordinal)).ToImmutableHashSet(StringComparer.Ordinal)));
+            return new IcFileResult<IcRuleCatalog>.Success(IcFileTreeLoader.BindDocuments(documents.ToImmutable()));
         }
         catch (IcBindingException error)
         {
