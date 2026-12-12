@@ -11,8 +11,6 @@ public sealed partial class ManagedLauncherEntryCoordinatorTests
         IVersionManagerStateStore stateStore,
         IManagedInstallationRootProbe rootProbe,
         IImmutableBootstrapHandoff handoff,
-        TimeSpan? admissionDeadline = null,
-        TimeSpan? completionDeadline = null,
         TimeProvider? timeProvider = null,
         IManagedDistributionPayloadSource? payloadSource = null,
         ManagedAppVersion? runningLauncherVersion = null)
@@ -24,8 +22,6 @@ public sealed partial class ManagedLauncherEntryCoordinatorTests
             payloadSource ?? new EntryPayloadSource(),
             runningLauncherVersion ?? ManagedAppVersion.Parse("1.0.4"),
             handoff,
-            admissionDeadline,
-            completionDeadline,
             timeProvider);
     }
 

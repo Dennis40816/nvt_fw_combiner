@@ -26,7 +26,14 @@ public sealed partial class LauncherBootstrapCoordinatorTests
             WriterLeaseTimeouts.Add(waitTimeout);
             if (Contention is { } wait && WriterLeaseTimeouts.Count == wait.Attempt)
             {
-                await wait.Released.WaitAsync(waitTimeout, wait.Clock, cancellationToken);
+                try
+                {
+                    await wait.Released.WaitAsync(waitTimeout, wait.Clock, cancellationToken);
+                }
+                catch (TimeoutException)
+                {
+                    return new(VersionManagerWriteLeaseIssue.Busy);
+                }
             }
             return WriterLeaseTimeouts.Count == UnavailableLeaseAt
                 ? new VersionManagerWriteLeaseResult(VersionManagerWriteLeaseIssue.Unavailable)

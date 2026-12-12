@@ -9,12 +9,13 @@ using Avalonia.Threading;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.DistributionLauncher;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Measured geometry regressions for the standalone distribution Launcher.</summary>
+/// <summary>Entry behavior and measured geometry for the standalone distribution Launcher.</summary>
 [Collection(UiProcessWideObservationCollection.Name)]
-public sealed class DistributionLauncherLayoutTests
+public sealed partial class DistributionLauncherLayoutTests
 {
     /// <summary>Closing the checking hint cancels the pending entry through the launcher lifetime.</summary>
     [AvaloniaFact]
@@ -34,6 +35,20 @@ public sealed class DistributionLauncherLayoutTests
 
         Assert.True(lifetime.IsCancellationRequested);
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+    }
+
+    /// <summary>A fresh entry installs the reviewed version and closes successfully after READY.</summary>
+    [AvaloniaFact]
+    public async Task FreshLauncherEntryInstallsAndReachesReady()
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        UpdateCatalogVersionSnapshot package = await PrepareMediaAsync(workspace);
+        using ManagedDistributionLauncherHostServices host = CreateHost(workspace);
+
+        ManagedDistributionLauncherHostResult entry = await host.RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ManagedLauncherEntryOutcome.SetupRequired, entry.Entry?.Outcome);
+        await InstallAndAssertReadyAsync(host, entry, package);
     }
 
     /// <summary>Packaged smoke can read exact terminal Setup diagnostics through UI Automation.</summary>

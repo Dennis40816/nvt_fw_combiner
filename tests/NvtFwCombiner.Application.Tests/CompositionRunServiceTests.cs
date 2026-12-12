@@ -454,7 +454,8 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal(1, reader.ReadCount);
         Assert.Equal([.. sharedBytes, .. sharedBytes], result.OutputBytes.ToArray());
         Assert.Equal(["dp-input", "tp-input"], result.Report.Inputs.Select(input => input.AddressSpaceId));
-        _ = Assert.Single(result.Report.Inputs.Select(input => input.Sha256).Distinct(StringComparer.Ordinal));
+        string expectedHash = FileStamp.FromBytes(sharedBytes).Sha256;
+        Assert.All(result.Report.Inputs, input => Assert.Equal(expectedHash, input.Sha256));
     }
 
     /// <summary>A failed shared artifact read is retried so each missing binding keeps its own issue.</summary>

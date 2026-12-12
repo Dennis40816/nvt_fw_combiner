@@ -554,7 +554,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         }
     }
 
-    private sealed class R12H2NamingGate(ICompositionOutputNaming inner) : ICompositionOutputNaming
+    internal sealed class R12H2NamingGate(ICompositionOutputNaming inner) : ICompositionOutputNaming
     {
         /// <summary>Forwards snapshot-aware preparation without changing the existing test gate.</summary>
         public ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
@@ -571,12 +571,12 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
             return inner.IsProposalCurrentAsync(proposal, currentIssues, cancellationToken);
         }
 
-        private TaskCompletionSource? _armed;
+        private TaskCompletionSource<ActiveSessionSnapshot>? _armed;
         private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        internal Task Arm()
+        internal Task<ActiveSessionSnapshot> Arm()
         {
-            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var started = new TaskCompletionSource<ActiveSessionSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
             Volatile.Write(ref _armed, started);
             return started.Task;
         }
@@ -593,7 +593,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         {
             if (Interlocked.Exchange(ref _armed, null) is { } started)
             {
-                _ = started.TrySetResult();
+                _ = started.TrySetResult(acceptedSession);
                 await _release.Task.WaitAsync(cancellationToken);
             }
 

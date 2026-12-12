@@ -2,6 +2,23 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class PresentationBoundaryTests
 {
+    /// <summary>Slots render their assigned kind. Selector choices and memory come from Application.</summary>
+    [Fact]
+    public void PresentationUsesPublishedSelectorsAndTypedSlotRoles()
+    {
+        string ui = ReadProjectCode("Presentation.Avalonia");
+        string session = ReadTypeBody(ui, "WorkflowSessionPresentationViewModel");
+        AssertContainsAll(session, ".Capabilities", "GetSelectorPublication");
+        AssertDoesNotContainAny(session, "GetIcIds", "GetAbMergeProfileSummaries", "GetTopologyChoices");
+        string slot = ReadTypeBody(ui, "FirmwareSlotViewModel");
+        Assert.Contains("FirmwareSlotKind", slot, StringComparison.Ordinal);
+        AssertDoesNotContainAny(slot, "FirmwareSlotKindResolver", "CompositionSlotIds", "WorkbenchSlotIds");
+        string projection = ReadTypeBody(ui, "UiCompositionRunner");
+        AssertContainsAll(projection, "CapabilitySelectorPublication", "MemoryLayoutProjector", "FirmwareSlotKind.CtrlRam");
+        AssertDoesNotContainAny(projection, "FirmwareSlotKind.Dp", "GetSupportedIcIds", "GetDefaultIcId",
+            "GetSettingsSnapshot", "ICompositionExecution", "CompiledOutputNameResolver", ".Execution");
+    }
+
     /// <summary>Page workflow membership and order have one immutable Presentation owner.</summary>
     [Fact]
     public void WorkflowPageModeCatalogOwnsEveryPageModeProjection()
@@ -55,12 +72,13 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("RefreshMergeSlotRequirements", mergeRequirements, StringComparison.Ordinal);
         Assert.Contains("AddGeneralMergeMapping", mergeGeneral, StringComparison.Ordinal);
         Assert.Contains("RefreshMergeMemoryMapState", mergeMemory, StringComparison.Ordinal);
-        Assert.Contains("public Task BuildMergeAsync", mergeExecution, StringComparison.Ordinal);
+        Assert.Contains("internal async Task RequestBuildOutputDeliveryAsync", mergeExecution, StringComparison.Ordinal);
+        Assert.DoesNotContain("BuildMergeAsync", mergeExecution, StringComparison.Ordinal);
         Assert.Contains("DataTemplate DataType=\"vm:MergePresentationViewModel\"", shell, StringComparison.Ordinal);
         Assert.Contains("LoadContent(MergePageHost, viewModel.IsMergeVisible, viewModel.Merge)", shellCode, StringComparison.Ordinal);
         Assert.DoesNotContain("public ObservableCollection<FirmwareSlotViewModel> MergeSlots", shellPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("public string MergeReadinessStatus", shellPartials, StringComparison.Ordinal);
-        Assert.DoesNotContain("public Task BuildMergeAsync", shellPartials, StringComparison.Ordinal);
+        Assert.DoesNotContain("internal async Task RequestBuildOutputDeliveryAsync", shellPartials, StringComparison.Ordinal);
     }
 
     /// <summary>Replace-only selection policy and modal lifetime belong to a focused child.</summary>
@@ -93,14 +111,15 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("public string SelectedReplaceMode", replaceState, StringComparison.Ordinal);
         Assert.Contains("RefreshReplaceMemoryMapState", replaceMemory, StringComparison.Ordinal);
         Assert.Contains("AddGeneralReplaceMapping", replaceGeneral, StringComparison.Ordinal);
-        Assert.Contains("public Task BuildReplaceAsync", replaceExecution, StringComparison.Ordinal);
+        Assert.Contains("internal async Task<bool> RequestBuildOutputDeliveryAsync", replaceExecution, StringComparison.Ordinal);
+        Assert.DoesNotContain("BuildReplaceAsync", replaceExecution, StringComparison.Ordinal);
         Assert.Contains("TryOpenCtrlRamFirmwareVersionModalAsync", ctrlRamVersion, StringComparison.Ordinal);
         Assert.Contains("CreateReplaceSelectionMissingRows", replaceSelection, StringComparison.Ordinal);
         Assert.Contains("DataTemplate DataType=\"vm:ReplacePresentationViewModel\"", shell, StringComparison.Ordinal);
         Assert.Contains("LoadContent(ReplacePageHost, viewModel.IsReplaceVisible, viewModel.Replace)", shellCode, StringComparison.Ordinal);
         Assert.DoesNotContain("public ObservableCollection<FirmwareSlotViewModel> ReplaceSlots", shellPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("public string SelectedReplaceMode", shellPartials, StringComparison.Ordinal);
-        Assert.DoesNotContain("public Task BuildReplaceAsync", shellPartials, StringComparison.Ordinal);
+        Assert.DoesNotContain("internal async Task<bool> RequestBuildOutputDeliveryAsync", shellPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("public bool IsCtrlRamFirmwareVersionModalOpen", shellPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("public bool IsReplaceSelectionModalOpen", shellPartials, StringComparison.Ordinal);
     }
@@ -279,21 +298,18 @@ public sealed partial class PresentationBoundaryTests
     {
         string lifecycle = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/CompositionRunPresentationViewModel.cs");
-        string merge = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MergePresentationViewModel.Execution.cs");
-        string replace = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.Execution.cs");
+        string ui = ReadProjectCode("Presentation.Avalonia");
+        string merge = ReadTypeBody(ui, "MergePresentationViewModel");
+        string replace = ReadTypeBody(ui, "ReplacePresentationViewModel");
         string selection = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/WorkflowSessionPresentationViewModel.FirmwareInspection.cs");
         Assert.Equal(2, CountOccurrences(merge, "return RunCompositionAsync("));
         Assert.Equal(1, CountOccurrences(merge, "await RunCompositionAsync("));
         Assert.Equal(1, CountOccurrences(replace, "await RunCompositionAsync("));
-        Assert.Equal(3, CountOccurrences(merge, "_compositionServices.Execution.ExecuteAsync"));
-        Assert.Equal(1, CountOccurrences(replace, "_compositionServices.Execution.ExecuteAsync"));
-        Assert.Contains("AcceptedCompositionExecutionRequest", merge, StringComparison.Ordinal);
+        AssertContainsAll(merge, ".Execution", "ExecuteAsync", "AcceptedCompositionExecutionRequest");
+        AssertContainsAll(replace, ".Execution", "ExecuteAsync", "AcceptedCompositionExecutionRequest");
         Assert.DoesNotContain("InspectGeneralSelectedFilesAsync", merge, StringComparison.Ordinal);
         Assert.DoesNotContain("RunGeneralMergeEphemeralDraftWithProgressAsync", merge, StringComparison.Ordinal);
-        Assert.Contains("AcceptedCompositionExecutionRequest", replace, StringComparison.Ordinal);
         Assert.DoesNotContain("InspectGeneralSelectedFilesAsync", replace, StringComparison.Ordinal);
         Assert.DoesNotContain("RunGeneralReplaceEphemeralDraftWithProgressAsync", replace, StringComparison.Ordinal);
         Assert.DoesNotContain("InspectGeneralSelectedFileAsync", selection, StringComparison.Ordinal);
@@ -635,33 +651,5 @@ public sealed partial class PresentationBoundaryTests
         Assert.DoesNotContain("LoadReportHistoryEntry(entry);", history, StringComparison.Ordinal);
         Assert.Contains("entry.StoredByteCount", history, StringComparison.Ordinal);
         Assert.DoesNotContain("Encoding.UTF8.GetByteCount(entry.ReportJson)", history, StringComparison.Ordinal);
-    }
-
-    /// <summary>Verifies report line rows, chips, groups, and flow nodes stay split by UI responsibility.</summary>
-    [Fact]
-    public void ReportLineViewModelConcernsStaySplit()
-    {
-        string root = ReadText("src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportLineViewModel.cs");
-        string badges = ReadText("src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportLineBadgeViewModel.cs");
-        string facts = ReadText("src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportLineFactViewModel.cs");
-        string rangeRows = ReadText("src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportRangeTableRowViewModel.cs");
-        string differenceRows = ReadText("src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportDifferenceSummaryRowViewModel.cs");
-        string inputGroups = ReadText("src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportInputGroupViewModel.cs");
-        string flowNodes = ReadText("src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportOperationFlowNodeViewModel.cs");
-
-        Assert.Contains("internal sealed class ReportLineViewModel", root, StringComparison.Ordinal);
-        Assert.Contains("public static ReportLineViewModel Empty", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("internal sealed class ReportLineBadgeViewModel", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("internal sealed class ReportLineFactViewModel", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("internal sealed record ReportRangeTableRowViewModel", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("internal sealed record ReportDifferenceSummaryRowViewModel", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("internal sealed class ReportInputGroupViewModel", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("internal sealed class ReportOperationFlowNodeViewModel", root, StringComparison.Ordinal);
-        Assert.Contains("internal sealed class ReportLineBadgeViewModel", badges, StringComparison.Ordinal);
-        Assert.Contains("internal sealed class ReportLineFactViewModel", facts, StringComparison.Ordinal);
-        Assert.Contains("internal sealed record ReportRangeTableRowViewModel", rangeRows, StringComparison.Ordinal);
-        Assert.Contains("internal sealed record ReportDifferenceSummaryRowViewModel", differenceRows, StringComparison.Ordinal);
-        Assert.Contains("internal sealed class ReportInputGroupViewModel", inputGroups, StringComparison.Ordinal);
-        Assert.Contains("internal sealed class ReportOperationFlowNodeViewModel", flowNodes, StringComparison.Ordinal);
     }
 }

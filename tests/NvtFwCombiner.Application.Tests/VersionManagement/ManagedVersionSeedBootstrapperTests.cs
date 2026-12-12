@@ -40,11 +40,11 @@ public sealed class ManagedVersionSeedBootstrapperTests
             new SeedRepository(ManagedVersionIntegrity.Healthy));
 
         ManagedVersionSeedOutcome outcome = await bootstrapper.EnsureInitializedAsync(
-            LauncherBootstrapCoordinator.StartupWriterLeaseTimeout,
+            ManagedLauncherEntryCoordinator.StartupHangGuard,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedVersionSeedOutcome.Seeded, outcome);
-        Assert.Equal(Timeout.InfiniteTimeSpan, destination.LastLeaseWaitTimeout);
+        Assert.Equal(ManagedLauncherEntryCoordinator.StartupHangGuard, destination.LastLeaseWaitTimeout);
         Assert.Equal(seed.ActiveVersion, destination.Saved?.ActiveVersion);
         Assert.True(Assert.IsType<VersionManagerState>(destination.Saved)
             .IsBoundToManagedRoot("managed-root"));

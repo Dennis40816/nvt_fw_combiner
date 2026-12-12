@@ -17,7 +17,16 @@ public sealed partial class LauncherBootstrapCoordinatorTests
         var appStore = new RecordingAppStateStore(AppState(App100));
         var launcherStore = new RecordingLauncherStateStore(load: null);
         var repository = new RecordingLauncherRepository(Launcher100);
-        var process = new RecordingLauncherProcess(LauncherProcessStartOutcome.Ready);
+        ManualTimeProvider time = new();
+        RecordingLauncherProcess process = new(LauncherProcessStartOutcome.Ready)
+        {
+            WaitForReady = guard =>
+            {
+                using CancellationTokenSource expiry = new(guard, time);
+                time.Advance(TimeSpan.FromSeconds(59));
+                Assert.False(expiry.IsCancellationRequested);
+            },
+        };
         LauncherBootstrapCoordinator coordinator = Create(appStore, launcherStore, repository, process);
 
         LauncherBootstrapResult result = await coordinator.RunAsync(TestContext.Current.CancellationToken);
@@ -79,7 +88,7 @@ public sealed partial class LauncherBootstrapCoordinatorTests
             appStore, launcherStore, new RecordingLauncherRepository(Launcher100), process)
             .RunAsync(TestContext.Current.CancellationToken).AsTask();
         Assert.Equal(attempt, appStore.WriterLeaseTimeouts.Count);
-        time.Advance(TimeSpan.FromSeconds(10));
+        time.Advance(TimeSpan.FromSeconds(59));
         Assert.False(running.IsCompleted);
         released.SetResult();
 
@@ -88,7 +97,7 @@ public sealed partial class LauncherBootstrapCoordinatorTests
         Assert.Equal(Launcher100, launcherStore.Current!.Active);
     }
 
-    /// <summary>Ending the lifetime cancels the wait before any state read or child start.</summary>
+    /// <summary>Ending the lifetime reports unavailable state before any state read or child start.</summary>
     [Fact]
     public async Task CancellationWhileWaitingForStartupWriterStopsBeforeLaunch()
     {
@@ -106,32 +115,36 @@ public sealed partial class LauncherBootstrapCoordinatorTests
         Assert.False(running.IsCompleted);
         lifetime.Cancel();
 
-        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
+        Assert.Equal(LauncherBootstrapOutcome.StateUnavailable, (await running).Outcome);
         Assert.Equal(0, appStore.LoadCount);
         Assert.Empty(process.Started);
     }
 
-    /// <summary>An unavailable writer after candidate READY preserves the recorded candidate and stays StateUnavailable.</summary>
+    /// <summary>A writer held through the guard after READY leaves the candidate recorded for recovery.</summary>
     [Fact]
-    public async Task CandidateReadyCommitWriterFailurePreservesRecordedCandidate()
+    public async Task CandidateReadyWriterGuardExpiryPreservesRecordedCandidate()
     {
-        var appStore = new RecordingAppStateStore(AppState(App101, App100))
+        ManualTimeProvider time = new();
+        TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        RecordingAppStateStore appStore = new(AppState(App101, App100))
         {
-            UnavailableLeaseAt = 2,
+            Contention = (2, held.Task, time),
         };
-        var launcherStore = new RecordingLauncherStateStore(
+        RecordingLauncherStateStore launcherStore = new(
             LauncherBootstrapState.Create(Root, Launcher100, Launcher100, pending: null, failed: null));
 
-        LauncherBootstrapResult result = await Create(
+        Task<LauncherBootstrapResult> running = Create(
             appStore,
             launcherStore,
             new RecordingLauncherRepository(Launcher101, Launcher100),
             new RecordingLauncherProcess(LauncherProcessStartOutcome.Ready))
-            .RunAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal(LauncherBootstrapOutcome.StateUnavailable, result.Outcome);
+            .RunAsync(TestContext.Current.CancellationToken).AsTask();
         AssertStartupWaits(appStore, 2);
+        time.Advance(ManagedLauncherEntryCoordinator.StartupHangGuard);
+
+        Assert.Equal(new LauncherBootstrapResult(LauncherBootstrapOutcome.StateUnavailable, null, Launcher101), await running);
         Assert.Equal(LauncherActivationPhase.CandidateLaunchRecorded, launcherStore.Current!.Pending?.Phase);
+        Assert.Equal(Launcher100, launcherStore.Current.Active);
     }
 
     /// <summary>An unavailable writer while recording rollback preserves the recorded candidate and stays StateUnavailable.</summary>
@@ -211,7 +224,7 @@ public sealed partial class LauncherBootstrapCoordinatorTests
 
     private static void AssertStartupWaits(RecordingAppStateStore store, int count)
     {
-        Assert.Equal(Enumerable.Repeat(Timeout.InfiniteTimeSpan, count), store.WriterLeaseTimeouts);
+        Assert.Equal(Enumerable.Repeat(ManagedLauncherEntryCoordinator.StartupHangGuard, count), store.WriterLeaseTimeouts);
     }
 
     /// <summary>An uncertain recorded candidate is never started twice.</summary>

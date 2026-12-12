@@ -1,6 +1,6 @@
 # ADR 0062: Single-entry Launcher and first-run managed Setup
 
-Status: Partially superseded by ADR 0094 for the two startup waits. All other
+Status: Partially superseded by ADR 0094 for startup waits and supervision. All other
 `SETUP-104-01` decisions remain accepted.
 
 Amends: ADR 0051 and ADR 0056 only for first-install distribution and entry
@@ -10,7 +10,8 @@ Bootstrap decisions otherwise remain authoritative.
 
 Amended by: ADR 0064 explicit Windows child-handle containment.
 Amended by: [ADR 0094](0094-launcher-startup-waits.md) replaces the local
-health cutoff and startup writer timeout. The 250 ms threshold only shows progress.
+health cutoff, startup writer timeout and admission, READY and completion
+limits. The 250 ms threshold only shows progress.
 
 ## Context
 
@@ -154,10 +155,8 @@ The release acceptance targets are:
 
 Show a non-blocking `Checking installation...` indicator at 250 ms if still
 checking. Wait for the startup writer until acquisition or lifetime cancellation.
-The 5.5-second deadline for Bootstrap admission starts after local observation.
-It allows at most five seconds of operation, including exact Bootstrap hashing
-on cold or antivirus-scanned storage, and reserves at least 0.5 seconds for
-process-tree cleanup.
+[ADR 0094](0094-launcher-startup-waits.md) defines the shared guard for
+Bootstrap admission, including cold hashing, and post-install finalization.
 
 P95 targets affect telemetry and release evidence only. A Bootstrap admission
 or completion timeout, I/O failure, hash/PE mismatch, or unknown fact fails
@@ -190,11 +189,9 @@ Bootstrap; a manually supplied environment value therefore cannot be laundered
 through a newly created managed child lifetime.
 
 Once Root Bootstrap reports `ADMITTED`, the local-admission deadline is retired
-and the existing READY policy takes over. Candidate READY and the single LKG
-rollback attempt retain their independent 20-second limits; the enclosing
-Bootstrap completion receipt is bounded to 45 seconds, split into 44.5 seconds
-of operation and a 0.5-second process-tree cleanup reserve, so both attempts
-plus commit overhead remain possible. Receipt arrival completes immediately and
+and the [shared guard](0094-launcher-startup-waits.md) applies to completion.
+A candidate and its single LKG rollback share that outer wait.
+Receipt arrival completes immediately and
 never adds a fixed delay to a healthy launch. Only accepted terminal READY or
 rollback success releases the outer Job; every failure path terminates and
 confirms the complete tree or returns `TerminationUnconfirmed`.

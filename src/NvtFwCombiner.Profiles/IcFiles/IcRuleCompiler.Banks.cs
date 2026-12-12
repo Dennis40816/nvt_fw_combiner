@@ -88,13 +88,8 @@ internal static partial class IcRuleCompiler
             RequireRegions(selection, RegionChecks.Check(view.Id, view.Range.Length, parts));
         }
 
-        // A container tail may sit outside the declared banks (desay). Banks
-        // and that physical tail must still form one exact, disjoint partition.
         ResolvedRegion[] bankPartition = [.. views.Values.Select(view => new ResolvedRegion(view.Id,
-                new ByteRange(checked(view.Range.Start - root.Range.Start), view.Range.Length), null, view.Mark)),
-            .. children.Where(region => !views.Values.Any(view => view.Range.Contains(region.Range)))
-                .Select(region => new ResolvedRegion(region.Id,
-                    new ByteRange(checked(region.Range.Start - root.Range.Start), region.Range.Length), null, region.Mark))];
+                new ByteRange(checked(view.Range.Start - root.Range.Start), view.Range.Length), null, view.Mark))];
         RequireRegions(selection, RegionChecks.Check(root.Id, root.Range.Length, bankPartition));
     }
 

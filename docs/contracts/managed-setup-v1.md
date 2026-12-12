@@ -64,10 +64,11 @@ fact changes the result to a non-Setup outcome.
 Entry classification is read-only and does not acquire the writer
 lease. Its result is only a routing observation. Bootstrap and Setup acquire the
 existing writer authority before process or filesystem mutation and recheck
-the exact facts they consume. Bootstrap waits for the state writer until
-acquisition or lifetime cancellation, including seed, nested READY and
-commit. A busy lease alone cannot produce `Busy` or `StateUnavailable`.
-Setup retains its own contention policy.
+the exact facts they consume. Each Bootstrap writer wait ends on acquisition,
+cancellation or expiry of the shared startup guard, even on a direct stable
+restart. Expiry during seed or selection returns `Busy`. After a launch,
+expiry or cancellation while reacquiring the writer returns `StateUnavailable`
+and leaves the recorded attempt intact for recovery.
 
 ## Healthy-start critical path
 
@@ -99,14 +100,12 @@ If descriptor, state or exact-root observation is still pending at 250 ms,
 show `Checking installation...`. Wait for the observed result or user
 cancellation. Elapsed time alone cannot produce `HealthUnavailable`.
 
-The 5.5-second end-to-end hard local-admission deadline starts after a
-healthy observation, when the Launcher begins Bootstrap admission.
-The admission budget is at most five seconds of operation, including exact
-Bootstrap hashing on cold or antivirus-scanned storage, plus a reserved 0.5
-seconds for process-tree cleanup. P95 targets never weaken the hard cutoffs.
-Cleanup uses the same absolute monotonic deadline; it
-does not add a fresh wait. An ordinary hard timeout is `HealthUnavailable` only
-after the process-start worker is terminal and the complete Bootstrap Job is
+[ADR 0094](../adr/0094-launcher-startup-waits.md) defines a shared
+60-second anti-hang guard. Admission starts after healthy observation or
+after Setup records the Bootstrap launch. Exact Bootstrap custody, hashing
+and process start consume that same wait. Reserve a further 500 ms solely
+to observe cleanup within the absolute operation-plus-cleanup limit.
+Admission expiry yields `HealthUnavailable` only after the process-start worker is terminal and the complete Bootstrap Job is
 proved empty. Otherwise the typed result is `TerminationUnconfirmed`.
 
 The distribution Launcher creates one outer Windows Job with a fresh
@@ -118,22 +117,25 @@ installation, or start another process. `START` authorizes execution;
 child-to-parent `ADMITTED` separately proves the exact version Launcher
 successfully started. Timeout and cancellation permanently abort START.
 
-The 5.5-second deadline ends only after the version Launcher has started and
-Root Bootstrap has returned `ADMITTED`. READY is a separate phase: each
-existing candidate/LKG attempt retains its 20-second limit and the enclosing
-completion receipt is bounded to 45 seconds, with no more than 44.5 seconds of
-operation and at least 0.5 seconds reserved for cleanup, so one candidate
-failure can still complete one LKG rollback. A READY result returns immediately;
-the 45-second limit is not an added startup delay or health-inspection budget.
+`ADMITTED` ends admission and starts a fresh guard for completion. The
+version Launcher and Desktop each use the guard for READY. One LKG rollback
+after a confirmed failure may use the time left in the outer completion
+wait. READY returns immediately. Cleanup has the same 500 ms reserve.
 Exit-before-admission, timeout, cancellation, or non-success completion must
 terminate and prove the outer Job empty. Only accepted READY or rollback
 success may release the accepted child tree.
 
+Setup's initial writer wait and the managed child's post-READY reload end
+on acquisition or lifetime cancellation. The version Launcher uses the
+guard when acquiring the writer for activation and again for nested READY.
+After first-install READY a fresh guard covers Setup's
+writer reacquisition, bound-state check and exact marker removal together.
+Expiry leaves `bootstrap-launch-recorded` for recovery and returns
+`RecoveryRequired` without a launch failure.
+
 Closing the hint cancels the wait even if an OS metadata call never returns.
 The distribution Launcher reports user cancellation as Windows `ERROR_CANCELLED` (1223).
-The isolated read cannot mutate state or start a process. A live writer that
-never releases its handle can hold up acquisition for the rest of the
-process lifetime. Neither wait has a separate hang timer.
+The isolated read cannot mutate state or start a process.
 
 Deep inventory and network update checks begin only after Desktop READY,
 durable launch commit, and a rendered frame. Offline network results do not
