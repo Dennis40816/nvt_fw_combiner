@@ -35,11 +35,14 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             (V2CompositionPlanCompileResult expected, IcFileResult<IcCompiledRulePlan> actual) = Comparison.CompareVersionOrder(int.MaxValue, VersionEdit(0));
 
+            CompositionIssue issue = new("profile.v2.runtime-reference-replace.processor-order-invalid",
+                "Every runtime reference Replace mapping must run before the profile-owned Legacy Combiner refresh stage.", "postbuild-single");
             Assert.False(expected.IsCompiled);
-            Assert.Equal("profile.v2.runtime-reference-replace.processor-order-invalid", Assert.Single(expected.Issues).Code);
+            Assert.Empty(IcContractStructuralComparer.AllDifferences(issue, Assert.Single(expected.Issues), "V2.Issue"));
             IcFileError error = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(actual).Error;
             Assert.Equal(IcFileErrorCode.InvalidCompilation, error.Code);
-            Assert.Equal(Assert.Single(expected.Issues).Code, error.Subject);
+            Assert.Equal(issue.Code, error.Subject);
+            Assert.Empty(IcContractStructuralComparer.AllDifferences(issue, Assert.Single(error.CompilationIssues), "Compiler.Issue"));
         }
     }
 
@@ -71,6 +74,16 @@ public sealed partial class IcRuleRouteComparisonTests
         V2CompositionPlanCompileResult expected = BuiltInV2BundleRegistry.All[route.Local.Route.BundleId].CompileRuntimeReferenceReplace(
             route.Local.Route.ProfileId, route.Local.Route.ProfileVersion, identity.IcId, ExperienceIds.CtrlRamReplace,
             bank.Topology, [reference], productRequest);
+        if (!expected.IsCompiled)
+        {
+            IcBankReplaceRequest first = local with
+            {
+                Mappings = request.Mappings,
+                FirmwareVersionEdit = edit,
+                FirmwareVersionMap = request.FirmwareVersionMap,
+            };
+            AssertBankBindingRefusal(identity, bank with { Banks = [first, bank.Banks[1]] }, expected.Issues);
+        }
         return (expected, IcRuleCompiler.Compile(products.Catalog, rule, request));
     }
 }
