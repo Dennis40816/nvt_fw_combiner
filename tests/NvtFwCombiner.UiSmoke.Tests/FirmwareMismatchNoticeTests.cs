@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -104,11 +105,11 @@ public sealed class FirmwareMismatchNoticeTests
         host.Shell.WorkflowSession.DismissFirmwareNumberMismatchCommand.Execute(null);
     }
 
-    /// <summary>Cancel and Escape only hide the prompt; the actual Build and direct execution stay blocked.</summary>
+    /// <summary>Cancel and Escape hide the prompt while Build stays disabled and produces no file.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DismissingNumberNoticeKeepsBuildDisabledAndDirectExecutionProducesNoFile(bool escape)
+    public async Task DismissingNumberNoticeKeepsBuildDisabledAndProducesNoFile(bool escape)
     {
         using TempWorkspace workspace = TempWorkspace.Create("firmware-notice-dismiss-blocked");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
@@ -156,10 +157,12 @@ public sealed class FirmwareMismatchNoticeTests
         Assert.False(shell.Replace.CanBuildReplace);
         Assert.False(shell.Replace.BuildReplaceCommand.CanExecute(null));
         string output = workspace.PathFor("must-not-exist.bin");
-        await shell.Replace.BuildReplaceCommand.ExecuteAsync(null);
-        await shell.Replace.BuildReplaceAsync(output);
+        UiRunResultViewModel before = shell.RunSession.LastRunResult;
+        Assert.False(await MainWindow.OpenReplaceBuildSettingsAsync(shell.Replace));
+        Assert.False(shell.OutputDelivery.IsOpen);
         Assert.False(File.Exists(output));
-        Assert.False(shell.RunSession.LastRunResult.Succeeded);
+        Assert.False(shell.BuildResult.HasLatestCommittedOutput);
+        Assert.Same(before, shell.RunSession.LastRunResult);
         Assert.Equal(IcNumberSelectionTokens.SingleChip, shell.WorkflowSession.SelectedNumber);
     }
 

@@ -308,7 +308,7 @@ public sealed partial class CtrlRamWorkflowTests
         MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
         string outputPath = workspace.PathFor("ctrlram-version-output.bin");
 
-        Assert.True(await viewModel.Replace.TryOpenCtrlRamFirmwareVersionModalAsync(cancellationToken));
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
         viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
         viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
@@ -316,9 +316,8 @@ public sealed partial class CtrlRamWorkflowTests
             await viewModel.Replace.TryCreateCtrlRamFirmwareVersionEditAsync(cancellationToken);
         Assert.True(editSucceeded);
         Assert.NotNull(edit);
-        viewModel.Replace.CloseCtrlRamFirmwareVersionModal();
 
-        await viewModel.Replace.BuildReplaceAsync(outputPath, edit);
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.True(File.Exists(outputPath));
@@ -358,7 +357,8 @@ public sealed partial class CtrlRamWorkflowTests
         File.WriteAllBytes(replacementPath, changed);
         string outputPath = workspace.PathFor("accepted-output.bin");
 
-        await viewModel.Replace.BuildReplaceAsync(outputPath);
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
         Assert.Equal("Build blocked", viewModel.RunSession.LastRunResult.Title);
@@ -441,7 +441,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         ReportReviewViewModel previousReport = viewModel.Reports.LoadedReport;
         string previousReportJson = viewModel.Reports.LoadedReportJson;
-        Assert.True(await viewModel.Replace.TryOpenCtrlRamFirmwareVersionModalAsync(cancellationToken));
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         string basePath = Assert.IsType<string>(viewModel.Replace.ReplaceBaseSlot.FilePath);
         byte[] changed = File.ReadAllBytes(basePath);
         changed[^1] ^= 0x01;
@@ -454,7 +454,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(succeeded);
 
         string outputPath = workspace.PathFor("accepted-session-output.bin");
-        await viewModel.Replace.BuildReplaceAsync(outputPath);
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
         Assert.Equal("Build blocked", viewModel.RunSession.LastRunResult.Title);
@@ -490,7 +490,7 @@ public sealed partial class CtrlRamWorkflowTests
             MutateAcceptedPath(basePath, mutation);
         }
 
-        Assert.True(await viewModel.Replace.TryOpenCtrlRamFirmwareVersionModalAsync(cancellationToken));
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         Assert.Equal(
             FormattableString.Invariant(
                 $"{acceptedMetadata.Major:X2} / {acceptedMetadata.Minor:X2}"),
@@ -512,7 +512,7 @@ public sealed partial class CtrlRamWorkflowTests
 
         _ = workspace.Write(Path.GetFileName(basePath), baseBytes);
         string outputPath = workspace.PathFor($"{mutation}-output.bin");
-        await viewModel.Replace.BuildReplaceAsync(outputPath, edit);
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         FirmwareConfigMetadataSnapshot outputMetadata = Assert.IsType<FirmwareConfigMetadataSnapshot>(
