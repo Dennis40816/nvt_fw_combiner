@@ -206,8 +206,16 @@ function Stop-ExactManagedApplication([string]$Executable) {
                 [System.IO.Path]::GetFullPath($candidate),
                 $expected,
                 [System.StringComparison]::OrdinalIgnoreCase)) {
-                if (-not $process.CloseMainWindow() -or -not $process.WaitForExit(5000)) {
-                    Stop-Process -Id $process.Id -Force -ErrorAction Stop
+                if ((-not $process.CloseMainWindow() -or -not $process.WaitForExit(5000)) -and -not $process.HasExited) {
+                    try {
+                        Stop-Process -Id $process.Id -Force -ErrorAction Stop
+                    }
+                    catch {
+                        # The application can exit on its own between the window check and the stop.
+                        if (-not $process.HasExited) {
+                            throw
+                        }
+                    }
                     $process.WaitForExit()
                 }
             }
