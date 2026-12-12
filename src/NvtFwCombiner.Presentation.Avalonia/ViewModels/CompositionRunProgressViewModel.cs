@@ -35,12 +35,11 @@ internal sealed class CompositionRunProgressStepViewModel
 {
     internal CompositionRunProgressStepViewModel(
         CompositionRunPhase phase,
-        string label,
         CompositionRunProgressStepState state,
-        string accessibleLabel)
+        ShellTextResources text)
     {
         Phase = phase;
-        Label = label;
+        Label = text.GetCompositionRunPhaseLabel(phase);
         State = state;
         StateMarker = state switch
         {
@@ -49,7 +48,7 @@ internal sealed class CompositionRunProgressStepViewModel
             CompositionRunProgressStepState.Pending => "○",
             _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unknown progress step state."),
         };
-        AccessibleLabel = accessibleLabel;
+        AccessibleLabel = text.FormatCompositionRunStepAccessibleLabel(Label, state);
     }
 
     /// <summary>Application-owned lifecycle phase represented by this step.</summary>
@@ -76,9 +75,6 @@ internal sealed class CompositionRunProgressStepViewModel
 /// </summary>
 internal sealed class CompositionRunProgressViewModel : ObservableObject
 {
-    private static readonly IReadOnlyList<CompositionRunProgressStepViewModel> EmptySteps =
-        [];
-
     private ShellTextResources _text;
     private CompositionRunPhase[] _applicablePhases = [];
     private bool _isReducedMotionEnabled;
@@ -94,7 +90,7 @@ internal sealed class CompositionRunProgressViewModel : ObservableObject
     /// <summary>Run id currently owning this projection, or null before the first accepted snapshot.</summary>
     public string? RunId { get; private set; }
 
-    public IReadOnlyList<CompositionRunProgressStepViewModel> Steps { get; private set; } = EmptySteps;
+    public IReadOnlyList<CompositionRunProgressStepViewModel> Steps { get; private set; } = [];
 
     /// <summary>True after the first typed snapshot for the owning run is accepted.</summary>
     public bool HasTypedProgress => CurrentPhase.HasValue;
@@ -117,9 +113,9 @@ internal sealed class CompositionRunProgressViewModel : ObservableObject
     public string CurrentStepLabel => CurrentPhase is { } phase
         ? DeliveryState switch
         {
-            CompositionRunDeliveryState.ArtifactCommitted => _text.GetCompositionArtifactCommittedLabel(),
-            CompositionRunDeliveryState.ReportReady => _text.GetCompositionReportReadyLabel(),
-            CompositionRunDeliveryState.ReportUnavailable => _text.GetCompositionReportUnavailableLabel(),
+            CompositionRunDeliveryState.ArtifactCommitted => _text.CompositionArtifactCommittedLabel,
+            CompositionRunDeliveryState.ReportReady => _text.CompositionReportReadyLabel,
+            CompositionRunDeliveryState.ReportUnavailable => _text.CompositionReportUnavailableLabel,
             CompositionRunDeliveryState.Idle or
             CompositionRunDeliveryState.Running => _text.GetCompositionRunPhaseLabel(phase),
             _ => throw new ArgumentOutOfRangeException(nameof(DeliveryState), DeliveryState, null),
@@ -161,7 +157,7 @@ internal sealed class CompositionRunProgressViewModel : ObservableObject
         }
 
         _text = ShellTextResources.For(language);
-        RebuildSteps(GetCompletedPhases());
+        Steps = [.. Steps.Select(step => new CompositionRunProgressStepViewModel(step.Phase, step.State, _text))];
         NotifyProjectionChanged();
     }
 
@@ -187,7 +183,7 @@ internal sealed class CompositionRunProgressViewModel : ObservableObject
         CurrentPhase = null;
         DeliveryState = CompositionRunDeliveryState.Idle;
         CommittedOutputId = null;
-        Steps = EmptySteps;
+        Steps = [];
         OnPropertyChanged(nameof(RunId));
         NotifyProjectionChanged();
     }
@@ -231,34 +227,39 @@ internal sealed class CompositionRunProgressViewModel : ObservableObject
             ? CompositionRunDeliveryState.Running
             : CompositionRunDeliveryState.ArtifactCommitted;
 
-        RebuildSteps(completedPhases);
+        Steps = [.. _applicablePhases.Select(phase =>
+        {
+            CompositionRunProgressStepState state = completedPhases.Contains(phase)
+                ? CompositionRunProgressStepState.Completed
+                : phase == currentPhase ? CompositionRunProgressStepState.Active : CompositionRunProgressStepState.Pending;
+            return new CompositionRunProgressStepViewModel(phase, state, _text);
+        })];
         NotifyProjectionChanged();
         return true;
     }
 
     internal void MarkReportReady(bool reportPublished)
     {
-        if (!reportPublished || RunId is null || DeliveryState == CompositionRunDeliveryState.ReportReady)
+        if (reportPublished)
         {
-            return;
+            SetReportState(CompositionRunDeliveryState.ReportReady);
         }
-
-        DeliveryState = CompositionRunDeliveryState.ReportReady;
-        OnPropertyChanged(nameof(DeliveryState));
-        OnPropertyChanged(nameof(CurrentStepLabel));
-        OnPropertyChanged(nameof(AccessibleStatus));
     }
 
     /// <summary>Ends a committed-output delivery whose report cannot become reviewable.</summary>
     internal void MarkReportUnavailable()
     {
-        if (RunId is null ||
-            DeliveryState is CompositionRunDeliveryState.ReportReady or CompositionRunDeliveryState.ReportUnavailable)
+        SetReportState(CompositionRunDeliveryState.ReportUnavailable);
+    }
+
+    private void SetReportState(CompositionRunDeliveryState state)
+    {
+        if (RunId is null || DeliveryState == CompositionRunDeliveryState.ReportReady || DeliveryState == state)
         {
             return;
         }
 
-        DeliveryState = CompositionRunDeliveryState.ReportUnavailable;
+        DeliveryState = state;
         OnPropertyChanged(nameof(DeliveryState));
         OnPropertyChanged(nameof(CurrentStepLabel));
         OnPropertyChanged(nameof(AccessibleStatus));
@@ -286,45 +287,6 @@ internal sealed class CompositionRunProgressViewModel : ObservableObject
         {
             throw new InvalidOperationException("Composition progress contains invalid completed phases.");
         }
-    }
-
-    private IReadOnlyList<CompositionRunPhase> GetCompletedPhases()
-    {
-        return [.. Steps
-            .Where(static step => step.IsCompleted)
-            .Select(static step => step.Phase)];
-    }
-
-    private void RebuildSteps(IReadOnlyList<CompositionRunPhase> completedPhases)
-    {
-        if (CurrentPhase is not { } currentPhase)
-        {
-            Steps = EmptySteps;
-            return;
-        }
-
-        Steps = Array.AsReadOnly(
-            _applicablePhases
-                .Select(phase => CreateStep(phase, currentPhase, completedPhases))
-                .ToArray());
-    }
-
-    private CompositionRunProgressStepViewModel CreateStep(
-        CompositionRunPhase phase,
-        CompositionRunPhase currentPhase,
-        IReadOnlyList<CompositionRunPhase> completedPhases)
-    {
-        CompositionRunProgressStepState state = completedPhases.Contains(phase)
-            ? CompositionRunProgressStepState.Completed
-            : phase == currentPhase
-                ? CompositionRunProgressStepState.Active
-                : CompositionRunProgressStepState.Pending;
-        string label = _text.GetCompositionRunPhaseLabel(phase);
-        return new CompositionRunProgressStepViewModel(
-            phase,
-            label,
-            state,
-            _text.FormatCompositionRunStepAccessibleLabel(label, state));
     }
 
     private void NotifyProjectionChanged()

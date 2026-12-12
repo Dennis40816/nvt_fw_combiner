@@ -16,7 +16,6 @@ internal sealed partial class MainWindowViewModel
     private const string GeneralMergeMode = ExperienceIds.GeneralMerge;
     private readonly PresentationCompositionServices _compositionServices;
     private readonly DeferredShellState _deferredState = new();
-    private readonly IFileRevealService _fileRevealService;
     private readonly IRawBinaryEditorFileSessionFactory _rawBinaryEditorFileSessions;
     private readonly ISystemInformationService _systemInformationService;
     private readonly bool _isInitializing = true;
@@ -50,7 +49,6 @@ internal sealed partial class MainWindowViewModel
         ArgumentNullException.ThrowIfNull(hostServices);
         ArgumentNullException.ThrowIfNull(firmwareInspection);
         _compositionServices = hostServices.Composition.WithFirmwareInspection(firmwareInspection);
-        _fileRevealService = fileRevealService ?? hostServices.FileReveal;
         _rawBinaryEditorFileSessions = hostServices.RawBinaryEditorFileSessions;
         _systemInformationService = systemInformationService ?? hostServices.SystemInformation;
         ShellVersion = shellVersion;
@@ -73,7 +71,7 @@ internal sealed partial class MainWindowViewModel
             _compositionServices.OutputNaming, () => Text,
             id => Merge!.Issues.LocationName(id), hostServices.VendorOptionsSession);
         OutputDelivery.PropertyChanged += OutputDelivery_OnPropertyChanged;
-        BuildResult = new BuildResultViewModel(_fileRevealService, NotifyFileRevealFailed);
+        BuildResult = new BuildResultViewModel(fileRevealService ?? hostServices.FileReveal, NotifyFileRevealFailed);
         BuildResult.PropertyChanged += BuildResult_OnPropertyChanged;
         Merge = new MergePresentationViewModel(_compositionServices, () => Text,
             new MergeStateBindings(
@@ -213,7 +211,7 @@ internal sealed partial class MainWindowViewModel
             AbCodeMergeMode);
         BeginGeneralMergeFromHomeCommand = CreateCatalogCommand(
             () => WorkflowSession.BeginWorkflowContext(ShellPage.Merge, GeneralMergeMode, showNumber: false), GeneralMergeMode);
-        RevealFileCommand = new RelayCommand<string>(RevealFile);
+        RevealFileCommand = new RelayCommand<string>(BuildResult.RevealFile);
         PropertyChanged += MainWindowViewModel_OnPropertyChanged;
         _isInitializing = false;
         IcFiles = new IcFileStatePresentationViewModel(this, hostServices.IcFileStateSession);

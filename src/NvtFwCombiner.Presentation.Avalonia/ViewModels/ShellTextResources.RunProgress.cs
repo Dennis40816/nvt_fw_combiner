@@ -7,49 +7,29 @@ internal sealed partial class ShellTextResources
     /// <summary>Returns the localized label for an Application-owned composition phase.</summary>
     public string GetCompositionRunPhaseLabel(CompositionRunPhase phase)
     {
-        return (Language, phase) switch
+        return phase switch
         {
-            (ShellLanguage.English, CompositionRunPhase.Preparing) => "Preparing run",
-            (ShellLanguage.English, CompositionRunPhase.ReadingInputs) => "Reading input files",
-            (ShellLanguage.English, CompositionRunPhase.ExecutingComposition) => "Executing composition",
-            (ShellLanguage.English, CompositionRunPhase.RunningExternalProcessor) => "Running external processor",
-            (ShellLanguage.English, CompositionRunPhase.ValidatingOutput) => "Validating output",
-            (ShellLanguage.English, CompositionRunPhase.CommittingOutput) => "Committing output",
-            (ShellLanguage.English, CompositionRunPhase.PreparingReport) => "Preparing report",
-            (ShellLanguage.ChineseTraditional, CompositionRunPhase.Preparing) => "準備執行",
-            (ShellLanguage.ChineseTraditional, CompositionRunPhase.ReadingInputs) => "讀取輸入檔案",
-            (ShellLanguage.ChineseTraditional, CompositionRunPhase.ExecutingComposition) => "執行韌體合成",
-            (ShellLanguage.ChineseTraditional, CompositionRunPhase.RunningExternalProcessor) => "執行外部處理器",
-            (ShellLanguage.ChineseTraditional, CompositionRunPhase.ValidatingOutput) => "驗證輸出",
-            (ShellLanguage.ChineseTraditional, CompositionRunPhase.CommittingOutput) => "寫入輸出檔案",
-            (ShellLanguage.ChineseTraditional, CompositionRunPhase.PreparingReport) => "準備報告",
+            CompositionRunPhase.Preparing => SelectLanguage("Preparing run", "準備執行"),
+            CompositionRunPhase.ReadingInputs => SelectLanguage("Reading input files", "讀取輸入檔案"),
+            CompositionRunPhase.ExecutingComposition => SelectLanguage("Executing composition", "執行韌體合成"),
+            CompositionRunPhase.RunningExternalProcessor => SelectLanguage("Running external processor", "執行外部處理器"),
+            CompositionRunPhase.ValidatingOutput => SelectLanguage("Validating output", "驗證輸出"),
+            CompositionRunPhase.CommittingOutput => SelectLanguage("Committing output", "寫入輸出檔案"),
+            CompositionRunPhase.PreparingReport => SelectLanguage("Preparing report", "準備報告"),
             _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, null),
         };
     }
 
     /// <summary>Returns the localized post-commit label while the report completes on a worker.</summary>
-    public string GetCompositionArtifactCommittedLabel()
-    {
-        return Language == ShellLanguage.ChineseTraditional
-            ? "輸出已就緒，正在背景整理報告"
-            : "Output ready; preparing report in background";
-    }
+    internal string CompositionArtifactCommittedLabel => SelectLanguage(
+        "Output ready; preparing report in background", "輸出已就緒，正在背景整理報告");
 
     /// <summary>Returns the localized label after the complete report becomes reviewable.</summary>
-    public string GetCompositionReportReadyLabel()
-    {
-        return Language == ShellLanguage.ChineseTraditional
-            ? "報告已就緒"
-            : "Report ready";
-    }
+    internal string CompositionReportReadyLabel => SelectLanguage("Report ready", "報告已就緒");
 
     /// <summary>Returns the localized terminal label when a committed output has no reviewable report.</summary>
-    public string GetCompositionReportUnavailableLabel()
-    {
-        return SelectLanguage(
-            "Output ready; report unavailable",
-            "輸出已就緒，報告無法使用");
-    }
+    internal string CompositionReportUnavailableLabel => SelectLanguage(
+        "Output ready; report unavailable", "輸出已就緒，報告無法使用");
 
     /// <summary>Gets the run-result title for a committed Build output whose report is unavailable.</summary>
     internal string CommittedOutputReportUnavailableTitle => SelectLanguage(
@@ -98,14 +78,11 @@ internal sealed partial class ShellTextResources
         CompositionRunProgressStepState state)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(phaseLabel);
-        string stateLabel = (Language, state) switch
+        string stateLabel = state switch
         {
-            (ShellLanguage.English, CompositionRunProgressStepState.Pending) => "pending",
-            (ShellLanguage.English, CompositionRunProgressStepState.Active) => "in progress",
-            (ShellLanguage.English, CompositionRunProgressStepState.Completed) => "completed",
-            (ShellLanguage.ChineseTraditional, CompositionRunProgressStepState.Pending) => "尚未開始",
-            (ShellLanguage.ChineseTraditional, CompositionRunProgressStepState.Active) => "執行中",
-            (ShellLanguage.ChineseTraditional, CompositionRunProgressStepState.Completed) => "已完成",
+            CompositionRunProgressStepState.Pending => SelectLanguage("pending", "尚未開始"),
+            CompositionRunProgressStepState.Active => SelectLanguage("in progress", "執行中"),
+            CompositionRunProgressStepState.Completed => SelectLanguage("completed", "已完成"),
             _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
         };
         return string.Create(CultureInfo.CurrentCulture, $"{phaseLabel}: {stateLabel}");
