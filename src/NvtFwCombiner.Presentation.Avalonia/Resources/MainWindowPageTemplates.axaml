@@ -645,21 +645,15 @@
               IsVisible="{Binding Settings.SupportMatrix.HasStatusNotice}" />
           <Border Classes="panelSurface" BorderThickness="1" ClipToBounds="True" IsVisible="{Binding Settings.SupportMatrix.HasRows}">
             <Grid ColumnDefinitions="Auto,*">
-              <StackPanel Width="{Binding IcFiles.MatrixLabelWidth}">
+              <StackPanel Width="100">
                 <Border Classes="supportMatrixWorkflowHeader" Height="46">
                   <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Text.SupportMatrixIcLabel}" />
                 </Border>
                 <ItemsControl ItemsSource="{Binding Settings.SupportMatrix.IcRows}" ItemContainerTheme="{StaticResource StretchContentPresenterTheme}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="vm:SupportMatrixIcRowViewModel">
-                      <Border Classes="supportMatrixIcHeader" Height="46" Padding="6" Focusable="{Binding FileMark.IsUserModified}"
-                              AutomationProperties.Name="{Binding FileMark.AccessibleName}">
-                        <!-- Equal side columns keep every IC name on one line; the badge never pushes it. -->
-                        <Grid ColumnDefinitions="*,Auto,*" VerticalAlignment="Center">
-                          <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding IcId}" />
-                          <Label Grid.Column="2" Margin="8,0,0,0" HorizontalAlignment="Left" Classes="compactBadge icFileModifiedBadge" Content="{Binding FileMark.ModifiedLabel}"
-                                 IsVisible="{Binding FileMark.IsUserModified}" AutomationProperties.Name="{Binding FileMark.ModifiedLabel}" />
-                        </Grid>
+                      <Border Classes="supportMatrixIcHeader" Height="46" Padding="6" AutomationProperties.Name="{Binding IcId}">
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding IcId}" />
                       </Border>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
