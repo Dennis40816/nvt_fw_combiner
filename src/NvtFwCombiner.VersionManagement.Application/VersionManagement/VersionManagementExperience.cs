@@ -196,7 +196,7 @@ public sealed partial class VersionManagementExperience :
         CancellationToken cancellationToken)
     {
         return await InitializeWithWriterLeaseTimeoutAsync(
-            ManagedActivationCoordinator.DefaultWriterLeaseTimeout,
+            Timeout.InfiniteTimeSpan,
             cancellationToken).ConfigureAwait(false);
     }
 

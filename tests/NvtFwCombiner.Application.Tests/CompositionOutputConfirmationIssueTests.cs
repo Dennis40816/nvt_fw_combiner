@@ -401,6 +401,19 @@ public sealed class CompositionOutputConfirmationIssueTests
         Assert.Equal(1, snapshot.WarningOccurrenceCount);
     }
 
+    /// <summary>Reloading the same definitions invalidates the publication used for output naming.</summary>
+    [Fact]
+    public void AcceptedOutputRejectsCompilationAfterCatalogReload()
+    {
+        ConfirmationFixture fixture = new();
+        Assert.True(fixture.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
+
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
+            fixture.Naming.ResolveAcceptedOutput(fixture.Session));
+
+        Assert.Equal("Output naming requires the current accepted capability publication.", error.Message);
+    }
+
     /// <summary>The same issue instance passes the existing current-publication checks.</summary>
     [Fact]
     public async Task FreshnessAcceptsSameSnapshotInstance()

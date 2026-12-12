@@ -37,15 +37,45 @@ public sealed class IcStaticMetadataPublicationTests
     public void IcAbAdditionalDeliveryRetainsExactRangeAndNamingTokens()
     {
         CompiledComposition composition = IcCompilationContractTestFixture.Static(ExperienceIds.AbMerge).Composition;
-        OutputNamingSummary naming = new("synthetic", "synthetic.bin", "synthetic.bin", "synthetic.bin", false,
-            "synthetic", DateTimeOffset.UnixEpoch,
-            [new OutputNamingTokenSummary("ic", "SYNTHETIC", true, null, null, "synthetic")]);
+        OutputNamingSummary naming = NamingWithIc("SYNTHETIC");
 
         CompositionAdditionalDeliveryPlan delivery = Assert.IsType<CompositionAdditionalDeliveryPlan>(
             CompositionAdditionalDeliveryPlanner.TryCreate(composition, naming, CompiledAdditionalDelivery.AbAFlashCodeKind));
 
         Assert.Equal(new ByteRange(0, 4), delivery.SourceRange);
         Assert.Equal("SYNTHETIC_A.bin", delivery.FileName);
+    }
+
+    /// <summary>Path syntax introduced by an accepted token is rejected after template expansion.</summary>
+    [Theory]
+    [InlineData("folder/NT51950")]
+    [InlineData("NT:51950")]
+    public void AdditionalDeliveryRejectsRenderedPathSyntax(string token)
+    {
+        CompiledComposition composition = IcCompilationContractTestFixture.Static(ExperienceIds.AbMerge).Composition;
+        OutputNamingSummary naming = NamingWithIc(token);
+
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
+            CompositionAdditionalDeliveryPlanner.TryCreate(composition, naming, CompiledAdditionalDelivery.AbAFlashCodeKind));
+
+        Assert.Equal("Compiled delivery 'ab-a-flashcode' did not render one plain filename.", error.Message);
+    }
+
+    /// <summary>The rendered suggestion has a different admission policy from the caller override.</summary>
+    [Theory]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData("output\t1.bin")]
+    public void AdditionalDeliveryRetainsRenderedDotNamesAndTabs(string token)
+    {
+        CompiledComposition composition = IcCompilationContractTestFixture.Static(
+            ExperienceIds.AbMerge, deliveryTemplate: "{ic}").Composition;
+        OutputNamingSummary naming = NamingWithIc(token);
+
+        // V0 pins current behavior; owner decides the union in V1.
+        CompositionAdditionalDeliveryPlan delivery = Assert.IsType<CompositionAdditionalDeliveryPlan>(
+            CompositionAdditionalDeliveryPlanner.TryCreate(composition, naming, CompiledAdditionalDelivery.AbAFlashCodeKind));
+        Assert.Equal(token, delivery.FileName);
     }
 
     /// <summary>Publication refuses metadata captured from another admitted source snapshot.</summary>
@@ -121,6 +151,13 @@ public sealed class IcStaticMetadataPublicationTests
             [MetadataReferencePurpose.Inspection], [], foreign));
 
         Assert.Equal("sourceIdentity", refusal.ParamName);
+    }
+
+    private static OutputNamingSummary NamingWithIc(string token)
+    {
+        return new("synthetic", "synthetic.bin", "synthetic.bin", "synthetic.bin", false,
+            "synthetic", DateTimeOffset.UnixEpoch,
+            [new OutputNamingTokenSummary("ic", token, true, null, null, "synthetic")]);
     }
 
     private static CapabilityCatalogLoadResult Materialize(CompiledComposition composition, MetadataPlanDefinition metadata, string? publishedMapId = null)

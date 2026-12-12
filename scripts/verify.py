@@ -813,7 +813,6 @@ VSTEST_IDENTIFIER_SEGMENT = r"[A-Za-z_][A-Za-z0-9_]*"
 UISMOKE_PARTITION_PART_1 = (
     "AbCtrlRamVisualTests",
     "AbDummyDpControlTests",
-    "BinInspectorViewportAdapterTests",
     "CtrlRamMemoryLayoutTests",
     "CustomizedMergeMappingTests",
     "FirmwareBrowseProcessSmokeTests",
@@ -821,6 +820,7 @@ UISMOKE_PARTITION_PART_1 = (
     "ForegroundLoadingStateTests",
     "GeneralWorkflowTests",
     "HexEditorLoadOrderingTests",
+    "HexViewportVisibleCellTests",
     "IcFileEditorTests",
     "IcFileModifiedMarksTests",
     "MemoryCoverageBarProjectionTests",
@@ -828,7 +828,6 @@ UISMOKE_PARTITION_PART_1 = (
     "MemoryCoverageDpFieldTests",
     "MemoryPostprocessingTextTests",
     "NavigationCheckedStateTests",
-    "RecalculationConfirmFactsTests",
     "ReportHistoryPersistenceTests",
     "ReportInputFeedbackTests",
     "ReportProjectionConcurrencyTests",

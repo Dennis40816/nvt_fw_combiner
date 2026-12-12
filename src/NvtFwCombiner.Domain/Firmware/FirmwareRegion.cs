@@ -187,6 +187,18 @@ public sealed record FirmwareRegion
         };
     }
 
+    internal static FirmwareWriteConstraint? ParseWriteConstraint(string? value)
+    {
+        return value switch
+        {
+            "forbidden" => FirmwareWriteConstraint.Forbidden,
+            "whole-region" => FirmwareWriteConstraint.WholeRegion,
+            "declared-subregions" => FirmwareWriteConstraint.DeclaredSubregions,
+            "explicit-range" => FirmwareWriteConstraint.ExplicitRange,
+            _ => null,
+        };
+    }
+
     private static void ValidatePhysicalClassification(
         FirmwareRegionOwner owner,
         FirmwareRegionKind kind,

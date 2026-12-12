@@ -126,9 +126,9 @@ internal static partial class RepositoryBoundaryTestSupport
                 .Select(File.ReadAllText));
     }
 
-    internal static string ReadProductionSources()
+    internal static string ReadProductionSources(string project = "")
     {
-        string directory = Path.Combine(Root.FullName, "src");
+        string directory = Path.Combine(Root.FullName, "src", project);
         string binSegment = $"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}";
         string objSegment = $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}";
         return string.Join(
@@ -138,6 +138,29 @@ internal static partial class RepositoryBoundaryTestSupport
                 .Where(path => !path.Contains(objSegment, StringComparison.OrdinalIgnoreCase))
                 .Order(StringComparer.Ordinal)
                 .Select(File.ReadAllText));
+    }
+
+    internal static string ReadProjectCode(string project)
+    {
+        return StripCommentsAndLiterals(ReadProductionSources($"NvtFwCombiner.{project}"));
+    }
+
+    internal static string ReadTypeBody(string source, string typeName)
+    {
+        List<string> bodies = [];
+        foreach (Match match in Regex.Matches(source, $@"\b(?:class|record)\s+{Regex.Escape(typeName)}\b"))
+        {
+            int start = source.IndexOf('{', match.Index);
+            int depth = 1;
+            int end = start + 1;
+            for (; end < source.Length && depth > 0; end++)
+            {
+                depth += source[end] == '{' ? 1 : source[end] == '}' ? -1 : 0;
+            }
+            bodies.Add(source[(start + 1)..(end - 1)]);
+        }
+        Assert.NotEmpty(bodies);
+        return string.Join("\n", bodies);
     }
 
     internal static string ReadNonApplicationProductionSources()

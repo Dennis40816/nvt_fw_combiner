@@ -66,7 +66,7 @@ internal static partial class IcContractProjector
 
     internal static IcFileResult<FirmwareMapGeometry?> ProjectMemory(IcRuleSelection selection)
     {
-        if (selection.Plan.Kind == ExperienceIds.GeneralMerge)
+        if (selection.Plan.Traits.IsLogical)
         {
             return new IcFileResult<FirmwareMapGeometry?>.Success(null);
         }
@@ -96,7 +96,10 @@ internal static partial class IcContractProjector
         FirmwareRegionKind kind = FirmwareRegion.ParseKind(region.Kind)
             ?? throw new IcBindingException(new IcFileError(IcFileErrorCode.UnsupportedPlan, mark, region.Id));
         FirmwareWriteConstraint constraint = region.WriteConstraint is { } declared
-            ? DeclaredWriteConstraint(declared, region, mark) : region.Access switch
+            ? FirmwareRegion.ParseWriteConstraint(declared) is { } value && value != FirmwareWriteConstraint.DeclaredSubregions
+                ? value
+                : throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, mark, "write-constraint", region.Id))
+            : region.Access switch
             {
                 "explicit" => FirmwareWriteConstraint.ExplicitRange,
                 "whole" => FirmwareWriteConstraint.WholeRegion,

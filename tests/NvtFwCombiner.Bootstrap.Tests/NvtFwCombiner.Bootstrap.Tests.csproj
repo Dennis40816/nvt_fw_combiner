@@ -37,6 +37,8 @@
              Link="CompiledCompositionTestFactory.cs" />
     <Compile Include="..\NvtFwCombiner.Infrastructure.Tests\UserScripts\UserScriptHostTests.Support.cs"
              Link="UserScripts\UserScriptHostTests.Support.cs" />
+    <Compile Include="..\NvtFwCombiner.Infrastructure.Tests\UserScripts\ScriptCatalogFixture.cs"
+             Link="UserScripts\ScriptCatalogFixture.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\VersionManagement\ManualTimeProvider.cs"
              Link="ManualTimeProvider.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\CompiledInputSlotTestFactory.cs"
