@@ -58,6 +58,18 @@ through projections, **reject-duplicate** validation or base hashing.
 Only existing scalar targets allowed by the override schema are editable. Unsupported
 source-shadow field restoration must refuse; whole-file shadow removal already exists.
 
+## C3: rule row type
+
+The Saved Rule file lifecycle and step editing ports were removed in 1.3.0 (v3 item 18).
+The row projection types remain in `Application/RuleRun`: `RuleRunStepKind`,
+`RuleRunStepComparison`, `RuleRunStepCondition`, `RuleRunStep` and `RuleRunHandle`.
+General Merge and General Replace use this same row type. `RuleRunHandle` retains
+the original canonical declaration and kind-specific data; a row is neither a second
+Saved Rule declaration nor an executable operation. Input/output ranges reuse checked
+`FirmwareAddressedRange` / `ByteRange`: named spaces, half-open bounds. Length and
+output address are derived. Conditions are conjunctive; canonical intervals project
+as AtLeast plus Below. The canonical evaluator alone decides conditions.
+
 ## C4: script library and run data
 
 Port: `IUserScriptCatalog` extends the existing library port.
