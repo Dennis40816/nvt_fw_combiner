@@ -46,6 +46,25 @@ public sealed class LegacyCombinerDiffDlmPolicyTests
         Assert.Equal(new ByteRange(0x30490, 0x0870), details[2].ResolvedRange);
     }
 
+    /// <summary>The staged source is a single filename relative to the working directory.</summary>
+    [Fact]
+    public void DiffDlmSourceRejectsDirectorySeparator()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            CreatePolicy(sourceFileName: "inputs/DiffDLM.bin"));
+
+        Assert.Equal(new ArgumentException("Value must be a plain file name.", "sourceFileName").Message,
+            error.Message);
+    }
+
+    /// <summary>Source admission preserves a tab inside the filename.</summary>
+    [Fact]
+    public void DiffDlmSourceRetainsEmbeddedTab()
+    {
+        // V0 pins current behavior; owner decides the union in V1.
+        Assert.Equal("Diff\tDLM.bin", CreatePolicy(sourceFileName: "Diff\tDLM.bin").SourceFileName);
+    }
+
     /// <summary>One full-record contract cannot silently use different source and target strides.</summary>
     [Fact]
     public void RejectsDifferentSourceAndTargetRecordStrides()
@@ -93,11 +112,12 @@ public sealed class LegacyCombinerDiffDlmPolicyTests
     private static LegacyCombinerDiffDlmPolicy CreatePolicy(
         long sourceRecordStride = 0x1400,
         ByteRange? firmwareConfigBackupAuthority = null,
-        long? fixedFirmwareConfigBackupStart = null)
+        long? fixedFirmwareConfigBackupStart = null,
+        string sourceFileName = "DiffDLM.bin")
     {
         return new LegacyCombinerDiffDlmPolicy(
             "nt51929-family-dynamic-diffdlm",
-            "DiffDLM.bin",
+            sourceFileName,
             "postbuild-diffdlm",
             sourceRecordStride,
             targetBase: 0x2D100,

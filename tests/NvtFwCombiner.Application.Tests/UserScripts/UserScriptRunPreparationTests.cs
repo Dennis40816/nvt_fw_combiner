@@ -122,6 +122,26 @@ public sealed class UserScriptRunPreparationTests
         Assert.Empty(new AcceptedCompositionExecutionRequest(session, new Dictionary<string, string>(), true).AllowedScriptHashes);
     }
 
+    /// <summary>Imported identities normalize an uppercase pin before it becomes a consent key.</summary>
+    [Fact]
+    public void ImportedScriptNormalizesUppercaseDigest()
+    {
+        UserScriptIdentity script = new("prepare.py", new string('A', 64));
+
+        Assert.Equal(new string('a', 64), script.Sha256);
+    }
+
+    /// <summary>A full-length digest with a non-hex digit fails identity admission.</summary>
+    [Fact]
+    public void ImportedScriptRejectsNonHexDigest()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            new UserScriptIdentity("prepare.py", new string('a', 63) + "g"));
+
+        Assert.Equal(new ArgumentException("Script identity requires a SHA-256 hex digest.", "sha256").Message,
+            error.Message);
+    }
+
     /// <summary>Preparation retains the existing exact-hash admission rules.</summary>
     [Theory]
     [InlineData("")]
