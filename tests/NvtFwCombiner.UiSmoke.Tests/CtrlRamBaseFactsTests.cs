@@ -47,7 +47,7 @@ public sealed class CtrlRamBaseFactsTests
         foreach ((byte raw, string expected) in new[]
         {
             ((byte)0xA3, "Auto STLA v1 (0xA3)"),
-            ((byte)0x00, $"{text.FirmwareSlotUnknownValueLabel} (0x00)"),
+            ((byte)0x00, chinese ? "未知 (0x00)" : "Unknown (0x00)"),
             ((byte)0x80, "Common (0x80)"),
             ((byte)0x85, "Common (0x85)"),
         })
@@ -61,7 +61,7 @@ public sealed class CtrlRamBaseFactsTests
                 IReadOnlyList<FirmwareSlotFactViewModel> facts = UiCompositionRunner.GetFirmwareSlotFacts(
                     inspection, isBase, text);
                 FirmwareSlotFactViewModel format = Assert.Single(facts,
-                    fact => fact.Label == text.EventBufferVersionLabel);
+                    fact => fact.Label == (chinese ? "事件緩衝區版本" : "Event Buffer Version"));
                 Assert.Equal(expected, format.Value);
                 Assert.True(format.IsPrimary);
             }
@@ -141,11 +141,20 @@ public sealed class CtrlRamBaseFactsTests
     }
 
     /// <summary>Raw bytes, names and missing values belong to their own bank.</summary>
-    [Fact]
-    public void AbEventBufferFactsRetainRawByteAndMissingBank()
+    [Theory]
+    [InlineData(false, "Event Buffer Version", "Unknown", "Not provided")]
+    [InlineData(true, "事件緩衝區版本", "未知", "未提供")]
+    public void AbEventBufferFactsRetainRawByteAndMissingBank(
+        bool chinese, string label, string unknown, string missing)
     {
-        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
-        foreach ((byte? aValue, byte? bValue) in new (byte?, byte?)[] { (0xA3, 0x00), (null, 0x7F) })
+        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        foreach ((byte? aValue, byte? bValue, string expectedA, string expectedB) in new (byte?, byte?, string, string)[]
+        {
+            (0xA3, 0x00, "Auto STLA v1 (0xA3)", $"{unknown} (0x00)"),
+            (null, 0x7F, missing, $"{unknown} (0x7F)"),
+            (0x7F, null, $"{unknown} (0x7F)", missing),
+            (0x85, 0xA4, "Common (0x85)", "Auto INX v7 (0xA4)"),
+        })
         {
             var inspection = new FirmwareInspectionSnapshot(null, null, null, null, null, null)
             {
@@ -156,23 +165,12 @@ public sealed class CtrlRamBaseFactsTests
                 ], [], new ResolutionToken("test-current-publication"), FileStamp.FromBytes([])),
             };
             IReadOnlyList<FirmwareSlotFactViewModel> facts = UiCompositionRunner.GetFirmwareSlotFacts(inspection, true, text);
-            string a = Assert.Single(facts, fact => fact.Label == $"{text.EventBufferVersionLabel} (A)").Value;
-            string b = Assert.Single(facts, fact => fact.Label == $"{text.EventBufferVersionLabel} (B)").Value;
+            Assert.Equal(expectedA, Assert.Single(facts, fact => fact.Label == $"{label} (A)").Value);
+            Assert.Equal(expectedB, Assert.Single(facts, fact => fact.Label == $"{label} (B)").Value);
             foreach (string bank in new[] { "A", "B" })
             {
-                Assert.DoesNotContain(facts,
-                    fact => fact.Label == $"{bank} FWConfig Backup");
-            }
-            if (aValue is null)
-            {
-                Assert.Equal(text.FirmwareFactNotProvidedLabel, a);
-                Assert.Equal($"{text.FirmwareSlotUnknownValueLabel} (0x7F)", b);
-            }
-            else
-            {
-                Assert.Equal("Auto STLA v1 (0xA3)", a);
-                Assert.Equal($"{text.FirmwareSlotUnknownValueLabel} (0x00)", b);
-                Assert.DoesNotContain(text.FirmwareFactNotProvidedLabel, b, StringComparison.Ordinal);
+                string backupLabel = chinese ? $"{bank} FWConfig 備份" : $"{bank} FWConfig Backup";
+                Assert.DoesNotContain(facts, fact => fact.Label == backupLabel);
             }
         }
     }
