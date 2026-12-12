@@ -303,7 +303,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
             SetViewportStartRow(Math.Max(0, rowIndex - 4));
         }
 
-        UpdateSelection(nextAddress);
+        SelectByte(nextAddress);
     }
 
     private void BeginByteEdit(long address)
