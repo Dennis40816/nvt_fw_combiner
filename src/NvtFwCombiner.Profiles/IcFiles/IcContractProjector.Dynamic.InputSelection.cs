@@ -44,7 +44,7 @@ internal static partial class IcContractProjector
         // The AB function-open default selects firmware group members, as in V2, without auxiliary inputs.
         // Other workflows retain the compiler's minimum-selection default.
         HashSet<string>? requested = requestedSlots?.ToHashSet(StringComparer.Ordinal) ??
-            (selection.Plan.Kind == ExperienceIds.AbMerge
+            (selection.Plan.Traits.IsAb
                 ? [.. contract.Groups.SelectMany(static group => group.Definition.MemberSlotIds)
                     .Where(id => !IsAuxiliaryGroupMember(contract, id))] : null);
         if (requested is not null && V2CompositionPlanCompiler.UnknownInputSelectionIssues(
