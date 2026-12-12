@@ -122,6 +122,27 @@ class CanonicalGoldenValidationTests(unittest.TestCase):
             VALIDATOR.CERTIFIED_IMPLICIT_PRIVATE_ARTIFACTS,
         )
 
+    def test_release_only_storage_preserves_empty_canonical_provenance(self) -> None:
+        path = self.case_directory / "provenance/marker.txt"
+        path.write_bytes(b"")
+        artifact = self.artifact(
+            "project-marker", "provenance", path, "testdata/golden/legacy/provenance/marker.txt"
+        )
+        self.case_manifest["artifacts"].append(artifact)
+        self.rewrite_case()
+        self.validate_release_allowlist()
+        self.release_allowlist["selectionSummary"].update(artifactDeclarationCount=3, uniqueArtifactPathCount=3)
+        self.release_allowlist["cases"][0]["artifacts"][-1]["storage"] = "private-reference"
+        self.write_json(self.root / "testdata/golden/release-canonical-v1.json", self.release_allowlist)
+        errors: list[str] = []
+        VALIDATOR.validate_canonical_release_allowlist(
+            self.root, errors, expected_summary=self.release_allowlist["selectionSummary"]
+        )
+        self.assertEqual([], errors)
+        self.assertEqual([], self.validate())
+        self.assertEqual(b"", path.read_bytes())
+        self.assertNotIn("storage", artifact)
+
     @patch.dict(os.environ, {"NVT_PRIVATE_ASSETS": ""})
     def test_inventory_private_provenance_rejects_returned_public_payload(self) -> None:
         artifact = self.declare_inventory_private_provenance()

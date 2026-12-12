@@ -1115,6 +1115,27 @@ foreach ($Path in @(('a' * 141), (('a' * 139) + [char]0xd83d + [char]0xde00))) {
         self.assertIn("package.ps1 -Version", runs)
         self.assertNotIn("-AllowPrerelease", runs)
         self.assertIn("smoke-release.ps1", runs)
+        smoke_index = next(
+            index for index, step in enumerate(steps)
+            if "./scripts/smoke-release.ps1" in step.get("run", "")
+        )
+        launcher_smoke = steps[smoke_index + 1]
+        self.assertEqual("pwsh", launcher_smoke["shell"])
+        self.assertEqual(
+            {"NFC_VERSION": "${{ steps.identity.outputs.version }}",
+             "NFC_TAG": "${{ steps.identity.outputs.tag }}"},
+            launcher_smoke["env"],
+        )
+        self.assertEqual(
+            './scripts/smoke-distribution-launcher.ps1 '
+            '-LauncherPath "./artifacts/release/NvtFwCombiner-Launcher-$env:NFC_TAG-win-x64.exe" '
+            '-PackagePath "./artifacts/release/NvtFwCombiner-$env:NFC_TAG-win-x64.zip" '
+            '-Version $env:NFC_VERSION '
+            '-EvidencePath ./artifacts/distribution-launcher-smoke-evidence.json',
+            launcher_smoke["run"],
+        )
+        self.assertNotIn("if", launcher_smoke)
+        self.assertNotIn("continue-on-error", launcher_smoke)
         self.assertIn("render_release_notes.py", runs)
         self.assertIn("create_update_catalog.py", runs)
         self.assertNotIn("create-manifest", runs)
@@ -1201,6 +1222,65 @@ foreach ($Path in @(('a' * 141), (('a' * 139) + [char]0xd83d + [char]0xde00))) {
         self.assertLess(manifest_write_index, validation_indexes[0])
         self.assertLess(validation_indexes[0], validation_indexes[1])
         self.assertLess(validation_indexes[1], archive_index)
+
+    @unittest.skipUnless(PWSH, "PowerShell 7 is required")
+    def test_packager_excludes_empty_golden_references_and_preserves_other_bytes(self) -> None:
+        source = PACKAGE_SCRIPT.read_text(encoding="utf-8-sig")
+        copy_start = source.index("    $CanonicalGoldenPaths = Get-DeclaredCanonicalGoldenPaths")
+        copy_end = source.index("\n$SelfTestRequest =", copy_start)
+        with tempfile.TemporaryDirectory(dir=release_test_temp_root()) as temp:
+            root = Path(temp)
+            package = root / "package"
+            driver = root / "golden-copy.ps1"
+            driver.write_text(
+                ". $args[0] -Version '0.0.0' -Commit ('0' * 40) -ExternalToolPolicyDryRun\n"
+                "$PackageRoot = $args[1]\n" + source[copy_start:copy_end],
+                encoding="utf-8",
+            )
+            result = self.run_powershell(driver, str(PACKAGE_SCRIPT), str(package))
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+            projection = json.loads((package / "reference/golden/manifest.json").read_text())
+            self.assertEqual(209, len(projection["files"]))
+            for entry in projection["files"]:
+                payload = (package / entry["packagePath"]).read_bytes()
+                self.assertTrue(payload, entry["packagePath"])
+                self.assertEqual((ROOT / entry["repositoryPath"]).read_bytes(), payload)
+            allowlist = json.loads(
+                (resolve_testdata_root() / "golden/release-canonical-v1.json").read_text()
+            )
+            markers = [
+                artifact for case in allowlist["cases"] for artifact in case["artifacts"]
+                if artifact["size"] == 0
+            ]
+            self.assertEqual(6, len(markers))
+            for artifact in markers:
+                self.assertEqual("private-reference", artifact["storage"])
+                self.assertEqual(
+                    b"", (resolve_testdata_root() / "golden/canonical" / artifact["path"]).read_bytes()
+                )
+
+    @unittest.skipUnless(PWSH, "PowerShell 7 is required")
+    def test_packager_rejects_nonpositive_manifest_sizes_before_writing(self) -> None:
+        source = PACKAGE_SCRIPT.read_text(encoding="utf-8-sig")
+        start = source.index("\nforeach ($FileEntry in $FileEntries) {")
+        guard = source[start:source.index("\n$Manifest = [ordered]@{", start)]
+        with tempfile.TemporaryDirectory(dir=release_test_temp_root()) as temp:
+            driver = Path(temp) / "manifest-size.ps1"
+            driver.write_text(
+                "$ErrorActionPreference = 'Stop'\n"
+                "$FileEntries = @(@{path = 'reference/probe.txt'; size = [long]$args[0]})\n"
+                + guard, encoding="utf-8",
+            )
+            for size in (1, 0, -1):
+                with self.subTest(size=size):
+                    result = self.run_powershell(driver, str(size))
+                    if size > 0:
+                        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                    else:
+                        self.assertNotEqual(0, result.returncode)
+                        output = normalize_console_output(result.stdout + result.stderr)
+                        self.assertIn("reference/probe.txt", output)
+                        self.assertIn("launcher requires size > 0", output)
 
     def test_release_manifest_allows_empty_reference_evidence_only(self) -> None:
         schema = json.loads(RELEASE_MANIFEST_SCHEMA.read_text(encoding="utf-8"))
@@ -1944,7 +2024,7 @@ finally {
             result.stdout,
         )
         self.assertIn(
-            "Canonical golden package policy dry-run passed: 25 direct Goldens, three owner-certified input-only evidence cases, twelve self-contained aliases, 177 declarations, 173 public artifact paths, and one private reference selected",
+            "Canonical golden package policy dry-run passed: 25 direct Goldens, three owner-certified input-only evidence cases, twelve self-contained aliases, 177 declarations, 167 public artifact paths, and seven excluded provenance references selected",
             result.stdout,
         )
         self.assertIn(
@@ -4024,7 +4104,10 @@ finally {
     ) -> None:
         # The complete fixture includes three aliases of input-only CtrlRAM cases.
         # Reaching the unrelated sidecar gate proves reference admission, not parity.
-        result = self.run_smoke_with_canonical_golden_mutation(lambda _: None)
+        def require_nonempty(golden_entries: dict[str, bytes]) -> None:
+            self.assertTrue(all(golden_entries.values()))
+
+        result = self.run_smoke_with_canonical_golden_mutation(require_nonempty)
 
         self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn(

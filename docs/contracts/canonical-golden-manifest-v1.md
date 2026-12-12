@@ -138,10 +138,13 @@ to use their unchanged input and expected artifacts.
 The release allowlist records the optional `storage` disposition separately
 from the original case artifact metadata. Its role, path, size and SHA-256 still
 match the canonical artifact, and case-manifest hash validation retains the
-original certified identity. The current selection keeps 177 logical
-artifact declarations and 174 unique artifact identities, with one private
-provenance identity excluded from shipping: 173 public artifact paths and
-214 canonical source paths are projected. This preparation does not grant
+original certified identity. Empty canonical provenance markers may use this
+release-only disposition without changing their case manifests or moving their
+source files into private storage; packaging verifies their local size and SHA-256.
+The current selection keeps 177 logical artifact declarations and 174 unique
+artifact identities, with seven provenance identities excluded from shipping
+(one private payload and six empty markers): 167 public artifact paths and
+208 canonical source paths are projected. This preparation does not grant
 release approval or change any expected output bytes.
 
 Every canonical `.bin` filename must itself contain the case IC number (for example `51950`). A
@@ -223,8 +226,13 @@ an executable golden source.
 human-gated redistribution authority, authorized on 2026-09-10. Its closed
 selection contains 40 cases: 25 Direct Goldens, three direct input-evidence
 cases and twelve fact-scoped aliases, with 177 logical artifact declarations
-and 174 unique artifact paths. One private provenance payload is excluded from
-the public package projection. Aliases may source selected same-workflow Direct
+and 174 unique artifact paths. On 2026-12-11, the release selection excludes six
+empty provenance markers through its existing `storage: "private-reference"`
+disposition. The markers and their declarations remain unchanged in canonical
+test data, including the exact case-manifest hashes. Together with the existing
+private provenance payload, seven artifact identities stay outside the public
+package projection. Input and expected-output bytes and comparison contracts
+remain unchanged. Aliases may source selected same-workflow Direct
 Golden or direct input-only evidence; input-only evidence confers no output
 parity. See the current [release package projection](../ci/release-package.md#closed-allowlist)
 and the allowlist for exact identities. The packager enforces the 40-case

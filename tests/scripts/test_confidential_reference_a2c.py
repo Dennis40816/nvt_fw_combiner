@@ -27,8 +27,8 @@ def test_private_provenance_preserves_certified_case_manifest_identity() -> None
         case for case in allowlist["cases"]
         if any(artifact.get("storage") == "private-reference" for artifact in case["artifacts"])
     ]
-    assert len(private_cases) == 1
-    case = private_cases[0]
+    assert len(private_cases) == 7
+    case = next(case for case in private_cases if case["caseId"] == "nt51951-fw200-cascade2-auto-prj-599-20260731")
     payload = (resolve_testdata_root() / "golden/canonical" / case["manifestPath"]).read_bytes()
     certified_sha256 = "04b38a6bbf20918b98d259e0b6486b7724036c69a0d30017a314406958ce8c24"
     assert case["manifestSha256"] == hashlib.sha256(payload).hexdigest() == certified_sha256
