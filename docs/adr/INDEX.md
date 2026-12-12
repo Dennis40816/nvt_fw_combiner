@@ -91,6 +91,7 @@ Archived records are retained for historical tracing.
 | 0090 | [Separate NT51951 LDC slot](0090-nt51951-separate-ldc-slot.md) | Accepted | — | Standard Merge |
 | 0091 | [Saved Rule Earlier Published Parent Identities](0091-saved-rule-earlier-published-parents.md) | Accepted | — | Saved Rules |
 | 0092 | [Generic vendor options port](0092-generic-vendor-options-port.md) | Accepted | — | UI |
+| 0093 | [Aggregate source size, one shared evaluation, same-batch retirement](0093-source-size-shared-evaluation-and-retirement.md) | Accepted | — | governance |
 
 ## Archived
 

@@ -4,6 +4,7 @@
   on 2026-12-09. Production registration needs its own decision.
 - Date: 2026-11-30
 - Scope: staged 1.3.0 Application, adapter and CLI core; no production registration
+- Amended by: [ADR 0093](0093-source-size-shared-evaluation-and-retirement.md), staging isolation ends with the switch
 
 ## Context
 

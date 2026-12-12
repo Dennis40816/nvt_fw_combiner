@@ -93,8 +93,10 @@ NVT Backup at terminal `T - 0xFFF`, with no primary-address fallback.
   only when genuinely family-wide; do not add per-IC executors or subclasses.
 - Do not add a second executor, compiler, loader, schema hierarchy, or
   adapter layer merely to bridge a migration.
-- Production C# and XAML are measured by the aggregate, duplication, and
-  partial-type limits in
-  [the v0.9.8 code-size policy](v0.9.8-code-size-policy.md). The `v0.9.7`
-  baseline is 60,237 nonblank lines; every verified reduction lowers the
-  ratchet in the same commit.
+- Historical scope: in v0.9.7 and v0.9.8, production C# and XAML were
+  measured by the aggregate, duplication, and partial-type limits in
+  [the v0.9.8 code-size policy](v0.9.8-code-size-policy.md), from a `v0.9.7`
+  baseline of 60,237 nonblank lines. The current size rule is
+  [ADR 0080 item 17](../adr/0080-governance-reset.md#size-and-agent-instructions)
+  as amended by
+  [ADR 0093](../adr/0093-source-size-shared-evaluation-and-retirement.md).

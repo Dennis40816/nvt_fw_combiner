@@ -5,6 +5,7 @@
 - Risk class: R2
 - Supersedes: None
 - Superseded by: None
+- Amended by: [ADR 0093](0093-source-size-shared-evaluation-and-retirement.md), last sentence of decision 2
 
 ## Context
 
