@@ -678,6 +678,7 @@
       "capabilityFingerprint": "7313f219456dceb70cc52198d7cf1dfe51fc483f9f91f39fdb03de17518386c3",
       "decision": "D1",
       "kind": "private-native",
+      "mirrorCaseId": "nt51925-fw200-cascade-standard-merge-20261014",
       "missingInputs": [
         "dp-input",
         "tp-input"
@@ -762,6 +763,7 @@
       "capabilityFingerprint": "0f7463386377853bee555802eaa2ee14af014109182e495114a2fce798093d04",
       "decision": "D1",
       "kind": "private-native",
+      "mirrorCaseId": "nt51925-fw200-cascade-normal-ctrlram-20261014",
       "missingInputs": [
         "replace-base",
         "ctrlram"

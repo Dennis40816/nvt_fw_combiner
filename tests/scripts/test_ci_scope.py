@@ -108,6 +108,10 @@ def test_path_table(paths: list[str], expected: tuple[bool, bool, bool]) -> None
         ([".gitmodules"], ALL),
         (["scripts/testdata_mirror_check.py"], ALL),
         ([".github/actions/checkout-testdata/action.yml"], ALL),
+        (["docs/references/g0-output-baseline/recipes.json"], ALL),
+        (["tests/NvtFwCombiner.Bootstrap.Tests/Nt51925CanonicalGoldenTests.cs"], ALL),
+        (["tests/NvtFwCombiner.Bootstrap.Tests/IcFiles/IcRuleOutputBytesTests.Inputs.cs"], ALL),
+        (["tests/NvtFwCombiner.Bootstrap.Tests/IcFiles/IcRuleRouteComparisonTests.cs"], PLAIN),
         (["src/App/File.cs", "testdata"], ALL),
         (["tests/scripts/test_example.py", "testdata"], ALL),
     ],
@@ -115,8 +119,7 @@ def test_path_table(paths: list[str], expected: tuple[bool, bool, bool]) -> None
 def test_pull_requests_defer_the_mirror_until_the_release(
     paths: list[str], expected: tuple[bool, bool, bool]
 ) -> None:
-    # Owner decision C (2026-12-10): only test-data pin and mirror-check changes
-    # keep the mirror on a PR until the 1.3.0 release; pushes keep everything.
+    # Keep the temporary PR deferral except for mirror data, checks and NT51925 consumers.
     assert ci_scope.MIRROR_ON_PULL_REQUESTS is False
     assert ci_scope.classify_paths(paths, "pull_request") == dict(
         zip(ci_scope.KEYS, expected)
