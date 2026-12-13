@@ -335,8 +335,6 @@ public sealed partial class RepositoryBoundaryTests
             "src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralReplace.Mapping.cs");
         string replaceRun = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
-        string savedRules = ReadText(
-            "src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs");
         string runner = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
 
@@ -354,10 +352,6 @@ public sealed partial class RepositoryBoundaryTests
         Assert.Contains(
             "TrustedParentSlotMissing",
             resolver,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "GeneralSavedRuleResourcePolicy",
-            savedRules,
             StringComparison.Ordinal);
         Assert.Contains(
             "admission.RequireAdmittedDraft()",

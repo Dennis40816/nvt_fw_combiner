@@ -118,12 +118,8 @@ public sealed partial class AuthoringSessionState
         {
             AuthoringSlotInspectionLease[] capturedLeases = [.. leases];
             AuthoringInputSlotStatus[] capturedStatuses = [.. statuses];
-            var ids = capturedLeases.Select(static lease => lease.DefinitionId).ToHashSet(StringComparer.Ordinal);
             bool valid = _current is not null && _current.ResolutionToken == catalog.ResolutionToken &&
-                _current.WorkflowId == catalog.WorkflowId && capturedLeases.Length > 0 && ids.Count == capturedLeases.Length &&
-                capturedStatuses.Length == capturedLeases.Length &&
-                ids.SetEquals(_current.Slots.Where(static slot => slot.Lifecycle == AuthoringSlotLifecycle.Checking)
-                    .Select(static slot => slot.DefinitionId)) &&
+                _current.WorkflowId == catalog.WorkflowId && CoversCheckingSlots(_current, capturedLeases, capturedStatuses.Length) &&
                 capturedLeases.All(lease => InspectionLeaseMatches(lease, _current) &&
                     capturedStatuses.Count(status => status.SlotId == lease.DefinitionId &&
                         status.SelectedPathHint == lease.SelectedPath && status.AuthoringRevision == lease.AuthoringRevision) == 1);
@@ -203,26 +199,24 @@ public sealed partial class AuthoringSessionState
                 : AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(
                     effective,
                     route!.DiscoveryTransition);
-            AuthoringSessionTransitionResult activated = Activate(effectiveCatalog);
-            if (!activated.Succeeded)
-            {
-                return activated;
-            }
-
+            Dictionary<string, string> paths = captured.ToDictionary(
+                static status => status.SlotId, static status => status.SelectedPathHint!, StringComparer.Ordinal);
+            AuthoringSlotInspectionBatchStartResult started;
             if (baseInspection is not null)
             {
-                AuthoringSessionTransitionResult drafted = SetDraft(baseInspection.EffectiveDraft);
-                if (!drafted.Succeeded)
+                started = BeginCtrlRamInspections(effectiveCatalog, baseInspection.EffectiveDraft, paths);
+            }
+            else
+            {
+                AuthoringSessionTransitionResult activated = Activate(effectiveCatalog);
+                if (!activated.Succeeded)
                 {
-                    return drafted;
+                    return activated;
                 }
+
+                started = BeginSlotFileInspections(paths);
             }
 
-            AuthoringSlotInspectionBatchStartResult started = BeginSlotFileInspections(
-                captured.ToDictionary(
-                    static status => status.SlotId,
-                    static status => status.SelectedPathHint!,
-                    StringComparer.Ordinal));
             if (!started.Succeeded)
             {
                 return new AuthoringSessionTransitionResult(started.Snapshot, started.Issue);

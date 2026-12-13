@@ -76,7 +76,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
     {
         ResolvedCapability capability = AcceptedSessionExecutionInputs.RequireCapability(request.AcceptedSession, ExperienceIds.AbMerge, request.IcId, AuthoringDerivedResultKind.Inspection);
         (AbMergeFormatSelection? format, IReadOnlyList<CompositionIssue> formatIssues) =
-            await _abMergeAuthoring.AssessAcceptedFormatAsync(request.AcceptedSession, cancellationToken).ConfigureAwait(false);
+            await _abMergeAuthoring.AssessAcceptedFormatAsync(request.AcceptedSession, capability, cancellationToken).ConfigureAwait(false);
         if (formatIssues.Count != 0)
         {
             throw new CompositionPreRunRefusalException(formatIssues);
@@ -183,6 +183,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalDelivery: null,
                 advisoryIssues: selectedFileIssues,
                 generalExecution: (plan.Admission, draft.Mappings),
+                capability,
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -242,6 +243,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalDelivery: null,
                 advisoryIssues: null,
                 generalExecution: (plan.Admission, draft),
+                capability,
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -287,6 +289,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalDelivery: null,
                 advisoryIssues: plan.AdvisoryIssues,
                 generalExecution: null,
+                capability,
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -329,6 +332,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             additionalDelivery,
             advisoryIssues: null,
             generalExecution: null,
+            capability,
             cancellationToken,
             abMergeTopologySelection,
             abMergeFormat is null ? null : AbMergeFormatRunSummary.Create(abMergeFormat, composition, bindings));
@@ -348,6 +352,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         CompositionExecutionDeliveryTarget? additionalDelivery,
         IReadOnlyList<CompositionIssue>? advisoryIssues,
         (GeneralAuthoringAdmissionResult Admission, GeneralMappingDraftState Draft)? generalExecution,
+        ResolvedCapability capability,
         CancellationToken cancellationToken,
         TopologySelection? abMergeTopologySelection = null,
         AbMergeFormatRunSummary? abMergeFormat = null)
@@ -408,7 +413,9 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         ResolvedCapability? intermediateCapability = request.Build && request.AcceptedSession.WorkflowId == ExperienceIds.AbMerge
             ? _abMergeAuthoring.CompileIntermediateCapability(request.AcceptedSession, out intermediateNaming)
             : null;
-        // Admit the catalog and processor lease together before destination preparation, without an intervening await.
+        // The single admission point, before destination preparation: a processor-backed run's lease is
+        // acquired here and Create checks it together with the catalog, with no await in between. The
+        // admitted run carries the inputs and the processor that execution then uses.
         ProcessorLeaseAdmission? processorLease = processorReadiness is null
             ? null
             : new ProcessorLeaseAdmission(
@@ -418,6 +425,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         AcceptedSessionExecutionInputs admitted = AcceptedSessionExecutionInputs.Create(
             _capabilities,
             request.AcceptedSession,
+            capability,
             bindings,
             artifacts,
             processorLease);

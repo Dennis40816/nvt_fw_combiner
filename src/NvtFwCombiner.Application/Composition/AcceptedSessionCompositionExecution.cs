@@ -129,62 +129,36 @@ internal sealed class AcceptedSessionExecutionInputs
         CompiledComposition compiledComposition,
         ActiveSessionSnapshot acceptedSession)
     {
-        return CreateBindings(
-            compiledComposition,
-            acceptedSession,
-            status => status.SelectedPathHint ?? throw new InvalidOperationException(
-                $"Input slot '{status.SlotId}' has no accepted selected path."));
-    }
-
-    internal static (
-        InputArtifactBinding[] Bindings,
-        IReadOnlyDictionary<string, byte[]> Artifacts) CreateBindings(
-        CompiledComposition compiledComposition,
-        ActiveSessionSnapshot acceptedSession,
-        Func<AuthoringInputSlotStatus, string> resolveSelectedPath)
-    {
         ArgumentNullException.ThrowIfNull(compiledComposition);
         ArgumentNullException.ThrowIfNull(acceptedSession);
-        ArgumentNullException.ThrowIfNull(resolveSelectedPath);
-        var statuses = acceptedSession
-            .InputSlotStatuses
-            .Where(static status => status.AcceptedByteArray is not null)
+        Dictionary<string, AuthoringInputSlotStatus> statuses = acceptedSession.InputSlotStatuses
             .ToDictionary(static status => status.AddressSpaceId, StringComparer.Ordinal);
-        if (compiledComposition.Plan.RequiredInputAddressSpaceIds.Any(addressSpaceId =>
-            !CompositionRunService.IsPrivateBankReference(compiledComposition, addressSpaceId) && !statuses.ContainsKey(addressSpaceId)))
-        {
-            throw new InvalidOperationException(
-                "Execution requires one current immutable inspection publication for every required input.");
-        }
-
-        (InputArtifactBinding Binding, byte[] Bytes)[] accepted =
-        [
-            .. compiledComposition.Plan.RequiredInputAddressSpaceIds
-                .Where(addressSpaceId => !CompositionRunService.IsPrivateBankReference(compiledComposition, addressSpaceId))
-                .Order(StringComparer.Ordinal)
-                .Select(addressSpaceId =>
-                {
-                    AuthoringInputSlotStatus status = statuses[addressSpaceId];
-                    return (
-                        CreateBinding(
-                            compiledComposition,
-                            addressSpaceId,
-                            resolveSelectedPath(status),
-                            acceptedSession,
-                            status.SlotId),
-                        status.AcceptedByteArray!);
-                }),
-        ];
+        List<InputArtifactBinding> bindings = [];
         Dictionary<string, byte[]> artifacts = new(ArtifactLocatorComparer);
         Dictionary<string, FileStamp> stamps = new(ArtifactLocatorComparer);
-        foreach ((InputArtifactBinding binding, byte[] bytes) in accepted)
+        // A Dummy intermediate consumes the same captures under its own input contract.
+        bool sameCompilation = ReferenceEquals(acceptedSession.ExactCapability?.CompiledComposition, compiledComposition);
+        foreach (string id in compiledComposition.Plan.RequiredInputAddressSpaceIds.Order(StringComparer.Ordinal))
         {
+            if (CompositionRunService.IsPrivateBankReference(compiledComposition, id))
+            {
+                continue;
+            }
+
+            if (!statuses.TryGetValue(id, out AuthoringInputSlotStatus? status) ||
+                status.AcceptedByteArray is not { } bytes || status.SelectedPathHint is not { } path || status.FileStamp is not { } stamp)
+            {
+                throw new InvalidOperationException(
+                    "Execution requires one current immutable inspection publication for every required input.");
+            }
+
+            InputArtifactBinding binding = CreateCompiledBinding(
+                compiledComposition, id, Path.GetFullPath(path), stamp, sameCompilation ? status : null);
             AddAcceptedArtifact(artifacts, stamps, binding, bytes);
+            bindings.Add(binding);
         }
 
-        return (
-            [.. accepted.Select(static input => input.Binding)],
-            artifacts);
+        return ([.. bindings], artifacts);
     }
 
     internal static (
@@ -331,14 +305,15 @@ internal sealed class AcceptedSessionExecutionInputs
         AuthoringDerivedResultKind resultKind)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ResolvedCapability? capability = session.GetAcceptedCapability(resultKind);
+        ResolvedCapability? capability = resultKind == AuthoringDerivedResultKind.Inspection
+            ? session.CurrentInputCapability
+            : session.GetAcceptedCapability(resultKind);
         return capability is not null &&
             capability.CompiledComposition.Eligibility != CompiledCompositionEligibility.InputInspectionOnly &&
             StringComparer.Ordinal.Equals(session.WorkflowId, workflowId) &&
             StringComparer.Ordinal.Equals(
                 capability.Identity.IcId,
-                IcIdentifier.Normalize(icId)) &&
-            (resultKind != AuthoringDerivedResultKind.Inspection || session.HasCurrentInputInspection)
+                IcIdentifier.Normalize(icId))
                 ? capability
                 : throw new InvalidOperationException(
                     "The run requires one exact current accepted authoring compilation.");
@@ -416,7 +391,8 @@ internal sealed class AcceptedSessionExecutionInputs
         CompiledComposition compiledComposition,
         string addressSpaceId,
         string artifactId,
-        FileStamp? acceptedContentStamp = null)
+        FileStamp? acceptedContentStamp = null,
+        AuthoringInputSlotStatus? inspected = null)
     {
         ArgumentNullException.ThrowIfNull(compiledComposition);
         ArgumentException.ThrowIfNullOrWhiteSpace(addressSpaceId);
@@ -441,22 +417,30 @@ internal sealed class AcceptedSessionExecutionInputs
                 artifactId,
                 originalFileName,
                 slot.ArtifactClass,
-                acceptedContentStamp);
+                acceptedContentStamp)
+            {
+                AcceptedInspection = inspected?.Inspection,
+                InspectedComposition = inspected is null ? null : compiledComposition,
+            };
     }
 
-    /// <summary>Admits the session and its processor lease before destination preparation (ADR 0072).</summary>
     internal static AcceptedSessionExecutionInputs Create(
         ICanonicalCapabilityQuery capabilities,
         ActiveSessionSnapshot acceptedSession,
+        ResolvedCapability acceptedCapability,
         IReadOnlyList<InputArtifactBinding> bindings,
         IReadOnlyDictionary<string, byte[]> acceptedArtifacts,
         ProcessorLeaseAdmission? processorLease)
     {
         ArgumentNullException.ThrowIfNull(capabilities);
         ArgumentNullException.ThrowIfNull(acceptedSession);
+        ArgumentNullException.ThrowIfNull(acceptedCapability);
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(acceptedArtifacts);
-        if (!acceptedSession.ExecutionAdmitted || acceptedSession.ExactCapability is not { } acceptedCapability)
+        CompiledComposition composition = acceptedCapability.CompiledComposition;
+
+        // RequireCapability selected the workflow-specific publication before acquiring the lease.
+        if (!acceptedSession.ExecutionAdmitted)
         {
             throw new InvalidOperationException(
                 "Execution requires one current admitted inspection or validation publication.");
@@ -483,7 +467,7 @@ internal sealed class AcceptedSessionExecutionInputs
         // A catalog or tool-configuration reload since acceptance is an expected concurrent change, not
         // an invariant: it refuses the run before any destination is prepared.
         if (!ReferenceEquals(
-                capabilities.ResolveCurrentCompilation(acceptedCapability.CompiledComposition, acceptedCapability),
+                capabilities.ResolveCurrentCompilation(composition, acceptedCapability),
                 acceptedCapability))
         {
             throw CreateStaleRefusal(

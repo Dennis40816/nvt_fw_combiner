@@ -16,7 +16,7 @@ public sealed partial class ApplicationBoundaryTests
         string destination = ReadText(
             "src/NvtFwCombiner.Infrastructure/Files/ProtectedCompositionDestinationProvider.cs");
 
-        AssertContainsAll(application, "CompositionRunService",
+        AssertContainsAll(application, "CompositionRunService", "AcceptedInspection = inspected?.Inspection",
             ") CreateBindings(", ") CreateGeneralBindings(");
         AssertDoesNotContainAny(application, "Path.GetFullPath(planned.ArtifactId)");
         AssertContainsAll(execution,

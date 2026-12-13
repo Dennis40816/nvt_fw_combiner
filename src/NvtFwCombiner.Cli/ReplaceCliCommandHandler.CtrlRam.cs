@@ -90,38 +90,21 @@ internal static partial class ReplaceCliCommandHandler
             return UsageError;
         }
 
-        var inputBytes = new Dictionary<string, byte[]>(StringComparer.Ordinal)
+        IReadOnlyDictionary<string, byte[]> inputBytes;
+        try
         {
-            [CompositionSlotIds.ReplaceBase] = acceptedBaseBytes,
-        };
-        IReadOnlyList<CompositionIssue> inputReadIssues = [];
-        foreach ((string slotId, string path) in slotPaths.Where(static pair =>
-                     !StringComparer.Ordinal.Equals(
-                         pair.Key,
-                         CompositionSlotIds.ReplaceBase)))
-        {
-            try
-            {
-                inputBytes[slotId] = await CliFixedWorkflowInputReader.ReadBytesAsync(
-                        localFiles,
-                        path,
-                        CompiledInputArtifactInspectionService.MaximumContentReadBytes,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            catch (LocalFileReadException exception)
-            {
-                inputReadIssues = [new CompositionIssue(
-                    CompositionPlanningIssueCodes.InputArtifactReadFailed,
-                    exception.Message,
-                    slotId)];
-                break;
-            }
+            inputBytes = await CliFixedWorkflowInputReader.ReadSlotsAsync(
+                localFiles, slotPaths, null, (CompositionSlotIds.ReplaceBase, acceptedBaseBytes), cancellationToken)
+                .ConfigureAwait(false);
         }
-
-        if (inputReadIssues.Count != 0)
+        catch (CliFixedWorkflowInputReadException exception)
         {
-            await CliCompositionRunSupport.PrintIssuesAsync(error, inputReadIssues)
+            await CliCompositionRunSupport.PrintIssuesAsync(
+                    error,
+                    [new CompositionIssue(
+                        CompositionPlanningIssueCodes.InputArtifactReadFailed,
+                        exception.Message,
+                        exception.AddressSpaceId)])
                 .ConfigureAwait(false);
             return CompositionFailed;
         }
