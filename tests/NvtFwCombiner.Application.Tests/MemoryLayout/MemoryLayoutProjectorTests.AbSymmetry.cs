@@ -16,7 +16,7 @@ public sealed partial class MemoryLayoutProjectorTests
             Slot("tp-input", AuthoringSlotLifecycle.Empty));
         MemoryLayoutSnapshot original = MemoryLayoutProjector.Project(fixture.Capability, session, fixture.Composition);
         Assert.Null(fixture.Composition.V2Details.Ab);
-        var layout = new MemoryLayoutSnapshot(fixture.Capability, session, fixture.ResolvedMap.ImageMap,
+        var layout = new MemoryLayoutSnapshot(fixture.Capability, session,
             original.Capacity, original.BeforeSegments, original.AfterSegments, original.PendingItems, [],
             [new("a-bank", original.AddressSpaceId, new ByteRange(0, Capacity / 2)),
              new("b-bank", original.AddressSpaceId, new ByteRange(Capacity / 2, Capacity / 2))]);

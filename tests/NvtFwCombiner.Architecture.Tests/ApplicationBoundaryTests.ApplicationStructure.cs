@@ -201,7 +201,8 @@ public sealed partial class ApplicationBoundaryTests
         Assert.Contains("SourceStructureStart", writePlan, StringComparison.Ordinal);
         Assert.Contains("CanonicalBackupStructureStart", writePlan, StringComparison.Ordinal);
         Assert.Contains("CreateFromCanonicalBackup", writePlan, StringComparison.Ordinal);
-        Assert.Contains("RebaseToSourceStructure", writePlan, StringComparison.Ordinal);
+        Assert.Contains("sourceStructureStart, backupMetadata.StructureStart", writePlan, StringComparison.Ordinal);
+        Assert.DoesNotContain("RebaseToSourceStructure", writePlan, StringComparison.Ordinal);
         Assert.DoesNotContain("RebaseToCombinerSource", writePlan, StringComparison.Ordinal);
         Assert.Contains("SourceFirmwareVersionAndBarRange", runtimeEdit, StringComparison.Ordinal);
         Assert.Contains("SourceFirmwareSubVersionRange", runtimeEdit, StringComparison.Ordinal);

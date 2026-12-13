@@ -19,19 +19,6 @@ public static class FirmwareConfigChipCountDiagnostics
     /// NVT end flag its layout declares, if any (NVT-END-FLAG-1113-01).
     /// </summary>
     public static CompositionIssue? AssessPositive(ReadOnlySpan<byte> prefix, FirmwareNvtEndFlagResolution declaredEndFlag,
-        string slot, out byte? count)
-    {
-        return AssessPositive(prefix, declaredEndFlag, slot, out count, out _, out _);
-    }
-
-    /// <summary>Assesses IC Count and retains the exact decoded Chip_Num byte, including positive counts.</summary>
-    public static CompositionIssue? AssessPositive(ReadOnlySpan<byte> prefix, FirmwareNvtEndFlagResolution declaredEndFlag,
-        string slot, out byte? count, out InputDiagnosticEvidence? evidence)
-    {
-        return AssessPositive(prefix, declaredEndFlag, slot, out count, out evidence, out _);
-    }
-
-    internal static CompositionIssue? AssessPositive(ReadOnlySpan<byte> prefix, FirmwareNvtEndFlagResolution declaredEndFlag,
         string slot, out byte? count, out InputDiagnosticEvidence? evidence, out FirmwareConfigMetadata metadata)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slot);

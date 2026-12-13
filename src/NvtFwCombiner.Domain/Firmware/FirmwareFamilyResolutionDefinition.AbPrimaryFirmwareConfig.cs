@@ -32,8 +32,11 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         FirmwareImageMap map = _imageMaps.Single(candidate => candidate.MapId == context.MapId);
         var inputs = new FirmwareMapResolutionInputs(memberId, "ab-merge", map.CapacityBytes, topology, artifacts);
         FirmwareAbPrimaryBindings bindings = AbFormatPolicy!.PrimaryBindings;
-        tpA = ResolveMetadataStructureCore(map, ResolveStructure(map.MapId, bindings.TpAStructureId), inputs);
-        tpB = ResolveMetadataStructureCore(map, ResolveStructure(map.MapId, bindings.TpBStructureId), inputs);
+        FirmwareMetadataStructureResolution[] pair = ResolveMetadataStructuresCore(map,
+            [ResolveStructure(map.MapId, bindings.TpAStructureId), ResolveStructure(map.MapId, bindings.TpBStructureId)],
+            inputs.Artifacts, inputs);
+        tpA = pair[0];
+        tpB = pair[1];
         return true;
     }
 

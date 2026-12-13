@@ -36,11 +36,28 @@ internal static class CompiledReferenceBankInspection
                 });
             }
         }
+        List<CompiledReferenceBankObservation> observations = [];
+        List<(string RuleId, InputLoadValidationEvaluationResult Result)> evaluations = [.. inspection.InputLoad];
         foreach (CompiledReferenceBank bank in context.Banks)
         {
             string localId = slices is null ? addressSpaceId : bank.LocalComposition.Plan.OutputInitialization.ReferenceSpaceId!;
             CompiledInputArtifactInspectionResult local = CompiledInputArtifactInspectionService.Inspect(
                 bank.LocalComposition, localId, slices is null ? bytes : slices[bank.Reference.ArtifactId]);
+            if (slices is not null && !local.BlocksBuild)
+            {
+                CompiledInputArtifactObservationResult observed = CompiledInputArtifactObservationService.Observe(
+                    bank.LocalComposition, localId, slices[bank.Reference.ArtifactId], local);
+                if (observed.Versions.SingleOrDefault() is { } version)
+                {
+                    observations.Add(new(bank.BankId, bank.Reference, version));
+                }
+            }
+
+            foreach ((string ruleId, InputLoadValidationEvaluationResult result) in local.InputLoad)
+            {
+                evaluations.Add((VerifiedBankReferenceInputs.ProjectOperationId(bank, ruleId), result));
+            }
+
             inspection = local.Severity > inspection.Severity || local.BlocksBuild
                 ? ProjectFinding(bank, local, inspection, context.Reference.LengthBytes)
                 : ProjectFindings(bank, local, inspection, context.Reference.LengthBytes);
@@ -49,7 +66,7 @@ internal static class CompiledReferenceBankInspection
                 break;
             }
         }
-        return inspection;
+        return inspection with { ReferenceBanks = observations, InputLoad = evaluations };
     }
 
     internal static CompiledInputArtifactInspectionResult ProjectFinding(CompiledReferenceBank bank,
@@ -97,32 +114,5 @@ internal static class CompiledReferenceBankInspection
                 }),
             ]),
         };
-    }
-
-    internal static CompiledInputArtifactObservationResult Observe(CompiledComposition composition,
-        ReadOnlyMemory<byte> bytes, CompiledInputArtifactInspectionResult? inspection)
-    {
-        if (inspection is null || inspection.BlocksBuild || bytes.IsEmpty)
-        {
-            return CompiledInputArtifactObservationResult.Empty;
-        }
-        IReferenceBankCompilationContext context = composition.V2Details.Provenance.PhysicalContext.BankReference!;
-        var inputs = new Dictionary<string, byte[]>(StringComparer.Ordinal) { [context.Reference.ArtifactId] = bytes.ToArray() };
-        var issues = new List<CompositionIssue>();
-        VerifiedBankReferenceInputs.Add(composition, inputs, issues);
-        if (issues.Count != 0)
-        {
-            return CompiledInputArtifactObservationResult.Empty;
-        }
-        var observations = new List<CompiledReferenceBankObservation>();
-        foreach (CompiledReferenceBank bank in context.Banks)
-        {
-            byte[] slice = inputs[bank.Reference.ArtifactId];
-            string id = bank.LocalComposition.Plan.OutputInitialization.ReferenceSpaceId!;
-            CompiledInputArtifactInspectionResult localInspection = CompiledInputArtifactInspectionService.Inspect(bank.LocalComposition, id, slice);
-            CompiledInputArtifactObservationResult local = CompiledInputArtifactObservationService.Observe(bank.LocalComposition, id, slice, localInspection);
-            observations.Add(new(bank.BankId, bank.Reference, local.Versions.Single()));
-        }
-        return new([], [], observations);
     }
 }

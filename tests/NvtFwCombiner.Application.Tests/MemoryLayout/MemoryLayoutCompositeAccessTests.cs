@@ -38,7 +38,7 @@ public sealed partial class MemoryLayoutCompositeAccessTests
         Assert.Empty(source.RegionAccessContract.GetReadOnlyRanges(map));
 
         MemoryLayoutFactSet<MemoryLayoutReadOnlyRange> facts = MemoryLayoutFactProjection.ProjectReadOnlyRanges(
-            composition, map, map.AddressSpaceId, map.CapacityBytes);
+            composition, map.Geometry, map.AddressSpaceId, map.CapacityBytes);
 
         Assert.Equal(MemoryLayoutFactStatus.Unavailable, facts.Status);
         Assert.Equal(MemoryLayoutFactUnavailableReason.ActiveAuthoringPolicyNotResolved, facts.UnavailableReason);

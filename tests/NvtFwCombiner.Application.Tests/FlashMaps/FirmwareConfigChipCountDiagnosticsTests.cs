@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -22,7 +23,19 @@ public sealed class FirmwareConfigChipCountDiagnosticsTests
         bytes[0x1017] = defect == "zero" ? (byte)0 : (byte)3;
         if (defect != "missing") { "\0NVT"u8.CopyTo(bytes.AsSpan(0x1FFC)); }
         if (defect == "duplicate") { "\0NVT"u8.CopyTo(bytes.AsSpan(0x2FFC)); }
-        CompositionIssue? issue = FirmwareConfigChipCountDiagnostics.AssessPositive(bytes, declaredEndFlag: FirmwareNvtEndFlagResolution.LegacyCompatibility, "tp-slot", out byte? actual);
+        CompositionIssue? issue = FirmwareConfigChipCountDiagnostics.AssessPositive(bytes,
+            FirmwareNvtEndFlagResolution.LegacyCompatibility, "tp-slot", out byte? actual,
+            out InputDiagnosticEvidence? evidence, out FirmwareConfigMetadata metadata);
+        if (expectedCount is null)
+        {
+            Assert.Null(evidence);
+        }
+        else
+        {
+            Assert.Equal(new ByteRange(0x1017, 1), evidence?.SourceRange);
+            Assert.Equal(0x1000, metadata.StructureStart);
+            Assert.Equal(metadata.ChipNumber, actual);
+        }
         Assert.Equal<int?>(expectedCount, actual);
         Assert.Equal(code, issue?.Code);
         if (issue is not null)

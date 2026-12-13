@@ -274,6 +274,27 @@ public sealed partial class ReportReviewHistoryTests
         Assert.False(wrongCount.HexDiff.IsAvailable);
     }
 
+    /// <summary>Showing original rows keeps the selected byte visible and readable by assistive technology.</summary>
+    [Fact]
+    public void ReportHexDiffKeepsSelectionVisibleWhenShowingOriginalRows()
+    {
+        CompositionRunResult result = CreateHistoricalReplaceInspectionResult(changeLength: 0x200);
+        ReportHexDiffViewModel diff = ReportReviewViewModel.FromJson(
+            CompositionRunReportJson.Serialize(result), "persisted long range").HexDiff;
+        Assert.Equal(12, diff.ViewportSnapshot.Rows.Count);
+        long address = diff.ViewportSnapshot.Rows[10].Address;
+        diff.ViewportInteractionCommand.Execute(new HexViewportInteractionIntent(
+            HexViewportInteractionTrigger.Select, address, default));
+        Assert.Equal(address, diff.ViewportSnapshot.SelectedAddress);
+
+        diff.ShowOriginalRows = true;
+
+        Assert.Equal(6, diff.ViewportSnapshot.Rows.Count);
+        Assert.Equal(address, diff.ViewportSnapshot.SelectedAddress);
+        Assert.True(diff.ViewportSnapshot.TryGetVisibleCell(address, out _));
+        Assert.Contains($"0x{address:X6}", diff.SelectedByteAccessibleLabel, StringComparison.Ordinal);
+    }
+
     /// <summary>Long persisted ranges scroll inside their replay segment with a bounded physical-row window.</summary>
     [Fact]
     public void ReportHexDiffKeepsLongRangeScrollingLocalAndBounded()
@@ -371,9 +392,11 @@ public sealed partial class ReportReviewHistoryTests
             ShellLanguage.English,
             TestContext.Current.CancellationToken);
         ReportHexDiffRangeViewModel foreignRange = independentReport.HexDiff.Ranges[9_000];
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            report.HexDiff.SelectedRange = foreignRange);
+        Assert.False(report.HexDiff.SelectRangeCommand.CanExecute(foreignRange));
+        report.HexDiff.SelectRangeCommand.Execute(foreignRange);
         Assert.Same(distantSelection, report.HexDiff.SelectedRange);
+        Assert.True(distantSelection.IsSelected);
+        Assert.False(foreignRange.IsSelected);
 
         string mismatchedJson = ReportJsonSamples.ReplaceWithManyOutputDifferences(
             count: 1,

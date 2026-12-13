@@ -276,6 +276,12 @@ internal static class FirmwareInspectionProjection
         slot.ClearInputInspection();
     }
 
+    internal static void ApplyStaleInputInspection(FirmwareSlotViewModel slot, ShellTextResources text)
+    {
+        slot.SetInputInspection(FirmwareInputInspectionSeverity.Blocking,
+            text.FirmwareInspectionStaleFileStatus, availabilityIssue: MemoryInputAvailabilityIssue.ContentChanged);
+    }
+
     internal static bool ApplyStaleInputInspection(
         IEnumerable<FirmwareSlotViewModel> slots,
         FirmwareInspectionBatchRequest request,
@@ -298,9 +304,7 @@ internal static class FirmwareInspectionProjection
                 continue;
             }
 
-            slot.SetInputInspection(
-                FirmwareInputInspectionSeverity.Blocking,
-                text.FirmwareInspectionStaleFileStatus, availabilityIssue: MemoryInputAvailabilityIssue.ContentChanged);
+            ApplyStaleInputInspection(slot, text);
             applied = true;
         }
 
