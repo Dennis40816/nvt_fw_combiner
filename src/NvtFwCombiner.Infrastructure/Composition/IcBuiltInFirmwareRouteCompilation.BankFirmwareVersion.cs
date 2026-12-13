@@ -34,7 +34,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                     return _source.Missing<IcBankReplaceCompileRequest>("Dynamic.ReferenceBanks.DeclaredLocalAssociation");
                 }
 
-                FirmwareArtifactPayload slice = V2BankReferenceAdmission.CaptureBankReference(request.Reference,
+                FirmwareArtifactPayload slice = BankReferenceAdmission.CaptureBankReference(request.Reference,
                     outer.Layout.Regions[bank.BankInstanceId].Range, local.Layout.Size.Length!.Value, request.ReferenceBinding.BindingId);
                 CapabilityRouteIdentity localIdentity = new(identity.IcId, ExperienceIds.CtrlRamReplace,
                     parent.Publication.Axes.IcCountVariant, parent.Publication.Axes.MapVariant);
