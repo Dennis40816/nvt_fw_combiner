@@ -142,24 +142,22 @@ internal sealed class LatestSnapshotPersistenceCoordinator<TSnapshot>
         CancellationTokenSource cancellation,
         long generation)
     {
-        bool isTerminal = false;
-        bool isLatest = false;
+        bool isLatest;
         Exception? failure = null;
         try
         {
             await ObserveCompletionAsync(predecessor).ConfigureAwait(false);
             cancellation.Token.ThrowIfCancellationRequested();
             await _saveAsync(snapshot, cancellation.Token).ConfigureAwait(false);
-            isTerminal = true;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
+            return;
         }
         catch (Exception exception)
         {
             RecordFailure(exception);
             failure = exception;
-            isTerminal = true;
         }
         finally
         {
@@ -177,9 +175,17 @@ internal sealed class LatestSnapshotPersistenceCoordinator<TSnapshot>
             cancellation.Dispose();
         }
 
-        if (isTerminal && isLatest)
+        if (isLatest)
         {
-            ReportSaveCompleted(failure, generation);
+            try
+            {
+                _saveCompleted?.Invoke(failure, generation);
+            }
+            catch (Exception exception)
+            {
+                // A failing observer must not poison later saves.
+                Trace.TraceError("Local-state save observer failed: {0}", exception);
+            }
         }
     }
 
@@ -200,24 +206,6 @@ internal sealed class LatestSnapshotPersistenceCoordinator<TSnapshot>
         lock (_gate)
         {
             LastFailure = exception;
-        }
-    }
-
-    private void ReportSaveCompleted(Exception? failure, long generation)
-    {
-        if (_saveCompleted is null)
-        {
-            return;
-        }
-
-        try
-        {
-            _saveCompleted(failure, generation);
-        }
-        catch (Exception exception)
-        {
-            // A failing observer must not poison later saves.
-            Trace.TraceError("Local-state save observer failed: {0}", exception);
         }
     }
 }

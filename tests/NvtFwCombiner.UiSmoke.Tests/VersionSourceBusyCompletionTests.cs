@@ -115,6 +115,47 @@ public sealed class VersionSourceBusyCompletionTests
         Assert.True(settings.WhenOperationsIdleAsync().IsCompletedSuccessfully);
     }
 
+    /// <summary>A fault while suspended or revoked remains the same fault and publishes no completion state.</summary>
+    [Theory]
+    [InlineData("Refresh", false)]
+    [InlineData("Confirm", false)]
+    [InlineData("Check", false)]
+    [InlineData("Refresh", true)]
+    [InlineData("Confirm", true)]
+    [InlineData("Check", true)]
+    public async Task ClosedPublicationPreservesFailureWithoutClearingFlags(string action, bool revoke)
+    {
+        var experience = new HeldSourceExperience();
+        SettingsViewModel settings = CreateSettings(experience);
+        var lease = new WindowPublicationLease();
+        settings.WindowPublication = lease;
+        Task operation = ExecuteAsync(settings, action);
+        Assert.True(settings.IsSourceChecking);
+        Assert.True(settings.IsVersionBusy);
+        List<(string? Property, bool Checking, bool Busy)> changes = Observe(settings);
+        if (revoke)
+        {
+            lease.Revoke();
+        }
+        else
+        {
+            lease.Suspend();
+        }
+
+        var failure = new InvalidOperationException("Injected source failure.");
+        experience.Result.SetException(failure);
+        Assert.Same(failure, await Assert.ThrowsAsync<InvalidOperationException>(() => operation));
+
+        Assert.Empty(changes);
+        Assert.True(settings.IsSourceChecking);
+        Assert.True(settings.IsVersionBusy);
+        Assert.Equal("saved-source", settings.UpdateSourcePath);
+        Assert.Equal("candidate-source", settings.UpdateSourceDraft);
+        Assert.Equal("Offline", settings.SourceStatusText);
+        Assert.Null(experience.CommittedSource);
+        Assert.True(settings.WhenOperationsIdleAsync().IsCompletedSuccessfully);
+    }
+
     /// <summary>An unresolved recovery read returns before checking but still completes the visible busy state.</summary>
     [Theory]
     [InlineData("Refresh")]
