@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using NvtFwCombiner.Application.MemoryLayout;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -133,10 +134,10 @@ internal sealed class MemoryCoverageLogicalItemViewModel
             : string.Join(
                 " ",
                 projected.Select(static segment => segment.CompactDetail).Distinct(StringComparer.Ordinal));
-        string addressRange = FormattableString.Invariant($"0x{start:X5}-0x{endExclusive - 1:X5}");
-        string length = FormattableString.Invariant($"len 0x{endExclusive - start:X}");
+        (string label, string addressRange, string length) = UiCompositionRunner.FormatMemoryRange(
+            ByteRange.FromStartEndExclusive(start, endExclusive));
         return new MemoryCoverageSegmentViewModel(
-            $"{addressRange} ({length})",
+            label,
             primary.SourceLabel,
             detail,
             primary.FillRole,

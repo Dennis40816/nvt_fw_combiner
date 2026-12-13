@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.MemoryLayout;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -55,12 +56,12 @@ internal static class MemoryCoverageBarProjection
         MemoryCoverageSegmentViewModel first = parts[0];
         long start = first.RangeStart!.Value;
         long end = parts[^1].RangeEndExclusive!.Value;
-        string address = FormattableString.Invariant($"0x{start:X5}-0x{end - 1:X5}");
-        string length = FormattableString.Invariant($"len 0x{end - start:X}");
+        (string label, string address, string length) = UiCompositionRunner.FormatMemoryRange(
+            ByteRange.FromStartEndExclusive(start, end));
         bool partial = IsPartialReplacement(parts);
         bool sameRole = parts.All(part => part.ContentRole == first.ContentRole && part.CtrlRamRegionRole == first.CtrlRamRegionRole);
         return new MemoryCoverageSegmentViewModel(
-            $"{address} ({length})", Join(parts.Select(static part => part.SourceLabel)),
+            label, Join(parts.Select(static part => part.SourceLabel)),
             Join(parts.Select(static part => part.Detail)), first.FillRole, parts.Sum(static part => part.BarWidth),
             disposition: parts.FirstOrDefault(static part => part.IsSelectedForWrite)?.Disposition ?? first.Disposition,
             observedChange: parts.Any(static part => part.IsChanged) ? MemoryObservedChange.Changed :

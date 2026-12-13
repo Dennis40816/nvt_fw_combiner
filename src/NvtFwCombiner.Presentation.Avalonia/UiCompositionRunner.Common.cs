@@ -340,7 +340,7 @@ internal static partial class UiCompositionRunner
         };
     }
 
-    private static (string Label, string Address, string Length) FormatMemoryRange(ByteRange range)
+    internal static (string Label, string Address, string Length) FormatMemoryRange(ByteRange range)
     {
         string address = FormattableString.Invariant($"0x{range.Start:X5}-0x{range.EndExclusive - 1:X5}");
         string length = FormattableString.Invariant($"len 0x{range.Length:X}");

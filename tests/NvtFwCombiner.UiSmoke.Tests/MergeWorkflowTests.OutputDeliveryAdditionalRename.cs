@@ -274,7 +274,32 @@ public sealed partial class MergeWorkflowTests
         Assert.Equal("original failure", issue.GetProperty("Message").GetString());
     }
 
-    private static async Task<MainWindowViewModel> CreateAbOutputNamingModelAsync(TempWorkspace inputs)
+    /// <summary>A failed A FlashCode write keeps the committed AB shortcut and publishes a blocking report.</summary>
+    [Fact]
+    public async Task AbFlashCodeWriteFailureKeepsPrimaryShortcutAndReportsFailure()
+    {
+        using var workspace = TempWorkspace.Create("ab-partial-delivery");
+        MainWindowViewModel model = await CreateAbOutputNamingModelAsync(workspace);
+        string primary = workspace.PathFor("output/nt51929-ab.bin");
+        await model.Merge.RequestBuildOutputDeliveryAsync();
+        model.OutputDelivery.SetBundleEnabled(false);
+        model.OutputDelivery.SetAdditionalDeliveryEnabled(true);
+        // The primary write creates this directory, so it cannot also be the A FlashCode file.
+        await model.OutputDelivery.ConfirmLooseAsync(primary, workspace.PathFor("output"), false, false);
+
+        Assert.True(File.Exists(primary), model.RunSession.LastRunResult.Detail);
+        Assert.Equal(primary, model.BuildResult.LatestCommittedOutputPath);
+        Assert.True(model.BuildResult.RevealOutputCommand.CanExecute(null));
+        Assert.False(BuildOutcomeTests.HasCompletionToast(model));
+        Assert.False(model.RunSession.LastRunResult.Succeeded);
+        Assert.True(model.Reports.LoadedReport.HasKnownBlockingOutcome);
+        Assert.True(Assert.Single(model.Reports.ReportHistoryEntries).IsError);
+        using var report = JsonDocument.Parse(model.Reports.LoadedReportJson);
+        Assert.Contains(report.RootElement.GetProperty("Issues").EnumerateArray(),
+            issue => issue.GetProperty("Code").GetString() == "delivery.ab-a-flashcode.failed");
+    }
+
+    internal static async Task<MainWindowViewModel> CreateAbOutputNamingModelAsync(TempWorkspace inputs)
     {
         byte[] dp = new byte[0x80000];
         WriteUiAbCmi(dp, 0, major: 0x06, minor: 0x05, jira: 0x123);
