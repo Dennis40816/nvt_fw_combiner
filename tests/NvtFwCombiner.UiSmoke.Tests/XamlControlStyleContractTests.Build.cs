@@ -25,7 +25,7 @@ public sealed partial class XamlControlStyleContractTests
     [Fact]
     public void FirmwareMismatchUsesSharedAccessibleNoticeSurface()
     {
-        XDocument notice = XDocument.Parse(ReadPresentationFile("Views/ToastCard.axaml"));
+        var notice = XDocument.Parse(ReadPresentationFile("Views/ToastCard.axaml"));
         // The former inline bar used its own notice surface, which pushed the page down.
         XElement surface = Assert.Single(notice.Descendants(), element =>
             (string?)element.Attribute("Classes") == "toastSurface");
@@ -161,9 +161,10 @@ public sealed partial class XamlControlStyleContractTests
         _ = ExtractStyle(styles, "Button.railAction:not(.primary):pointerover /template/ ContentPresenter#PART_ContentPresenter");
         _ = ExtractStyle(styles, "Button.railAction:not(.primary):pressed /template/ ContentPresenter#PART_ContentPresenter");
         Assert.Equal(1, actions.Split("Classes=\"semanticAction primary railAction buildRailAction\"", StringSplitOptions.None).Length - 1);
-        // Build and the output shortcut are shared; each page keeps its inspection disclosure.
-        Assert.Equal(2, actions.Split("Classes.reducedMotion=\"{Binding IsReducedMotionEnabled}\"", StringSplitOptions.None).Length - 1);
-        Assert.Equal(2, shell.Split("Classes.reducedMotion=\"{Binding IsReducedMotionEnabled}\"", StringSplitOptions.None).Length - 1);
+        string inspection = ExtractDataTemplate(ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml"), "InspectionStatusTemplate");
+        const string reducedMotion = "Classes.reducedMotion=\"{Binding IsReducedMotionEnabled}\"";
+        Assert.Equal(2, CountOccurrences(actions, reducedMotion));
+        Assert.Equal(1, CountOccurrences(inspection, reducedMotion));
         Assert.DoesNotContain("BuildActionTip", shell + actions, StringComparison.Ordinal);
         Assert.DoesNotContain("BuildActionTip", replaceSelection, StringComparison.Ordinal);
         Assert.DoesNotContain("ToolTip.Tip=\"{Binding Text.BuildActionLabel}\"", shell + actions, StringComparison.Ordinal);
@@ -178,9 +179,9 @@ public sealed partial class XamlControlStyleContractTests
     [Fact]
     public void MergeAndReplaceShareTheFloatingBuildActions()
     {
-        XDocument shell = XDocument.Parse(ReadPresentationFile("MainWindow.axaml"));
-        XDocument workspace = XDocument.Parse(ReadPresentationFile("Views/MergeWorkspace.axaml"));
-        XDocument actions = XDocument.Parse(ReadPresentationFile("Views/BuildActions.axaml"));
+        var shell = XDocument.Parse(ReadPresentationFile("MainWindow.axaml"));
+        var workspace = XDocument.Parse(ReadPresentationFile("Views/MergeWorkspace.axaml"));
+        var actions = XDocument.Parse(ReadPresentationFile("Views/BuildActions.axaml"));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         XElement rail = Assert.Single(
             shell.Descendants(),

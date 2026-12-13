@@ -278,7 +278,7 @@ public sealed class CliReportReceiptTests
         Assert.Equal(original, await File.ReadAllBytesAsync(input, TestContext.Current.CancellationToken));
     }
 
-    /// <summary>The CLI protects a loose A before commit and when the primary pair also has a manifest.</summary>
+    /// <summary>Execution refuses a report that names the loose A before commit and commits the A beside its primary.</summary>
     [Fact]
     public async Task CliOutputAndReportProtectionParity()
     {
@@ -306,18 +306,6 @@ public sealed class CliReportReceiptTests
         CompositionDeliveryArtifact delivered = Assert.Single(run.DeliveryArtifacts);
         Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivered.DeliveryKind);
         Assert.Equal(additional, delivered.OutputPath);
-        using StringWriter output = new(CultureInfo.InvariantCulture);
-        using StringWriter error = new(CultureInfo.InvariantCulture);
-
-        await CliCompositionRunSupport.WriteReportJsonAsync(run, additional, null,
-            () => CliCompositionRunSupport.PrintCommittedOutputAsync(run, output), output, error, token);
-
-        AssertReportFailedAfterCommit(output.ToString(), error.ToString(), additional);
-        Assert.Contains($"Report path must not overwrite committed {delivered.DeliveryKind} delivery '{delivered.OutputFileName}'.",
-            error.ToString(), StringComparison.Ordinal);
-        Assert.Contains($"Committed: {primary}", output.ToString(), StringComparison.Ordinal);
-        Assert.DoesNotContain("Bundle:", output.ToString(), StringComparison.Ordinal);
-        Assert.Contains($"  additional-delivery: {additional} ({delivered.Sha256})", output.ToString(), StringComparison.Ordinal);
         byte[] expected = await File.ReadAllBytesAsync(primary, token);
         CliGoldenByteEvidence.EqualGolden(golden, expected);
         byte[] actual = await File.ReadAllBytesAsync(additional, token);

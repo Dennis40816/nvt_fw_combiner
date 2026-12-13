@@ -1,7 +1,5 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Threading;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -13,32 +11,7 @@ public sealed partial class AbSameTpConflictModal : UserControl
     public AbSameTpConflictModal()
     {
         InitializeComponent();
-        AttachedToVisualTree += AbSameTpConflictModal_OnAttachedToVisualTree;
-        PropertyChanged += AbSameTpConflictModal_OnPropertyChanged;
-    }
-
-    private void AbSameTpConflictModal_OnAttachedToVisualTree(
-        object? sender,
-        VisualTreeAttachmentEventArgs e)
-    {
-        FocusInitialControl();
-    }
-
-    private void AbSameTpConflictModal_OnPropertyChanged(
-        object? sender,
-        AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property == IsVisibleProperty && IsVisible && VisualRoot is not null)
-        {
-            FocusInitialControl();
-        }
-    }
-
-    private void FocusInitialControl()
-    {
-        Dispatcher.UIThread.Post(
-            () => _ = CancelButton.Focus(),
-            DispatcherPriority.Input);
+        ModalInitialFocus.Register(this, () => CancelButton);
     }
 
     private void AbSameTpConflictModal_OnKeyDown(object? sender, KeyEventArgs e)

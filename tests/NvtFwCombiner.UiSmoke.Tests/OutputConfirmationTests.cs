@@ -503,7 +503,7 @@ public sealed partial class OutputConfirmationTests
                 _ = Directory.CreateDirectory(outputDirectory);
                 using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
                 Assert.NotNull(frame);
-                frame.SavePng(Path.Combine(outputDirectory, $"output-confirmation-{(bundle ? "bundle" : "loose")}-{(additional ? "extra" : "single")}-{(chineseDark ? "dark-zh" : "light-en")}{(countA > 1 ? "-cascade" : "")}{(ic == "NT51929" ? "-nt51929" : "")}{(customAlias ? $"-{rawA:X2}-{rawB:X2}" : "")}.png"));
+                frame.SavePng(Path.Combine(outputDirectory, $"output-confirmation-{(bundle ? "bundle" : "loose")}-{(additional ? "extra" : "single")}-{(chineseDark ? "dark-zh" : "light-en")}{(tallerCjkMetrics ? "-taller-cjk" : "")}{(countA > 1 ? "-cascade" : "")}{(ic == "NT51929" ? "-nt51929" : "")}{(customAlias ? $"-{rawA:X2}-{rawB:X2}" : "")}.png"));
             }
         }
         finally { window.Close(); }

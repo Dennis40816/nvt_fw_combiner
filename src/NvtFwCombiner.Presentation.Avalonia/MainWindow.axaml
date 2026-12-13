@@ -156,31 +156,19 @@
 
     <ContentControl Grid.Row="1" Content="{Binding Navigation}" ContentTemplate="{StaticResource NavigationTrailPanelTemplate}" />
 
-    <ContentControl
-        x:Name="DeviceContextHost"
-        Grid.Row="2"
-        ContentTemplate="{StaticResource DeviceContextPanelTemplate}"
-        IsVisible="{Binding IsDeviceContextVisible}" />
+    <ContentControl x:Name="DeviceContextHost" Grid.Row="2" IsVisible="{Binding IsDeviceContextVisible}"
+                    ContentTemplate="{StaticResource DeviceContextPanelTemplate}" />
 
     <ScrollViewer Grid.Row="3" Classes="contentScrollSurface" VerticalScrollBarVisibility="Visible"
                   IsVisible="{Binding !IsMergeVisible}">
       <Grid Margin="28,24,28,132">
-        <ContentControl
-            x:Name="HomePageHost"
-            Grid.Row="0"
-            IsVisible="{Binding IsHomeVisible}"
+        <ContentControl x:Name="HomePageHost" IsVisible="{Binding IsHomeVisible}"
             ContentTemplate="{StaticResource HomePageTemplate}" />
 
-        <ContentControl
-            x:Name="HexEditorPageHost"
-            Grid.Row="0"
-            IsVisible="{Binding IsHexEditorVisible}"
+        <ContentControl x:Name="HexEditorPageHost" IsVisible="{Binding IsHexEditorVisible}"
             ContentTemplate="{StaticResource HexEditorPageTemplate}" />
 
-        <ContentControl
-            x:Name="ReplacePageHost"
-            Grid.Row="0"
-            IsVisible="{Binding IsReplaceVisible}">
+        <ContentControl x:Name="ReplacePageHost" IsVisible="{Binding IsReplaceVisible}">
           <ContentControl.ContentTemplate>
             <DataTemplate DataType="vm:ReplacePresentationViewModel">
               <Border Container.Name="ReplaceWorkspace" Container.Sizing="Width">
@@ -222,11 +210,8 @@
           <ContentControl Grid.Row="1" Grid.ColumnSpan="2" Content="{Binding}"
                           ContentTemplate="{StaticResource CtrlRamModeSettingsTemplate}" />
 
-          <ContentControl
-              Classes="replaceInput"
-              Grid.Row="2"
-              Content="{Binding}"
-              ContentTemplate="{StaticResource ReplaceModeContentTemplate}" />
+          <ContentControl Classes="replaceInput" Grid.Row="2" Content="{Binding}"
+                          ContentTemplate="{StaticResource ReplaceModeContentTemplate}" />
 
           <StackPanel Classes="replaceOutputColumn" Spacing="{DynamicResource NfcSpace16}" VerticalAlignment="Top">
             <views:OutputLayoutPanel
@@ -264,81 +249,12 @@
         IsVisible="{Binding IsCompositionActionRailVisible}"
         Orientation="Vertical"
         Spacing="{DynamicResource NfcSpace8}">
-        <Grid IsVisible="{Binding IsReplaceVisible}">
-          <ContentControl
-              x:Name="ReplaceInspectionStatusCard"
-              Width="334"
-              Margin="0,0,6,0"
-              Padding="12,10"
-              Focusable="True"
-              KeyboardNavigation.IsTabStop="False"
-              AutomationProperties.Name="{Binding Replace.Inspection.Loading.AccessibleStatus}"
-              behaviors:FocusOnRevealBehavior.IsEnabled="{Binding Replace.Inspection.Loading.CanRetry}"
-              Content="{Binding Replace.Inspection.Loading}"
-              ContentTemplate="{StaticResource ForegroundLoadingStatusTemplate}"
-              IsVisible="{Binding Replace.Inspection.Loading.IsExpanded}" />
-          <Button
-              x:Name="ReplaceInspectionCollapseButton"
-              Margin="26,22"
-              HorizontalAlignment="Left"
-              VerticalAlignment="Bottom"
-              Classes="semanticAction secondary"
-              AutomationProperties.Name="{Binding Replace.Inspection.Loading.InspectionStatusCollapseLabel}"
-              Command="{Binding Replace.Inspection.Loading.CollapseCommand}"
-              Content="{Binding Replace.Inspection.Loading.InspectionStatusCollapseLabel}"
-              IsVisible="{Binding Replace.Inspection.Loading.CanCollapse}" />
-          <Button
-              x:Name="ReplaceInspectionReopenButton"
-              Width="44"
-              Classes="railAction"
-              Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
-              AutomationProperties.Name="{Binding Replace.Inspection.Loading.InspectionStatusOpenLabel}"
-              AutomationProperties.HelpText="{Binding Replace.Inspection.Loading.AccessibleStatus}"
-              behaviors:FocusOnRevealBehavior.IsEnabled="True"
-              Command="{Binding Replace.Inspection.Loading.ExpandCommand}"
-              IsVisible="{Binding Replace.Inspection.Loading.IsCollapsed}"
-              ToolTip.Tip="{Binding Replace.Inspection.Loading.InspectionStatusOpenLabel}">
-            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="!" />
-          </Button>
-        </Grid>
-        <Grid IsVisible="{Binding IsMergeVisible}">
-          <ContentControl
-              x:Name="MergeInspectionStatusCard"
-              Width="334"
-              Margin="0,0,6,0"
-              Padding="12,10"
-              Focusable="True"
-              KeyboardNavigation.IsTabStop="False"
-              AutomationProperties.Name="{Binding Merge.Inspection.Loading.AccessibleStatus}"
-              behaviors:FocusOnRevealBehavior.IsEnabled="{Binding Merge.Inspection.Loading.CanRetry}"
-              Content="{Binding Merge.Inspection.Loading}"
-              ContentTemplate="{DynamicResource ForegroundLoadingStatusTemplate}"
-              IsVisible="{Binding Merge.Inspection.Loading.IsExpanded}" />
-          <Button
-              x:Name="MergeInspectionCollapseButton"
-              Margin="26,22"
-              HorizontalAlignment="Left"
-              VerticalAlignment="Bottom"
-              Classes="semanticAction secondary"
-              AutomationProperties.Name="{Binding Merge.Inspection.Loading.InspectionStatusCollapseLabel}"
-              Command="{Binding Merge.Inspection.Loading.CollapseCommand}"
-              Content="{Binding Merge.Inspection.Loading.InspectionStatusCollapseLabel}"
-              IsVisible="{Binding Merge.Inspection.Loading.CanCollapse}" />
-          <Button
-              x:Name="MergeInspectionReopenButton"
-              Width="44"
-              HorizontalAlignment="Right"
-              Classes="railAction"
-              Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
-              AutomationProperties.Name="{Binding Merge.Inspection.Loading.InspectionStatusOpenLabel}"
-              AutomationProperties.HelpText="{Binding Merge.Inspection.Loading.AccessibleStatus}"
-              behaviors:FocusOnRevealBehavior.IsEnabled="True"
-              Command="{Binding Merge.Inspection.Loading.ExpandCommand}"
-              IsVisible="{Binding Merge.Inspection.Loading.IsCollapsed}"
-              ToolTip.Tip="{Binding Merge.Inspection.Loading.InspectionStatusOpenLabel}">
-            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="!" />
-          </Button>
-        </Grid>
+        <ContentControl IsVisible="{Binding IsReplaceVisible}" HorizontalContentAlignment="Stretch"
+                        Content="{Binding Replace.Inspection.Loading}"
+                        ContentTemplate="{StaticResource InspectionStatusTemplate}" />
+        <ContentControl IsVisible="{Binding IsMergeVisible}" HorizontalContentAlignment="Stretch"
+                        Content="{Binding Merge.Inspection.Loading}"
+                        ContentTemplate="{StaticResource InspectionStatusTemplate}" />
         <views:BuildActions x:Name="MergeBuildActions"
             IsVisible="{Binding IsMergeVisible}"
             CanBuild="{Binding Merge.CanBuildMerge}"
@@ -550,7 +466,7 @@
     </Grid>
 
     <!-- The toast that waits for the user stays under every blocking surface. The passive report toast has its own layer above the report window, see ReportToastLayer. -->
-    <StackPanel Grid.RowSpan="5" HorizontalAlignment="Center" VerticalAlignment="Top">
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Top">
       <!-- Outside ShellInteractionHost, so it must stay inert while that host is disabled or any blocking surface covers it. -->
       <Panel IsEnabled="{Binding IsFreeOfBlockingSurface}">
         <views:ToastCard
@@ -567,10 +483,7 @@
       </Panel>
     </StackPanel>
 
-    <ContentControl
-        x:Name="OutputDeliveryConfirmationModalHost"
-        Grid.RowSpan="5"
-        IsVisible="{Binding OutputDelivery.IsOpen}">
+    <ContentControl x:Name="OutputDeliveryConfirmationModalHost" IsVisible="{Binding OutputDelivery.IsOpen}">
       <ContentControl.ContentTemplate>
         <DataTemplate DataType="vm:OutputDeliveryConfirmationViewModel">
           <views:OutputDeliveryConfirmationModal IsOpen="{Binding IsOpen}" />
@@ -578,41 +491,26 @@
       </ContentControl.ContentTemplate>
     </ContentControl>
 
-    <ContentControl
-        x:Name="ReplaceSelectionModalHost"
-        Grid.RowSpan="5"
-        IsVisible="{Binding Replace.IsReplaceSelectionModalOpen}">
+    <ContentControl x:Name="ReplaceSelectionModalHost" IsVisible="{Binding Replace.IsReplaceSelectionModalOpen}">
       <ContentControl.ContentTemplate>
-        <DataTemplate DataType="vm:ReplacePresentationViewModel">
-          <views:ReplaceSelectionModal />
-        </DataTemplate>
+        <DataTemplate DataType="vm:ReplacePresentationViewModel"><views:ReplaceSelectionModal /></DataTemplate>
       </ContentControl.ContentTemplate>
     </ContentControl>
 
-    <ContentControl
-        x:Name="WorkflowContextSetupModalHost"
-        Grid.RowSpan="5"
-        IsVisible="{Binding WorkflowSession.IsWorkflowContextModalOpen}">
+    <ContentControl x:Name="WorkflowContextSetupModalHost" IsVisible="{Binding WorkflowSession.IsWorkflowContextModalOpen}">
       <ContentControl.ContentTemplate>
-        <DataTemplate DataType="vm:WorkflowSessionPresentationViewModel">
-          <views:WorkflowContextSetupModal />
-        </DataTemplate>
+        <DataTemplate DataType="vm:WorkflowSessionPresentationViewModel"><views:WorkflowContextSetupModal /></DataTemplate>
       </ContentControl.ContentTemplate>
     </ContentControl>
 
-    <ContentControl
-        x:Name="NavigationClearConfirmationModalHost"
-        ZIndex="100"
-        Grid.RowSpan="5"
+    <ContentControl x:Name="NavigationClearConfirmationModalHost" ZIndex="100"
         IsVisible="{Binding Navigation.IsNavigationClearConfirmationOpen}">
       <ContentControl.ContentTemplate>
-        <DataTemplate DataType="vm:ShellNavigationViewModel">
-          <views:NavigationClearConfirmationModal />
-        </DataTemplate>
+        <DataTemplate DataType="vm:ShellNavigationViewModel"><views:NavigationClearConfirmationModal /></DataTemplate>
       </ContentControl.ContentTemplate>
     </ContentControl>
 
-    <ContentControl Grid.RowSpan="5" Content="{Binding IssueProjection}"
+    <ContentControl Content="{Binding IssueProjection}"
                     IsVisible="{Binding IssueProjection.IsHexDialogOpen}">
       <ContentControl.ContentTemplate>
         <DataTemplate DataType="vm:MergeIssueProjection" x:DataType="vm:MergeIssueProjection">
@@ -621,17 +519,13 @@
       </ContentControl.ContentTemplate>
     </ContentControl>
 
-    <ContentControl x:Name="AbSameTpConflictModalHost" Grid.RowSpan="5"
-        IsVisible="{Binding Merge.IsAbSameTpConflictPromptOpen}">
+    <ContentControl x:Name="AbSameTpConflictModalHost" IsVisible="{Binding Merge.IsAbSameTpConflictPromptOpen}">
       <ContentControl.ContentTemplate>
-        <DataTemplate DataType="vm:MergePresentationViewModel">
-          <views:AbSameTpConflictModal />
-        </DataTemplate>
+        <DataTemplate DataType="vm:MergePresentationViewModel"><views:AbSameTpConflictModal /></DataTemplate>
       </ContentControl.ContentTemplate>
     </ContentControl>
 
-    <ContentControl x:Name="AbDummyDpConfirmationModalHost" Grid.RowSpan="5"
-        IsVisible="{Binding Merge.IsAbDummyDpPromptOpen}">
+    <ContentControl x:Name="AbDummyDpConfirmationModalHost" IsVisible="{Binding Merge.IsAbDummyDpPromptOpen}">
       <ContentControl.ContentTemplate>
         <DataTemplate DataType="vm:MergePresentationViewModel">
           <views:AbDummyDpConfirmationModal IsOpen="{Binding IsAbDummyDpPromptOpen}" />
@@ -639,26 +533,18 @@
       </ContentControl.ContentTemplate>
     </ContentControl>
 
-    <ContentControl Grid.RowSpan="5" Content="{Binding LoadedHexEditorWorkspace}">
+    <ContentControl Content="{Binding LoadedHexEditorWorkspace}">
       <ContentControl.ContentTemplate>
         <DataTemplate DataType="vm:HexEditorWorkspaceViewModel">
-          <views:HexEditorInsertBytesModal IsVisible="{Binding IsInsertBytesPromptOpen}" />
+          <Panel>
+            <views:HexEditorInsertBytesModal IsVisible="{Binding IsInsertBytesPromptOpen}" />
+            <views:HexEditorSaveModal IsVisible="{Binding IsSaveConfirmationOpen}" />
+          </Panel>
         </DataTemplate>
       </ContentControl.ContentTemplate>
     </ContentControl>
 
-    <ContentControl Grid.RowSpan="5" Content="{Binding LoadedHexEditorWorkspace}">
-      <ContentControl.ContentTemplate>
-        <DataTemplate DataType="vm:HexEditorWorkspaceViewModel">
-          <views:HexEditorSaveModal IsVisible="{Binding IsSaveConfirmationOpen}" />
-        </DataTemplate>
-      </ContentControl.ContentTemplate>
-    </ContentControl>
-
-    <ContentControl
-        x:Name="MessageCenterModalHost"
-        Grid.RowSpan="5"
-        IsVisible="{Binding MessageCenter.IsOpen}">
+    <ContentControl x:Name="MessageCenterModalHost" IsVisible="{Binding MessageCenter.IsOpen}">
       <ContentControl.ContentTemplate>
         <DataTemplate DataType="vm:MessageCenterViewModel">
           <views:MessageCenterModal LoadReportRequested="LoadReportJsonButton_OnClick" />
@@ -666,20 +552,15 @@
       </ContentControl.ContentTemplate>
     </ContentControl>
 
-    <ContentControl
-        x:Name="ReportModalHost"
-        Grid.RowSpan="5"
-        IsVisible="{Binding Reports.IsReportModalOpen}">
+    <ContentControl x:Name="ReportModalHost" IsVisible="{Binding Reports.IsReportModalOpen}">
       <ContentControl.ContentTemplate>
-        <DataTemplate DataType="vm:ReportPresentationViewModel">
-          <views:ReportModal />
-        </DataTemplate>
+        <DataTemplate DataType="vm:ReportPresentationViewModel"><views:ReportModal /></DataTemplate>
       </ContentControl.ContentTemplate>
     </ContentControl>
 
     <!-- Declared after the report window, so a report toast stays visible while that window is open.
          The spacer keeps the slot of the waiting toast, so the two toasts never cover each other. -->
-    <StackPanel x:Name="ReportToastLayer" Grid.RowSpan="5" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False">
+    <StackPanel x:Name="ReportToastLayer" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False">
       <Panel Height="{Binding #ActionToast.Bounds.Height}" IsVisible="{Binding #ActionToast.IsVisible}" />
       <ContentControl
           x:Name="ReportToastHost"

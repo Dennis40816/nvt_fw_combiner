@@ -1,3 +1,5 @@
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Application.Authoring;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.MemoryLayout;
@@ -108,7 +110,16 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
     public string DisplayDetail => HasFile ? FirmwarePathDisplay.Normalize(FilePath!) : string.Empty;
 
     /// <summary>Current immutable Application inspection used only by this selected slot projection.</summary>
-    internal FirmwareInspectionSnapshot? CurrentInspectionProjection { get; private set; }
+    internal FirmwareInspectionSnapshot? CurrentInspectionProjection
+    {
+        get;
+        private set
+        {
+            field = value;
+            OnPropertyChanged(nameof(DetectedBaseTypeLabel));
+            OnPropertyChanged(nameof(HasDetectedBaseType));
+        }
+    }
 
     /// <summary>Displays the Application's detected Base type without inferring it from UI state.</summary>
     public string DetectedBaseTypeLabel => SlotKind == FirmwareSlotKind.Base && HasFile
@@ -145,8 +156,7 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
         IsInputInspectionPending || InputInspectionSeverity is not null || IsBaseDiscoveryInspected;
 
     public bool BlocksBuild =>
-        InputInspectionSeverity == FirmwareInputInspectionSeverity.Blocking ||
-        SelectionReadinessState == ResolvedChildReadiness.Blocked;
+        IsInputInspectionBlocking || SelectionReadinessState == ResolvedChildReadiness.Blocked;
 
     public bool IsInputInspectionPending { get; private set; }
 
@@ -237,8 +247,7 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
         }
 
         string nextLabel = isLinked ? label : string.Empty;
-        if (_isSelectionLinked == isLinked &&
-            string.Equals(_selectionLinkLabel, nextLabel, StringComparison.Ordinal))
+        if (_isSelectionLinked == isLinked && _selectionLinkLabel == nextLabel)
         {
             return;
         }
@@ -256,8 +265,7 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(facts);
 
-        bool preserveExpansion = HasAdditionalFirmwareFacts;
-        bool wasExpanded = IsAdditionalFirmwareFactsExpanded;
+        bool expand = HasAdditionalFirmwareFacts ? IsAdditionalFirmwareFactsExpanded : expandAdditionalByDefault;
         FirmwareFacts.Clear();
         foreach (FirmwareSlotFactViewModel fact in facts)
         {
@@ -267,8 +275,7 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
             }
         }
 
-        IsAdditionalFirmwareFactsExpanded = HasAdditionalFirmwareFacts &&
-            (preserveExpansion ? wasExpanded : expandAdditionalByDefault);
+        IsAdditionalFirmwareFactsExpanded = HasAdditionalFirmwareFacts && expand;
         OnPropertyChanged(nameof(HasFirmwareFacts));
         OnPropertyChanged(nameof(PrimaryFirmwareFacts));
         OnPropertyChanged(nameof(AdditionalFirmwareFacts));
@@ -286,15 +293,18 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
         }
 
         CurrentInspectionProjection = inspection;
-        OnPropertyChanged(nameof(DetectedBaseTypeLabel));
-        OnPropertyChanged(nameof(HasDetectedBaseType));
     }
 
     internal void ClearCurrentInspectionProjection()
     {
         CurrentInspectionProjection = null;
-        OnPropertyChanged(nameof(DetectedBaseTypeLabel));
-        OnPropertyChanged(nameof(HasDetectedBaseType));
+    }
+
+    internal void ClearInspection()
+    {
+        SetFirmwareFacts([]);
+        ClearInputInspection();
+        ClearCurrentInspectionProjection();
     }
 
     /// <summary>Reprojects cached facts after a language change without collapsing overflow disclosure state.</summary>
@@ -309,22 +319,15 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
     public void SetInputInspectionPending(string status)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(status);
-        InputIssueStatus = null;
-        IsInputInspectionPending = true;
-        InputAvailabilityIssue = MemoryInputAvailabilityIssue.None;
-        InputAuthoringIssues = [];
-        IsBaseDiscoveryInspected = false;
-        InputInspectionSeverity = null;
-        InputInspectionStatus = status;
-        NotifyInputInspectionChanged();
+        PublishInspectionStatus(status, pending: true);
     }
 
     public void SetInputInspection(
         FirmwareInputInspectionSeverity severity,
         string status,
-        NvtFwCombiner.Application.Authoring.AuthoringInputSlotStatus? inspectedStatus = null,
+        AuthoringInputSlotStatus? inspectedStatus = null,
         MemoryInputAvailabilityIssue availabilityIssue = MemoryInputAvailabilityIssue.None,
-        IReadOnlyList<NvtFwCombiner.Domain.Composition.CompositionIssue>? authoringIssues = null)
+        IReadOnlyList<CompositionIssue>? authoringIssues = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(status);
         if (!Enum.IsDefined(severity))
@@ -335,38 +338,27 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
         InputIssueStatus = inspectedStatus;
         InputAvailabilityIssue = availabilityIssue;
         InputAuthoringIssues = Array.AsReadOnly([.. authoringIssues ?? []]);
-        IsInputInspectionPending = false;
-        IsBaseDiscoveryInspected = false;
-        InputInspectionSeverity = severity;
-        InputInspectionStatus = status;
-        NotifyInputInspectionChanged();
+        PublishInspectionStatus(status, severity);
     }
 
     /// <summary>Projects a typed base-only discovery without claiming terminal input health.</summary>
     public void SetBaseDiscoveryInspected(string detail)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(detail);
-        InputIssueStatus = null;
-        InputAvailabilityIssue = MemoryInputAvailabilityIssue.None;
-        InputAuthoringIssues = [];
-        IsInputInspectionPending = false;
-        IsBaseDiscoveryInspected = true;
-        InputInspectionSeverity = null;
-        InputInspectionStatus = detail;
-        NotifyInputInspectionChanged();
+        PublishInspectionStatus(detail, baseInspected: true);
     }
 
     /// <summary>Clears stale input health when the selected path or compiled context changes.</summary>
     public void ClearInputInspection()
     {
+        PublishInspectionStatus(string.Empty);
+    }
+
+    private void ClearInputIssues()
+    {
         InputIssueStatus = null;
         InputAvailabilityIssue = MemoryInputAvailabilityIssue.None;
         InputAuthoringIssues = [];
-        IsInputInspectionPending = false;
-        IsBaseDiscoveryInspected = false;
-        InputInspectionSeverity = null;
-        InputInspectionStatus = string.Empty;
-        NotifyInputInspectionChanged();
     }
 
     /// <summary>Applies one localized projection of Application input-selection readiness.</summary>
@@ -385,11 +377,21 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
             throw new ArgumentOutOfRangeException(nameof(state), state, null);
         }
 
-        if (SelectionReadinessState == state &&
-            SelectionReadinessCanSelect == canSelect &&
-            string.Equals(SelectionReadinessLabel, label, StringComparison.Ordinal) &&
-            string.Equals(SelectionReadinessDetail, detail, StringComparison.Ordinal) &&
-            string.Equals(SelectionReadinessAutomationText, automationText, StringComparison.Ordinal))
+        ApplySelectionReadiness(state, label, detail, automationText, canSelect);
+    }
+
+    /// <summary>Clears selection readiness when the active workflow has no matching group member.</summary>
+    public void ClearSelectionReadiness()
+    {
+        ApplySelectionReadiness(null, string.Empty, string.Empty, string.Empty, null);
+    }
+
+    private void ApplySelectionReadiness(
+        ResolvedChildReadiness? state, string label, string detail, string automationText, bool? canSelect)
+    {
+        if (SelectionReadinessState == state && SelectionReadinessCanSelect == canSelect &&
+            SelectionReadinessLabel == label && SelectionReadinessDetail == detail &&
+            SelectionReadinessAutomationText == automationText)
         {
             return;
         }
@@ -399,45 +401,7 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
         SelectionReadinessLabel = label;
         SelectionReadinessDetail = detail;
         SelectionReadinessAutomationText = automationText;
-        NotifySelectionReadinessChanged();
-    }
 
-    /// <summary>Clears selection readiness when the active workflow has no matching group member.</summary>
-    public void ClearSelectionReadiness()
-    {
-        if (SelectionReadinessState is null &&
-            SelectionReadinessCanSelect is null &&
-            SelectionReadinessLabel.Length == 0 &&
-            SelectionReadinessDetail.Length == 0 &&
-            SelectionReadinessAutomationText.Length == 0)
-        {
-            return;
-        }
-
-        SelectionReadinessState = null;
-        SelectionReadinessCanSelect = null;
-        SelectionReadinessLabel = string.Empty;
-        SelectionReadinessDetail = string.Empty;
-        SelectionReadinessAutomationText = string.Empty;
-        NotifySelectionReadinessChanged();
-    }
-
-    private void NotifyInputInspectionChanged()
-    {
-        OnPropertyChanged(nameof(HasInputInspectionStatus));
-        OnPropertyChanged(nameof(BlocksBuild));
-        OnPropertyChanged(nameof(IsInputInspectionPending));
-        OnPropertyChanged(nameof(IsBaseDiscoveryInspected));
-        OnPropertyChanged(nameof(InputInspectionSeverity));
-        OnPropertyChanged(nameof(InputInspectionStatus));
-        OnPropertyChanged(nameof(IsInputInspectionBlocking));
-        OnPropertyChanged(nameof(IsInputInspectionWarning));
-        OnPropertyChanged(nameof(IsInputInspectionValid));
-        NotifySemanticStateChanged();
-    }
-
-    private void NotifySelectionReadinessChanged()
-    {
         OnPropertyChanged(nameof(HasSelectionReadinessStatus));
         OnPropertyChanged(nameof(SelectionReadinessState));
         OnPropertyChanged(nameof(SelectionReadinessCanSelect));
@@ -449,4 +413,26 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
         NotifySemanticStateChanged();
     }
 
+    private void PublishInspectionStatus(
+        string status, FirmwareInputInspectionSeverity? severity = null, bool pending = false, bool baseInspected = false)
+    {
+        if (severity is null)
+        {
+            ClearInputIssues();
+        }
+        IsInputInspectionPending = pending;
+        IsBaseDiscoveryInspected = baseInspected;
+        InputInspectionSeverity = severity;
+        InputInspectionStatus = status;
+        OnPropertyChanged(nameof(HasInputInspectionStatus));
+        OnPropertyChanged(nameof(BlocksBuild));
+        OnPropertyChanged(nameof(IsInputInspectionPending));
+        OnPropertyChanged(nameof(IsBaseDiscoveryInspected));
+        OnPropertyChanged(nameof(InputInspectionSeverity));
+        OnPropertyChanged(nameof(InputInspectionStatus));
+        OnPropertyChanged(nameof(IsInputInspectionBlocking));
+        OnPropertyChanged(nameof(IsInputInspectionWarning));
+        OnPropertyChanged(nameof(IsInputInspectionValid));
+        NotifySemanticStateChanged();
+    }
 }

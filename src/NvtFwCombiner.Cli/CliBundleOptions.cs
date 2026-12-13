@@ -26,7 +26,7 @@ internal static class CliBundleOptions
             return true;
         }
 
-        if (!StringComparer.Ordinal.Equals(action, "build"))
+        if (action != "build")
         {
             error.WriteLine("error: --bundle-parent is available only for build");
             return false;
@@ -53,7 +53,6 @@ internal static class CliBundleOptions
         IReadOnlyDictionary<string, string> values,
         TextWriter error,
         out CompositionOutputBundleIntent? intent,
-        CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null,
         string? additionalDeliveryKind = null,
         CompositionOutputBundleProposal? preparedProposal = null,
         string? defaultParentDirectory = null)
@@ -63,14 +62,12 @@ internal static class CliBundleOptions
         ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(error);
         intent = null;
-        if (!IsEnabled(values) && preparedProposal?.DefaultBundleEnabled != true)
+        if (!IsEnabled(values) && preparedProposal is null)
         {
             return true;
         }
 
-        CompositionOutputBundleProposal proposal = preparedProposal ?? outputNaming.ResolveAcceptedBundleProposal(
-            acceptedSession,
-            ctrlRamVersionEdit);
+        CompositionOutputBundleProposal proposal = preparedProposal ?? outputNaming.ResolveAcceptedBundleProposal(acceptedSession);
         string? parentDirectory = values.GetValueOrDefault(ParentOption) ?? defaultParentDirectory;
         if (string.IsNullOrWhiteSpace(parentDirectory))
         {
@@ -82,15 +79,9 @@ internal static class CliBundleOptions
         string folderName = values.GetValueOrDefault(NameOption) ?? proposal.FolderName;
         try
         {
-            intent = proposal.CreateIntent(
-                parentDirectory,
-                folderName,
-                additionalDeliveryKind);
+            intent = proposal.CreateIntent(parentDirectory, folderName, additionalDeliveryKind);
         }
-        catch (ArgumentException exception) when (
-            StringComparer.Ordinal.Equals(
-                exception.ParamName,
-                "additionalDeliveryKind"))
+        catch (ArgumentException exception) when (exception.ParamName == nameof(additionalDeliveryKind))
         {
             error.WriteLine($"error: bundle.additional-delivery-unavailable: {exception.Message}");
             return false;
