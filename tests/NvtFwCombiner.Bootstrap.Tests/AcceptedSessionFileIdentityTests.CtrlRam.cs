@@ -48,10 +48,11 @@ public sealed partial class AcceptedSessionFileIdentityTests
             .Distinct(StringComparer.Ordinal));
         Assert.All(result.Report.Inputs, static input =>
             Assert.Equal(input.AddressSpaceId, input.ArtifactId));
-        string replacementAddressSpaceId = result.Report.Inputs.Single(input =>
-            input.AddressSpaceId != CompositionAddressSpaceIds.ReferenceBase).AddressSpaceId;
+        InputArtifactSummary replacement = result.Report.Inputs.Single(input =>
+            input.AddressSpaceId != CompositionAddressSpaceIds.ReferenceBase);
+        Assert.Null(replacement.ExecutionSnapshot);
         Assert.Contains(result.Report.Operations, operation =>
-            operation.SourceSpaceId == replacementAddressSpaceId);
+            operation.SourceSpaceId == replacement.AddressSpaceId);
         AssertOperationProjection(accepted, result);
     }
 

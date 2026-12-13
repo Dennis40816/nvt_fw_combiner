@@ -129,6 +129,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                     primaryImage.LongLength,
                     standardMergeInputBatch,
                     ctrlRamInputBatch);
+            _ = abMergeInputBatch.Statuses.TryGetValue(input.InspectionId, out AuthoringInputSlotStatus? abStatus);
             FirmwareInspectionSnapshot snapshot = InspectFirmware(
                 inspection,
                 icId,
@@ -142,10 +143,11 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 input.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase
                     ? ctrlRamInputBatch.CtrlRamBaseInspection : null,
                 input.StandardMergeAddressSpaceId is not null
-                    ? standardMergeStatus?.TpSvnObservations ?? [] : null);
+                    ? standardMergeStatus?.TpSvnObservations ?? [] : null,
+                abStatus);
             if (!string.IsNullOrWhiteSpace(input.AbMergeAddressSpaceId))
             {
-                AuthoringInputSlotStatus status = abMergeInputBatch.Statuses[input.InspectionId];
+                AuthoringInputSlotStatus status = abStatus!;
                 AbMergeInputFacts abFacts = abMergeInputBatch.Facts[input.InspectionId];
                 byte? commonEventBuffer = null;
                 if ((input.AbMergeAddressSpaceId is CompositionAddressSpaceIds.TpAInput or
@@ -250,7 +252,8 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         string? standardMergeAddressSpaceId = null,
         FirmwareMetadataPlanAuthority? metadataAuthority = null,
         CtrlRamBaseInspection? baseInspection = null,
-        IReadOnlyList<AuthoringTpSvnObservation>? tpSvnObservations = null)
+        IReadOnlyList<AuthoringTpSvnObservation>? tpSvnObservations = null,
+        AuthoringInputSlotStatus? abStatus = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -317,10 +320,21 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             standardMergeAddressSpaceId == CompositionAddressSpaceIds.TpInput && metadataAuthority.IsApplicable
                 ? metadataAuthority.Plan : null;
         FirmwareConfigGeneralParametersFacts? parameters = null;
-        FirmwareConfigMetadata? firmwareConfig = !isAbReference && inspection._projection.IsKnownIcId(icId) &&
-            FirmwareConfigMetadataReader.TryReadBackup(image, ResolveCtrlRamBaseNvtEndFlag(inspection._firmwareSource, icId),
-                tpPlan, out FirmwareConfigMetadata metadata, out _, out parameters, dpMetadata.Snapshot)
-                ? metadata : null;
+        FileStamp imageStamp = FileStamp.FromBytes(image);
+        FirmwareConfigMetadata? firmwareConfig = null;
+        if (!isAbReference && inspection._projection.IsKnownIcId(icId))
+        {
+            FirmwareNvtEndFlagResolution endFlag = ResolveCtrlRamBaseNvtEndFlag(inspection._firmwareSource, icId);
+            if (abStatus is not null && abStatus.FileStamp == imageStamp)
+            {
+                firmwareConfig = abStatus.Inspection?.GetFullImageTpBackup(endFlag);
+            }
+            if (firmwareConfig is null && FirmwareConfigMetadataReader.TryReadBackup(image, endFlag,
+                tpPlan, out FirmwareConfigMetadata metadata, out _, out parameters, dpMetadata.Snapshot))
+            {
+                firmwareConfig = metadata;
+            }
+        }
         LegacyCombinerPostbuildProfile? postbuildProfile = TryResolvePostbuildProfileForDisplay(
             inspection._projection,
             icId,
@@ -345,7 +359,6 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             detectedIcHintSource = FirmwareIcHintSource.PrintableHeader;
         }
 
-        FileStamp imageStamp = FileStamp.FromBytes(image);
         bool isCurrentStandardBase = baseInspection is not null &&
             baseInspection.Kind is CtrlRamBaseKind.StandardTp or CtrlRamBaseKind.StandardFlash &&
             baseInspection.ReferenceStamp == imageStamp &&

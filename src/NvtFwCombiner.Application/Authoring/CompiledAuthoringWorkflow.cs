@@ -16,6 +16,8 @@ public sealed partial class CompiledAuthoringWorkflowService
 {
     private readonly ICompiledAuthoringWorkflowResolver _resolver;
 
+    internal TpPairInspection? TpPair { get; init; }
+
     /// <summary>Creates one workflow use case over its compiler adapter.</summary>
     public CompiledAuthoringWorkflowService(ICompiledAuthoringWorkflowResolver resolver)
     {
@@ -274,7 +276,7 @@ public sealed partial class CompiledAuthoringWorkflowService
                     static binding => binding.AddressSpaceId,
                     binding => selectedBySlotId[binding.SlotId].SelectedPathHint,
                     StringComparer.Ordinal),
-                selectedSlotIds)
+                selectedSlotIds, TpPair)
                 .ToDictionary(
                     static pair => pair.Key,
                     pair => _resolver.RetainInputObservations(

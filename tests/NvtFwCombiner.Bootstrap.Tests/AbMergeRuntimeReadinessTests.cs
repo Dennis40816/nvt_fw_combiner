@@ -266,7 +266,8 @@ public sealed partial class AbMergeGoldenRegressionTests
         ICompositionExecutionDestinationProvider destinations,
         Func<CompositionExternalProcessorLease> acquire,
         Func<long, bool> generationIsCurrent,
-        ICanonicalCapabilityQuery? capabilities = null)
+        ICanonicalCapabilityQuery? capabilities = null,
+        ISelectedFileContentInspector? contentInspector = null)
     {
         return new CompositionExecutionExperience(
             capabilities ?? run.Catalog,
@@ -275,7 +276,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             generationIsCurrent,
             new SystemClock(),
             run.Authoring,
-            new FileContentSnapshotInspector());
+            contentInspector ?? new FileContentSnapshotInspector());
     }
 
     private sealed record AcceptedAbRun(
@@ -340,9 +341,12 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         internal int Calls { get; private set; }
 
+        internal IReadOnlyList<InputArtifactBinding> Bindings { get; private set; } = [];
+
         public CompositionExecutionDestination Prepare(CompositionExecutionDestinationRequest request)
         {
             Calls++;
+            Bindings = request.Bindings;
             onPrepare?.Invoke();
             return _inner.Prepare(request);
         }

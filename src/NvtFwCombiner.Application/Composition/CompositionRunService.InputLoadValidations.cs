@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -6,17 +7,22 @@ public sealed partial class CompositionRunService
 {
     private static List<InputLoadValidationEvaluation> EvaluateInputLoad(
         CompiledComposition compiledComposition,
-        IReadOnlyDictionary<string, byte[]> inputBytes)
+        IReadOnlyDictionary<string, byte[]> inputBytes,
+        IEnumerable<CompiledInputArtifactInspectionResult> inspections)
     {
-        var evaluations = new List<InputLoadValidationEvaluation>();
+        Dictionary<string, InputLoadValidationEvaluationResult> inspected = inspections
+            .SelectMany(static inspection => inspection.InputLoad)
+            .ToDictionary(static evaluation => evaluation.RuleId, static evaluation => evaluation.Result, StringComparer.Ordinal);
+        List<InputLoadValidationEvaluation> evaluations = [];
         foreach (CompiledValidationRequirement requirement in compiledComposition.V2Details.Provenance.ValidationRequirements.Where(
                      static requirement => requirement.Stage == CompiledValidationStage.InputLoad))
         {
+            InputLoadValidationEvaluationResult? retained = inspected.GetValueOrDefault(requirement.RuleId);
             InputLoadValidationEvaluationResult evaluation = requirement switch
             {
-                CompiledBankScopedValidation bank => EvaluateBankInputLoad(inputBytes, bank),
+                CompiledBankScopedValidation bank => EvaluateBankInputLoad(inputBytes, bank, retained),
                 CompiledUniformInputRangeValidation uniform =>
-                    CompiledInputLoadValidationEvaluator.Evaluate(inputBytes, uniform),
+                    retained ?? CompiledInputLoadValidationEvaluator.Evaluate(inputBytes, uniform),
                 _ => new InputLoadValidationEvaluationResult(
                     new CompositionIssue(
                         requirement.IssueCode,

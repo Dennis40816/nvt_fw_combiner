@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
@@ -244,22 +245,8 @@ public sealed partial class CompiledAuthoringWorkflowService
                     .Single(candidate => StringComparer.Ordinal.Equals(
                         candidate.SlotId,
                         binding.SlotId));
-                (long requiredEndExclusive, IReadOnlyList<long> expectedOuterLengths) =
-                    slot.LengthRequirement switch
-                    {
-                        CompiledExactBytesInputLengthRequirement exact =>
-                            (exact.Bytes, [exact.Bytes]),
-                        CompiledExactResolvedMapCapacityInputLengthRequirement exact =>
-                            (exact.Bytes, [exact.Bytes]),
-                        CompiledSourceViewCoverageInputLengthRequirement sourceView =>
-                            (sourceView.RequiredEndExclusive ?? composition.Plan.AddressSpaces
-                                .Single(space => StringComparer.Ordinal.Equals(
-                                    space.AddressSpaceId,
-                                    binding.AddressSpaceId)).Length,
-                                sourceView.ExpectedOuterLengths),
-                        _ => throw new InvalidOperationException(
-                            $"Compiled input '{binding.AddressSpaceId}' has no authoring length contract."),
-                    };
+                (long requiredEndExclusive, IReadOnlyList<long> expectedOuterLengths, _) =
+                    CompiledInputArtifactInspectionService.ResolveSourceExtent(composition, slot, binding.AddressSpaceId);
                 return new CompiledAuthoringInputBinding(
                     binding.SlotId,
                     binding.AddressSpaceId,
