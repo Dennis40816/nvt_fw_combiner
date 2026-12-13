@@ -27,7 +27,8 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain(".PreviewOrBuildAsync(", abCliRouter, StringComparison.Ordinal);
         Assert.Contains("services.AbMergeAuthoring.PrepareSession", abCliHandler, StringComparison.Ordinal);
         Assert.Contains(".ExecuteAsync(", abCliHandler, StringComparison.Ordinal);
-        Assert.Contains("AcceptedCompositionExecutionRequest", abCliHandler, StringComparison.Ordinal);
+        Assert.Contains("AcceptedCompositionExecutionRequest",
+            ReadText("src/NvtFwCombiner.Cli/CliCompositionRunSupport.cs"), StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeForCliAsync", abCliHandler, StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeAsync(", abExecution, StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeWithProgressAsync(", abExecution, StringComparison.Ordinal);
@@ -89,7 +90,7 @@ public sealed partial class BootstrapCliBoundaryTests
             ReadText("src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutProjector.Banks.cs"));
         string replaceCli = string.Concat(
             ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs"),
-            ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs"));
+            ReadText("src/NvtFwCombiner.Cli/CliCompositionRunSupport.cs"));
         string bundle = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2Bundle.cs");
         string registrations = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs");
         string packageTrustIndex = ReadText("profiles/built-in/package-trust-index.json");
