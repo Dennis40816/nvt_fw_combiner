@@ -87,7 +87,6 @@ internal static class AbMergeTestSupport
         return await host.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     prepared.Snapshot!,
-                    slotPaths,
                     build,
                     outputPath: outputPath,
                     previewOutputFileName: previewOutputFileName,

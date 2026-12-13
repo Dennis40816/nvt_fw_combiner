@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
@@ -18,7 +19,15 @@ public sealed partial class CompiledAuthoringWorkflowService
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentNullException.ThrowIfNull(selectedSlotIds);
         ArgumentNullException.ThrowIfNull(acceptedFileStamps);
-        CompiledAuthoringWorkflowDiscovery discovery = _resolver.Discover(icId);
+        return ProjectSelection(_resolver.Discover(icId), icId, authoringRevision, selectedSlotIds,
+            acceptedFileStamps, retainedSession);
+    }
+
+    private CompiledAuthoringSelectionSnapshot ProjectSelection(
+        CompiledAuthoringWorkflowDiscovery discovery, string icId, AuthoringRevision authoringRevision,
+        IReadOnlyCollection<string> selectedSlotIds, IReadOnlyDictionary<string, FileStamp> acceptedFileStamps,
+        ActiveSessionSnapshot? retainedSession)
+    {
         ValidateDiscovery(discovery);
         ReadOnlyCollection<CompiledAuthoringInputBinding> inputBindings =
             ProjectInputBindings(discovery);
@@ -128,8 +137,15 @@ public sealed partial class CompiledAuthoringWorkflowService
         ReadOnlyMemory<byte> capturedPrerequisite,
         IReadOnlyCollection<CompiledAuthoringSelectedInput>? inputs = null)
     {
-        CompiledAuthoringWorkflowDiscovery discovery = _resolver.Discover(icId);
-        ValidateDiscovery(discovery);
+        return ProjectCapturedSelection(_resolver.Discover(icId), icId, authoringRevision, selectedSlotIds,
+            capturedPrerequisite, inputs);
+    }
+
+    private CompiledAuthoringSelectionSnapshot ProjectCapturedSelection(
+        CompiledAuthoringWorkflowDiscovery discovery, string icId, AuthoringRevision authoringRevision,
+        IReadOnlyCollection<string> selectedSlotIds, ReadOnlyMemory<byte> capturedPrerequisite,
+        IReadOnlyCollection<CompiledAuthoringSelectedInput>? inputs)
+    {
         if (discovery.DiscoveryRoute is null)
         {
             IReadOnlyDictionary<string, FileStamp> stamps =
@@ -140,9 +156,10 @@ public sealed partial class CompiledAuthoringWorkflowService
                     }
                     : new Dictionary<string, FileStamp>(StringComparer.Ordinal);
             return ProjectSelection(
-                icId, authoringRevision, selectedSlotIds,
-                stamps);
+                discovery, icId, authoringRevision, selectedSlotIds, stamps, null);
         }
+
+        ValidateDiscovery(discovery);
 
         ReadOnlyCollection<CompiledAuthoringInputBinding> bindings =
             ProjectInputBindings(discovery);
@@ -228,22 +245,8 @@ public sealed partial class CompiledAuthoringWorkflowService
                     .Single(candidate => StringComparer.Ordinal.Equals(
                         candidate.SlotId,
                         binding.SlotId));
-                (long requiredEndExclusive, IReadOnlyList<long> expectedOuterLengths) =
-                    slot.LengthRequirement switch
-                    {
-                        CompiledExactBytesInputLengthRequirement exact =>
-                            (exact.Bytes, [exact.Bytes]),
-                        CompiledExactResolvedMapCapacityInputLengthRequirement exact =>
-                            (exact.Bytes, [exact.Bytes]),
-                        CompiledSourceViewCoverageInputLengthRequirement sourceView =>
-                            (sourceView.RequiredEndExclusive ?? composition.Plan.AddressSpaces
-                                .Single(space => StringComparer.Ordinal.Equals(
-                                    space.AddressSpaceId,
-                                    binding.AddressSpaceId)).Length,
-                                sourceView.ExpectedOuterLengths),
-                        _ => throw new InvalidOperationException(
-                            $"Compiled input '{binding.AddressSpaceId}' has no authoring length contract."),
-                    };
+                (long requiredEndExclusive, IReadOnlyList<long> expectedOuterLengths, _) =
+                    CompiledInputArtifactInspectionService.ResolveSourceExtent(composition, slot, binding.AddressSpaceId);
                 return new CompiledAuthoringInputBinding(
                     binding.SlotId,
                     binding.AddressSpaceId,

@@ -16,6 +16,8 @@ public sealed partial class CompiledAuthoringWorkflowService
 {
     private readonly ICompiledAuthoringWorkflowResolver _resolver;
 
+    internal TpPairInspection? TpPair { get; init; }
+
     /// <summary>Creates one workflow use case over its compiler adapter.</summary>
     public CompiledAuthoringWorkflowService(ICompiledAuthoringWorkflowResolver resolver)
     {
@@ -43,28 +45,17 @@ public sealed partial class CompiledAuthoringWorkflowService
         }
 
         CompiledAuthoringSelectedInput[] selected = SnapshotInputs(inputs);
-        var acceptedFileStamps = selected
-            .Where(static input => input.Bytes is not null)
-            .ToDictionary(
-                static input => input.SlotId,
-                static input => FileStamp.FromBytes(input.Bytes!.Value.Span),
-                StringComparer.Ordinal);
-        CompiledAuthoringWorkflowDiscovery preparationDiscovery = _resolver.Discover(icId);
+        CompiledAuthoringWorkflowDiscovery discovery = _resolver.Discover(icId);
+        string[] slotIds = [.. selected.Select(static input => input.SlotId)];
         CompiledAuthoringSelectionSnapshot selection =
-            preparationDiscovery.DiscoveryRoute is not null &&
-            selected.SingleOrDefault(input => StringComparer.Ordinal.Equals(
-                input.SlotId, preparationDiscovery.CompilationPrerequisiteSlotId))?.Bytes is { } capturedDp
-                ? ProjectCapturedSelection(
-                    icId,
-                    session.CurrentAuthoringRevision,
-                    [.. selected.Select(static input => input.SlotId)],
-                    capturedDp,
-                    selected)
-                : ProjectSelection(
-                    icId,
-                    session.CurrentAuthoringRevision,
-                    [.. selected.Select(static input => input.SlotId)],
-                    acceptedFileStamps,
+            discovery.DiscoveryRoute is not null &&
+            selected.SingleOrDefault(input => input.SlotId == discovery.CompilationPrerequisiteSlotId)?.Bytes is { } prerequisite
+                ? ProjectCapturedSelection(discovery, icId, session.CurrentAuthoringRevision, slotIds, prerequisite, selected)
+                : ProjectSelection(discovery, icId, session.CurrentAuthoringRevision, slotIds,
+                    selected.Where(static input => input.Bytes is not null).ToDictionary(
+                        static input => input.SlotId,
+                        static input => FileStamp.FromBytes(input.Bytes!.Value.Span),
+                        StringComparer.Ordinal),
                     session.CurrentSnapshot);
         selected = NormalizeSelectedInputs(selected, selection.InputBindings);
         if (selection.Issues.Count != 0 ||
@@ -101,20 +92,12 @@ public sealed partial class CompiledAuthoringWorkflowService
                 started.Issue);
         }
 
-        CompiledAuthoringInspectionBatch inspection =
-            preparationDiscovery.DiscoveryRoute is not null
-                ? InspectExactBatch(
-                    started.Snapshot!.ExactCapability ?? throw new InvalidOperationException(
-                        "Captured preparation lost its exact capability."),
-                    started.Snapshot.AuthoringRevision,
-                    selected,
-                    [.. selected.Select(static input => input.SlotId)],
-                    selection.Catalog.Routes.Single().DiscoveryTransition)
-                : InspectBatch(
-                    icId,
-                    started.Snapshot!.AuthoringRevision,
-                    selected,
-                    started.Snapshot.ExactCapability);
+        CompiledAuthoringInspectionBatch inspection = InspectExactBatch(
+            started.Snapshot!.ExactCapability!,
+            started.Snapshot.AuthoringRevision,
+            selected,
+            [.. selected.Select(static input => input.SlotId)],
+            selection.Catalog.Routes.Single().DiscoveryTransition);
         AuthoringSessionTransitionResult completed =
             session.TryCompleteSlotFileInspectionBatch(
                 inspection.Catalog,
@@ -141,50 +124,25 @@ public sealed partial class CompiledAuthoringWorkflowService
         CompiledAuthoringSelectedInput[] captured = SnapshotInputs(inputs);
         bool retainedSourceEnvelope = retainedCapability?.CompiledComposition.V2Details
             .Provenance.Context is IPhysicalCompilationContext { SourceEnvelope: not null };
-        CompiledAuthoringSelectedInput[] retainedSelected = retainedCapability is null
-            ? captured
-            : NormalizeSelectedInputs(
-                captured,
-                [
-                    .. retainedCapability.CompiledComposition.V2Details.InputContract.SpaceBindings
-                        .Select(static binding => new CompiledAuthoringInputBinding(
-                            binding.SlotId, binding.AddressSpaceId)),
-                ]);
         bool retainedVersionSelection = retainedCapability?.CompiledComposition.V2Details
             .Provenance.Context is ResolvedMapV2CompilationContext { ResolvedMap.CommonFirmwareVersion: not null };
         if (!retainedSourceEnvelope && !retainedVersionSelection && retainedCapability is not null &&
-            retainedCapability.CompiledComposition.V2Details.Provenance.IcIdentity is null &&
-            CanInspectRetainedExactCapability(
-                retainedCapability,
-                icId,
-                [.. retainedSelected.Select(static input => input.SlotId)],
-                retainedSelected))
+            retainedCapability.CompiledComposition.V2Details.Provenance.IcIdentity is null)
         {
-            return InspectExactBatch(
-                retainedCapability,
-                authoringRevision,
-                retainedSelected,
-                [.. retainedSelected.Select(static input => input.SlotId)]);
+            CompiledAuthoringSelectedInput[] retained = NormalizeSelectedInputs(captured,
+                [.. retainedCapability.CompiledComposition.V2Details.InputContract.SpaceBindings
+                    .Select(static binding => new CompiledAuthoringInputBinding(binding.SlotId, binding.AddressSpaceId))]);
+            string[] slots = [.. retained.Select(static input => input.SlotId)];
+            if (CanInspectRetainedExactCapability(retainedCapability, icId, slots, retained))
+            {
+                return InspectExactBatch(retainedCapability, authoringRevision, retained, slots);
+            }
         }
 
-        CompiledAuthoringWorkflowDiscovery definitionDiscovery = _resolver.Discover(icId);
-        CompiledAuthoringSelectedInput[] selected = retainedCapability is null ||
-            definitionDiscovery.DiscoveryRoute is not null
-            ? captured
-            : NormalizeSelectedInputs(
-                captured,
-                [
-                    .. retainedCapability.CompiledComposition.V2Details.InputContract.SpaceBindings
-                        .Select(static binding => new CompiledAuthoringInputBinding(
-                            binding.SlotId,
-                            binding.AddressSpaceId)),
-                ]);
-
-        string[] selectedSlotIds = [.. selected.Select(static input => input.SlotId)];
-        CompiledAuthoringWorkflowDiscovery discovery = definitionDiscovery;
+        CompiledAuthoringWorkflowDiscovery discovery = _resolver.Discover(icId);
         ValidateDiscovery(discovery);
-        selected = NormalizeSelectedInputs(captured, ProjectInputBindings(discovery));
-        selectedSlotIds = [.. selected.Select(static input => input.SlotId)];
+        CompiledAuthoringSelectedInput[] selected = NormalizeSelectedInputs(captured, ProjectInputBindings(discovery));
+        string[] selectedSlotIds = [.. selected.Select(static input => input.SlotId)];
         CompiledAuthoringSelectedInput? prerequisiteInput =
             discovery.CompilationPrerequisiteSlotId is { } prerequisiteSlotId
                 ? selected.SingleOrDefault(input => StringComparer.Ordinal.Equals(
@@ -318,25 +276,17 @@ public sealed partial class CompiledAuthoringWorkflowService
                     static binding => binding.AddressSpaceId,
                     binding => selectedBySlotId[binding.SlotId].SelectedPathHint,
                     StringComparer.Ordinal),
-                selectedSlotIds)
+                selectedSlotIds, TpPair)
                 .ToDictionary(
                     static pair => pair.Key,
                     pair => _resolver.RetainInputObservations(
                         capability, pair.Value, sources[pair.Key]),
                     StringComparer.Ordinal);
-        FirmwareArtifactPayload[] acceptedArtifacts =
-        [
-            .. statuses.Values
-                .Where(static status => status.AcceptedBytes is { Length: > 0 })
-                .Select(static status => new FirmwareArtifactPayload(
-                    status.AddressSpaceId,
-                    status.AcceptedBytes!.Value.Span)),
-        ];
         MetadataInspectionSnapshot metadataInspection = FirmwareMetadataInspector.Inspect(
             new MetadataInspectionRequest(
                 capability.MetadataPlan,
                 authoringRevision.Value,
-                acceptedArtifacts));
+                AcceptedArtifacts(statuses.Values)));
         return new CompiledAuthoringInspectionBatch(
             AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(
                 capability,
@@ -344,6 +294,15 @@ public sealed partial class CompiledAuthoringWorkflowService
             statuses,
             metadataInspection.Notices,
             metadataInspection);
+    }
+
+    internal static FirmwareArtifactPayload[] AcceptedArtifacts(IEnumerable<AuthoringInputSlotStatus> statuses)
+    {
+        return
+        [
+            .. statuses.Where(static status => status.AcceptedBytes is { Length: > 0 })
+                .Select(static status => new FirmwareArtifactPayload(status.AddressSpaceId, status.AcceptedBytes!.Value.Span)),
+        ];
     }
 
     private bool CanInspectRetainedExactCapability(

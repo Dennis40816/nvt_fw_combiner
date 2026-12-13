@@ -34,7 +34,7 @@ public sealed partial class ReportReloadParityTests
         string workflow, string ic, Dictionary<string, string> paths, string outputPath)
     {
         _ = Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
-        Dictionary<string, byte[]> bytes = paths.ToDictionary(static pair => pair.Key,
+        var bytes = paths.ToDictionary(static pair => pair.Key,
             static pair => File.ReadAllBytes(pair.Value), StringComparer.Ordinal);
         ActiveSessionSnapshot accepted;
         CapabilityActionReadinessSnapshot? readiness = null;
@@ -64,7 +64,7 @@ public sealed partial class ReportReloadParityTests
             }
         }
         CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(accepted, paths, build: true, outputPath: outputPath, actionReadiness: readiness),
+            new AcceptedCompositionExecutionRequest(accepted, build: true, outputPath: outputPath, actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.True(result.Report.Output.Committed);

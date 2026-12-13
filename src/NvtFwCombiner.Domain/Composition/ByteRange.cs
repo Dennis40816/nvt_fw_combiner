@@ -71,37 +71,33 @@ public readonly record struct ByteRange
     public IReadOnlyList<ByteRange> Subtract(IReadOnlyList<ByteRange> removedRanges)
     {
         ArgumentNullException.ThrowIfNull(removedRanges);
-        ByteRange[] overlaps =
-        [
-            .. removedRanges
-                .Select(Intersect)
-                .Where(static overlap => overlap is not null)
-                .Select(static overlap => overlap!.Value),
-        ];
-        if (overlaps.Length == 0)
-        {
-            return [this];
-        }
+        return [.. SubtractOrdered(removedRanges.OrderBy(static range => range.Start))];
+    }
 
-        SortedSet<long> splitPoints = [Start, EndExclusive];
-        foreach (ByteRange overlap in overlaps)
+    // The processor policy already holds the writes in start order.
+    internal IEnumerable<ByteRange> SubtractOrdered(IEnumerable<ByteRange> removedRanges)
+    {
+        long cursor = Start;
+        foreach (ByteRange range in removedRanges)
         {
-            _ = splitPoints.Add(overlap.Start);
-            _ = splitPoints.Add(overlap.EndExclusive);
-        }
-
-        long[] points = [.. splitPoints];
-        List<ByteRange> remaining = [];
-        for (int index = 0; index < points.Length - 1; index++)
-        {
-            ByteRange segment = FromStartEndExclusive(points[index], points[index + 1]);
-            if (!overlaps.Any(overlap => overlap.Overlaps(segment)))
+            if (range.Start >= EndExclusive)
             {
-                remaining.Add(segment);
+                break;
+            }
+
+            if (range.Start > cursor)
+            {
+                yield return FromStartEndExclusive(cursor, range.Start);
+            }
+
+            cursor = Math.Max(cursor, range.EndExclusive);
+            if (cursor >= EndExclusive)
+            {
+                yield break;
             }
         }
 
-        return remaining;
+        yield return FromStartEndExclusive(cursor, EndExclusive);
     }
 
     /// <inheritdoc />

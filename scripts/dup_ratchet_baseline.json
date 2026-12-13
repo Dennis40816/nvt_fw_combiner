@@ -8,7 +8,7 @@
  },
  "repos": {
   "nfc": {
-   "tokens": 5190,
+   "tokens": 4948,
    "commit": "ca096880715d6a71df3075eb8f8745445ab2108b",
    "files": {
     "src/NvtFwCombiner.Application/Authoring/AuthoringInputSlotInspection.cs": 158,
@@ -21,8 +21,7 @@
     "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.cs": 75,
     "src/NvtFwCombiner.Domain/Composition/IcPhysicalMapCompilationContext.Declarations.cs": 93,
     "src/NvtFwCombiner.Infrastructure/Composition/SavedCompositionRuleV2Admission.GeneralReplace.cs": 78,
-    "src/NvtFwCombiner.Infrastructure/Composition/SavedCompositionRuleV2Admission.cs": 199,
-    "src/NvtFwCombiner.Infrastructure/Files/SavedRuleDocumentIdentityReader.cs": 121,
+    "src/NvtFwCombiner.Infrastructure/Composition/SavedCompositionRuleV2Admission.cs": 78,
     "src/NvtFwCombiner.Infrastructure/Files/UnixAtomicFileWriteScope.cs": 134,
     "src/NvtFwCombiner.Infrastructure/Files/WindowsAtomicFileWriteScope.cs": 134,
     "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MainWindowViewModel.Context.cs": 100,

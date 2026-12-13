@@ -21,7 +21,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 Comparison.MapBoundPublicationCase("NT51925");
 
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused>(
-                Comparison.Products.DynamicSource.ProjectMapBoundPublication(identity, row.Profiles[0], [], family, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
+                Comparison.Products.DynamicSource.Publication.ProjectMapBoundPublication(identity, row.Profiles[0], [], family, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
 
             Assert.Equal("Dynamic.MapBound.Selections", refusal.Fact);
         }
@@ -35,7 +35,7 @@ public sealed partial class IcRuleRouteComparisonTests
             IcCatalogSelectionDeclaration foreign = row.Publication.Selections[0] with { SourcePath = "ic/foreign.yaml" };
 
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-                Comparison.Products.DynamicSource.CompileDynamicRequest(identity, foreign, new IcRuleCompileRequest([], [], []))).Refusal;
+                Comparison.Products.DynamicSource.Compilation.CompileDynamicRequest(identity, foreign, new IcRuleCompileRequest([], [], []))).Refusal;
 
             Assert.Equal("Dynamic.ExactPublishedSelection", refusal.Fact);
             Assert.Equal("profile.v2.selection.stale", Assert.Single(refusal.CompilationIssues).Code);
@@ -53,7 +53,7 @@ public sealed partial class IcRuleRouteComparisonTests
             IcRuleSelection[] changed = extra ? [.. selections, foreign[0]] : [selections[0]];
 
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused>(
-                Comparison.Products.DynamicSource.ProjectMapBoundPublication(identity, row.Profiles[0], changed, family, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
+                Comparison.Products.DynamicSource.Publication.ProjectMapBoundPublication(identity, row.Profiles[0], changed, family, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
 
             Assert.Equal("Dynamic.MapBound.ClosedMapSet", refusal.Fact);
         }
@@ -68,7 +68,7 @@ public sealed partial class IcRuleRouteComparisonTests
             IcRuleSelection[] changed = [selections[0], selections[1] with { Contract = contract with { Groups = [] } }];
 
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused>(
-                Comparison.Products.DynamicSource.ProjectMapBoundPublication(identity, row.Profiles[0], changed, family, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
+                Comparison.Products.DynamicSource.Publication.ProjectMapBoundPublication(identity, row.Profiles[0], changed, family, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
 
             Assert.Equal("Dynamic.MapBound.SelectionBindings", refusal.Fact);
         }
@@ -95,7 +95,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 family.CapabilityBindings, family.FamilyRelationships, family.AbFormatPolicy);
 
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused>(
-                Comparison.Products.DynamicSource.ProjectMapBoundPublication(identity, profile, selections, mixed, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
+                Comparison.Products.DynamicSource.Publication.ProjectMapBoundPublication(identity, profile, selections, mixed, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
 
             Assert.Equal("Dynamic.MapBound.MixedTopology", refusal.Fact);
         }
@@ -108,7 +108,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             CapabilityRouteIdentity identity = new("NT51919", ExperienceIds.AbMerge, "selector-free", "nt51919-ab-merge-512k");
             CanonicalDynamicRoute publication = Comparison.Products.DynamicSource.ReadDynamicRoute(identity).Require();
-            CanonicalCompiledRoute product = new IcBuiltInFirmwareRouteCompilation(Comparison.Products.DynamicSource)
+            CanonicalCompiledRoute product = Comparison.Products.DynamicSource.Compilation
                 .CompileMapBoundPublication(identity, null, [], null, null, null, declarationOnly: true).Require();
             CanonicalCapabilityCompilationContract original = publication.CompilationContract;
             CanonicalCapabilityCompilationContract changed = new(profileId, version, original.TrustedDefinitionSha256,

@@ -15,6 +15,38 @@ public sealed partial class CompositionRunServiceTests
     private static readonly DateTimeOffset ThirdTimestamp = new(2026, 6, 28, 12, 0, 2, TimeSpan.Zero);
     private static readonly DateTimeOffset FourthTimestamp = new(2026, 6, 28, 12, 0, 3, TimeSpan.Zero);
 
+    /// <summary>Conflicting bytes prevent publication and retain the canonical overlap even with an advisory.</summary>
+    [Fact]
+    public async Task ExclusiveMergeConflictRetainsTypedFailure()
+    {
+        FakeArtifactReader reader = new(new Dictionary<string, byte[]>
+        {
+            ["dp-artifact"] = [1, 2, 3, 4],
+            ["tp-artifact"] = [5, 6, 7, 8],
+        });
+        FakeOutputWriter writer = new();
+        CompositionRunService service = new(reader, new FakeClock([FirstTimestamp, SecondTimestamp]), writer);
+        CompositionRunRequest source = CreateExclusiveMergeRequest();
+        CompositionIssue warning = new("warning", "Input warning", severity: CompositionIssueSeverity.Warning);
+        CompositionRunRequest request = new(source.RunId, source.CompiledComposition, source.ArtifactBindings.Values,
+            source.OutputFileName, advisoryIssues: [warning]);
+
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.False(writer.WasCalled);
+        Assert.Contains(warning, result.Report.Issues);
+        CompositionIssue error = Assert.Single(result.Report.Issues, static issue => issue.Severity == CompositionIssueSeverity.Error);
+        Assert.Equal(CompositionIssueCodes.ExecutionExclusiveMergeOverlap, error.Code);
+        Assert.Equal("merge", error.OperationId);
+        ExclusiveMergeOverlapDiagnostic payload = Assert.IsType<ExclusiveMergeOverlapDiagnostic>(error.ExclusiveMergeOverlap);
+        Assert.Same(error, Assert.Single(result.Report.Operations[0].Issues!));
+        Assert.Equal("output-image", payload.MessageArguments["targetSpaceId"]);
+        Assert.Equal("1", payload.MessageArguments["totalRangeCount"]);
+        Assert.Equal(new ByteRange(0, 4), Assert.Single(payload.Ranges).Range);
+        Assert.Equal(["dp", "tp"], payload.Ranges[0].SlotIds);
+    }
+
     /// <summary>An equal conflict builds the BIN, runs later operations, and preserves the issue throughout the report.</summary>
     [Fact]
     public async Task EqualExclusiveMergeBuildPreservesWarningAndReportJson()
@@ -29,12 +61,12 @@ public sealed partial class CompositionRunServiceTests
             new FakeClock([FirstTimestamp, SecondTimestamp, ThirdTimestamp, FourthTimestamp]), writer);
         CompositionRunRequest request = CreateExclusiveMergeRequest();
 
-        CompositionRunResult result = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
         CompositionIssue issue = Assert.Single(result.Report.Issues);
         ExclusiveMergeOverlapDiagnostic overlap = Assert.IsType<ExclusiveMergeOverlapDiagnostic>(issue.ExclusiveMergeOverlap);
         OperationRunSummary operation = result.Report.Operations[0];
         IReadOnlyList<CompositionIssue> operationIssues = Assert.IsType<IReadOnlyList<CompositionIssue>>(operation.Issues, exactMatch: false);
-        using JsonDocument json = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+        using var json = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.True(writer.WasCalled);
@@ -76,7 +108,7 @@ public sealed partial class CompositionRunServiceTests
         CompositionRunService service = CreateService(out _);
         CompositionRunRequest request = CreateRequest();
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal([1, 2, 3, 4, 9, 8, 7, 6], result.OutputBytes.ToArray());
@@ -132,11 +164,11 @@ public sealed partial class CompositionRunServiceTests
             [],
             []);
 
-        CompositionRunResult first = await service.PreviewAsync(
-            WithGeneralAdmission(request, firstAdmission),
+        CompositionRunResult first = await service.PreviewOrBuildAsync(
+            WithGeneralAdmission(request, firstAdmission), build: false,
             CancellationToken.None);
-        CompositionRunResult second = await service.PreviewAsync(
-            WithGeneralAdmission(request, secondAdmission),
+        CompositionRunResult second = await service.PreviewOrBuildAsync(
+            WithGeneralAdmission(request, secondAdmission), build: false,
             CancellationToken.None);
 
         Assert.Equal(
@@ -155,11 +187,11 @@ public sealed partial class CompositionRunServiceTests
     {
         CompositionRunService service = CreateService(out FakeOutputWriter writer);
         CompositionRunRequest request = CreateRequest();
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
 
-        CompositionRunResult result = await service.BuildAsync(
-            request,
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -176,9 +208,9 @@ public sealed partial class CompositionRunServiceTests
         (CompositionRunService service, CompositionRunRequest request, FakeOutputWriter writer) =
             CreateTpMaximumRun(sourceLength: 0x1004);
 
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
-        CompositionRunResult build = await service.BuildAsync(
-            request,
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
@@ -201,7 +233,7 @@ public sealed partial class CompositionRunServiceTests
     {
         (CompositionRunService service, CompositionRunRequest request, _) = CreateTpMaximumRun(sourceLength);
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         CompositionIssue issue = Assert.Single(result.Report.Issues, issue => issue.Code == expectedIssueCode);
@@ -248,7 +280,7 @@ public sealed partial class CompositionRunServiceTests
         CompositionRunService service = CreateService(out FakeOutputWriter writer);
         CompositionRunRequest request = CreateRequest();
 
-        CompositionRunResult result = await service.BuildAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.True(writer.WasCalled);
@@ -328,7 +360,7 @@ public sealed partial class CompositionRunServiceTests
                 CompiledInputArtifactClass.Auxiliary),
         ]);
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Contains(result.Report.Inputs, input => input.ArtifactId == "dp-safe");
@@ -348,8 +380,8 @@ public sealed partial class CompositionRunServiceTests
             reader,
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreatePaddedInputRequest(inputPaddingByte: 0xFF, artifactId: "short-artifact"),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreatePaddedInputRequest(inputPaddingByte: 0xFF, artifactId: "short-artifact"), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -373,8 +405,8 @@ public sealed partial class CompositionRunServiceTests
             reader,
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateCtrlRamReplaceRequest(InputOversizePolicy.TruncateWithWarning, "ctrlram-artifact"),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateCtrlRamReplaceRequest(InputOversizePolicy.TruncateWithWarning, "ctrlram-artifact"), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -397,7 +429,7 @@ public sealed partial class CompositionRunServiceTests
         var service = new CompositionRunService(reader, new FakeClock([FirstTimestamp, SecondTimestamp]));
         CompositionRunRequest request = CreateScratchRequest();
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal([0, 3, 0, 0], result.OutputBytes.ToArray());
@@ -421,7 +453,7 @@ public sealed partial class CompositionRunServiceTests
                 CompiledInputArtifactClass.Auxiliary),
         ]);
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.Equal(2, result.Report.Issues.Count);
@@ -448,7 +480,7 @@ public sealed partial class CompositionRunServiceTests
                 CompiledInputArtifactClass.Auxiliary),
         ]);
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(1, reader.ReadCount);
@@ -476,7 +508,7 @@ public sealed partial class CompositionRunServiceTests
                 CompiledInputArtifactClass.Auxiliary),
         ]);
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.Equal(2, reader.ReadCount);
@@ -570,12 +602,8 @@ public sealed partial class CompositionRunServiceTests
         CompositionRunService baselineService = CreateService(out FakeOutputWriter baselineWriter);
         CompositionRunService disclosedService = CreateService(out FakeOutputWriter disclosedWriter);
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-        CompositionRunResult baseline = build
-            ? await baselineService.BuildAsync(baselineRequest, cancellationToken)
-            : await baselineService.PreviewAsync(baselineRequest, cancellationToken);
-        CompositionRunResult disclosed = build
-            ? await disclosedService.BuildAsync(disclosedRequest, cancellationToken)
-            : await disclosedService.PreviewAsync(disclosedRequest, cancellationToken);
+        CompositionRunResult baseline = await baselineService.PreviewOrBuildAsync(baselineRequest, build, cancellationToken);
+        CompositionRunResult disclosed = await disclosedService.PreviewOrBuildAsync(disclosedRequest, build, cancellationToken);
 
         Assert.True(baseline.Succeeded);
         Assert.True(disclosed.Succeeded);

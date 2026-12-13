@@ -4,8 +4,8 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
@@ -27,13 +27,13 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 }
 
                 IcRuleSelection local = IcRuleCompiler.SelectBankLocal(_source.Catalog.Require(), outer, bank.BankInstanceId, topology);
-                IcPublishedRoute[] parents = _source.FindDynamicBankLocals(identity, local);
+                IcPublishedRoute[] parents = _source.Publication.FindDynamicBankLocals(identity, local);
                 if (parents is not [IcPublishedRoute parent])
                 {
                     return _source.Missing<IcBankReplaceCompileRequest>("Dynamic.ReferenceBanks.DeclaredLocalAssociation");
                 }
 
-                FirmwareArtifactPayload slice = V2BankReferenceAdmission.CaptureBankReference(request.Reference,
+                FirmwareArtifactPayload slice = BankReferenceAdmission.CaptureBankReference(request.Reference,
                     outer.Layout.Regions[bank.BankInstanceId].Range, local.Layout.Size.Length!.Value, request.ReferenceBinding.BindingId);
                 CapabilityRouteIdentity localIdentity = new(identity.IcId, ExperienceIds.CtrlRamReplace,
                     parent.Publication.Axes.IcCountVariant, parent.Publication.Axes.MapVariant);
@@ -43,7 +43,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 {
                     return mapResolution is null
                         ? new BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest>.Refused(refused.Refusal)
-                        : DynamicFailure<IcBankReplaceCompileRequest>(TrustedProfileBundleCatalog.PreparationFailureIssues(refused.Refusal.CompilationIssues));
+                        : DynamicFailure<IcBankReplaceCompileRequest>(MapResolutionAdmission.PreparationFailureIssues(refused.Refusal.CompilationIssues));
                 }
                 banks.Add(bank with { FirmwareVersionMap = facts.Require() });
             }

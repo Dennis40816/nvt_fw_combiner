@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from scripts.check_ic_files import HERE, ROOT, Tree, fallback_schema_check, load_yaml
+from scripts.check_ic_files import HERE, ROOT, Tree, fallback_schema_check, load_documents
 from scripts.ic_files import Schemas
 
 
@@ -84,7 +84,7 @@ def test_ic_files_physical_constraint_schema_refuses_unknown_values(schema):
     ("nt51927", "nt51927-standard-merge-gen-flash"),
 ])
 def test_ic_files_standard_aliases_keep_the_selected_member_reason(ic, contract):
-    document = load_yaml(HERE / "ic" / f"{ic}.yaml")
+    document = load_documents(HERE)[f"ic/{ic}.yaml"]
     bindings = [binding for binding in document["rules"]
                 if binding["rule"] == "standard-merge"]
 
@@ -93,7 +93,7 @@ def test_ic_files_standard_aliases_keep_the_selected_member_reason(ic, contract)
 
 
 def test_ic_files_nt51919_standard_views_inherit_the_product_views():
-    document = load_yaml(HERE / "rules/standard-merge.yaml")
+    document = load_documents(HERE)["rules/standard-merge.yaml"]
     contracts = {contract["id"]: contract for contract in document["contracts"]}
     member = contracts["nt51919-standard-merge-gen-flash-alias"]
     views = contracts[member["extends"]]["views"]

@@ -37,8 +37,8 @@ public sealed class CanonicalInputReadFailureRegressionTests
         Assert.True(resolution.Succeeded);
         Assert.True(host.Canonical.Compiler.TryCompileStandardMerge(
             "NT51929",
-            dp.LongLength,
-            out CompiledComposition? compiled,
+            dp.LongLength, selectedInputSlotIds: null,
+            out CompiledComposition? compiled, out _,
             out IReadOnlyList<CompositionIssue> compileIssues));
         Assert.Empty(compileIssues);
         ResolvedCapability publishedCapability = Assert.IsType<ResolvedCapability>(resolution.Capability);
@@ -99,8 +99,8 @@ public sealed class CanonicalInputReadFailureRegressionTests
                 acceptedSession.AuthoringRevision.Value),
             resolvedCapability: acceptedCapability);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            request,
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            request, build: false,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);

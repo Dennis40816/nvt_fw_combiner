@@ -101,7 +101,7 @@ def test_ic_alias_table_refuses_ambiguous_or_dangling_ids(checker, fault, messag
 @pytest.mark.parametrize("fallback", [False, True])
 def test_contract_schema_refuses_old_key_spelling_and_decimal_length(checker, fallback) -> None:
     schema = checker.read(IC_FILES / "schema/rule.schema.json")
-    document = checker.load_yaml(IC_FILES / "rules/general-merge.yaml")
+    document = checker.load_documents(IC_FILES)["rules/general-merge.yaml"]
     slot = document["contracts"][0]["inputs"][0]
     slot["acceptedExtensions"] = slot.pop("accepted-extensions")
     if fallback:
@@ -122,7 +122,7 @@ def test_contract_schema_refuses_old_key_spelling_and_decimal_length(checker, fa
 @pytest.mark.parametrize("fallback", [False, True])
 def test_rule_schema_requires_an_id_on_a_source_check(checker, fallback) -> None:
     schema = checker.read(IC_FILES / "schema/rule.schema.json")
-    document = checker.load_yaml(IC_FILES / "rules/standard-merge.yaml")
+    document = checker.load_documents(IC_FILES)["rules/standard-merge.yaml"]
     step = next(plan for plan in document["plans"] if plan["pre"])["pre"][0]
     assert step.pop("id")
     if fallback:
@@ -1064,7 +1064,7 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     before = snapshot(IC_FILES)
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "76 documents / 6 document types" in result.stdout
+    assert "77 documents / 6 document types" in result.stdout
     assert "166 rule/layout pairs" in result.stdout
     assert "94 canonical routeId values once; 34 exact expected IDs" in result.stdout
     assert "PASS built-in processor stages: 79 bindings; 97 rule/layout pairs" in result.stdout

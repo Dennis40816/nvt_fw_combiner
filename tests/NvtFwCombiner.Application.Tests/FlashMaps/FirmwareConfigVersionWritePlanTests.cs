@@ -12,7 +12,7 @@ public sealed class FirmwareConfigVersionWritePlanTests
     {
         FirmwareConfigMetadata metadata = CreateMetadata(0x3B000, firmwareVersionBarValid: true);
 
-        var plan = FirmwareConfigVersionWritePlan.CreateFromCanonicalBackup(metadata, 0x27, 0x04);
+        FirmwareConfigVersionWritePlan plan = FirmwareConfigVersionWritePlan.CreateFromCanonicalBackup(metadata, metadata.StructureStart, 0x27, 0x04);
 
         Assert.Equal(0x3B000, plan.SourceStructureStart);
         Assert.Equal(0x3B000, plan.CanonicalBackupStructureStart);
@@ -32,21 +32,17 @@ public sealed class FirmwareConfigVersionWritePlanTests
         FirmwareConfigMetadata metadata = CreateMetadata(0x3B000, firmwareVersionBarValid: false);
 
         ArgumentException exception = Assert.Throws<ArgumentException>(() =>
-            FirmwareConfigVersionWritePlan.CreateFromCanonicalBackup(metadata, 0x27, 0x04));
+            FirmwareConfigVersionWritePlan.CreateFromCanonicalBackup(metadata, metadata.StructureStart, 0x27, 0x04));
 
         Assert.Contains("invalid FW version complement", exception.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Moves reviewed values to the declared Combiner source without changing their bytes.</summary>
     [Fact]
-    public void RebaseToSourceStructurePreservesReviewedValues()
+    public void DistinctSourceAndBackupPreserveReviewedValues()
     {
-        var backupPlan = FirmwareConfigVersionWritePlan.CreateFromCanonicalBackup(
-            CreateMetadata(0x3B000, firmwareVersionBarValid: true),
-            0x18,
-            0x03);
-
-        FirmwareConfigVersionWritePlan sourcePlan = backupPlan.RebaseToSourceStructure(0x22000);
+        FirmwareConfigVersionWritePlan sourcePlan = FirmwareConfigVersionWritePlan.CreateFromCanonicalBackup(
+            CreateMetadata(0x3B000, firmwareVersionBarValid: true), 0x22000, 0x18, 0x03);
 
         Assert.Equal(0x22000, sourcePlan.SourceStructureStart);
         Assert.Equal(0x3B000, sourcePlan.CanonicalBackupStructureStart);

@@ -39,24 +39,17 @@ internal static partial class IcContractProjector
         IcNaming naming = selection.Naming;
         IcNamingAdmission.Validate(naming);
         IcNamingAdmission.CheckMetadata(naming, selection.Layout);
-        if (selection.Plan.Kind == ExperienceIds.GeneralMerge && compiledMemberId is not null)
+        if (selection.Plan.Traits.IsLogical && compiledMemberId is not null)
         {
             return ProjectGeneralNaming(selection, compiledMemberId);
         }
-        CompiledOutputInvalidCharacterPolicy invalidCharacters = naming.InvalidCharacters switch
-        {
-            null when naming.Tokens.IsEmpty => CompiledOutputInvalidCharacterPolicy.Reject,
-            "reject" => CompiledOutputInvalidCharacterPolicy.Reject,
-            "replace-underscore" => CompiledOutputInvalidCharacterPolicy.ReplaceUnderscore,
-            _ => throw NamingError(naming.Mark, "OutputNamingRequirement.InvalidCharacterPolicy"),
-        };
+        CompiledOutputInvalidCharacterPolicy invalidCharacters = naming.InvalidCharacters == "replace-underscore"
+            ? CompiledOutputInvalidCharacterPolicy.ReplaceUnderscore : CompiledOutputInvalidCharacterPolicy.Reject;
         CompiledOutputArtifactType artifact = naming.ArtifactType switch
         {
-            null when naming.Tokens.IsEmpty => CompiledOutputArtifactType.Unspecified,
-            "unspecified" => CompiledOutputArtifactType.Unspecified,
             "flash-code" => CompiledOutputArtifactType.FlashCode,
             "tp-firmware" => CompiledOutputArtifactType.TpFirmware,
-            _ => throw NamingError(naming.Mark, "OutputNamingRequirement.OutputArtifactType"),
+            _ => CompiledOutputArtifactType.Unspecified,
         };
         CompiledOutputTokenRequirement[] tokens = [.. naming.Tokens.Select(token => ProjectToken(token, selection.Layout))];
         return ConstructNaming(naming, invalidCharacters, artifact, tokens);

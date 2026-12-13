@@ -25,14 +25,7 @@ public sealed partial class CompositionHostServices
         IBuiltInFirmwareSource firmwareSource, Func<CanonicalCapabilityPolicySnapshot>? loadPolicy)
     {
         BuiltInFirmwareCatalogBindings bindings = firmwareSource.CreateDeferredCatalogBindings();
-        return new CanonicalCapabilityCatalogSource(
-            loadPolicy ?? bindings.LoadPolicy,
-            bindings.IsDynamicRoute,
-            bindings.ResolveCompiledRoute,
-            bindings.CreateDynamicRouteResolver,
-            bindings.LoadDisclosure,
-            bindings.LoadFullImageMetadataPlans,
-            bindings.PreloadDependencies);
+        return new CanonicalCapabilityCatalogSource(loadPolicy is null ? bindings : bindings with { LoadPolicy = loadPolicy });
     }
 
     private static CompositionHostServices CreateWithPolicy(

@@ -16,7 +16,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [Fact]
     public async Task IntermediateProcessorFailureLeavesNoOutputAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-processor-failure");
+        using var workspace = TempWorkspace.Create("ab-intermediate-processor-failure");
         CompositionHostServices host = BootstrapTestHost.Services;
         Dictionary<string, string> paths = new(StringComparer.Ordinal)
         {
@@ -37,7 +37,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         }, host.ExternalEnvironment.IsCurrent);
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(prepared.Snapshot!, paths, true,
+            execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(prepared.Snapshot!, true,
                 outputPath: workspace.PathFor("output/normal.bin"), actionReadiness: readiness),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
 

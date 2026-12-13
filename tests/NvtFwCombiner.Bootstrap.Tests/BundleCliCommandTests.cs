@@ -124,11 +124,11 @@ public sealed partial class BundleCliCommandTests
         Assert.True(first.ExitCode == 0, first.Error + Environment.NewLine + first.Output);
         Assert.True(second.ExitCode == 0, second.Error + Environment.NewLine + second.Output);
         Assert.True(edited.ExitCode == 0, edited.Error + Environment.NewLine + edited.Output);
-        using JsonDocument firstReport = JsonDocument.Parse(
+        using var firstReport = JsonDocument.Parse(
             await File.ReadAllTextAsync(reportOne, TestContext.Current.CancellationToken));
-        using JsonDocument secondReport = JsonDocument.Parse(
+        using var secondReport = JsonDocument.Parse(
             await File.ReadAllTextAsync(reportTwo, TestContext.Current.CancellationToken));
-        using JsonDocument editedReport = JsonDocument.Parse(
+        using var editedReport = JsonDocument.Parse(
             await File.ReadAllTextAsync(reportEdited, TestContext.Current.CancellationToken));
         JsonElement firstBundle = firstReport.RootElement.GetProperty("BundleDelivery");
         JsonElement secondBundle = secondReport.RootElement.GetProperty("BundleDelivery");
@@ -194,9 +194,9 @@ public sealed partial class BundleCliCommandTests
         Assert.Empty(Directory.EnumerateDirectories(workspace.Root));
     }
 
-    /// <summary>AB Merge sends bundle delivery through the same non-interactive intent and retains all three accepted sources.</summary>
+    /// <summary>AB Merge delivers identical primary, A FlashCode and TPFW bytes in a bundle or as loose files.</summary>
     [Fact]
-    public async Task AbMergeBuildCommitsBundleAndSourceReceipt()
+    public async Task AbMergeBuildCommitsBundleAndMatchingLooseArtifacts()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-bundle-ab");
         string dpPath = workspace.Write("dp-ab.bin", new byte[0x80000]);
@@ -204,38 +204,25 @@ public sealed partial class BundleCliCommandTests
         string tpBPath = workspace.Write("tp-b.bin", CreateTpWithSingleBackup(0x40000, 0));
         string reportPath = workspace.PathFor("ab-bundle-report.json");
 
+        string[] commonArgs =
+        [
+            "ab-merge", "build", "--profile", "NT51929", "--dp-ab", dpPath,
+            "--tp-a", tpAPath, "--tp-b", tpBPath, "--include-a-flashcode",
+        ];
         CliRunResult result = await CliTestHarness.RunAsync(
-            [
-                "ab-merge",
-                "build",
-                "--profile",
-                "NT51929",
-                "--dp-ab",
-                dpPath,
-                "--tp-a",
-                tpAPath,
-                "--tp-b",
-                tpBPath,
-                "--bundle-parent",
-                workspace.Root,
-                "--bundle-name",
-                "ab_bundle",
-                "--include-a-flashcode",
-                "--report",
-                reportPath,
-            ],
+            [.. commonArgs, "--bundle-parent", workspace.Root, "--bundle-name", "ab_bundle", "--report", reportPath],
             TestContext.Current.CancellationToken);
 
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         string bundleDirectory = Path.Combine(workspace.Root, "ab_bundle");
         Assert.Contains($"Bundle: {bundleDirectory}", result.Output, StringComparison.Ordinal);
-        using JsonDocument report = JsonDocument.Parse(
+        using var report = JsonDocument.Parse(
             await File.ReadAllTextAsync(reportPath, TestContext.Current.CancellationToken));
         JsonElement bundle = report.RootElement.GetProperty("BundleDelivery");
         Assert.Equal(bundleDirectory, bundle.GetProperty("ResolvedDirectory").GetString());
         JsonElement[] artifacts = [.. bundle.GetProperty("Artifacts").EnumerateArray()];
         Assert.Equal(6, artifacts.Length);
-        Assert.Equal<string>(
+        Assert.Equal(
             ["output", "additional-delivery", "intermediate", "source", "source", "source"],
             [.. artifacts.Select(artifact => artifact.GetProperty("Role").GetString()!)]);
         JsonElement additional = Assert.Single(
@@ -277,7 +264,37 @@ public sealed partial class BundleCliCommandTests
             .. Directory.EnumerateFiles(workspace.Root, "*.bin")
                 .Order(StringComparer.Ordinal),
         ];
-        Assert.Equal<string>([dpPath, tpAPath, tpBPath], remainingInputs);
+        Assert.Equal([dpPath, tpAPath, tpBPath], remainingInputs);
+
+        string primaryPath = workspace.PathFor("loose/custom.bin");
+        string looseReport = workspace.PathFor("loose.json");
+        CliRunResult loose = await CliTestHarness.RunAsync(
+            [.. commonArgs, "--loose-files", "--output", primaryPath, "--report", looseReport],
+            TestContext.Current.CancellationToken);
+
+        Assert.True(loose.ExitCode == 0, loose.Error);
+        Assert.Empty(loose.Error);
+        string directory = Path.GetDirectoryName(primaryPath)!;
+        string additionalName = additional.GetProperty("DeliveredFileName").GetString()!;
+        string intermediateName = intermediate.GetProperty("DeliveredFileName").GetString()!;
+        Assert.Equal(3, Directory.EnumerateFiles(directory).Count());
+        Assert.Equal(primaryBytes, await File.ReadAllBytesAsync(primaryPath, TestContext.Current.CancellationToken));
+        Assert.Equal(additionalBytes, await File.ReadAllBytesAsync(
+            Path.Combine(directory, additionalName), TestContext.Current.CancellationToken));
+        Assert.Equal(await File.ReadAllBytesAsync(Path.Combine(bundleDirectory, intermediateName), TestContext.Current.CancellationToken),
+            await File.ReadAllBytesAsync(Path.Combine(directory, intermediateName), TestContext.Current.CancellationToken));
+        using var looseJson = JsonDocument.Parse(await File.ReadAllTextAsync(looseReport, TestContext.Current.CancellationToken));
+        Assert.Equal(delivery.GetRawText(), Assert.Single(looseJson.RootElement.GetProperty("DeliveryArtifacts").EnumerateArray()).GetRawText());
+        string primaryHash = primary.GetProperty("Sha256").GetString()!;
+        string expected = string.Join(Environment.NewLine,
+            "Status: Succeeded", "Profile: nt51929-ab-merge (NT51929)", "Experience: ab-merge",
+            "Output: custom.bin", $"Size: {primaryBytes.Length} bytes", $"SHA256: {primaryHash}",
+            $"Committed: {primaryPath}", $"Bundle: {directory}{Path.DirectorySeparatorChar}", "Bundle artifacts:",
+            $"  output: custom.bin ({primaryHash})",
+            $"  intermediate: {intermediateName} ({intermediate.GetProperty("Sha256").GetString()})",
+            $"  additional-delivery: {additionalName} ({additional.GetProperty("Sha256").GetString()})",
+            $"Report: {looseReport}", string.Empty);
+        Assert.Equal(expected, loose.Output);
     }
 
     /// <summary>One physical TP can fill both AB roles without collapsing logical inputs or duplicate delivery.</summary>
@@ -301,10 +318,10 @@ public sealed partial class BundleCliCommandTests
             tp,
             "distinct_bundle");
 
-        using JsonDocument sharedReport = JsonDocument.Parse(sharedJson);
-        using JsonDocument distinctReport = JsonDocument.Parse(distinctJson);
+        using var sharedReport = JsonDocument.Parse(sharedJson);
+        using var distinctReport = JsonDocument.Parse(distinctJson);
         JsonElement[] inputs = [.. sharedReport.RootElement.GetProperty("Inputs").EnumerateArray()];
-        Assert.Equal<string>(
+        Assert.Equal(
             [
                 CompositionAddressSpaceIds.DpAbInput,
                 CompositionAddressSpaceIds.TpAInput,
@@ -323,7 +340,7 @@ public sealed partial class BundleCliCommandTests
                 .GetProperty("Artifacts")
                 .EnumerateArray(),
         ];
-        Assert.Equal<string>(
+        Assert.Equal(
             ["output", "additional-delivery", "intermediate", "source", "source"],
             [.. artifacts.Select(artifact => artifact.GetProperty("Role").GetString()!)]);
         Assert.Equal(5, Directory.EnumerateFiles(sharedBundle).Count());
@@ -333,11 +350,11 @@ public sealed partial class BundleCliCommandTests
                 .GetProperty("Artifacts")
                 .EnumerateArray(),
         ];
-        Assert.Equal<string>(
+        Assert.Equal(
             ["output", "additional-delivery", "intermediate", "source", "source", "source"],
             [.. distinctArtifacts.Select(artifact => artifact.GetProperty("Role").GetString()!)]);
         Assert.Equal(6, Directory.EnumerateFiles(distinctBundle).Count());
-        Assert.Equal<string>(
+        Assert.Equal(
             [
                 CompositionAddressSpaceIds.DpAbInput,
                 CompositionAddressSpaceIds.TpAInput,
@@ -352,7 +369,7 @@ public sealed partial class BundleCliCommandTests
         [
             .. artifacts.Where(artifact => artifact.GetProperty("Role").GetString() == "source"),
         ];
-        Assert.Equal<string>(
+        Assert.Equal(
             [CompositionAddressSpaceIds.DpAbInput, CompositionAddressSpaceIds.TpAInput],
             [.. sources.Select(source => source.GetProperty("BindingId").GetString()!)]);
         Assert.Equal(
@@ -446,31 +463,6 @@ public sealed partial class BundleCliCommandTests
         }
     }
 
-    /// <summary>The AB-only artifact cannot escape the atomic bundle delivery transaction.</summary>
-    [Fact]
-    public async Task AbAdditionalDeliveryRequiresAtomicBundle()
-    {
-        using var workspace = TempWorkspace.Create("nfc-cli-bundle-ab-additional-option");
-
-        CliRunResult result = await CliTestHarness.RunAsync(
-            [
-                "ab-merge",
-                "build",
-                "--loose-files",
-                "--include-a-flashcode",
-                "--profile",
-                "NT51929",
-            ],
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(64, result.ExitCode);
-        Assert.Contains(
-            "cannot be combined with bundle options or --include-a-flashcode",
-            result.Error,
-            StringComparison.Ordinal);
-        Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
-    }
-
     /// <summary>The AB-only bundle selection is never accepted by Preview.</summary>
     [Fact]
     public async Task AbAdditionalDeliveryIsRejectedForPreview()
@@ -487,11 +479,13 @@ public sealed partial class BundleCliCommandTests
     }
 
     /// <summary>The CLI retains exact compiled authority when an AB profile has no A-only delivery.</summary>
-    [Fact]
-    public async Task AbAdditionalDeliveryRequiresCompiledDeclaration()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AbAdditionalDeliveryRequiresCompiledDeclaration(bool loose)
     {
         using var workspace = TempWorkspace.Create("nfc-cli-bundle-ab-additional-undeclared");
-        CompositionHostServices host = CompositionHostServices.Create(
+        var host = CompositionHostServices.Create(
             new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
@@ -514,6 +508,9 @@ public sealed partial class BundleCliCommandTests
         string tpAPath = workspace.Write("tp-a.bin", tp);
         string tpBPath = workspace.Write("tp-b.bin", tp);
 
+        string[] destination = loose
+            ? ["--loose-files", "--output", workspace.PathFor("out/primary.bin")]
+            : ["--bundle-parent", workspace.Root];
         CliRunResult result = await CliTestHarness.RunAbAsync(host,
             [
                 "build",
@@ -527,9 +524,7 @@ public sealed partial class BundleCliCommandTests
                 tpAPath,
                 "--tp-b",
                 tpBPath,
-                "--bundle-parent",
-                workspace.Root,
-                "--include-a-flashcode",
+                .. destination, "--include-a-flashcode",
             ],
             TestContext.Current.CancellationToken);
 
@@ -570,7 +565,7 @@ public sealed partial class BundleCliCommandTests
 
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         string bundleDirectory = Path.Combine(workspace.Root, "general_bundle");
-        using JsonDocument report = JsonDocument.Parse(
+        using var report = JsonDocument.Parse(
             await File.ReadAllTextAsync(reportPath, TestContext.Current.CancellationToken));
         JsonElement[] artifacts =
         [
@@ -621,7 +616,7 @@ public sealed partial class BundleCliCommandTests
             TestContext.Current.CancellationToken);
 
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
-        using JsonDocument report = JsonDocument.Parse(
+        using var report = JsonDocument.Parse(
             await File.ReadAllTextAsync(reportPath, TestContext.Current.CancellationToken));
         JsonElement[] artifacts =
         [

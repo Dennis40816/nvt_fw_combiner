@@ -135,7 +135,7 @@ public sealed class WorkbenchCatalogProjectionTests
         }
 
         bool compiled = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
-            icId, dpLength, out CompiledComposition? composition, out IReadOnlyList<CompositionIssue> issues);
+            icId, dpLength, selectedInputSlotIds: null, out CompiledComposition? composition, out _, out IReadOnlyList<CompositionIssue> issues);
         return (compiled, composition, issues);
     }
 

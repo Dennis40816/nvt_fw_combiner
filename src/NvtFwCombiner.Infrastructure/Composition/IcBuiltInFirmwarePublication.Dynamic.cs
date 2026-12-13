@@ -13,23 +13,19 @@ internal sealed partial class IcBuiltInFirmwarePublication
 {
     /// <summary>Projects the declared logical-output capability.</summary>
     internal BuiltInFirmwareSourceResult<CanonicalDynamicRoute> ReadLogicalDynamicPublication(
-        CapabilityRouteIdentity identity, IcPublishedRoute row)
+        CapabilityRouteIdentity identity, (IcPublishedRoute Route, IcCatalogRouteFacts Facts) published)
     {
+        (IcPublishedRoute row, IcCatalogRouteFacts facts) = published;
         if (row.DynamicPublication?.LogicalFamilyId is not { Length: > 0 } family)
         {
             return IcBuiltInFirmwareRouteCompilation.DynamicFailure<CanonicalDynamicRoute>("capability.logical-family-binding.missing");
         }
         if (identity.IcCountVariant != "not-applicable" || identity.MapVariant != "generic" ||
-            row.Profiles is not [IcPublishedProfile profile] || row.Publication.Selections is not [IcCatalogSelectionDeclaration declaration])
+            row.Profiles is not [IcPublishedProfile profile] || facts.Selections is not [IcCatalogSelectedFacts selected])
         {
             return Missing<CanonicalDynamicRoute>("Dynamic.Publication.LogicalAxesAndProfile");
         }
-        BuiltInFirmwareSourceResult<IcRuleSelection> selection = SelectDynamicDeclaration(identity, declaration, declaration.Facts);
-        if (selection is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
-        {
-            return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(refused.Refusal);
-        }
-        BuiltInFirmwareSourceResult<IcCompilationIdentity> source = ProjectDynamicPublicationIdentity(identity, selection.Require());
+        BuiltInFirmwareSourceResult<IcCompilationIdentity> source = ProjectDynamicPublicationIdentity(identity, selected.Selection);
         return source is BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused sourceRefused
             ? new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(sourceRefused.Refusal)
             : PublishDynamicContract(identity, new CanonicalCapabilityCompilationContract(profile.ProfileId, profile.ProfileVersion,
@@ -54,10 +50,11 @@ internal sealed partial class IcBuiltInFirmwarePublication
 
     /// <summary>Projects the declared single-topology General Replace capability.</summary>
     internal BuiltInFirmwareSourceResult<CanonicalDynamicRoute> ReadGeneralReplacePublication(
-        CapabilityRouteIdentity identity, IcPublishedRoute row)
+        CapabilityRouteIdentity identity, (IcPublishedRoute Route, IcCatalogRouteFacts Facts) published)
     {
+        (IcPublishedRoute row, IcCatalogRouteFacts facts) = published;
         if (identity.WorkflowId != ExperienceIds.GeneralReplace || row.Profiles is not [IcPublishedProfile profile] ||
-            row.Publication.Selections is not [IcCatalogSelectionDeclaration declaration])
+            facts.Selections is not [IcCatalogSelectedFacts selected])
         {
             return Missing<CanonicalDynamicRoute>("Dynamic.Publication.CompilationContract");
         }
@@ -65,24 +62,16 @@ internal sealed partial class IcBuiltInFirmwarePublication
         {
             return Missing<CanonicalDynamicRoute>("Dynamic.Publication.Profile.IcNumberInputMode");
         }
-        BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, declaration.Facts);
-        if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused selectionRefused)
-        {
-            return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(selectionRefused.Refusal);
-        }
-        if (!selected.Require().Facts.TryGetValue("ic-count", out IcFactValue? count) || IcRuleSelector.ParseInteger(count) != 1)
+        if (!selected.SelectionFacts.TryGetValue("ic-count", out IcFactValue? count) || IcRuleSelector.ParseInteger(count) != 1)
         {
             return Missing<CanonicalDynamicRoute>("Dynamic.GeneralReplace.DeclaredSingleTopology");
         }
-        BuiltInIcTreeCapture capture = _capture;
-        IcFileResult<IcCompilationIdentity> projected = IcContractProjector.ProjectIdentity(selected.Require(), identity.IcId,
-            capture.ReceiptSha256, capture.Identity, capture.FileHashes, capture.UnitHashes);
-        if (projected is IcFileResult<IcCompilationIdentity>.Failure failure)
+        BuiltInFirmwareSourceResult<IcCompilationIdentity> projected = ProjectDynamicPublicationIdentity(identity, selected.Selection);
+        if (projected is BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused refused)
         {
-            return IcBuiltInFirmwareRouteCompilation.DynamicFailure<CanonicalDynamicRoute>(failure.Error);
+            return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(refused.Refusal);
         }
-        IcCompilationIdentity sourceIdentity = ((IcFileResult<IcCompilationIdentity>.Success)projected).Value;
-        CanonicalCapabilityCompilationContract contract = new(profile.ProfileId, profile.ProfileVersion, sourceIdentity.UnitH3,
+        CanonicalCapabilityCompilationContract contract = new(profile.ProfileId, profile.ProfileVersion, projected.Require().UnitH3,
             [identity.MapVariant], CapabilityDefinitionFingerprint.RuntimeReferenceReplaceCompilerSemanticId);
         return PublishDynamicContract(identity, contract, new CapabilityNumberChoice(IcNumberSelectionTokens.SingleChip, "1 IC"));
     }
@@ -95,14 +84,10 @@ internal sealed partial class IcBuiltInFirmwarePublication
         foreach (IcPublishedRoute row in catalog.PublishedRoutes.Where(route =>
             route.Publication.Axes.IcId == icId && route.Publication.Axes.WorkflowId == workflowId))
         {
-            foreach (IcCatalogSelectionDeclaration declaration in row.Publication.Selections)
+            CapabilityRouteIdentity identity = new(icId, workflowId, row.Publication.Axes.IcCountVariant, row.Publication.Axes.MapVariant);
+            foreach (IcCatalogSelectedFacts facts in catalog.FindPublishedRoute(row.RouteId)!.Value.Facts.Selections)
             {
-                IcFileResult<IcRuleSelection> selected = IcRuleSelector.Select(catalog, icId, declaration.BindingId, declaration.Facts);
-                if (selected is IcFileResult<IcRuleSelection>.Success success)
-                {
-                    CapabilityRouteIdentity identity = new(icId, workflowId, row.Publication.Axes.IcCountVariant, row.Publication.Axes.MapVariant);
-                    layouts.Add((IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(identity, success.Value), success.Value.Layout));
-                }
+                layouts.Add((IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(identity, facts.Selection), facts.Layout));
             }
         }
         return [.. layouts];
@@ -119,7 +104,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         {
             contract = contract.WithRuntimeSourceTree(tree);
         }
-        CanonicalCapabilityPolicyRoute? policy = _policy.Value.Routes.FirstOrDefault(route => route.Identity == identity);
+        CanonicalCapabilityPolicyRoute? policy = FindPolicy(identity);
         // The catalog owner compares this source identity with the reviewed policy pin.
         return policy is null ? Missing<CanonicalDynamicRoute>("Dynamic.Publication.PolicyPin")
             : new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available(new(

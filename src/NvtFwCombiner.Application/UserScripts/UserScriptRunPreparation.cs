@@ -3,9 +3,26 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Text.Json;
-using NvtFwCombiner.Application.RuleRun;
+using System.Text.Json.Serialization;
 
 namespace NvtFwCombiner.Application.UserScripts;
+
+/// <summary>A stable confirmation identity with its affected subject.</summary>
+public sealed record UserScriptConfirmation(string Code, string Subject)
+{
+    /// <summary>Exact script digest when script consent is needed, otherwise absent.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Sha256 { get; init; }
+
+    internal static ImmutableArray<UserScriptConfirmation> ForScripts(IEnumerable<UserScriptIdentity> scripts)
+    {
+        return [.. scripts.Distinct().Select(static script => new UserScriptConfirmation("rule.script.approval-required", script.Name)
+        { Sha256 = script.Sha256 })];
+    }
+}
+
+/// <summary>All missing script approvals for a single attempt.</summary>
+public sealed record UserScriptConfirmations(ImmutableArray<UserScriptConfirmation> Confirmations);
 
 /// <summary>Owned consent for one Customized Merge attempt, optionally bound to an earlier preparation.</summary>
 public sealed class UserScriptRunPreparationRequest(long? expectedRevision = null,
@@ -48,7 +65,7 @@ public sealed record UserScriptRunPreparation(long Revision, ImmutableArray<User
         }
 
         UserScriptRunPreparation preparation = new(snapshot.Revision, steps.ToImmutable(), snapshot.Interpreters);
-        ImmutableArray<RuleRunConfirmation> missing = RuleRunConfirmation.ForScripts(snapshot.Globals
+        ImmutableArray<UserScriptConfirmation> missing = UserScriptConfirmation.ForScripts(snapshot.Globals
             .Where(global => !request.AllowedScriptHashes.Contains(global.Script.Sha256))
             .Select(static global => global.Script));
         return missing.IsEmpty ? new UserScriptRunPreparationResult.Ready(preparation)
@@ -64,9 +81,9 @@ public abstract record UserScriptRunPreparationResult
     /// <summary>Every global hash is allowed for this attempt, including an empty global list.</summary>
     public sealed record Ready(UserScriptRunPreparation Preparation) : UserScriptRunPreparationResult;
 
-    /// <summary>One complete RuleRun confirmation list; retry with these hashes and this revision.</summary>
+    /// <summary>One complete confirmation list. Retry with these hashes and this revision.</summary>
     public sealed record ConfirmationRequired(UserScriptRunPreparation Preparation,
-        RuleRunResult.ConfirmationRequired Confirmation) : UserScriptRunPreparationResult;
+        UserScriptConfirmations Confirmation) : UserScriptRunPreparationResult;
 
     /// <summary>A typed catalog or stale-settings refusal without a usable preparation.</summary>
     public sealed record Refused(UserScriptStoreFailure Failure) : UserScriptRunPreparationResult;

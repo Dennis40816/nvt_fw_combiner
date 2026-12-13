@@ -1,5 +1,6 @@
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -9,8 +10,6 @@ internal static partial class V2CompositionPlanCompiler
     internal const string RuntimeReferenceMappingInvalid = "profile.v2.runtime-reference-replace.mapping-invalid";
     private const string RuntimeReferenceTargetOutOfBounds = "profile.v2.runtime-reference-replace.target-out-of-bounds";
     private const string RuntimeReferenceCtrlRamTargetInvalid = "profile.v2.runtime-reference-replace.ctrlram-target-invalid";
-    private const string RuntimeReferenceFirmwareVersionEditInvalid = "profile.v2.runtime-reference-replace.firmware-version-edit-invalid";
-    private const string RuntimeReferenceProcessorRequired = "profile.v2.runtime-reference-replace.processor-required";
     internal const string RuntimeReferenceProcessorOrderInvalid = "profile.v2.runtime-reference-replace.processor-order-invalid";
     private const string RuntimeReferenceSourceEnvelopeInvalid = "profile.v2.runtime-reference-replace.source-envelope-invalid";
 
@@ -80,7 +79,7 @@ internal static partial class V2CompositionPlanCompiler
         }
 
         CompositionOperation[] mappingOperations = NvtFwCombiner.Profiles.Composition.GeneralRuleLowering.LowerGeneralMappingOperations(request.Mappings);
-        RuntimeFirmwareVersionEditLowering firmwareVersionEdit = LowerRuntimeFirmwareVersionEdit(
+        FirmwareVersionLowering.RuntimeFirmwareVersionEditLowering firmwareVersionEdit = FirmwareVersionLowering.LowerRuntimeFirmwareVersionEdit(
             shape.Output.SpaceId,
             shape.ReferenceSlot.SlotId,
             resolvedMap,
@@ -142,13 +141,13 @@ internal static partial class V2CompositionPlanCompiler
             shape.Output.SpaceId,
             spaces.Values,
             operations);
-        IReadOnlyList<CompiledValidationRequirement> versionValidations = CreateRuntimeFirmwareVersionValidations(request.FirmwareVersionEdit);
+        IReadOnlyList<CompiledValidationRequirement> versionValidations = FirmwareVersionLowering.CreateRuntimeFirmwareVersionValidations(request.FirmwareVersionEdit);
         IReadOnlyList<CompiledValidationRequirement> placementValidations =
             request.PostbuildPolicy is { } placement
                 ?
-                NvtFwCombiner.Profiles.Composition.PostbuildPlacementRules.CreateRulePlacementValidations(placement, referenceBinding.BindingId)
+                PostbuildPlacementRules.CreateRulePlacementValidations(placement, referenceBinding.BindingId)
                 : [];
-        IReadOnlyList<CompiledValidationRequirement> inputValidations = NvtFwCombiner.Profiles.Composition.PostbuildPlacementRules.CreateRulePostbuildSourceValidations(request.PostbuildPolicy);
+        IReadOnlyList<CompiledValidationRequirement> inputValidations = PostbuildPlacementRules.CreateRulePostbuildSourceValidations(request.PostbuildPolicy);
         string[] processorWriteViewIds = shape.ProcessorOperation is null
             ? []
             :
@@ -421,7 +420,7 @@ internal static partial class V2CompositionPlanCompiler
         if (touchesTp && processorId is null)
         {
             issues.Add(new CompositionIssue(
-                RuntimeReferenceProcessorRequired,
+                PostbuildPlacementRules.RuntimeReferenceProcessorRequired,
                 "A runtime reference Replace mapping touches a TP-owned canonical region, but the selected profile has no approved Legacy Combiner refresh stage.",
                 "mappings"));
         }
