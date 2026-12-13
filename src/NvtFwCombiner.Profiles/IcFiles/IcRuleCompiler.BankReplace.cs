@@ -34,7 +34,7 @@ internal static partial class IcRuleCompiler
                 IcRegion view = views[bank.BankInstanceId];
                 IcRuleSelection local = bank.PreparedLocal?.Selection ?? SelectBankLocal(catalog, selection, bank.BankInstanceId, request.Topology);
                 long capacity = local.Layout.Size.Length!.Value;
-                FirmwareArtifactPayload slice = V2BankReferenceAdmission.CaptureBankReference(
+                FirmwareArtifactPayload slice = BankReferenceAdmission.CaptureBankReference(
                     request.Reference, view.Range, capacity, $"ab-replace/{bank.BankInstanceId}/reference");
                 if (parent is not null && (parent.Binding.Id != local.Binding.Id || parent.Layout.Id != local.Layout.Id || parent.Plan.Id != local.Plan.Id))
                 {
@@ -50,7 +50,7 @@ internal static partial class IcRuleCompiler
                     rebases = ValidateBankReplaceReference(selection, local, processing, request.Reference,
                         request.Topology.ChipCount, views, out _);
                 }
-                V2BankReferenceAdmission.ValidateLocalBankPlan(compiled.Plan, capacity);
+                BankReferenceAdmission.ValidateLocalBankPlan(compiled.Plan, capacity);
                 validations.Add(bank.BankInstanceId, compiled.Validations);
                 BankReferencePlanBinding binding = new(bank.BankInstanceId, $"ab-replace/{bank.BankInstanceId}/work",
                     new ByteRange(view.Range.Start, capacity), slice, compiled.Plan);
@@ -303,7 +303,7 @@ internal static partial class IcRuleCompiler
             outputAssertions: processor.Assertions, protocolPlan: processor.Protocol);
         CompositionOperation finalizer = CompositionOperation.RunExternalProcessor(declaration.Id, 0, stage.Space, stage.Range,
             resolved, OverlapPolicy.ReplaceExisting, "Declared IC AB finalization.");
-        V2BankReferenceAdmission.ValidatePartialBankFinalizer(finalizer, delta, selection.Layout.Size.Length!.Value);
+        BankReferenceAdmission.ValidatePartialBankFinalizer(finalizer, delta, selection.Layout.Size.Length!.Value);
         // Reference admission identified exactly one DIFF address to restore.
         CompositionOperation diff = relocation.Where((_, index) => rebases[index].Restore).First();
         return V2BankReferenceStages.AssemblePartialBankReferencePlan(request.Reference, banks, capacity, delta, diff,
@@ -384,7 +384,7 @@ internal static partial class IcRuleCompiler
         }
         AdmitManifestGeometry(selection, declaration, delta);
         IcAddressedRange stage = IcRuleRanges.Resolve(selection.Layout, declaration.Stage);
-        V2BankReferenceAdmission.ValidatePartialBankFinalizer(declaration.ToolId + "-" + declaration.Tool.Version,
+        BankReferenceAdmission.ValidatePartialBankFinalizer(declaration.ToolId + "-" + declaration.Tool.Version,
             declaration.InvocationId, stage.Range,
             declaration.MayWrite.Select(endpoint => IcRuleRanges.Resolve(selection.Layout, endpoint).Range),
             declaration.Artifacts.Select(artifact => (artifact.Id, IcRuleRanges.Resolve(selection.Layout, artifact.From).Range)),

@@ -6,7 +6,6 @@ namespace NvtFwCombiner.Profiles.V2;
 
 internal static partial class V2CompositionPlanCompiler
 {
-    private const string RuntimeReferenceFirmwareVersionEditInvalid = "profile.v2.runtime-reference-replace.firmware-version-edit-invalid";
     internal const string RuntimeReferenceProcessorOrderInvalid = "profile.v2.runtime-reference-replace.processor-order-invalid";
 
     /// <summary>Lowers one catalog-prepared runtime reference Replace request through the shared plan algebra.</summary>
@@ -75,7 +74,7 @@ internal static partial class V2CompositionPlanCompiler
         }
 
         CompositionOperation[] mappingOperations = GeneralRuleLowering.LowerGeneralMappingOperations(request.Mappings);
-        RuntimeFirmwareVersionEditLowering firmwareVersionEdit = LowerRuntimeFirmwareVersionEdit(
+        FirmwareVersionLowering.RuntimeFirmwareVersionEditLowering firmwareVersionEdit = FirmwareVersionLowering.LowerRuntimeFirmwareVersionEdit(
             shape.Output.SpaceId,
             shape.ReferenceSlot.SlotId,
             resolvedMap,
@@ -137,7 +136,7 @@ internal static partial class V2CompositionPlanCompiler
             shape.Output.SpaceId,
             spaces.Values,
             operations);
-        IReadOnlyList<CompiledValidationRequirement> versionValidations = CreateRuntimeFirmwareVersionValidations(request.FirmwareVersionEdit);
+        IReadOnlyList<CompiledValidationRequirement> versionValidations = FirmwareVersionLowering.CreateRuntimeFirmwareVersionValidations(request.FirmwareVersionEdit);
         IReadOnlyList<CompiledValidationRequirement> placementValidations =
             request.PostbuildPolicy is { } placement
                 ?

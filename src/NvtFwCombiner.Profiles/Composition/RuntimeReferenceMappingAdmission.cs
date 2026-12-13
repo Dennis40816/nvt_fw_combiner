@@ -12,7 +12,6 @@ internal static class RuntimeReferenceMappingAdmission
     internal const string RuntimeReferenceMappingInvalid = "profile.v2.runtime-reference-replace.mapping-invalid";
     private const string RuntimeReferenceTargetOutOfBounds = "profile.v2.runtime-reference-replace.target-out-of-bounds";
     private const string RuntimeReferenceCtrlRamTargetInvalid = "profile.v2.runtime-reference-replace.ctrlram-target-invalid";
-    internal const string RuntimeReferenceProcessorRequired = "profile.v2.runtime-reference-replace.processor-required";
     private const string RuntimeReferenceSourceEnvelopeInvalid = "profile.v2.runtime-reference-replace.source-envelope-invalid";
 
     internal static CompositionIssue RuntimeReferenceSourceEnvelopeIssue(string referenceSlotId)
@@ -162,7 +161,7 @@ internal static class RuntimeReferenceMappingAdmission
         if (touchesTp && processorId is null)
         {
             issues.Add(new CompositionIssue(
-                RuntimeReferenceProcessorRequired,
+                PostbuildPlacementRules.RuntimeReferenceProcessorRequired,
                 "A runtime reference Replace mapping touches a TP-owned canonical region, but the selected profile has no approved Legacy Combiner refresh stage.",
                 "mappings"));
         }

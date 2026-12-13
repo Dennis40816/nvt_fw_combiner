@@ -5,6 +5,7 @@ using System.Globalization;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -95,7 +96,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         if (request.SourceEnvelope is { } envelope &&
             !V2RuntimeReferenceAdmission.IsEnvelopeLengthValid(reference.ExactLengthBytes, envelope.LayoutTemplateCapacity))
         {
-            return DynamicFailure<CompiledComposition>(TrustedProfileBundleCatalog.CreateRuntimeReferenceEnvelopeMapSelectionIssue());
+            return DynamicFailure<CompiledComposition>(MapResolutionAdmission.CreateRuntimeReferenceEnvelopeMapSelectionIssue());
         }
         if (request.FirmwareVersionEdit is not null && identity.WorkflowId != ExperienceIds.CtrlRamReplace)
         {
@@ -126,7 +127,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 ? factsRefused.Refusal
                 : factsRefused.Refusal with
                 {
-                    CompilationIssues = [.. TrustedProfileBundleCatalog.PreparationFailureIssues(factsRefused.Refusal.CompilationIssues)],
+                    CompilationIssues = [.. MapResolutionAdmission.PreparationFailureIssues(factsRefused.Refusal.CompilationIssues)],
                 });
         }
         IcFileResult<IcRuntimeReferenceInputs> admission = IcRuntimeReferenceInputs.Admit(selection, request);

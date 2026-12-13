@@ -3,7 +3,7 @@
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.Composition;
-using static NvtFwCombiner.Profiles.V2.V2BankReferenceAdmission;
+using static NvtFwCombiner.Profiles.Composition.BankReferenceAdmission;
 
 namespace NvtFwCombiner.Profiles.V2;
 

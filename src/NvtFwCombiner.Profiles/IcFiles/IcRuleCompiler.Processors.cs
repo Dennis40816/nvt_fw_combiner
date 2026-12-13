@@ -4,7 +4,6 @@ using System.Globalization;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.Composition;
-using NvtFwCombiner.Profiles.V2;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
@@ -64,7 +63,7 @@ internal static partial class IcRuleCompiler
             AdmitPlacedWrite(declaration, resolution, marker, operation);
             if (narrowsAuthority)
             {
-                operation = V2CompositionPlanCompiler.NarrowRuleProcessorAuthority(
+                operation = PostbuildPlacementRules.NarrowRuleProcessorAuthority(
                     [.. selection.Layout.Regions.Values.Where(static region => region.Origin == "map" && region.Kind == "ctrlram" && region.Owner == "tp")
                         .Select(static region => region.Range).Distinct().OrderBy(static range => range.Start).ThenBy(static range => range.Length)],
                     mappings, FirmwareVersionEdit.PostbuildWriteRanges, resolution.Placement, resolution.WriteSections, resolution.Protocol, [operation])[0];
@@ -82,7 +81,7 @@ internal static partial class IcRuleCompiler
             CompositionOperation admissionProcessor = resolution.Placement is null ? processor
                 : IcContractProjector.ProjectPostbuildAdmissionProcessor(catalog, selection, processor);
             List<CompositionIssue> issues = [];
-            V2CompositionPlanCompiler.ValidateRulePostbuildPolicy(selection.Layout.Size.Length!.Value, chipCount,
+            PostbuildPlacementRules.ValidateRulePostbuildPolicy(selection.Layout.Size.Length!.Value, chipCount,
                 TruncatesSources, resolution.Placement,
                 request.Inputs.ToDictionary(static input => input.BindingId, static input => input.Length, StringComparer.Ordinal),
                 mappings, [admissionProcessor], issues);
@@ -235,7 +234,7 @@ internal static partial class IcRuleCompiler
         RequireManifest(selection, declaration.MayRead.Length == 1 &&
             IcRuleRanges.Resolve(selection.Layout, declaration.MayRead[0]) == stage, "manifest.read-range");
         IcAddressedRange[] writes = [.. declaration.MayWrite.Select(endpoint => IcRuleRanges.Resolve(selection.Layout, endpoint))];
-        RequireManifest(selection, writes.SequenceEqual(V2BankReferenceAdmission.PartialFinalizerWriteRanges(delta)
+        RequireManifest(selection, writes.SequenceEqual(BankReferenceAdmission.PartialFinalizerWriteRanges(delta)
             .Select(range => new IcAddressedRange(stage.Space, range))), "manifest.write-ranges");
         RequireManifest(selection, declaration.Artifacts.Length == 2, "manifest.artifacts");
         for (int index = 0; index < declaration.Artifacts.Length; index++)
