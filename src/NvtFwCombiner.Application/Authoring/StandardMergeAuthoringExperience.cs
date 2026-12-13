@@ -1,10 +1,12 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Authoring;
 
-internal sealed partial class StandardMergeAuthoringExperience :
+internal sealed class StandardMergeAuthoringExperience :
     IStandardMergeAuthoring,
     ICompiledInputSlotInspector<FirmwareInspectionStatusBatch>
 {
@@ -104,13 +106,69 @@ internal sealed partial class StandardMergeAuthoringExperience :
             .PrepareExactSession(icId, session, inputs);
     }
 
+    internal static AuthoringInputSlotStatus RetainStandardTpSvn(
+        ResolvedCapability capability, AuthoringInputSlotStatus status, ReadOnlyMemory<byte>? capturedBytes)
+    {
+        return status.AddressSpaceId == CompositionAddressSpaceIds.TpInput &&
+            capturedBytes is { } capture && TpSvnMetadataProjector.Read(
+                capability.MetadataPlan, status.AddressSpaceId, capture) is { } tpSvn
+            ? status.WithTpSvnObservations([new AuthoringTpSvnObservation(null, tpSvn)])
+            : status;
+    }
+
+    public FirmwareInspectionStatusBatch InspectInputSlots(
+        string icId,
+        IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
+        Func<string, byte[]?> readFirmwareImage)
+    {
+        FirmwareInspectionSnapshotInput[] selected =
+        [
+            .. inputs.Where(static input => input.StandardMergeAddressSpaceId is not null),
+        ];
+        if (selected.Length == 0)
+        {
+            return FirmwareInspectionStatusBatch.Empty;
+        }
+
+        AuthoringRevision authoringRevision = new(
+            selected.Select(static input => input.AuthoringRevision).Distinct().Single());
+        ResolvedCapability? exactCapability = selected[0].ExactCapability;
+        if (selected.Any(input => !ReferenceEquals(input.ExactCapability, exactCapability)))
+        {
+            throw new InvalidOperationException("Standard Merge inspection leases disagree on the exact compilation.");
+        }
+        CompiledAuthoringInspectionBatch batch = CreateAuthoringService()
+            .InspectBatch(
+            icId,
+            authoringRevision,
+            [
+                .. selected.Select(input => new CompiledAuthoringSelectedInput(
+                    input.StandardMergeAddressSpaceId!,
+                    input.Path,
+                    readFirmwareImage(input.Path) is { } image
+                        ? new ReadOnlyMemory<byte>(image) : (ReadOnlyMemory<byte>?)null)),
+            ],
+            exactCapability);
+        return new FirmwareInspectionStatusBatch(
+            batch.Catalog,
+            selected.Where(input => batch.Statuses.ContainsKey(input.StandardMergeAddressSpaceId!))
+                .ToDictionary(
+                static input => input.InspectionId,
+                input => batch.Statuses[input.StandardMergeAddressSpaceId!],
+                StringComparer.Ordinal),
+            batch.Issues)
+        {
+            LdcVersion = LdcVersionMetadataProjector.Read(batch.MetadataInspection),
+        };
+    }
+
     private CompiledAuthoringWorkflowService CreateAuthoringService()
     {
         return new CompiledAuthoringWorkflowService(
             new StandardMergeAuthoringResolver(this));
     }
 
-    private sealed partial class StandardMergeAuthoringResolver(
+    private sealed class StandardMergeAuthoringResolver(
         StandardMergeAuthoringExperience owner)
         : ICompiledAuthoringWorkflowResolver
     {
@@ -245,6 +303,30 @@ internal sealed partial class StandardMergeAuthoringExperience :
                 out IReadOnlyList<CompositionIssue> issues);
             return new CompiledAuthoringWorkflowResolution(
                 compiled ? capability : null, issues);
+        }
+
+        public CompiledAuthoringWorkflowResolution ResolveExact(
+            string icId,
+            AuthoringRevision authoringRevision,
+            ReadOnlyMemory<byte> capturedPrerequisite,
+            IReadOnlyCollection<string> selectedSlotIds,
+            IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
+        {
+            ArgumentNullException.ThrowIfNull(inputs);
+            CompiledAuthoringWorkflowResolution selected = ResolveExact(
+                icId, authoringRevision, capturedPrerequisite, selectedSlotIds);
+            if (selected.Capability is not { } capability)
+            {
+                return selected;
+            }
+            FirmwareArtifactPayload[] captures = [.. inputs.Where(static input => input.Bytes is not null)
+                .Select(static input => new FirmwareArtifactPayload(input.SlotId, input.Bytes!.Value.Span))];
+            IPhysicalCompilationContext context = (IPhysicalCompilationContext)capability.CompiledComposition.V2Details.Provenance.Context;
+            long sourceLength = context.SourceEnvelope?.ActualSourceLength ?? context.Geometry.CapacityBytes;
+            bool compiled = owner._compiler.TryCompilePublishedDynamicCapability(
+                capability.Identity, sourceLength, captures, selectedSlotIds,
+                out _, out ResolvedCapability? resolved, out IReadOnlyList<CompositionIssue> issues);
+            return new CompiledAuthoringWorkflowResolution(compiled ? resolved : null, issues);
         }
     }
 }

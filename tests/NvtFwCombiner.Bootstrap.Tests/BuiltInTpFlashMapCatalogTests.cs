@@ -38,18 +38,19 @@ public sealed class BuiltInTpFlashMapCatalogTests
     [Fact]
     public void Nt51927CtrlRamRowsFollowNumericIcCount()
     {
-        IReadOnlyList<TpFlashMapRegion> single = BuiltInTpFlashMapCatalog.GetRegions(
-            "NT51927",
+        Assert.True(BuiltInTpFlashMapCatalog.TryFind("NT51927", out TpFlashMapProfile? map));
+        IReadOnlyList<TpFlashMapRegion> single = BuiltInTpFlashMapCatalog.GetRegionsOf(
+            map,
             new IcNumberSelection(IcNumberInputMode.NumericSelector, ["1"]),
             null,
             TpFlashMapRegionKind.CtrlRam);
-        IReadOnlyList<TpFlashMapRegion> twoChip = BuiltInTpFlashMapCatalog.GetRegions(
-            "NT51927",
+        IReadOnlyList<TpFlashMapRegion> twoChip = BuiltInTpFlashMapCatalog.GetRegionsOf(
+            map,
             new IcNumberSelection(IcNumberInputMode.NumericSelector, ["2"]),
             null,
             TpFlashMapRegionKind.CtrlRam);
-        IReadOnlyList<TpFlashMapRegion> threeChip = BuiltInTpFlashMapCatalog.GetRegions(
-            "NT51927",
+        IReadOnlyList<TpFlashMapRegion> threeChip = BuiltInTpFlashMapCatalog.GetRegionsOf(
+            map,
             new IcNumberSelection(IcNumberInputMode.NumericSelector, ["3"]),
             null,
             TpFlashMapRegionKind.CtrlRam);
@@ -64,10 +65,11 @@ public sealed class BuiltInTpFlashMapCatalogTests
     [Fact]
     public void Nt51927PostbuildMappedCtrlRamRowsIncludeRightAndLeftSlaves()
     {
-        IReadOnlyList<TpFlashMapRegion> mapped = BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegions(
-            "NT51927",
-            new IcNumberSelection(IcNumberInputMode.NumericSelector, ["3"]),
-            LegacyCombinerPostbuildCatalog.Nt51927);
+        LegacyCombinerPostbuildProfile profile = LegacyCombinerPostbuildCatalog.Nt51927;
+        LegacyCombinerPostbuildCommandPlan plan = profile.ResolvePlan(
+            new IcNumberSelection(IcNumberInputMode.NumericSelector, ["3"]));
+        TpFlashMapProfile map = Assert.IsType<TpFlashMapProfile>(SelectMap(profile));
+        IReadOnlyList<TpFlashMapRegion> mapped = BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegionsOf(map, plan);
 
         Assert.Contains(mapped, region => region.RegionId == "normal-slave-r");
         Assert.Contains(mapped, region => region.RegionId == "normal-slave-l");
@@ -89,8 +91,8 @@ public sealed class BuiltInTpFlashMapCatalogTests
     {
         var selection = new IcNumberSelection(IcNumberInputMode.NumericSelector, [count]);
 
-        IReadOnlyList<TpCtrlRamPostbuildSource> sources = BuiltInTpFlashMapCatalog.GetPostbuildCtrlRamSources(
-            "NT51927",
+        IReadOnlyList<TpCtrlRamPostbuildSource> sources = BuiltInTpFlashMapCatalog.GetPostbuildCtrlRamSourcesOf(
+            SelectMap(LegacyCombinerPostbuildCatalog.Nt51927),
             selection,
             LegacyCombinerPostbuildCatalog.Nt51927);
 
@@ -189,13 +191,14 @@ public sealed class BuiltInTpFlashMapCatalogTests
     [Fact]
     public void SingleSelectionHidesDiffDlmRows()
     {
-        IReadOnlyList<TpFlashMapRegion> single = BuiltInTpFlashMapCatalog.GetRegions(
-            "NT51950",
+        Assert.True(BuiltInTpFlashMapCatalog.TryFind("NT51950", out TpFlashMapProfile? map));
+        IReadOnlyList<TpFlashMapRegion> single = BuiltInTpFlashMapCatalog.GetRegionsOf(
+            map,
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
             null,
             TpFlashMapRegionKind.CtrlRam);
-        IReadOnlyList<TpFlashMapRegion> cascade = BuiltInTpFlashMapCatalog.GetRegions(
-            "NT51950",
+        IReadOnlyList<TpFlashMapRegion> cascade = BuiltInTpFlashMapCatalog.GetRegionsOf(
+            map,
             new IcNumberSelection(IcNumberInputMode.CascadeSelector, ["cascade"]),
             null,
             TpFlashMapRegionKind.CtrlRam);
@@ -208,13 +211,14 @@ public sealed class BuiltInTpFlashMapCatalogTests
     [Fact]
     public void RegionLookupAppliesNumberVisibilityAcrossKinds()
     {
-        IReadOnlyList<TpFlashMapRegion> singleDpRegions = BuiltInTpFlashMapCatalog.GetRegions(
-            "NT51950",
+        Assert.True(BuiltInTpFlashMapCatalog.TryFind("NT51950", out TpFlashMapProfile? map));
+        IReadOnlyList<TpFlashMapRegion> singleDpRegions = BuiltInTpFlashMapCatalog.GetRegionsOf(
+            map,
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
             null,
             TpFlashMapRegionKind.Dp);
-        IReadOnlyList<TpFlashMapRegion> twoChipDpRegions = BuiltInTpFlashMapCatalog.GetRegions(
-            "NT51950",
+        IReadOnlyList<TpFlashMapRegion> twoChipDpRegions = BuiltInTpFlashMapCatalog.GetRegionsOf(
+            map,
             new IcNumberSelection(IcNumberInputMode.NumericSelector, ["2"]),
             null,
             TpFlashMapRegionKind.Dp);
@@ -388,14 +392,15 @@ public sealed class BuiltInTpFlashMapCatalogTests
     [Fact]
     public void Nt51926PostbuildCategoryOverridesVersionedLengths()
     {
+        Assert.True(BuiltInTpFlashMapCatalog.TryFind("NT51926", out TpFlashMapProfile? map));
         var selection = new IcNumberSelection(IcNumberInputMode.CascadeSelector, ["cascade"]);
 
-        IReadOnlyList<TpFlashMapRegion> commonFw141Regions = BuiltInTpFlashMapCatalog.GetRegions(
-            "NT51926",
+        IReadOnlyList<TpFlashMapRegion> commonFw141Regions = BuiltInTpFlashMapCatalog.GetRegionsOf(
+            map,
             selection,
             LegacyCombinerPostbuildCatalog.Nt51926CommonFw141);
-        IReadOnlyList<TpFlashMapRegion> commonFw200Regions = BuiltInTpFlashMapCatalog.GetRegions(
-            "NT51926",
+        IReadOnlyList<TpFlashMapRegion> commonFw200Regions = BuiltInTpFlashMapCatalog.GetRegionsOf(
+            map,
             selection,
             LegacyCombinerPostbuildCatalog.Nt51926);
 

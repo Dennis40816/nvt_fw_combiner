@@ -68,7 +68,7 @@ public enum CompiledInputArtifactInspectionNextAction
 
 /// <summary>
 /// Path-free diagnostic for one immutable source inspected against one compiled input-space binding.
-/// Fixed-workflow Build revalidates this accepted immutable snapshot through its exact compiled binding.
+/// Fixed workflows retain this result with the accepted bytes and their exact compiled binding.
 /// </summary>
 public sealed record CompiledInputArtifactInspectionResult(
     string AddressSpaceId,
@@ -97,9 +97,32 @@ public sealed record CompiledInputArtifactInspectionResult(
     /// <summary>Operation identity published by the inspection or its compiled validation owner.</summary>
     public string? IssueOperationId { get; init; }
 
+    internal InputArtifactExecutionSnapshotSummary? ExecutionSnapshot =>
+        AcceptedSnapshotRange is { } range && AcceptedSnapshotSha256 is { } sha256
+            ? new InputArtifactExecutionSnapshotSummary(range, sha256, IgnoredTrailingRange)
+            : null;
+
+    /// <summary>Returns the decoded Backup when the display reads the same full TP view and declaration.</summary>
+    public FirmwareConfigMetadata? GetFullImageTpBackup(FirmwareNvtEndFlagResolution endFlag)
+    {
+        return Tp is { Issue: null } tp && tp.PrefixLength == ActualLength && tp.EndFlag == endFlag
+            ? tp.Metadata : null;
+    }
+
+    internal TpInputInspection? Tp { get; init; }
+    internal TpPairInspection? AcceptedPair { get; init; }
+    internal IReadOnlyList<(string RuleId, InputLoadValidationEvaluationResult Result)> InputLoad { get; init; } = [];
+    internal IReadOnlyList<CompiledReferenceBankObservation> ReferenceBanks { get; init; } = [];
+
     /// <summary>Number of immutable source bytes excluded from the execution snapshot.</summary>
     public long IgnoredTrailingBytes => IgnoredTrailingRange?.Length ?? 0;
 }
+
+internal sealed record TpPairInspection(AbMergeTopologyAdmissionResult Topology, AbMergeFormatSelection? Format);
+
+internal sealed record TpInputInspection(
+    int PrefixLength, FirmwareNvtEndFlagResolution EndFlag, byte? ChipCount, FirmwareConfigMetadata Metadata,
+    InputDiagnosticEvidence? Evidence, CompositionIssue? Issue);
 
 /// <summary>
 /// Inspects an immutable source using only one compiler-owned input contract. Informational IC,
@@ -167,49 +190,29 @@ public static class CompiledInputArtifactInspectionService
         string addressSpaceId,
         ReadOnlyMemory<byte> sourceBytes)
     {
+        return Inspect(composition, addressSpaceId, sourceBytes, null);
+    }
+
+    internal static CompiledInputArtifactInspectionResult Inspect(
+        CompiledComposition composition, string addressSpaceId, ReadOnlyMemory<byte> sourceBytes,
+        TpPairInspection? pair)
+    {
         ArgumentNullException.ThrowIfNull(composition);
         V2CompiledCompositionDetails details = composition.V2Details;
         (CompiledInputSpaceBinding binding, CompiledInputSlotRequirement slot) =
             ResolveBinding(details.InputContract, addressSpaceId);
-        AddressSpace addressSpace = composition.Plan.AddressSpaces.Single(candidate =>
-            StringComparer.Ordinal.Equals(candidate.AddressSpaceId, binding.AddressSpaceId));
-        CompiledInputArtifactInspectionResult inspection =
-            slot.Normalization is CompiledTruncateCtrlRamInputNormalization truncation &&
-            slot.LengthRequirement is
-                CompiledBoundedInputLengthRequirement or
-                CompiledExactBytesInputLengthRequirement
-            ? InspectTruncatedCtrlRam(
-                binding,
-                slot,
-                truncation,
-                addressSpace,
-                sourceBytes)
-            : slot.LengthRequirement switch
-            {
-                CompiledSourceViewCoverageInputLengthRequirement { RequiredEndExclusive: not null } sourceView =>
-                    InspectDeclaredPrefix(binding, slot, sourceView, sourceBytes),
-                CompiledSourceViewCoverageInputLengthRequirement sourceView =>
-                    InspectSourceView(binding, slot, sourceView, addressSpace, sourceBytes),
-                CompiledExactBytesInputLengthRequirement exact =>
-                    InspectExact(binding, slot, exact.Bytes, sourceBytes),
-                CompiledExactResolvedMapCapacityInputLengthRequirement exact =>
-                    InspectExact(binding, slot, exact.Bytes, sourceBytes),
-                _ => throw new ArgumentException(
-                    $"Compiled input address space '{addressSpaceId}' has no supported inspection projection.",
-                    nameof(addressSpaceId)),
-            };
-        inspection = ApplySourceEnvelopeWarning(details, slot, inspection) with
-        {
-            IssueOperationId = inspection.ActualLength < inspection.RequiredEndExclusive ? null : addressSpaceId,
-        };
-        inspection = PublishSummary(inspection);
+        CompiledInputArtifactInspectionResult inspection = InspectLength(composition, binding, slot, sourceBytes);
         if (!inspection.BlocksBuild && slot.ArtifactClass == CompiledInputArtifactClass.TpFirmware &&
             inspection.AcceptedSnapshotRange is { } accepted)
         {
-            CompositionIssue? countIssue = FirmwareConfigChipCountDiagnostics.AssessPositive(
-                sourceBytes.Span.Slice(checked((int)accepted.Start), checked((int)accepted.Length)),
-                CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition), addressSpaceId, out _,
-                out InputDiagnosticEvidence? countEvidence, out FirmwareConfigMetadata metadata);
+            ReadOnlySpan<byte> prefix = sourceBytes.Span.Slice(checked((int)accepted.Start), checked((int)accepted.Length));
+            FirmwareNvtEndFlagResolution endFlag = CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition);
+            TpInputInspection? captured = pair?.Topology.ForInput(addressSpaceId);
+            bool reuse = captured is not null && captured.PrefixLength == prefix.Length && captured.EndFlag == endFlag;
+            TpInputInspection tp = reuse ? captured! : InspectTp(prefix, endFlag, addressSpaceId);
+            inspection = inspection with { Tp = tp, AcceptedPair = reuse ? pair : null };
+            FirmwareConfigMetadata metadata = tp.Metadata;
+            CompositionIssue? countIssue = tp.Issue;
             if (countIssue is not null)
             {
                 inspection = inspection with
@@ -217,7 +220,7 @@ public static class CompiledInputArtifactInspectionService
                     Severity = CompiledInputArtifactInspectionSeverity.Blocking,
                     IssueCode = countIssue.Code,
                     AdmissionIssue = countIssue,
-                    DiagnosticEvidence = countEvidence,
+                    DiagnosticEvidence = tp.Evidence,
                     IssueOperationId = countIssue.OperationId,
                     BlocksBuild = true,
                     NextAction = CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,
@@ -238,6 +241,94 @@ public static class CompiledInputArtifactInspectionService
         }
         return CompiledReferenceBankInspection.Inspect(composition, addressSpaceId, sourceBytes,
             ApplyInputLoadValidation(composition, addressSpaceId, sourceBytes, inspection));
+    }
+
+    internal static TpInputInspection InspectTp(
+        ReadOnlySpan<byte> prefix, FirmwareNvtEndFlagResolution endFlag, string addressSpaceId)
+    {
+        CompositionIssue? issue = FirmwareConfigChipCountDiagnostics.AssessPositive(prefix, endFlag, addressSpaceId,
+            out byte? count, out InputDiagnosticEvidence? evidence, out FirmwareConfigMetadata metadata);
+        return new(prefix.Length, endFlag, count, metadata, evidence, issue);
+    }
+
+    internal static (long RequiredEnd, IReadOnlyList<long> Expected, long? Maximum) ResolveSourceExtent(
+        CompiledComposition composition, CompiledInputSlotRequirement slot, string addressSpaceId)
+    {
+        AddressSpace space = composition.Plan.AddressSpaces.Single(candidate => candidate.AddressSpaceId == addressSpaceId);
+        if (slot.Normalization is CompiledTruncateCtrlRamInputNormalization &&
+            slot.LengthRequirement is CompiledBoundedInputLengthRequirement or CompiledExactBytesInputLengthRequirement)
+        {
+            return slot.ArtifactClass != CompiledInputArtifactClass.CtrlRamReplacement ||
+                space.InputOversizePolicy != InputOversizePolicy.TruncateWithWarning
+                ? throw new ArgumentException("CtrlRAM prefix inspection requires the compiled CtrlRAM truncation contract.", nameof(slot))
+                : ((long RequiredEnd, IReadOnlyList<long> Expected, long? Maximum))(space.Length, [space.Length], null);
+        }
+
+        return slot.LengthRequirement switch
+        {
+            CompiledExactBytesInputLengthRequirement exact => (exact.Bytes, [exact.Bytes], exact.Bytes),
+            CompiledExactResolvedMapCapacityInputLengthRequirement exact => (exact.Bytes, [exact.Bytes], exact.Bytes),
+            CompiledSourceViewCoverageInputLengthRequirement view =>
+                (view.RequiredEndExclusive ?? space.Length, view.ExpectedOuterLengths, view.MaximumBytes),
+            _ => throw new ArgumentException(
+                $"Compiled input address space '{addressSpaceId}' has no supported inspection projection.", nameof(addressSpaceId)),
+        };
+    }
+
+    // Candidate layouts need only the common source view. Hash and publish the selected input once.
+    internal static int? AcceptedPrefixLength(CompiledComposition composition, string addressSpaceId, int length)
+    {
+        (_, CompiledInputSlotRequirement slot) = ResolveBinding(composition.V2Details.InputContract, addressSpaceId);
+        (long end, _, long? maximum) = ResolveSourceExtent(composition, slot, addressSpaceId);
+        return AcceptedPrefixLength(end, maximum, length);
+    }
+
+    private static int? AcceptedPrefixLength(long end, long? maximum, int length)
+    {
+        return length < end || length > maximum ? null : checked((int)end);
+    }
+
+    private static CompiledInputArtifactInspectionResult InspectLength(
+        CompiledComposition composition, CompiledInputSpaceBinding binding,
+        CompiledInputSlotRequirement slot, ReadOnlyMemory<byte> sourceBytes)
+    {
+        string id = binding.AddressSpaceId;
+        (long end, IReadOnlyList<long> expected, long? maximum) = ResolveSourceExtent(composition, slot, id);
+        int actual = sourceBytes.Length;
+        string sha256 = Convert.ToHexStringLower(SHA256.HashData(sourceBytes.Span));
+        CompiledSourceViewCoverageInputLengthRequirement? view = slot.LengthRequirement as CompiledSourceViewCoverageInputLengthRequirement;
+        if (AcceptedPrefixLength(end, maximum, actual) is not { } length)
+        {
+            string code = actual < end && view is not null
+                ? view.ShortInputIssueCode ?? CompositionIssueCodes.InputSourceViewIncomplete
+                : CompositionIssueCodes.InputAddressSpaceLengthMismatch;
+            return PublishSummary(new CompiledInputArtifactInspectionResult(
+                id, slot.SlotId, actual, sha256, end, expected, null, null, null,
+                CompiledInputArtifactInspectionSeverity.Blocking, code, true,
+                CompiledInputArtifactInspectionNextAction.SelectCompatibleInput)
+            {
+                IssueOperationId = actual < end ? null : id,
+                DiagnosticEvidence = CreateLengthMismatchEvidence(id, actual, end),
+            });
+        }
+
+        ByteRange? tail = actual > length ? ByteRange.FromStartEndExclusive(length, actual) : null;
+        string acceptedSha256 = tail is null ? sha256 : Convert.ToHexStringLower(SHA256.HashData(sourceBytes.Span[..length]));
+        CompiledTruncateCtrlRamInputNormalization? truncation = slot.Normalization as CompiledTruncateCtrlRamInputNormalization;
+        bool unexpected = expected.Count > 0 && !expected.Contains(actual);
+        bool declaredPrefix = truncation is not null || view?.RequiredEndExclusive is not null;
+        CompiledInputArtifactInspectionResult inspection = new(
+            id, slot.SlotId, actual, sha256, end, expected, new ByteRange(0, end), acceptedSha256, tail,
+            unexpected ? CompiledInputArtifactInspectionSeverity.Warning : CompiledInputArtifactInspectionSeverity.Valid,
+            unexpected ? truncation?.WarningIssueCode ?? view!.UnexpectedOuterLengthIssueCode! : InputArtifactInspectionIssueCodes.Ready,
+            false,
+            !unexpected ? CompiledInputArtifactInspectionNextAction.None
+                : declaredPrefix && tail is not null ? CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes
+                : CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength)
+        {
+            IssueOperationId = id,
+        };
+        return PublishSummary(ApplySourceEnvelopeWarning(composition.V2Details, slot, inspection));
     }
 
     /// <summary>Preserves evaluated findings and publishes a missing non-Valid primary exactly once.</summary>
@@ -275,132 +366,34 @@ public static class CompiledInputArtifactInspectionService
             };
     }
 
-    private static CompiledInputArtifactInspectionResult InspectDeclaredPrefix(
-        CompiledInputSpaceBinding binding,
-        CompiledInputSlotRequirement slot,
-        CompiledSourceViewCoverageInputLengthRequirement requirement,
-        ReadOnlyMemory<byte> sourceBytes)
-    {
-        return InspectDeclaredPrefix(
-            binding,
-            slot,
-            requirement.RequiredEndExclusive!.Value,
-            requirement.ExpectedOuterLengths,
-            requirement.ShortInputIssueCode!,
-            requirement.UnexpectedOuterLengthIssueCode!,
-            sourceBytes);
-    }
-
-    private static CompiledInputArtifactInspectionResult InspectTruncatedCtrlRam(
-        CompiledInputSpaceBinding binding,
-        CompiledInputSlotRequirement slot,
-        CompiledTruncateCtrlRamInputNormalization truncation,
-        AddressSpace addressSpace,
-        ReadOnlyMemory<byte> sourceBytes)
-    {
-        return slot.ArtifactClass != CompiledInputArtifactClass.CtrlRamReplacement ||
-            addressSpace.InputOversizePolicy != InputOversizePolicy.TruncateWithWarning
-                ? throw new ArgumentException(
-                    "CtrlRAM prefix inspection requires the compiled CtrlRAM truncation contract.",
-                    nameof(addressSpace))
-                : InspectDeclaredPrefix(
-                    binding,
-                    slot,
-                    addressSpace.Length,
-                    [addressSpace.Length],
-                    CompositionIssueCodes.InputAddressSpaceLengthMismatch,
-                    truncation.WarningIssueCode,
-                    sourceBytes);
-    }
-
-    private static CompiledInputArtifactInspectionResult InspectDeclaredPrefix(
-        CompiledInputSpaceBinding binding,
-        CompiledInputSlotRequirement slot,
-        long requiredEndExclusive,
-        IEnumerable<long> expectedOuterLengths,
-        string shortInputIssueCode,
-        string unexpectedOuterLengthIssueCode,
-        ReadOnlyMemory<byte> sourceBytes)
-    {
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(requiredEndExclusive, int.MaxValue);
-        byte[] actualSnapshot = sourceBytes.ToArray();
-        string actualSha256 = Convert.ToHexStringLower(SHA256.HashData(actualSnapshot));
-        IReadOnlyList<long> expectedOuterLengthSnapshot =
-            Array.AsReadOnly([.. expectedOuterLengths]);
-        if (actualSnapshot.LongLength < requiredEndExclusive)
-        {
-            return new CompiledInputArtifactInspectionResult(
-                binding.AddressSpaceId,
-                slot.SlotId,
-                actualSnapshot.LongLength,
-                actualSha256,
-                requiredEndExclusive,
-                expectedOuterLengthSnapshot,
-                AcceptedSnapshotRange: null,
-                AcceptedSnapshotSha256: null,
-                IgnoredTrailingRange: null,
-                CompiledInputArtifactInspectionSeverity.Blocking,
-                shortInputIssueCode,
-                BlocksBuild: true,
-                CompiledInputArtifactInspectionNextAction.SelectCompatibleInput)
-            {
-                DiagnosticEvidence = CreateLengthMismatchEvidence(
-                    binding.AddressSpaceId, actualSnapshot.LongLength, requiredEndExclusive),
-            };
-        }
-
-        int acceptedLength = checked((int)requiredEndExclusive);
-        var acceptedRange = new ByteRange(0, requiredEndExclusive);
-        string acceptedSha256 = Convert.ToHexStringLower(SHA256.HashData(
-            actualSnapshot.AsSpan(0, acceptedLength)));
-        ByteRange? ignoredTrailingRange = actualSnapshot.LongLength > requiredEndExclusive
-            ? ByteRange.FromStartEndExclusive(requiredEndExclusive, actualSnapshot.LongLength)
-            : null;
-        bool expectedOuterLength = expectedOuterLengthSnapshot.Contains(actualSnapshot.LongLength);
-        return new CompiledInputArtifactInspectionResult(
-            binding.AddressSpaceId,
-            slot.SlotId,
-            actualSnapshot.LongLength,
-            actualSha256,
-            requiredEndExclusive,
-            expectedOuterLengthSnapshot,
-            acceptedRange,
-            acceptedSha256,
-            ignoredTrailingRange,
-            expectedOuterLength
-                ? CompiledInputArtifactInspectionSeverity.Valid
-                : CompiledInputArtifactInspectionSeverity.Warning,
-            expectedOuterLength
-                ? InputArtifactInspectionIssueCodes.Ready
-                : unexpectedOuterLengthIssueCode,
-            BlocksBuild: false,
-            expectedOuterLength
-                ? CompiledInputArtifactInspectionNextAction.None
-                : ignoredTrailingRange.HasValue
-                    ? CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes
-                    : CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength);
-    }
-
     private static CompiledInputArtifactInspectionResult ApplyInputLoadValidation(
         CompiledComposition composition,
         string addressSpaceId,
         ReadOnlyMemory<byte> sourceBytes,
         CompiledInputArtifactInspectionResult inspection)
     {
-        InputLoadValidationEvaluationResult[] evaluations = [.. composition.V2Details.Provenance.ValidationRequirements
+        (string RuleId, InputLoadValidationEvaluationResult Result)[] evaluations =
+        [
+            .. composition.V2Details.Provenance.ValidationRequirements
             .OfType<CompiledUniformInputRangeValidation>()
             .Where(requirement => StringComparer.Ordinal.Equals(
                 requirement.AddressSpaceId,
                 addressSpaceId))
             .OrderByDescending(static requirement => requirement.Severity)
-            .Select(requirement => CompiledInputLoadValidationEvaluator.Evaluate(sourceBytes.Span, requirement))
+            .Select(requirement => (requirement.RuleId, CompiledInputLoadValidationEvaluator.Evaluate(sourceBytes.Span, requirement)))
         ];
+        if (evaluations.Length == 0)
+        {
+            return inspection;
+        }
+
         inspection = inspection with
         {
+            InputLoad = evaluations,
             Findings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>(
             [
                 .. inspection.Findings,
-                .. evaluations.SelectMany(static evaluation => evaluation.RangeFindings)
+                .. evaluations.SelectMany(static evaluation => evaluation.Result.RangeFindings)
                     .Select(finding =>
                     {
                         CompositionIssue issue = finding.Issue;
@@ -417,7 +410,7 @@ public static class CompiledInputArtifactInspectionService
             return inspection;
         }
 
-        InputLoadValidationEvaluationResult? failed = evaluations.FirstOrDefault(static evaluation =>
+        InputLoadValidationEvaluationResult? failed = evaluations.Select(static evaluation => evaluation.Result).FirstOrDefault(static evaluation =>
             evaluation.Issue is { Severity: not CompositionIssueSeverity.Info });
         bool blocksBuild = failed?.Issue?.Severity == CompositionIssueSeverity.Error;
         return PublishSummary(failed is null || (!blocksBuild &&
@@ -462,105 +455,4 @@ public static class CompiledInputArtifactInspectionService
                 new ByteRange(0, requiredEndExclusive), null)
             : null;
     }
-
-    private static CompiledInputArtifactInspectionResult InspectExact(
-        CompiledInputSpaceBinding binding,
-        CompiledInputSlotRequirement slot,
-        long expectedLength,
-        ReadOnlyMemory<byte> sourceBytes)
-    {
-        string sha256 = Convert.ToHexStringLower(SHA256.HashData(sourceBytes.Span));
-        bool matches = sourceBytes.Length == expectedLength;
-        return new CompiledInputArtifactInspectionResult(
-            binding.AddressSpaceId,
-            slot.SlotId,
-            sourceBytes.Length,
-            sha256,
-            expectedLength,
-            [expectedLength],
-            matches ? new ByteRange(0, expectedLength) : null,
-            matches ? sha256 : null,
-            IgnoredTrailingRange: null,
-            matches
-                ? CompiledInputArtifactInspectionSeverity.Valid
-                : CompiledInputArtifactInspectionSeverity.Blocking,
-            matches
-                ? InputArtifactInspectionIssueCodes.Ready
-                : CompositionIssueCodes.InputAddressSpaceLengthMismatch,
-            BlocksBuild: !matches,
-            matches
-                ? CompiledInputArtifactInspectionNextAction.None
-                : CompiledInputArtifactInspectionNextAction.SelectCompatibleInput)
-        {
-            DiagnosticEvidence = CreateLengthMismatchEvidence(
-                binding.AddressSpaceId, sourceBytes.Length, expectedLength),
-        };
-    }
-
-    private static CompiledInputArtifactInspectionResult InspectSourceView(
-        CompiledInputSpaceBinding binding,
-        CompiledInputSlotRequirement slot,
-        CompiledSourceViewCoverageInputLengthRequirement requirement,
-        AddressSpace addressSpace,
-        ReadOnlyMemory<byte> sourceBytes)
-    {
-        string actualSha256 = Convert.ToHexStringLower(SHA256.HashData(sourceBytes.Span));
-        long requiredEndExclusive = addressSpace.Length;
-        bool tooLong = requirement.MaximumBytes is { } maximumBytes && sourceBytes.Length > maximumBytes;
-        if (sourceBytes.Length < requiredEndExclusive || tooLong)
-        {
-            return new CompiledInputArtifactInspectionResult(
-                binding.AddressSpaceId,
-                slot.SlotId,
-                sourceBytes.Length,
-                actualSha256,
-                requiredEndExclusive,
-                requirement.ExpectedOuterLengths,
-                AcceptedSnapshotRange: null,
-                AcceptedSnapshotSha256: null,
-                IgnoredTrailingRange: null,
-                CompiledInputArtifactInspectionSeverity.Blocking,
-                tooLong
-                    ? CompositionIssueCodes.InputAddressSpaceLengthMismatch
-                    : CompositionIssueCodes.InputSourceViewIncomplete,
-                BlocksBuild: true,
-                CompiledInputArtifactInspectionNextAction.SelectCompatibleInput)
-            {
-                DiagnosticEvidence = tooLong
-                    ? null
-                    : CreateLengthMismatchEvidence(
-                        binding.AddressSpaceId, sourceBytes.Length, requiredEndExclusive),
-            };
-        }
-
-        var acceptedRange = new ByteRange(0, requiredEndExclusive);
-        string acceptedSha256 = Convert.ToHexStringLower(SHA256.HashData(
-            sourceBytes.Span[..checked((int)requiredEndExclusive)]));
-        ByteRange? ignoredTrailingRange = sourceBytes.Length > requiredEndExclusive
-            ? new ByteRange(requiredEndExclusive, sourceBytes.Length - requiredEndExclusive)
-            : null;
-        bool unexpectedOuterLength = requirement.ExpectedOuterLengths.Count > 0 &&
-            !requirement.ExpectedOuterLengths.Contains(sourceBytes.Length);
-        return new CompiledInputArtifactInspectionResult(
-            binding.AddressSpaceId,
-            slot.SlotId,
-            sourceBytes.Length,
-            actualSha256,
-            requiredEndExclusive,
-            requirement.ExpectedOuterLengths,
-            acceptedRange,
-            acceptedSha256,
-            ignoredTrailingRange,
-            unexpectedOuterLength
-                ? CompiledInputArtifactInspectionSeverity.Warning
-                : CompiledInputArtifactInspectionSeverity.Valid,
-            unexpectedOuterLength
-                ? requirement.UnexpectedOuterLengthIssueCode!
-                : InputArtifactInspectionIssueCodes.Ready,
-            BlocksBuild: false,
-            unexpectedOuterLength
-                ? CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength
-                : CompiledInputArtifactInspectionNextAction.None);
-    }
-
 }
