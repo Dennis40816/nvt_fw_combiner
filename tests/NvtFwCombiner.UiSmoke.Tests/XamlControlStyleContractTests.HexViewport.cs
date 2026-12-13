@@ -77,7 +77,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotMatch("#[0-9A-Fa-f]{6,8}", viewportTheme);
         Assert.Contains("DrawAsciiStructuralBlocks", viewport, StringComparison.Ordinal);
         Assert.DoesNotContain("IBrush StructuralBrush =", viewport, StringComparison.Ordinal);
-        Assert.Contains("$\"0x{address:X6}  {ComparisonRowLabel}\"", renderingSupport, StringComparison.Ordinal);
+        Assert.Contains("$\"{FormatAddress(address)}  {ComparisonRowLabel}\"", renderingSupport, StringComparison.Ordinal);
         Assert.Contains("NfcHexOriginalRowSurfaceBrush", viewportTheme, StringComparison.Ordinal);
         Assert.Contains("NfcHexOriginalChangedSurfaceBrush", viewportTheme, StringComparison.Ordinal);
         Assert.Contains("NfcHexOriginalChangedBorderBrush", viewportTheme, StringComparison.Ordinal);

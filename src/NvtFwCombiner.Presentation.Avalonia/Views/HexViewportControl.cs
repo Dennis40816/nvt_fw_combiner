@@ -5,6 +5,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Media;
 using NvtFwCombiner.Presentation.Avalonia.HexViewport;
+using static NvtFwCombiner.Presentation.Avalonia.ViewModels.HexRangeViewModel;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
@@ -364,11 +365,6 @@ public sealed partial class HexViewportControl : Control
     private static bool IsComparisonRowVisible(HexViewportSnapshot snapshot, HexViewportRow row)
     {
         return snapshot.ShowComparisonRows && row.HasComparison;
-    }
-
-    private static string FormatAddress(long address)
-    {
-        return FormattableString.Invariant($"0x{address:X6}");
     }
 }
 
