@@ -15,7 +15,6 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     private readonly List<ShellPage> _pageHistory = [ShellPage.Home];
     private PendingNavigation? _pendingNavigation;
     private Action? _pendingExit;
-    private Func<string>? _exitDetail;
 
     internal ShellNavigationViewModel(ShellNavigationBindings bindings)
     {
@@ -32,7 +31,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     public bool IsRetainedPageNavigation => !IsExitConfirmationOpen && _bindings.SelectedPage() == ShellPage.HexEditor;
     public string ConfirmationTitle => IsExitConfirmationOpen ? Text.ExitTitle :
         IsRetainedPageNavigation ? Text.LeaveEditorTitle : Text.NavigationClearTitle;
-    public string ConfirmationDetail => IsExitConfirmationOpen ? _exitDetail?.Invoke() ?? Text.ExitDetail :
+    public string ConfirmationDetail => IsExitConfirmationOpen ? Text.ExitDetail :
         IsRetainedPageNavigation ? Text.LeaveEditorDetail : Text.NavigationClearDetail;
     public string ConfirmationCancelLabel => IsExitConfirmationOpen ? Text.OutputDeliveryCancelLabel : Text.NavigationClearCancelLabel;
     public string ConfirmationAcceptLabel => IsExitConfirmationOpen ? Text.ExitConfirmLabel :
@@ -47,7 +46,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
 
     public bool CanGoBack => _pageHistory.Count > 1;
 
-    internal void RequestExitConfirmation(Action exit, Func<string>? detail = null)
+    internal void RequestExitConfirmation(Action exit)
     {
         ArgumentNullException.ThrowIfNull(exit);
         if (_pendingExit is not null)
@@ -58,7 +57,6 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
         IsNavigationClearConfirmationOpen = false;
         _pendingNavigation = null;
         _pendingExit = exit;
-        _exitDetail = detail;
         RefreshConfirmation();
         IsNavigationClearConfirmationOpen = true;
     }

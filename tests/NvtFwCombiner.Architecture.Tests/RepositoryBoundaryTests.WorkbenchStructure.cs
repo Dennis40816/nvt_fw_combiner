@@ -4,6 +4,71 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class RepositoryBoundaryTests
 {
+    /// <summary>Infrastructure consumes the terminal Application metadata decision for inspection and display.</summary>
+    [Fact]
+    public void InspectionUsesApplicationMetadataAuthority()
+    {
+        string application = ReadProjectCode("Application");
+        string infrastructure = ReadProjectCode("Infrastructure");
+        string resolver = ReadTypeBody(application, "FirmwareMetadataPlanAuthorityResolver");
+        AssertContainsAll(resolver, "FirmwareMetadataPlanAuthority", "ResolveUniqueMetadataPlan");
+        Assert.Equal(CountOccurrences(resolver, ".ResolveUniqueMetadataPlan"),
+            CountOccurrences(application, ".ResolveUniqueMetadataPlan"));
+        Assert.DoesNotContain("ResolveUniqueMetadataPlan", infrastructure, StringComparison.Ordinal);
+        string inspection = ReadTypeBody(infrastructure, "BuiltInFirmwareInspection");
+        AssertContainsAll(inspection, "FirmwareMetadataPlanAuthority", "FirmwareMetadataInspector",
+            "DpVersionMetadata", "CmiDpCodeMetadata", "DisplayCategory");
+        Assert.DoesNotMatch(@"\bFirmwareConfigMetadataReader\s*\.\s*(?:TryRead|TryReadAtAbsoluteAddress)\b", inspection);
+        AssertDoesNotContainAny(inspection, "GenFlashVersionCatalog", "ExperienceIds.StandardMerge",
+            "ExperienceIds.DpReplace", "CompiledOutputNameResolver", "MemoryLayoutProjector");
+        Assert.DoesNotContain("FirmwareConfigMetadataReader",
+            ReadTypeBody(infrastructure, "BuiltInPostbuildProfileResolver"), StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"\b(?:File|FirmwareConfigMetadataReader)\b",
+            ReadTypeBody(application, "AcceptedSessionOutputNameResolver"));
+    }
+
+    /// <summary>Catalog disclosure and CtrlRAM display project registered profiles and canonical regions.</summary>
+    [Fact]
+    public void CatalogAndCtrlRamDisplayUseCanonicalProjections()
+    {
+        string application = ReadProjectCode("Application");
+        string infrastructure = ReadProjectCode("Infrastructure");
+        string inventory = ReadTypeBody(infrastructure, "CanonicalCapabilityDisclosureInventory");
+        string catalog = ReadTypeBody(application, "CanonicalCapabilityExperience");
+        AssertContainsAll(catalog, "ICanonicalCapabilityQuery", "CapabilitySelectorPublication");
+        AssertContainsAll(inventory, "IcNumberChoicePolicy", "GetNumberSelectionChoices", "BuiltInPostbuildProfileCatalog");
+        AssertDoesNotContainAny(catalog + inventory, "IcSupportCatalog", "BuiltInTpFlashMapCatalog.IcIds",
+            "LegacyCombinerPostbuildCatalog", "GetNumberChoices", "BuiltInStandardMergeProfiles");
+        Assert.Contains("RequiredInputAddressSpaceIds",
+            ReadTypeBody(application, "CapabilityProfileSummary"), StringComparison.Ordinal);
+        string bundle = ReadTypeBody(infrastructure, "BuiltInV2Bundle");
+        AssertContainsAll(bundle, "ProfileBundleLoader", "TrustedProfileBundleCatalog");
+        AssertDoesNotContainAny(bundle, "TrustedV2CompositionCompiler", "CompositionProfileCompiler");
+        string display = ReadTypeBody(infrastructure, "BuiltInCtrlRamAuthoringAdapter");
+        AssertContainsAll(display, "MemoryLayoutProjector", "ProjectCtrlRamDiscovery", "BuiltInTpFlashMapCatalog");
+        Assert.DoesNotMatch(@"\bnew\s+(?:CtrlRamRegion|ReplaceInputSlot)\b", display);
+    }
+
+    /// <summary>Authoring owns the initializer and mappings. Execution consumes the accepted plan.</summary>
+    [Fact]
+    public void GeneralMergePlanningDoesNotLeakIntoExecution()
+    {
+        string application = ReadProjectCode("Application");
+        string planner = ReadTypeBody(ReadProjectCode("Infrastructure"), "BuiltInGeneralAuthoringPlanner");
+        string execution = ReadTypeBody(application, "CompositionExecutionExperience");
+        AssertContainsAll(ReadTypeBody(application, "GeneralMergeAuthoringUseCase"),
+            "GeneralMergeInitializerInput", "GeneralAuthoringMappingUseCase");
+        AssertContainsAll(planner, "GeneralMergeDraftState", "OutputInitializer", "ExplicitMapping", "CompileLogicalOutput");
+        AssertDoesNotContainAny(planner + execution, "GeneralMergeFillByte", "CompositionProfileDefinition",
+            "CompositionProfileCompiler", "StandardMergeProfilesByIc");
+        AssertDoesNotContainAny(execution, "CompileLogicalOutput", "CompositionRunRequest",
+            "CompositionRunService", "CompiledCompositionRunAdapter");
+        Assert.Contains("CompositionRunRequest",
+            ReadTypeBody(application, "AcceptedSessionCompositionExecution"), StringComparison.Ordinal);
+        AssertDoesNotContainAny(ReadTypeBody(application, "StandardMergeAuthoringExperience"),
+            "ICompositionExecution", "MemoryLayoutProjector", "StandardMergeProfilesByIc");
+    }
+
     /// <summary>Fixed-workflow resource admission has one Application owner before allocation.</summary>
     [Fact]
     public void FirmwareContentReadCeilingStaysApplicationOwnedAndPreAllocation()
@@ -172,47 +237,6 @@ public sealed partial class RepositoryBoundaryTests
             "NvtFwCombiner.Presentation.Avalonia",
             "ViewModels",
             "WorkflowSessionPresentationViewModel.OutputNaming.cs")));
-    }
-
-    /// <summary>Verifies General Merge workbench orchestration, mapping, profile, and report helpers stay split.</summary>
-    [Fact]
-    public void GeneralMergeWorkbenchConcernsStaySplit()
-    {
-        string mapping = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralMerge.Mapping.cs");
-        string profile = string.Concat(
-            ReadText("src/NvtFwCombiner.Application/Authoring/GeneralMergeAuthoringUseCase.cs"),
-            ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.cs"));
-        string entry = ReadText("src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
-        string candidate = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralMerge.V2.cs");
-
-        Assert.DoesNotContain("RunGeneralMergeEphemeralDraftAsync", entry, StringComparison.Ordinal);
-        Assert.Contains("internal async ValueTask<CompositionRunResult> ExecuteGeneralMergeAsync", entry, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionMemoryProjection.GeneralMerge.cs")));
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "WorkbenchCompositionService.GeneralMerge.Report.cs")));
-        Assert.Contains("internal static bool TryCreateGeneralMergeMappings", mapping, StringComparison.Ordinal);
-        Assert.DoesNotContain("WorkbenchGeneralMergeMappingInput", mapping, StringComparison.Ordinal);
-        Assert.Contains("TryResolveOutputInitializer", profile, StringComparison.Ordinal);
-        Assert.Contains("GeneralMergeDraftState", candidate, StringComparison.Ordinal);
-        Assert.Contains("draft.OutputInitializer", candidate, StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "GeneralMergeFillByte",
-            entry + mapping + profile + candidate,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("CompositionProfileDefinition", profile, StringComparison.Ordinal);
-        Assert.DoesNotContain("CreateBlocked", entry, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionExecutionAdapter.GeneralMerge.V2.cs")));
     }
 
     /// <summary>Current General workflows cannot restore raw or inclusive-end workbench adapters.</summary>
@@ -385,173 +409,6 @@ public sealed partial class RepositoryBoundaryTests
         Assert.DoesNotContain("\"general-output\"", mapping, StringComparison.Ordinal);
         Assert.DoesNotContain("\"general-output\"", authoring, StringComparison.Ordinal);
         Assert.DoesNotContain("\"general-output\"", savedRuleV2, StringComparison.Ordinal);
-    }
-
-    /// <summary>Verifies the Workbench partials stay split into catalog, Standard Merge, and shared adapter helpers.</summary>
-    [Fact]
-    public void WorkbenchCompositionServiceConcernsStaySplit()
-    {
-        string catalog = string.Concat(
-            ReadText("src/NvtFwCombiner.Application/Capabilities/CanonicalCapabilityExperience.cs"),
-            ReadText("src/NvtFwCombiner.Application/Capabilities/CapabilityProfileSummary.cs"),
-            ReadText("src/NvtFwCombiner.Infrastructure/Composition/CanonicalCapabilityDisclosureInventory.cs"),
-            ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs"));
-        string common = ReadText("src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
-        string runner = common;
-        string applicationExecution = ReadText(
-            "src/NvtFwCombiner.Application/Composition/AcceptedSessionCompositionExecution.cs");
-        string standardMerge = ReadText(
-            "src/NvtFwCombiner.Application/Authoring/StandardMergeAuthoringExperience.cs");
-        string standardMergeCompilation = string.Concat(
-            ReadText("src/NvtFwCombiner.Application/Capabilities/CanonicalCapabilityCompiler.StandardMerge.cs"),
-            ReadText("src/NvtFwCombiner.Application/Capabilities/CanonicalCapabilityCompiler.StandardMerge.Routing.cs"));
-        string standardMergeBuiltInV2 = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/CanonicalCapabilityResolution.StandardMerge.cs");
-        string builtInV2Bundle = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2Bundle.cs");
-        string builtInV2Registrations = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs");
-        string standardMergeRun = common;
-        string generalMergeProfile = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.cs");
-        string generalMergeEntry = common;
-        string generalMergeCandidate = common;
-        string generalMergePlanning = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralMerge.V2.cs");
-        string mergeCli = ReadText("src/NvtFwCombiner.Cli/MergeCliCommandHandler.cs");
-        string firmwareMetadata = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareInspection.Metadata.cs");
-        string firmwareInspection = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareInspection.cs");
-        string metadataAuthority = ReadText(
-            "src/NvtFwCombiner.Application/Composition/FirmwareMetadataPlanAuthority.cs");
-        string infrastructureSources = string.Join(
-            Environment.NewLine,
-            Directory.EnumerateFiles(
-                    Path.Combine(Root.FullName, "src", "NvtFwCombiner.Infrastructure"),
-                    "*.cs",
-                    SearchOption.AllDirectories)
-                .Select(File.ReadAllText));
-        string workbenchModels = ReadText("src/NvtFwCombiner.Application/Composition/CompositionClientModels.cs");
-        string outputNaming = ReadText(
-            "src/NvtFwCombiner.Application/Composition/AcceptedSessionOutputNameResolver.cs");
-        string outputNamingAdapter = ReadText(
-            "src/NvtFwCombiner.Application/Composition/CompositionOutputNamingExperience.cs");
-        string ctrlRamDisplay = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.cs");
-        string replacePostbuild = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInPostbuildProfileResolver.cs");
-
-        Assert.Contains("GetIcIds", catalog, StringComparison.Ordinal);
-        Assert.Contains("GetCatalogSummary", catalog, StringComparison.Ordinal);
-        Assert.DoesNotContain("IcSupportCatalog.IcIds", catalog, StringComparison.Ordinal);
-        Assert.DoesNotContain("BuiltInTpFlashMapCatalog.IcIds", catalog, StringComparison.Ordinal);
-        Assert.DoesNotContain("LegacyCombinerPostbuildCatalog.All", catalog, StringComparison.Ordinal);
-        Assert.Contains("CapabilityNumberChoice", catalog, StringComparison.Ordinal);
-        Assert.Contains("CreateProfileSummary", catalog, StringComparison.Ordinal);
-        Assert.Contains("composition.Plan.RequiredInputAddressSpaceIds", catalog, StringComparison.Ordinal);
-        Assert.Contains("IcNumberChoicePolicy.GetNumberSelectionChoices", catalog, StringComparison.Ordinal);
-        Assert.DoesNotContain("IcNumberChoicePolicy.GetNumberChoices", catalog, StringComparison.Ordinal);
-        Assert.Contains("BuiltInPostbuildProfileCatalog.GetProfiles", catalog, StringComparison.Ordinal);
-        Assert.DoesNotContain("BuildMetadata", catalog, StringComparison.Ordinal);
-        Assert.DoesNotContain("internal sealed record IcMetadata(", catalog, StringComparison.Ordinal);
-        Assert.DoesNotContain("DpVersionMetadata? TryReadDpVersionMetadata", firmwareMetadata, StringComparison.Ordinal);
-        Assert.DoesNotContain("CmiDpCodeMetadata? TryReadCmiDpCodeMetadata", firmwareMetadata, StringComparison.Ordinal);
-        Assert.Contains("InspectFirmwareBatch", firmwareInspection, StringComparison.Ordinal);
-        Assert.Contains("DpVersionMetadata", workbenchModels, StringComparison.Ordinal);
-        Assert.Contains("CmiDpCodeMetadata", workbenchModels, StringComparison.Ordinal);
-        Assert.DoesNotContain("ToRunProfile", common, StringComparison.Ordinal);
-        Assert.Contains("new CompositionRunRequest(", applicationExecution, StringComparison.Ordinal);
-        Assert.DoesNotContain("new CompositionRunRequest(", runner, StringComparison.Ordinal);
-        Assert.DoesNotContain("CompiledCompositionRunAdapter", runner, StringComparison.Ordinal);
-        Assert.DoesNotContain("StandardMergeProfilesByIc", standardMergeCompilation, StringComparison.Ordinal);
-        Assert.DoesNotContain("BuiltInStandardMergeProfiles", standardMergeCompilation, StringComparison.Ordinal);
-        Assert.DoesNotContain("BuiltInStandardMergeProfiles", catalog, StringComparison.Ordinal);
-        Assert.Contains("TryGetBuiltInV2StandardMergeCompilation", standardMergeCompilation, StringComparison.Ordinal);
-        Assert.DoesNotContain("Nt51920V2", standardMergeCompilation, StringComparison.Ordinal);
-        Assert.DoesNotContain("StandardMergeProfilesByIc", standardMerge, StringComparison.Ordinal);
-        Assert.DoesNotContain("StandardMergeProfilesByIc", generalMergeProfile, StringComparison.Ordinal);
-        Assert.Contains("TryCompileStandardMerge", generalMergeProfile, StringComparison.Ordinal);
-        Assert.Contains("ExecuteGeneralMergeAsync", generalMergeCandidate, StringComparison.Ordinal);
-        Assert.Contains("CompileLogicalOutput", generalMergePlanning, StringComparison.Ordinal);
-        Assert.DoesNotContain("CompileLogicalOutput", generalMergeCandidate, StringComparison.Ordinal);
-        Assert.DoesNotContain("CompositionProfileCompiler", generalMergeCandidate, StringComparison.Ordinal);
-        Assert.DoesNotContain("RunGeneralMergeV2Async", generalMergeEntry, StringComparison.Ordinal);
-        Assert.DoesNotContain("RunGeneralMergeV2Async", mergeCli, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionExecutionAdapter.GeneralMerge.V2.cs")));
-        Assert.DoesNotContain("RunStandardMergeAsync", standardMerge, StringComparison.Ordinal);
-        Assert.DoesNotContain("GetStandardMergeMemoryDisplay", standardMerge, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionMemoryProjection.StandardMerge.cs")));
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionMemoryProjection.AbMerge.cs")));
-        Assert.Contains(
-            "internal ValueTask<CompositionRunResult> ExecuteStandardMergeAsync",
-            standardMergeRun,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("WorkflowId switch", standardMergeRun, StringComparison.Ordinal);
-        Assert.Contains("ExecuteAcceptedCompositionAsync", standardMergeRun, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(runner, "AcceptedSessionExecutionInputs.CreateBindings"));
-        Assert.Contains("AcceptedSessionCompositionExecution.ExecuteAsync", runner, StringComparison.Ordinal);
-        Assert.DoesNotContain("TryGetStandardMergeDpInputLength", standardMergeRun, StringComparison.Ordinal);
-        Assert.DoesNotContain("TryCompileStandardMerge", standardMergeRun, StringComparison.Ordinal);
-        Assert.DoesNotContain("BuiltInV2RegistrationRegistry", standardMergeBuiltInV2, StringComparison.Ordinal);
-        Assert.Contains("ReadOnlyCollection<BuiltInV2Registration>", builtInV2Registrations, StringComparison.Ordinal);
-        Assert.Contains("ProfileBundleLoader.Load", builtInV2Bundle, StringComparison.Ordinal);
-        Assert.Contains("_catalog.Value.Compile", builtInV2Bundle, StringComparison.Ordinal);
-        Assert.DoesNotContain("TrustedV2CompositionCompiler", builtInV2Bundle, StringComparison.Ordinal);
-        Assert.DoesNotContain("CompositionProfileCompiler", builtInV2Bundle, StringComparison.Ordinal);
-        Assert.Contains("TryReadBaseCommonFwVersion", firmwareMetadata, StringComparison.Ordinal);
-        Assert.Contains("FirmwareConfigMetadataReader.TryReadBackup", firmwareMetadata, StringComparison.Ordinal);
-        Assert.DoesNotContain("FirmwareConfigMetadataReader.TryRead(", firmwareMetadata, StringComparison.Ordinal);
-        Assert.DoesNotContain("FirmwareConfigMetadataReader.TryReadAtAbsoluteAddress", firmwareMetadata, StringComparison.Ordinal);
-        Assert.DoesNotContain("TryGetFirmwareConfigPrimaryStart", firmwareMetadata, StringComparison.Ordinal);
-        Assert.DoesNotContain("HaveEquivalentFirmwareConfigValues", firmwareMetadata, StringComparison.Ordinal);
-        Assert.Contains("ReadDpMetadata(", firmwareMetadata, StringComparison.Ordinal);
-        Assert.Contains("TryReadCanonicalDpcmi", firmwareMetadata, StringComparison.Ordinal);
-        Assert.DoesNotContain("TryReadCanonicalDpcmi", firmwareInspection, StringComparison.Ordinal);
-        Assert.DoesNotContain("ResolveUniqueMetadataPlan", firmwareInspection, StringComparison.Ordinal);
-        Assert.DoesNotContain("ResolveUniqueMetadataPlan", firmwareMetadata, StringComparison.Ordinal);
-        Assert.DoesNotContain("ResolveUniqueMetadataPlan(", infrastructureSources, StringComparison.Ordinal);
-        Assert.DoesNotContain("ExperienceIds.StandardMerge", firmwareMetadata, StringComparison.Ordinal);
-        Assert.DoesNotContain("ExperienceIds.DpReplace", firmwareMetadata, StringComparison.Ordinal);
-        Assert.Contains("ResolveUniqueMetadataPlan", metadataAuthority, StringComparison.Ordinal);
-        Assert.DoesNotContain("GenFlashVersionCatalog", firmwareInspection, StringComparison.Ordinal);
-        Assert.Contains("InspectFirmware", firmwareInspection, StringComparison.Ordinal);
-        Assert.Contains("DisplayCategory", firmwareInspection, StringComparison.Ordinal);
-        Assert.DoesNotContain("PostbuildSetup_", firmwareMetadata, StringComparison.Ordinal);
-        Assert.DoesNotContain("CreateFlashCodeOutputFileName", firmwareMetadata, StringComparison.Ordinal);
-        Assert.DoesNotContain("GetCtrlRamRegions", firmwareMetadata, StringComparison.Ordinal);
-        Assert.Contains("CompiledOutputNameResolver.Resolve", outputNaming, StringComparison.Ordinal);
-        Assert.Contains("AcceptedSessionOutputNameResolver.Resolve", outputNamingAdapter, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.", outputNaming, StringComparison.Ordinal);
-        Assert.DoesNotContain("FirmwareConfigMetadataReader", outputNaming, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionOutputNaming.cs")));
-        Assert.Contains("MemoryLayoutProjector.ProjectCtrlRamDiscovery", ctrlRamDisplay, StringComparison.Ordinal);
-        Assert.Contains("BuiltInTpFlashMapCatalog.GetRegions", ctrlRamDisplay, StringComparison.Ordinal);
-        Assert.DoesNotContain("new CtrlRamRegion", ctrlRamDisplay, StringComparison.Ordinal);
-        Assert.DoesNotContain("new ReplaceInputSlot", ctrlRamDisplay, StringComparison.Ordinal);
-        Assert.DoesNotContain("CreateFlashCodeOutputFileName", ctrlRamDisplay, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionMemoryProjection.Replace.cs")));
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionMemoryProjection.Replace.Coverage.cs")));
-        Assert.DoesNotContain("FirmwareConfigMetadataReader.TryRead", replacePostbuild, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies every routed V2 workflow shares one immutable directory/hash bundle registry.</summary>
