@@ -201,8 +201,8 @@ public sealed class BuiltInTpFlashMapCatalogSelectionTests
     {
         BuiltInTpFlashMapCatalog.Catalog catalog = CreatePendingCatalog(out _);
 
-        Assert.False(catalog.TryFind("TEST-IC-A", out _));
-        Assert.Empty(catalog.GetRegions("TEST-IC-A", null, null));
+        Assert.False(catalog.TryFind("TEST-IC-A", out TpFlashMapProfile? unselected));
+        Assert.Empty(BuiltInTpFlashMapCatalog.GetRegionsOf(unselected, null, null));
     }
 
     /// <summary>
@@ -216,7 +216,8 @@ public sealed class BuiltInTpFlashMapCatalogSelectionTests
             TpFlashMapCatalogTestData.Profile(version: "2.0.0", regionId: "region-v2"));
         var catalog = new BuiltInTpFlashMapCatalog.Catalog(profiles);
 
-        Assert.Empty(catalog.GetRegions("TEST-IC-A", null, null));
+        Assert.False(catalog.TryFind("TEST-IC-A", out TpFlashMapProfile? unselected));
+        Assert.Empty(BuiltInTpFlashMapCatalog.GetRegionsOf(unselected, null, null));
         Assert.True(catalog.TrySelect("TEST-IC-A", "1.9.9", out TpFlashMapProfile? v1, out _));
         Assert.True(catalog.TrySelect("TEST-IC-A", "2.0.0", out TpFlashMapProfile? v2, out _));
         Assert.Equal(["region-v1"], BuiltInTpFlashMapCatalog.GetRegionsOf(v1, null, null).Select(region => region.RegionId));

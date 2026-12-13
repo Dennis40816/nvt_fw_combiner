@@ -258,7 +258,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.Equal(repairedCapability.CompiledComposition.CompilationFingerprint, newPublication.CompilationFingerprint);
         Assert.True(adopted.HasCurrentInputInspection);
         CapabilityActionReadinessSnapshot repairedReadiness = CtrlRamReadyDependencies(repairedCapability, adopted.AuthoringRevision);
-        Assert.True(ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        Assert.True(CapabilityActionReadinessResolver.ResolveBuildAvailability(
             adopted, ExperienceIds.CtrlRamReplace, repairedReadiness).IsAvailable);
         Assert.NotNull(await _host.Services.CtrlRamAuthoring.GetActionReadinessAsync(
             "NT51929", "single", paths, adopted, TestContext.Current.CancellationToken));

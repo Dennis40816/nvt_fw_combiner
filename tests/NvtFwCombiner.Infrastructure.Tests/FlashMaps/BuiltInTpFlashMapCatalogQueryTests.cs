@@ -22,10 +22,13 @@ public sealed class BuiltInTpFlashMapCatalogQueryTests
             [command], [command], "synthetic");
         LegacyCombinerPostbuildCommandPlan plan = postbuildProfile.ResolvePlan(icNumberSelection: null);
 
-        Assert.Empty(catalog.GetRegionsForPlan("TEST-IC-A", plan));
-        Assert.Empty(catalog.GetRegionsForPlan("TEST-IC-MISSING", plan));
-        Assert.Equal(profiles[2].Regions, catalog.GetRegionsForPlan("TEST-IC-B", plan));
-        _ = Assert.Throws<ArgumentNullException>(() => catalog.GetRegionsForPlan("TEST-IC-A", null!));
+        Assert.False(catalog.TryFind("TEST-IC-A", out TpFlashMapProfile? multiple));
+        Assert.False(catalog.TryFind("TEST-IC-MISSING", out TpFlashMapProfile? missing));
+        Assert.Empty(BuiltInTpFlashMapCatalog.GetRegionsOf(multiple, null, postbuildProfile));
+        Assert.Empty(BuiltInTpFlashMapCatalog.GetRegionsOf(missing, null, postbuildProfile));
+        Assert.True(catalog.TryFind("TEST-IC-B", out TpFlashMapProfile? sole));
+        Assert.Equal(profiles[2].Regions, BuiltInTpFlashMapCatalog.GetRegionsForPlan(sole, plan));
+        _ = Assert.Throws<ArgumentNullException>(() => BuiltInTpFlashMapCatalog.GetRegionsForPlan(sole, null!));
     }
 
     /// <summary>Versionless lookup and region queries never select one of several maps, while ids remain unique.</summary>
@@ -43,14 +46,14 @@ public sealed class BuiltInTpFlashMapCatalogQueryTests
             icId => Assert.Equal("TEST-IC-B", icId));
         Assert.False(catalog.TryFind("TEST-IC-A", out TpFlashMapProfile? multiple));
         Assert.Null(multiple);
-        Assert.Empty(catalog.GetRegions("TEST-IC-A", null, null));
-        Assert.Empty(catalog.GetRegions("TEST-IC-A", null, null, TpFlashMapRegionKind.Other));
+        Assert.Empty(BuiltInTpFlashMapCatalog.GetRegionsOf(multiple, null, null));
+        Assert.Empty(BuiltInTpFlashMapCatalog.GetRegionsOf(multiple, null, null, TpFlashMapRegionKind.Other));
         Assert.False(catalog.TryFind("TEST-IC-MISSING", out TpFlashMapProfile? missing));
         Assert.Null(missing);
-        Assert.Empty(catalog.GetRegions("TEST-IC-MISSING", null, null));
+        Assert.Empty(BuiltInTpFlashMapCatalog.GetRegionsOf(missing, null, null));
         Assert.True(catalog.TryFind("TEST-IC-B", out TpFlashMapProfile? sole));
         Assert.Same(profiles[0], sole);
-        Assert.Equal(sole.Regions, catalog.GetRegions("TEST-IC-B", null, null));
+        Assert.Equal(sole.Regions, BuiltInTpFlashMapCatalog.GetRegionsOf(sole, null, null));
     }
 
     /// <summary>NT51925 has two versioned maps; all other shipped ICs retain their sole maps.</summary>

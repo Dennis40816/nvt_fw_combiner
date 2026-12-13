@@ -1,5 +1,4 @@
 using NvtFwCombiner.Application.ExternalTools;
-using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 
@@ -7,28 +6,6 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal static class BuiltInPostbuildProfileResolver
 {
-    internal static bool TryGetSelection(
-        IBuiltInFirmwareSource firmwareSource,
-        ICompositionCapabilityExperience projection,
-        string icId,
-        string basePath,
-        out BuiltInCommonFwSelection? selection,
-        out CompositionIssue? issue,
-        byte[]? baseImage = null)
-    {
-        string? commonFwVersion = null;
-        bool hasCommonFwVersion = baseImage is null
-            ? BuiltInFirmwareInspection.TryReadBaseCommonFwVersion(firmwareSource, projection, icId, basePath, out commonFwVersion)
-            : BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(firmwareSource, projection, icId, baseImage, out FirmwareConfigMetadata metadata) &&
-                (commonFwVersion = metadata.CommonFwVersion) is not null;
-        return BuiltInCommonFwSelector.TrySelect(
-            icId,
-            hasCommonFwVersion,
-            commonFwVersion,
-            out selection,
-            out issue);
-    }
-
     internal static bool TryResolvePostbuildProfile(
         string icId,
         IReadOnlyList<LegacyCombinerPostbuildProfile> profiles,

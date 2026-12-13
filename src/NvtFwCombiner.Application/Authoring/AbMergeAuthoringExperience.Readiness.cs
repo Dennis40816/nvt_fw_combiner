@@ -18,17 +18,28 @@ internal sealed partial class AbMergeAuthoringExperience
     }
 
     // A null selection with no issues is permitted only for an explicitly policy-absent family.
-    internal async ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)> AssessAcceptedFormatAsync(
+    internal ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)> AssessAcceptedFormatAsync(
         ActiveSessionSnapshot session, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
+        return AssessAcceptedFormatAsync(session, AcceptedAbCapability(session), cancellationToken);
+    }
+
+    private static ResolvedCapability? AcceptedAbCapability(ActiveSessionSnapshot session)
+    {
+        return session.WorkflowId == ExperienceIds.AbMerge ? session.CurrentInputCapability : null;
+    }
+
+    private async ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)> AssessAcceptedFormatAsync(
+        ActiveSessionSnapshot session, ResolvedCapability? accepted, CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
-        ResolvedCapability? accepted = session.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection);
-        if (accepted is null || session.WorkflowId != ExperienceIds.AbMerge || !session.HasCurrentInputInspection ||
+        if (accepted is null ||
             _catalog.ResolveCurrentCompilation(accepted.CompiledComposition, accepted) is null)
         {
             return (null, [new CompositionIssue("AB_FORMAT_SESSION_STALE", "Inspect the current AB inputs before continuing.")]);
         }
+
         CapabilityRouteResolutionResult currentRoute = _catalog.ResolveDynamicRoute(accepted.Identity.RouteId);
         if (currentRoute.Route is null)
         {
@@ -65,8 +76,8 @@ internal sealed partial class AbMergeAuthoringExperience
 
     private static CompiledAuthoringSelectedInput[] CaptureAcceptedAbInputs(ActiveSessionSnapshot session)
     {
-        return CaptureAbInputs([.. session.InputSlotStatuses.Select(static status =>
-            new CompiledAuthoringSelectedInput(status.SlotId, status.SelectedPathHint!, status.AcceptedBytes))]);
+        return [.. session.InputSlotStatuses.Select(static status =>
+            new CompiledAuthoringSelectedInput(status.SlotId, status.SelectedPathHint!, status.AcceptedBytes))];
     }
 
     /// <inheritdoc />
@@ -75,19 +86,13 @@ internal sealed partial class AbMergeAuthoringExperience
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(acceptedSession);
-        ResolvedCapability? capability = acceptedSession.GetAcceptedCapability(
-            AuthoringDerivedResultKind.Inspection);
-        if (capability is null ||
-            !acceptedSession.HasCurrentInputInspection ||
-            !StringComparer.Ordinal.Equals(
-                acceptedSession.WorkflowId,
-                ExperienceIds.AbMerge))
+        if (AcceptedAbCapability(acceptedSession) is not { } capability)
         {
             return null;
         }
 
         (AbMergeFormatSelection? _, IReadOnlyList<CompositionIssue> formatIssues) =
-            await AssessAcceptedFormatAsync(acceptedSession, cancellationToken).ConfigureAwait(false);
+            await AssessAcceptedFormatAsync(acceptedSession, capability, cancellationToken).ConfigureAwait(false);
         if (formatIssues.Count != 0)
         {
             var unavailable = new CapabilityActionAvailability(formatIssues.Select(issue => new RankedBlocker(0,

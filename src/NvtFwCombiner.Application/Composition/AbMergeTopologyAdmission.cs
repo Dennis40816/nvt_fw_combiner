@@ -25,8 +25,8 @@ internal static class AbMergeTopologyAdmission
     {
         // NVT-END-FLAG-1113-01: each TP input is read at the NVT end flag the AB layout declares for it, if any.
         List<CompositionIssue> issues = [];
-        CompositionIssue? issueA = FirmwareConfigChipCountDiagnostics.AssessPositive(tpA, declaredEndFlag, CompositionAddressSpaceIds.TpAInput, out byte? countA, out InputDiagnosticEvidence? evidenceA);
-        CompositionIssue? issueB = FirmwareConfigChipCountDiagnostics.AssessPositive(tpB, declaredEndFlag, CompositionAddressSpaceIds.TpBInput, out byte? countB, out InputDiagnosticEvidence? evidenceB);
+        CompositionIssue? issueA = FirmwareConfigChipCountDiagnostics.AssessPositive(tpA, declaredEndFlag, CompositionAddressSpaceIds.TpAInput, out byte? countA, out InputDiagnosticEvidence? evidenceA, out _);
+        CompositionIssue? issueB = FirmwareConfigChipCountDiagnostics.AssessPositive(tpB, declaredEndFlag, CompositionAddressSpaceIds.TpBInput, out byte? countB, out InputDiagnosticEvidence? evidenceB, out _);
         if (issueA is not null) { issues.Add(issueA); }
         if (issueB is not null) { issues.Add(issueB); }
         if (issues.Count != 0) { return WithFindings(); }
