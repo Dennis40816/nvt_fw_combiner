@@ -278,11 +278,6 @@ public sealed partial class AuthoringInputSlotInspectionTests
             throw new NotSupportedException();
         }
 
-        public CapabilityResolutionResult Resolve(string routeId)
-        {
-            throw new NotSupportedException();
-        }
-
         public CapabilityRouteResolutionResult ResolveDynamicRoute(string routeId)
         {
             throw new NotSupportedException();
@@ -293,14 +288,6 @@ public sealed partial class AuthoringInputSlotInspectionTests
             string workflowId,
             string icCountVariant,
             long? outputCapacity = null)
-        {
-            throw new NotSupportedException();
-        }
-
-        public CapabilityResolutionResult ResolveUniqueTopologyRoute(
-            string icId,
-            string workflowId,
-            TopologySelection? topology)
         {
             throw new NotSupportedException();
         }

@@ -24,23 +24,21 @@ internal sealed partial class IcBuiltInFirmwareSource
         foreach (CanonicalCapabilityPolicyRoute policy in Policy.Routes.Where(static route =>
             route.Identity.WorkflowId == ExperienceIds.GeneralMerge))
         {
-            IcPublishedRoute[] rows = [.. Catalog.Require().PublishedRoutes.Where(candidate => candidate.RouteId == policy.Identity.RouteId)];
-            if (rows is not [IcPublishedRoute row] || row.Profiles is not [IcPublishedProfile profile] ||
+            if (Publication.FindDynamicPublication(policy.Identity) is not { } published ||
+                published.Route.Profiles is not [IcPublishedProfile profile] ||
                 profile.Promotion.Stage != SavedRuleSchemaTokens.PromotionStageExecutableCandidate ||
-                row.Publication.Selections is not [IcCatalogSelectionDeclaration declaration] ||
-                row.DynamicPublication?.LogicalFamilyId is not { Length: > 0 } family)
+                published.Facts.Selections is not [IcCatalogSelectedFacts selected] ||
+                published.Route.DynamicPublication?.LogicalFamilyId is not { Length: > 0 } family)
             {
                 return Missing<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>("SavedRule.GeneralMerge.ParentDeclaration");
             }
 
-            BuiltInFirmwareSourceResult<IcRuleSelection> selected = _compilation.SelectDynamicDeclaration(
-                policy.Identity, declaration, declaration.Facts);
-            if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
+            if (Publication.ValidateDeclaredAssociation() is { } refusal)
             {
-                return new BuiltInFirmwareSourceResult<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>.Refused(refused.Refusal);
+                return new BuiltInFirmwareSourceResult<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>.Refused(refusal);
             }
 
-            IcRuleSelection selection = selected.Require();
+            IcRuleSelection selection = selected.Selection;
             if (selection.Contract is not { } contract || !selection.Plan.Traits.IsLogical ||
                 !selection.Plan.Pre.IsEmpty || !selection.Plan.Steps.IsEmpty || !selection.Plan.Post.IsEmpty)
             {

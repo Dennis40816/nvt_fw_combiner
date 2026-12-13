@@ -74,13 +74,13 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
                 "source-1", new ByteRange(0, 1), CompositionAddressSpaceIds.OutputImage, new ByteRange(1, 1),
                 OverlapPolicy.Reject, 1, "Synthetic source binding check.")]);
         BuiltInFirmwareSourceRefusal noncanonical = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-            source.CompileLogicalOutput(identity, declaration, request)).Refusal;
+            source.Compilation.CompileLogicalOutput(identity, declaration, request)).Refusal;
         Assert.Equal(IcPublishedPlanRefusalKind.FingerprintMismatch,
             Assert.IsType<IcPublishedPlanRefusal>(noncanonical.PlanBindingRefusal).Kind);
         V2LogicalOutputCompileRequest canonical = new(request.OutputInitializer,
             [new V2ExplicitMappingInputBinding("source-1", "source", 2)],
             [IcRuleRouteComparisonTests.GeneralMapping(ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 2))]);
-        CompiledComposition compiled = source.CompileLogicalOutput(identity, declaration, canonical).Require();
+        CompiledComposition compiled = source.Compilation.CompileLogicalOutput(identity, declaration, canonical).Require();
         CanonicalCapabilityCompilationContract ic = source.ReadDynamicRoute(identity).Require().CompilationContract;
         ic.ValidateCompilation(identity, compiled, MetadataPlanDefinition.Empty, null);
         ResolvedCapabilityRoute v2 = Assert.IsType<ResolvedCapabilityRoute>(fixture.V2.Catalog.ResolveDynamicRoute(identity.RouteId).Route);

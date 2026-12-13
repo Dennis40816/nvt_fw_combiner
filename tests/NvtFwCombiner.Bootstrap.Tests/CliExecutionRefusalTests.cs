@@ -19,7 +19,7 @@ public sealed class CliExecutionRefusalTests
     public async Task CtrlRamReplaceRuntimeReloadAfterReadinessIsATypedRefusal()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-ctrlram");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         long generation = host.ExternalEnvironment.AcquireCurrent().Generation;
         var execution = new BeforeExecution(host.CompositionExecution, async () =>
             _ = await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
@@ -59,7 +59,7 @@ public sealed class CliExecutionRefusalTests
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-ctrlram-config");
         var toolchain = new PublishingToolchainSession(1);
-        CompositionHostServices host = CompositionHostServices.Create(
+        var host = CompositionHostServices.Create(
             new ExternalProcessorEnvironmentLoader(toolchain),
             loadPolicy: null,
             localStateDirectory: IsolatedLocalState.CreateDirectory(),
@@ -106,7 +106,7 @@ public sealed class CliExecutionRefusalTests
     public async Task AbMergeCatalogReloadAfterReadinessIsATypedRefusal()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-ab");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var execution = new BeforeExecution(host.CompositionExecution, () =>
         {
             Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
@@ -143,7 +143,7 @@ public sealed class CliExecutionRefusalTests
     public async Task AbMergeUntypedExecutionFailureIsNotSwallowed()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-ab-untyped");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var injected = new InvalidOperationException("Injected execution invariant failure.");
         var execution = new BeforeExecution(host.CompositionExecution, () => throw injected);
         string outputPath = workspace.PathFor("output.bin");
@@ -172,7 +172,7 @@ public sealed class CliExecutionRefusalTests
     public async Task GeneralMergeCatalogReloadAfterPreparationIsATypedRefusal()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-general-merge");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var execution = new BeforeExecution(host.CompositionExecution, () =>
         {
             Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
@@ -202,7 +202,7 @@ public sealed class CliExecutionRefusalTests
     public async Task StandardMergeCatalogReloadAfterPreparationIsATypedRefusal()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-standard-merge");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var execution = new BeforeExecution(host.CompositionExecution, () =>
         {
             Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
@@ -243,7 +243,7 @@ public sealed class CliExecutionRefusalTests
     public async Task UntypedExecutionFailureIsNotSwallowed()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-untyped");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var injected = new InvalidOperationException("Injected execution invariant failure.");
         var execution = new BeforeExecution(host.CompositionExecution, () => throw injected);
         using var output = new StringWriter();
@@ -311,15 +311,6 @@ public sealed class CliExecutionRefusalTests
         tp[0x17] = 1;
         "\0NVT"u8.CopyTo(tp.AsSpan(0xFFC));
         return tp;
-    }
-
-    private static async Task<CompositionHostServices> CreateLoadedHostAsync()
-    {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
-        _ = await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
-            progress: null,
-            TestContext.Current.CancellationToken);
-        return host;
     }
 
     private static CliCompositionServices CreateServices(

@@ -14,7 +14,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         IReadOnlyList<CanonicalDynamicCapabilityDefinition> dynamicDefinitions)
     {
         BuiltInFirmwareSourceResult<CanonicalMapSelectionPrerequisite?> prerequisite =
-            _compilation.ReadDynamicMapPrerequisite(icId, reference.WorkflowId);
+            Compilation.ReadDynamicMapPrerequisite(icId, reference.WorkflowId);
         if (prerequisite is BuiltInFirmwareSourceResult<CanonicalMapSelectionPrerequisite?>.Refused prerequisiteRefused)
         {
             return new BuiltInFirmwareSourceResult<CapabilityProfileSummary>.Refused(prerequisiteRefused.Refusal);
@@ -61,7 +61,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         }
         else
         {
-            BuiltInFirmwareSourceResult<CanonicalCompiledRoute> compiled = _compilation.CompileMapBoundPublication(
+            BuiltInFirmwareSourceResult<CanonicalCompiledRoute> compiled = Compilation.CompileMapBoundPublication(
                 dynamicProducts[0].Identity, null, [], null, mapId, null, declarationOnly: true);
             if (compiled is BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused refused)
             {

@@ -16,8 +16,9 @@ public sealed partial class RepositoryBoundaryTests
             CountOccurrences(application, ".ResolveUniqueMetadataPlan"));
         Assert.DoesNotContain("ResolveUniqueMetadataPlan", infrastructure, StringComparison.Ordinal);
         string inspection = ReadTypeBody(infrastructure, "BuiltInFirmwareInspection");
-        AssertContainsAll(inspection, "FirmwareMetadataPlanAuthority", "FirmwareMetadataInspector",
+        AssertContainsAll(inspection, "FirmwareMetadataPlanAuthority", "DpcmiMetadataProjector.TryReadCanonicalDpcmi",
             "DpVersionMetadata", "CmiDpCodeMetadata", "DisplayCategory");
+        Assert.Contains("FirmwareMetadataInspector", ReadTypeBody(application, "DpcmiMetadataProjector"), StringComparison.Ordinal);
         Assert.DoesNotMatch(@"\bFirmwareConfigMetadataReader\s*\.\s*(?:TryRead|TryReadAtAbsoluteAddress)\b", inspection);
         AssertDoesNotContainAny(inspection, "GenFlashVersionCatalog", "ExperienceIds.StandardMerge",
             "ExperienceIds.DpReplace", "CompiledOutputNameResolver", "MemoryLayoutProjector");

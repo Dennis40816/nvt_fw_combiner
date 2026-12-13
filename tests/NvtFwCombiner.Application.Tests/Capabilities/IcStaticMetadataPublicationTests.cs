@@ -165,13 +165,14 @@ public sealed class IcStaticMetadataPublicationTests
         ResolvedCapabilityRoute route = IcCompilationContractTestFixture.Route(composition, mapId: publishedMapId);
         CanonicalCapabilityPolicyRoute policy = new(route.Identity, route.CapabilityFingerprint,
             route.Authoring, route.Publication, route.Evidence);
-        CanonicalCapabilityCatalogSource source = new(
+        CanonicalCapabilityCatalogSource source = new(new BuiltInFirmwareCatalogBindings(
             () => new("synthetic", "1.0.0", new string('a', 64), [policy]),
             static _ => false,
             _ => new CanonicalCompiledRoute(route.CapabilityFingerprint, composition, metadata),
             static () => static _ => throw new InvalidOperationException("No dynamic route in this synthetic source."),
             static (_, _) => CanonicalCapabilityDisclosure.Empty,
-            static () => []);
+            static () => [],
+            static _ => { }));
         return source.Load(TestContext.Current.CancellationToken);
     }
 }
