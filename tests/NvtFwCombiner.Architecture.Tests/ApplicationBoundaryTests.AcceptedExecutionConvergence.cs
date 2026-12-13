@@ -16,12 +16,12 @@ public sealed partial class ApplicationBoundaryTests
         string destination = ReadText(
             "src/NvtFwCombiner.Infrastructure/Files/ProtectedCompositionDestinationProvider.cs");
 
-        AssertContainsAll(application, "CompositionRunService", "AcceptedSessionExecutionInputs.Create",
+        AssertContainsAll(application, "CompositionRunService", "AcceptedInspection = inspected?.Inspection",
             ") CreateBindings(", ") CreateGeneralBindings(");
         AssertDoesNotContainAny(application, "Path.GetFullPath(planned.ArtifactId)");
         AssertContainsAll(execution,
             "internal sealed class CompositionExecutionExperience : ICompositionExecution",
-            "AcceptedSessionCompositionExecution.ExecuteAsync", "GetAcceptedAbMergeTopologySelection",
+            "AcceptedSessionExecutionInputs.Create(", "AcceptedSessionCompositionExecution.ExecuteAsync", "GetAcceptedAbMergeTopologySelection",
             "request.Route(this, request, progress, cancellationToken)",
             "ICompositionExecutionDestinationProvider");
         AssertDoesNotContainAny(execution, "CanonicalCapabilityCompilerAdapter",

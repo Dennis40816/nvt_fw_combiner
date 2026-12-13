@@ -322,7 +322,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.Null(session.CurrentSnapshot.ExactCapability);
         if (inputState == "complete")
         {
-            CapabilityActionBlocker blocker = Assert.Single(ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+            CapabilityActionBlocker blocker = Assert.Single(CapabilityActionReadinessResolver.ResolveBuildAvailability(
                 session.CurrentSnapshot, ExperienceIds.AbMerge).Blockers);
             Assert.Equal(CapabilityReadinessDimension.Configuration, blocker.Dimension);
             Assert.Equal(CapabilityReadinessNextAction.ReviewConfiguration, blocker.NextAction);

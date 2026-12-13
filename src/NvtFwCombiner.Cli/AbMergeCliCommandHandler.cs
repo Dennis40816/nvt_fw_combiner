@@ -182,10 +182,8 @@ internal static partial class AbMergeCliCommandHandler
                 return SoftwareError;
             }
 
-            ResolvedCapability? exact = exactSelection.Catalog.Routes.Single().ExactCapability;
-            inputs = exact is not null
-                ? await CliFixedWorkflowInputReader.ReadAsync(localFiles, exact.CompiledComposition, slotPaths, cancellationToken).ConfigureAwait(false)
-                : await CliFixedWorkflowInputReader.ReadAsync(localFiles, exactSelection.InputBindings, slotPaths, cancellationToken).ConfigureAwait(false);
+            inputs = await CliFixedWorkflowInputReader.ReadAsync(
+                localFiles, exactSelection, slotPaths, null, cancellationToken).ConfigureAwait(false);
         }
         catch (CliFixedWorkflowInputReadException exception)
         {
