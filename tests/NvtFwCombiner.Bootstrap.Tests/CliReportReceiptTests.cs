@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -36,6 +37,16 @@ public sealed class CliReportReceiptTests
         using JsonDocument report = JsonDocument.Parse(
             await File.ReadAllTextAsync(reportPath, TestContext.Current.CancellationToken));
         Assert.Equal(sha256, report.RootElement.GetProperty("Output").GetProperty("Sha256").GetString());
+        if (command == "ab-merge")
+        {
+            JsonElement intermediate = Assert.Single(report.RootElement.GetProperty("BundleDelivery")
+                .GetProperty("Artifacts").EnumerateArray(), static artifact => artifact.GetProperty("Role").GetString() == "intermediate");
+            string path = workspace.PathFor(intermediate.GetProperty("DeliveredFileName").GetString()!);
+            Assert.Equal(path, ReadReceiptArtifactFileName(result.Output, "intermediate"));
+            Assert.DoesNotContain("Bundle:", result.Output, StringComparison.Ordinal);
+            byte[] bytes = await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
+            Assert.Equal(CliGoldenByteEvidence.Hash(bytes), intermediate.GetProperty("Sha256").GetString());
+        }
         int committedLine = result.Output.IndexOf($"Committed: {outputPath}", StringComparison.Ordinal);
         int reportLine = result.Output.IndexOf($"Report: {reportPath}", StringComparison.Ordinal);
         Assert.True(committedLine >= 0 && reportLine > committedLine, result.Output);
@@ -232,6 +243,88 @@ public sealed class CliReportReceiptTests
             $"Report path must not overwrite committed bundle additional-delivery artifact '{deliveryFileName}'.",
             result.Error,
             StringComparison.Ordinal);
+    }
+
+    /// <summary>Real Standard and Replace inputs and the primary are protected before the CLI starts delivery.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ReportAliasesAreRejectedBeforeCommitAsync(bool replace, bool aliasOutput)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("cli-report-preflight");
+        JsonElement fixture = replace
+            ? CanonicalGoldenTestData.LoadDirectEvidenceCase("ctrlram-replace", "nt51927-2chip-self-20260705")
+            : CanonicalGoldenTestData.LoadDirectCase("standard-merge", "nt51923-gen-flash");
+        string source = CliGoldenByteEvidence.ArtifactPath(fixture, replace ? "replace-ctrlram-vn" : "dp-input");
+        byte[] original = await File.ReadAllBytesAsync(source, TestContext.Current.CancellationToken);
+        string input = workspace.Write(Path.GetFileName(source), original);
+        string primary = workspace.PathFor("primary.bin");
+        string[] arguments = replace
+            ? ["ctrlram-replace", "build", "--profile", "NT51927", "--ic-num", "2",
+                "--base", CliGoldenByteEvidence.ArtifactPath(fixture, "reference-base"), "--ctrlram", $"replace-ctrlram-vn={input}"]
+            : ["standard-merge", "build", "--profile", "NT51923",
+                "--dp", input, "--tp", CliGoldenByteEvidence.ArtifactPath(fixture, "tp-input")];
+
+        CliRunResult result = await CliTestHarness.RunAsync(
+            [.. arguments, "--output", primary, "--report", aliasOutput ? primary : input], TestContext.Current.CancellationToken);
+
+        Assert.Equal(70, result.ExitCode);
+        Assert.Contains(aliasOutput ? "Report path must not overwrite built firmware output" : "Report path must not overwrite input artifact",
+            result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Committed:", result.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(primary));
+        Assert.Equal(original, await File.ReadAllBytesAsync(input, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>The CLI protects a loose A before commit and when the primary pair also has a manifest.</summary>
+    [Fact]
+    public async Task CliOutputAndReportProtectionParity()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-loose-report");
+        JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ab-merge", "nt51929-ab-t05-d06");
+        string tp = CliGoldenByteEvidence.ArtifactPath(golden, CompositionAddressSpaceIds.TpAInput);
+        Dictionary<string, string> inputs = new(StringComparer.Ordinal)
+        {
+            [CompositionAddressSpaceIds.DpAbInput] = CliGoldenByteEvidence.ArtifactPath(golden, CompositionAddressSpaceIds.DpAbInput),
+            [CompositionAddressSpaceIds.TpAInput] = tp,
+            [CompositionAddressSpaceIds.TpBInput] = tp,
+        };
+        string primary = workspace.PathFor("normal.bin");
+        string additional = workspace.PathFor("a.bin");
+        CancellationToken token = TestContext.Current.CancellationToken;
+        ArgumentException refusal = await Assert.ThrowsAsync<ArgumentException>(() =>
+            AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", inputs, true, token,
+                outputPath: primary, aFlashCodeOutputPath: additional, reportPath: additional).AsTask());
+        Assert.Contains("A FlashCode output path must not overwrite CLI report.", refusal.Message, StringComparison.Ordinal);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
+
+        CompositionRunResult run = await AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", inputs,
+            true, token, outputPath: primary, aFlashCodeOutputPath: additional);
+        Assert.True(run.Succeeded && run.IsDeliveryComplete, CompositionRunReportJson.Serialize(run));
+        CompositionDeliveryArtifact delivered = Assert.Single(run.DeliveryArtifacts);
+        Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivered.DeliveryKind);
+        Assert.Equal(additional, delivered.OutputPath);
+        using StringWriter output = new(CultureInfo.InvariantCulture);
+        using StringWriter error = new(CultureInfo.InvariantCulture);
+
+        await CliCompositionRunSupport.WriteReportJsonAsync(run, additional, null,
+            () => CliCompositionRunSupport.PrintCommittedOutputAsync(run, output), output, error, token);
+
+        AssertReportFailedAfterCommit(output.ToString(), error.ToString(), additional);
+        Assert.Contains($"Report path must not overwrite committed {delivered.DeliveryKind} delivery '{delivered.OutputFileName}'.",
+            error.ToString(), StringComparison.Ordinal);
+        Assert.Contains($"Committed: {primary}", output.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Bundle:", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains($"  additional-delivery: {additional} ({delivered.Sha256})", output.ToString(), StringComparison.Ordinal);
+        byte[] expected = await File.ReadAllBytesAsync(primary, token);
+        CliGoldenByteEvidence.EqualGolden(golden, expected);
+        byte[] actual = await File.ReadAllBytesAsync(additional, token);
+        Assert.Equal(expected[..0x40000], actual);
+        Assert.Equal(actual.LongLength, delivered.OutputSize);
+        Assert.Equal(CliGoldenByteEvidence.Hash(actual), delivered.Sha256);
+        Assert.Equal(3, Directory.EnumerateFiles(workspace.Root).Count());
     }
 
     /// <summary>Without a committed output the report still precedes the result and its failure keeps the existing software-error exit.</summary>

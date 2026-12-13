@@ -56,6 +56,25 @@ public sealed record CompositionOutputPreparation(
 /// <summary>Renders additional-delivery filenames only from a compiled declaration and accepted naming provenance.</summary>
 public static class CompositionAdditionalDeliveryPlanner
 {
+    internal static CompositionAdditionalDeliveryPlan? ResolveAdditionalDelivery(
+        IReadOnlyList<CompositionAdditionalDeliveryPlan> preparedDeliveries,
+        string? additionalDeliveryKind)
+    {
+        ArgumentNullException.ThrowIfNull(preparedDeliveries);
+        if (additionalDeliveryKind is null)
+        {
+            return null;
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(additionalDeliveryKind);
+        return preparedDeliveries.SingleOrDefault(delivery => StringComparer.Ordinal.Equals(
+                delivery.DeliveryKind,
+                additionalDeliveryKind)) ??
+            throw new ArgumentException(
+                $"Bundle additional delivery '{additionalDeliveryKind}' is not declared by the exact prepared output.",
+                nameof(additionalDeliveryKind));
+    }
+
     /// <summary>Creates the requested compiled delivery, or null when the profile does not declare it.</summary>
     public static CompositionAdditionalDeliveryPlan? TryCreate(
         CompiledComposition composition,

@@ -11,15 +11,13 @@ public static partial class CliApplication
         await output.WriteLineAsync("  nvt_fw_combiner workflows list [--workflow <id> [--profile <ic> [--ic-num <token>]]]").ConfigureAwait(false);
         await output.WriteLineAsync("  nvt_fw_combiner standard-merge preview --profile <id|ic> --dp <path> --tp <path> [--ldc <path>] [--output <path>] [--report <path>]").ConfigureAwait(false);
         await output.WriteLineAsync("  nvt_fw_combiner standard-merge build --profile <id|ic> --dp <path> --tp <path> [--ldc <path>] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--report <path>]").ConfigureAwait(false);
-        await output.WriteLineAsync("  nvt_fw_combiner ab-merge preview --profile <id|ic> (--dp-ab <path> [--dp-mode normal] | --dp-mode dummy --acknowledge-non-tp-ff) --tp-a <path> --tp-b <path> [--ldc <path>] [--ab-topology <single|cascade>] [--output <path>] [--report <path>]").ConfigureAwait(false);
-        await output.WriteLineAsync("  nvt_fw_combiner ab-merge build --profile <id|ic> (--dp-ab <path> [--dp-mode normal] | --dp-mode dummy --acknowledge-non-tp-ff) --tp-a <path> --tp-b <path> [--ldc <path>] [--ab-topology <single|cascade>] [--bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--include-a-flashcode] [--loose-files [--output <path>]] [--report <path>]").ConfigureAwait(false);
+        await WriteAbDummyOptionsUsageAsync(output).ConfigureAwait(false);
         await output.WriteLineAsync("  nvt_fw_combiner general-merge preview --profile <ic> --size <length> [--fill <0x00..0xFF>] --mapping <source-start+target-start+length=path> [--mapping ...] [--report <path>]").ConfigureAwait(false);
         await output.WriteLineAsync("  nvt_fw_combiner general-merge build --profile <ic> --size <length> [--fill <0x00..0xFF>] --mapping <source-start+target-start+length=path> [--mapping ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--report <path>]").ConfigureAwait(false);
         await output.WriteLineAsync("  nvt_fw_combiner saved-rule validate <rule.json>").ConfigureAwait(false);
         await output.WriteLineAsync("  nvt_fw_combiner saved-rule mappings <rule.json>").ConfigureAwait(false);
         await output.WriteLineAsync("  nvt_fw_combiner ctrlram-replace preview --profile <ic> --ic-num <value> --base <path> --ctrlram <slot-id=path> [--ctrlram <slot-id=path> ...] [--bank <a|b|both>] [--report <path>]").ConfigureAwait(false);
         await output.WriteLineAsync("  nvt_fw_combiner ctrlram-replace build --profile <ic> --ic-num <value> --base <path> --ctrlram <slot-id=path> [--ctrlram <slot-id=path> ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--bank <a|b|both>] [firmware-version options] [--report <path>]").ConfigureAwait(false);
-        await WriteAbDummyOptionsUsageAsync(output).ConfigureAwait(false);
         await WriteCtrlRamChoiceOptionsUsageAsync(output).ConfigureAwait(false);
     }
 
@@ -37,7 +35,12 @@ public static partial class CliApplication
 
     internal static async Task WriteAbDummyOptionsUsageAsync(TextWriter output)
     {
+        await output.WriteLineAsync("  nvt_fw_combiner ab-merge preview --profile <id|ic> (--dp-ab <path> [--dp-mode normal] | --dp-mode dummy --acknowledge-non-tp-ff) --tp-a <path> --tp-b <path> [--ldc <path>] [--ab-topology <single|cascade>] [--output <path>] [--report <path>]").ConfigureAwait(false);
+        await output.WriteLineAsync("  nvt_fw_combiner ab-merge build --profile <id|ic> (--dp-ab <path> [--dp-mode normal] | --dp-mode dummy --acknowledge-non-tp-ff) --tp-a <path> --tp-b <path> [--ldc <path>] [--ab-topology <single|cascade>] [--bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--include-a-flashcode] [--loose-files [--output <path>]] [--report <path>]").ConfigureAwait(false);
         await output.WriteLineAsync("  AB --dp-mode defaults to normal. Dummy omits DP and requires --acknowledge-non-tp-ff: 0xFF replaces every non-TP output; both TP inputs remain required.").ConfigureAwait(false);
+        await output.WriteLineAsync("  Normal AB builds default to a bundle in the current directory with the primary, required TPFW and sources. Use --bundle-parent to choose another directory.").ConfigureAwait(false);
+        await output.WriteLineAsync("  Use --loose-files for the primary and required TPFW together. Normal AB --output requires --loose-files. Dummy defaults to one primary file.").ConfigureAwait(false);
+        await output.WriteLineAsync("  --include-a-flashcode adds the optional A FlashCode to a bundle on supported builds.").ConfigureAwait(false);
     }
 
     internal static async Task WriteCtrlRamChoiceOptionsUsageAsync(TextWriter output)

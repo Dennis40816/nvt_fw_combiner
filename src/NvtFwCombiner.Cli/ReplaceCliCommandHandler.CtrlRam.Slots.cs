@@ -55,7 +55,7 @@ internal static partial class ReplaceCliCommandHandler
     {
         slotPaths = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [CompositionSlotIds.ReplaceBase] = Path.GetFullPath(basePath),
+            [CompositionSlotIds.ReplaceBase] = basePath,
         };
         Dictionary<string, ReplaceInputSlot> slotsByToken = CreateCtrlRamSlotLookup(
             authoring,

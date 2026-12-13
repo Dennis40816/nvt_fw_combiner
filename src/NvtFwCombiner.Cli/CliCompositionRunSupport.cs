@@ -334,7 +334,23 @@ internal static class CliCompositionRunSupport
         TextWriter output)
     {
         await printRunResultAsync().ConfigureAwait(false);
-        await CliBundleOptions.PrintReceiptAsync(result, output).ConfigureAwait(false);
+        // A loose Normal AB pair also has a manifest. Its optional A is committed separately.
+        CompositionOutputBundleDeliverySummary? manifest = result.Report.BundleDelivery;
+        if (manifest?.Artifacts is [{ Role: "output" }, { Role: "intermediate" } intermediate])
+        {
+            string path = Path.Combine(manifest.ResolvedDirectory, intermediate.DeliveredFileName);
+            await output.WriteLineAsync($"  intermediate: {path} ({intermediate.Sha256})").ConfigureAwait(false);
+        }
+        else if (manifest is not null)
+        {
+            await CliBundleOptions.PrintReceiptAsync(manifest, output).ConfigureAwait(false);
+            return;
+        }
+
+        foreach (CompositionDeliveryArtifact artifact in result.DeliveryArtifacts)
+        {
+            await output.WriteLineAsync($"  additional-delivery: {artifact.OutputPath} ({artifact.Sha256})").ConfigureAwait(false);
+        }
     }
 
     private static bool IsReportFailureAfterCommit(Exception exception)

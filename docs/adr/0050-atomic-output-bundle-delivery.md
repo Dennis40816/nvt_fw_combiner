@@ -1,6 +1,7 @@
 # ADR 0050: Deliver optional output bundles through one atomic host boundary
 
 - Status: Accepted by product owner directive on 2026-08-20; independent R2 review `PASS-WITH-HUMAN-GATE` on 2026-08-20
+- Amended by: [ADR 0098](0098-normal-ab-output-delivery.md) for Normal AB allocation and commit boundaries
 - Owners: Product owner, architecture owner
 - Amends: ADR 0036 and ADR 0037 only when bundle intent is enabled
 - Risk: R2 delivery and public host-contract change; no firmware-semantic change

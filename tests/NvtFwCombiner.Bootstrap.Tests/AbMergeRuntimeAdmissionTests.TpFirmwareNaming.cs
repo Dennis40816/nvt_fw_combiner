@@ -64,12 +64,8 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         CompiledOutputNamingRequirement declaration = Assert.IsType<CompiledOutputNamingRequirement>(naming);
         Assert.Equal(CompiledOutputArtifactType.TpFirmware, declaration.OutputArtifactType);
         CompiledComposition composition = session.ExactCapability!.CompiledComposition;
-        InputArtifactBinding[] bindings = [.. paths.Select(pair =>
-            AcceptedSessionExecutionInputs.CreateCompiledBinding(composition, pair.Key, pair.Value))];
-        CompositionRunRequest unknownRequest = new("unknown-naming", composition,
-            bindings, CompiledOutputNamingRequirement.AbCodeV1Template, abMergeTopologySelection: topology,
-            resolvedCapability: session.ExactCapability);
-        OutputNameResolution unknown = CompiledOutputNameResolver.Resolve(unknownRequest,
+        OutputNameResolution unknown = CompiledOutputNameResolver.Resolve(composition,
+            composition.V2Details.OutputNamingRequirement.FileNameTemplate, false, null, null,
             new Dictionary<string, byte[]>(StringComparer.Ordinal), [], instant, runDateLocal: instant.ToOffset(TimeSpan.FromHours(8)));
         string unknownName = CompiledOutputNameResolver.ResolveAbTpFirmwareFileName(declaration, unknown.Summary!);
         Assert.Equal($"{icId}_TPFW_A_Txxxx_B_Txxxx_20261209.bin", unknownName);
