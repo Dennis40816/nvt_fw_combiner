@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia;
+using Avalonia.Animation.Easings;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -25,7 +26,11 @@ internal sealed partial class OutputLayoutPanelPresenter
     private readonly StackPanel _mapping;
     private readonly Expander _context;
     private readonly List<Entry> _entries = [];
-    private readonly DispatcherTimer _close = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    private readonly TimeProvider _clock;
+    private readonly TranslateTransform _slide = new();
+    private ITimer? _motion;
+    private Entry? _recent;
+    private bool _leaving;
     private OutputLayoutPanelModel? _displayedModel;
     private Entry? _active;
     private OutputLayoutDetails? _details;
@@ -34,8 +39,9 @@ internal sealed partial class OutputLayoutPanelPresenter
     private (OutputLayoutRowIdentity Key, OutputLayoutRowIdentity? Child, bool Technical)? _pending;
     private FocusAnchor? _pendingFocus;
 
-    internal OutputLayoutPanelPresenter(OutputLayoutPanel owner)
+    internal OutputLayoutPanelPresenter(OutputLayoutPanel owner, TimeProvider clock)
     {
+        _clock = clock;
         _owner = owner;
         _owner.Focusable = true;
         KeyboardNavigation.SetIsTabStop(_owner, false);
@@ -57,17 +63,25 @@ internal sealed partial class OutputLayoutPanelPresenter
         _owner.DetachedFromVisualTree += (_, e) =>
         {
             ((InputElement)e.RootVisual).RemoveHandler(InputElement.PointerPressedEvent, OutsideTouch);
-            _close.Stop();
+            FinishMotion();
         };
-        _map.PointerEntered += (_, _) => _close.Stop();
+        _map.PointerEntered += (_, e) =>
+        {
+            if (_leaving && e.Pointer.Type == PointerType.Mouse) { Reveal(true); }
+        };
         _map.PointerExited += (_, e) =>
         {
-            if (e.Pointer.Type == PointerType.Mouse && _active is not null) { _close.Start(); }
+            if (e.Pointer.Type == PointerType.Mouse && !_leaving && _active is not null && (!_keyboard || !_map.IsKeyboardFocusWithin))
+            {
+                Reveal(false);
+            }
         };
-        _close.Tick += (_, _) =>
+        _map.PointerMoved += (_, e) =>
         {
-            _close.Stop();
-            if (!_keyboard || !_map.IsKeyboardFocusWithin) { Close(); }
+            if (e.Pointer.Type != PointerType.Mouse || _active is null || _keyboard) { return; }
+            bool gap = e.Source == _lines && e.GetPosition(_lines) is { Y: < 14, X: var x } &&
+                _entries[0].Lines[0].Bounds.Right < x && x < _entries[^1].Lines[^1].Bounds.Left;
+            if (gap != _leaving) { Reveal(!gap, gap); }
         };
         _map.GotFocus += (_, e) =>
         {
@@ -116,11 +130,14 @@ internal sealed partial class OutputLayoutPanelPresenter
         {
             focus = new(OutputLayoutRowIdentity.For(child), "child");
         }
-        if (_active is not null && _details is not null)
+        if (!_leaving && _active is not null && _details is not null)
         {
             _pending = (_active.Key, _details.Selected, _details.Technical.IsExpanded);
         }
         Close();
+        _recent = null;
+        _details = null;
+        _inline.Child = null;
         _lines.Children.Clear();
         _mapping.Children.Clear();
         _entries.Clear();
@@ -370,38 +387,107 @@ internal sealed partial class OutputLayoutPanelPresenter
 
     private void Open(Entry entry, OutputLayoutRowIdentity? selected = null, bool expanded = false)
     {
-        _close.Stop();
-        if (entry == _active) { return; }
-        Close();
-        _active = entry;
-        _details = new(_owner, Text, entry.Key, entry.Title, entry.Row.Bands, selected, expanded, Highlight);
-        _inline.Child = _details.Root;
-        _inline.IsVisible = true;
-        entry.SetActive(true);
-
-        void Highlight(MemoryCoverageSegmentViewModel member)
+        if (entry == _active)
         {
-            if (_active != entry) { return; }
-            _ = _highlight?.Classes.Remove("active");
-            var identity = OutputLayoutRowIdentity.For(member);
-            _highlight = _mapping.Children.Cast<Border>().First(control =>
-                control.DataContext is OutputLayoutPanelRow row && row.Members.Any(item => OutputLayoutRowIdentity.For(item) == identity));
-            _highlight.Classes.Set("active", true);
+            if (_leaving) { Reveal(true); }
+            return;
+        }
+        _active?.SetActive(false);
+        _active = entry;
+        entry.SetActive(true);
+        if (_details is null)
+        {
+            _details = new(_owner, Text, Highlight);
+            _inline.Child = _details.Root;
+            _details.Root.RenderTransform = _slide;
+        }
+        if (entry != _recent)
+        {
+            _recent = entry;
+            _details.Show(entry.Key, entry.Title, entry.Row.Bands, selected, expanded);
+        }
+        else { Highlight(_details.Current); }
+        if (!_inline.IsVisible || _leaving) { Reveal(true); }
+    }
+
+    private void Highlight(MemoryCoverageSegmentViewModel member)
+    {
+        if (_active is null) { return; }
+        var identity = OutputLayoutRowIdentity.For(member);
+        SetHighlight(_mapping.Children.Cast<Border>().First(control =>
+            control.DataContext is OutputLayoutPanelRow row && row.Members.Any(item => OutputLayoutRowIdentity.For(item) == identity)));
+    }
+
+    private void SetHighlight(Border? mapping)
+    {
+        _ = _highlight?.Classes.Remove("active");
+        _highlight = mapping;
+        mapping?.Classes.Set("active", true);
+        var row = mapping?.DataContext as OutputLayoutPanelRow;
+        foreach (Border block in _bar.Children.Cast<Border>())
+        {
+            if (block.Child is Panel content)
+            {
+                content.Children[0].Classes.Set("activePaint", row?.Members.Contains((MemoryCoverageSegmentViewModel)block.DataContext!) == true);
+            }
         }
     }
 
     private void Close()
     {
-        _close.Stop();
-        if (_active is not { } entry) { return; }
-        _active = null;
-        entry.SetActive(false);
-        _ = _highlight?.Classes.Remove("active");
-        _highlight = null;
-        _details!.Close();
-        _details = null;
-        _inline.IsVisible = false;
-        _inline.Child = null;
+        if (_active is null) { return; }
+        _leaving = true;
+        FinishMotion();
+    }
+
+    private void Reveal(bool open, bool seam = false)
+    {
+        _motion?.Dispose();
+        _leaving = !open;
+        _inline.IsVisible = true;
+        if (_owner.ReducedMotion && open) { FinishMotion(); return; }
+
+        double from = _inline.Opacity;
+        double to = open ? 1 : 0;
+        int duration = open ? 120 : 105;
+        long start = _clock.GetTimestamp();
+        var ease = new CubicEaseOut();
+        bool animate = !seam && !_owner.ReducedMotion;
+        if (animate) { Frame(from); }
+        ITimer? timer = null;
+        timer = _motion = _clock.CreateTimer(_ => Dispatcher.UIThread.Post(() =>
+        {
+            if (timer != _motion) { return; }
+            double elapsed = _clock.GetElapsedTime(start).TotalMilliseconds;
+            if (!animate || elapsed >= duration) { FinishMotion(); }
+            else { Frame(from + ((to - from) * ease.Ease(elapsed / duration))); }
+        }), null, TimeSpan.FromMilliseconds(animate ? 15 : duration), TimeSpan.FromMilliseconds(15));
+    }
+
+    private void Frame(double progress)
+    {
+        Control child = _inline.Child!;
+        child.Measure(new Size(Math.Max(0, _map.Bounds.Width - _inline.BorderThickness.Left), double.PositiveInfinity));
+        _inline.Height = child.DesiredSize.Height * progress;
+        _inline.Opacity = progress;
+        _slide.Y = -8 * (1 - progress);
+    }
+
+    private void FinishMotion()
+    {
+        _motion?.Dispose();
+        _motion = null;
+        if (_leaving)
+        {
+            _active!.SetActive(false);
+            _active = null;
+            SetHighlight(null);
+            _leaving = false;
+        }
+        _inline.IsVisible = _active is not null;
+        _inline.Height = double.NaN;
+        _inline.Opacity = _inline.IsVisible ? 1 : 0;
+        _slide.Y = 0;
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
@@ -428,6 +514,8 @@ internal sealed partial class OutputLayoutPanelPresenter
 
     internal void RefreshMotion()
     {
+        if (_owner.ReducedMotion) { FinishMotion(); }
+        _owner.Classes.Set("reducedMotion", _owner.ReducedMotion);
         foreach (Control control in _owner.GetVisualDescendants().OfType<Control>())
         {
             control.Classes.Set("reducedMotion", _owner.ReducedMotion);

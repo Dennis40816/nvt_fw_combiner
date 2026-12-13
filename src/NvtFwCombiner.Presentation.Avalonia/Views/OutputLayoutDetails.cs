@@ -14,38 +14,58 @@ internal sealed class OutputLayoutDetails
     private readonly StackPanel _technical = OutputLayoutVisuals.Stack();
     private readonly OutputLayoutPanel _owner;
     private readonly OutputLayoutPanelModel _model;
-    private readonly OutputLayoutRowIdentity _key;
+    private OutputLayoutRowIdentity _key = null!;
+    private readonly TextBlock _title = OutputLayoutVisuals.Text(null, "bodyEmphasisText");
+    private readonly StackPanel _content = OutputLayoutVisuals.Stack();
     private readonly OutputLayoutPanelText _text;
     private readonly Action<MemoryCoverageSegmentViewModel> _highlight;
     private MemoryCoverageSegmentViewModel? _current;
 
-    internal OutputLayoutDetails(OutputLayoutPanel owner, OutputLayoutPanelText text, OutputLayoutRowIdentity key,
-        string title, IReadOnlyList<MemoryFocusLaneViewModel> bands, OutputLayoutRowIdentity? selected, bool expanded,
+    internal OutputLayoutDetails(OutputLayoutPanel owner, OutputLayoutPanelText text,
         Action<MemoryCoverageSegmentViewModel> highlight)
     {
         _owner = owner;
         _model = owner.Model!;
-        _key = key;
         _text = text;
         _highlight = highlight;
-        StackPanel content = OutputLayoutVisuals.Stack();
+        _content.Children.Add(_title);
+        _content.Children.Add(_summary);
+        Technical = new(OutputLayoutVisuals.Text(text.Shell.MemoryProcessingDetailsLabel, "bodyEmphasisText"),
+            _technical, text.Shell.MemoryProcessingDetailsLabel, "OutputLayout.Technical");
+        Technical.Header.Classes.Add("outputLayoutTechnical");
+        _content.Children.Add(new Border { Classes = { "outputLayoutDivider" } });
+        _content.Children.Add(Technical.Root);
+        Root = OutputLayoutVisuals.Inset(_content, "NfcSpace8");
+    }
+
+    internal void Show(OutputLayoutRowIdentity key, string title, IReadOnlyList<MemoryFocusLaneViewModel> bands,
+        OutputLayoutRowIdentity? selected, bool expanded)
+    {
+        _key = key;
+        Technical.Header.Tag = new OutputLayoutPanelPresenter.FocusAnchor(key, "technical");
+        Technical.SetExpanded(expanded);
         long length = bands.Sum(static band => band.EndExclusive - band.Start);
-        content.Children.Add(OutputLayoutVisuals.Text($"{title} · {OutputLayoutPanelText.KiB(length)}", "bodyEmphasisText"));
-        foreach (MemoryFocusLaneViewModel lane in bands)
+        _title.Text = $"{title} · {OutputLayoutPanelText.KiB(length)}";
+        _current = null;
+        while (_bars.Count > bands.Count)
         {
-            var bar = new CtrlRamZoomBar(owner) { Lane = lane, Labels = text.Shell };
-            _bars.Add(bar);
-            content.Children.Add(bar);
+            _ = _content.Children.Remove(_bars[^1]);
+            _bars.RemoveAt(_bars.Count - 1);
+        }
+        for (int i = 0; i < bands.Count; i++)
+        {
+            if (i == _bars.Count)
+            {
+                var added = new CtrlRamZoomBar(_owner) { Labels = _text.Shell };
+                _bars.Add(added);
+                _content.Children.Insert(i + 1, added);
+            }
+            CtrlRamZoomBar bar = _bars[i];
+            bar.PropertyChanged -= OnChildChanged;
+            bar.SelectedIndex = -1;
+            bar.Lane = bands[i];
             bar.PropertyChanged += OnChildChanged;
         }
-        content.Children.Add(_summary);
-        Technical = new(OutputLayoutVisuals.Text(text.Shell.MemoryProcessingDetailsLabel, "bodyEmphasisText"),
-            _technical, text.Shell.MemoryProcessingDetailsLabel, "OutputLayout.Technical", expanded);
-        Technical.Header.Tag = new OutputLayoutPanelPresenter.FocusAnchor(key, "technical");
-        Technical.Header.Classes.Add("outputLayoutTechnical");
-        content.Children.Add(new Border { Classes = { "outputLayoutDivider" } });
-        content.Children.Add(Technical.Root);
-        Root = OutputLayoutVisuals.Inset(content, "NfcSpace8");
         foreach (CtrlRamZoomBar bar in _bars)
         {
             for (int index = 0; index < bar.Lane!.Ranges.Count; index++)
@@ -64,14 +84,7 @@ internal sealed class OutputLayoutDetails
     internal OutputLayoutDisclosure Technical { get; }
     internal OutputLayoutRowIdentity? Selected { get; private set; }
 
-    internal void Close()
-    {
-        foreach (CtrlRamZoomBar bar in _bars)
-        {
-            bar.PropertyChanged -= OnChildChanged;
-            bar.IsVisible = false;
-        }
-    }
+    internal MemoryCoverageSegmentViewModel Current => _current!;
 
     internal void ClearHover()
     {

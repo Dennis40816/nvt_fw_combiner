@@ -74,7 +74,7 @@ public sealed class ReplaceOutputLayoutDetailTests
             host.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             host.Window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             host.Render();
-            Assert.Null(host.Inline.Child);
+            Assert.Same(zoom, Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>()));
             Assert.DoesNotContain("active", OutputLayoutPanelTestHost.MappingFor(host.Panel, member).Classes);
             Assert.False(body.IsVisible);
             Assert.True(row.IsFocused);
