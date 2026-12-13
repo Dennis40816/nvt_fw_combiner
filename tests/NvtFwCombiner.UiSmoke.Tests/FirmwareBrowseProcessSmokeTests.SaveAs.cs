@@ -30,20 +30,26 @@ public sealed partial class FirmwareBrowseProcessSmokeTests
         string?[] names = [modal.FindControl<SelectableTextBlock>("OutputFileNameDisplay")!.Text,
             modal.FindControl<SelectableTextBlock>("AdditionalOutputFileNameDisplay")!.Text];
         using IStorageFile file = CreateStorageItem<IStorageFile>(new Uri(output.PathFor("main.bin")));
-        IStorageProvider provider = CreateStorageProvider(fileResults: cancelAt == 1 ? [] : [file]);
-        // Avalonia 12 caches the provider per TopLevel and exposes only a getter.
-        typeof(TopLevel).GetField("_storageProvider", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(host.Window, provider);
+        StorageProviderProxy provider = SetFilePicker(host.Window, cancelAt == 1 ? [] : [file]);
         Button confirm = modal.FindControl<Button>("ConfirmButton")!;
         Assert.True(confirm.Focus());
         UiRunResultViewModel before = host.Shell.RunSession.LastRunResult;
         host.Press(PhysicalKey.Enter);
 
-        List<FilePickerSaveOptions> requests = ((StorageProviderProxy)provider).SaveRequests;
+        List<FilePickerSaveOptions> requests = provider.SaveRequests;
         Assert.NotEqual(names[0], names[1]);
         Assert.Equal(names[..cancelAt], requests.Select(request => request.SuggestedFileName));
         Assert.All(requests, request => AssertFirmwareBinChoice(request.FileTypeChoices![0]));
         Assert.True(confirm.IsEffectivelyVisible && confirm.IsEffectivelyEnabled);
         Assert.Empty(Directory.EnumerateFileSystemEntries(output.Root));
         Assert.Same(before, host.Shell.RunSession.LastRunResult);
+    }
+
+    internal static StorageProviderProxy SetFilePicker(TopLevel window, IReadOnlyList<IStorageFile> files)
+    {
+        IStorageProvider provider = CreateStorageProvider(fileResults: files);
+        // Avalonia 12 caches the provider per TopLevel and exposes only a getter.
+        typeof(TopLevel).GetField("_storageProvider", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, provider);
+        return (StorageProviderProxy)provider;
     }
 }

@@ -19,7 +19,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task NamingProposalFormalPublicHostsMatchV2Async(string routeId)
         {
             ArgumentNullException.ThrowIfNull(routeId);
-            using TempWorkspace workspace = TempWorkspace.Create("naming-proposal-formal");
+            using var workspace = TempWorkspace.Create("naming-proposal-formal");
             CompositionHostServices v2 = await Comparison.CreateCtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CreateCtrlRamHostAsync(true);
             CanonicalFormalRouteRuntimeFixture fixture = Assert.Single(CanonicalFormalRouteRuntimeFixtureCatalog.Create(),
@@ -52,7 +52,7 @@ public sealed partial class IcRuleRouteComparisonTests
             CapabilityActionReadinessSnapshot? expectedReadiness = await MetadataNamingReadinessAsync(v2, expectedSession, selection, paths);
             CapabilityActionReadinessSnapshot? actualReadiness = await MetadataNamingReadinessAsync(current, actualSession, selection, paths);
             output.WriteLine($"{witness.CaseId} | formal/synthetic naming witness; runtime parity only, not Golden");
-            using TempWorkspace outputs = TempWorkspace.Create("naming-proposal-output");
+            using var outputs = TempWorkspace.Create("naming-proposal-output");
 
             await CompareNamingProposalAndBuildAsync(v2, expectedSession, current, actualSession, paths,
                 outputs, expectedReadiness, actualReadiness);
@@ -65,7 +65,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         // UTC is still July 28 while the injected local date is July 29. Both graphs consume this same clock.
         DateTimeOffset instant = new(2026, 7, 28, 20, 0, 0, TimeSpan.Zero);
-        TimeZoneInfo zone = TimeZoneInfo.CreateCustomTimeZone("naming-test-plus-eight", TimeSpan.FromHours(8), "Test +08", "Test +08");
+        var zone = TimeZoneInfo.CreateCustomTimeZone("naming-test-plus-eight", TimeSpan.FromHours(8), "Test +08", "Test +08");
         FakeClock clock = new(Enumerable.Repeat(instant, 32), zone);
         (CompositionOutputBundleProposal expected, CompositionRunResult expectedBuild, CompositionOutputBundleDestinationValidation[] expectedValidations) =
             await ExecuteNamingProposalHostAsync(v2, expectedSession, paths, expectedReadiness, clock, workspace, "v2");
@@ -80,7 +80,7 @@ public sealed partial class IcRuleRouteComparisonTests
         JsonObject actualReport = JsonNode.Parse(CompositionRunReportJson.Serialize(actualBuild))!.AsObject();
         AssertReportProjectionEqual(expectedReport, actualReport,
             Assert.IsType<ResolvedCapability>(expectedBuild.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualBuild.ResolvedCapability));
-        AssertDeliveredBundlesEqual(expectedReport, actualReport);
+        DeliveredReportComparison.AssertDeliveredBundlesEqual(expectedReport, actualReport);
         Assert.Equal(instant, expectedBuild.Report.StartedAtUtc);
         Assert.Equal(instant, actualBuild.Report.StartedAtUtc);
     }
