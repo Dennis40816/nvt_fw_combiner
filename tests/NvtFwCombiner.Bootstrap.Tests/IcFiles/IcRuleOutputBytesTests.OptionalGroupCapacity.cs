@@ -33,10 +33,10 @@ public sealed partial class IcRuleOutputBytesTests
         PreparedProduct product = await PrepareNt51928WithoutLdcAsync(host.StandardMergeAuthoring, workspace, bytes, "selected-");
         Assert.Empty(NeutralPlanComparison.Compare(v2.Plan, product.Composition.Plan));
 
-        // RuleRun uses one accepted inspection and executes each compiler's complete plan,
-        // exactly as the sibling byte comparisons do for an IC candidate plan.
+        PreparedProduct candidate = await PrepareNt51928WithoutLdcAsync(
+            BootstrapTestHost.ProductServices.StandardMergeAuthoring, workspace, bytes, "ic-");
         byte[] v2Output = await ExecuteAsync(product, v2.Plan);
-        byte[] icOutput = await ExecuteAsync(product, ic.Plan);
+        byte[] icOutput = await ExecuteAsync(candidate, ic.Plan);
         Dictionary<string, byte[]> shortBytes = new(bytes, StringComparer.Ordinal)
         {
             ["dp-input"] = bytes["dp-input"][..0x40000],

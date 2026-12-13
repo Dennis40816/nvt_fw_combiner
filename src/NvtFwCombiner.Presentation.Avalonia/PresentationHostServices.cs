@@ -25,7 +25,6 @@ public sealed class PresentationHostServices
         IExternalProcessorEnvironmentLoader externalEnvironmentLoader,
         ILocalFileStore localFiles,
         string localStateDirectory,
-        IIcFileStateSession? icFileStateSession = null,
         IVendorOptionsSession? vendorOptionsSession = null)
         : this(
             composition,
@@ -42,7 +41,6 @@ public sealed class PresentationHostServices
             managedApplicationStartup: null,
             stableLauncherHandoff: null,
             eventBufferFormatConfigurationSessionFactory: null,
-            icFileStateSession: icFileStateSession,
             vendorOptionsSession: vendorOptionsSession)
     {
     }
@@ -64,10 +62,8 @@ public sealed class PresentationHostServices
         IStableLauncherHandoff? stableLauncherHandoff,
         Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? eventBufferFormatConfigurationSessionFactory = null,
         Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null,
-        IIcFileStateSession? icFileStateSession = null,
         IUserScriptCatalog? userScriptCatalog = null,
         IUserScriptInterpreterSettingsRepository? userScriptInterpreterSettings = null,
-        IIcFileEditor? icFileEditor = null,
         IVendorOptionsSession? vendorOptionsSession = null)
     {
         Composition = composition ?? throw new ArgumentNullException(nameof(composition));
@@ -90,16 +86,12 @@ public sealed class PresentationHostServices
         StableLauncherHandoff = stableLauncherHandoff;
         EventBufferFormatConfigurationSessionFactory = eventBufferFormatConfigurationSessionFactory;
         ToolchainRuntimeConfigurationSessionFactory = toolchainRuntimeConfigurationSessionFactory;
-        IcFileStateSession = icFileStateSession;
         VendorOptionsSession = vendorOptionsSession;
         UserScriptCatalog = userScriptCatalog;
         UserScriptInterpreterSettings = userScriptInterpreterSettings;
-        IcFileEditor = icFileEditor;
     }
 
     internal PresentationCompositionServices Composition { get; }
-
-    internal IIcFileStateSession? IcFileStateSession { get; }
 
     internal IVendorOptionsSession? VendorOptionsSession { get; }
 
@@ -134,6 +126,4 @@ public sealed class PresentationHostServices
 
     internal IUserScriptCatalog? UserScriptCatalog { get; }
     internal IUserScriptInterpreterSettingsRepository? UserScriptInterpreterSettings { get; }
-
-    internal IIcFileEditor? IcFileEditor { get; }
 }

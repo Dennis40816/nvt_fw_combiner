@@ -52,14 +52,16 @@ public sealed partial class ShellNavigationSystemTests
         MainWindowViewModel viewModel = await CreateLoadedFormatAbViewModelAsync(workspace, host);
         _ = workspace.Write("format.json", "invalid"u8.ToArray());
 
-        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.Merge.BuildMergeCommand.ExecuteAsync(null);
 
         Assert.False(viewModel.OutputDelivery.IsOpen);
         Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
         Assert.Equal("Build blocked", viewModel.RunSession.LastRunResult.Title);
         Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
-        Assert.Contains("Save a valid Event Buffer Format configuration", viewModel.RunSession.LastRunResult.Detail);
+        Assert.Equal("AB_FORMAT_CONFIGURATION_INVALID: Save a valid Event Buffer Format configuration for this scope.",
+            viewModel.RunSession.LastRunResult.Detail);
         Assert.False(viewModel.Merge.HasCurrentAbMergeActionReadiness(build: true));
+        Assert.False(viewModel.Merge.BuildMergeCommand.CanExecute(null));
         Assert.False(viewModel.RunSession.IsRunInProgress);
     }
 

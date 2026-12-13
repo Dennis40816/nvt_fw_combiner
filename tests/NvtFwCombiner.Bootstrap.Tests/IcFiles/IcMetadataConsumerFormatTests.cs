@@ -154,8 +154,8 @@ public sealed class IcMetadataConsumerFormatTests(IcMetadataComparisonFixture fi
     [Fact]
     public void FormatConsumerInventoryHasExactCounts()
     {
-        Assert.Equal(14, PolicyCases().Count);
-        Assert.Equal(84, SelectionCases().Count);
+        Assert.Equal(11, PolicyCases().Count);
+        Assert.Equal(66, SelectionCases().Count);
         Assert.Equal(6, Assert.IsType<FirmwareAbFormatPolicy>(Product().AbFormatPolicy).Variants.Count);
     }
 

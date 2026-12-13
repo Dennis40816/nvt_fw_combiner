@@ -1,3 +1,5 @@
+using NvtFwCombiner.Application.UserScripts;
+
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
 
 /// <summary>Observed result from an external process invocation.</summary>
@@ -14,6 +16,14 @@ public sealed record ExternalProcessResult(
     /// text may still be quoted as error diagnostics for a timeout or a non-zero exit regardless of this value.
     /// </summary>
     public ExternalProcessCleanup Cleanup { get; init; } = ExternalProcessCleanup.Complete;
+
+    internal UserScriptFailureReason? UserScriptFailure => this switch
+    {
+        { TimedOut: true } => UserScriptFailureReason.Timeout,
+        { ExitCode: not 0 } => UserScriptFailureReason.NonZeroExit,
+        { Cleanup: not ExternalProcessCleanup.Complete } => UserScriptFailureReason.CleanupIncomplete,
+        _ => null,
+    };
 }
 
 /// <summary>

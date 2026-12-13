@@ -1,5 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui">
-  <StyleInclude Source="avares://NvtFwCombiner.Presentation.Avalonia/Styles/IcFileStyles.axaml" />
+  <Style Selector="ComboBox.icFilePicker ComboBoxItem">
+    <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding}" />
+  </Style>
   <Style Selector="Border.slotTypeIcon">
     <Setter Property="Width" Value="30" />
     <Setter Property="Height" Value="30" />

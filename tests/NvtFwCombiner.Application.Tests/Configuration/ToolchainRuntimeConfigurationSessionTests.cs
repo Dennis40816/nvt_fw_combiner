@@ -49,6 +49,37 @@ public sealed class ToolchainRuntimeConfigurationSessionTests
         Assert.Equal(1, result.Snapshot.Generation);
     }
 
+    /// <summary>Candidate matching ignores hash case while persistence keeps the selected spelling.</summary>
+    [Fact]
+    public async Task UserSavePreservesUppercasePin()
+    {
+        var storage = new Storage();
+        using var session = new ToolchainRuntimeConfigurationSession(storage, new Inspector());
+        ToolchainRuntimeSelection selected = User with { Sha256 = Hash.ToUpperInvariant() };
+
+        ToolchainRuntimeConfigurationOperationResult result = await session.SaveAsync(selected, TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(selected, result.Snapshot.Selection);
+        Assert.Equal(selected.Sha256, storage.Document!.Sha256);
+    }
+
+    /// <summary>A non-hex pin is a selection error even with the right length and an absolute path.</summary>
+    [Fact]
+    public async Task UserSaveRejectsNonHexPinBeforeInspection()
+    {
+        var inspector = new Inspector();
+        using var session = new ToolchainRuntimeConfigurationSession(new Storage(), inspector);
+
+        ToolchainRuntimeConfigurationOperationResult result = await session.SaveAsync(
+            User with { Sha256 = Hash[..63] + "g" }, TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(new ToolchainRuntimeConfigurationIssue("toolchain-runtime.selection.invalid",
+            "User runtime selection requires an absolute path and a SHA-256 pin."), Assert.Single(result.Issues));
+        Assert.Equal(0, inspector.Inspections);
+    }
+
     /// <summary>Startup retains the persisted User request even when its bytes changed before the first reload.</summary>
     [Fact]
     public async Task FreshReloadRetainsRejectedUserAndMissingFileExplicitlySelectsBundled()

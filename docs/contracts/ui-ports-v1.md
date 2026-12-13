@@ -11,52 +11,15 @@ No firmware bytes, profiles, support, checks, range rules or output behavior cha
 
 ## Shared messages and invariants
 
-`UiPortMessage` contains a localization code plus immutable `RuleValue` arguments;
-`IcFileLocation` projects a logical file reference and nullable one-based marks.
-No message text is parsed. Null marks mean unavailable. Collections are non-default
+`UiPortMessage` contains a localization code plus immutable `Application.UiPorts.RuleValue` arguments.
+No message text is parsed. Collections are non-default
 immutable collections; snapshots are replaced whole. Adapters perform IO, preserve
 last-good state on failure, and translate existing owner results without revalidating
 their semantics. Undefined enums and unsupported edits are typed refusals.
 Expected cancellation of a method declared here is a refusal, not a successful write.
 Members inherited from `IUserScriptLibrary` keep their
-existing behavior: an adapter throws `OperationCanceledException` there. A cancelled editor call is
-`Unavailable` with `ic.edit.cancelled`, a cancelled catalog call is Refused with `Unavailable`.
-
-## C1: IC file state
-
-Port: `IIcFileStateSession.Current`, `Changed`, `ReloadAsync`.
-New projections: `IcFileOrigin`, `IcFileValueChange`, `IcFileState`,
-`IcFileLoadProblem`, `IcFileStateSnapshot`. They expose file/source provenance,
-old/new typed scalars and source marks without a Profiles dependency.
-The future `IcFileSessionAdapter` projects `IcTreeSnapshot`, `IcSnapshotUnit`,
-`SourceOrigins`, `ValueOrigins`, `IcOverrideReportEntry` and `IcChangeIssue`.
-Disposition: **reuse** those facts; **extend-owner** with an Application publication
-seam; **reject-duplicate** watchers, hashers, loaders and support inference.
-Source codes use `ic.change.<IcChangeIssueCode>`; source-validation arguments retain
-the original cause code/subject. IO and cancellation have separate `ic.reload.*` keys.
-A refused reload publishes located `Refusal` problems beside the same last-good files.
-`ic.change.BaseChanged` is a `Notice`: the new files are adopted and the stale override is
-not applied. `IcFileState.Origin` covers every source of the unit, shared files included. Successful
-partial reload preserves unaffected file objects. Adopt before notifying once;
-isolate observer exceptions. Identical user shadows remain user-modified.
-
-## C2: IC editing
-
-Port: `IIcFileEditor` (Open, Validate, Save, RestoreField, RestoreFile).
-New projections: `IcFileTargetKind`, `IcFileEditTarget` mirror `IcOverrideTarget`;
-`IcFileFieldKind`, `IcFileField` supply label keys, scalar kind, allowed values,
-children, explicit target and read-only reason. `IcFileEditDocument` retains the
-formatter-produced H3 stamp; `IcFileEdit` carries value and mandatory reason;
-`UiPortFieldIssue` locates a message by field id. Scalars reuse `RuleValue`.
-`IcFileEditResult` variants: Opened, Valid, Saved, Invalid, BaseChanged,
-CannotWrite, NotFound, Unavailable. Invalid/stale/unwritable transactions save nothing.
-Validate neither writes nor publishes. BaseChanged never authorizes a new H6 stamp.
-RestoreField preserves other customizations; RestoreFile reveals packed content.
-The future `IcFileEditorAdapter` reuses `IcOverrideReader`, `IcOverrideValidator`,
-`IcOverrideApplier`, schema/binders and `IcTreeReloader`; disposition **extend-owner**
-through projections, **reject-duplicate** validation or base hashing.
-Only existing scalar targets allowed by the override schema are editable. Unsupported
-source-shadow field restoration must refuse; whole-file shadow removal already exists.
+existing behavior: an adapter throws `OperationCanceledException` there. A cancelled catalog call is
+Refused with `Unavailable`.
 
 ## C3: rule row type
 
@@ -101,11 +64,11 @@ and every known rule reference. The dormant adapter leaves `LastRun` null.
 Globals retain order. Skips are exact name/hash identities, scoped to the query/run;
 stale skips remain declared but cannot skip a changed hash or rewrite the previous run.
 Owner decision 2026-12-05: every run requires its exact hashes in
-`RuleRunRequest.AllowedScriptHashes`. Import and settings writes never approve.
+`UserScriptRunPreparationRequest.AllowedScriptHashes`. Import and settings writes never approve.
 The persisted approval ports and operations are removed. Legacy approval files
-are left untouched and cannot admit any run. RuleRun/sequence returns every
+are left untouched and cannot admit any run. Script preparation returns every
 missing name/hash together before execution.
-`RuleRunScriptAudit` retains all existing warning enums, regions/ranges, lengths,
+`Application.UserScripts.UserScriptRunAudit` retains all existing warning enums, regions/ranges, lengths,
 script-authored messages and skip/applicability dispositions. Translate host warnings
 from enum plus audit facts; render script-authored text as data, never parse host prose.
 
@@ -125,8 +88,8 @@ The request owns normalized `AllowedScriptHashes` for this attempt and nullable
 `UserScriptSequenceStep` values with empty parameters, existing timeout defaults and
 path-free interpreter descriptors. Interpreter selection remains the catalog's one known
 interpreter per language; an absent automatic interpreter returns `InterpreterNotFound`.
-`Confirmation` reuses `RuleRunResult.ConfirmationRequired`, containing every missing
-`RuleRunConfirmation("rule.script.approval-required", Subject) { Sha256 }` at once.
+`Confirmation` carries `Application.UserScripts.UserScriptConfirmations` with every missing
+`UserScriptConfirmation("rule.script.approval-required", Subject) { Sha256 }` at once.
 Consent is hash-based, so aliases of allowed bytes need no additional grant.
 
 The screen retries with the confirmed hashes and preparation revision. The accepted
@@ -221,8 +184,8 @@ removal with `InterpreterNotFound`, so Desktop wiring waits for a screen that ca
 from that refusal. The catalog lives under the explicitly supplied local state directory
 and uses the existing staged host and process runner for version probes only, without a
 configured script execution adapter. Construction does not read or create the store.
-Persistence and wiring tests use isolated local-state directories. Script execution, the
-sequence and the rule-run route remain dormant under ADR 0086.
+Persistence and wiring tests use isolated local-state directories. Composition owns
+the Customized Merge script sequence. Catalog registration alone does not enable it.
 
 ## C5: generic vendor options
 
@@ -318,16 +281,16 @@ The copyable fake is `Application.Tests/UiPorts/FakeVendorOptionsSession.cs`;
 synthetic declarations are in `VendorOptionsSamples.cs`. The abstract contract
 suite and fake driver live in `Bootstrap.Tests/UiPorts`. The actual dialog
 bindings and lifecycle tests live in `UiSmoke.Tests/VendorOptionsDialogTests`.
-C1 and C5 fakes reuse `TestEventPublisher`; the architecture guard rejects copied
+C5 fakes reuse `TestEventPublisher`; the architecture guard rejects copied
 observer dispatch and direct Presentation access to footer calculators/builders.
 
 ## Evidence and remaining work
 
 Use a fake when a test needs a controlled dependency. Reuse existing fixtures and
-contract tests. The existing C1-C2 and C4 contract suites live in
+contract tests. The existing C4 contract suite lives in
 `tests/NvtFwCombiner.Application.Tests/UiPorts`, and C5's suite lives in
 `tests/NvtFwCombiner.Bootstrap.Tests/UiPorts`; fixture drivers arrange real sources
-and failures when an adapter runs the same suite. The existing C1-C2 and C4 fakes
+and failures when an adapter runs the same suite. The existing C4 fakes
 include empty, normal, each refusal and 500-row data; C5 uses synthetic
 vendor/capability publications, including empty and missing-default cases.
 The existing fakes are not production implementations.
