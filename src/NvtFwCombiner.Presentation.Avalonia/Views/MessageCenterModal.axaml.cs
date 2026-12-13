@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -33,7 +34,19 @@ public sealed partial class MessageCenterModal : UserControl
     public MessageCenterModal()
     {
         InitializeComponent();
-        ModalInitialFocus.Register(this, () => CloseButton);
+        AttachedToVisualTree += (_, _) => FocusCloseButton();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty && IsVisible && VisualRoot is not null)
+            {
+                FocusCloseButton();
+            }
+        };
+    }
+
+    private void FocusCloseButton()
+    {
+        Dispatcher.UIThread.Post(() => _ = CloseButton.Focus(), DispatcherPriority.Input);
     }
 
     private void MessageCenterModal_OnKeyDown(object? sender, KeyEventArgs e)

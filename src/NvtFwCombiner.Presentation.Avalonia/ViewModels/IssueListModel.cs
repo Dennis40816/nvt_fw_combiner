@@ -9,7 +9,7 @@ internal sealed class IssueListModel
     public IssueListModel(IEnumerable<IssueListItem> issues)
     {
         ArgumentNullException.ThrowIfNull(issues);
-        IssueListItem[] snapshot = [.. issues];
+        IssueListItem[] snapshot = [.. issues.OrderBy(static issue => issue?.Severity)];
         var keys = new HashSet<string>(StringComparer.Ordinal);
         foreach (IssueListItem issue in snapshot)
         {

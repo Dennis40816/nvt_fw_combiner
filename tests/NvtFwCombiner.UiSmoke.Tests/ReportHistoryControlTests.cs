@@ -140,9 +140,9 @@ public sealed partial class ReportHistoryControlTests
         }
     }
 
-    /// <summary>Every real shell opening focuses Close, Escape closes it, and focus returns to the opener.</summary>
+    /// <summary>Each keyboard opening focuses Close. Escape dismisses the modal without refocusing the opener.</summary>
     [AvaloniaFact]
-    public async Task MessageCenterFocusesCloseOnEveryShellOpening()
+    public async Task MessageCenterFocusesCloseOnEveryShellOpeningWithoutReturningFocusOnEscape()
     {
         using var workspace = TempWorkspace.Create("v115-message-center-focus");
         PresentationHostServices services = await CreateServicesAsync(workspace);
@@ -159,8 +159,7 @@ public sealed partial class ReportHistoryControlTests
                 button => ReferenceEquals(button.Command, shell.MessageCenter.OpenCommand));
             for (int opening = 0; opening < 2; opening++)
             {
-                Assert.True(opener.Focus(NavigationMethod.Tab));
-                shell.MessageCenter.OpenCommand.Execute(null);
+                Activate(window, opener, "Enter");
                 Dispatcher.UIThread.RunJobs();
                 MessageCenterModal modal = Assert.Single(window.GetVisualDescendants().OfType<MessageCenterModal>());
                 Assert.True(modal.FindControl<Button>("CloseButton")!.IsFocused);
@@ -168,7 +167,7 @@ public sealed partial class ReportHistoryControlTests
                 window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(shell.MessageCenter.IsOpen);
-                Assert.True(opener.IsFocused);
+                Assert.False(opener.IsFocused);
             }
         }
         finally

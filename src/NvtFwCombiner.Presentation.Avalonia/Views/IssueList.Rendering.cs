@@ -34,7 +34,7 @@ public sealed partial class IssueList
 
         var template = (IDataTemplate)this.FindResource("IssueRow")!;
         // Build synchronously so selection and focus can follow a replacement before layout.
-        foreach (IssueListItem issue in model.Issues.OrderBy(static issue => issue.Severity))
+        foreach (IssueListItem issue in model.Issues)
         {
             var row = (Button)template.Build(issue)!;
             row.DataContext = issue;
