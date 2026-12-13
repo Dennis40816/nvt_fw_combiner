@@ -159,7 +159,7 @@ internal sealed partial class ReportPresentationViewModel
             }
         }
 
-        report = TryReadHistoryReport(snapshot, language, cancellationToken);
+        report = TryReadHistoryReport(snapshot, language, isLatest: sequence == 1, cancellationToken);
         if (report is null)
         {
             return null;
@@ -178,7 +178,7 @@ internal sealed partial class ReportPresentationViewModel
     }
 
     private static ReportReviewViewModel? TryReadHistoryReport(
-        ReportHistorySnapshot snapshot, ShellLanguage language, CancellationToken cancellationToken)
+        ReportHistorySnapshot snapshot, ShellLanguage language, bool isLatest, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(snapshot.ReportJson))
         {
@@ -191,7 +191,7 @@ internal sealed partial class ReportPresentationViewModel
         }
         catch (Exception exception) when (IsReportMaterializationException(exception))
         {
-            if (snapshot.Metadata == ReportHistoryMetadataSnapshot.Empty)
+            if (!isLatest || snapshot.Metadata == ReportHistoryMetadataSnapshot.Empty)
             {
                 return null;
             }
@@ -408,7 +408,7 @@ internal sealed partial class ReportPresentationViewModel
                         iteration.Token.ThrowIfCancellationRequested();
                         ReportReviewViewModel? report = entry.ReportJson == reportJson && entry.SourceName == current.SourceName &&
                             entry.ArtifactPath == current.OutputArtifactPath
-                            ? localized : TryReadHistoryReport(entry.ToSnapshot(), language, iteration.Token);
+                            ? localized : TryReadHistoryReport(entry.ToSnapshot(), language, isLatest: entry.Sequence == 1, iteration.Token);
                         if (report is not null)
                         {
                             rows.Add(entry.Sequence, CreateReportHistoryEntry(entry.Sequence, report, entry.ReportJson, language));
@@ -511,7 +511,7 @@ internal sealed partial class ReportPresentationViewModel
             snapshot.SourceName, snapshot.ReportJson, snapshot.OutputArtifactPath);
         foreach (ShellLanguage language in Enum.GetValues<ShellLanguage>())
         {
-            ReportReviewViewModel? report = TryReadHistoryReport(withoutMetadata, language, CancellationToken.None);
+            ReportReviewViewModel? report = TryReadHistoryReport(withoutMetadata, language, isLatest: false, CancellationToken.None);
             if (report is not null && CreateReportHistorySnapshot(report, snapshot.ReportJson).Metadata == snapshot.Metadata)
             {
                 return withoutMetadata;
