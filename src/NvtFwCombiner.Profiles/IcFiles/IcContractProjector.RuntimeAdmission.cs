@@ -31,10 +31,9 @@ internal static partial class IcContractProjector
         }
 
         V2CompositionPlanCompiler.LoweredRegionAccess access = ProjectReferenceAdmissionAccess(selection);
-        IcStep? processor = selection.Plan.Pre.Concat(selection.Plan.Steps).Concat(selection.Plan.Post)
-            .FirstOrDefault(step => step.Kind == IcStepKind.Integrity && IcRuleSelector.Matches(step.When, selection.Facts, step.Mark));
+        IcStep? processor = selection.ActiveIntegritySteps.FirstOrDefault();
         _ = V2CompositionPlanCompiler.ValidateRuntimeReferenceReplaceMappings(selection.Plan.UserMappings[0].Input,
-            CompositionAddressSpaceIds.OutputImage, selection.Plan.Kind == ExperienceIds.CtrlRamReplace,
+            CompositionAddressSpaceIds.OutputImage, selection.Plan.Traits.IsCtrlRam,
             processor?.Id ?? processor?.Run, processor?.Sequence ?? int.MaxValue, selection.Layout.Size.Length!.Value,
             [.. access.RegionsById.Values], request, bindings, access, issues);
         return issues.Count == 0 ? [] : V2CompositionPlanCompileResult.Failed(issues).Issues;
@@ -62,8 +61,7 @@ internal static partial class IcContractProjector
         IcRuleCatalog catalog, IcRuleSelection selection, CompositionOperation processor)
     {
         V2CompositionPlanCompiler.LoweredRegionAccess access = ProjectReferenceAdmissionAccess(selection);
-        FirmwareMapGeometry geometry = ((IcFileResult<FirmwareMapGeometry?>.Success)ProjectMemory(selection)).Value!;
-        string[] writeViews = ProjectProcessorWriteViews(catalog, selection, access.Contract, geometry);
+        string[] writeViews = ProjectProcessorWriteViews(catalog, selection, access.Contract, access.RegionsById);
         ExternalProcessorInvocation declared = processor.ExternalProcessorInvocation!;
         // Admission uses the same canonical views retained by the existing context projection.
         // The execution operation keeps its count-resolved IC write ranges and is narrowed as before.

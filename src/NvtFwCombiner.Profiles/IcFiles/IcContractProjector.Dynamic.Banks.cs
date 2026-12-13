@@ -31,9 +31,7 @@ internal static partial class IcContractProjector
             {
                 return Missing<CompiledComposition>(selection, "Context.ReferenceBanks.LocalRange", "local prefix capacities must agree");
             }
-            BankReferenceFinalizationKind finalization = selection.Layout.BankProcessing.Any(static bank =>
-                bank.AddressRebases.Any(static rebase => !rebase.Restore))
-                ? BankReferenceFinalizationKind.RunAbHeaderProcessor : BankReferenceFinalizationKind.RestoreAddresses;
+            BankReferenceFinalizationKind finalization = selection.Layout.BankFinalization;
             IcFileResult<CompositionPlan> trace = ProjectBankRelocationTrace(selection, compiled.Plan, layout.Plan,
                 [.. banks.Select(static bank => (bank.BankId, bank.WorkspaceId))]);
             if (trace is IcFileResult<CompositionPlan>.Failure traceFailure)

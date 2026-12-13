@@ -14,8 +14,8 @@ BASE = ROOT / "profiles/ic-files"
 
 @pytest.fixture(scope="module")
 def documents():
-    return {p.relative_to(BASE).as_posix(): checker.load_yaml(p)
-            for folder in ("ic", "catalog") for p in sorted((BASE / folder).glob("*.yaml"))}
+    return {path: doc for path, doc in sorted(checker.load_documents(BASE).items())
+            if path.startswith(("ic/", "catalog/"))}
 
 
 def test_numeric_context_and_discriminator_views_match_v2(documents):

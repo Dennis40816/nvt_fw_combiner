@@ -153,10 +153,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             previousDelivery.ProfileId == nextDelivery.ProfileId && previousDelivery.DeliveryKind == nextDelivery.DeliveryKind &&
             previousDelivery.SourceRange == nextDelivery.SourceRange && !AdditionalOutputFileNameUsesAutomaticName;
         _request = request;
-        CaptureIcFileState();
         VendorOptions.Open();
         AreSourcesExpanded = false;
-        AreIcFileChangesExpanded = false;
         IsBundleDestinationEditing = false;
         if (!preserveCustomOutputName)
         {

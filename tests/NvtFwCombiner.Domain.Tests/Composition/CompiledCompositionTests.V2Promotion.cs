@@ -4,6 +4,48 @@ namespace NvtFwCombiner.Domain.Tests.Composition;
 
 public sealed partial class CompiledCompositionTests
 {
+    private static readonly CompiledProfilePromotionBlocker Golden = new(
+        "golden", CompiledProfilePromotionBlockerKind.Golden, "Golden evidence pending.", []);
+    private static readonly CompiledProfilePromotionBlocker OwnerReview = new(
+        "review", CompiledProfilePromotionBlockerKind.HumanReview, "Owner review pending.", []);
+
+    /// <summary>Only an executable Standard Merge candidate can open with both certification blockers.</summary>
+    [Theory]
+    [InlineData(ExperienceIds.StandardMerge, CompiledProfilePromotionStage.ExecutableCandidate, true)]
+    [InlineData(ExperienceIds.StandardMerge, CompiledProfilePromotionStage.Compilable, false)]
+    [InlineData(ExperienceIds.GeneralMerge, CompiledProfilePromotionStage.ExecutableCandidate, false)]
+    public void StandardMergeCandidateRequiresMatchingExperienceAndStage(
+        string experience, CompiledProfilePromotionStage stage, bool expected)
+    {
+        CompiledComposition composition = CreateV2(experienceId: experience, promotion: new(stage, [Golden, OwnerReview]),
+            outputNaming: NormalFlashCodeOutput());
+
+        Assert.Equal(expected, composition.IsV2StandardMergeOpenCandidate);
+    }
+
+    /// <summary>Map review is optional, but cannot replace either required blocker or admit processor debt.</summary>
+    [Fact]
+    public void StandardMergeCandidateRequiresBothReviewsAndAllowsMapReview()
+    {
+        CompiledProfilePromotionBlocker map = new("map", CompiledProfilePromotionBlockerKind.Map,
+            "Map review pending.", []);
+        CompiledProfilePromotionBlocker processor = new("processor", CompiledProfilePromotionBlockerKind.Processor,
+            "Processor review pending.", []);
+        const CompiledProfilePromotionStage stage = CompiledProfilePromotionStage.ExecutableCandidate;
+        CompiledOutputNamingRequirement naming = NormalFlashCodeOutput();
+
+        Assert.True(CreateV2(promotion: new(stage, [Golden, OwnerReview, map]), outputNaming: naming)
+            .IsV2StandardMergeOpenCandidate);
+        Assert.False(CreateV2(promotion: new(stage, [Golden, map]), outputNaming: naming)
+            .IsV2StandardMergeOpenCandidate);
+        Assert.False(CreateV2(promotion: new(stage, [OwnerReview, map]), outputNaming: naming)
+            .IsV2StandardMergeOpenCandidate);
+        Assert.False(CreateV2(promotion: new(stage, [Golden, OwnerReview, processor]), outputNaming: naming)
+            .IsV2StandardMergeOpenCandidate);
+        Assert.False(CreateV2(promotion: new(stage, [Golden, OwnerReview]), outputNaming: TpFirmwareOutput())
+            .IsV2StandardMergeOpenCandidate);
+    }
+
     /// <summary>Verifies the canonical promotion owner snapshots, orders, and rejects ambiguous blockers.</summary>
     [Fact]
     public void V2PromotionOwnsImmutableBlockerPolicy()

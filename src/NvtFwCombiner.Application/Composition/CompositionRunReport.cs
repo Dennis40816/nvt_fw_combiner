@@ -1,7 +1,6 @@
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.UserScripts;
 
 using System.Collections.ObjectModel;
@@ -176,13 +175,13 @@ public sealed class CompositionRunReport(
         IReadOnlyList<ValidationRunSummary>? validations = null,
         Dictionary<string, IReadOnlyList<ExternalProcessInvocation>>? executedCommandsByOperationId = null,
         CompositionOutputBundleDeliverySummary? bundleDelivery = null,
-        IReadOnlyList<InputDiagnosticIssue>? inputDiagnosticIssues = null, CompositionPlan? executedPlan = null,
+        IReadOnlyList<InputDiagnosticIssue>? inputDiagnosticIssues = null,
         CompositionUserScriptRunSummary? userScripts = null,
         CompositionExecutionResult? mappingExecution = null)
     {
         CompositionExecutionResult operationsExecution = mappingExecution ?? execution;
         OperationRunSummary[] operations = [
-            .. (executedPlan ?? request.CompiledComposition.Plan).OrderedOperations.Select(operation =>
+            .. request.CompiledComposition.Plan.OrderedOperations.Select(operation =>
             {
                 IReadOnlyList<ExternalProcessInvocation> executedCommands = executedCommandsByOperationId is not null &&
                     executedCommandsByOperationId.TryGetValue(
@@ -401,7 +400,7 @@ public sealed record CompositionUserScriptRunSummary(
     };
 
     /// <summary>Every missing consent returned by the existing preparation owner.</summary>
-    public RuleRunResult.ConfirmationRequired? Confirmation =>
+    public UserScriptConfirmations? Confirmation =>
         (Preparation as UserScriptRunPreparationResult.ConfirmationRequired)?.Confirmation;
 
     /// <summary>Typed sequence termination; null means no sequence was started.</summary>

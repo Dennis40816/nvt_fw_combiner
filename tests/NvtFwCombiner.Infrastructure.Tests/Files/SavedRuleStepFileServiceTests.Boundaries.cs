@@ -4,6 +4,7 @@ using System.Text;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.RuleRun;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
@@ -50,6 +51,8 @@ public sealed partial class SavedRuleStepFileServiceTests
         });
 
         AssertIssue(result, "$.steps[0].to", "saved-rule.step.InvalidRange");
+        Assert.Equal(new RuleValue.Text("$.steps[0].to"), result.Issues[0].Message.Arguments["field"]);
+        Assert.Equal(new RuleValue.Text("RegionOutsideParent"), result.Issues[0].Message.Arguments["detail"]);
     }
 
     /// <summary>Resolving an omitted endpoint length does not persist a new explicit length on an unchanged edit.</summary>

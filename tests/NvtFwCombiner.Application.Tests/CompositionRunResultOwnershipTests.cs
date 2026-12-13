@@ -14,6 +14,7 @@ public sealed class CompositionRunResultOwnershipTests
     [Fact]
     public void PublishedEvidenceHasNoSetter()
     {
+        Assert.Empty(typeof(CompositionRunResult).GetConstructors());
         string[] evidenceProperties =
         [
             nameof(CompositionRunResult.Report),
@@ -28,6 +29,16 @@ public sealed class CompositionRunResultOwnershipTests
         {
             Assert.Null(typeof(CompositionRunResult).GetProperty(propertyName)!.SetMethod);
         }
+    }
+
+    /// <summary>Publishing the Domain result detaches the bytes from the writer's buffer.</summary>
+    [Fact]
+    public void PublishedOutputSurvivesSourceBufferReuse()
+    {
+        byte[] buffer = [0xAB, 0xCD];
+        CompositionExecutionResult published = CompositionExecutionResult.Succeeded(buffer, []);
+        Array.Clear(buffer);
+        Assert.Equal([0xAB, 0xCD], published.OutputBytes.ToArray());
     }
 
     /// <summary>Application publication retains the Domain-owned immutable output without a second full copy.</summary>
