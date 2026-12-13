@@ -20,7 +20,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     {
         ArgumentNullException.ThrowIfNull(change);
         ArgumentNullException.ThrowIfNull(expectedCode);
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         BuildFileCase fixture = await PrepareGeneralWarningCaseAsync(workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
         RecordingFileDestinations destinations = new();
@@ -83,7 +83,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [InlineData(true)]
     public async Task GeneralMergeBuildWarnsWhenIdentityIsUnavailable(bool unstable)
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         BuildFileCase fixture = await PrepareGeneralWarningCaseAsync(workspace);
         Exception failure = unstable ? new SelectedFileChangedDuringInspectionException() : new UnauthorizedAccessException("Synthetic denial.");
         CountingIdentityInspector inspector = new(workspace.Root, failure);
@@ -108,7 +108,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [Fact]
     public async Task GeneralMergeBuildClearsWarningsAfterContentIsRestored()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         BuildFileCase fixture = await PrepareGeneralWarningCaseAsync(workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
@@ -133,7 +133,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [Fact]
     public async Task GeneralMergeBuildCancellationDuringCheckDoesNotPublishWarnings()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         BuildFileCase fixture = await PrepareGeneralWarningCaseAsync(workspace);
         using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         CountingIdentityInspector inspector = new(workspace.Root, onInspect: cancellation.Cancel);
@@ -154,14 +154,14 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [Fact]
     public async Task GeneralMergePreviewDoesNotCheckSelectedPaths()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         BuildFileCase fixture = await PrepareGeneralWarningCaseAsync(workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
         ChangeSelectedFiles(fixture.ExpectedPaths, workspace, "delete");
 
         CompositionRunResult result = await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(
-            fixture.Session, fixture.Paths, build: false), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            fixture.Session, build: false), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
         Assert.Empty(inspector.Paths);
@@ -175,7 +175,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [InlineData(true)]
     public async Task GeneralMergeCliPrintsSuccessfulSelectedFileWarnings(bool writeReport)
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [1, 2, 3, 4]);
         string output = workspace.PathFor("output.bin");
         string report = workspace.PathFor("report.json");
@@ -200,7 +200,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [Fact]
     public async Task GeneralMergeBuildWarnsPerRowForEquivalentPathStrings()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         BuildFileCase fixture = await PrepareGeneralWarningCaseAsync(workspace, alternatePath: true);
         CountingIdentityInspector inspector = new(workspace.Root);
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
@@ -228,7 +228,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         GeneralAuthoringSessionPreparation prepared = await GeneralWorkflowTestSupport.PrepareGeneralMergeAsync(
             _host.Canonical, "NT51950", draft, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
-        return new BuildFileCase(prepared.AcceptedSession!, new Dictionary<string, string>(StringComparer.Ordinal),
+        return new BuildFileCase(prepared.AcceptedSession!,
             prepared.Readiness, [1, 2, 3, 4, 1, 2, 3, 4], ["first-row", "second-row"], [path]);
     }
 }

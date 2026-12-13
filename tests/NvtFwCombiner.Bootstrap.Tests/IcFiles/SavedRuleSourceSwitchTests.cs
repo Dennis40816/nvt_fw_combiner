@@ -20,7 +20,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
     [Fact]
     public async Task EarlierReplaceParentSurvivesSourceSwitchWithoutHashSubstitution()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleV121ParentBindingCompatibilityTests.EarlierReplaceRule();
         (string path, SavedRuleExecutionIdentity identity) = await SaveRuleAsync(fixture.V2, workspace, rule);
         string reference = workspace.Write("reference.bin", new byte[0x40000]);
@@ -50,7 +50,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
     [Fact]
     public async Task IcHostStillRejectsAnUndeclaredParentHash()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleV121ParentBindingCompatibilityTests.EarlierReplaceRule();
         JsonObject parent = Assert.IsType<JsonObject>(rule["parentBinding"]);
         parent["bundleContentHash"] = new string('0', 64);
@@ -116,7 +116,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
         ResolvedCapability oldCapability = Assert.IsType<ResolvedCapability>(oldSession.ExactCapability);
         CompositionRunResult oldRun = await fixture.V2.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(oldSession,
-                new Dictionary<string, string>(StringComparer.Ordinal), build: false),
+                build: false),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(oldRun.Succeeded, CompositionRunReportJson.Serialize(oldRun));
         ResolvedCapabilityRoute icRoute = Assert.IsType<ResolvedCapabilityRoute>(icHost.Catalog.ResolveDynamicRoute(MergeIdentity().RouteId).Route);

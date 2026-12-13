@@ -22,7 +22,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(ic);
             ArgumentNullException.ThrowIfNull(referenceIc);
-            using TempWorkspace workspace = TempWorkspace.Create("static-ic-consumers");
+            using var workspace = TempWorkspace.Create("static-ic-consumers");
             (CompositionHostServices v2, CompositionHostServices current, ActiveSessionSnapshot expectedSession,
                 ActiveSessionSnapshot actualSession, Dictionary<string, string> paths) =
                 await Comparison.PreparePublishedStandardMergeAsync(ic, referenceIc, workspace);
@@ -33,10 +33,10 @@ public sealed partial class IcRuleRouteComparisonTests
             await Comparison.AssertStaticIcInspectionsEqualAsync(ic, paths, expectedSession, actualSession, v2, current);
             AssertStaticIcMemoryEqual(expectedSession, actualSession);
             CompositionRunResult expectedPreview = await v2.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(expectedSession, paths, false),
+                new AcceptedCompositionExecutionRequest(expectedSession, false),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             CompositionRunResult actualPreview = await current.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(actualSession, paths, false),
+                new AcceptedCompositionExecutionRequest(actualSession, false),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             AssertCtrlRamHostOutputsEqual(expectedPreview, actualPreview);
         }

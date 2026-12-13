@@ -24,7 +24,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     public async Task GeneralMergeExecutionClassifiesConflictingCaptures(bool build, bool conflict, bool bundle)
     {
         IsolatedBootstrapTestHost host = CreateLoadedHost();
-        using TempWorkspace workspace = TempWorkspace.Create("general-merge-conflict");
+        using var workspace = TempWorkspace.Create("general-merge-conflict");
         string source = workspace.Write("source.bin", [1, 2]);
         string outputPath = workspace.PathFor("output.bin");
         GeneralAuthoringExperience authoring = CreateConflictingCaptureAuthoring(host, workspace, conflict);
@@ -68,7 +68,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         CompositionRunResult result = await host.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted,
-                new Dictionary<string, string>(StringComparer.Ordinal), build,
+                build,
                 outputPath: build && !bundle ? outputPath : null, outputBundle: outputBundle),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
@@ -97,7 +97,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     public async Task GeneralMergeCliClassifiesConflictingCaptures(bool build, bool conflict, bool bundle, bool reportRequested)
     {
         IsolatedBootstrapTestHost host = CreateLoadedHost();
-        using TempWorkspace workspace = TempWorkspace.Create("general-merge-cli-conflict");
+        using var workspace = TempWorkspace.Create("general-merge-cli-conflict");
         string source = workspace.Write("source.bin", [1, 2]);
         string outputPath = workspace.PathFor("output.bin");
         string reportPath = workspace.PathFor("report.json");

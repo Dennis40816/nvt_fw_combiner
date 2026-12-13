@@ -76,7 +76,7 @@ public sealed partial class AbMergeGoldenRegressionTests
     {
         JsonElement golden = ReadGoldenCase("nt51950-ab-osd-d03t02-20260924");
         Dictionary<string, byte[]> originals = ReadInputs(golden);
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-ab-osd-accepted-inspection");
+        using var workspace = TempWorkspace.Create("nfc-ab-osd-accepted-inspection");
         CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
         string tpPath = workspace.Write("shared-tp.bin", originals[CompositionAddressSpaceIds.TpAInput]);
         Dictionary<string, string> paths = new(StringComparer.Ordinal)
@@ -110,7 +110,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             accepted.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection));
         CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
             await host.AbMergeAuthoring.GetActionReadinessAsync(accepted, token));
-        AcceptedAbRun run = new(host.Catalog, (AbMergeAuthoringExperience)host.AbMergeAuthoring, accepted, readiness, paths);
+        AcceptedAbRun run = new(host.Catalog, (AbMergeAuthoringExperience)host.AbMergeAuthoring, accepted, readiness);
         CountingDestinations destinations = new(onPrepare: null);
         CompositionExecutionExperience execution = CreateAbExecution(run, destinations, () =>
         {
@@ -118,7 +118,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             return new CompositionExternalProcessorLease(lease.Generation, lease.Processor);
         }, host.ExternalEnvironment.IsCurrent, contentInspector: inspector);
         CompositionRunResult result = await execution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(accepted, paths, build: false, actionReadiness: readiness),
+            new AcceptedCompositionExecutionRequest(accepted, build: false, actionReadiness: readiness),
             new CompositionRunProgressFeed(), token);
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
@@ -319,7 +319,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         AssertPostbuildMpeg2Crc(output, bTpCodeStart: 0x8A000);
         Assert.Equal(originalDp, File.ReadAllBytes(dpPath));
         Assert.Equal(originalTp, File.ReadAllBytes(sharedTpPath));
-        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(
+        using JsonDocument report = JsonDocument.Parse(await File.ReadAllTextAsync(
             reportPath,
             TestContext.Current.CancellationToken));
         AssertPublicSameTpBuildReport(
@@ -399,7 +399,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         string referenceSourceRoot = RepositoryPaths.FromRepositoryRoot("refcode", "ab_code_combiner");
         byte[] sourceManifestBytes = File.ReadAllBytes(Path.Combine(referenceSourceRoot, "SOURCE_MANIFEST.json"));
         Assert.Equal(ReferenceManifestSha256, Hash(sourceManifestBytes));
-        using JsonDocument sourceManifest = JsonDocument.Parse(sourceManifestBytes);
+        using var sourceManifest = JsonDocument.Parse(sourceManifestBytes);
         string referenceRoot = workspace.PathFor("reference-src");
         foreach (string sourceName in new[] { "combine.py", "ic_config.py" })
         {

@@ -22,7 +22,7 @@ public sealed partial class IcRuleGoldenExecutionTests
         ArgumentNullException.ThrowIfNull(caseId);
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("standard-merge", caseId);
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-overlay-golden");
+        using var workspace = TempWorkspace.Create("nfc-overlay-golden");
         List<PreparedGoldenRoute> routes = await PrepareRoutesAsync(goldenCase, workspace);
         foreach (PreparedGoldenRoute route in routes)
         {
@@ -68,7 +68,7 @@ public sealed partial class IcRuleGoldenExecutionTests
     {
         ArgumentNullException.ThrowIfNull(caseId);
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("standard-merge", caseId);
-        Dictionary<string, byte[]> inputs = goldenCase.GetProperty("artifacts").EnumerateArray()
+        var inputs = goldenCase.GetProperty("artifacts").EnumerateArray()
             .Where(static artifact => artifact.GetProperty("role").GetString() == "input")
             .ToDictionary(static artifact => artifact.GetProperty("artifactId").GetString()!,
                 artifact => ReadArtifact(goldenCase, artifact.GetProperty("artifactId").GetString()!), StringComparer.Ordinal);
@@ -87,7 +87,7 @@ public sealed partial class IcRuleGoldenExecutionTests
         }
         byte[] expected = ExclusiveMergeByteOracle.Evaluate(tp.Length, 0xFF,
             [(dp, 0, 0, dp.Length), (tp, 0xA000, 0xA000, 0x2D000)]);
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-public-long-tp-overlay");
+        using var workspace = TempWorkspace.Create("nfc-public-long-tp-overlay");
         Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
         CompiledAuthoringSessionPreparation prepared = BootstrapTestHost.Services.StandardMergeAuthoring.PrepareSession(
             new AuthoringSessionState(ExperienceIds.StandardMerge), goldenCase.GetProperty("ic").GetString()!,
@@ -108,7 +108,7 @@ public sealed partial class IcRuleGoldenExecutionTests
         Assert.Equal(tp.Length, plan.OutputInitialization.Capacity);
         Assert.Equal(0xFF, plan.OutputInitialization.FillByte);
         CompositionRunResult actual = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(session, paths, false), new CompositionRunProgressFeed(),
+            new AcceptedCompositionExecutionRequest(session, false), new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(conflict ? CompositionExecutionStatus.Failed : CompositionExecutionStatus.Succeeded, actual.Status);

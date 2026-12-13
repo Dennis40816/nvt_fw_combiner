@@ -15,7 +15,7 @@ public sealed class GeneralMergePreparationTakeoverTests
     [InlineData(false, false)]
     public async Task SameLengthReselectionRetainsExactCompilationAndUsesCurrentSource(bool differentPath, bool sameBytes)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("general-merge-reselection");
+        using var workspace = TempWorkspace.Create("general-merge-reselection");
         string first = workspace.Write("first.bin", [1, 2, 3, 4]);
         string second = differentPath ? workspace.PathFor("second.bin") : first;
         AuthoringSessionState session = new(ExperienceIds.GeneralMerge);
@@ -113,15 +113,13 @@ public sealed class GeneralMergePreparationTakeoverTests
         selectedBytes.CopyTo(expected, targetStart);
         await File.WriteAllBytesAsync(selectedPath, [9, 9, 9, 9], TestContext.Current.CancellationToken);
         CompositionRunResult preview = await host.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(current, new Dictionary<string, string>(StringComparer.Ordinal),
-                build: false, actionReadiness: prepared.Readiness),
+            new AcceptedCompositionExecutionRequest(current, build: false, actionReadiness: prepared.Readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(preview.Succeeded, CompositionRunReportJson.Serialize(preview));
         Assert.Same(current.ExactCapability, preview.ResolvedCapability);
         Assert.Equal(expected, preview.OutputBytes.ToArray());
         CompositionRunResult build = await host.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(current, new Dictionary<string, string>(StringComparer.Ordinal),
-                build: true, actionReadiness: prepared.Readiness,
+            new AcceptedCompositionExecutionRequest(current, build: true, actionReadiness: prepared.Readiness,
                 outputBundle: proposal.CreateIntent(Path.GetDirectoryName(outputPath)!, "bundle")),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(build.Succeeded, CompositionRunReportJson.Serialize(build));
