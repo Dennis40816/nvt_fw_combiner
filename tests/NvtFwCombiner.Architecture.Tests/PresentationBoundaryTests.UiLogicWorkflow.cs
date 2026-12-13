@@ -92,8 +92,6 @@ public sealed partial class PresentationBoundaryTests
             "GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.General.cs",
             "PrepareGeneralMergeSessionAsync", 2),
-        (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.Requirements.cs",
-            "GeneralMergeAuthoringUseCase.TryResolveOutputInitializer", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.State.cs",
             "CommitStagedWorkflowNavigationMode", 1),
         (UiLogicSourceDirectory + "/ViewModels/MergePresentationViewModel.State.cs",

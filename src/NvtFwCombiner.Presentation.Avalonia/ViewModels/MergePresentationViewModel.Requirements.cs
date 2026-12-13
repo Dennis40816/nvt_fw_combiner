@@ -175,15 +175,6 @@ internal sealed partial class MergePresentationViewModel
             _generalMergeActionReadiness?.Preview.IsAvailable == true;
     }
 
-    internal bool TryResolveGeneralMergeOutputInitializer(
-        out GeneralMergeInitializer? initializer)
-    {
-        return GeneralMergeAuthoringUseCase.TryResolveOutputInitializer(
-            GeneralMergeOutputLength,
-            GeneralMergeOutputFillByte,
-            out initializer);
-    }
-
     private bool CanRunAbMerge()
     {
         ActiveSessionSnapshot? session = _abMergeSession.CurrentSnapshot;
