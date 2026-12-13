@@ -66,7 +66,6 @@ public sealed class AcceptedOutputNamingInspection
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentOutOfRangeException.ThrowIfNegative(currentAuthoringRevision);
         ArgumentNullException.ThrowIfNull(currentArtifacts);
-        CapabilityPublicationCoherence.ValidateResolved(capability);
         if (capability.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly)
         {
             throw new ArgumentException("Input inspection compilations cannot accept output naming.", nameof(capability));
