@@ -44,7 +44,7 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain("EnsureReportDoesNotAliasProtectedPaths", ctrlRam, StringComparison.Ordinal);
         Assert.Contains("services.CtrlRamAuthoring.PrepareSession", ctrlRam, StringComparison.Ordinal);
         Assert.Contains("services.Execution", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains(".ExecuteAsync(", ctrlRam, StringComparison.Ordinal);
+        Assert.Contains("execution.ExecuteAsync(", support, StringComparison.Ordinal);
         Assert.Contains("ResolveAcceptedOutput", ctrlRam, StringComparison.Ordinal);
         Assert.DoesNotContain("GetReplaceDefaultOutputFileName", ctrlRam, StringComparison.Ordinal);
     }
@@ -161,7 +161,7 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.Contains("services.StandardMergeAuthoring.PrepareSession(", cli, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCompileStandardMerge(", run, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync(", run, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(sharedRun, "AcceptedSessionExecutionInputs.CreateBindings("));
+        Assert.Equal(1, CountOccurrences(sharedRun, "AcceptedSessionExecutionInputs.CreateBindings("));
         Assert.Equal(1, CountOccurrences(generalMergeProfile, "TryCompileStandardMerge("));
         Assert.Contains("out CompiledComposition? composition", resolver, StringComparison.Ordinal);
         Assert.Contains("services.StandardMergeAuthoring.GetInputAddressSpaces", cli, StringComparison.Ordinal);
