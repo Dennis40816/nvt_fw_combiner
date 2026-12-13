@@ -102,21 +102,21 @@ and states its release outcome, affected workflows/ICs/modes/profiles/contracts
 and address spaces, support promotion or support-neutral status, user-facing
 release-note entry, and rollback or compatibility impact.
 
-Admit it only when the completed review record binds its exact head, its target
-follows the branch model above, P0/P1 findings are closed, required CI/tests are
-green, and required R3 code-owner approval and role evidence are complete.
+Admit it only when the completed review record covers the current head
+directly or through [proven clean base merges](development-execution-workflow.md#review-records-after-clean-base-merges),
+its target follows the branch model above, P0/P1 findings are closed, required
+CI/tests are green, and required R3 code-owner approval and role evidence are complete.
 Decisions 225 W1 and 233 make owner approval R3-only on each target after its
 base contains the amended CODEOWNERS/policy/checker/workflow and the owner
 trials and verifies the effective rulesets. R0–R2 then merge through auto-merge
-after independent exact-head review and green required CI; R2 keeps its
+after independent review and green required CI. R2 keeps its
 architecture/contract, test and scoped Polytail evidence. CODEOWNERS owns only
 R3 patterns. Unswitched targets retain existing rules; there is no blanket
 `main`/release exclusion from the new boundary. Release evidence and the
 protected `release` environment approval remain. Follow the execution
 workflow's auto-merge cancellation and re-verification before changes.
-Every review thread
-must be resolved, including on a release pull request. Resolution alone does
-not prove that review finished; the completed exact-head review record does.
+Resolve every review thread, including on a release pull request. The completed
+record for the head proves that independent review finished.
 The three release boundaries retain their P0/P1 check. Check merge-tree equivalence when
 the host creates a merge commit.
 
