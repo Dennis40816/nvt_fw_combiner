@@ -105,7 +105,7 @@ public sealed partial class IcRuleRouteComparisonTests
             CapabilityRouteIdentity identity = Comparison.PinnedReferenceIdentity();
             IcBuiltInFirmwareSource source = Comparison.RuntimePinnedSource(identity, new string('0', 64));
             (IcPublishedRoute row, IcRuleSelection _, IcRuleCompileRequest request) = Comparison.PinnedReferenceRequest(source, identity);
-            BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(source.CompileDynamicRequest(
+            BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(source.Compilation.CompileDynamicRequest(
                 identity, row.Publication.Selections[0], request, new TopologySelection(1, "single", TopologySelectionSource.Requested, "ic-count"))).Refusal;
             Assert.Equal(CapabilityCatalogIssueCodes.SourceInvalid, refusal.Fact);
             Assert.Null(refusal.PlanBindingRefusal);
@@ -131,7 +131,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 .GetFirmwareFamily(definition.Route.ProfileId, definition.Route.ProfileVersion);
             Assert.True(TryBuildReference(family, definition.Map, checked((int)request.Inputs[0].Length), selection.Facts,
                 out byte[] bytes, out string blocker), blocker);
-            CompiledComposition actual = source.CompileDynamicRequest(identity, declaration, request,
+            CompiledComposition actual = source.Compilation.CompileDynamicRequest(identity, declaration, request,
                 new TopologySelection(1, "single", TopologySelectionSource.Requested, "ic-count"),
                 capturedArtifacts: [new FirmwareArtifactPayload("reference-base", bytes)]).Require();
             Assert.Empty(NeutralPlanComparison.Compare(plan.Plan, actual.Plan));

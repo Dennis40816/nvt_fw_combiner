@@ -1,0 +1,114 @@
+schema-version: 1
+routes: []
+# IC eligibility never grants workflow support or replaces a profile prerequisite.
+features:
+  -
+    id: "NfcInxFooter"
+    owner: "INX"
+    scopes: ["input", "flash-output"]
+    ics: ["*"]
+    default: false
+    # Replace prompts when a footer is present and preselects its original method.
+    # AB computes the main and A-side footers independently.
+    footer:
+      prompt-each-output: true
+      remember-choice: false
+      per-flash-code: true
+      filename-mark: "INX"
+      explicit-cli-option: true
+  -
+    id: "NfcEventBufferFormat"
+    owner: "NVT"
+    scopes: ["input", "plan", "settings"]
+    ics: ["NT51950", "NT51951"]
+    default: true
+  -
+    id: "NfcEventBufferNames"
+    owner: "NVT"
+    scopes: ["display"]
+    ics: ["*"]
+    default: true
+  -
+    id: "NfcTpSvnDisplay"
+    owner: "NVT"
+    scopes: ["display"]
+    ics: ["*"]
+    default: true
+  -
+    id: "NfcTpHeaderRelocation"
+    owner: "NVT"
+    scopes: ["plan"]
+    ics: ["NT51919", "NT51929", "NT51932", "NT51950", "NT51951"]
+    default: "required"
+  -
+    id: "NfcBankReferenceRebase"
+    owner: "NVT"
+    scopes: ["plan"]
+    ics: ["NT51919", "NT51929", "NT51932", "NT51950", "NT51951"]
+    default: "required"
+  -
+    id: "Nfc951LdcPaste"
+    owner: "NVT"
+    scopes: ["plan"]
+    ics: ["NT51951"]
+    default: "required"
+  -
+    id: "Nfc928LdcLayout"
+    owner: "NVT"
+    scopes: ["plan"]
+    ics: ["NT51928"]
+    default: "required"
+  -
+    id: "NfcExclusiveMerge"
+    owner: "NVT"
+    scopes: ["plan"]
+    ics: ["NT51950", "NT51951"]
+    default: "required"
+  -
+    id: "NfcCtrlRamReplace"
+    owner: "NVT"
+    scopes: ["plan"]
+    ics: ["*"]
+    default: "required"
+  -
+    id: "NfcFirmwareVersionEdit"
+    owner: "NVT"
+    scopes: ["plan"]
+    ics: ["*"]
+    default: true
+  -
+    id: "NfcHeaderIntegrity"
+    owner: "NVT"
+    scopes: ["plan"]
+    ics: ["*"]
+    default: "required"
+  -
+    id: "NfcFirmwareConfigBackup"
+    owner: "NVT"
+    scopes: ["plan"]
+    ics: ["*"]
+    default: "required"
+  -
+    id: "NfcDiffDlmPreservation"
+    owner: "NVT"
+    scopes: ["plan"]
+    ics: ["NT51919", "NT51929", "NT51932", "NT51950", "NT51951"]
+    default: "required"
+  -
+    id: "NfcMergeFill"
+    owner: "NVT"
+    scopes: ["plan", "settings"]
+    ics: ["*"]
+    default: true
+  -
+    id: "NfcLdcVersionNaming"
+    owner: "NVT"
+    scopes: ["naming"]
+    ics: ["NT51951"]
+    default: true
+  -
+    id: "NfcAbAdditionalFlashCode"
+    owner: "NVT"
+    scopes: ["flash-output"]
+    ics: ["NT51919", "NT51929", "NT51932"]
+    default: true

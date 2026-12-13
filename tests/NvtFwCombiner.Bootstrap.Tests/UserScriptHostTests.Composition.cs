@@ -25,6 +25,7 @@ public sealed partial class UserScriptHostTests
             byte[] bytes = await ReadBytesAsync(path, token);
             bytes[0]++;
             await WriteBytesAsync(path, bytes, token);
+            await WriteResultAsync(command.WorkingDirectory, """{"warnings":[{"message":"Inspect the result."}]}""", token);
         });
         ByteRange range = new(0, 1);
         CompositionPlan plan = new(ImageInitialization.Blank("output-image", 1, 0),
@@ -45,6 +46,10 @@ public sealed partial class UserScriptHostTests
 
         Assert.True(result.Succeeded);
         Assert.Equal(snapshot.Globals.Select(static item => item.Script.Name), executed);
+        CompositionUserScriptRunSummary scripts = Assert.IsType<CompositionUserScriptRunSummary>(result.Report.UserScripts);
+        Assert.Equal(snapshot.Globals.Select(static item => item.Script), scripts.Audit.Select(static step => step.Script));
+        Assert.All(scripts.Audit, static step =>
+            Assert.Equal(new UserScriptWarning(UserScriptWarningCode.Script, "Inspect the result."), Assert.Single(step.Warnings)));
         byte[] published = await ReadBytesAsync(fixture.Workspace.PathFor("output/output.bin"), TestContext.Current.CancellationToken);
         Assert.Equal<byte>([5], published);
     }

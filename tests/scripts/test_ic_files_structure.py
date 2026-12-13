@@ -1064,7 +1064,7 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     before = snapshot(IC_FILES)
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "76 documents / 6 document types" in result.stdout
+    assert "77 documents / 6 document types" in result.stdout
     assert "166 rule/layout pairs" in result.stdout
     assert "94 canonical routeId values once; 34 exact expected IDs" in result.stdout
     assert "PASS built-in processor stages: 79 bindings; 97 rule/layout pairs" in result.stdout

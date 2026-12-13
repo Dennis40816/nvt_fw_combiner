@@ -26,6 +26,8 @@ internal sealed partial class HexEditorWorkspaceViewModel
             RawBinaryEditorIssueCode.NothingToRedo => Text.HexEditorNothingToRedoDetail,
             RawBinaryEditorIssueCode.InvalidAsciiText => Text.HexEditorInvalidAsciiSearchDetail,
             RawBinaryEditorIssueCode.AsciiTextNotFound => Text.HexEditorAsciiSearchNotFoundDetail,
+            RawBinaryEditorIssueCode.SourcePathReadOnly or RawBinaryEditorIssueCode.OutputAlreadyExists
+                => Text.HexEditorFileOperationFailedDetail,
             _ => Text.HexEditorFileOperationFailedDetail,
         };
     }
@@ -33,54 +35,5 @@ internal sealed partial class HexEditorWorkspaceViewModel
     private static string FormatAddress(long address)
     {
         return FormattableString.Invariant($"0x{address:X6}");
-    }
-
-    private static bool TryParseAddressLabel(string value, out long address)
-    {
-        address = 0;
-        return value.StartsWith("0x", StringComparison.Ordinal) &&
-               long.TryParse(value[2..], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out address);
-    }
-
-    partial void OnIsOriginalRowsVisibleChanged(bool value)
-    {
-        OnPropertyChanged(nameof(VisibleRowCount));
-        OnPropertyChanged(nameof(DocumentScrollMaximum));
-        if (HasDocument)
-        {
-            ViewportStartRow = Math.Min(ViewportStartRow, DocumentScrollMaximum);
-            RefreshViewportSnapshot();
-        }
-    }
-
-    partial void OnRangeStartAddressChanged(string value)
-    {
-        ClearEditFeedback();
-        ApplyOverwriteRangeCommand.NotifyCanExecuteChanged();
-        ApplyFillRangeCommand.NotifyCanExecuteChanged();
-        ApplyRangeEditCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnRangeEndAddressChanged(string value)
-    {
-        ClearEditFeedback();
-        ApplyOverwriteRangeCommand.NotifyCanExecuteChanged();
-        ApplyFillRangeCommand.NotifyCanExecuteChanged();
-        ApplyRangeEditCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnRangeValueChanged(string value)
-    {
-        ClearEditFeedback();
-        ApplyOverwriteRangeCommand.NotifyCanExecuteChanged();
-        ApplyFillRangeCommand.NotifyCanExecuteChanged();
-        ApplyRangeEditCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnAsciiSearchTextChanged(string value)
-    {
-        FindAsciiCommand.Cancel();
-        ClearAsciiSearchResults(refreshViewport: true);
-        FindAsciiCommand.NotifyCanExecuteChanged();
     }
 }

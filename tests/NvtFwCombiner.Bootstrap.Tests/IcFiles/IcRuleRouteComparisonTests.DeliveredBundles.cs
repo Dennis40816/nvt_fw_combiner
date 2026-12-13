@@ -1,6 +1,5 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
@@ -44,7 +43,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task DeliveredBundlesMatchV2Async(string ic, string? topology, byte count, bool sameTp, bool includeA)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("bundle-source-parity");
+            using var workspace = TempWorkspace.Create("bundle-source-parity");
             byte[] tp = DeliveryTp(ic, count);
             string a = workspace.Write("a/tp.bin", tp);
             string b = sameTp ? a : workspace.Write("b/tp.bin", tp);
@@ -54,7 +53,7 @@ public sealed partial class IcRuleRouteComparisonTests
             (JsonObject expected, ResolvedCapability _) = await BuildDeliveryAsync(v2, workspace, "v2", ic, topology, a, b, includeA);
             (JsonObject actual, ResolvedCapability _) = await BuildDeliveryAsync(current, workspace, "ic", ic, topology, a, b, includeA);
 
-            AssertDeliveredBundlesEqual(expected, actual);
+            DeliveredReportComparison.AssertDeliveredBundlesEqual(expected, actual);
             Assert.Equal(tp, File.ReadAllBytes(a));
             Assert.Equal(tp, File.ReadAllBytes(b));
             Assert.Equal(sameTp ? 1 : 2, expected["BundleDelivery"]!["Artifacts"]!.AsArray()
@@ -75,7 +74,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task UnavailableAFlashCodeRefusalMatchesV2Async(string ic, string? topology, byte count)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("bundle-refusal-parity");
+            using var workspace = TempWorkspace.Create("bundle-refusal-parity");
             string tp = workspace.Write("tp.bin", DeliveryTp(ic, count));
             string[] options = DeliveryArguments(ic, topology, tp, tp, true);
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
@@ -100,7 +99,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task AutomaticDeliveredBundleNamesMatchV2Async(string ic, string? topology, byte count, bool includeA)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("automatic-bundle-source-parity");
+            using var workspace = TempWorkspace.Create("automatic-bundle-source-parity");
             string tp = workspace.Write("tp.bin", DeliveryTp(ic, count));
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
@@ -110,7 +109,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Equal(Path.GetFileName(expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()),
                 Path.GetFileName(actual["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()));
-            AssertDeliveredBundlesEqual(expected, actual);
+            DeliveredReportComparison.AssertDeliveredBundlesEqual(expected, actual);
         }
     }
 
@@ -158,7 +157,7 @@ public sealed partial class IcRuleRouteComparisonTests
         string firstDirectory = first["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>();
         Assert.Equal(firstDirectory + " (2)", second["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>());
         Assert.Equal(2, Directory.EnumerateDirectories(parent).Count());
-        AssertDeliveredBundlesEqual(first, second);
+        DeliveredReportComparison.AssertDeliveredBundlesEqual(first, second);
         return (second, publication);
     }
 
@@ -173,33 +172,5 @@ public sealed partial class IcRuleRouteComparisonTests
         await AssertDeliveryDiagnosticsAsync(report, result.Error);
         ResolvedCapability publication = Assert.IsType<ResolvedCapability>(Assert.Single(execution.Requests).AcceptedSession.ExactCapability);
         return (report, publication);
-    }
-
-    private static void AssertDeliveredBundlesEqual(JsonObject expectedReport, JsonObject actualReport)
-    {
-        DeliveredReportComparison.AssertEqual(expectedReport["Issues"], actualReport["Issues"], "Report.Issues");
-        JsonObject expected = expectedReport["BundleDelivery"]!.DeepClone().AsObject();
-        JsonObject actual = actualReport["BundleDelivery"]!.DeepClone().AsObject();
-        string left = expected["ResolvedDirectory"]!.GetValue<string>();
-        string right = actual["ResolvedDirectory"]!.GetValue<string>();
-        // Different host destinations are the only receipt exclusion; file names and hashes stay exact.
-        expected["ResolvedDirectory"] = "<delivery>";
-        actual["ResolvedDirectory"] = "<delivery>";
-        Assert.True(JsonNode.DeepEquals(expected, actual), $"V2 receipt: {expected}\nIC receipt: {actual}");
-        string[] files = [.. new DirectoryInfo(left).EnumerateFiles().Select(static file => file.Name).Order(StringComparer.Ordinal)];
-        Assert.Equal(files, new DirectoryInfo(right).EnumerateFiles().Select(static file => file.Name).Order(StringComparer.Ordinal));
-        Assert.Empty(Directory.EnumerateDirectories(left));
-        Assert.Empty(Directory.EnumerateDirectories(right));
-        Assert.Equal(files, expected["Artifacts"]!.AsArray()
-            .Select(static artifact => artifact!["DeliveredFileName"]!.GetValue<string>()).Order(StringComparer.Ordinal));
-        Assert.All(files, name => Assert.Equal(File.ReadAllBytes(Path.Combine(left, name)),
-            File.ReadAllBytes(Path.Combine(right, name))));
-        Assert.All(expected["Artifacts"]!.AsArray(), artifact =>
-        {
-            JsonObject delivered = artifact!.AsObject();
-            byte[] bytes = File.ReadAllBytes(Path.Combine(left, delivered["DeliveredFileName"]!.GetValue<string>()));
-            Assert.Equal(bytes.LongLength, delivered["Size"]!.GetValue<long>());
-            Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(bytes)), delivered["Sha256"]!.GetValue<string>());
-        });
     }
 }

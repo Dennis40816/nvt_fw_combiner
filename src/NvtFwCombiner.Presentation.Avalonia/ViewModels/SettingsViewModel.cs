@@ -124,9 +124,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
     public bool IsScriptSectionSelected => HasScripts && (IsScriptsSelected || IsInterpretersSelected);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverviewSelected))]
-    [NotifyPropertyChangedFor(nameof(IsPreferencesSelected))]
-    [NotifyPropertyChangedFor(nameof(IsVersionSelected))]
+    [NotifyPropertyChangedFor(nameof(IsOverviewSelected), nameof(IsPreferencesSelected), nameof(IsVersionSelected))]
     [NotifyPropertyChangedFor(nameof(IsEventBufferFormatSelected), nameof(IsToolchainSelected), nameof(IsConfigSelected))]
     [NotifyPropertyChangedFor(nameof(IsScriptsSelected), nameof(IsInterpretersSelected), nameof(IsScriptSectionSelected))]
     [NotifyPropertyChangedFor(nameof(IsSupportMatrixOpen))]
@@ -153,70 +151,49 @@ internal sealed partial class SettingsViewModel : ObservableObject
         RefreshToolchainLabels();
         Scripts?.RefreshText();
         SupportMatrix.Refresh(text);
-        bool chinese = text.Language == ShellLanguage.ChineseTraditional;
         CapabilityCatalogSummary? summary = SupportMatrix.AuthoringSummary;
-        int catalogIcCount = summary?.CatalogIcCount ?? 0;
-        bool hasPublication = SupportMatrix.CatalogState is
-            CanonicalSupportMatrixCatalogState.Current or
+        bool published = SupportMatrix.CatalogState is CanonicalSupportMatrixCatalogState.Current or
             CanonicalSupportMatrixCatalogState.LastKnownGood;
-        string pendingValue = SupportMatrix.CatalogState ==
-            CanonicalSupportMatrixCatalogState.Loading
-                ? chinese ? "載入中…" : "Loading…"
-                : text.NotAvailableLabel;
-        string pendingStatus = SupportMatrix.CatalogState ==
-            CanonicalSupportMatrixCatalogState.Loading
-                ? chinese ? "載入中" : "Loading"
-                : chinese ? "無法使用" : "Unavailable";
-        string CatalogValue(int value, string unit = "")
+        bool loading = SupportMatrix.CatalogState == CanonicalSupportMatrixCatalogState.Loading;
+        string pendingValue = loading ? text.SelectLanguage("Loading…", "載入中…") : text.NotAvailableLabel;
+        string pendingStatus = loading ? text.SupportMatrixCatalogStateValue(SupportMatrix.CatalogState)
+            : text.SelectLanguage("Unavailable", "無法使用");
+
+        string CatalogStatus(string status)
         {
-            return hasPublication ? $"{value}{unit}" : pendingValue;
+            return published ? status : pendingStatus;
         }
 
-        string CatalogStatus(string availableStatus)
+        string CatalogIcValue(int count)
         {
-            return hasPublication ? availableStatus : pendingStatus;
-        }
-
-        string CatalogIcValue(int value)
-        {
-            return hasPublication
-                ? chinese ? $"{value} 個 IC" : $"{value} {(value == 1 ? "IC" : "ICs")}"
+            return published
+                ? text.SelectLanguage($"{count} {(count == 1 ? "IC" : "ICs")}", $"{count} 個 IC")
                 : pendingValue;
         }
 
         OverviewRows.ReplaceRows(
-            [
-                new SettingSummaryViewModel(
-                    chinese ? "應用程式版本" : "App version",
-                    _appVersion,
-                    chinese ? "目前安裝套件的應用程式版本。" : "Application version in the installed package.",
-                    chinese ? "目前版本" : "Current"),
-                new SettingSummaryViewModel(
-                    chinese ? "IC 目錄" : "IC catalog",
-                    CatalogValue(catalogIcCount),
-                    chinese
-                        ? "至少有一條可編輯路徑的 IC；每個工作流程仍分開判定。"
-                        : "ICs with at least one authoring-available route; workflows remain independent.",
-                    CatalogStatus(chinese ? "目錄" : "Catalog")),
-                new SettingSummaryViewModel(
-                    "Standard Merge",
-                    CatalogIcValue(summary?.StandardMergeProfileCount ?? 0),
-                    chinese
-                        ? "至少有一條 Standard Merge 路徑可出現在一般編輯選擇器中的 IC。"
-                        : "ICs with at least one Standard Merge route available to ordinary authoring selectors.",
-                    CatalogStatus(chinese ? "可編輯" : "Authoring available")),
-            ]);
-
+        [
+            new(text.SelectLanguage("App version", "應用程式版本"), _appVersion,
+                text.SelectLanguage("Application version in the installed package.", "目前安裝套件的應用程式版本。"),
+                text.SelectLanguage("Current", "目前版本")),
+            new(text.SelectLanguage("IC catalog", "IC 目錄"),
+                published ? $"{summary?.CatalogIcCount ?? 0}" : pendingValue,
+                text.SelectLanguage("ICs with at least one authoring-available route; workflows remain independent.",
+                    "至少有一條可編輯路徑的 IC；每個工作流程仍分開判定。"),
+                CatalogStatus(text.SelectLanguage("Catalog", "目錄"))),
+            new("Standard Merge", CatalogIcValue(summary?.StandardMergeProfileCount ?? 0),
+                text.SelectLanguage("ICs with at least one Standard Merge route available to ordinary authoring selectors.",
+                    "至少有一條 Standard Merge 路徑可出現在一般編輯選擇器中的 IC。"),
+                CatalogStatus(text.SelectLanguage("Authoring available", "可編輯"))),
+        ]);
         CapabilityRows.ReplaceRows(
-            [
-                new SettingSummaryViewModel(
-                    chinese ? "CtrlRAM Replace 可用的 IC" : "CtrlRAM Replace available ICs",
-                    CatalogIcValue(summary?.CtrlRamReplaceAvailableIcCount ?? 0),
-                    chinese
-                        ? "可出現在一般編輯選擇器中；執行、發布與證據狀態請見支援矩陣。"
-                        : "Available to ordinary authoring selectors; see the matrix for execution, publication, and evidence.",
-                    CatalogStatus(chinese ? "可用" : "Available")),
-            ]);
+        [
+            new(text.SelectLanguage("CtrlRAM Replace available ICs", "CtrlRAM Replace 可用的 IC"),
+                CatalogIcValue(summary?.CtrlRamReplaceAvailableIcCount ?? 0),
+                text.SelectLanguage("Available to ordinary authoring selectors; see the matrix for execution, publication, and evidence.",
+                    "可出現在一般編輯選擇器中；執行、發布與證據狀態請見支援矩陣。"),
+                CatalogStatus(text.SupportMatrixAuthoringValue(CapabilityAuthoringAvailability.Available))),
+        ]);
     }
 
     private void ApplyChoiceLabels(ShellTextResources text)
@@ -231,30 +208,29 @@ internal sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void SelectSection(SettingsSection section)
     {
-        if (section == SettingsSection.SupportMatrix)
+        switch (section)
         {
-            SupportMatrix.Refresh(_textProvider());
+            case SettingsSection.SupportMatrix:
+                SupportMatrix.Refresh(_textProvider());
+                break;
+            case SettingsSection.Version:
+                _ = RefreshVersionAsync(isAutomatic: false).ContinueWith(completed =>
+                    Trace.TraceError("Settings version refresh failed: {0}", completed.Exception),
+                    CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+                break;
+            case SettingsSection.EventBufferFormat:
+                BeginEventBufferFormatLoad();
+                break;
+            case SettingsSection.Toolchain:
+                BeginToolchainLoad();
+                break;
+            case SettingsSection.Scripts or SettingsSection.Interpreters:
+                Scripts?.BeginSectionLoad(section);
+                break;
+            case SettingsSection.Overview or SettingsSection.Preferences:
+            default:
+                break;
         }
-
-        if (section == SettingsSection.Version)
-        {
-            Task refresh = RefreshVersionAsync(isAutomatic: false);
-            _ = refresh.ContinueWith(completed =>
-                Trace.TraceError("Settings version refresh failed: {0}", completed.Exception),
-                CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
-        }
-
-        if (section == SettingsSection.EventBufferFormat)
-        {
-            BeginEventBufferFormatLoad();
-        }
-        if (section == SettingsSection.Toolchain)
-        {
-            BeginToolchainLoad();
-        }
-
-        // Catalog refusal must not gate the independent interpreter settings read.
-        Scripts?.BeginSectionLoad(section);
         SelectedSection = section;
     }
 }

@@ -208,7 +208,7 @@ public sealed partial class CompositionRunService
                     requirement.RuleId, CompositionIssueSeverity.Warning));
     }
 
-    internal sealed record FinalOutputValidationEvaluation(
+    private sealed record FinalOutputValidationEvaluation(
         ValidationRunSummary Summary,
         CompositionIssue? Issue)
     {

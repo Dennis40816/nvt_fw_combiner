@@ -31,7 +31,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 ImmutableArray<PlanDifference> commands) = Comparison.PrepareCanonicalBankComparison(
                     Comparison.Products.Catalog, identity, selection, 0, false, out string blocker)
                     ?? throw new InvalidDataException(blocker);
-            CompiledComposition actual = Comparison.Products.DynamicSource.CompileBankReplace(identity,
+            CompiledComposition actual = Comparison.Products.DynamicSource.Compilation.CompileBankReplace(identity,
                 Comparison.DynamicDeclaration(identity, selection), request).Require();
             CompiledComposition expected = Comparison.Products.AssembleBankProduct(prepared);
             BuiltInAbCtrlRamRoute expectedPublic = new V2BuiltInFirmwareSource().ReadAbCtrlRamRoute(identity, request.Reference).Require();

@@ -8,27 +8,19 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class BuiltInCtrlRamAuthoringAdapter
 {
-    private bool TryResolveCtrlRamCapability(
+    private static bool TryResolveCtrlRamCapability(
         ICanonicalCapabilityQuery catalog, CtrlRamReplaceRunContext context,
         out ResolvedCapability? capability, out IReadOnlyList<CompositionIssue> issues,
         CtrlRamCompilationPurpose purpose = CtrlRamCompilationPurpose.Execution)
     {
         capability = null;
         if (context.ValidationIssues.Count != 0 || context.BaseBytes is null ||
-            context.PostbuildProfile is null || context.CommandPlan is null)
+            context.PostbuildProfile is null || context.CommandPlan is null || context.Route is not { } route)
         {
             issues = context.ValidationIssues;
             return false;
         }
         FirmwareArtifactPayload reference = new(CompositionAddressSpaceIds.ReferenceBase, context.BaseBytes);
-        BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute> selected =
-            _firmwareSource.ReadCtrlRamRoute(context.CommandPlan, reference.LengthBytes);
-        if (selected is BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Refused)
-        {
-            issues = selected.GetIssues();
-            return false;
-        }
-        BuiltInCtrlRamRoute route = selected.Require();
         CapabilityRouteResolutionResult resolution = catalog.ResolveDynamicRoute(route.Identity.RouteId);
         if (!resolution.Succeeded)
         {
