@@ -79,7 +79,7 @@ Archived records are retained for historical tracing.
 | 0077 | [Pre-built profile catalog from build-time bundle admission](0077-prebuilt-profile-catalog.md) | Accepted | — | catalog |
 | 0078 | [Predecessor comparison for 1.x releases](0078-predecessor-comparison-for-1x-releases.md) | Accepted | — | parity |
 | 0079 | [Test architecture: selection groups, categories, class size and UI smoke scheduling](0079-test-architecture.md) | Accepted | — | testing |
-| 0080 | [Retire capability-reuse history replay and reset the development flow](0080-governance-reset.md) | Accepted | — | governance |
+| 0080 | [Retire capability-reuse history replay and reset the development flow](0080-governance-reset.md) | Accepted | — | governance · [clean base merge amendment](../governance/development-execution-workflow.md#review-records-after-clean-base-merges) |
 | 0081 | [Bounded, observed cleanup for external tool processes](0081-external-process-cleanup.md) | Accepted | — | processes |
 | 0082 | [Window close, recovery, and publication lifetime](0082-window-lifetime.md) | Accepted | — | UI |
 | 0083 | [NVT Core boundary and package consumption](0083-nvt-core-boundary-and-package-consumption.md) | Accepted | — | Core packages |
