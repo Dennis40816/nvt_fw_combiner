@@ -31,9 +31,7 @@ internal static partial class IcContractProjector
             {
                 return Missing<CompiledComposition>(selection, "Context.ReferenceBanks.LocalRange", "local prefix capacities must agree");
             }
-            BankReferenceFinalizationKind finalization = selection.Layout.BankProcessing.Any(static bank =>
-                bank.AddressRebases.Any(static rebase => !rebase.Restore))
-                ? BankReferenceFinalizationKind.RunAbHeaderProcessor : BankReferenceFinalizationKind.RestoreAddresses;
+            BankReferenceFinalizationKind finalization = selection.Layout.BankFinalization;
             IcFileResult<CompositionPlan> trace = ProjectBankRelocationTrace(selection, compiled.Plan, layout.Plan,
                 [.. banks.Select(static bank => (bank.BankId, bank.WorkspaceId))]);
             if (trace is IcFileResult<CompositionPlan>.Failure traceFailure)
@@ -48,7 +46,7 @@ internal static partial class IcContractProjector
                 bankReference: bankContext, topologyRequirement: physical.TopologyRequirement,
                 nvtEndFlagResolution: physical.NvtEndFlagResolution,
                 resolvedMetadataStructures: physical.ResolvedMetadataStructures, displayName: physical.DisplayName,
-                metadataMap: physical.MetadataMap,
+                metadataMap: physical.ResolvedMap!.ImageMap,
                 capturedArtifacts: physical.CapturedArtifacts, resolvedMap: physical.ResolvedMap);
             V2CompiledCompositionDetails local = banks[0].LocalComposition.V2Details;
             V2CompilationProvenance provenance = new(identity, context, V2CompositionPlanCompiler.CreateBankReferencePromotion(),

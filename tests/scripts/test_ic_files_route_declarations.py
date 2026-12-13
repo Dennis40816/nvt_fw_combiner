@@ -18,9 +18,8 @@ BASE = ROOT / "profiles/ic-files"
 
 @pytest.fixture(scope="module")
 def sources():
-    documents = {p.relative_to(BASE).as_posix(): checker.load_yaml(p)
-                 for folder in ("catalog", "rules", "ic")
-                 for p in sorted((BASE / folder).glob("*.yaml"))}
+    documents = {path: doc for path, doc in sorted(checker.load_documents(BASE).items())
+                 if path.startswith(("catalog/", "rules/", "ic/", "definitions/"))}
     return (documents, checker.read(ROOT / "scripts/ic_files_routes.json"),
             checker.read(ROOT / "docs/contracts/canonical-capability-policy-v1.json")["routes"],
             checker.builtin_documents(), checker.dynamic_registrations())
@@ -33,6 +32,19 @@ def first_row(documents):
 def test_all_published_routes_are_owned_by_ic_declarations(sources):
     result = declarations.admit(*sources)
     assert len([r for r in result["routes"] if "routeId" in r]) == 94
+
+
+@pytest.mark.parametrize("map_id", ["nt51951-standard-merge-512k", "nt51951-standard-merge-1024k"])
+def test_nt51951_ldc_version_is_a_profile_native_metadata_binding(sources, map_id):
+    profile = next(profile for profile in sources[3]
+                   if profile.get("profileId") == "nt51951-standard-merge-dp-perspective")
+    binding = next(binding for binding in declarations.metadata_value(profile, map_id)
+                   if binding["binding-id"] == "ldc-version-display")
+    assert binding["space-id"] == "ldc-input"
+    assert binding["structure-id"] == "ldc-version"
+    assert binding["purposes"] == ["display", "version", "output-naming"]
+    assert not any(binding["binding-id"] == "ldc-version-display"
+                   for binding in declarations.metadata_value(profile, "nt51951-standard-merge-256k"))
 
 
 @pytest.mark.parametrize("field", ["profile-version", "evidence-refs", "promotion"])
@@ -86,7 +98,7 @@ def required_fields(value, schema, path=()):
 
 
 SCHEMA = json.loads((BASE / "schema/routes.schema.json").read_text(encoding="utf-8"))
-SAMPLE = checker.load_yaml(BASE / "catalog/routes-nt51925-part1.yaml")
+SAMPLE = checker.load_documents(BASE)["catalog/routes-nt51925-part1.yaml"]
 
 
 @pytest.mark.parametrize("path,key", list(required_fields(SAMPLE, SCHEMA)))
@@ -150,6 +162,13 @@ def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, la
                 if step["kind"] not in ("initialize", "check-non-uniform")] == ["overlay-selected-inputs"]
         expected = [("overlay-selected-inputs", 100,
                      "Overlay all selected immutable inputs at their own addresses.")]
+        # Copy steps of an optional input stay in the published trace although the default facts
+        # omit that input. The built-in profile has no such operation, so only their order is pinned.
+        optional = [step["id"] for step in optional_input_steps(plan, facts)]
+        assert [item[0] for item in actual[1:]] == optional
+        assert all(100 < item[1] and item[2] for item in actual[1:])
+        assert [item[1] for item in actual] == sorted(item[1] for item in actual)
+        expected += actual[1:]
     else:
         expected = [(step["id"], operations[step["id"]]["sequence"], operations[step["id"]]["reason"])
                     for step in steps if step["kind"] not in ("initialize", "check-non-uniform")]
@@ -159,10 +178,22 @@ def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, la
         (validations[step["diagnostic"]]["ruleId"], step["diagnostic"],
          validations[step["diagnostic"]]["viewId"])
         for step in steps if step["kind"] == "check-non-uniform"]
-    if ic == 'NT51951':
+    # Only the 256k plan keeps the optional LDC plausibility warning; 512k and 1024k paste fixed windows.
+    if ic == 'NT51951' and layout == 'nt51951-standard-merge-256k':
         expected_validations.append(('ldc-content-plausibility', 'LDC_UNIFORM_CONTENT_WARNING', 'ldc-source'))
     assert [(item["rule-id"], item["issue-code"], item["view-id"])
             for item in trace["validations"] if layout in item.get("layouts", [layout])] == expected_validations
+
+
+def optional_input_steps(plan, facts):
+    """Return the copy steps that run only when an optional input is present."""
+    for stage in ("pre", "steps", "post"):
+        for step in plan[stage]:
+            when = step.get("when", [])
+            terms = when if isinstance(when, list) else [when]
+            if (step["kind"] == "copy" and any(term.get("kind") == "present" for term in terms)
+                    and not checker.matches(when, facts)):
+                yield step
 
 
 def standard_layout(sources, ic, layout):

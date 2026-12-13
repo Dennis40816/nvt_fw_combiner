@@ -376,6 +376,7 @@ expand the current implementation scope.
 For R0 documentation, a brief outcome and verification note is sufficient.
 For R1-R3 handoff, report outcome, changed scope, actual checks and remaining
 gates. Include a TODO/owner/blocker/next-action table only when transferring
-unfinished work; use the existing canonical queue, not another report. Include
-the canonical code-size breakdown only when source-size policy is affected or
-the owner requests it. PR bodies record outcomes and gates, not execution logs.
+unfinished work; use the existing canonical queue, not another report. For source
+changes, report the base total, head total and net change
+([ADR 0093](../adr/0093-source-size-shared-evaluation-and-retirement.md)).
+PR bodies record outcomes and gates, not execution logs.

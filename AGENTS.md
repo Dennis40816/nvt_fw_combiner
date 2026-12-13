@@ -130,8 +130,9 @@ ordinary Git or document inspection.
   [pull request admission fields](docs/governance/development-execution-workflow.md#admission).
   Before adding a helper, grep the [concept owner index](docs/architecture/concept-owners.md).
   Extend the existing owner when its contract is insufficient. A second
-  semantic path requires an approved migration seam and executable deletion
-  milestone.
+  semantic path requires an approved migration seam. Migrate the last caller
+  and remove the displaced implementation in the same change. Preserve
+  required comparison evidence in tests.
 - Every workflow uses one planner/executor. Merge initializes blank bytes;
   Replace clones a required immutable reference.
 - Profiles own regions, atomicity, access, mappings, overlap, processors,

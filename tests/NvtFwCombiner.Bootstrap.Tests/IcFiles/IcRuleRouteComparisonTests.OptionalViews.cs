@@ -47,7 +47,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 Comparison.Products.Catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
             string mapId = IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(identity, selection);
             IcCatalogSelectionDeclaration normal = Assert.Single(row.Publication.Selections, item =>
-                item.BindingId == declaration.BindingId && item.Facts.ContainsKey("dp-ab-input"));
+                item.BindingId == declaration.BindingId && item.Facts.ContainsKey("dp-ab-input") && !item.Facts.ContainsKey("ldc-input"));
             IcRuleSelection normalSelection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
                 Comparison.Products.Catalog, identity.IcId, normal.BindingId, normal.Facts)).Value;
             CompiledComposition expected = Comparison.CompileSelectedAb(identity, normalSelection);
@@ -78,8 +78,8 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Empty(issues);
             Assert.NotNull(actual);
-            Assert.Null(IcContractStructuralComparer.FirstDifference(expected.V2Details.RegionAccessContract,
-                actual.V2Details.RegionAccessContract, "RegionAccessContract"));
+            Assert.Equal(LdcPasteAccessDifferences(routeId), IcContractStructuralComparer.AllDifferences(
+                expected.V2Details.RegionAccessContract, actual.V2Details.RegionAccessContract, "RegionAccessContract"));
         }
     }
 }

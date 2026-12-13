@@ -100,7 +100,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public void AbUnknownSlotOrderAndDuplicatesMatchCompleteV2Issues(bool invalidTopology)
         {
             CapabilityRouteIdentity identity = new("NT51951", ExperienceIds.AbMerge, "selector-free", "nt51951-ab-merge-1024k");
-            string[] slots = ["tp-a-input", "tp-b-input", "ldc-input", "ldc-input"];
+            string[] slots = ["tp-a-input", "tp-b-input", "unknown-input", "unknown-input"];
             TopologySelection? topology = invalidTopology ? IcNumberSelectionTokens.NumberSelectorTopology(1) : null;
             BuiltInV2DynamicCompilationAdapter v2 = new();
             ICanonicalDynamicCompilationAdapter ic = Comparison.Products.DynamicSource.CreateDynamicCompiler().Require();
@@ -125,7 +125,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             CapabilityRouteIdentity identity = new("NT51951", ExperienceIds.AbMerge, "selector-free", "nt51951-ab-merge-1024k");
             string[] slots = unrelatedOnly ? ["unrelated-input", "unrelated-input"]
-                : ["tp-a-input", "tp-b-input", "ldc-input", "unrelated-input", "ldc-input", "unrelated-input"];
+                : ["tp-a-input", "tp-b-input", "unknown-input", "unrelated-input", "unknown-input", "unrelated-input"];
             BuiltInV2DynamicCompilationAdapter v2 = new();
             ICanonicalDynamicCompilationAdapter ic = Comparison.Products.DynamicSource.CreateDynamicCompiler().Require();
 

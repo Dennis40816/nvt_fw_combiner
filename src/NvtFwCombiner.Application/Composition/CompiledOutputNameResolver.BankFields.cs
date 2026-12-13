@@ -22,6 +22,13 @@ internal static partial class CompiledOutputNameResolver
         DateTimeOffset startedAtUtc,
         DateTimeOffset runDateLocal)
     {
+        if (request.OutputNamingInspection is { } inspection && !inspection.IsCurrent(inputSummaries))
+        {
+            return new OutputNameResolution(request.OutputFileName, null,
+                [new CompositionIssue("output-naming.inspection-stale",
+                    "The accepted metadata inspection does not match the immutable execution input.",
+                    severity: CompositionIssueSeverity.Error)]);
+        }
         CompiledOutputNamingRequirement output = request.CompiledComposition.V2Details.OutputNamingRequirement;
         OutputNameTokenValue dpA = ReadDpToken(
             request,
@@ -51,7 +58,7 @@ internal static partial class CompiledOutputNameResolver
             inputSummaries,
             CompositionAddressSpaceIds.TpBInput,
             "b");
-        OutputNameTokenValue[] tokenValues =
+        List<OutputNameTokenValue> tokenValues =
         [
             OutputNameTokenValue.ForIc(
                 request.CompiledComposition.V2Details.Provenance.Context.MemberId,
@@ -62,12 +69,14 @@ internal static partial class CompiledOutputNameResolver
             tpB,
             OutputNameTokenValue.ForDate(runDateLocal),
         ];
-        string automaticFileName = ResolveTemplate(output.FileNameTemplate, tokenValues);
+        string template = AddLdcVersionToken(output.FileNameTemplate, "tp-b", tokenValues,
+            request.OutputNamingInspection, inputSummaries);
+        string automaticFileName = ResolveTemplate(template, tokenValues);
         OutputNamingTokenSummary[] tokens = [.. tokenValues.Select(static token => token.Summary)];
         string actualFileName = request.IsOutputFileNameOverride ? request.OutputFileName : automaticFileName;
         OutputNamingSummary summary = new(
             output.RuleId ?? "ab-code-v1",
-            output.FileNameTemplate,
+            template,
             automaticFileName,
             actualFileName,
             request.IsOutputFileNameOverride,

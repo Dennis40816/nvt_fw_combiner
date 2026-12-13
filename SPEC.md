@@ -1,7 +1,7 @@
 # NVT FW Combiner（NFC）實作規格
 
 > 文件狀態：`1.3.0 Development; release gates pending`
-> 文件版本：`1.3.0-g.1`
+> 文件版本：`1.3.0-g.4`
 > 文件基準日期：`2026-09-10`
 > 產品名稱：`NVT FW Combiner`
 > 短名：`NFC`
@@ -2945,9 +2945,13 @@ security, coverage, accessibility, or human-review gates.
   Preview/Build, report retrieval, readiness, and stale-result policy.
 - Infrastructure owns trust/document loading and one staged processor host with
   protocol-family adapters; Bootstrap owns wiring; UI and CLI are consumers.
-- ADR 0021 owns measurement, exact slice/total ratchets, candidate completion,
-  and anti-gaming policy. `scripts/verify.py` remains the only verification
-  entry point.
+- Historical scope: when this section was written, ADR 0021 owned
+  measurement, exact slice/total ratchets, candidate completion, and
+  anti-gaming policy. The current size rule is
+  [ADR 0080 item 17](docs/adr/0080-governance-reset.md#size-and-agent-instructions)
+  as amended by
+  [ADR 0093](docs/adr/0093-source-size-shared-evaluation-and-retirement.md).
+  `scripts/verify.py` remains the only verification entry point.
 
 #### Functional and failure requirements
 

@@ -40,6 +40,12 @@ internal sealed partial class IcBuiltInFirmwarePublication
         List<MetadataPlanEntry> entries = [];
         foreach (IcPublishedMetadataBinding declaration in profile.MetadataPlan)
         {
+            if (declaration.SpaceId is { } spaceId &&
+                selection.Layout.Inputs.TryGetValue(spaceId, out IcInput? input) && !input.Required &&
+                !inputs.SpaceBindings.Any(binding => binding.AddressSpaceId == spaceId))
+            {
+                continue;
+            }
             BuiltInFirmwareSourceResult<MetadataPlanEntry> entry = CreateStaticMetadataEntry(
                 identity, context, inputs, declaration, families.Require(), metadataSource);
             if (entry is BuiltInFirmwareSourceResult<MetadataPlanEntry>.Refused entryRefusal)
@@ -114,7 +120,8 @@ internal sealed partial class IcBuiltInFirmwarePublication
             .SelectMany(static owner => owner.Family.ImageMaps).Where(candidate => candidate.MapId == declaration.MapId &&
                 candidate.Applicability.MemberIds.Contains(identity.IcId, StringComparer.Ordinal))];
         return maps is [FirmwareImageMap map]
-            ? new BuiltInFirmwareSourceResult<FirmwareImageMap>.Available(map)
+            && context.MetadataMap is { } metadataMap && map.MapId == metadataMap.MapId
+            ? new BuiltInFirmwareSourceResult<FirmwareImageMap>.Available(metadataMap)
             : Missing<FirmwareImageMap>($"Routes[{identity.RouteId}].MetadataPlan.ExactMapBinding");
     }
 

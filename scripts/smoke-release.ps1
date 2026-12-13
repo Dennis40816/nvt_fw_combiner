@@ -37,10 +37,10 @@ $ApprovedPackageTrustIndexSha256 = 'a2c1b199f693f1525b4264efeb4a661fe0d53f1b282a
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'
     role = 'capabilityPolicy'
-    sha256 = '76e6a7c1e813d18f2caba519b29a875e97debc4fd44bbb7d0b7e31e5867825f9'
+    sha256 = '07eca1587360b501bca228f03dd01ddfcfe2fddcf976b3e0421f4cbf5b79e7c0'
 }
 $ApprovedCanonicalGoldenAllowlistPath = Join-Path $PSScriptRoot '../testdata/golden/release-canonical-v1.json'
-$ApprovedCanonicalGoldenAllowlistSha256 = '8cf5e2c610f7012ea53db83da7f8a41aa3191b81774ae3689165ad1ceb28e718'
+$ApprovedCanonicalGoldenAllowlistSha256 = 'a033065c62a750556f4951cb3878013e9b7f1b214296df1eef0bc47a0a3d863f'
 # Packages published up to 1.2.1 ship the earlier allowlist that still carries the private provenance in the package.
 $LegacyCanonicalGoldenAllowlistSha256 = '4496e7a6379e05877f0f372e5ec056938f6b279b2508400f96b52bb213219a87'
 $ApprovedPublicReferenceManifestPath = Join-Path $PSScriptRoot '../docs/references/confidential-references.json'
@@ -430,9 +430,9 @@ function Get-CanonicalGoldenShape {
         return [pscustomobject]@{
             Sha256 = $ApprovedCanonicalGoldenAllowlistSha256
             Legacy = $false
-            ProjectionFiles = 215
-            PrivateReferences = 1
-            PublicArtifacts = 173
+            ProjectionFiles = 209
+            PrivateReferences = 7
+            PublicArtifacts = 167
         }
     }
     if ($PackagedAllowlistSha256 -ceq $LegacyCanonicalGoldenAllowlistSha256 -and

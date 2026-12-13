@@ -20,9 +20,6 @@ public sealed partial class IcRuleOverlayTests
     [InlineData("NT51951", 0x100000, 0x37000, 0)]
     [InlineData("NT51950", 0x40001, 0x80000, 0)]
     [InlineData("NT51951", 0x40001, 0x80000, 0)]
-    [InlineData("NT51951", 0x80000, 0x37000, 0x90000)]
-    [InlineData("NT51951", 0x100000, 0x37000, 0x110000)]
-    [InlineData("NT51951", 0x80000, 0x100001, 0x5D001)]
     public void StandardOverlayCandidateMatchesCompleteIndependentOracle(string icId, int dpLength, int tpLength, int ldcLength)
     {
         ArgumentNullException.ThrowIfNull(icId);
@@ -56,6 +53,59 @@ public sealed partial class IcRuleOverlayTests
             operation.Kind == CompositionOperationKind.RunExternalProcessor);
     }
 
+    /// <summary>
+    /// The 512k and 1024k LDC route overlays DP and the TP window, then pastes only the declared primary
+    /// LDC windows at the same flash addresses; a pasted window replaces DP bytes, blank bytes included.
+    /// </summary>
+    [Theory]
+    [InlineData(0x80000, 1)]
+    [InlineData(0x80000, 2)]
+    [InlineData(0x100000, 1)]
+    [InlineData(0x100000, 2)]
+    public void StandardLdcPasteMatchesCompleteIndependentOracle(int dpLength, int tpIcCount)
+    {
+        (IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request) =
+            RouteExample("NT51951", dpLength, 0x37000, 0x5E000, tpIcCount);
+        Dictionary<string, byte[]> inputs = request.Inputs.ToDictionary(static input => input.BindingId,
+            static input => EmptyBytes(checked((int)input.Length)), StringComparer.Ordinal);
+        byte[] dp = inputs["dp-input"];
+        byte[] tp = inputs["tp-input"];
+        byte[] ldc = inputs["ldc-input"];
+        dp[0] = 0;
+        dp[^1] = 7;
+        dp[0x40FFF] = 0x21;
+        dp[0x41000] = 5;
+        dp[0x42000] = 6;
+        dp[0x50000] = 0x11;
+        dp[0x5E000] = 0x22;
+        tp[0] = 9;
+        tp[0xA000] = 1;
+        tp[0x36FFF] = 2;
+        ldc[0x40FFF] = 0x31;
+        ldc[0x41000] = 3;
+        ldc[0x42000] = 8;
+        ldc[0x5DFFF] = 4;
+        (int Start, int Length)[] ldcWindows = tpIcCount == 1
+            ? [(0x41000, 0x1000), (0x43000, 0x1B000)]
+            : [(0x41000, 0x1D000)];
+        byte[] expected = ExclusiveMergeByteOracle.Evaluate(dpLength, 0xFF, [(dp, 0, 0, dpLength), (tp, 0xA000, 0xA000, 0x2D000)]);
+        foreach ((int start, int length) in ldcWindows)
+        {
+            Array.Copy(ldc, start, expected, start, length);
+        }
+
+        IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection, request));
+        CompositionExecutionResult result = CompositionEngine.Execute(compiled.Plan, new CompositionExecutionInput(inputs));
+
+        Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
+        Assert.Equal(expected, result.OutputBytes.ToArray());
+        Assert.Equal(tpIcCount == 1 ? (byte)6 : (byte)8, expected[0x42000]);
+        Assert.Equal(1 + ldcWindows.Length, compiled.Plan.OrderedOperations.Count);
+        Assert.Equal(CompositionOperationKind.ExclusiveMerge, compiled.Plan.OrderedOperations[0].Kind);
+        Assert.DoesNotContain(compiled.Plan.OrderedOperations, static operation =>
+            operation.Kind == CompositionOperationKind.RunExternalProcessor);
+    }
+
     /// <summary>The retained LDC minimum rejects a short file even when DP already covers the output.</summary>
     [Theory]
     [InlineData(0x80000)]
@@ -77,7 +127,7 @@ public sealed partial class IcRuleOverlayTests
     }
 
     private static (IcRuleCatalog Catalog, IcRuleSelection Selection, IcRuleCompileRequest Request) RouteExample(
-        string icId, int dpLength, int tpLength, int ldcLength)
+        string icId, int dpLength, int tpLength, int ldcLength, int tpIcCount = 0)
     {
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
         string capacity = dpLength switch { 0x80000 => "512k", 0x100000 => "1024k", _ => "256k" };
@@ -91,6 +141,10 @@ public sealed partial class IcRuleOverlayTests
         {
             facts = facts.Add("ldc-input", IcFactValue.Boolean(true));
             inputs.Add(new IcResolvedInput("ldc-input", "ldc-input", ldcLength));
+        }
+        if (tpIcCount > 0)
+        {
+            facts = facts.Add("tp-ic-count", IcFactValue.Integer(tpIcCount));
         }
         IcRuleSelection selection = IcFileAssertions.Success(IcRuleSelector.Select(catalog, icId, binding, facts));
         return (catalog, selection, new IcRuleCompileRequest([.. inputs], [], []));

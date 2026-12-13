@@ -15,7 +15,11 @@ internal static class FileSystemVersionManagerWriteLease
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(statePath);
-        ArgumentOutOfRangeException.ThrowIfLessThan(waitTimeout, TimeSpan.Zero);
+        bool waitUntilAcquired = waitTimeout == Timeout.InfiniteTimeSpan;
+        if (!waitUntilAcquired)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(waitTimeout, TimeSpan.Zero);
+        }
         string lockPath;
         try
         {
@@ -27,14 +31,15 @@ internal static class FileSystemVersionManagerWriteLease
             return new(VersionManagerWriteLeaseIssue.Unavailable);
         }
 
-        long started = Environment.TickCount64;
+        TimeProvider time = TimeProvider.System;
+        long started = time.GetTimestamp();
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
 #pragma warning disable CA2000 // Ownership transfers to VersionManagerWriteLeaseResult.
-                var stream = new FileStream(
+                FileStream stream = new(
                     lockPath,
                     FileMode.OpenOrCreate,
                     FileAccess.ReadWrite,
@@ -52,14 +57,14 @@ internal static class FileSystemVersionManagerWriteLease
             }
             catch (IOException exception) when (IsSharingViolation(exception))
             {
-                var elapsed = TimeSpan.FromMilliseconds(Environment.TickCount64 - started);
-                if (elapsed >= waitTimeout)
+                TimeSpan remaining = waitUntilAcquired ? RetryInterval : waitTimeout - time.GetElapsedTime(started);
+                if (remaining <= TimeSpan.Zero)
                 {
                     return new(VersionManagerWriteLeaseIssue.Busy);
                 }
-                TimeSpan remaining = waitTimeout - elapsed;
                 await Task.Delay(
                     remaining < RetryInterval ? remaining : RetryInterval,
+                    time,
                     cancellationToken).ConfigureAwait(false);
             }
             catch (IOException)

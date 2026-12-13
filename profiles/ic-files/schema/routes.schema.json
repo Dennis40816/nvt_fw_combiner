@@ -435,6 +435,11 @@
                       "type": "integer",
                       "minimum": 1
                     },
+                    "tp-ic-count": {
+                      "description": "Observed TP count for the declared Standard LDC template; never a user selector.",
+                      "type": "integer",
+                      "enum": [1, 2]
+                    },
                     "reference-base.length": {
                       "type": "integer",
                       "minimum": 1

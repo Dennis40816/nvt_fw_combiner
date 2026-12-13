@@ -39,15 +39,15 @@ public sealed partial class IcRuleRouteComparisonTests
                 "NT51951", ExperienceIds.StandardMerge, "selector-free"));
         }
 
-        /// <summary>AB authoring retains closed declarations without requesting their absent input slot.</summary>
+        /// <summary>AB authoring projects the published optional LDC slot.</summary>
         [Fact]
-        public void ClosedLdcAbAuthoringRetainsTheUnofferedMember()
+        public void PublishedLdcAbAuthoringOffersTheOptionalMember()
         {
             CapabilityRouteIdentity identity = new("NT51951", ExperienceIds.AbMerge, "selector-free", "nt51951-ab-merge-1024k");
             CanonicalAbAuthoringDefinition definition = Comparison.Products.DynamicSource.ReadAbAuthoringDefinition(identity).Require();
-            Assert.Equal(["dp-ab-input"], definition.SelectionGroupMemberSlotIds);
-            Assert.Contains("ldc-input", definition.UnofferedAuxiliaryGroupMemberSlotIds);
-            Assert.DoesNotContain(definition.InputBindings, static binding => binding.SlotId == "ldc-input");
+            Assert.Equal(["dp-ab-input", "ldc-input"], definition.SelectionGroupMemberSlotIds);
+            Assert.Empty(definition.UnofferedAuxiliaryGroupMemberSlotIds);
+            Assert.Contains(definition.InputBindings, static binding => binding.SlotId == "ldc-input");
         }
 
         /// <summary>Standard offers LDC while AB retains its unoffered declaration.</summary>

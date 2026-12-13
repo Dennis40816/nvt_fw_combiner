@@ -7,7 +7,7 @@ routes:
     ic-count-variant: "selector-free"
     map-variant: "nt51951-ab-merge-1024k"
     request-facts: []
-    discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer", "dp-ab-input"]
+    discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer", "dp-ab-input", "ldc-input"]
     profiles:
       -
         profile-id: "nt51951-ab-merge"
@@ -108,6 +108,21 @@ routes:
             space-id: "tp-b-input"
             structure-id: "tp-b-svn"
             purposes: ["display"]
+          -
+            binding-id: "ldc-version-display"
+            map-source:
+              family: "nt51950-ab-merge"
+              version: "0.7.4"
+              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+              map: "nt51951-ab-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "ldc-version"
+            evidence-refs: []
+            space-id: "ldc-input"
+            structure-id: "ldc-version"
+            purposes: ["display", "version", "output-naming"]
         static-trace:
           operations:
             -
@@ -126,6 +141,26 @@ routes:
               operation-id: "overlay-tpb-into-output"
               sequence: 400
               reason: "Copy the relocated TPB native section into its named B placement."
+            -
+              operation-id: "copy-ldc-1ic-lsgn"
+              sequence: 410
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-1ic-main"
+              sequence: 420
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-2ic-main"
+              sequence: 430
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-bk-main"
+              sequence: 440
+              reason: "Paste the optional backup LDC window at the same flash address."
+            -
+              operation-id: "copy-ldc-bk-lsgn"
+              sequence: 450
+              reason: "Paste the optional backup LDC window at the same flash address."
             -
               operation-id: "copy-a-bank-to-combiner-work"
               sequence: 500
@@ -193,6 +228,37 @@ routes:
           tp-b-input: "present"
           fields.nt51950-partial-family-ab-event-buffer: "common"
         v2-plan-fingerprint: "8b09fc412a609608a70b066f77bd832be5b9956baf7e6eedecb6179d96590ab6"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        facts:
+          ic-count: 1
+          tp-ic-count: 1
+          reference-base.length: 1048576
+          dp-ab-input: "present"
+          tp-a-input: "present"
+          tp-b-input: "present"
+          ldc-input: "selected"
+          fields.nt51950-partial-family-ab-event-buffer: "common"
+        v2-plan-fingerprint: "ffd89dc94deef939f637e0326d6263f49cb5791e318bd8a0ce6db7738144d790"
+      -
+        file: "ic/nt51951.yaml"
+        binding: "nt51951-ab-merge@nt51951-ab-merge-1024k"
+        layout: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        rule: "ab-merge.nt51951"
+        plan: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+        facts:
+          ic-count: 1
+          tp-ic-count: 1
+          reference-base.length: 1048576
+          tp-a-input: "present"
+          tp-b-input: "present"
+          ldc-input: "selected"
+          fields.nt51950-partial-family-ab-event-buffer: "common"
+        v2-plan-fingerprint: "59678c2936d29681e54984fae0f304ee9975835f444c24352276fcecc84cee4b"
   -
     route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-39-nt51951-ctrlram-fw200-single-full-flash"
     ic: "NT51951"
@@ -544,12 +610,39 @@ routes:
             space-id: "tp-input"
             structure-id: "tp-svn"
             purposes: ["display"]
+          -
+            binding-id: "ldc-version-display"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-1024k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "ldc-version"
+            evidence-refs: []
+            space-id: "ldc-input"
+            structure-id: "ldc-version"
+            purposes: ["display", "version", "output-naming"]
         static-trace:
           operations:
             -
               operation-id: "overlay-selected-inputs"
               sequence: 100
               reason: "Overlay all selected immutable inputs at their own addresses."
+            -
+              operation-id: "copy-ldc-1ic-lsgn"
+              sequence: 200
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-1ic-main"
+              sequence: 300
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-2ic-main"
+              sequence: 400
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -559,10 +652,6 @@ routes:
               rule-id: "tp-content-plausibility"
               issue-code: "TP_UNIFORM_CONTENT_WARNING"
               view-id: "tp-overlay-source"
-            -
-              rule-id: "ldc-content-plausibility"
-              issue-code: "LDC_UNIFORM_CONTENT_WARNING"
-              view-id: "ldc-source"
     selections:
       -
         file: "ic/nt51951.yaml"
@@ -584,11 +673,12 @@ routes:
         plan: "standard-merge-for-nt51951-with-ldc"
         facts:
           ic-count: 1
+          tp-ic-count: 1
           reference-base.length: 1048576
           tp-input: "present"
           dp-input: "present"
           ldc-input: "selected"
-        v2-plan-fingerprint: "0a92f0bb4f56c6b76f62dce1778d1f2759e7cb1bd95aa449fc3ea6959f663b04"
+        v2-plan-fingerprint: "cc07b82fd8399132f5edb24f1a3530c3dd2d7a11aa34c6ac0e05375b7fc6361f"
   -
     route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k"
     ic: "NT51951"
@@ -740,7 +830,7 @@ routes:
         binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
         layout: "nt51951-standard-merge-256k"
         rule: "standard-merge"
-        plan: "standard-merge-for-nt51951-with-ldc"
+        plan: "standard-merge-for-nt51951-256k-with-ldc"
         facts:
           ic-count: 1
           reference-base.length: 262144
@@ -752,7 +842,7 @@ routes:
         binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
         layout: "nt51951-standard-merge-256k"
         rule: "standard-merge"
-        plan: "standard-merge-for-nt51951-with-ldc"
+        plan: "standard-merge-for-nt51951-256k-with-ldc"
         facts:
           ic-count: 1
           reference-base.length: 262144
@@ -886,12 +976,39 @@ routes:
             space-id: "tp-input"
             structure-id: "tp-svn"
             purposes: ["display"]
+          -
+            binding-id: "ldc-version-display"
+            map-source:
+              family: "nt51950-nt51951-dp-perspective"
+              version: "1.4.3"
+              content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
+              map: "nt51951-standard-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "ldc-version"
+            evidence-refs: []
+            space-id: "ldc-input"
+            structure-id: "ldc-version"
+            purposes: ["display", "version", "output-naming"]
         static-trace:
           operations:
             -
               operation-id: "overlay-selected-inputs"
               sequence: 100
               reason: "Overlay all selected immutable inputs at their own addresses."
+            -
+              operation-id: "copy-ldc-1ic-lsgn"
+              sequence: 200
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-1ic-main"
+              sequence: 300
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+            -
+              operation-id: "copy-ldc-2ic-main"
+              sequence: 400
+              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -901,10 +1018,6 @@ routes:
               rule-id: "tp-content-plausibility"
               issue-code: "TP_UNIFORM_CONTENT_WARNING"
               view-id: "tp-overlay-source"
-            -
-              rule-id: "ldc-content-plausibility"
-              issue-code: "LDC_UNIFORM_CONTENT_WARNING"
-              view-id: "ldc-source"
     selections:
       -
         file: "ic/nt51951.yaml"
@@ -926,11 +1039,12 @@ routes:
         plan: "standard-merge-for-nt51951-with-ldc"
         facts:
           ic-count: 1
+          tp-ic-count: 1
           reference-base.length: 524288
           tp-input: "present"
           dp-input: "present"
           ldc-input: "selected"
-        v2-plan-fingerprint: "8093950e066f045bbaa8ed976dc02716d4e72a1f9aebb39543b3a01a57e2af04"
+        v2-plan-fingerprint: "8aeb0d0702dabb2ffa397c7d5ad01880081a453e303e45da2d2eb3636aa7cc3f"
   -
     route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k"
     ic: "NT51951"

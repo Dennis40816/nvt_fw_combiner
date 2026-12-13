@@ -203,6 +203,7 @@ internal sealed partial class ShellTextResources
         return role switch
         {
             "dp-ab" => "DP_AB BIN",
+            "ldc" => "LDC BIN",
             "tp-a" => "TPA BIN",
             "tp-b" => "TPB BIN",
             _ => throw new InvalidOperationException($"Unknown AB input role '{role}'."),
@@ -212,29 +213,25 @@ internal sealed partial class ShellTextResources
     public string GetAbSlotDescription(CompiledAuthoringInputBinding input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (input.RequiredEndExclusive is null)
-        {
-            string role = input.Role switch
-            {
-                "dp-ab" => SelectLanguage("Complete two-bank DP container.", "完整雙 bank DP container。"),
-                "tp-a" => SelectLanguage("Touch payload for bank A.", "Bank A 的 Touch payload。"),
-                "tp-b" => SelectLanguage("Touch payload for bank B.", "Bank B 的 Touch payload。"),
-                _ => throw new InvalidOperationException($"Unknown AB input role '{input.Role}'."),
-            };
-            return role + SelectLanguage(" Size requirements are available after format detection.", " 偵測格式後顯示尺寸需求。");
-        }
-        string size = FormatInputLength(input.RequiredEndExclusive.Value);
+        string size = input.RequiredEndExclusive is { } required ? FormatInputLength(required) : string.Empty;
         return input.Role switch
         {
-            "dp-ab" => SelectLanguage(
-                $"Complete two-bank DP container. Required prefix: {size}.",
-                $"完整雙 bank DP container；必要 prefix：{size}。"),
-            "tp-a" => SelectLanguage(
-                $"Touch payload for bank A. Required prefix: {size}.",
-                $"Bank A 的 Touch payload；必要 prefix：{size}。"),
-            "tp-b" => SelectLanguage(
-                $"Touch payload for bank B; relocation uses the compiled plan. Required prefix: {size}.",
-                $"Bank B 的 Touch payload；relocation 由 compiled plan 定義。必要 prefix：{size}。"),
+            "ldc" => MergeLdcSlotDescription,
+            "dp-ab" => input.RequiredEndExclusive is null
+                ? SelectLanguage("Complete two-bank DP container. Size requirements are available after format detection.",
+                    "完整雙 bank DP container。 偵測格式後顯示尺寸需求。")
+                : SelectLanguage($"Complete two-bank DP container. Required prefix: {size}.",
+                    $"完整雙 bank DP container；必要 prefix：{size}。"),
+            "tp-a" => input.RequiredEndExclusive is null
+                ? SelectLanguage("Touch payload for bank A. Size requirements are available after format detection.",
+                    "Bank A 的 Touch payload。 偵測格式後顯示尺寸需求。")
+                : SelectLanguage($"Touch payload for bank A. Required prefix: {size}.",
+                    $"Bank A 的 Touch payload；必要 prefix：{size}。"),
+            "tp-b" => input.RequiredEndExclusive is null
+                ? SelectLanguage("Touch payload for bank B. Size requirements are available after format detection.",
+                    "Bank B 的 Touch payload。 偵測格式後顯示尺寸需求。")
+                : SelectLanguage($"Touch payload for bank B; relocation uses the compiled plan. Required prefix: {size}.",
+                    $"Bank B 的 Touch payload；relocation 由 compiled plan 定義。必要 prefix：{size}。"),
             _ => throw new InvalidOperationException($"Unknown AB input role '{input.Role}'."),
         };
     }

@@ -23,7 +23,8 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def profile_value(profile, map_id, dynamic=False, publish_static=False, trace_layouts=None):
+def profile_value(profile, map_id, dynamic=False, publish_static=False, trace_layouts=None,
+                  include_native=True):
     return {
         "profile-id": profile["profileId"],
         "profile-version": profile["profileVersion"],
@@ -44,7 +45,7 @@ def profile_value(profile, map_id, dynamic=False, publish_static=False, trace_la
         "evidence-refs": profile["evidenceRefs"],
         "source-envelope-scope": "profile" if profile.get("sourceEnvelopeBinding") else "none",
         **({"ab": {"fully-symmetric": profile["ab"]["isFullySymmetric"]}} if "ab" in profile else {}),
-        "metadata-plan": metadata_value(profile, map_id),
+        "metadata-plan": metadata_value(profile, map_id, include_native=include_native and not dynamic),
         **({"static-trace": static_trace.value(profile, trace_layouts)} if publish_static else {}),
     }
 
@@ -101,12 +102,16 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
                     omitted = copy.deepcopy(present)
                     del omitted["facts"]["dp-ab-input"]
                     expected_selections.append(omitted)
-        if row['ic'] == 'NT51951' and row['workflow'] == 'standard-merge' and any(
-                'ldc-input' in selection['facts'] for selection in row['selections']):
+        if row['ic'] == 'NT51951' and row['workflow'] == 'standard-merge':
+            # 256k keeps the 1.2.1 whole-file LDC overlay; larger maps paste primary windows.
+            primary_ldc = row['map-variant'] != 'nt51951-standard-merge-256k'
             for original in expected_selections[:]:
-                original['plan'] = 'standard-merge-for-nt51951-with-ldc'
+                original['plan'] = ('standard-merge-for-nt51951-with-ldc' if primary_ldc
+                                    else 'standard-merge-for-nt51951-256k-with-ldc')
                 selected_ldc = copy.deepcopy(original)
                 selected_ldc['facts']['ldc-input'] = 'selected'
+                if primary_ldc:
+                    selected_ldc['facts']['tp-ic-count'] = 1
                 expected_selections.append(selected_ldc)
             for combination in result['combinations']:
                 if combination['binding'] == expected_selections[0]['binding']:
@@ -116,6 +121,13 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
                     for selection in historical['selections']:
                         if selection['binding'] == expected_selections[0]['binding']:
                             selection['plan'] = expected_selections[0]['plan']
+        if row['ic'] == 'NT51951' and row['workflow'] == 'ab-merge':
+            for original in expected_selections[:]:
+                if '@format=desay' not in original['binding']:
+                    selected_ldc = copy.deepcopy(original)
+                    selected_ldc['facts']['ldc-input'] = 'selected'
+                    selected_ldc['facts']['tp-ic-count'] = 1
+                    expected_selections.append(selected_ldc)
         require(legacy_selections == expected_selections,
                 "Checked route selections differ from IC declaration: " + identity)
         require(row["ic"] == copied[identity]["ic"], "Checked route IC differs: " + identity)
@@ -126,7 +138,8 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
             require(profile == profile_value(profiles[profile["profile-id"]], row["map-variant"],
                 dynamic=row["workflow"] in ("ctrlram-replace", "general-replace", "general-merge"),
                 publish_static=static_trace.required({**row, "selections": copied[identity]["selections"]}, profiles[profile["profile-id"]]),
-                trace_layouts=static_trace.layout_plans(row, documents)),
+                trace_layouts=static_trace.layout_plans(row, documents),
+                include_native="definitions/ldc-version.yaml" in documents),
                     "Profile provenance differs from V2: " + identity)
         discriminators = row["discriminator-facts"]
         require(len(row["selections"]) != 1 or not discriminators,
@@ -144,14 +157,14 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
     return result
 
 
-def metadata_value(profile, map_id):
+def metadata_value(profile, map_id, include_native=True):
     bindings = profile.get("metadataBindings", [])
     if not bindings:
         return []
     source = profile["mapBinding"]
     map_ids = [map_id] if map_id in source["mapIds"] else source["mapIds"]
     require(map_ids, "Missing V2 metadata map: " + profile["profileId"])
-    return [{
+    result = [{
         "binding-id": binding["bindingId"],
         "space-id": binding["spaceId"],
         "structure-id": binding["structureId"],
@@ -165,6 +178,21 @@ def metadata_value(profile, map_id):
             for target in binding["targetReferences"]],
         "evidence-refs": binding.get("evidenceRefs", []),
     } for map_id in map_ids for binding in bindings]
+    # N-100 extends only these IC-owned plans with the profile-native BKL MCU field.
+    # The retained V2 profiles remain the migration baseline for every original binding.
+    if include_native and ((profile["profileId"] == "nt51951-standard-merge-dp-perspective"
+         and map_id in ("nt51951-standard-merge-512k", "nt51951-standard-merge-1024k"))
+            or (profile["profileId"] == "nt51951-ab-merge" and map_id == "nt51951-ab-merge-1024k")):
+        result.append({
+            "binding-id": "ldc-version-display",
+            "map-source": copy.deepcopy(result[0]["map-source"]),
+            "target-references": [{"target-kind": "field", "target-id": "ldc-version"}],
+            "evidence-refs": [],
+            "space-id": "ldc-input",
+            "structure-id": "ldc-version",
+            "purposes": ["display", "version", "output-naming"],
+        })
+    return result
 
 
 def rejection_cases(documents, checked_copy, policy, builtin_documents, registrations):

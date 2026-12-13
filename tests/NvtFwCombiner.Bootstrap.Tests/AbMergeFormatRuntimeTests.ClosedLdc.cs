@@ -1,39 +1,49 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Closed auxiliary inputs stay outside AB authoring and are refused when supplied.</summary>
+/// <summary>Optional LDC follows the published AB authoring contract.</summary>
 public sealed partial class AbMergeFormatRuntimeTests
 {
-    /// <summary>Normal and Dummy reach the exact route with offered inputs and refuse an unoffered LDC file.</summary>
+    /// <summary>Normal and Dummy accept the optional LDC and retain the same route.</summary>
     [Theory]
     [InlineData(AbMergeDpMode.Normal, false)]
     [InlineData(AbMergeDpMode.Normal, true)]
     [InlineData(AbMergeDpMode.Dummy, false)]
     [InlineData(AbMergeDpMode.Dummy, true)]
-    public async Task ClosedLdcAbAuthoringRefusesUnofferedInputAsync(AbMergeDpMode mode, bool supplyLdc)
+    public async Task OptionalLdcAbAuthoringAcceptsPublishedInputAsync(AbMergeDpMode mode, bool supplyLdc)
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-closed-ldc");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         CompiledAuthoringSelectedInput[] dp = mode == AbMergeDpMode.Normal ? [new("dp-ab-input", "dp.bin", new byte[0x100000])] : [];
-        CompiledAuthoringSelectedInput[] ldc = supplyLdc ? [new("ldc-input", "ldc.bin", new byte[0x5D000])] : [];
+        CompiledAuthoringSelectedInput[] ldc = supplyLdc ? [new("ldc-input", "ldc.bin", new byte[0xE1000])] : [];
         CompiledAuthoringSelectedInput[] inputs = [.. dp,
             new("tp-a-input", "a.bin", CreateTp(0x84, 2)), new("tp-b-input", "b.bin", CreateTp(0x84, 2)), .. ldc];
 
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51951", null, inputs, mode, TestContext.Current.CancellationToken);
 
-        Assert.Equal(!supplyLdc, prepared.Succeeded);
-        string[] expectedIssues = supplyLdc ? ["AB_FORMAT_INPUT_INVALID"] : [];
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues));
+        string[] expectedIssues = [];
         Assert.Equal(expectedIssues, prepared.Issues.Select(static issue => issue.Code));
-        Assert.Equal(supplyLdc ? null : "nt51951-ab-merge-1024k", prepared.Snapshot?.ExactCapability?.Identity.MapVariant);
-        Assert.DoesNotContain(prepared.Selection.InputBindings, static binding => binding.SlotId == "ldc-input");
+        Assert.Equal("nt51951-ab-merge-1024k", prepared.Snapshot?.ExactCapability?.Identity.MapVariant);
+        Assert.Equal(supplyLdc, prepared.Snapshot!.ExactCapability!.CompiledComposition.V2Details.InputContract.Slots
+            .Any(static slot => slot.SlotId == "ldc-input"));
+        CompiledAuthoringSelectionSnapshot current = host.AbMergeAuthoring.GetAuthoringSnapshot("NT51951", null,
+            [.. inputs.Select(static input => input.SlotId)], new Dictionary<string, FileStamp>(),
+            prepared.Snapshot.AuthoringRevision, prepared.Snapshot, mode);
+        InputSelectionMemberReadiness optional = Assert.Single(current.Slots, static member => member.SlotId == "ldc-input");
+        Assert.True(optional.CanSelect);
+        Assert.False(optional.IsRequired);
+        Assert.Contains(current.InputBindings, static binding => binding.SlotId == "ldc-input");
     }
 
     /// <summary>The production CLI Dummy path needs only TP-A and TP-B on the closed NT51951 route.</summary>
@@ -42,7 +52,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-closed-ldc-cli");
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
-        Assert.True((await ((NvtFwCombiner.Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
+        Assert.True((await ((IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
         CompositionHostServices host = CompositionHostServices.Create(environment,
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));

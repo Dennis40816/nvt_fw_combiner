@@ -5,6 +5,7 @@
 - Owners: Product owner, architecture owner, release owner
 - Risk: R3 trust and release policy; R2 adapter and build architecture
 - Decision source: owner at 2026-11-30 08:22 (Asia/Taipei): 「另外 2 選 a」.
+- Amended by: [ADR 0093](0093-source-size-shared-evaluation-and-retirement.md), old-format deletion moves into the switch change
 
 ## Context
 

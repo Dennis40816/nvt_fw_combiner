@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Pins the accepted optional-LDC input contract and its exact source/physical view differences.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    private const string LdcSelected256Key = "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k|nt51951-standard-merge-256k|standard-merge-for-nt51951-with-ldc|with=ldc-input";
+    private const string LdcSelected256Key = "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k|nt51951-standard-merge-256k|standard-merge-for-nt51951-256k-with-ldc|with=ldc-input";
     private const string LdcSelected512Key = "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k|nt51951-standard-merge-512k|standard-merge-for-nt51951-with-ldc|with=ldc-input";
     private const string LdcSelected1024Key = "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k|nt51951-standard-merge-1024k|standard-merge-for-nt51951-with-ldc|with=ldc-input";
 
@@ -57,6 +57,7 @@ public sealed partial class IcRuleRouteComparisonTests
         ] :
         [
             .. inputs,
+            LdcPasteAccessReason,
             new("RegionAccessContract.ResolvedViews.Count", "5", "6"),
             new("RegionAccessContract.ResolvedViews[3].AddressSpaceId", "output-image", "ldc-input"),
             new("RegionAccessContract.ResolvedViews[3].GoverningRegionChain[1].Kind", "Code", "Unmapped"),
@@ -66,8 +67,8 @@ public sealed partial class IcRuleRouteComparisonTests
             new("RegionAccessContract.ResolvedViews[3].GoverningRegionChain[1].Range.Start", "40960", "229376"),
             new("RegionAccessContract.ResolvedViews[3].GoverningRegionChain[1].RegionId", "tp-overlay", "unmapped-suffix"),
             new("RegionAccessContract.ResolvedViews[3].GoverningRegionChain[1].WriteConstraint", "WholeRegion", "Forbidden"),
-            new("RegionAccessContract.ResolvedViews[3].Range.EndExclusive", "225280", "380928"),
-            new("RegionAccessContract.ResolvedViews[3].Range.Length", "184320", "114688"),
+            new("RegionAccessContract.ResolvedViews[3].Range.EndExclusive", "225280", "385024"),
+            new("RegionAccessContract.ResolvedViews[3].Range.Length", "184320", "118784"),
             new("RegionAccessContract.ResolvedViews[3].Range.Start", "40960", "266240"),
             new("RegionAccessContract.ResolvedViews[3].ViewId", "tp-overlay-output", "ldc-source"),
             new("RegionAccessContract.ResolvedViews[4].AddressSpaceId", "tp-input", "output-image"),

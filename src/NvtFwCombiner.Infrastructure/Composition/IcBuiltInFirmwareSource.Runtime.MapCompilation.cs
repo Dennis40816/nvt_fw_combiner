@@ -196,6 +196,20 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     {
         (IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap physical) = candidate;
+        if (!declarationOnly && selection.Plan.Traits.IsMapBound &&
+            selection.Facts.ContainsKey("ldc-input") && selection.Plan.Steps.Any(static step =>
+                step.When.Conditions.Any(static term => term.FactId == "tp-ic-count")))
+        {
+            CompositionIssue? issue = LdcTpIcCountAdmission.Assess(selection.Plan.Kind, physical, artifacts, out long count);
+            if (issue is not null)
+            {
+                return DynamicFailure<CanonicalCompiledRoute>(issue);
+            }
+            if (count != 0)
+            {
+                selection = selection with { Facts = selection.Facts.SetItem("tp-ic-count", IcFactValue.Integer(count)) };
+            }
+        }
         IcRuleCompileRequest request = CreateMapBoundRequest(selection, artifacts, declarationOnly);
         request = AdmitMapBoundSourceCapacity(row, selection, request, requestedCapacity);
         IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)> compiled =
@@ -318,19 +332,12 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             : _source.Missing<CanonicalMapSelectionPrerequisite?>("Dynamic.MapSelection.DeclaredCapacity");
     }
 
-    /// <summary>The integrity steps of a selected plan whose condition holds, in execution order.</summary>
-    internal static IEnumerable<IcStep> ActiveIntegritySteps(IcRuleSelection selection)
-    {
-        return selection.Plan.Pre.Concat(selection.Plan.Steps).Concat(selection.Plan.Post)
-            .Where(step => step.Kind == IcStepKind.Integrity && IcRuleSelector.Matches(step.When, selection.Facts, step.Mark));
-    }
-
     internal static ImmutableDictionary<string, IcResolvedProcessor> ResolveMapBoundProcessors(
         IcRuleCatalog catalog, IcRuleSelection selection)
     {
         ImmutableDictionary<string, IcResolvedProcessor>.Builder processors =
             ImmutableDictionary.CreateBuilder<string, IcResolvedProcessor>(StringComparer.Ordinal);
-        IEnumerable<string> runs = ActiveIntegritySteps(selection)
+        IEnumerable<string> runs = selection.ActiveIntegritySteps
             .Select(step => step.Run ?? throw IcBuiltInFirmwarePublication.StaticMissing(selection, "MapBound.ProcessorInvocation"))
             .Distinct(StringComparer.Ordinal);
         foreach (string run in runs)

@@ -57,7 +57,11 @@ public sealed partial class IcMetadataComparisonFixture
         IEnumerable<FirmwareMetadataStructure> structures, TopologySelection? topology = null,
         IEnumerable<IcMetadataBindingProjection>? references = null)
     {
-        FirmwareMetadataStructure[] selected = [.. structures.Select(structure =>
+        // Compare every retained legacy structure. The inventory pins the exact added LDC declaration;
+        // Nt51951LdcVersionTests exercises its selected-byte behavior independently.
+        FirmwareMetadataStructure[] selected = [.. structures.Where(structure =>
+            !IcMetadataComparisonInventory.HasLdcVersionDifference(sourceMap.MapId) || structure.StructureId != "ldc-version")
+            .Select(structure =>
             ApplyFixedEndFlagAmendment(sourceMap, structure))];
         if (selected.Length == 0)
         {

@@ -57,7 +57,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 Comparison.CapturedOutput.WriteLine($"{routeId} | synthetic inputs; not Golden | requested IC={ic}");
             }
 
-            await Comparison.AssertPublishedCtrlRamEntriesAsync(v2, current, ic, number, routeId,
+            _ = await Comparison.AssertPublishedCtrlRamEntriesAsync(v2, current, ic, number, routeId,
                 witness.ExpectedMapId, paths, inputs, workspace);
         }
 
@@ -80,6 +80,7 @@ public sealed partial class IcRuleRouteComparisonTests
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
             FirmwareImageMap map = Nt51925SingleIcSyntheticBuildTests.GetMap(major, capacity, number);
+            Assert.Equal(mapId, map.MapId);
             Dictionary<string, byte[]> inputs = new(StringComparer.Ordinal)
             {
                 [CompositionSlotIds.ReplaceBase] = Nt51925SingleIcSyntheticBuildTests.CreateReference(map, major, count),
@@ -90,11 +91,20 @@ public sealed partial class IcRuleRouteComparisonTests
                 route.Identity.IcId == "NT51925" && route.Identity.MapVariant == mapId).Identity.RouteId;
             Comparison.CapturedOutput.WriteLine($"{routeId} | synthetic reference and replacement; not Golden | count={count}");
 
-            await Comparison.AssertPublishedCtrlRamEntriesAsync(v2, current, "NT51925", number, routeId, mapId, paths, inputs, workspace);
+            (CompiledComposition expected, CompiledComposition actual) = await Comparison.AssertPublishedCtrlRamEntriesAsync(
+                v2, current, "NT51925", number, routeId, mapId, paths, inputs, workspace);
+            // AssertPublishedSessionIdentity checks the V2 resolved map and the current physical context.
+            Assert.Equal(mapId, actual.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+            Assert.Equal(map.CapacityBytes, expected.Plan.OutputInitialization.Capacity);
+            Assert.Equal(map.CapacityBytes, actual.Plan.OutputInitialization.Capacity);
+            Assert.All(paths, pair => Assert.Equal(inputs[pair.Key], IcRuleGoldenExecutionTests.ReadPath(pair.Value)));
+
+            using TempWorkspace hostWorkspace = TempWorkspace.Create("nt51925-direct-host");
+            await Comparison.AssertCtrlRamHostRunsEqualAsync("NT51925", number, inputs, null, hostWorkspace);
         }
     }
 
-    private async Task AssertPublishedCtrlRamEntriesAsync(
+    private async Task<(CompiledComposition Expected, CompiledComposition Actual)> AssertPublishedCtrlRamEntriesAsync(
         CompositionHostServices v2, CompositionHostServices current, string ic, string number,
         string routeId, string mapId, Dictionary<string, string> paths,
         Dictionary<string, byte[]> inputs, TempWorkspace workspace)
@@ -116,5 +126,6 @@ public sealed partial class IcRuleRouteComparisonTests
 
         await AssertPublishedEntriesEqualAsync(v2, expectedSession, current, actualSession, paths,
             CtrlRamVersionCliInputs(ic, number, paths), workspace, expectedReadiness, actualReadiness);
+        return (expectedSession.ExactCapability!.CompiledComposition, actualSession.ExactCapability!.CompiledComposition);
     }
 }

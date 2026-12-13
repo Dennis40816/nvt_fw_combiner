@@ -11,7 +11,8 @@ internal static class IcRuleInputGeometry
     {
         long[] lengths = [.. inputs.Where(input =>
             selection.Layout.Inputs.TryGetValue(input.SlotId, out IcInput? declaration) &&
-            (declaration.Required || selection.Facts.ContainsKey(input.SlotId)))
+            (declaration.Required || (selection.Facts.ContainsKey(input.SlotId) &&
+                WholeInputTemplateLength(selection, input.SlotId) is not null)))
             .Select(static input => input.Length)];
         return lengths.Length == 0
             ? throw new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact, selection.Plan.Mark, "length.inputs"))
@@ -20,7 +21,7 @@ internal static class IcRuleInputGeometry
 
     internal static long? WholeInputTemplateLength(IcRuleSelection selection, string source)
     {
-        return selection.Plan.Pre.Concat(selection.Plan.Steps).Concat(selection.Plan.Post)
+        return selection.Plan.AllSteps
             .SelectMany(static step => step.OverlaySources).OfType<IcEndpoint.WholeInput>()
             .Any(endpoint => endpoint.Space == source) && selection.Layout.Inputs.TryGetValue(source, out IcInput? declaration)
             ? CreateDeclaredRuleInputAddressSpace(declaration, selection.Plan.Mark).Length : null;

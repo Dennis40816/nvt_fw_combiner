@@ -187,6 +187,10 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.True(viewModel.Replace.ReplaceBaseSlot.HasFirmwareFacts);
         Assert.Equal(["TP Version", "PID", "Common FW Version"],
             viewModel.Replace.ReplaceBaseSlot.PrimaryFirmwareFacts.Take(3).Select(static fact => fact.Label));
+        Assert.Equal("Common (0x82)", Assert.Single(viewModel.Replace.ReplaceBaseSlot.PrimaryFirmwareFacts,
+            static fact => fact.Label == "Event Buffer Version").Value);
+        Assert.Equal("C0 17 83 57", Assert.Single(viewModel.Replace.ReplaceBaseSlot.PrimaryFirmwareFacts,
+            static fact => fact.Label == "TP SVN").Value);
         Assert.Contains(viewModel.Replace.ReplaceBaseSlot.FirmwareFacts, fact =>
             fact.Label == "DP Version" &&
             fact.Value == "D01-00");

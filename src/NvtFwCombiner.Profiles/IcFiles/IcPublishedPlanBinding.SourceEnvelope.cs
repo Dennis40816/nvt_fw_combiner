@@ -13,7 +13,7 @@ internal sealed partial class IcPublishedPlanBinding
         // Verify the complete declared plan before binding its runtime extent.
         // The compiler owns that derivation; both fingerprints retain every
         // executable fact and no caller-supplied plan is rebound here.
-        bool mapBound = selection.Plan.Kind is ExperienceIds.AbMerge or ExperienceIds.StandardMerge;
+        bool mapBound = selection.Plan.Traits.IsMapBound;
         IcRuleCompileRequest templateRequest = !mapBound ? request : request with
         {
             Inputs = [.. request.Inputs.Select(input => input with
@@ -27,14 +27,18 @@ internal sealed partial class IcPublishedPlanBinding
                                 inputDeclaration, selection.Plan.Mark).Length : input.Length),
             })],
         };
-        IcFileResult<IcCompiledRulePlan> template = IcRuleCompiler.Compile(catalog, selection, templateRequest);
+        IcRuleSelection templateSelection = mapBound && selection.Facts.ContainsKey("tp-ic-count")
+            ? IcDocument.Value(IcRuleSelector.Select(catalog, route.Publication.Axes.IcId, declaration.BindingId, declaration.Facts))
+            : selection;
+        IcFileResult<IcCompiledRulePlan> template = IcRuleCompiler.Compile(catalog, templateSelection, templateRequest);
         if (template is IcFileResult<IcCompiledRulePlan>.Failure templateFailure)
         {
             return new IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Failure(templateFailure.Error);
         }
         IcCompiledRulePlan templatePlan = ((IcFileResult<IcCompiledRulePlan>.Success)template).Value;
         IcPublishedPlanAdmission admission = Admit(route, declaration, templatePlan.Plan, selection.Facts, catalog);
-        if (admission.Binding is null || request.Inputs.SequenceEqual(templateRequest.Inputs))
+        if (admission.Binding is null || (request.Inputs.SequenceEqual(templateRequest.Inputs) &&
+            selection.Facts.SequenceEqual(templateSelection.Facts)))
         {
             return new IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Success((templatePlan, admission));
         }

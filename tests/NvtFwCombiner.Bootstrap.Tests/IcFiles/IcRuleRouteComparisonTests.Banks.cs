@@ -78,6 +78,10 @@ public sealed partial class IcRuleRouteComparisonTests
         bool selectedDp = rule.Facts.ContainsKey("dp-ab-input");
         string[] selectedInputs = [.. rule.Plan.UsesInputs.Where(active.Contains)
             .Where(slot => selectedDp || slot != "dp-ab-input")];
+        if (rule.Facts.ContainsKey("ldc-input"))
+        {
+            return CompileAbLdcTemplate(selectedInputs);
+        }
         (CompiledComposition? compiled, IReadOnlyList<CompositionIssue> issues) = CompileRegisteredProduct(
             registration, sourceLength ?? selected.CapacityBytes, topology, selectedInputs,
             sourceLength is { } length ? [new FirmwareArtifactPayload("dp-ab-input", new byte[length])] : [],

@@ -75,7 +75,7 @@ public sealed partial class ShellNavigationSystemTests
         using TempWorkspace workspace = TempWorkspace.Create("ctrlram-unchanged-takeover");
         CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
             true, BuiltInCanonicalCapabilityPolicy.Load(), TestContext.Current.CancellationToken);
-        HeldOutputPreparation naming = new(host.CompositionOutputNaming);
+        R12H2CtrlRamCancelTests.R12H2NamingGate naming = new(host.CompositionOutputNaming);
         PresentationHostServices services = PresentationTestHost.CreateServices(
             "test", host, static authoring => authoring, outputNaming: naming);
         (_, MainWindowViewModel shell, _) = CreateCatalogInspectionViewModel("ctrlram-unchanged", services);
@@ -85,16 +85,18 @@ public sealed partial class ShellNavigationSystemTests
             : XamlControlStyleContractTests.LoadNt51950GoldenCtrlRamInputsAsync(shell, TestContext.Current.CancellationToken));
         Assert.True(shell.Replace.CanBuildReplace, shell.Replace.ReplaceReadinessStatus);
         string baseline = workspace.PathFor("without-takeover.bin");
-        await shell.Replace.BuildReplaceAsync(baseline);
+        Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
+        await shell.ConfirmLooseBuildAsync(baseline);
         Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
         Dictionary<string, string?> paths = shell.Replace.ReplaceSlots.Append(shell.Replace.ReplaceBaseSlot)
             .Distinct().ToDictionary(static slot => slot.SlotId, static slot => slot.FilePath);
         CompositionRunContext captured = shell.Replace.CaptureRunContext(ExperienceIds.CtrlRamReplace);
         ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(captured.AcceptedSession);
+        Task<ActiveSessionSnapshot> entered = naming.Arm();
         Task<bool> preparing = shell.Replace.RequestBuildOutputDeliveryAsync(exactSession: accepted);
         try
         {
-            Assert.Same(accepted, await naming.Entered.Task.WaitAsync(TestContext.Current.CancellationToken));
+            Assert.Same(accepted, await entered.WaitAsync(TestContext.Current.CancellationToken));
             ConfirmReplaceTakeover(shell, ExperienceIds.CtrlRamReplace,
                 shell.WorkflowSession.SelectedIc, shell.WorkflowSession.SelectedNumber);
             Assert.All(paths, input => Assert.Equal(input.Value,
@@ -102,13 +104,13 @@ public sealed partial class ShellNavigationSystemTests
                     .First(slot => slot.SlotId == input.Key).FilePath));
             Assert.True(captured.IsPublicationCurrent);
             Assert.True(shell.Replace.CanBuildReplace, shell.Replace.ReplaceReadinessStatus);
-            naming.Release.SetResult();
+            naming.Release();
             Assert.True(await preparing.WaitAsync(TestContext.Current.CancellationToken));
             Assert.True(shell.OutputDelivery.IsOpen);
         }
         finally
         {
-            _ = naming.Release.TrySetResult();
+            naming.Release();
             _ = await preparing;
             shell.OutputDelivery.CancelCommand.Execute(null);
         }
@@ -116,7 +118,8 @@ public sealed partial class ShellNavigationSystemTests
         await shell.WorkflowSession.RefreshSelectedReplaceFirmwareInspectionsAsync();
         Assert.True(shell.Replace.CanBuildReplace, shell.Replace.ReplaceReadinessStatus);
         string after = workspace.PathFor("after-takeover.bin");
-        await shell.Replace.BuildReplaceAsync(after);
+        Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
+        await shell.ConfirmLooseBuildAsync(after);
         Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
         Assert.Equal(File.ReadAllBytes(baseline), File.ReadAllBytes(after));
     }

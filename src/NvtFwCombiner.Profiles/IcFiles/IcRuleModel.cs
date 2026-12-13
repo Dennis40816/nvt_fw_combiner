@@ -52,6 +52,10 @@ internal sealed record IcLayout(
     ImmutableArray<IcFileError> RegionIssues,
     SourceMark Mark)
 {
+    internal BankReferenceFinalizationKind BankFinalization => BankProcessing.Any(static bank =>
+        bank.AddressRebases.Any(static rebase => !rebase.Restore))
+        ? BankReferenceFinalizationKind.RunAbHeaderProcessor : BankReferenceFinalizationKind.RestoreAddresses;
+
     internal string RegionContainment { get; init; } = "strict";
 
     internal ImmutableArray<string>? MetadataMembership { get; init; }
@@ -188,6 +192,29 @@ internal sealed record IcInitial(
     IcInitialKind Kind, byte? Fill, string? Input, IcExtent? Length,
     string? Root, IcExtent? SizeWithoutSource);
 
+// Kind is the declared workflow id. Unknown kinds have no compilation context.
+internal readonly record struct PlanKindTraits(V2CompilationContextKind? Context, bool IsGeneral, bool IsAb)
+{
+    internal static PlanKindTraits For(string kind)
+    {
+        return kind switch
+        {
+            ExperienceIds.StandardMerge => new(V2CompilationContextKind.ResolvedMap, IsGeneral: false, IsAb: false),
+            ExperienceIds.AbMerge => new(V2CompilationContextKind.ResolvedMap, IsGeneral: false, IsAb: true),
+            ExperienceIds.GeneralMerge => new(V2CompilationContextKind.LogicalOutput, IsGeneral: true, IsAb: false),
+            ExperienceIds.GeneralReplace => new(V2CompilationContextKind.RuntimeReferenceReplace, IsGeneral: true, IsAb: false),
+            ExperienceIds.CtrlRamReplace => new(V2CompilationContextKind.RuntimeReferenceReplace, IsGeneral: false, IsAb: false),
+            _ => default,
+        };
+    }
+
+    internal bool IsLogical => Context == V2CompilationContextKind.LogicalOutput;
+    internal bool IsReference => Context == V2CompilationContextKind.RuntimeReferenceReplace;
+    internal bool IsMapBound => Context == V2CompilationContextKind.ResolvedMap;
+    internal bool IsCtrlRam => IsReference && !IsGeneral;
+    internal bool IsStandard => IsMapBound && !IsAb;
+}
+
 internal sealed record IcRulePlan(
     string Id,
     string Kind,
@@ -201,6 +228,10 @@ internal sealed record IcRulePlan(
     ImmutableArray<IcStep> Post,
     SourceMark Mark)
 {
+    internal PlanKindTraits Traits => PlanKindTraits.For(Kind);
+    internal bool UsesRuntimeMappings => Traits.IsCtrlRam && !UserMappings.IsEmpty;
+    internal IEnumerable<IcStep> AllSteps => Pre.Concat(Steps).Concat(Post);
+
     internal bool RequireAddendSource { get; init; }
 }
 
@@ -313,6 +344,14 @@ internal sealed record IcRuleSelection(
     IcFacts Ic, IcRuleBinding Binding, IcLayout Layout, IcRulePlan Plan, IcNaming Naming,
     ImmutableDictionary<string, IcFactValue> Facts)
 {
+    internal IEnumerable<IcStep> ActiveIntegritySteps => Plan.AllSteps.Where(step =>
+        step.Kind == IcStepKind.Integrity && IcRuleSelector.Matches(step.When, Facts, step.Mark));
+
+    internal IcBindingException Error(IcFileErrorCode code, string? subject)
+    {
+        return new IcBindingException(new IcFileError(code, Plan.Mark, subject));
+    }
+
     // Only a saved user rule sets this: its later writes win and user-check
     // reports the overlap. A built-in selection keeps the profile overlap rule.
     internal bool LaterWriteWins { get; init; }

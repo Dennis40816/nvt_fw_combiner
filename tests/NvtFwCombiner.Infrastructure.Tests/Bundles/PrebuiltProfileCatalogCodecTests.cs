@@ -125,6 +125,23 @@ public sealed class PrebuiltProfileCatalogCodecTests
         Assert.Equal("[]{}"u8.ToArray(), PrebuiltProfileCatalogCodec.Decode(pack).Body.ToArray());
     }
 
+    /// <summary>The transport refuses a malformed or uppercase trust pin before checking bundle content.</summary>
+    [Theory]
+    [InlineData("abcdef")]
+    [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    public void CatalogRejectsNoncanonicalTrustDigest(string digest)
+    {
+        using var workspace = TempWorkspace.Create("prebuilt-trust-digest");
+        var bundle = new PrebuiltProfileCatalogBundleInput("bundle", "1.0.0", new string('a', 64),
+            Snapshot(workspace, "manifest.json", "{}"u8.ToArray()),
+            [Document(workspace, "a", ProfileBundleEntryKind.FirmwareFamily, "[]"u8.ToArray())]);
+
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+            PrebuiltProfileCatalogCodec.Encode(new(digest, "index", "1.0.0", "anchor"), [bundle]));
+
+        Assert.Equal("Prebuilt catalog requires canonical SHA-256.", error.Message);
+    }
+
     /// <summary>Independent RFC 8785 string escaping and ordinal property-order vector.</summary>
     [Fact]
     public void CanonicalJsonMatchesIndependentUnicodeAndControlVector()

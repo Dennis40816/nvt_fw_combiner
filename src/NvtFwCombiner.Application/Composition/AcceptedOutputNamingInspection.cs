@@ -133,7 +133,9 @@ public sealed class AcceptedOutputNamingInspection
                 "Output naming requires one exact session capability.");
         CompiledOutputNameRendererKind renderer = capability.CompiledComposition
             .V2Details.OutputNamingRequirement.RendererKind;
-        return renderer is not (
+        bool usesLdc = renderer == CompiledOutputNameRendererKind.AbCodeV1 &&
+            session.InputSlotStatuses.Any(static status => status.AddressSpaceId == CompositionAddressSpaceIds.LdcInput);
+        return !usesLdc && renderer is not (
             CompiledOutputNameRendererKind.NormalFlashCodeV1 or
             CompiledOutputNameRendererKind.TpFirmwareV1)
                 ? null

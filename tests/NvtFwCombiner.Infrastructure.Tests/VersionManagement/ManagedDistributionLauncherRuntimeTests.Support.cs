@@ -362,7 +362,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         }
     }
 
-    private sealed class MaterializingRepository(
+    internal sealed class MaterializingRepository(
         ManagedVersionAdmission admission,
         Action<int, string>? inventoryObserved = null,
         bool createRepositoryStaging = false)

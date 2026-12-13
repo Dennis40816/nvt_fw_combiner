@@ -44,7 +44,7 @@ public sealed partial class IcMetadataProjectionComparisonTests(ITestOutputHelpe
 
         output.WriteLine($"{file}/{layoutId} | {(IsMetadataEqual(measured) ? "EQUAL" : "INCOMPLETE")} | {familyPath}/{mapId}");
         output.WriteLine(string.Join(Environment.NewLine, measured));
-        Assert.Equal(IcMetadataComparisonInventory.Expected(pins), measured);
+        Assert.Equal(IcMetadataComparisonInventory.Expected(pins, layoutId), measured);
     }
 
     /// <summary>The comparison inventory covers every physical layout and excludes only declared logical output.</summary>
@@ -56,7 +56,7 @@ public sealed partial class IcMetadataProjectionComparisonTests(ITestOutputHelpe
             .Where(static id => id != "logical-output").Select(id => (pair.Key, id)))];
         (string File, string Layout)[] paired = [.. IcMetadataComparisonInventory.Rows().Select(static row => (row.File, row.Layout)).Distinct()];
 
-        Assert.Equal(158, declared.Length);
+        Assert.Equal(155, declared.Length);
         Assert.Equal(declared.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal),
             paired.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal));
     }
@@ -84,8 +84,8 @@ public sealed partial class IcMetadataProjectionComparisonTests(ITestOutputHelpe
         int count = IcMetadataComparisonInventory.Rows().Count(row => IsMetadataEqual(MeasureLayout(
             fixture.Catalog.Ics[row.File].Layouts[row.Layout], fixture.Families[row.Family], row.Map)));
 
-        // The 54 fixed end-flag rows retain explicit locator differences from the frozen JSON declarations.
-        Assert.Equal(107, count);
+        // The 54 fixed end-flag rows and three LDC rows retain exact differences from the frozen JSON.
+        Assert.Equal(101, count);
     }
 
     private static bool IsMetadataEqual(string[] differences)

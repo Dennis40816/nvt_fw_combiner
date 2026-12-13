@@ -160,8 +160,10 @@ public sealed class StandardMergeWorkbenchGoldenTests
         // Overlay rule-closure identity and end-flag tree/receipt custody both contribute.
         // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
         // 2026-12-11: the INX footer fingerprint binding and the locked vendor-options source.
+        // 2026-12-11: optional AB LDC and LDC version metadata change embedded tree/receipt custody (ADR 0090).
+        // 2026-12-12: retiring the Desay AB bindings changes the profile tree fingerprints in that custody.
         Assert.Equal(
-            "5e5d8c788bc0fb5ff134cd873a35a86d87386aaae8be8aaaf1a3b726f0e00a35",
+            "55b78c86d3eba0295d4eadb8f978f25e076d9835197ee39f76049c1f0b774855",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],

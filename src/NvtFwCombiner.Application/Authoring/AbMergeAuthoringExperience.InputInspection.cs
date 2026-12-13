@@ -133,7 +133,10 @@ internal sealed partial class AbMergeAuthoringExperience
             statuses.Add(input.InspectionId, status);
             facts.Add(input.InspectionId, ProjectAbInputFacts(status, resolution));
         }
-        return new(batch.Catalog, statuses, facts, batch.Issues);
+        return new(batch.Catalog, statuses, facts, batch.Issues)
+        {
+            LdcVersion = LdcVersionMetadataProjector.Read(batch.MetadataInspection),
+        };
     }
 
     private static AbMergeInputFacts ProjectAbInputFacts(AuthoringInputSlotStatus status, FormatResolution resolution)

@@ -8,12 +8,12 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class BuildOutcomeTests
 {
-    /// <summary>Every delivery entry clears just the changed selection and keeps the previous report.</summary>
+    /// <summary>Changes before or during confirmation clear only the affected selection and keep the previous report.</summary>
     [Theory]
-    [InlineData("direct", false)]
+    [InlineData("before-open", false)]
     [InlineData("loose", false)]
     [InlineData("bundle", false)]
-    [InlineData("direct", true)]
+    [InlineData("before-open", true)]
     public async Task ChangedStandardInputClearsOnlyAffectedSlotAndShowsLocalizedToast(
         string entry, bool traditionalChinese)
     {
@@ -29,11 +29,12 @@ public sealed partial class BuildOutcomeTests
         ReportReviewViewModel oldReport = shell.Reports.LoadedReport;
         ReportHistoryEntryViewModel[] oldHistory = [.. shell.Reports.ReportHistoryEntries];
         string oldName = shell.Merge.MergeOutputFileName;
-        if (entry != "direct")
+        if (entry == "before-open")
         {
-            await shell.Merge.RequestBuildOutputDeliveryAsync();
-            Assert.True(shell.OutputDelivery.IsOpen);
+            ChangeSelectedFileBytes(dpPath);
         }
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        Assert.True(shell.OutputDelivery.IsOpen);
         if (entry == "bundle")
         {
             shell.OutputDelivery.SetBundleEnabled(true);
@@ -41,23 +42,19 @@ public sealed partial class BuildOutcomeTests
             shell.OutputDelivery.SetBundleFolderName("refused-bundle");
             Assert.True(shell.OutputDelivery.IsBundleDestinationValid, shell.OutputDelivery.ValidationMessage);
         }
-        ChangeSelectedFileBytes(dpPath);
+        if (entry != "before-open")
+        {
+            ChangeSelectedFileBytes(dpPath);
+        }
         string output = workspace.PathFor("refused.bin");
 
-        switch (entry)
+        if (entry == "bundle")
         {
-            case "direct":
-                await shell.Merge.BuildMergeAsync(output);
-                break;
-            case "loose":
-                await shell.OutputDelivery.ConfirmLooseAsync(output, null, false, false);
-                break;
-            case "bundle":
-                await shell.OutputDelivery.ConfirmBundleAsync();
-                break;
-            default:
-                Assert.Fail(entry);
-                break;
+            await shell.OutputDelivery.ConfirmBundleAsync();
+        }
+        else
+        {
+            await shell.ConfirmLooseBuildAsync(output);
         }
 
         Assert.False(dp.HasFile);
@@ -75,6 +72,8 @@ public sealed partial class BuildOutcomeTests
             ? $"Select these files again: {Path.GetFileName(dpPath)}"
             : $"請重新選取這些檔案：{Path.GetFileName(dpPath)}", shell.Reports.ReportToastText);
         AssertSelectedFileBuildBlocked(shell, output);
+        Assert.Equal("input.artifact.content-snapshot-mismatch: Artifact binding 'dp-input' no longer matches " +
+            "its accepted length and SHA-256; the run was not started.", shell.RunSession.LastRunResult.Detail);
         Assert.False(Directory.Exists(workspace.PathFor("refused-bundle")));
         Assert.Same(oldReport, shell.Reports.LoadedReport);
         Assert.Equal(oldJson, shell.Reports.LoadedReportJson);
@@ -100,7 +99,8 @@ public sealed partial class BuildOutcomeTests
         File.Delete(path);
         string output = workspace.PathFor("refused.bin");
 
-        await shell.Replace.BuildReplaceAsync(output);
+        Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
+        await shell.ConfirmLooseBuildAsync(output);
 
         Assert.False(affected.HasFile);
         Assert.Null(affected.CurrentInspectionProjection);
@@ -155,7 +155,8 @@ public sealed partial class BuildOutcomeTests
         string output = workspace.PathFor("refused.bin");
         try
         {
-            await shell.Merge.BuildMergeAsync(output);
+            await shell.Merge.RequestBuildOutputDeliveryAsync();
+            await shell.ConfirmLooseBuildAsync(output);
         }
         finally
         {
@@ -203,7 +204,8 @@ public sealed partial class BuildOutcomeTests
         ChangeSelectedFileBytes(shared);
         string output = workspace.PathFor("refused.bin");
 
-        await shell.Merge.BuildMergeAsync(output);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        await shell.ConfirmLooseBuildAsync(output);
 
         Assert.False(a.HasFile);
         Assert.False(b.HasFile);

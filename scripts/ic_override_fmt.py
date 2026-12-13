@@ -15,34 +15,20 @@ except ImportError:
 
 def builtin_units(root: Path, config_path: Path):
     """Consume fmt's verified lock and reuse its H3 wire format, without another hasher."""
-    if ic_files.format_tree(root, config_path, check=True) != 0:
-        raise ic_files.FormatError(root, 1, "built-in fmt/lock drift; repair the build input separately")
-    config = ic_files.read_json(config_path)
     lock_path = root / "ic-files.lock.yaml"
     lock_bytes = lock_path.read_bytes()
+    sources = ic_files.prepare_tree(root, config_path, check=True)
+    if sources is None:
+        raise ic_files.FormatError(root, 1, "built-in fmt/lock drift; repair the build input separately")
+    if any(source.kind == "override" for source in sources.values()):
+        raise ic_files.FormatError(root, 1, "built-in lock contains a non-source entry")
+    version = ic_files.read_json(config_path)["loaderSemanticVersion"]
     rows = ic_files.YamlDocument(lock_path, lock_bytes).root.plain()
-    sources = {}
-    hashes = {}
-    for row in rows:
-        relative = row["path"]
-        folder = relative.split("/")[0]
-        matches = [(kind, policy) for kind, policy in config["kinds"].items() if policy["folder"] == folder]
-        if len(matches) != 1:
-            raise ic_files.FormatError(relative, 1, "built-in lock contains a non-source entry")
-        kind, policy = matches[0]
-        path = root / relative
-        document = ic_files.YamlDocument(relative, path.read_bytes())
-        # The existing formatter owns canonical H1 and H3. Reuse its lock only
-        # while its exact canonical source bytes still match that lock.
-        if document.render() != document.raw or ic_files.hashlib.sha256(document.raw).hexdigest() != row["sha256"]:
-            raise ic_files.FormatError(relative, 1, "built-in changed after fmt check")
-        sources[relative] = ic_files.Source(path, relative, kind, policy, document, set(row["uses"]))
-        hashes[relative] = row["sha256"]
-    identities = ic_files.source_index(list(sources.values()), config["localIdFields"])
+    hashes = {row["path"]: row["sha256"] for row in rows}
     units = {
-        identity: ic_files.ic_unit_sha256(source.relative, sources, hashes, config["loaderSemanticVersion"])
-        for (kind, identity), source in identities.items()
-        if kind == "ic"
+        identity: ic_files.ic_unit_sha256(source.relative, sources, hashes, version)
+        for source in sources.values() if source.kind == "ic"
+        for identity in source.document.root.value["ic"].plain()
     }
     return units, sources, lock_path, lock_bytes
 

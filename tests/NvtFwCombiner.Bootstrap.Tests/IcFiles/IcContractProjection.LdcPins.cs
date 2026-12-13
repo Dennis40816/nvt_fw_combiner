@@ -13,6 +13,21 @@ public sealed partial class IcRuleRouteComparisonTests
     private const string LdcPublicationAbKey = "Publication|route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k";
     private const string LdcAbWithoutDpKey = "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|without=dp-ab-input";
 
+    private const string LdcPaste512Route = "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k";
+    private const string LdcPaste1024Route = "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k";
+
+    // Commit d1222b7cf: the 512k/1024k plan pastes the primary LDC windows after the DP/TP overlay, with or
+    // without a selected LDC, so its access requirement states that plan instead of the V2 overlay-only text.
+    internal static readonly PlanDifference LdcPasteAccessReason = new("RegionAccessContract.Requirements[0].Reason",
+        "Owner-approved DP Perspective merge writes the full DP container, then the declared TP overlay only.",
+        "Overlay the whole DP and declared TP window, then paste optional primary LDC windows at the same flash addresses. " +
+        "TP [0xA000, 0x37000) and LDC windows are disjoint, so this equals DP then LDC then TP; the 0x37000 page stays DP.");
+
+    private static PlanDifference[] LdcPasteAccessDifferences(string routeId)
+    {
+        return routeId is LdcPaste512Route or LdcPaste1024Route ? [LdcPasteAccessReason] : [];
+    }
+
     private static PlanDifference[] ExpectedLdcDifferences(string key)
     {
         // Owner decisions 2026-12-02/03: exact routes, paths and before/after values only.
@@ -20,17 +35,19 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             LdcPublication256Key or LdcPublication512Key or LdcPublication1024Key or LdcPublicationAbKey =>
                 [new PlanDifference("Publication.SemanticBindingIds.ICOnly", "", "ldc-input")],
+            LdcAbWithoutDpKey + "|with=ldc-input" => ExpectedSelectedAbLdcDifferences(false),
+            "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|with=ldc-input" => ExpectedSelectedAbLdcDifferences(true),
             LdcAbWithoutDpKey =>
                 [new PlanDifference("InputContract.SelectionGroups.Count", "1", "2")],
             LdcSelected256Key => ExpectedSelectedLdcDifferences(262144),
             LdcSelected512Key => ExpectedSelectedLdcDifferences(524288),
             LdcSelected1024Key => ExpectedSelectedLdcDifferences(1048576),
-            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k|nt51951-standard-merge-256k|standard-merge-for-nt51951-with-ldc" =>
+            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k|nt51951-standard-merge-256k|standard-merge-for-nt51951-256k-with-ldc" =>
                 [new PlanDifference("InputContract.SelectionGroups.Count", "0", "1")],
             "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k|nt51951-standard-merge-512k|standard-merge-for-nt51951-with-ldc" =>
-                [new PlanDifference("InputContract.SelectionGroups.Count", "0", "1")],
+                [new PlanDifference("InputContract.SelectionGroups.Count", "0", "1"), LdcPasteAccessReason],
             "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k|nt51951-standard-merge-1024k|standard-merge-for-nt51951-with-ldc" =>
-                [new PlanDifference("InputContract.SelectionGroups.Count", "0", "1")],
+                [new PlanDifference("InputContract.SelectionGroups.Count", "0", "1"), LdcPasteAccessReason],
             "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks" =>
                 [new PlanDifference("InputContract.SelectionGroups.Count", "1", "2")],
             "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k" =>
@@ -47,6 +64,26 @@ public sealed partial class IcRuleRouteComparisonTests
                     "[\"dp-ab-input\",\"tp-a-input\",\"tp-b-input\",\"ldc-input\"]")],
             _ => [],
         };
+    }
+
+    private static PlanDifference[] ExpectedSelectedAbLdcDifferences(bool includeDp)
+    {
+        int index = includeDp ? 1 : 0;
+        return
+        [
+            new("InputContract.SelectionGroups.Count", "1", "2"),
+            new("InputContract.Slots.Count", includeDp ? "3" : "2", includeDp ? "4" : "3"),
+            new($"InputContract.Slots[{index}].ArtifactClass", "TpFirmware", "Auxiliary"),
+            new($"InputContract.Slots[{index}].Role", "tp-a", "ldc"),
+            new($"InputContract.Slots[{index}].SlotId", "tp-a-input", "ldc-input"),
+            new($"InputContract.Slots[{index + 1}].Role", "tp-b", "tp-a"),
+            new($"InputContract.Slots[{index + 1}].SlotId", "tp-b-input", "tp-a-input"),
+            new("InputContract.SpaceBindings.Count", includeDp ? "3" : "2", includeDp ? "4" : "3"),
+            new($"InputContract.SpaceBindings[{index}].AddressSpaceId", "tp-a-input", "ldc-input"),
+            new($"InputContract.SpaceBindings[{index}].SlotId", "tp-a-input", "ldc-input"),
+            new($"InputContract.SpaceBindings[{index + 1}].AddressSpaceId", "tp-b-input", "tp-a-input"),
+            new($"InputContract.SpaceBindings[{index + 1}].SlotId", "tp-b-input", "tp-a-input"),
+        ];
     }
 
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>

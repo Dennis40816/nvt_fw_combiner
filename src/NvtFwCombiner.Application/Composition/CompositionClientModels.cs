@@ -178,6 +178,9 @@ public sealed record FirmwareInspectionSnapshot(
     /// </summary>
     public TpSvnObservation? StandardTpSvn { get; init; }
 
+    /// <summary>Optional profile-selected BKL MCU version from this captured LDC input.</summary>
+    public byte? LdcVersion { get; init; }
+
     /// <summary>AB-specific typed inspection when the request names one compiled AB input space.</summary>
     public AbMergeInputFacts? AbMergeFacts { get; init; }
 
@@ -237,6 +240,9 @@ public sealed record FirmwareInspectionStatusBatch(
     IReadOnlyList<CompositionIssue> Issues,
     CtrlRamBaseDiscoveryResult? CtrlRamBaseDiscovery = null)
 {
+    /// <summary>Optional BKL MCU version projected from this batch's metadata inspection.</summary>
+    public byte? LdcVersion { get; init; }
+
     /// <summary>Complete reference facts and the effective authoring draft for this batch.</summary>
     public CtrlRamBaseInspection? CtrlRamBaseInspection { get; init; }
 
@@ -268,6 +274,9 @@ public sealed record AbMergeInspectionBatch(
     IReadOnlyDictionary<string, AbMergeInputFacts> Facts,
     IReadOnlyList<CompositionIssue> Issues)
 {
+    /// <summary>Optional BKL MCU version projected from this batch's metadata inspection.</summary>
+    public byte? LdcVersion { get; init; }
+
     public static AbMergeInspectionBatch Empty { get; } =
         new(
             null,

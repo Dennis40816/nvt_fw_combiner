@@ -11,7 +11,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Protects published optional-input states and their V2 defaults.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Gets exactly the six AB Merge Dummy DP states.</summary>
+    /// <summary>Gets all seven AB Merge Dummy DP and optional LDC states.</summary>
     public static TheoryData<string, int> OptionalInputSelections()
     {
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
@@ -27,7 +27,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 }
             }
         }
-        Assert.Equal(6, rows.Count);
+        Assert.Equal(7, rows.Count);
         return rows;
     }
 
@@ -54,7 +54,8 @@ public sealed partial class IcRuleRouteComparisonTests
             IcCatalogSelectionDeclaration wrong = declaration with
             {
                 V2PlanFingerprint = row.Publication.Selections.First(present => present.BindingId == declaration.BindingId &&
-                    present.Facts.ContainsKey("dp-ab-input")).V2PlanFingerprint,
+                    present.Facts.ContainsKey("dp-ab-input") &&
+                    present.Facts.ContainsKey("ldc-input") == declaration.Facts.ContainsKey("ldc-input")).V2PlanFingerprint,
             };
             IcPublishedRoute wrongRow = row with { Publication = row.Publication with { Selections = [wrong] } };
 
@@ -80,7 +81,8 @@ public sealed partial class IcRuleRouteComparisonTests
             IcCatalogSelectionDeclaration baseline = row.Publication.Selections[selectionIndex];
             IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
                 Comparison.Products.Catalog, identity.IcId, baseline.BindingId, baseline.Facts)).Value;
-            (CompiledComposition shape, FirmwareArtifactPayload[] captures) = Comparison.MapBoundCompilationCase(identity, selection);
+            (CompiledComposition shape, FirmwareArtifactPayload[] captures) = Comparison.MapBoundCompilationCase(identity,
+                selection with { Facts = selection.Facts.Remove("ldc-input") });
             TopologySelection? topology = shape.V2Details.Provenance.ResolvedMap.TopologySelection;
             BuiltInV2DynamicCompilationAdapter v2 = new();
             ICanonicalDynamicCompilationAdapter ic = Comparison.Products.DynamicSource.CreateDynamicCompiler().Require();
@@ -102,7 +104,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Contains(declaration.Composition.V2Details.InputContract.Slots, static slot => slot.SlotId == "dp-ab-input");
         }
 
-        /// <summary>Omitted inputs retain the V2 request's exact unknown-slot rejection code on all six states.</summary>
+        /// <summary>Omitted inputs retain the V2 request's exact unknown-slot rejection code on all seven states.</summary>
         [Theory]
         [MemberData(nameof(OptionalInputSelections), MemberType = typeof(IcRuleRouteComparisonTests))]
         public void OptionalInputRequestRejectsForeignSlotLikeV2(string routeId, int selectionIndex)

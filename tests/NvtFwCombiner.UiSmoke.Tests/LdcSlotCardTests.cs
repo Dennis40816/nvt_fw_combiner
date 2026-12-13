@@ -181,12 +181,14 @@ public sealed class LdcSlotCardTests
                 shell.Merge.SelectedMergeMode = mode;
                 foreach (FirmwareSlotViewModel slot in shell.Merge.MergeSlots.Where(static slot => slot.IsOptional))
                 {
-                    Assert.Equal(ExperienceIds.StandardMerge, mode);
+                    Assert.True(mode == ExperienceIds.StandardMerge || (ic == "NT51951" && mode == ExperienceIds.AbMerge),
+                        $"{ic} | {mode} | {slot.SlotId}");
                     _ = optionalIds.Add(slot.SlotId);
                 }
             }
         }
-        Assert.Equal([CompositionSlotIds.MergeLdc], optionalIds.Order(StringComparer.Ordinal));
+        Assert.Equal(new[] { CompositionSlotIds.MergeLdc, CompositionAddressSpaceIds.LdcInput }.Order(StringComparer.Ordinal),
+            optionalIds.Order(StringComparer.Ordinal));
         Assert.True(shell.Merge.DummyDpDisplaySlot.IsOptional);
         Assert.False(shell.Merge.DummyDpDisplaySlot.HasFile);
     }

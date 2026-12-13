@@ -14,7 +14,7 @@ from scripts import ic_files_vendor_options as vendors
 
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = "86e855e9a4611f851ade3d652769af5e3511f8b8"
+BASE = "b8410d041decc1d0c1eba410d061f37e18a7fb0d"
 DECLARATION = "catalog/vendor-options.yaml"
 
 
@@ -90,10 +90,14 @@ def test_schema_rejects_unknown_vendor_kind_capability_and_method(tree, fallback
 def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(tree):
     baseline = copy.deepcopy(tree)
     del baseline.documents[DECLARATION]
-    for path, current in baseline.documents.items():
+    frozen = {}
+    for path in baseline.documents:
         raw = subprocess.run(["git", "show", f"{BASE}:profiles/ic-files/{path}"], cwd=ROOT,
                              capture_output=True, check=True).stdout
-        assert checker.YamlDocument(path, raw).root.plain() == current, path
+        frozen[path] = checker.YamlDocument(path, raw)
+    checker.expand_sources(frozen)
+    for path, document in frozen.items():
+        assert document.root.plain() == baseline.documents[path], path
     baseline.layout_cache = {}
     routes = [route for path, document in baseline.documents.items() if path.startswith("catalog/")
               for route in document["routes"]]

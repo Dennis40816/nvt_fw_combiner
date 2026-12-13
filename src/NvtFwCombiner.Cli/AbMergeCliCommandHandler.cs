@@ -21,6 +21,7 @@ internal static partial class AbMergeCliCommandHandler
             [CompositionAddressSpaceIds.DpAbInput] = "--dp-ab",
             [CompositionAddressSpaceIds.TpAInput] = "--tp-a",
             [CompositionAddressSpaceIds.TpBInput] = "--tp-b",
+            [CompositionAddressSpaceIds.LdcInput] = "--ldc",
         };
 
     internal static async Task<int> RunAsync(
@@ -64,7 +65,7 @@ internal static partial class AbMergeCliCommandHandler
             return UsageError;
         }
 
-        string[] valueOptions = ["--profile", "--dp-ab", "--tp-a", "--tp-b", "--ab-topology", DpModeOption, "--output", "--report", CliBundleOptions.ParentOption, CliBundleOptions.NameOption];
+        string[] valueOptions = ["--profile", "--dp-ab", "--tp-a", "--tp-b", "--ldc", "--ab-topology", DpModeOption, "--output", "--report", CliBundleOptions.ParentOption, CliBundleOptions.NameOption];
         if (!CliOptionParser.TryParse(
                 args[1..],
                 valueOptions,
@@ -369,6 +370,10 @@ internal static partial class AbMergeCliCommandHandler
     {
         var paths = new Dictionary<string, string>(StringComparer.Ordinal);
         HashSet<string> requiredAddressSpaces = [.. requiredAddressSpaceIds];
+        if (options.Values.ContainsKey("--ldc"))
+        {
+            _ = requiredAddressSpaces.Add(CompositionAddressSpaceIds.LdcInput);
+        }
         foreach (string addressSpaceId in requiredAddressSpaces.Order(StringComparer.Ordinal))
         {
             if (!InputOptionsByAddressSpace.TryGetValue(addressSpaceId, out string? optionName))

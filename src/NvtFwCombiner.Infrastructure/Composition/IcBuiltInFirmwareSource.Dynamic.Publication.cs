@@ -120,7 +120,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         }
         CompiledComposition composition = memoryResult.Require().Composition;
         IPhysicalCompilationContext physical = composition.V2Details.Provenance.PhysicalContext;
-        if (physical is not IcPhysicalMapCompilationContext { MetadataMap: { } map } || map.MapId != physical.MapId ||
+        if (physical is not IcPhysicalMapCompilationContext { ResolvedMap.ImageMap: { } map } || map.MapId != physical.MapId ||
             !map.Applicability.MemberIds.Contains(identity.IcId, StringComparer.Ordinal))
         {
             return Missing<MemoryLayoutContextMap?>("Dynamic.Publication.MemoryLayout.ExactMap");

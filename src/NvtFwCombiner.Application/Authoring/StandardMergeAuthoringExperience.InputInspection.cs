@@ -58,6 +58,9 @@ internal sealed partial class StandardMergeAuthoringExperience
                 static input => input.InspectionId,
                 input => batch.Statuses[input.StandardMergeAddressSpaceId!],
                 StringComparer.Ordinal),
-            batch.Issues);
+            batch.Issues)
+        {
+            LdcVersion = LdcVersionMetadataProjector.Read(batch.MetadataInspection),
+        };
     }
 }

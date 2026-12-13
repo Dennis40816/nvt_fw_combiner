@@ -21,6 +21,9 @@ internal sealed partial class ShellTextResources
     public string EventBufferFormatTitle { get; private init; } = string.Empty;
     public string EventBufferVersionLabel { get; private init; } = string.Empty;
 
+    /// <summary>Label for the profile-selected version in an LDC input.</summary>
+    public string LdcVersionLabel { get; private init; } = string.Empty;
+
     public string EventBufferFormatSubtitle { get; private init; } = string.Empty;
 
     public string EventBufferFormatUniqueIdLabel { get; private init; } = string.Empty;

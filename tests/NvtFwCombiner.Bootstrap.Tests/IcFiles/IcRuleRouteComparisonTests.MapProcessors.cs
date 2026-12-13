@@ -14,9 +14,9 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>Parent layout requests use the same closed command checked against the independent package manifest.</summary>
         [Theory]
         [MemberData(nameof(PartialAbMergeRows), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public void MapBoundManifestResolutionRetainsTheClosedHostCommand(string routeId, string binding)
+        public void MapBoundManifestResolutionRetainsTheClosedHostCommand(string routeId, string binding, bool includeLdc)
         {
-            IcRuleSelection selection = PartialAbMergeRule(Comparison.Products.Catalog, routeId, binding);
+            IcRuleSelection selection = PartialAbMergeRule(Comparison.Products.Catalog, routeId, binding, includeLdc);
 
             ImmutableDictionary<string, IcResolvedProcessor> resolved =
                 IcBuiltInFirmwareRouteCompilation.ResolveMapBoundProcessors(Comparison.Products.Catalog, selection);
@@ -42,10 +42,10 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>An invocation outside the closed host catalog remains a typed refusal.</summary>
         [Theory]
         [MemberData(nameof(PartialAbMergeRows), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public void MapBoundManifestResolutionRefusesUnknownHostCommands(string routeId, string binding)
+        public void MapBoundManifestResolutionRefusesUnknownHostCommands(string routeId, string binding, bool includeLdc)
         {
             IcRuleCatalog catalog = Comparison.Products.Catalog;
-            IcRuleSelection selection = PartialAbMergeRule(catalog, routeId, binding);
+            IcRuleSelection selection = PartialAbMergeRule(catalog, routeId, binding, includeLdc);
             string run = Assert.Single(selection.Plan.Steps, static step => step.Kind == IcStepKind.Integrity).Run!;
             IcExternalInvocation declaration = Assert.IsType<IcExternalInvocation>(catalog.Invocations[run]);
             catalog = catalog with

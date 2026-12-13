@@ -332,6 +332,118 @@ plans:
           space: "tp-input"
           region: "slice-pre-check-non-uniform-tp-input-from-tp-input"
         diagnostic: "TP_UNIFORM_CONTENT_WARNING"
+    steps:
+      -
+        kind: "overlay"
+        id: "overlay-selected-inputs"
+        overlap: "reject"
+        from:
+          -
+            space: "dp-input"
+          -
+            space: "tp-input"
+            region: "slice-steps-overlay-tp-from-tp-input"
+        to:
+          space: "output-image"
+          region: "dp-container"
+        from-fields: []
+      -
+        kind: "copy"
+        id: "copy-ldc-1ic-lsgn"
+        when:
+          -
+            fact: "ldc-input"
+            kind: "present"
+          -
+            fact: "tp-ic-count"
+            kind: "equals"
+            equals: 1
+        overlap: "replace-existing"
+        from:
+          space: "ldc-input"
+          region: "ldc-1ic-lsgn"
+        to:
+          space: "output-image"
+          region: "ldc-1ic-lsgn"
+      -
+        kind: "copy"
+        id: "copy-ldc-1ic-main"
+        when:
+          -
+            fact: "ldc-input"
+            kind: "present"
+          -
+            fact: "tp-ic-count"
+            kind: "equals"
+            equals: 1
+        overlap: "replace-existing"
+        from:
+          space: "ldc-input"
+          region: "ldc-1ic-main"
+        to:
+          space: "output-image"
+          region: "ldc-1ic-main"
+      -
+        kind: "copy"
+        id: "copy-ldc-2ic-main"
+        when:
+          -
+            fact: "ldc-input"
+            kind: "present"
+          -
+            fact: "tp-ic-count"
+            kind: "equals"
+            equals: 2
+        overlap: "replace-existing"
+        from:
+          space: "ldc-input"
+          region: "ldc-2ic-main"
+        to:
+          space: "output-image"
+          region: "ldc-2ic-main"
+    post:
+      -
+        kind: "integrity"
+        when:
+          fact: "setting.vendor-footer"
+          kind: "equals"
+          equals: true
+        run: "vendor-footer-for-nt51951-ab-desay-1024k"
+  -
+    id: "standard-merge-for-nt51951-256k-with-ldc"
+    kind: "standard-merge"
+    uses-inputs: ["dp-input", "tp-input", "ldc-input"]
+    initial:
+      kind: "blank"
+      fill: "0xFF"
+      length:
+        inputs: "longest"
+      input: "dp-input"
+      root: "dp-container"
+      size-without-source:
+        extent: "output"
+    settings:
+      -
+        id: "vendor-footer"
+        type: "boolean"
+        default: false
+    user-mappings: []
+    option-defaults: []
+    pre:
+      -
+        kind: "check-non-uniform"
+        id: "dp-content-plausibility"
+        from:
+          space: "dp-input"
+          region: "slice-pre-check-non-uniform-dp-input-from-dp-input"
+        diagnostic: "DP_UNIFORM_CONTENT_WARNING"
+      -
+        kind: "check-non-uniform"
+        id: "tp-content-plausibility"
+        from:
+          space: "tp-input"
+          region: "slice-pre-check-non-uniform-tp-input-from-tp-input"
+        diagnostic: "TP_UNIFORM_CONTENT_WARNING"
       -
         kind: "check-non-uniform"
         id: "ldc-content-plausibility"
@@ -748,6 +860,89 @@ contracts:
     extends: "nt51917-standard-merge-gen-flash-alias"
   -
     id: "nt51951-standard-merge-with-ldc"
+    inputs:
+      -
+        slot-id: "dp-input"
+        role: "dp"
+        artifact-class: "dp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "tp-input"
+        role: "tp"
+        artifact-class: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "ldc-input"
+        role: "ldc"
+        artifact-class: "auxiliary"
+        required: false
+        cardinality: "zero-or-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+    bindings:
+      -
+        space: "dp-input"
+        input: "dp-input"
+        policy: "singleton"
+      -
+        space: "tp-input"
+        input: "tp-input"
+        policy: "singleton"
+      -
+        space: "ldc-input"
+        input: "ldc-input"
+        policy: "singleton"
+    access:
+      -
+        region: "dp-container"
+        access: "explicit-range"
+        reason: "Overlay the whole DP and declared TP window, then paste optional primary LDC windows at the same flash addresses. TP [0xA000, 0x37000) and LDC windows are disjoint, so this equals DP then LDC then TP; the 0x37000 page stays DP."
+    views:
+      -
+        id: "dp-container-source"
+        space: "dp-input"
+        region: "dp-container"
+      -
+        id: "dp-container-output"
+        space: "output-image"
+        region: "dp-container"
+      -
+        id: "dp-identity-source"
+        space: "dp-input"
+        region: "unmapped-prefix"
+      -
+        id: "tp-overlay-source"
+        space: "tp-input"
+        region: "tp-overlay"
+      -
+        id: "tp-overlay-output"
+        space: "output-image"
+        region: "tp-overlay"
+      -
+        id: "ldc-source"
+        space: "ldc-input"
+        region: "ldc-2ic-main"
+    extends: "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
+  -
+    id: "nt51951-standard-merge-256k-with-ldc"
     inputs:
       -
         slot-id: "dp-input"

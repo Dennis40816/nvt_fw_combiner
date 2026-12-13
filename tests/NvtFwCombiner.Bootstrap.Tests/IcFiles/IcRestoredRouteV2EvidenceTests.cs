@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
@@ -55,8 +56,10 @@ public sealed partial class IcRestoredRouteV2EvidenceTests(ITestOutputHelper out
         IcRuleInventoryRoute reviewed = ApplyReviewedSelections(frozen);
 
         Assert.Equal(2, reviewed.Selections.Length);
-        Assert.Equal("standard-merge-for-nt51951-with-ldc", reviewed.Selections[0].Plan);
-        Assert.Equal(reviewed.Selections[0].Facts.Add("ldc-input", IcFactValue.String("selected")), reviewed.Selections[1].Facts);
+        Assert.Equal(ReviewedLdcPlan(routeId), reviewed.Selections[0].Plan);
+        ImmutableDictionary<string, IcFactValue> selected = reviewed.Selections[0].Facts.Add("ldc-input", IcFactValue.String("selected"));
+        Assert.Equal(routeId.EndsWith("-256k", StringComparison.Ordinal)
+            ? selected : selected.Add("tp-ic-count", IcFactValue.Integer(1)), reviewed.Selections[1].Facts);
         _ = Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => ApplyReviewedSelections(reviewed));
     }
 

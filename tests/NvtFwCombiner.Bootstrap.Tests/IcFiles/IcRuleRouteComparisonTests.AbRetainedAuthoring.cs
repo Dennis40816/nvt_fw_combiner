@@ -54,6 +54,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 ic, topology, selected, stamps, actualSession.AuthoringRevision, actualSession, mode);
 
             Assert.Equal(expectedSelection.Issues, actualSelection.Issues);
+            expectedSelection = WithOptionalAbLdc(expectedSelection);
             Assert.Equal(expectedSelection.Slots, actualSelection.Slots);
             Assert.Null(IcContractStructuralComparer.FirstDifference(expectedSelection.InputBindings,
                 actualSelection.InputBindings, "InputBindings"));

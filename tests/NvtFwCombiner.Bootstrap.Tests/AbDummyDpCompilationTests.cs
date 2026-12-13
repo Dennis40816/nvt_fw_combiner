@@ -24,7 +24,8 @@ public sealed class AbDummyDpCompilationTests
         CompiledAuthoringSelectionSnapshot result = BootstrapTestHost.Services.AbMergeAuthoring
             .GetAuthoringSnapshot(icId, topology, [], new Dictionary<string, FileStamp>(),
                 new AuthoringRevision(1), dpMode: AbMergeDpMode.Dummy);
-        Assert.Equal(["tp-a-input", "tp-b-input"], result.InputBindings.Select(static binding => binding.SlotId));
+        string[] expected = icId == "NT51951" ? ["tp-a-input", "tp-b-input", "ldc-input"] : ["tp-a-input", "tp-b-input"];
+        Assert.Equal(expected, result.InputBindings.Select(static binding => binding.SlotId));
     }
 
     /// <summary>The runtime never invents NT51950's operator topology selection.</summary>

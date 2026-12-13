@@ -10,7 +10,10 @@
     <ProjectReference Include="..\..\src\NvtFwCombiner.DistributionLauncher\NvtFwCombiner.DistributionLauncher.csproj" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.Bootstrap\NvtFwCombiner.Bootstrap.csproj" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.VersionManagement.Application\NvtFwCombiner.VersionManagement.Application.csproj" />
+    <ProjectReference Include="..\..\src\NvtFwCombiner.VersionManagement.Infrastructure\NvtFwCombiner.VersionManagement.Infrastructure.csproj" />
     <ProjectReference Include="..\NvtFwCombiner.TestSupport\NvtFwCombiner.TestSupport.csproj" />
+    <ProjectReference Include="..\NvtFwCombiner.ReadyProbe\NvtFwCombiner.ReadyProbe.csproj"
+                      ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Headless.XUnit" PrivateAssets="all" />
@@ -19,7 +22,9 @@
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeIcFileEditor.cs" Link="UiPorts\FakeIcFileEditor.cs" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\VersionManagement\ManualTimeProvider.cs" Link="ManualTimeProvider.cs" />
+    <Compile Include="..\NvtFwCombiner.Infrastructure.Tests\VersionManagement\FileSystemManagedVersionRepositoryTests.Package.cs" Link="FileSystemManagedVersionRepositoryTests.Package.cs" />
+    <Compile Include="..\NvtFwCombiner.Bootstrap.Tests\ManagedDistributionLauncherHostServicesTests.Payload.cs" Link="ManagedDistributionLauncherHostServicesTests.Payload.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\BuiltInFirmwareComparisonTestSupport.cs"
              Link="BuiltInFirmwareComparisonTestSupport.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\BuiltInFirmwareComparisonTestSupport.Rebinding.cs"
@@ -30,7 +35,6 @@
              Link="DeliveredReportComparison.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\VendorOptionsSamples.cs" Link="UiPorts\VendorOptionsSamples.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeVendorOptionsSession.cs" Link="UiPorts\FakeVendorOptionsSession.cs" />
-    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeIcFileStateSession.cs" Link="UiPorts\FakeIcFileStateSession.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeUserScriptCatalog.cs" Link="UiPorts\FakeUserScriptCatalog.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\UiPortSamples.cs" Link="UiPorts\UiPortSamples.cs" />
   </ItemGroup>
@@ -52,4 +56,5 @@
           DestinationFiles="@(_CatalogProbeHostFiles->'$(OutDir)cph\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
+  <Import Project="..\NvtFwCombiner.ReadyProbe\SingleFileProbe.targets" />
 </Project>

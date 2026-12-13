@@ -22,7 +22,7 @@ internal sealed partial class IcPublishedPlanBinding
         IcTreeSourceIdentity source, IcRuntimePlanAuthority? authority, IcRuleCompileRequest request,
         ImmutableDictionary<string, IcFactValue>? requestFacts = null)
     {
-        IcRuntimePlanKind requestKind = route.Publication.Axes.WorkflowId == ExperienceIds.GeneralMerge
+        IcRuntimePlanKind requestKind = route.Traits.IsLogical
             ? IcRuntimePlanKind.Logical : IcRuntimePlanKind.Reference;
         IcFileResult<IcRuleSelection> selected = SelectRuntime(route, declaration, catalog, source, authority, requestKind,
             requestFacts);
@@ -74,12 +74,11 @@ internal sealed partial class IcPublishedPlanBinding
             return new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.RuntimeSpecializationNotDeclared,
                 new SourceMark(1, 1, declaration.SourcePath), "profile.ic.runtime-specialization.not-declared"));
         }
-        IcRuntimePlanKind? declaredKind = route.Publication.Axes.WorkflowId switch
+        IcRuntimePlanKind? declaredKind = route.Traits switch
         {
-            ExperienceIds.GeneralMerge => IcRuntimePlanKind.Logical,
-            ExperienceIds.GeneralReplace => IcRuntimePlanKind.Reference,
-            ExperienceIds.CtrlRamReplace => route.DynamicPublication?.CompositeProfileId is not null
-                ? IcRuntimePlanKind.Bank : IcRuntimePlanKind.Reference,
+            { IsLogical: true } => IcRuntimePlanKind.Logical,
+            { IsCtrlRam: true } when route.DynamicPublication?.CompositeProfileId is not null => IcRuntimePlanKind.Bank,
+            { IsReference: true } => IcRuntimePlanKind.Reference,
             _ => null,
         };
         bool kindMatches = authority.Kind == declaredKind && requestKind == declaredKind;

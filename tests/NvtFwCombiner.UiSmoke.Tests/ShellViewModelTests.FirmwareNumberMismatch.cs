@@ -1,6 +1,6 @@
 using System.Text.Json;
-using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -311,7 +311,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal((byte)2, viewModel.WorkflowSession.FirmwareNumberMismatchDetectedChipCount);
     }
 
-    /// <summary>Cancel preserves the UI choice but Build still reaches the backend mismatch gate and publishes no output.</summary>
+    /// <summary>Cancel preserves the UI choice and the mismatch blocks Build before output confirmation.</summary>
     [Fact]
     public async Task FirmwareNumberMismatchCancelThenBuildRemainsFailClosed()
     {
@@ -339,20 +339,16 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.False(viewModel.Replace.CanBuildReplace);
         Assert.False(viewModel.Replace.BuildReplaceCommand.CanExecute(null));
         string outputPath = workspace.PathFor("must-not-exist.bin");
-        await viewModel.Replace.BuildReplaceAsync(outputPath);
+        UiRunResultViewModel before = viewModel.RunSession.LastRunResult;
+        Assert.False(await MainWindow.OpenReplaceBuildSettingsAsync(viewModel.Replace));
+        Assert.False(viewModel.OutputDelivery.IsOpen);
 
-        Assert.False(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
+        Assert.Same(before, viewModel.RunSession.LastRunResult);
         Assert.Equal(IcNumberSelectionTokens.SingleChip, viewModel.WorkflowSession.SelectedNumber);
         Assert.False(File.Exists(outputPath));
         Assert.Equal(immutableBase, File.ReadAllBytes(basePath));
-        Assert.True(viewModel.Reports.IsReportModalOpen);
-        using var report = JsonDocument.Parse(viewModel.Reports.LoadedReportJson);
-        Assert.Contains(
-            report.RootElement.GetProperty("Issues").EnumerateArray(),
-            issue => issue.GetProperty("Code").GetString() == CompositionPlanningIssueCodes.UiRunFailed &&
-                issue.GetProperty("Message").GetString()!.Contains(
-                    AuthoringSessionIssueCodes.StaleInspection,
-                    StringComparison.Ordinal));
-        Assert.False(report.RootElement.GetProperty("Output").GetProperty("Committed").GetBoolean());
+        Assert.False(viewModel.BuildResult.HasLatestCommittedOutput);
+        Assert.False(viewModel.Reports.IsReportModalOpen);
+        Assert.False(viewModel.Reports.HasLoadedReport);
     }
 }

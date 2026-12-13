@@ -167,7 +167,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
             return Missing<IcPhysicalMapCompilationContext>($"Routes[{identity.RouteId}].Context.StaticMapResolution");
         }
         IcFileResult<IcPhysicalMapCompilationContext> projected = IcContractProjector.ProjectStaticPhysicalContext(
-            selection, compilationIdentity, facts);
+            selection, compilationIdentity, facts, profile.MetadataPlan.Select(static binding => binding.StructureId!));
         return projected is IcFileResult<IcPhysicalMapCompilationContext>.Success success
             ? new BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext>.Available(success.Value)
             : StaticProjectionFailure<IcPhysicalMapCompilationContext>(identity,

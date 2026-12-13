@@ -15,7 +15,7 @@ internal static partial class IcRuleRouteComparisonFixture
             other.Binding == selection.Binding && other.Layout == selection.Layout && other.Plan == selection.Plan &&
             other.Facts.ContainsKey(optionalInput)))
         {
-            return key + "|without=" + optionalInput;
+            return key + "|without=" + optionalInput + (selection.Facts.ContainsKey("ldc-input") ? "|with=ldc-input" : string.Empty);
         }
         if (selection.Facts.ContainsKey("ldc-input"))
         {

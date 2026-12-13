@@ -10,7 +10,7 @@ namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
 /// <summary>Exercises AB declarations through the IC source with reordered publication selections.</summary>
 public sealed partial class BuiltInIcTreeSourceTests
 {
-    /// <summary>A narrower first selection cannot lose the unoffered auxiliary member from authoring.</summary>
+    /// <summary>A narrower first selection cannot lose the offered optional LDC member from authoring.</summary>
     [Fact]
     public void AbAuthoringKeepsClosedAuxiliaryMemberWhenNarrowSelectionComesFirst()
     {
@@ -32,9 +32,9 @@ public sealed partial class BuiltInIcTreeSourceTests
 
         Assert.EndsWith("@format=desay", source.FindDynamicPublication(identity)!.Publication.Selections[0].BindingId, StringComparison.Ordinal);
         Assert.Equal(expected.InputBindings, actual.InputBindings);
-        Assert.DoesNotContain(actual.InputBindings, static binding => binding.SlotId == "ldc-input");
-        Assert.Equal(["dp-ab-input"], actual.SelectionGroupMemberSlotIds);
-        Assert.Equal(["ldc-input"], actual.UnofferedAuxiliaryGroupMemberSlotIds);
+        Assert.Contains(actual.InputBindings, static binding => binding.SlotId == "ldc-input");
+        Assert.Equal(["dp-ab-input", "ldc-input"], actual.SelectionGroupMemberSlotIds);
+        Assert.Empty(actual.UnofferedAuxiliaryGroupMemberSlotIds);
         Assert.Equal(expected.TpAInputBinding, actual.TpAInputBinding);
         Assert.Equal(expected.TpBInputBinding, actual.TpBInputBinding);
     }

@@ -39,8 +39,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 V2BankReferenceAdmission.ValidateSelectedBank(bank.BankInstanceId, seen);
                 IcRuleSelection local = IcRuleCompiler.SelectBankLocal(_source.Catalog.Require(), outer, bank.BankInstanceId, topology);
                 V2CompositionPlanCompiler.ValidateRuntimeReferenceBankBinding(bank.Replace, reference.ArtifactId,
-                    local.Layout.Size.Length!.Value, outer.Layout.BankProcessing.Any(static processing =>
-                        processing.AddressRebases.Any(static rebase => !rebase.Restore))
+                    local.Layout.Size.Length!.Value, outer.Layout.BankFinalization == BankReferenceFinalizationKind.RunAbHeaderProcessor
                         ? "Bank-local Reference binding must identify the captured AB Reference and its local prefix."
                         : "Bank-local Reference binding must identify the captured AB Reference and local capacity.");
                 sharedSources = V2BankReferenceAdmission.RequireSharedBankSources(bank, sharedSources);
