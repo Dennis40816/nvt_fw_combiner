@@ -152,7 +152,7 @@ internal static class V2StandardMergeGoldenTestSupport
             outputNamingInspection: acceptedNaming,
             outputNamingAdmission: namingAdmission,
             resolvedCapability: acceptedCapability);
-        return await service.PreviewAsync(request, CancellationToken.None).ConfigureAwait(false);
+        return await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None).ConfigureAwait(false);
     }
 
     internal static void AssertSuccessfulGoldenOutput(

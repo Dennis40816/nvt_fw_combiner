@@ -178,7 +178,7 @@ public sealed class TrustedProfileBundleCatalogProjectionTests
                 CompiledInputArtifactClass.ReferenceImage)],
             "v2-output.bin");
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(Enumerable.Range(0, 16).Select(static value => (byte)value).ToArray(), result.OutputBytes.ToArray());

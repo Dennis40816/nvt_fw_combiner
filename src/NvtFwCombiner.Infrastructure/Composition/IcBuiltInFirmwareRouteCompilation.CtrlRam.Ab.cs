@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -17,7 +18,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     {
         try
         {
-            V2BankReferenceAdmission.ValidateSelectedBankCount(requests.Count);
+            BankReferenceAdmission.ValidateSelectedBankCount(requests.Count);
             string banks = requests.Count == 2 ? "both" : requests[0].BankInstanceId == "a-bank" ? "a" : "b";
             BuiltInFirmwareSourceResult<IcBankReplaceCandidate> candidate = SelectBankReplaceCandidate(
                 identity, row, count, banks, requests);
@@ -35,13 +36,13 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             HashSet<string> seen = new(StringComparer.Ordinal);
             foreach (V2RuntimeReferenceBankReplaceRequest bank in requests.OrderBy(static bank => bank.BankInstanceId, StringComparer.Ordinal))
             {
-                V2BankReferenceAdmission.ValidateSelectedBank(bank.BankInstanceId, seen);
+                BankReferenceAdmission.ValidateSelectedBank(bank.BankInstanceId, seen);
                 IcRuleSelection local = IcRuleCompiler.SelectBankLocal(_source.Catalog.Require(), outer, bank.BankInstanceId, topology);
-                V2CompositionPlanCompiler.ValidateRuntimeReferenceBankBinding(bank.Replace, reference.ArtifactId,
+                BankReferenceAdmission.ValidateRuntimeReferenceBankBinding(bank.Replace, reference.ArtifactId,
                     local.Layout.Size.Length!.Value, outer.Layout.BankFinalization == BankReferenceFinalizationKind.RunAbHeaderProcessor
                         ? "Bank-local Reference binding must identify the captured AB Reference and its local prefix."
                         : "Bank-local Reference binding must identify the captured AB Reference and local capacity.");
-                sharedSources = V2BankReferenceAdmission.RequireSharedBankSources(bank, sharedSources);
+                sharedSources = BankReferenceAdmission.RequireSharedBankSources(bank, sharedSources);
                 IReadOnlyList<CompositionIssue> admissionIssues = IcContractProjector.ValidateRuntimeReferenceRequest(local, bank.Replace);
                 if (admissionIssues.Count != 0)
                 {
