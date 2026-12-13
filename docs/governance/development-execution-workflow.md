@@ -271,13 +271,14 @@ a non-merge commit, even if the tree stays the same.
 For each listed reviewer, use the current head if it has any record from
 that reviewer. Otherwise use the nearest proven head with such a record.
 Apply the same latest-record, role, identity and runtime checks at that SHA.
-A failed record cannot fall back to an older head. On each proven head, take
-each reviewer's latest record there. If it rejects, in any review state and
-whatever head its block names, it blocks every acceptance from an older head.
-This holds whether the rejection is on the current head or on a carried head.
-A further base merge, or the same reviewer's later record on a newer head,
-cannot clear it. An acceptance on the rejected head or a newer one still
-counts. Octopus merges and merges that `merge-tree` reports as conflicting stop
+A failed record cannot fall back to an older head. Carrying fails closed.
+Find the newest proven head that holds any listed reviewer's record that does
+not count there: a rejection, an open P0/P1, an incomplete or malformed
+record, or a wrong review state, head or mode. Every record counts for this,
+not only each reviewer's latest. No acceptance carries from a head older than
+that head. A further base merge or a later record cannot clear it. An
+acceptance on that head or a newer one still counts, and records on the
+current head keep the exact-head rule. Octopus merges and merges that `merge-tree` reports as conflicting stop
 the walk. The job summary identifies each carried record's reviewed SHA and
 merge count.
 

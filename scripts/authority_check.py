@@ -479,13 +479,20 @@ def parse_review_record(body: str) -> ReviewRecord:
     )
 
 
-def _rejects(review: Review) -> bool:
-    """Whether a review's record rejects, in any review state and for any head it names."""
+def _checked_record(
+    review: Review, head: str, block: AuthorityBlock | None
+) -> tuple[ReviewRecord | None, str | None]:
+    """The record problem on its head, plus the runtime/mode rule against the declared author."""
 
-    try:
-        return parse_review_record(review.body).verdict == "reject"
-    except AuthorityError:
-        return False
+    record, problem = _record_problem(review, head)
+    if problem is None and record is not None and block is not None:
+        author_runtime = block.implementation_owner.split("/", 1)[0].casefold()
+        reviewer_runtime = record.reviewer.split("/", 1)[0].casefold()
+        if reviewer_runtime == author_runtime and record.mode != "same-runtime-fresh-session":
+            problem = "same runtime requires same-runtime-fresh-session review mode"
+        elif reviewer_runtime != author_runtime and record.mode != "other-runtime":
+            problem = "different runtime requires other-runtime review mode"
+    return record, problem
 
 
 def _record_problem(review: Review, head: str) -> tuple[ReviewRecord | None, str | None]:
@@ -645,15 +652,16 @@ def evaluate(inputs: CheckInputs) -> Verdict:
     record_notes: list[str] = []
     valid: list[str] = []
     carried: list[tuple[int, str]] = []
-    # The newest head on which any reviewer's latest record rejects, in any review state and
-    # whatever head its block names. A record cannot carry from a head older than a rejection:
-    # that rejected head would fail with the same records. A later record on a newer head
-    # does not clear the rejection.
-    nearest_rejection = len(heads)
+    # Carrying fails closed. The newest proven head that holds any listed reviewer's record
+    # that does not count (a rejection, an open P0/P1, an incomplete or malformed record, a
+    # wrong state, head or mode), however old or new that record is, limits carrying: no
+    # acceptance carries from a head older than it. A later record never clears it. Records
+    # on the current head keep the exact-head rule.
+    nearest_block = len(heads)
     for by_head in by_principal.values():
         for head, reviews in by_head.items():
-            if _rejects(max(reviews, key=lambda review: (review.submitted_at, review.id))):
-                nearest_rejection = min(nearest_rejection, heads.index(head))
+            if any(_checked_record(review, head, block)[1] is not None for review in reviews):
+                nearest_block = min(nearest_block, heads.index(head))
     for _, by_head in sorted(by_principal.items()):
         head = min(by_head, key=heads.index)
         distance = heads.index(head)
@@ -663,14 +671,7 @@ def evaluate(inputs: CheckInputs) -> Verdict:
             if record is not None:
                 added_roles |= record.added_roles
         latest = max(reviews, key=lambda review: (review.submitted_at, review.id))
-        record, problem = _record_problem(latest, head)
-        if problem is None and record is not None and block is not None:
-            author_runtime = block.implementation_owner.split("/", 1)[0].casefold()
-            reviewer_runtime = record.reviewer.split("/", 1)[0].casefold()
-            if reviewer_runtime == author_runtime and record.mode != "same-runtime-fresh-session":
-                problem = "same runtime requires same-runtime-fresh-session review mode"
-            elif reviewer_runtime != author_runtime and record.mode != "other-runtime":
-                problem = "different runtime requires other-runtime review mode"
+        record, problem = _checked_record(latest, head, block)
         if problem is None and record is not None:
             note = f"{latest.login} review {latest.id} ({record.reviewer}, {record.verdict})"
             if distance == 0:
@@ -683,11 +684,12 @@ def evaluate(inputs: CheckInputs) -> Verdict:
                 f"{latest.login}: latest record (review {latest.id}) does not count: {problem}"
             )
     for distance, note in carried:
-        if distance <= nearest_rejection:
+        if distance <= nearest_block:
             valid.append(note)
         else:
             record_notes.append(
-                f"{note} does not count: a newer head, {heads[nearest_rejection]}, has a rejection"
+                f"{note} does not count: a newer head, {heads[nearest_block]}, "
+                "has a record that does not count"
             )
     verdict.valid_records = tuple(valid)
 

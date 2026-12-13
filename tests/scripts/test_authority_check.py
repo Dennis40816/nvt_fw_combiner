@@ -566,7 +566,7 @@ class EvaluationTests(unittest.TestCase):
         oldest = "c" * 40
         reviews = (
             review(number=2, commit=OLDER, body=record_body(head=OLDER)),
-            review(number=3, commit=OLDER, body=record_body(head=OLDER, state="incomplete")),
+            review(number=3, commit=OLDER, body=record_body(head=OLDER), at="2026-09-27T10:30:00Z"),
             review(OWNER, number=4, commit=oldest, body=record_body(head=oldest)),
             review(
                 number=5, commit=oldest, body=record_body(head=oldest), at="2026-09-27T11:00:00Z"
@@ -576,9 +576,63 @@ class EvaluationTests(unittest.TestCase):
             inputs([CODE], description(), reviews, carried_heads=(OLDER, oldest))
         )
         self.assert_passes(verdict)
+        self.assertEqual(len(verdict.valid_records), 2)
+        bot = next(note for note in verdict.valid_records if "review 3" in note)
+        owner = next(note for note in verdict.valid_records if OWNER[0] in note)
+        self.assertIn(OLDER, bot)
+        self.assertIn(oldest, owner)
+        self.assertNotIn("review 5", " ".join(verdict.valid_records))
+
+    def test_any_record_that_does_not_count_blocks_older_acceptances(self) -> None:
+        oldest = "c" * 40
+        accepted = review(OWNER, number=2, commit=oldest, body=record_body(head=oldest))
+        cases = {
+            "rejection then incomplete on the same head": (
+                review(number=3, commit=OLDER, body=record_body(head=OLDER, verdict="reject")),
+                review(
+                    number=4,
+                    commit=OLDER,
+                    body=record_body(head=OLDER, state="incomplete"),
+                    at="2026-09-27T11:00:00Z",
+                ),
+            ),
+            "rejection then acceptance on the same head": (
+                review(number=3, commit=OLDER, body=record_body(head=OLDER, verdict="reject")),
+                review(
+                    number=4,
+                    commit=OLDER,
+                    body=record_body(head=OLDER),
+                    at="2026-09-27T11:00:00Z",
+                ),
+            ),
+            "malformed record": (
+                review(number=3, commit=OLDER, body=record_body(head=OLDER, openP0P1="1")),
+            ),
+            "acceptance with an open P1 on the current head": (
+                review(number=3, body=record_body(openP0P1=1)),
+            ),
+        }
+        for name, others in cases.items():
+            with self.subTest(name):
+                verdict = check.evaluate(
+                    inputs(
+                        [CODE],
+                        description(),
+                        (accepted, *others),
+                        carried_heads=(OLDER, oldest),
+                    )
+                )
+                self.assertNotIn(oldest, " ".join(verdict.valid_records))
+
+    def test_acceptance_on_a_head_with_a_rejection_still_carries(self) -> None:
+        rejected = review(number=2, commit=OLDER, body=record_body(head=OLDER, verdict="reject"))
+        accepted = review(OWNER, number=3, commit=OLDER, body=record_body(head=OLDER))
+        verdict = check.evaluate(
+            inputs([CODE], description(), (rejected, accepted), carried_heads=(OLDER,))
+        )
+        self.assert_passes(verdict)
         self.assertEqual(len(verdict.valid_records), 1)
         self.assertIn(OWNER[0], verdict.valid_records[0])
-        self.assertIn(oldest, verdict.valid_records[0])
 
     def test_carried_record_must_match_its_head_and_runtime_mode(self) -> None:
         for body in (record_body(), record_body(head=OLDER, mode="same-runtime-fresh-session")):
