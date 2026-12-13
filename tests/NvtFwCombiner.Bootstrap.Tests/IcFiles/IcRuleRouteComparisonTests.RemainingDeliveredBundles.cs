@@ -43,7 +43,7 @@ public sealed partial class IcRuleRouteComparisonTests
             (JsonObject actual, ResolvedCapability actualPublication) = await BuildWorkflowDeliveryAsync(current, workspace, "ic", workflow, options);
 
             Comparison.AssertReportProjectionEqual(expected, actual, expectedPublication, actualPublication);
-            AssertDeliveredBundlesEqual(expected, actual);
+            DeliveredReportComparison.AssertDeliveredBundlesEqual(expected, actual);
         }
 
         /// <summary>Automatic folder and file names, including repeat-delivery suffixes, retain complete V2 bundles.</summary>
@@ -64,7 +64,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(Path.GetFileName(expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()),
                 Path.GetFileName(actual["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()));
             Comparison.AssertReportProjectionEqual(expected, actual, expectedPublication, actualPublication);
-            AssertDeliveredBundlesEqual(expected, actual);
+            DeliveredReportComparison.AssertDeliveredBundlesEqual(expected, actual);
         }
 
         /// <summary>An existing file cannot become a bundle parent on either source, and refusal writes no artifacts.</summary>

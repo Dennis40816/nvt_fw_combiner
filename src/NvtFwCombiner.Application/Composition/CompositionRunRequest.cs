@@ -153,10 +153,7 @@ public sealed partial class CompositionRunRequest
                 compiledComposition) ||
             !StringComparer.Ordinal.Equals(
                 resolvedCapability.CapabilityFingerprint,
-                compiledComposition.CapabilityFingerprint) ||
-            !StringComparer.Ordinal.Equals(
-                resolvedCapability.CompiledComposition.CompilationFingerprint,
-                compiledComposition.CompilationFingerprint))
+                compiledComposition.CapabilityFingerprint))
         {
             throw new ArgumentException(
                 "Resolved report capability must own the exact executable compilation.",

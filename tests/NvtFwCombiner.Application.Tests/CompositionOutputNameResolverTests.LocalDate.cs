@@ -33,7 +33,7 @@ public sealed partial class CompositionOutputNameResolverTests
         CompositionRunRequest enabled = original.WithVendorFooterCompilation(CompiledComposition.CreateV2RuntimeExecutable(plan, composition.V2Details));
         DateTimeOffset started = new(2026, 7, 28, 23, 59, 59, TimeSpan.FromHours(8));
         Dictionary<string, byte[]> bytes = new(StringComparer.Ordinal) { [ArtifactBindingId] = fixture.Bytes };
-        OutputNameResolution name = CompiledOutputNameResolver.ResolveRule(enabled, bytes, [fixture.InputSummary], started.ToUniversalTime(), started);
+        OutputNameResolution name = CompiledOutputNameResolver.Resolve(enabled, bytes, [fixture.InputSummary], started.ToUniversalTime(), runDateLocal: started);
         CompositionExecutionResult execution = CompositionEngine.Execute(enabled.CompiledComposition.Plan, new CompositionExecutionInput(bytes, started));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, execution.Status);
@@ -150,5 +150,23 @@ public sealed partial class CompositionOutputNameResolverTests
         TimeZoneInfo.AdjustmentRule rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
             new DateTime(2020, 1, 1), new DateTime(2030, 12, 31), TimeSpan.FromHours(1), spring, autumn);
         return TimeZoneInfo.CreateCustomTimeZone("naming-daylight", TimeSpan.FromHours(-5), "Daylight test", "Standard", "Daylight", [rule]);
+    }
+
+    /// <summary>The renderer accepts the captured local date independently of the UTC start.</summary>
+    [Fact]
+    public void ExplicitLocalRunDateMatchesOffsetAcrossUtcMidnight()
+    {
+        InspectionFixture fixture = CreateInspectionFixture(includeDpcmi: true);
+        DateTimeOffset local = RunTime.ToOffset(TimeSpan.FromHours(8));
+
+        OutputNameResolution actual = CompiledOutputNameResolver.ResolveNormal("NT51929", NormalFlashCodeOutput(),
+            NormalFlashCodeOutput().FileNameTemplate, false, fixture.AcceptedInspection, [fixture.InputSummary], RunTime, runDateLocal: local);
+        OutputNameResolution current = CompiledOutputNameResolver.ResolveNormal("NT51929", NormalFlashCodeOutput(),
+            NormalFlashCodeOutput().FileNameTemplate, false, fixture.AcceptedInspection, [fixture.InputSummary], local);
+
+        Assert.Equal("NT51929_FlashCode_D8205T8004_20260729.bin", actual.FileName);
+        Assert.Equal(actual.FileName, current.FileName);
+        Assert.Equal(RunTime, current.Summary?.ResolvedAtUtc);
+        Assert.Equal("run-date-local", Assert.IsType<OutputNamingSummary>(actual.Summary).DateSource);
     }
 }

@@ -294,8 +294,8 @@ public sealed class AbCtrlRamAutoDetectionTests
         (_, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
         CtrlRamBaseInspection valid = Inspect(bytes, false).CtrlRamBaseInspection!;
         Assert.Empty(valid.Issues);
-        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51929", null,
-            out CompiledComposition? standard, out _));
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51929", dpInputLength: null, selectedInputSlotIds: null,
+            out CompiledComposition? standard, out _, out _));
         ByteRange dpRange = standard!.V2Details.Provenance.ValidationRequirements.OfType<CompiledUniformInputRangeValidation>()
             .Single(static validation => validation.AddressSpaceId == CompositionAddressSpaceIds.DpInput).Ranges[0];
         foreach (CtrlRamBaseBankInspection bank in valid.Banks)

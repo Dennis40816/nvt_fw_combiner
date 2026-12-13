@@ -162,8 +162,9 @@ public sealed class StandardMergeWorkbenchGoldenTests
         // 2026-12-11: the INX footer fingerprint binding and the locked vendor-options source.
         // 2026-12-11: optional AB LDC and LDC version metadata change embedded tree/receipt custody (ADR 0090).
         // 2026-12-12: retiring the Desay AB bindings changes the profile tree fingerprints in that custody.
+        // 2026-12-12: the Customization Features table adds one embedded file (v3 item 54A, ADR 0096).
         Assert.Equal(
-            "55b78c86d3eba0295d4eadb8f978f25e076d9835197ee39f76049c1f0b774855",
+            "dc1460843b82320f8e794bae1576e0faf11c9423eed1d9652e8d0b1120dfe5d0",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],

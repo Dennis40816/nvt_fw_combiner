@@ -14,7 +14,7 @@ from scripts import ic_files_vendor_options as vendors
 
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = "b8410d041decc1d0c1eba410d061f37e18a7fb0d"
+BASE = "e6cf1d0160fecc0bae7c1ed7c802425dbf3d690f"
 DECLARATION = "catalog/vendor-options.yaml"
 
 

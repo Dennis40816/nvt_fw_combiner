@@ -11,7 +11,7 @@ internal static partial class IcPublishedRouteAdmission
     internal static IcRuleCatalog Bind(
         IcRuleCatalog catalog, ImmutableDictionary<string, YamlMapping> documents)
     {
-        ImmutableArray<IcPublishedRoute>.Builder routes = ImmutableArray.CreateBuilder<IcPublishedRoute>();
+        List<(IcPublishedRoute Route, SourceMark Mark)> routes = [];
         HashSet<string> ids = new(StringComparer.Ordinal);
         HashSet<IcCatalogRouteAxes> axesSeen = [];
         foreach (YamlNode node in documents.Where(static pair => pair.Key.StartsWith("catalog/", StringComparison.Ordinal))
@@ -42,11 +42,6 @@ internal static partial class IcPublishedRouteAdmission
                     : declaration with { Facts = IcRuleSelector.RequestDefaults(catalog, declaration).SetItems(facts) };
             })];
             IcCatalogRoutePublication publication = new(axes, selections);
-            IcCatalogProjectionResult projection = IcCatalogProjector.Project(catalog, [publication]);
-            if (!projection.Succeeded)
-            {
-                throw Error(node, IcFileErrorCode.InvalidField, id);
-            }
             ImmutableArray<string> discriminators = Strings(node, "discriminator-facts");
             if (discriminators.Any(fact => selections.All(selection => !selection.Facts.ContainsKey(fact))) ||
                 (selections.Length == 1 && !discriminators.IsEmpty) ||
@@ -61,14 +56,15 @@ internal static partial class IcPublishedRouteAdmission
             {
                 throw Error(node, IcFileErrorCode.DuplicateId, "profiles");
             }
-            routes.Add(new IcPublishedRoute(id, publication, profiles,
+            routes.Add((new IcPublishedRoute(id, publication, profiles,
                 [.. Strings(node, "request-facts").Concat(selections.SelectMany(selection =>
                     IcRuleSelector.RequestDefaults(catalog, selection).Keys)).Distinct(StringComparer.Ordinal)], discriminators)
             {
                 DynamicPublication = IcContractProjector.ReadDynamicPublication(node),
-            });
+            }, node.Mark));
         }
-        return IcFileTreeLoader.BindVendorOptions(catalog with { PublishedRoutes = routes.ToImmutable() }, documents);
+        return IcFileTreeLoader.BindVendorOptions(new IcRuleCatalog(catalog with { Ics = IcFileTreeLoader.BindFeatures(catalog.Ics, documents) },
+            routes), documents);
     }
 
     private static IcPublishedProfile ReadPublishedProfile(YamlNode node)

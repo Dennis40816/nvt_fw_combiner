@@ -44,7 +44,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
                 ? inputs[CompositionAddressSpaceIds.DpInput].LongLength
                 : null,
             inputs.Keys,
-            out CompiledComposition? composition,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(compiled, string.Join(Environment.NewLine, issues.Select(static issue => issue.Message)));
@@ -129,8 +129,8 @@ public sealed class BuiltInV2StandardMergeRoutingTests
         Assert.True(File.Exists(deployedManifestPath), $"Deployed bundle manifest is missing: {deployedManifestPath}");
         bool compiled = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            dpInputLength: null,
-            out CompiledComposition? composition,
+            dpInputLength: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(compiled, string.Join(Environment.NewLine, issues.Select(static issue => issue.Message)));
@@ -169,7 +169,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
                 CompositionAddressSpaceIds.TpInput,
                 CompositionAddressSpaceIds.LdcInput,
             ],
-            out CompiledComposition? composition,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(compiled, string.Join(Environment.NewLine, issues.Select(static issue => issue.Message)));
@@ -242,8 +242,8 @@ public sealed class BuiltInV2StandardMergeRoutingTests
     {
         bool compiled = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            dpInputLength,
-            out CompiledComposition? composition,
+            dpInputLength, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(compiled, string.Join(Environment.NewLine, issues.Select(static issue => issue.Message)));

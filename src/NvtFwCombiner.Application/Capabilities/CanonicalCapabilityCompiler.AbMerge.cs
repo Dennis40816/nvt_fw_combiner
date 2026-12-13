@@ -23,7 +23,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
             return false;
         }
 
-        if (!_dynamicCompiler.Value.TryGetAbAuthoringDefinition(current.Route.Identity,
+        if (!DynamicCompiler.Value.TryGetAbAuthoringDefinition(current.Route.Identity,
                 out CanonicalAbAuthoringDefinition? candidate, out issues) || candidate is null || issues.Count != 0)
         {
             if (issues.Count == 0)
@@ -43,16 +43,6 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
 
         definition = candidate;
         return true;
-    }
-
-    internal bool TryCompileAbMerge(
-        string icId,
-        TopologySelection? requestedTopology,
-        [NotNullWhen(true)] out CompiledComposition? composition,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        return TryCompileAbMergeCapability(icId, requestedTopology, null,
-            out composition, out _, out issues);
     }
 
     internal bool TryCompileAbMergeCapability(
@@ -90,18 +80,6 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
             requestedMapCapacity: null, selectedInputSlotIds,
             out composition, out capability, out issues, requestedTopology);
         return composition is not null;
-    }
-
-    internal bool TryCompileAbMerge(
-        string icId,
-        [NotNullWhen(true)] out CompiledComposition? composition,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        return TryCompileAbMerge(
-            icId,
-            requestedTopology: null,
-            out composition,
-            out issues);
     }
 
     internal IReadOnlyList<CapabilityTopologyChoice> GetAbMergeTopologyChoices(

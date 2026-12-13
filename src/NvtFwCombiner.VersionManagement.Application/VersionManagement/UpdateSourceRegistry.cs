@@ -184,7 +184,11 @@ public sealed record UpdateSourceRegistryReplicaObservation(
     int Position,
     UpdateSourceRegistryLoadIssue Issue,
     long? RegistryRevision,
-    bool IsSelected);
+    bool IsSelected)
+{
+    /// <summary>Gets the one-based backup number, or null for the primary replica.</summary>
+    public int? BackupNumber => Position == 1 ? null : Position - 1;
+}
 
 /// <summary>Reads one fixed registry without choosing or persisting an effective source.</summary>
 public interface IUpdateSourceRegistry

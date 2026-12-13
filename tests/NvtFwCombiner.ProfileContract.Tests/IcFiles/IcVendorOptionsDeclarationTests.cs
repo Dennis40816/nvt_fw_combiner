@@ -88,7 +88,7 @@ public sealed partial class IcVendorOptionsDeclarationTests
 
     private static IcFileSource[] Snapshot()
     {
-        string root = RepositoryPaths.FromRepositoryRoot("profiles", "ic-files");
+        string root = RepositoryPaths.ExpandedIcTree;
         return [.. Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
             .Where(static path => path.EndsWith(".yaml", StringComparison.Ordinal) || path.EndsWith(".json", StringComparison.Ordinal))
             .Where(static path => !path.EndsWith("ic-files.lock.yaml", StringComparison.Ordinal))

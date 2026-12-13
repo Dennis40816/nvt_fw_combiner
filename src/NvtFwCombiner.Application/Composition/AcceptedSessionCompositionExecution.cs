@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -66,7 +67,9 @@ internal static partial class AcceptedSessionCompositionExecution
         CancellationToken cancellationToken,
         AbMergeFormatRunSummary? abMergeFormat = null,
         CompositionOutputBundleCommitArtifact? intermediate = null,
-        DateTimeOffset? namingInstant = null)
+        DateTimeOffset? namingInstant = null,
+        VendorFooterIntent? footerIntent = null,
+        ICanonicalDynamicCompilationAdapter? compiler = null)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
@@ -74,7 +77,7 @@ internal static partial class AcceptedSessionCompositionExecution
         ArgumentNullException.ThrowIfNull(progress);
         AcceptedOutputNamingPublication? outputNaming =
             AcceptedOutputNamingInspection.TryAcceptForCompiledRenderer(inputs.Session);
-        var request = new CompositionRunRequest(
+        CompositionRunRequest request = new(
             runId,
             inputs.Capability.CompiledComposition,
             inputs.Bindings,
@@ -99,6 +102,10 @@ internal static partial class AcceptedSessionCompositionExecution
                 inputs.Session.AuthoringRevision, inputs.Session.ResolutionToken,
                 build ? CompositionIssueStage.Build : CompositionIssueStage.Preview, runId),
         };
+        if (footerIntent is not null)
+        {
+            request = BindVendorFooter(request, inputs.Session.SelectedRouteId, footerIntent, compiler);
+        }
         var service = new CompositionRunService(
             inputs.Reader,
             clock,
@@ -108,6 +115,25 @@ internal static partial class AcceptedSessionCompositionExecution
         return await service
             .PreviewOrBuildAsync(request, build, progress, cancellationToken)
             .ConfigureAwait(false);
+    }
+    internal static CompositionRunRequest BindVendorFooter(CompositionRunRequest request, string compilationRoute,
+        VendorFooterIntent intent, ICanonicalDynamicCompilationAdapter? compiler)
+    {
+        if (compiler is null || string.IsNullOrEmpty(compilationRoute))
+        {
+            throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.host-admission-required",
+                "A vendor footer requires an admitted IC composition.")]);
+        }
+        if ((request.ResolvedCapability is { } capability && capability.Identity.RouteId != compilationRoute) ||
+            (request.OutputNamingAdmission is { } naming && naming.RouteId != compilationRoute))
+        {
+            throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.route-identity-mismatch",
+                "The admitted compilation, capability and naming must identify the same route.")]);
+        }
+        (CompiledComposition? composition, CompositionIssue? issue) = compiler.CompileVendorFooter(
+            compilationRoute, request.CompiledComposition, intent);
+        return composition is null ? throw new CompositionPreRunRefusalException([issue!])
+            : request.WithVendorFooterCompilation(composition);
     }
 }
 
@@ -595,7 +621,7 @@ internal sealed class AcceptedSessionExecutionInputs
         ]);
     }
 
-    internal sealed class AcceptedArtifactReader(
+    private sealed class AcceptedArtifactReader(
         IReadOnlyDictionary<string, byte[]> artifacts) : IArtifactReader
     {
         public ValueTask<ReadOnlyMemory<byte>> ReadAsync(

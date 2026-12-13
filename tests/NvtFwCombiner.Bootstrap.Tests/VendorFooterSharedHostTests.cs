@@ -6,7 +6,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Exercises footer execution through the same Application host bridge as RuleRun.</summary>
+/// <summary>Exercises footer execution through the same Application Composition service.</summary>
 public sealed partial class VendorFooterSharedHostTests
 {
     /// <summary>The shared host retains a completed overlay and appends the supplied local run instant.</summary>
@@ -28,19 +28,17 @@ public sealed partial class VendorFooterSharedHostTests
             [new InputArtifactBinding("source", "source", "source-artifact", "source.bin", CompiledInputArtifactClass.Auxiliary)],
             "synthetic-footer.bin");
         FakeArtifactReader reader = new(new Dictionary<string, byte[]> { ["source-artifact"] = [1, 2, 3, 4] });
-        CompositionRuleRunBridge runner = new CompositionRunService(reader, new FakeClock([])).ForRuleRun();
-        BoundInputs inputs = await runner.ReadInputs(request, TestContext.Current.CancellationToken);
         DateTimeOffset started = new(2026, 12, 6, 23, 59, 59, TimeSpan.FromHours(8));
-
-        CompositionExecutionResult result = await runner.Execute(request, inputs,
-            new Dictionary<string, IReadOnlyList<ExternalProcessInvocation>>(),
-            new CompositionRunProgressPublisher(request, false, null), TestContext.Current.CancellationToken, plan, started);
+        FakeClock clock = new([started.ToUniversalTime(), started.AddSeconds(2).ToUniversalTime()],
+            TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei"));
+        CompositionRunResult result = await new CompositionRunService(reader, clock)
+            .PreviewAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal<byte>([1, 2, 3, 4, 0x20, 0x26, 0x12, 0x06, 0x23, 0x59, 0x59, 0,
             0xF6, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0], result.OutputBytes.ToArray());
         Assert.Equal([CompositionOperationKind.ExclusiveMerge, CompositionOperationKind.AppendVendorFooter],
-            result.Mutations.Select(static mutation => mutation.OperationKind));
-        Assert.Empty(result.Issues);
+            result.Report.Mutations.Select(static mutation => mutation.Kind));
+        Assert.Empty(result.Report.Issues);
     }
 }

@@ -663,7 +663,7 @@ public sealed partial class FirmwareBrowseProcessSmokeTests
         "Performance",
         "CA1852:Seal internal types",
         Justification = "DispatchProxy creates a runtime subclass of this proxy base.")]
-    private class StorageProviderProxy : DispatchProxy
+    internal class StorageProviderProxy : DispatchProxy
     {
         public FilePickerOpenOptions? OpenOptions { get; private set; }
 
@@ -766,7 +766,7 @@ public sealed partial class FirmwareBrowseProcessSmokeTests
         };
     }
 
-    private static TStorageItem CreateStorageItem<TStorageItem>(Uri path)
+    internal static TStorageItem CreateStorageItem<TStorageItem>(Uri path)
         where TStorageItem : class, IStorageItem
     {
         TStorageItem item = DispatchProxy.Create<TStorageItem, StorageItemProxy>();

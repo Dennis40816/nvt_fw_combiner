@@ -206,8 +206,6 @@ public sealed partial class RetirementBoundaryTests
     [Fact]
     public void IcRuleCompilerStaysInsideItsMigrationSeam()
     {
-        AssertRuleAdapterExistsAndStaysUnregistered(RuleCompilerAdapterPath);
-        Assert.Contains("IcRuleCompiler.Compile(", ReadText(RuleCompilerAdapterPath), StringComparison.Ordinal);
         string[] seamOwners = ["IcRuleCompiler", "IcFileTreeLoader", "IcRuleSelector"];
         string[] callers =
         [

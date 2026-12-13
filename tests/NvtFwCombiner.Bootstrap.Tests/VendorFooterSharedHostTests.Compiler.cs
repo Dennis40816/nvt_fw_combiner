@@ -1,26 +1,53 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Buffers.Binary;
-using System.Collections.Immutable;
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.Composition.UserRules;
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.Tests;
-using NvtFwCombiner.Application.Tests.VersionManagement;
+using NvtFwCombiner.Application.Tests.UiPorts;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Bootstrap.Tests.IcFiles;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.Files;
-using NvtFwCombiner.Infrastructure.RuleRun;
+using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.SavedRules;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class VendorFooterSharedHostTests
 {
-    /// <summary>Declared output extents retain their complete synthetic prefix through the compiler and host bridge.</summary>
+    /// <summary>A confirmed method on a two-IC session keeps the observed LDC plan and complete prefix.</summary>
+    [Fact]
+    public async Task AcceptedSessionKeepsObservedTwoIcSelection()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
+        Dictionary<string, byte[]> inputs = Nt51951StandardLdcPasteTests.Inputs(0x80000, 2);
+        Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
+        CompiledAuthoringSessionPreparation prepared = host.StandardMergeAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51951",
+            [.. inputs.Select(pair => new CompiledAuthoringSelectedInput(pair.Key, paths[pair.Key], pair.Value))]);
+        Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
+        ActiveSessionSnapshot session = Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot);
+        IVendorOptionsSession options = VendorOptionsSamples.Create(capabilities: [VendorOptionsSamples.Footer() with { Id = "inx-footer" }]);
+        options.SelectedVendor = options.Vendors[0];
+        Assert.Null(options.FooterIntent);
+        options.SetToggle("inx-footer", VendorFooterOptionIds.Enabled, true);
+        AcceptedCompositionExecutionRequest request = new(session, paths, build: false) { FooterIntent = options.FooterIntent };
+
+        CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(request, new CompositionRunProgressFeed(),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
+        byte[] expected = [.. inputs["dp-input"]];
+        inputs["tp-input"].AsSpan(0xA000, 0x2D000).CopyTo(expected.AsSpan(0xA000));
+        IcRuleRouteComparisonTests.CopyExpectedLdcPrimary(expected, inputs["ldc-input"], 2);
+        Assert.Equal(expected, result.OutputBytes[..expected.Length].ToArray());
+        Assert.Equal(new ByteRange(expected.Length, 16), result.Report.Mutations[^1].TargetRange);
+    }
+
+    /// <summary>Declared output extents retain their complete synthetic prefix through the compiler and Composition host.</summary>
     [Theory]
     [InlineData(0x40000, "nt51951-standard-merge-256k")]
     [InlineData(0x60000, "nt51951-standard-merge-256k")]
@@ -31,26 +58,17 @@ public sealed partial class VendorFooterSharedHostTests
         ArgumentNullException.ThrowIfNull(layout);
         using TempWorkspace workspace = TempWorkspace.Create();
         FooterFixture fixture = CreateFooterFixture(workspace, length, layout, false);
-        CompositionRuleRunBridge runner = new CompositionRunService(new FakeArtifactReader(fixture.Artifacts), new FakeClock([])).ForRuleRun();
-        BoundInputs inputs = await runner.ReadInputs(fixture.Runtime.Request, TestContext.Current.CancellationToken);
-        CompositionExecutionResult baseline = CompositionEngine.Execute(fixture.Runtime.Request.CompiledComposition.Plan,
-            new CompositionExecutionInput(inputs.InputBytes));
-        (RuleRunApplicationStages stages, RuleRunContext context) = FooterStages(fixture, workspace);
-
-        CompiledRunRule compiled = await CompileFooterAsync(stages, context);
-        CompositionRunRequest enabled = compiled.Admission.Authority.Preparation.HostAdmission!.Request;
-        CompositionExecutionResult result = await runner.Execute(enabled, inputs,
-            new Dictionary<string, IReadOnlyList<ExternalProcessInvocation>>(),
-            new CompositionRunProgressPublisher(enabled, false, null), TestContext.Current.CancellationToken,
-            compiled.Plan, context.StartedAtLocal);
+        CompositionExecutionResult baseline = CompositionEngine.Execute(fixture.Host.CompiledComposition.Plan,
+            new CompositionExecutionInput(fixture.Bytes));
+        CompositionRunRequest enabled = Bind(fixture);
+        CompositionRunResult result = await BuildAsync(fixture, workspace, enabled);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, baseline.Status);
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(length, baseline.OutputBytes.Length);
         Assert.Equal(length + 16, result.OutputBytes.Length);
         Assert.Equal(baseline.OutputBytes.ToArray(), result.OutputBytes[..length].ToArray());
-        Assert.Equal(CompiledComposition.FingerprintRulePlan(compiled.Plan),
-            CompiledComposition.FingerprintRulePlan(enabled.CompiledComposition.Plan));
+        Assert.Equal(enabled.CompiledComposition.CompilationFingerprint, result.Report.CompilationFingerprint);
     }
 
     /// <summary>A single LDC byte participates in the checksum after the full synthetic overlay completes.</summary>
@@ -59,164 +77,130 @@ public sealed partial class VendorFooterSharedHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", true);
-        (RuleRunApplicationStages stages, RuleRunContext context) = FooterStages(fixture, workspace);
-        CompiledRunRule compiled = await CompileFooterAsync(stages, context);
-        Dictionary<string, byte[]> bytes = fixture.Runtime.Compilation.Inputs.ToDictionary(static input => input.BindingId,
-            input => fixture.Artifacts[fixture.Request.Inputs[input.SlotId]], StringComparer.Ordinal);
-        CompositionExecutionResult baseline = CompositionEngine.Execute(compiled.Plan, new CompositionExecutionInput(bytes, context.StartedAtLocal));
-        CompositionOperation overlay = compiled.Plan.OrderedOperations[0];
-        ExclusiveMergeSlot ldc = Assert.Single(overlay.ExclusiveMergeSlots, static slot => slot.SlotId == "ldc-input");
-        long ldcOffset = ((IcRunHandle)compiled.Admission.Authority.Preparation.Handle).Selection.Layout.Regions["ldc-code"].Range.Start;
-        bytes[ldc.SourceSpaceId][checked((int)ldcOffset)]++;
-
-        CompositionExecutionResult changed = CompositionEngine.Execute(compiled.Plan, new CompositionExecutionInput(bytes, context.StartedAtLocal));
+        CompositionRunRequest enabled = Bind(fixture);
+        CompositionPlan plan = enabled.CompiledComposition.Plan;
+        CompositionRunResult baseline = await BuildAsync(fixture, workspace, enabled);
+        CompositionOperation ldc = plan.OrderedOperations.First(static operation => operation.SourceSpaceId == "ldc-input");
+        fixture.Bytes["ldc-input"][checked((int)ldc.SourceRange!.Value.Start)]--;
+        CompositionExecutionResult changed = CompositionEngine.Execute(plan, new CompositionExecutionInput(fixture.Bytes, fixture.Started));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, baseline.Status);
         Assert.Equal(CompositionExecutionStatus.Succeeded, changed.Status);
         uint checksum = BinaryPrimitives.ReadUInt32LittleEndian(baseline.OutputBytes.Span.Slice(0x80008, 4));
-        Assert.Equal(unchecked(checksum - 1), BinaryPrimitives.ReadUInt32LittleEndian(changed.OutputBytes.Span.Slice(0x80008, 4)));
-        Assert.Equal(CompositionOperationKind.AppendVendorFooter, compiled.Plan.OrderedOperations[^1].Kind);
-        Assert.Equal(CompositionOperationKind.ExclusiveMerge, baseline.Mutations[0].OperationKind);
+        Assert.Equal(unchecked(checksum + 1), BinaryPrimitives.ReadUInt32LittleEndian(changed.OutputBytes.Span.Slice(0x80008, 4)));
+        Assert.Equal(CompositionOperationKind.AppendVendorFooter, plan.OrderedOperations[^1].Kind);
+        Assert.Equal(CompositionOperationKind.ExclusiveMerge, baseline.Report.Mutations[0].Kind);
     }
 
-    /// <summary>The real RuleRun flow shares the captured Taiwan instant and delivers only after all stages pass.</summary>
+    /// <summary>The host commits the complete image with the captured Taiwan instant.</summary>
     [Fact]
-    public async Task RuleRunPublishesCompiledFooterWithCapturedTaiwanTime()
+    public async Task CompositionPublishesCompiledFooterWithCapturedTaiwanTime()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", true);
-        (RuleRunApplicationStages stages, RuleRunContext context) = FooterStages(fixture, workspace);
-        CompiledRunRule compiled = await CompileFooterAsync(stages, context);
-        RuleRunStageResult<ExecutedRunRule> execution = await stages.ExecuteAsync(context, compiled, TestContext.Current.CancellationToken);
-        ExecutedRunRule executed = Assert.IsType<ExecutedRunRule>(execution.Value);
-        fixture.Clock.Advance(TimeSpan.FromSeconds(2));
-        CheckedRunRule checks = Assert.IsType<CheckedRunRule>((await stages.CheckAsync(context, executed, TestContext.Current.CancellationToken)).Value);
-        NamedRunRule named = Assert.IsType<NamedRunRule>((await stages.NameAsync(context, checks, TestContext.Current.CancellationToken)).Value);
+        CompositionRunResult result = await BuildAsync(fixture, workspace, Bind(fixture));
 
-        Assert.Equal(0, fixture.Clock.UtcNowReads);
-        Assert.Equal<byte>([0x20, 0x26, 0x12, 0x06, 0x23, 0x59, 0x59, 0], executed.Execution.OutputBytes.Slice(0x80000, 8).ToArray());
-        Assert.Equal("synthetic-footer.bin", named.FileName);
-        using RuleRunService service = new(stages, fixture.Clock);
-        RuleRunResult.Completed result = Assert.IsType<RuleRunResult.Completed>(await service.RunAsync(fixture.Request, TestContext.Current.CancellationToken));
-
-        Assert.Equal(2, fixture.Clock.UtcNowReads);
-        Assert.Equal(0x80010, result.Receipt.OutputSize);
+        Assert.Equal<byte>([0x20, 0x26, 0x12, 0x06, 0x23, 0x59, 0x59, 0], result.OutputBytes.Slice(0x80000, 8).ToArray());
+        Assert.Equal("synthetic-footer.bin", result.Report.Output.FileName);
+        Assert.Equal(0x80010, result.Report.Output.Size);
         Assert.True(File.Exists(workspace.PathFor("output/synthetic-footer.bin")));
     }
 
-    /// <summary>A typed overlay failure in a footer-enabled RuleRun delivers no file or receipt.</summary>
+    /// <summary>A rejected overlay cannot publish output.</summary>
     [Fact]
-    public async Task RuleRunFooterExecutionFailurePublishesNothing()
+    public async Task FooterExecutionFailurePublishesNothing()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", true, conflict: true);
-        (RuleRunApplicationStages stages, _) = FooterStages(fixture, workspace);
-        using RuleRunService service = new(stages, fixture.Clock);
+        CompositionRunResult result = await BuildAsync(fixture, workspace, Bind(fixture));
 
-        RuleRunResult result = await service.RunAsync(fixture.Request, TestContext.Current.CancellationToken);
-
-        _ = Assert.IsType<RuleRunResult.Failed>(result);
-        Assert.False(Directory.Exists(workspace.PathFor("output")));
+        Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
+        Assert.Contains(result.Report.Issues, static issue => issue.Code == CompositionIssueCodes.ExecutionExclusiveMergeOverlap);
+        Assert.False(result.Report.Output.Committed);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.PathFor("output")));
     }
 
-    /// <summary>Cancellation after admission cannot publish a footer-enabled run or a receipt.</summary>
+    /// <summary>Cancellation after admission cannot publish output.</summary>
     [Fact]
-    public async Task RuleRunFooterCancellationPublishesNothing()
+    public async Task FooterCancellationPublishesNothing()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", true);
+        CompositionRunRequest request = Bind(fixture);
         using CancellationTokenSource cancellation = new();
-        (RuleRunApplicationStages stages, _) = FooterStages(fixture, workspace, cancellation);
-        using RuleRunService service = new(stages, fixture.Clock);
-
-        RuleRunResult result = await service.RunAsync(fixture.Request, cancellation.Token);
-
-        _ = Assert.IsType<RuleRunResult.Cancelled>(result);
-        Assert.False(Directory.Exists(workspace.PathFor("output")));
+        cancellation.Cancel();
+        Task<CompositionRunResult> run = BuildAsync(fixture, workspace, request, cancellation.Token).AsTask();
+        _ = await Task.WhenAny(run);
+        Assert.True(run.IsCanceled);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.PathFor("output")));
     }
 
-    /// <summary>A method not present in the declared table stops before execution or publication.</summary>
+    /// <summary>A method outside the declaration table refuses publication.</summary>
     [Fact]
-    public async Task RuleRunWrongFooterMethodPublishesNothing()
+    public void WrongFooterMethodPublishesNothing()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", true);
-        fixture = fixture with { Request = fixture.Request with { FooterIntent = new VendorFooterIntent("inx", "inx-footer", "unknown") } };
-        (RuleRunApplicationStages stages, _) = FooterStages(fixture, workspace);
-        using RuleRunService service = new(stages, fixture.Clock);
-
-        RuleRunResult.Blocked result = Assert.IsType<RuleRunResult.Blocked>(await service.RunAsync(fixture.Request, TestContext.Current.CancellationToken));
-
-        Assert.Equal("profile.ic.vendor-footer.method-not-declared", result.Subject);
-        Assert.False(Directory.Exists(workspace.PathFor("output")));
+        AssertBlocked(fixture with { Intent = new("inx", "inx-footer", "unknown") },
+            "profile.ic.vendor-footer.method-not-declared", workspace);
     }
 
-    /// <summary>Footer admission cannot turn an unrelated host prefix into an accepted compiled plan.</summary>
+    /// <summary>A different admitted prefix cannot receive the footer.</summary>
     [Fact]
-    public async Task RuleRunFooterRejectsDifferentAdmittedPrefix()
+    public void FooterRejectsDifferentAdmittedPrefix()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", true);
-        CompositionRunRequest original = fixture.Runtime.Request;
+        CompositionRunRequest original = fixture.Host;
         CompositionPlan plan = original.CompiledComposition.Plan;
         CompositionPlan changed = new(ImageInitialization.Blank(plan.OutputSpaceId, plan.OutputInitialization.Capacity, 0xA5),
             plan.AddressSpaces, plan.OrderedOperations);
         CompiledComposition composition = CompiledComposition.CreateV2RuntimeExecutable(changed, original.CompiledComposition.V2Details);
-        fixture = fixture with
+        CompositionRunRequest changedHost = new(original.RunId, composition, original.ArtifactBindings.Values, original.OutputFileName);
+        AssertBlocked(fixture with { Host = changedHost }, "rule.compile.current-plan-mismatch", workspace);
+    }
+
+    private static void AssertBlocked(FooterFixture fixture, string code, TempWorkspace workspace)
+    {
+        try
         {
-            Runtime = fixture.Runtime with
-            {
-                Request = new CompositionRunRequest(original.RunId, composition, original.ArtifactBindings.Values, original.OutputFileName),
-            },
-        };
-        (RuleRunApplicationStages stages, _) = FooterStages(fixture, workspace);
-        using RuleRunService service = new(stages, fixture.Clock);
-
-        RuleRunResult.Blocked result = Assert.IsType<RuleRunResult.Blocked>(await service.RunAsync(fixture.Request, TestContext.Current.CancellationToken));
-
-        Assert.Equal("rule.compile.current-plan-mismatch", result.Subject);
+            _ = Bind(fixture);
+            Assert.Fail("The host accepted a refused footer.");
+        }
+        catch (CompositionPreRunRefusalException refusal)
+        {
+            Assert.Equal(code, Assert.Single(refusal.Issues).Code);
+        }
         Assert.False(Directory.Exists(workspace.PathFor("output")));
     }
 
-    private static async Task<CompiledRunRule> CompileFooterAsync(RuleRunApplicationStages stages, RuleRunContext context)
+    private static CompositionRunRequest Bind(FooterFixture fixture)
     {
-        CancellationToken token = TestContext.Current.CancellationToken;
-        ResolvedRunRule resolved = Assert.IsType<ResolvedRunRule>((await stages.ResolveAsync(context, token)).Value, exactMatch: false);
-        BoundRunRule bound = Assert.IsType<BoundRunRule>((await stages.BindAsync(context, resolved, token)).Value);
-        AdmittedRunRule admitted = Assert.IsType<AdmittedRunRule>((await stages.AdmitAsync(context, bound, token)).Value);
-        return Assert.IsType<CompiledRunRule>((await stages.CompileAsync(context, admitted, token)).Value);
+        return AcceptedSessionCompositionExecution.BindVendorFooter(fixture.Host, fixture.RouteId, fixture.Intent,
+            Source.Compilation.CreateAdapter());
     }
 
-    private static (RuleRunApplicationStages Stages, RuleRunContext Context) FooterStages(FooterFixture fixture,
-        TempWorkspace workspace, CancellationTokenSource? cancellation = null, Action? onRuntime = null)
+    private static ValueTask<CompositionRunResult> BuildAsync(FooterFixture fixture, TempWorkspace workspace,
+        CompositionRunRequest request, CancellationToken? token = null)
     {
-        IcRuleRuntimeContext runtime = fixture.Runtime;
-        IcRuleRunAdapter adapter = new(fixture.Catalog, SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule).Value!, [],
-            new LocalFileStore(), new FileContentSnapshotInspector([workspace.Root]), (_, _, _, _) =>
-            {
-                cancellation?.Cancel();
-                onRuntime?.Invoke();
-                return ValueTask.FromResult<IcRuleRuntimeContext?>(runtime);
-            });
-        RuleRunApplicationStages stages = new(adapter, new FileContentSnapshotInspector([workspace.Root]),
-            new ProtectedCompositionDestinationProvider(), fixture.Clock, new SavedRunCheckPolicy());
-        return (stages, new RuleRunContext(fixture.Request, new AuthoringRevision(1),
-            new DateTimeOffset(2026, 12, 6, 23, 59, 59, TimeSpan.FromHours(8))));
+        DateTimeOffset utc = fixture.Started.ToUniversalTime();
+        FakeClock clock = new([utc, utc.AddSeconds(2)], TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei"));
+        CompositionRunService service = new(new FakeArtifactReader(fixture.Artifacts), clock,
+            new AtomicFileCompositionOutputWriter(workspace.PathFor("output")));
+        return service.BuildAsync(request, token ?? TestContext.Current.CancellationToken);
     }
+
+    private static readonly IcBuiltInFirmwareSource Source = new(BuiltInIcTreeSource.Instance);
 
     private static FooterFixture CreateFooterFixture(TempWorkspace workspace, int length, string layout, bool withLdc,
         bool conflict = false, string icId = "NT51951", Dictionary<string, byte[]>? goldenInputs = null, bool declaredNaming = false)
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog catalog = Source.Catalog.Require();
         IcPublishedRoute route = catalog.PublishedRoutes.Single(route => route.Publication.Axes.IcId == icId &&
             route.Publication.Axes.WorkflowId == ExperienceIds.StandardMerge && route.Publication.Selections.Any(item => item.LayoutId == layout));
-        IcCatalogSelectionDeclaration declaration = route.Publication.Selections.First(item => item.LayoutId == layout);
-        IcRuleSelection selection = Require(IcRuleSelector.Select(catalog, icId, declaration.BindingId,
-            withLdc ? declaration.Facts.SetItem("ldc-input", IcFactValue.Boolean(true)) : declaration.Facts));
-        IcNaming naming = declaredNaming ? selection.Naming : selection.Naming with { Template = "synthetic-footer.bin", Locked = true, Tokens = [] };
-        IcRule rule = catalog.Rules[selection.Binding.RuleId];
-        catalog = catalog with { Rules = catalog.Rules.SetItem(rule.Id, rule with { Naming = rule.Naming.SetItem(naming.Id, naming) }) };
-        selection = selection with { Naming = naming };
+        IcCatalogSelectionDeclaration declaration = route.Publication.Selections.First(item =>
+            item.LayoutId == layout && item.Facts.ContainsKey("ldc-input") == withLdc);
+        IcRuleSelection selection = Require(IcRuleSelector.Select(catalog, icId, declaration.BindingId, declaration.Facts));
         IcRuleCompileRequest compilation = new([.. selection.Plan.UsesInputs.Where(slot => slot != "ldc-input" || withLdc)
             .Select(slot => new IcResolvedInput(slot, slot, goldenInputs is not null ? goldenInputs[slot].LongLength :
                 slot == "dp-input" ? length : IcRuleInputGeometry.CreateDeclaredRuleInputAddressSpace(selection.Layout.Inputs[slot], selection.Plan.Mark).Length))], [], [])
@@ -229,7 +213,7 @@ public sealed partial class VendorFooterSharedHostTests
         CompositionOperation overlay = baseline.Plan.OrderedOperations[0];
         foreach (ExclusiveMergeSlot slot in overlay.ExclusiveMergeSlots.Where(_ => goldenInputs is null))
         {
-            long position = slot.SlotId == "ldc-input" ? selection.Layout.Regions["ldc-code"].Range.Start : slot.SourceWindow.Start;
+            long position = slot.SourceWindow.Start;
             bytes[slot.SourceSpaceId][checked((int)position)] = slot.SlotId == "dp-input" ? (byte)0x11 : (byte)0x22;
         }
         if (conflict)
@@ -239,9 +223,12 @@ public sealed partial class VendorFooterSharedHostTests
         }
         Dictionary<string, string> paths = bytes.ToDictionary(static pair => pair.Key,
             pair => workspace.Write(pair.Key + ".bin", pair.Value), StringComparer.Ordinal);
+        IcCatalogRouteAxes axes = route.Publication.Axes;
+        string mapId = IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(
+            new(icId, axes.WorkflowId, axes.IcCountVariant, axes.MapVariant), selection);
         CompiledComposition composition = CompiledCompositionTestFactory.Create(baseline.Plan,
             new TestCompiledCompositionIdentity("synthetic-footer", "1.0.0", icId, ExperienceIds.StandardMerge,
-                ExperienceIds.StandardMerge, CompositionKind.Merge), "synthetic-footer.bin", nonReferenceArtifactClass: CompiledInputArtifactClass.Auxiliary);
+                ExperienceIds.StandardMerge, CompositionKind.Merge), "synthetic-footer.bin", mapId: mapId, nonReferenceArtifactClass: CompiledInputArtifactClass.Auxiliary);
         CompositionRunRequest host = new("synthetic-footer", composition,
             compilation.Inputs.Select(input => new InputArtifactBinding(input.BindingId, input.BindingId, paths[input.BindingId],
                 input.BindingId + ".bin", CompiledInputArtifactClass.Auxiliary, acceptedContentStamp: FileStamp.FromBytes(bytes[input.BindingId]))), "synthetic-footer.bin");
@@ -249,26 +236,21 @@ public sealed partial class VendorFooterSharedHostTests
         {
             host = WithDeclaredFooterNaming(host, Require(IcContractProjector.ProjectNaming(selection, baseline, icId)), route.RouteId);
         }
-        RuleRunRequest request = new(new RuleReference.BuiltIn(declaration.BindingId, icId,
-            selection.Facts.Where(pair => IcRuleSelector.DeclaredFacts(selection.Binding, rule).Contains(pair.Key)).ToImmutableDictionary(
-                static pair => pair.Key, static pair => pair.Value.Kind == YamlScalarKind.Boolean
-                    ? (RuleValue)new RuleValue.Flag(pair.Value == IcFactValue.Boolean(true)) : new RuleValue.Text(pair.Value.Text))),
-            compilation.Inputs.ToImmutableDictionary(static input => input.SlotId, input => paths[input.BindingId]), [],
-            new RuleOutputTarget.Directory(workspace.PathFor("output")), ConfirmAll: true)
-        {
-            FooterIntent = new VendorFooterIntent("inx", "inx-footer", "checksum32"),
-        };
-        ManualTimeProvider clock = new(TimeZoneInfo.CreateCustomTimeZone("footer-Taiwan", TimeSpan.FromHours(8), "Taiwan", "Taiwan"));
-        clock.Advance(new DateTimeOffset(2026, 12, 6, 15, 59, 59, TimeSpan.Zero) - DateTimeOffset.UnixEpoch);
-        return new FooterFixture(catalog, request, new IcRuleRuntimeContext(host, compilation, null, [], selection.Binding.Id,
-            selection.Layout.Id), paths.ToDictionary(static pair => pair.Value, pair => bytes[pair.Key]), clock);
+        return new FooterFixture(host, route.RouteId, bytes,
+            paths.ToDictionary(static pair => pair.Value, pair => bytes[pair.Key]),
+            new VendorFooterIntent("inx", "inx-footer", "checksum32"),
+            new DateTimeOffset(2026, 12, 6, 23, 59, 59, TimeSpan.FromHours(8)));
     }
 
     private static T Require<T>(IcFileResult<T> result)
     {
+        if (result is IcFileResult<T>.Failure failure)
+        {
+            Assert.Fail($"{failure.Error.Code}: {failure.Error.Subject}");
+        }
         return Assert.IsType<IcFileResult<T>.Success>(result).Value;
     }
 
-    private sealed record FooterFixture(IcRuleCatalog Catalog, RuleRunRequest Request, IcRuleRuntimeContext Runtime,
-        Dictionary<string, byte[]> Artifacts, ManualTimeProvider Clock);
+    private sealed record FooterFixture(CompositionRunRequest Host, string RouteId,
+        Dictionary<string, byte[]> Bytes, Dictionary<string, byte[]> Artifacts, VendorFooterIntent Intent, DateTimeOffset Started);
 }

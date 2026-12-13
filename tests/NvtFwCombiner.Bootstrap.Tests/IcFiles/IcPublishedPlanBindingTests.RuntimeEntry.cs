@@ -25,7 +25,7 @@ public sealed partial class IcPublishedPlanBindingTests
         ImmutableDictionary<string, IcFactValue> runtimeFacts = declaration.Facts.SetItem("ic-count",
             IcFactValue.Integer(IcRuleSelector.ParseInteger(declaration.Facts["ic-count"]) + 1));
 
-        BuiltInFirmwareSourceResult<CompiledComposition> result = source.CompileDynamicRequest(
+        BuiltInFirmwareSourceResult<CompiledComposition> result = source.Compilation.CompileDynamicRequest(
             identity, declaration, RuntimeRequest(1, 0), runtimeFacts: runtimeFacts);
 
         BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(result).Refusal;

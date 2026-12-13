@@ -13,8 +13,35 @@ internal sealed record IcRuleCatalog(
     ImmutableDictionary<string, IcRule> Rules,
     ImmutableDictionary<string, IcInvocation> Invocations)
 {
+    private readonly ImmutableDictionary<string, (IcPublishedRoute Route, IcCatalogRouteFacts Facts)> _published = [];
+
     internal ImmutableArray<IcPublishedRoute> PublishedRoutes { get; init; } = [];
     internal ImmutableArray<IcVendorCapability> VendorCapabilities { get; init; } = [];
+
+    internal IcRuleCatalog(IcRuleCatalog source, List<(IcPublishedRoute Route, SourceMark Mark)> routes)
+        : this(source.Ics, source.Rules, source.Invocations)
+    {
+        // Selection applies static traces from the complete declaration set. Proofs must bind to this instance.
+        PublishedRoutes = [.. routes.Select(static item => item.Route)];
+        IcCatalogProjectionResult result = IcCatalogProjector.Project(this, PublishedRoutes.Select(static row => row.Publication));
+        if (result.Projection is not { } projection)
+        {
+            IcCatalogIssue issue = result.Issues[0];
+            (IcPublishedRoute route, SourceMark mark) = routes.First(item => item.Route.Publication.Axes == issue.Axes);
+            throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, mark, route.RouteId)
+            {
+                ProjectionError = issue.SourceError,
+            });
+        }
+        Dictionary<IcCatalogRouteAxes, IcCatalogRouteFacts> facts = projection.Routes.ToDictionary(static row => row.Axes);
+        _published = PublishedRoutes.ToImmutableDictionary(static row => row.RouteId,
+            row => (row, facts[row.Publication.Axes]), StringComparer.Ordinal);
+    }
+
+    internal (IcPublishedRoute Route, IcCatalogRouteFacts Facts)? FindPublishedRoute(string routeId)
+    {
+        return _published.TryGetValue(routeId, out (IcPublishedRoute Route, IcCatalogRouteFacts Facts) published) ? published : null;
+    }
 }
 
 internal sealed partial record IcFacts(

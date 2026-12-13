@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Text.Json;
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.TestSupport;
@@ -55,30 +54,25 @@ public sealed partial class VendorFooterSharedHostTests
         ArgumentNullException.ThrowIfNull(expectedHex);
         using TempWorkspace workspace = TempWorkspace.Create();
         (FooterFixture fixture, byte[] expectedPrefix) = GoldenFooterFixture(workspace, caseId, capacity);
-        fixture = fixture with { Request = fixture.Request with { FooterIntent = new VendorFooterIntent("inx", "inx-footer", algorithm) } };
-        (RuleRunApplicationStages stages, RuleRunContext context) = FooterStages(fixture, workspace);
-        CompiledRunRule compiled = await CompileFooterAsync(stages, context);
-
-        ExecutedRunRule executed = Assert.IsType<ExecutedRunRule>(
-            (await stages.ExecuteAsync(context, compiled, TestContext.Current.CancellationToken)).Value);
-        Dictionary<string, byte[]> bytes = fixture.Runtime.Compilation.Inputs.ToDictionary(static input => input.BindingId,
-            input => fixture.Artifacts[fixture.Request.Inputs[input.SlotId]], StringComparer.Ordinal);
-        CompositionExecutionResult off = CompositionEngine.Execute(fixture.Runtime.Request.CompiledComposition.Plan,
-            new CompositionExecutionInput(bytes));
+        fixture = fixture with { Intent = new VendorFooterIntent("inx", "inx-footer", algorithm) };
+        CompositionRunRequest compiled = Bind(fixture);
+        CompositionRunResult executed = await BuildAsync(fixture, workspace, compiled);
+        CompositionExecutionResult off = CompositionEngine.Execute(fixture.Host.CompiledComposition.Plan,
+            new CompositionExecutionInput(fixture.Bytes));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, off.Status);
         AssertCompleteFooterBytes(expectedPrefix, off.OutputBytes.Span);
-        Assert.Equal(CompositionExecutionStatus.Succeeded, executed.Execution.Status);
-        AssertCompleteFooterBytes([.. expectedPrefix, .. Convert.FromHexString(expectedHex)], executed.Execution.OutputBytes.Span);
-        Assert.Equal(off.OutputBytes.ToArray(), executed.Execution.OutputBytes[..capacity].ToArray());
-        CompositionOperation footer = compiled.Plan.OrderedOperations[^1];
+        Assert.Equal(CompositionExecutionStatus.Succeeded, executed.Status);
+        AssertCompleteFooterBytes([.. expectedPrefix, .. Convert.FromHexString(expectedHex)], executed.OutputBytes.Span);
+        Assert.Equal(off.OutputBytes.ToArray(), executed.OutputBytes[..capacity].ToArray());
+        CompositionOperation footer = compiled.CompiledComposition.Plan.OrderedOperations[^1];
         Assert.Equal(CompositionOperationKind.AppendVendorFooter, footer.Kind);
         Assert.Equal("output-image", footer.SourceSpaceId);
         Assert.Equal("output-image", footer.TargetSpaceId);
         Assert.Equal(new ByteRange(0, capacity), footer.SourceRange);
         Assert.Equal(new ByteRange(capacity, 16), Assert.Single(footer.DeclaredWriteRanges));
-        Assert.Equal(CompositionOperationKind.AppendVendorFooter, executed.Execution.Mutations[^1].OperationKind);
-        Assert.Equal(new ByteRange(capacity, 16), executed.Execution.Mutations[^1].TargetRange);
+        Assert.Equal(CompositionOperationKind.AppendVendorFooter, executed.Report.Mutations[^1].Kind);
+        Assert.Equal(new ByteRange(capacity, 16), executed.Report.Mutations[^1].TargetRange);
     }
 
     /// <summary>Changing one selected LDC byte changes each complete footer to its independent Python value.</summary>
@@ -101,15 +95,12 @@ public sealed partial class VendorFooterSharedHostTests
         expected[0x40000] ^= 1;
         FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51928-standard-merge-512k", true,
             icId: "NT51928", goldenInputs: inputs);
-        fixture = fixture with { Request = fixture.Request with { FooterIntent = new VendorFooterIntent("inx", "inx-footer", algorithm) } };
-        (RuleRunApplicationStages stages, RuleRunContext context) = FooterStages(fixture, workspace);
-        CompiledRunRule compiled = await CompileFooterAsync(stages, context);
+        fixture = fixture with { Intent = new VendorFooterIntent("inx", "inx-footer", algorithm) };
+        CompositionRunRequest compiled = Bind(fixture);
+        CompositionRunResult executed = await BuildAsync(fixture, workspace, compiled);
 
-        ExecutedRunRule executed = Assert.IsType<ExecutedRunRule>(
-            (await stages.ExecuteAsync(context, compiled, TestContext.Current.CancellationToken)).Value);
-
-        Assert.Equal(CompositionExecutionStatus.Succeeded, executed.Execution.Status);
-        AssertCompleteFooterBytes([.. expected, .. Convert.FromHexString(expectedHex)], executed.Execution.OutputBytes.Span);
+        Assert.Equal(CompositionExecutionStatus.Succeeded, executed.Status);
+        AssertCompleteFooterBytes([.. expected, .. Convert.FromHexString(expectedHex)], executed.OutputBytes.Span);
     }
 
     private static (FooterFixture Fixture, byte[] ExpectedPrefix) GoldenFooterFixture(

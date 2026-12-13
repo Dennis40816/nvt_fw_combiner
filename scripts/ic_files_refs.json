@@ -28,7 +28,7 @@
     },
     "routes": {
       "folder": "catalog", "schema": "routes.schema.json",
-      "identities": {"published-route": ["/routes/*/route-id"], "vendor": ["/vendors/*/id"]}, "requiredIdentities": [],
+      "identities": {"catalog-entry": ["/routes/*/route-id", "/features/*/id", "/vendor-capabilities/*/id"], "published-route": ["/routes/*/route-id"], "vendor": ["/vendors/*/id"]}, "requiredIdentities": ["catalog-entry"],
       "references": {"ic": ["/routes/*/ic"], "path:ic": ["/routes/*/selections/*/file"], "rule": ["/routes/*/selections/*/rule"], "vendor": ["/vendor-capabilities/*/vendor"], "published-route": ["/vendor-capabilities/*/route-refs/*"], "path:tool": ["/vendor-capabilities/*/method-table"], "invocation": ["/vendor-capabilities/*/run"]}
     },
     "tool": {

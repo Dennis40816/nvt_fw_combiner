@@ -25,6 +25,9 @@ public sealed partial class CompositionRunRequest
             OutputFileName, IcNumberSelection, IsOutputFileNameOverride, AbMergeTopologySelection,
             AdvisoryIssues, GeneralAdmission, inspection, naming, capability)
         {
+            PreparedOutputName = PreparedOutputName,
+            BundleDelivery = BundleDelivery,
+            IssueSnapshotIdentity = IssueSnapshotIdentity,
             NamingInstant = NamingInstant,
         };
     }

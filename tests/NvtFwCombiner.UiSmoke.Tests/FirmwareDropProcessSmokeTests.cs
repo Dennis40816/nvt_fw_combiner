@@ -75,7 +75,7 @@ public sealed class FirmwareDropProcessSmokeTests
             Assert.True(viewModel.Reports.HasReportToast);
             Assert.Equal("File not selected", viewModel.Reports.ShellToastTitle);
             Assert.Equal("Drop one local file at a time.", viewModel.Reports.ReportToastText);
-            ShellTextResources chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
+            var chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
             Assert.Equal("未選取檔案", chinese.FileDropRejectedTitle);
             Assert.Equal("一次拖放一個本機檔案。", chinese.FileDropRejectedDetail);
         }
@@ -135,7 +135,7 @@ public sealed class FirmwareDropProcessSmokeTests
         }
     }
 
-    private static async Task<DragEventArgs> CreateDropEventAsync(
+    internal static async Task<DragEventArgs> CreateDropEventAsync(
         IStorageProvider storageProvider,
         Border source,
         IReadOnlyList<string> paths,

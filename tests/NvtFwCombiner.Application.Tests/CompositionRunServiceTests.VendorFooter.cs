@@ -10,7 +10,7 @@ public sealed partial class CompositionRunServiceTests
 {
     /// <summary>The shared host uses the captured run time and never reads its clock during execution.</summary>
     [Fact]
-    public async Task RuleRunBridgePassesCapturedTimeToFooterWithoutReadingClock()
+    public async Task PreviewUsesOneCapturedLocalTimeForFooter()
     {
         CompositionRunRequest request = CreateRequest();
         CompositionPlan original = request.CompiledComposition.Plan;
@@ -25,17 +25,16 @@ public sealed partial class CompositionRunServiceTests
             ["dp-artifact"] = [1, 2, 3, 4],
             ["tp-artifact"] = [9, 8, 7, 6],
         });
-        CompositionRuleRunBridge bridge = new CompositionRunService(reader, new FakeClock([])).ForRuleRun();
-        BoundInputs inputs = await bridge.ReadInputs(request, TestContext.Current.CancellationToken);
-
-        CompositionExecutionResult result = await bridge.Execute(request, inputs,
-            new Dictionary<string, IReadOnlyList<ExternalProcessInvocation>>(),
-            new CompositionRunProgressPublisher(request, false, null), TestContext.Current.CancellationToken, plan, started);
+        request = request.WithVendorFooterCompilation(CompiledComposition.CreateV2RuntimeExecutable(plan, request.CompiledComposition.V2Details));
+        FakeClock clock = new([started.ToUniversalTime(), started.AddSeconds(2).ToUniversalTime()],
+            TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei"));
+        CompositionRunResult result = await new CompositionRunService(reader, clock)
+            .PreviewAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal<byte>([1, 2, 3, 4, 9, 8, 7, 6,
             0x20, 0x26, 0x12, 0x06, 0x23, 0x59, 0x59, 0, 0xD8, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0], result.OutputBytes.ToArray());
-        Assert.Empty(result.Issues);
-        Assert.Equal(new ByteRange(8, 16), result.Mutations[^1].TargetRange);
+        Assert.Empty(result.Report.Issues);
+        Assert.Equal(new ByteRange(8, 16), result.Report.Mutations[^1].TargetRange);
     }
 }

@@ -11,13 +11,13 @@ public sealed partial class CompositionRunService
         IDictionary<string, IReadOnlyList<ExternalProcessInvocation>> executedCommandsByOperationId,
         CompositionRunProgressPublisher progressPublisher,
         CancellationToken cancellationToken,
-        CompositionPlan? rulePlan = null, DateTimeOffset? startedAtLocal = null)
+        DateTimeOffset? startedAtLocal = null)
     {
         CompositionExecutionInput input = new(boundInputs.InputBytes, startedAtLocal);
         return _externalProcessor is null
-            ? await CompositionEngine.ExecuteAsync(rulePlan ?? request.CompiledComposition.Plan, input, null, cancellationToken).ConfigureAwait(false)
+            ? await CompositionEngine.ExecuteAsync(request.CompiledComposition.Plan, input, null, cancellationToken).ConfigureAwait(false)
             : await CompositionEngine.ExecuteAsync(
-                rulePlan ?? request.CompiledComposition.Plan,
+                request.CompiledComposition.Plan,
                 input,
                 (operation, inputBytes, stagedSources, stagedArtifacts, token) =>
                     TransformExternalProcessorAsync(

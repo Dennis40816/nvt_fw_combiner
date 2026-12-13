@@ -152,23 +152,13 @@
                   TrackBrush="{DynamicResource NfcAccentBorderBrush}" />
               <Grid IsVisible="{Binding Settings.IsSourceStatusIconVisible}">
                 <Path
-                    Width="18"
-                    Height="18"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
                     Classes="versionSourceStatusIcon connected"
                     Data="M8 1.5A6.5 6.5 0 1 0 8 14.5A6.5 6.5 0 1 0 8 1.5Z M4.75 8L7 10.25L11.5 5.75"
-                    IsVisible="{Binding Settings.IsSourceConnected}"
-                    Stretch="Uniform" />
+                    IsVisible="{Binding Settings.IsSourceConnected}" />
                 <Path
-                    Width="18"
-                    Height="18"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
                     Classes="versionSourceStatusIcon disconnected"
                     Data="M8 1.5A6.5 6.5 0 1 0 8 14.5A6.5 6.5 0 1 0 8 1.5Z M5.5 5.5L10.5 10.5 M10.5 5.5L5.5 10.5"
-                    IsVisible="{Binding Settings.IsSourceDisconnected}"
-                    Stretch="Uniform" />
+                    IsVisible="{Binding Settings.IsSourceDisconnected}" />
               </Grid>
             </Grid>
           </Border>
@@ -206,13 +196,9 @@
               IsVisible="{Binding Settings.IsUpdateSourceEditing}">
             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
               <Path
-                  Width="18"
-                  Height="18"
+                  Classes="versionSourceActionIcon"
                   Data="M2 5H7L9 7H16V9H7.5L5.5 16H2Z M7.8 10H16L14.2 16H6Z"
-                  Fill="Transparent"
-                  Stroke="{Binding $parent[Button].Foreground}"
-                  StrokeLineCap="Round" StrokeJoin="Round" StrokeThickness="1.8"
-                  Stretch="Uniform" />
+                  Stroke="{Binding $parent[Button].Foreground}" />
               <TextBlock Text="{Binding Settings.BrowseSourceLabel}" />
             </StackPanel>
           </Button>
@@ -239,13 +225,9 @@
             IsEnabled="{Binding !Settings.IsVersionBusy}">
           <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
             <Path
-                Width="18"
-                Height="18"
+                Classes="versionSourceActionIcon"
                 Data="M14 5V1L12.5 2.5A6 6 0 1 0 14 11 M14 1V5H10"
-                Fill="Transparent"
-                Stroke="{Binding $parent[Button].Foreground}"
-                StrokeLineCap="Round" StrokeJoin="Round" StrokeThickness="1.8"
-                Stretch="Uniform" />
+                Stroke="{Binding $parent[Button].Foreground}" />
             <TextBlock Text="{Binding Settings.CheckNowLabel}" />
           </StackPanel>
         </Button>
