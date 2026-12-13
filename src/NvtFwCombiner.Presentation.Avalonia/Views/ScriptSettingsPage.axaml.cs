@@ -42,42 +42,44 @@ public sealed partial class ScriptSettingsPage : UserControl
         {
             return;
         }
+        await PickFileAsync(this, vm.Text.Add, new(vm.Text.Script) { Patterns = ["*.py", "*.ps1"] },
+            () => ReferenceEquals(vm, DataContext), (file, path) => vm.ImportAsync(file.Name, path), vm.ReportUnavailable);
+    }
+
+    internal static async Task PickFileAsync(Control page, string title, FilePickerFileType type,
+        Func<bool> isCurrent, Func<IStorageFile, string, Task> accept, Action unavailable)
+    {
         IReadOnlyList<IStorageFile> files = [];
         try
         {
-            if (TopLevel.GetTopLevel(this)?.StorageProvider is not { CanOpen: true } storage)
+            if (TopLevel.GetTopLevel(page)?.StorageProvider is not { CanOpen: true } storage)
             {
-                vm.ReportUnavailable();
+                unavailable();
                 return;
             }
             files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = vm.Text.Add,
+                Title = title,
                 AllowMultiple = false,
-                FileTypeFilter = [new FilePickerFileType(vm.Text.Script) { Patterns = ["*.py", "*.ps1"] }],
+                FileTypeFilter = [type],
             });
-            if (files.Count > 0 && IsEffectivelyVisible && ReferenceEquals(vm, DataContext))
+            if (files.Count == 0 || !page.IsEffectivelyVisible || !isCurrent()) { return; }
+            if (files[0].TryGetLocalPath() is { } path)
             {
-                if (files[0].TryGetLocalPath() is { } path)
-                {
-                    await vm.ImportAsync(files[0].Name, path);
-                }
-                else
-                {
-                    vm.ReportUnavailable();
-                }
+                await accept(files[0], path);
+            }
+            else
+            {
+                unavailable();
             }
         }
         catch (Exception)
         {
-            vm.ReportUnavailable();
+            unavailable();
         }
         finally
         {
-            foreach (IStorageFile file in files)
-            {
-                file.Dispose();
-            }
+            foreach (IStorageFile file in files) { file.Dispose(); }
         }
     }
 
@@ -89,25 +91,17 @@ public sealed partial class ScriptSettingsPage : UserControl
         }
     }
 
-    private static async Task CommitTimeoutAsync(TextBox box)
+    private static async void Timeout_OnLostFocus(object? sender, RoutedEventArgs e)
     {
-        if (box.DataContext is ScriptGlobalRowViewModel row)
+        if (sender is TextBox { DataContext: ScriptGlobalRowViewModel row })
         {
             await row.Owner.CommitTimeoutAsync(row);
         }
     }
 
-    private static async void Timeout_OnLostFocus(object? sender, RoutedEventArgs e)
-    {
-        if (sender is TextBox box)
-        {
-            await CommitTimeoutAsync(box);
-        }
-    }
-
     private static async void Timeout_OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (sender is not TextBox { DataContext: ScriptGlobalRowViewModel row } box)
+        if (sender is not TextBox { DataContext: ScriptGlobalRowViewModel row })
         {
             return;
         }
@@ -119,7 +113,7 @@ public sealed partial class ScriptSettingsPage : UserControl
         else if (e.Key == Key.Enter)
         {
             e.Handled = true;
-            await CommitTimeoutAsync(box);
+            await row.Owner.CommitTimeoutAsync(row);
         }
     }
 
