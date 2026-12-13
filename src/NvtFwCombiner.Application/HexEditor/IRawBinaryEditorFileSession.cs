@@ -42,7 +42,8 @@ public sealed record RawBinaryEditorFileResult(
     bool Succeeded,
     string? Path,
     RawBinaryEditorState? State,
-    string? ErrorMessage)
+    string? ErrorMessage,
+    RawBinaryEditorIssue? Issue = null)
 {
     /// <summary>Creates a successful file result.</summary>
     public static RawBinaryEditorFileResult Success(string path, RawBinaryEditorState state)
@@ -51,8 +52,8 @@ public sealed record RawBinaryEditorFileResult(
     }
 
     /// <summary>Creates a user-visible, non-throwing file result.</summary>
-    public static RawBinaryEditorFileResult Failure(string errorMessage)
+    public static RawBinaryEditorFileResult Failure(string errorMessage, RawBinaryEditorIssue? issue = null)
     {
-        return new RawBinaryEditorFileResult(false, null, null, errorMessage);
+        return new RawBinaryEditorFileResult(false, null, null, errorMessage, issue);
     }
 }

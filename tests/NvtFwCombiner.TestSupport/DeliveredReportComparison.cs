@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Capabilities;
@@ -58,6 +59,8 @@ internal static class DeliveredReportComparison
             {
                 NormalizeRecordedString(admission, "CompilationFingerprint", "<source>");
                 NormalizeRecordedString(admission, "ResolutionToken", "<source-publication>");
+                // Each host counts its own authoring steps; the GUI takes more steps than the CLI.
+                if (admission.ContainsKey("AuthoringRevision")) { admission["AuthoringRevision"] = "<authoring-step>"; }
             }
         }
         // Only the absolute delivery destination differs; keep every delivered name and receipt field.
@@ -89,7 +92,7 @@ internal static class DeliveredReportComparison
         {
             string[] names = [.. left.Select(static pair => pair.Key).Order(StringComparer.Ordinal)];
             Assert.True(names.SequenceEqual(right.Select(static pair => pair.Key).Order(StringComparer.Ordinal), StringComparer.Ordinal),
-                $"{path}.$properties: V2={string.Join(", ", names)}; IC={string.Join(", ", right.Select(static pair => pair.Key))}");
+                $"{path}.$properties: expected={string.Join(", ", names)}; actual={string.Join(", ", right.Select(static pair => pair.Key))}");
             foreach (string name in names)
             {
                 AssertEqual(left[name], right[name], path + "." + name);
@@ -98,14 +101,42 @@ internal static class DeliveredReportComparison
         }
         if (expected is JsonArray leftItems && actual is JsonArray rightItems)
         {
-            Assert.True(leftItems.Count == rightItems.Count, $"{path}.Count: V2={leftItems.Count}; IC={rightItems.Count}");
+            Assert.True(leftItems.Count == rightItems.Count, $"{path}.Count: expected={leftItems.Count}; actual={rightItems.Count}");
             for (int index = 0; index < leftItems.Count; index++)
             {
                 AssertEqual(leftItems[index], rightItems[index], FormattableString.Invariant($"{path}[{index}]"));
             }
             return;
         }
-        Assert.True(JsonNode.DeepEquals(expected, actual), $"{path}: V2={expected}; IC={actual}");
+        Assert.True(JsonNode.DeepEquals(expected, actual), $"{path}: expected={expected}; actual={actual}");
+    }
+
+    internal static void AssertDeliveredBundlesEqual(JsonObject expectedReport, JsonObject actualReport)
+    {
+        AssertEqual(expectedReport["Issues"], actualReport["Issues"], "Report.Issues");
+        JsonObject expected = expectedReport["BundleDelivery"]!.DeepClone().AsObject();
+        JsonObject actual = actualReport["BundleDelivery"]!.DeepClone().AsObject();
+        string left = expected["ResolvedDirectory"]!.GetValue<string>();
+        string right = actual["ResolvedDirectory"]!.GetValue<string>();
+        // Different host destinations are the only receipt exclusion; file names and hashes stay exact.
+        expected["ResolvedDirectory"] = "<delivery>";
+        actual["ResolvedDirectory"] = "<delivery>";
+        Assert.True(JsonNode.DeepEquals(expected, actual), $"Expected receipt: {expected}\nActual receipt: {actual}");
+        string[] files = [.. new DirectoryInfo(left).EnumerateFiles().Select(static file => file.Name).Order(StringComparer.Ordinal)];
+        Assert.Equal(files, new DirectoryInfo(right).EnumerateFiles().Select(static file => file.Name).Order(StringComparer.Ordinal));
+        Assert.Empty(Directory.EnumerateDirectories(left));
+        Assert.Empty(Directory.EnumerateDirectories(right));
+        Assert.Equal(files, expected["Artifacts"]!.AsArray()
+            .Select(static artifact => artifact!["DeliveredFileName"]!.GetValue<string>()).Order(StringComparer.Ordinal));
+        Assert.All(files, name => Assert.Equal(File.ReadAllBytes(Path.Combine(left, name)),
+            File.ReadAllBytes(Path.Combine(right, name))));
+        Assert.All(expected["Artifacts"]!.AsArray(), artifact =>
+        {
+            JsonObject delivered = artifact!.AsObject();
+            byte[] bytes = File.ReadAllBytes(Path.Combine(left, delivered["DeliveredFileName"]!.GetValue<string>()));
+            Assert.Equal(bytes.LongLength, delivered["Size"]!.GetValue<long>());
+            Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(bytes)), delivered["Sha256"]!.GetValue<string>());
+        });
     }
 
     internal static void ApplyStandardOverlayReport(JsonObject expected, byte[] outputBytes)
