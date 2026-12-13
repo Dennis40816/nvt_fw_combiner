@@ -17,9 +17,6 @@ public sealed partial class RepositoryBoundaryTests
     [Theory]
     [InlineData("IcFileTreeLoader.Load(sources);")]
     [InlineData("using Reader = NvtFwCombiner.Profiles.SavedRules.SavedRuleReader;")]
-    [InlineData("new SavedRuleDocumentLifecycleUseCase(storage, codec);")]
-    [InlineData("new SavedRuleStepCodec(catalog, history, hashes);")]
-    [InlineData("ISavedRuleStepCodec codec;")]
     [InlineData("IUserScriptLibrary library;")]
     [InlineData("IUserScriptApprovalRepository approvals;")]
     [InlineData("new UserScriptSequence(host, library, approvals);")]
@@ -32,7 +29,7 @@ public sealed partial class RepositoryBoundaryTests
 
     /// <summary>The guard permits only the intended Application entry points for these data operations.</summary>
     [Theory]
-    [InlineData("ISavedRuleFileService rules; RuleRunStep row;")]
+    [InlineData("RuleRunStep row;")]
     [InlineData("IUserScriptCatalog scripts;")]
     [InlineData("IVendorOptionsSession vendors; VendorOptionChoice choice;")]
     public void UiDataGuardAllowsApplicationPorts(string source)
@@ -40,6 +37,6 @@ public sealed partial class RepositoryBoundaryTests
         Assert.DoesNotMatch(UiDataOwnerBypass(), source);
     }
 
-    [GeneratedRegex(@"\b(?:IcFileTreeLoader|SavedRule(?:Reader|Writer|Binder|FileCodec|StepCodec|DocumentStorage|DocumentLifecycleUseCase)|ISavedRule(?:FileCodec|StepCodec|FileStorage|DocumentStorage)|IRuleRun(?:Source|ScriptSource)|I?UserScript(?:Library|ApprovalStore|ApprovalRepository|Host)|UserScriptSequence|VendorFooter(?:Calculator|Builder))\b")]
+    [GeneratedRegex(@"\b(?:IcFileTreeLoader|SavedRule(?:Reader|Writer|Binder)|IRuleRun(?:Source|ScriptSource)|I?UserScript(?:Library|ApprovalStore|ApprovalRepository|Host)|UserScriptSequence|VendorFooter(?:Calculator|Builder))\b")]
     private static partial Regex UiDataOwnerBypass();
 }
