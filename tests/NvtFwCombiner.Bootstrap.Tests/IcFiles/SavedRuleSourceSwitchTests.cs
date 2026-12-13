@@ -6,7 +6,6 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
@@ -25,14 +24,15 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
         (string path, SavedRuleExecutionIdentity identity) = await SaveRuleAsync(fixture.V2, workspace, rule);
         string reference = workspace.Write("reference.bin", new byte[0x40000]);
         string source = workspace.Write("source.bin", [0xA5, 0x5A]);
+        GeneralReplaceV2Registration replace = BuiltInV2RegistrationRegistry.GeneralReplaceByIc["NT51926"];
         Dictionary<string, string> slots = new(StringComparer.Ordinal)
         {
-            [fixture.Production.SavedRuleAuthoring.GetGeneralReplaceSavedRuleReferenceSlotId("NT51926")!] = reference,
+            [replace.ReferenceSlotId] = reference,
             ["source-bin"] = source,
         };
 
-        SavedRuleV2DraftLoadResult<GeneralMappingDraftState> loaded = fixture.Production.SavedRuleAuthoring.LoadGeneralReplaceSavedRule(
-            "NT51926", path, slots);
+        SavedRuleV2DraftLoadResult<GeneralMappingDraftState> loaded = SavedRuleV2GeneralMergeDraftLoader.LoadGeneralReplace(
+            path, slots, replace.SavedRuleAdmissionContext);
         Assert.True(loaded.IsValid, Describe(loaded.Issues));
         GeneralAuthoringSessionPreparation preparation = await GeneralWorkflowTestSupport.PrepareGeneralReplaceAsync(
             new CanonicalTestContext(fixture.Production), "NT51926", "single",
@@ -139,16 +139,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
         SavedRuleV2InspectionResult inspection = host.SavedRuleAuthoring.InspectSavedRuleV2(opened);
         Assert.True(inspection.IsValid, Describe(inspection.Issues));
         SavedRuleExecutionIdentity identity = Assert.IsType<SavedRuleExecutionIdentity>(inspection.Identity);
-        SavedRuleLifecycleSnapshot lifecycle = new(identity, SavedRuleStorageKind.UserOwned, SavedRuleLifecycleState.Draft,
-            hasApproval: false, hasEvidence: false, isTrusted: false);
-        SavedRuleDocumentLifecycleUseCase useCase = new(new SavedRuleDocumentStorage([workspace.Root], []),
-            new SavedRuleDocumentIdentityReader());
-        string saved = workspace.PathFor("saved.json");
-
-        SavedRuleDocumentSaveResult result = await useCase.SaveAsync(new SavedRuleDocumentSaveRequest(lifecycle, opened, saved,
-            Encoding.UTF8.GetBytes(rule.ToJsonString())), TestContext.Current.CancellationToken);
-
-        Assert.True(result.Succeeded, string.Join(";", result.Decision.Issues));
+        string saved = workspace.Write("saved.json", Encoding.UTF8.GetBytes(rule.ToJsonString()));
         return (saved, identity);
     }
 
