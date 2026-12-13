@@ -388,16 +388,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             return false;
         }
-        bool standardMergeAccepted =
-            !request.Items.Any(static item => item.StandardMergeAddressSpaceId is not null) ||
-            _merge.TryCompleteStandardMergeInputBatch(
-                request.Items,
-                result.InspectionsById);
-        bool abMergeAccepted =
-            !request.Items.Any(static item => item.AbMergeAddressSpaceId is not null) ||
-            _merge.TryCompleteAbMergeInputBatch(
-                request.Items,
-                result.InspectionsById);
+        bool standardMergeAccepted = _merge.TryCompleteStandardMergeInputBatch(request.Items, result.InspectionsById);
+        bool abMergeAccepted = _merge.TryCompleteAbMergeInputBatch(request.Items, result.InspectionsById);
         bool replaceAccepted = _replace.TryCompleteReplaceInputBatch(
             request.Items,
             result.InspectionsById);
@@ -446,9 +438,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                     (item.CtrlRamReplaceAddressSpaceId is not null &&
                         !replaceAccepted && !inputSlotStatus.BlocksBuild))
                 {
-                    slot.SetInputInspection(
-                        FirmwareInputInspectionSeverity.Blocking,
-                        Text.FirmwareInspectionStaleFileStatus, availabilityIssue: Application.MemoryLayout.MemoryInputAvailabilityIssue.ContentChanged);
+                    FirmwareInspectionProjection.ApplyStaleInputInspection(slot, Text);
                 }
                 else
                 {
