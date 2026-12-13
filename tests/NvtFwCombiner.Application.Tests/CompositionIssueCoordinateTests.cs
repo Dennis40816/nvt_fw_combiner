@@ -406,7 +406,7 @@ public sealed class CompositionIssueCoordinateTests
         if (outputWrites is not null)
         {
             // Synthetic published facts isolate the issue/layout join contract from the coordinate producer.
-            layout = new MemoryLayoutSnapshot(fixture.Capability, session, fixture.ResolvedMap.ImageMap,
+            layout = new MemoryLayoutSnapshot(fixture.Capability, session,
                 layout.Capacity, layout.BeforeSegments, layout.AfterSegments, layout.PendingItems, layout.SectionLocators, layout.Banks,
                 new MemoryLayoutProjectedFacts(layout.ReadOnlyRanges, layout.DpVersionLocations, layout.Steps,
                     MemoryLayoutFactSet<MemoryLayoutOutputWrite>.Known(outputWrites)));

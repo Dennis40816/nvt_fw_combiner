@@ -25,28 +25,6 @@ internal sealed partial class BuiltInFirmwareInspection
             : ReadFirmwareConfigMetadata(firmwareSource, projection, icId, image);
     }
 
-    internal static bool TryReadBaseCommonFwVersion(
-        IBuiltInFirmwareSource firmwareSource,
-        ICompositionCapabilityExperience projection,
-        string icId,
-        string basePath,
-        out string? commonFwVersion)
-    {
-        commonFwVersion = null;
-        if (!TryReadFirmwareConfigBackupMetadata(
-                firmwareSource,
-                projection,
-                icId,
-                basePath,
-                out FirmwareConfigMetadata metadata))
-        {
-            return false;
-        }
-
-        commonFwVersion = metadata.CommonFwVersion;
-        return true;
-    }
-
     private static bool TryResolveNumberTokenForFirmwareConfig(
         ICompositionCapabilityExperience projection,
         string icId,
@@ -121,15 +99,9 @@ internal sealed partial class BuiltInFirmwareInspection
         out FirmwareConfigMetadata metadata)
     {
         metadata = default;
-        if (!projection.IsKnownIcId(icId) ||
-            !FirmwareConfigMetadataReader.TryReadBackup(image, ResolveCtrlRamBaseNvtEndFlag(firmwareSource, icId),
-                out FirmwareConfigMetadata backup, out _))
-        {
-            return false;
-        }
-
-        metadata = backup;
-        return true;
+        return projection.IsKnownIcId(icId) &&
+            FirmwareConfigMetadataReader.TryReadBackup(image, ResolveCtrlRamBaseNvtEndFlag(firmwareSource, icId),
+                out metadata, out _);
     }
 
     /// <summary>
@@ -178,7 +150,8 @@ internal sealed partial class BuiltInFirmwareInspection
     private static (
         DpVersionMetadata? Version,
         CmiDpCodeMetadata? Cmi,
-        FirmwareMetadataPrerequisite? Prerequisite)
+        FirmwareMetadataPrerequisite? Prerequisite,
+        MetadataInspectionSnapshot? Snapshot)
         ReadDpMetadata(
             byte[] image,
             byte[]? tpImage,
@@ -186,27 +159,31 @@ internal sealed partial class BuiltInFirmwareInspection
             bool requiresSeparateTp,
             FirmwareMetadataPlanAuthority metadataAuthority)
     {
-        if (DpcmiMetadataProjector.TryReadCanonicalDpcmi(
+        if (!DpcmiMetadataProjector.TryReadCanonicalDpcmi(
                 image,
                 tpImage,
                 standardMergeAddressSpaceId,
                 requiresSeparateTp,
                 metadataAuthority,
                 out DpcmiMetadataFacts? dpcmi,
-                out FirmwareMetadataPrerequisite? prerequisite))
+                out FirmwareMetadataPrerequisite? prerequisite,
+                out MetadataInspectionSnapshot? snapshot) ||
+            snapshot is null)
         {
-            return dpcmi is null
-                ? (null, null, prerequisite)
-                : (
-                    new DpVersionMetadata(dpcmi.VersionToken),
-                    new CmiDpCodeMetadata(
-                        dpcmi.MajorVersion,
-                        dpcmi.MinorVersion,
-                        dpcmi.JiraNumber,
-                        checked((int)dpcmi.ResolvedRange.Start)),
-                    null);
+            return default;
         }
 
-        return (null, null, null);
+        // A declared route owns failed and pending reads as well as successful values.
+        return dpcmi is null
+            ? (null, null, prerequisite, snapshot)
+            : (
+                new DpVersionMetadata(dpcmi.VersionToken),
+                new CmiDpCodeMetadata(
+                    dpcmi.MajorVersion,
+                    dpcmi.MinorVersion,
+                    dpcmi.JiraNumber,
+                    checked((int)dpcmi.ResolvedRange.Start)),
+                null,
+                snapshot);
     }
 }

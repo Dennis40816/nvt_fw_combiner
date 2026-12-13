@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -85,7 +86,29 @@ internal sealed record IcLayout(
     internal string RegionContainment { get; init; } = "strict";
 
     internal ImmutableArray<string>? MetadataMembership { get; init; }
-    internal ImmutableArray<IcRegion> PhysicalRegions { get; init; } = [];
+
+    // A changed declaration must not inherit the previous layout's checked geometry.
+    public ImmutableDictionary<string, IcRegion> Regions
+    {
+        get;
+        init
+        {
+            field = value;
+            if (PhysicalRegions.IsEmpty) { Geometry = null; }
+        }
+    } = Regions;
+
+    internal ImmutableArray<IcRegion> PhysicalRegions
+    {
+        get;
+        init
+        {
+            field = value;
+            Geometry = null;
+        }
+    } = [];
+
+    internal FirmwareMapGeometry? Geometry { get; init; }
     internal string? ReadViewId { get; init; }
     internal ImmutableArray<string> AdditionalDeliveryKinds { get; init; }
 

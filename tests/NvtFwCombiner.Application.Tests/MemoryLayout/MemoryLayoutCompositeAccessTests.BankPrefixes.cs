@@ -108,8 +108,8 @@ public sealed partial class MemoryLayoutCompositeAccessTests
 
         MemoryLayoutSegment Reattribute(MemoryLayoutBankRegion attribution)
         {
-            return MemoryLayoutSegment.Create(segment.SegmentId, segment.AddressSpaceId, segment.Range,
-                segment.CanonicalRegion!, segment.ContentRole, segment.Disposition, segment.Endpoint, segment.Bank,
+            return new MemoryLayoutSegment(segment.SegmentId, segment.AddressSpaceId, segment.Range,
+                segment.RegionId, segment.CanonicalRegion, segment.ContentRole, segment.Disposition, segment.Endpoint, segment.Bank,
                 segment.ProcessorEffect, segment.DiagnosticSeverity, segment.ObservedChange, segment.Selection,
                 segment.Focus, segment.SourceSpaceId, segment.SourceSlotId, segment.ContributingOperations,
                 segment.PreservationDetails, segment.LogicalCoverageGroupId, segment.RegionGroup,
