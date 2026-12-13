@@ -54,7 +54,7 @@ public sealed partial class IcRuleRouteComparisonTests
             IcBankReplaceCompileRequest broken = BreakBankAddress(selection, request);
 
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-                Comparison.Products.DynamicSource.CompileBankReplace(route.Identity, declaration, broken)).Refusal;
+                Comparison.Products.DynamicSource.Compilation.CompileBankReplace(route.Identity, declaration, broken)).Refusal;
 
             Assert.Equal(mapId, route.Definition.Layout.MapId);
             IcFileError error = Assert.IsType<IcFileError>(refusal.IcError);

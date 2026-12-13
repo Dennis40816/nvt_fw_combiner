@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 
@@ -12,11 +13,54 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class RunAndHexEditorTests
 {
+    /// <summary>A dropped document discards the previous inline edit, including a late commit.</summary>
+    [AvaloniaFact]
+    public async Task HexEditorDropCancelsOpenByteEdit()
+    {
+        using var workspace = TempWorkspace.Create("hex-drop");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        host.Shell.ShowHexEditorCommand.Execute(null);
+        HexEditorWorkspaceViewModel editor = host.Shell.HexEditorWorkspace;
+        await editor.LoadAsync(workspace.Write("a.bin", [0x10]), TestContext.Current.CancellationToken);
+        host.Render();
+        HexEditorPanel panel = Assert.Single(host.Window.GetVisualDescendants().OfType<HexEditorPanel>());
+        TextBox edit = panel.FindControl<TextBox>("HexInlineEditor")!;
+        editor.SelectByte(0);
+        Assert.True(panel.FindControl<HexViewportControl>("HexViewport")!.Focus());
+        host.Press(PhysicalKey.Enter);
+        host.Window.KeyTextInput("A5");
+        Assert.True(edit.IsVisible);
+        Assert.Equal("A5", edit.Text);
+
+        string path = workspace.Write("b.bin", [0x42]);
+        Border zone = Assert.Single(panel.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("fileDropZone"));
+        using var transfer = new DataTransfer();
+        DragEventArgs drop = await FirmwareDropProcessSmokeTests.CreateDropEventAsync(
+            host.Window.StorageProvider, zone, [path], transfer);
+        var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        editor.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(editor.SourcePath) && editor.SourcePath == path)
+            {
+                loaded.SetResult();
+            }
+        };
+        zone.RaiseEvent(drop);
+        await loaded.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+        host.Render();
+        Assert.False(edit.IsVisible);
+        Assert.False(editor.IsInlineEditActive);
+        Assert.False(editor.IsTextEntryFocused);
+        editor.CommitByteEditCommand.Execute(new HexEditorByteEditRequest(0, "A5"));
+        Assert.Equal(0x42, editor.ViewportSnapshot.Rows[0].Cells[0].PrimaryValue);
+        Assert.False(editor.CanSave);
+    }
+
     /// <summary>Inline editing commits on Enter and focus loss, cancels on Escape and follows the selected byte.</summary>
     [AvaloniaFact]
     public async Task HexKeysEditCancelAndScrollToTheCaret()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("hex-keys");
+        using var workspace = TempWorkspace.Create("hex-keys");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         host.Shell.ShowHexEditorCommand.Execute(null);
         byte[] source = CreateHexPattern(16 * 80);
@@ -55,13 +99,13 @@ public sealed partial class RunAndHexEditorTests
         Assert.Equal(address, view.Snapshot.SelectedAddress);
         Assert.True(view.TryGetCellBounds(address, out Rect caret));
         Assert.InRange(caret.Bottom, 0, view.Bounds.Height);
-        Assert.True(view.Snapshot.TryGetVisibleCell(address, out NvtFwCombiner.Presentation.Avalonia.HexViewport.HexViewportCell selected));
+        Assert.True(view.Snapshot.TryGetVisibleCell(address, out Presentation.Avalonia.HexViewport.HexViewportCell selected));
         Assert.Equal(source[address], selected.PrimaryValue);
 
         host.Shell.HexEditorWorkspace.InsertZeroBeforeCommand.Execute(address);
         host.Render();
         Point ascii = new(view.Bounds.Width - 72, caret.Center.Y);
-        Assert.True(view.TryGetStructuralBlockAt(ascii, out NvtFwCombiner.Presentation.Avalonia.HexViewport.HexViewportCell start, out Rect block));
+        Assert.True(view.TryGetStructuralBlockAt(ascii, out Presentation.Avalonia.HexViewport.HexViewportCell start, out Rect block));
         Assert.True(block.Height > caret.Height);
         Assert.Equal(address, start.Address);
         Assert.Equal(0, start.PrimaryValue);
@@ -81,13 +125,13 @@ public sealed partial class RunAndHexEditorTests
     [AvaloniaFact]
     public async Task PreviewAndBuildShowStagesThroughReportReady()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("run-stages");
+        using var workspace = TempWorkspace.Create("run-stages");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadGeneralAsync(workspace);
         ContentControl panel = host.Window.FindControl<ContentControl>("DeviceContextHost")!;
         TextBlock stage = Assert.Single(panel.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("bodyStrongText"));
         ProgressBar bar = Assert.Single(panel.GetVisualDescendants().OfType<ProgressBar>());
-        TaskCompletionSource started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         List<string?> labels = [];
         bool? animated = null;
         stage.PropertyChanged += (_, e) =>

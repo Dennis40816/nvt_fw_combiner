@@ -61,7 +61,7 @@ public sealed partial class IcRuleRouteComparisonTests
                     ? new V2ExplicitMappingInputBinding(binding.BindingId, binding.SlotId, request.Reference.LengthBytes) : binding)],
                 local.Mappings, VersionEdit(0x1F200));
 
-            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.CompileRuntimeReferenceReplace(
+            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.Compilation.CompileRuntimeReferenceReplace(
                 identity, Comparison.DynamicDeclaration(identity, rule), [request.Reference], aggregate, request.Topology);
 
             Assert.Equal(BuiltInFirmwareSourceRefusalKind.MissingFact,

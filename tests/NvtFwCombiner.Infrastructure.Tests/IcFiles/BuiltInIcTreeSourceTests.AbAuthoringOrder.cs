@@ -30,7 +30,7 @@ public sealed partial class BuiltInIcTreeSourceTests
 
         CanonicalAbAuthoringDefinition actual = source.ReadAbAuthoringDefinition(identity).Require();
 
-        Assert.EndsWith("@format=desay", source.FindDynamicPublication(identity)!.Publication.Selections[0].BindingId, StringComparison.Ordinal);
+        Assert.EndsWith("@format=desay", source.Publication.FindDynamicPublication(identity)!.Value.Route.Publication.Selections[0].BindingId, StringComparison.Ordinal);
         Assert.Equal(expected.InputBindings, actual.InputBindings);
         Assert.Contains(actual.InputBindings, static binding => binding.SlotId == "ldc-input");
         Assert.Equal(["dp-ab-input", "ldc-input"], actual.SelectionGroupMemberSlotIds);

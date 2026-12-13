@@ -49,8 +49,19 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
         Assert.All(fixture.Policy.Routes, row =>
         {
             IcCatalogRouteFacts actual = source.ReadRuntimeSelections(row.Identity).Require();
-            Assert.Equal(Assert.Single(fixture.Catalog.PublishedRoutes,
-                declaration => declaration.RouteId == row.Identity.RouteId).Publication.Selections.Length, actual.Selections.Length);
+            IcPublishedRoute expected = Assert.Single(fixture.Catalog.PublishedRoutes,
+                declaration => declaration.RouteId == row.Identity.RouteId);
+            Assert.Equal(expected.Publication.Selections.Length, actual.Selections.Length);
+            Assert.Same(actual, source.ReadRuntimeSelections(row.Identity).Require());
+            IcRuleCatalog catalog = source.Catalog.Require();
+            IcPublishedRoute route = Assert.Single(catalog.PublishedRoutes, declaration => declaration.RouteId == row.Identity.RouteId);
+            Assert.All(actual.Selections, (facts, index) =>
+            {
+                Assert.Same(catalog, facts.SourceCatalog);
+                Assert.Same(route.Publication.Selections[index], facts.Declaration);
+                Assert.Same(facts.Selection, source.Publication.SelectDynamicDeclaration(
+                    row.Identity, facts.Declaration, facts.Declaration.Facts, out _).Require());
+            });
         });
     }
 
@@ -101,9 +112,9 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
             production.ReadRuntimeSelections(identity)).Value;
         IcCatalogRouteFacts allowed = diagnostic.ReadRuntimeSelections(identity).Require();
         _ = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available>(
-            diagnostic.Publication.ReadMapBoundDynamicPublication(identity, row));
+            diagnostic.Publication.ReadMapBoundDynamicPublication(identity, (row, allowed)));
         BuiltInFirmwareSourceResult<CanonicalDynamicRoute> result =
-            diagnostic.Publication.ReadMapBoundDynamicPublication(identity, incomplete);
+            diagnostic.Publication.ReadMapBoundDynamicPublication(identity, (incomplete, allowed));
 
         Assert.Equal("preserve", Assert.Single(Assert.Single(preserved.Selections).Layout.Integrity,
             static integrity => integrity.Id == "header-crc").Kind);

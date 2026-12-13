@@ -45,16 +45,6 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         return true;
     }
 
-    internal bool TryCompileAbMerge(
-        string icId,
-        TopologySelection? requestedTopology,
-        [NotNullWhen(true)] out CompiledComposition? composition,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        return TryCompileAbMergeCapability(icId, requestedTopology, null,
-            out composition, out _, out issues);
-    }
-
     internal bool TryCompileAbMergeCapability(
         string icId,
         TopologySelection? requestedTopology,
@@ -90,18 +80,6 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
             requestedMapCapacity: null, selectedInputSlotIds,
             out composition, out capability, out issues, requestedTopology);
         return composition is not null;
-    }
-
-    internal bool TryCompileAbMerge(
-        string icId,
-        [NotNullWhen(true)] out CompiledComposition? composition,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        return TryCompileAbMerge(
-            icId,
-            requestedTopology: null,
-            out composition,
-            out issues);
     }
 
     internal IReadOnlyList<CapabilityTopologyChoice> GetAbMergeTopologyChoices(

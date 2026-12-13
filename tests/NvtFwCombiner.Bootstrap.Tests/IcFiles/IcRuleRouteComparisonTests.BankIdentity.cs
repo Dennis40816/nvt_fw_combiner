@@ -67,7 +67,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 ImmutableArray<PlanDifference> _) = Comparison.PrepareCanonicalBankComparison(Comparison.Products.Catalog, identity, rule, 0, false,
                 out string blocker) ?? throw new InvalidDataException(blocker);
             IcPublishedRoute row = Comparison.Products.Catalog.PublishedRoutes.First(candidate => candidate.RouteId == identity.RouteId);
-            IcPublishedRoute layout = Assert.Single(Comparison.Products.DynamicSource.FindDynamicBankLayouts(identity, row));
+            IcPublishedRoute layout = Assert.Single(Comparison.Products.DynamicSource.Publication.FindDynamicBankLayouts(identity, row));
             CanonicalCapabilityPolicySnapshot policy = Comparison.Products.Policy with
             {
                 Routes = [.. Comparison.Products.Policy.Routes.Where(route => route.Identity.RouteId != layout.RouteId)],
@@ -78,7 +78,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 source.ReadAbCtrlRamRoute(identity, request.Reference)).Refusal;
 
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-                source.CompileBankReplace(identity, Comparison.DynamicDeclaration(identity, rule), request)).Refusal;
+                source.Compilation.CompileBankReplace(identity, Comparison.DynamicDeclaration(identity, rule), request)).Refusal;
 
             Comparison.CapturedOutput.WriteLine($"Actual refusal: {refusal}; " + CompositionExecutionTestSupport.FormatIssues(refusal.CompilationIssues) + " | " +
                 JsonSerializer.Serialize(new
@@ -105,7 +105,7 @@ public sealed partial class IcRuleRouteComparisonTests
             ImmutableArray<PlanDifference> _) = PrepareCanonicalBankComparison(products.Catalog, identity, rule, 0, false,
             out string blocker) ?? throw new InvalidDataException(blocker);
         return (products.AssembleBankProduct(prepared),
-            products.DynamicSource.CompileBankReplace(identity, DynamicDeclaration(identity, rule), request).Require());
+            products.DynamicSource.Compilation.CompileBankReplace(identity, DynamicDeclaration(identity, rule), request).Require());
     }
 
     // Fault injection only: the Domain constructor computes this immutable value, so ordinary construction cannot corrupt it.

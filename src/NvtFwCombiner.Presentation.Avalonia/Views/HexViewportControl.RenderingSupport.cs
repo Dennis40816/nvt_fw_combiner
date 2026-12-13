@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
+using static NvtFwCombiner.Presentation.Avalonia.ViewModels.HexRangeViewModel;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
@@ -8,7 +9,7 @@ public sealed partial class HexViewportControl
 {
     private string FormatReferenceLabel(long address)
     {
-        return FormattableString.Invariant($"0x{address:X6}  {ComparisonRowLabel}");
+        return $"{FormatAddress(address)}  {ComparisonRowLabel}";
     }
 
     private static void DrawRoundedRectangle(DrawingContext context, IBrush? brush, IPen? pen, Rect rect, double radius)

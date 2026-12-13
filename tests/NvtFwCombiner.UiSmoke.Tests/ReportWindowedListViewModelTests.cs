@@ -11,7 +11,7 @@ public sealed class ReportWindowedListViewModelTests
     public void NavigationReplacesTheCurrentFixedSizeWindow()
     {
         int[] source = [.. Enumerable.Range(0, 130)];
-        var navigator = ReportWindowedListViewModel.Create(
+        var navigator = ReportPagedListViewModel.CreateWindow(
             source,
             pageSize: 64,
             ShellLanguage.English);
@@ -66,7 +66,7 @@ public sealed class ReportWindowedListViewModelTests
                 projectedRowCount++;
                 return index;
             });
-        var navigator = ReportWindowedListViewModel.Create(
+        var navigator = ReportPagedListViewModel.CreateWindow(
             source,
             pageSize: 64,
             ShellLanguage.English);
@@ -91,7 +91,7 @@ public sealed class ReportWindowedListViewModelTests
     [Fact]
     public void NavigationLabelsFollowTheSelectedShellLanguage()
     {
-        var navigator = ReportWindowedListViewModel.Create(
+        var navigator = ReportPagedListViewModel.CreateWindow(
             ["row"],
             pageSize: 64,
             ShellLanguage.ChineseTraditional,
