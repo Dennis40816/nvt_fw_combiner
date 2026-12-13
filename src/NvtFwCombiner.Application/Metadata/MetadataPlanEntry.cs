@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using ResolvedFirmwareImageMap =
     NvtFwCombiner.Domain.Firmware.FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap;
@@ -9,7 +10,7 @@ namespace NvtFwCombiner.Application.Metadata;
 /// One profile binding that references canonical map, metadata-set, structure,
 /// and field definitions without copying their firmware semantics.
 /// </summary>
-public sealed partial class MetadataPlanEntry
+public sealed class MetadataPlanEntry
 {
     /// <summary>Creates one legacy field-only metadata plan entry.</summary>
     public MetadataPlanEntry(
@@ -85,7 +86,7 @@ public sealed partial class MetadataPlanEntry
         IEnumerable<FirmwareMetadataReferenceTarget> targetReferences,
         IEnumerable<MetadataReferencePurpose> purposes,
         IEnumerable<string> evidenceRefs,
-        NvtFwCombiner.Domain.Composition.IcPhysicalMapCompilationContext? icContext = null)
+        IcPhysicalMapCompilationContext? icContext = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(bindingId);
         ArgumentException.ThrowIfNullOrWhiteSpace(spaceId);
@@ -214,7 +215,7 @@ public sealed partial class MetadataPlanEntry
 
     /// <summary>Canonical family definition reference.</summary>
     public FirmwareFamilyResolutionDefinition FamilyDefinition => FamilySource ??
-        throw new NvtFwCombiner.Domain.Composition.CompilationContextRefusalException(
+        throw new CompilationContextRefusalException(
             "compilation.context.family-required", "IC metadata has no firmware family identity.");
 
     private FirmwareFamilyResolutionDefinition? FamilySource { get; }
@@ -258,7 +259,7 @@ public sealed partial class MetadataPlanEntry
     {
         if (IcContext is not null)
         {
-            throw new NvtFwCombiner.Domain.Composition.CompilationContextRefusalException(
+            throw new CompilationContextRefusalException(
                 "compilation.context.family-required", "IC metadata has no firmware family map resolution.");
         }
         throw new InvalidOperationException("A full-image metadata view carries no execution map resolution.");
@@ -285,5 +286,96 @@ public sealed partial class MetadataPlanEntry
         return kind != 0
             ? kind
             : StringComparer.Ordinal.Compare(left.TargetId, right.TargetId);
+    }
+
+    /// <summary>Creates a source-bound IC entry using the exact declared map and metadata-set binding.</summary>
+    public static MetadataPlanEntry ForIcContext(string bindingId, string spaceId, string slotId,
+        IcPhysicalMapCompilationContext context, FirmwareImageMap imageMap,
+        FirmwareMapFactBinding<FirmwareMetadataSet> metadataSetBinding,
+        FirmwareMetadataStructure structureDefinition,
+        IEnumerable<FirmwareMetadataReferenceTarget> targetReferences,
+        IEnumerable<MetadataReferencePurpose> purposes, IEnumerable<string> evidenceRefs,
+        MetadataPlanSourceIdentity sourceIdentity)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(sourceIdentity);
+        return sourceIdentity.IcIdentity != context.IcIdentity
+            ? throw new ArgumentException("IC metadata must retain the producer's exact source snapshot.", nameof(sourceIdentity))
+            : new MetadataPlanEntry(bindingId, spaceId, slotId, null, RequireIcMap(context, imageMap),
+                context.MemberId, null, null, null, metadataSetBinding, structureDefinition,
+                targetReferences, purposes, evidenceRefs, context);
+    }
+
+    /// <summary>Exact physical IC context; absent for family-backed entries.</summary>
+    public IcPhysicalMapCompilationContext? IcContext { get; }
+
+    internal string ModeId => IcContext?.ModeId ?? ResolvedMap.ModeId;
+    internal TopologySelection? TopologySelection => IcContext?.TopologySelection ?? ProfileMap?.TopologySelection;
+
+    internal bool HasSameSource(MetadataPlanEntry other)
+    {
+        return ReferenceEquals(FamilySource, other.FamilySource) &&
+            ReferenceEquals(ProfileMap, other.ProfileMap) && ReferenceEquals(IcContext, other.IcContext);
+    }
+
+    internal bool MatchesCompilationContext(IPhysicalCompilationContext context)
+    {
+        return context is MapBoundV2CompilationContext legacy
+            ? ReferenceEquals(ProfileMap, legacy.ResolvedMap)
+            : ReferenceEquals(IcContext, context);
+    }
+
+    internal bool MatchesClassificationContext(IPhysicalCompilationContext context)
+    {
+        return context is MapBoundV2CompilationContext legacy
+            ? ImageMap.MapId == legacy.MapId && MemberId == legacy.MemberId &&
+                legacy.MatchesFamilyContentHash(FamilyDefinition.FamilyContentHash) &&
+                ResolvedMap.ResolutionFingerprint == legacy.ResolvedMap.ResolutionFingerprint
+            : ReferenceEquals(IcContext, context);
+    }
+
+    /// <summary>
+    /// Creates the inputs that read this entry from one capture of its own space. An IC entry carries
+    /// the exact topology of its compiled map, which the physical resolver verifies. A family-backed
+    /// entry requests none.
+    /// </summary>
+    internal FirmwareMapResolutionInputs CreateSourceInputs(ReadOnlyMemory<byte> image)
+    {
+        return new FirmwareMapResolutionInputs(MemberId, ModeId, ImageMap.CapacityBytes,
+            IcContext?.TopologySelection, [new FirmwareArtifactPayload(SpaceId, image.Span)]);
+    }
+
+    internal FirmwareMetadataStructureResolution ResolveStructure(FirmwareMapResolutionInputs inputs)
+    {
+        return ResolveStructures([StructureDefinition], inputs)[0];
+    }
+
+    internal IReadOnlyList<FirmwareMetadataStructureResolution> ResolveStructures(
+        IEnumerable<FirmwareMetadataStructure> structures, FirmwareMapResolutionInputs inputs)
+    {
+        return IcContext is null
+            ? FamilyDefinition.ResolveMetadataStructures(ImageMap.MapId,
+                structures.Select(static structure => structure.StructureId), inputs)
+            : FirmwareFamilyResolutionDefinition.ResolvePhysicalMetadataStructures(ImageMap, structures, inputs);
+    }
+
+    private static FirmwareImageMap RequireIcMap(IcPhysicalMapCompilationContext context, FirmwareImageMap imageMap)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(imageMap);
+        FirmwareMapGeometry geometry = context.Geometry;
+        if (!ReferenceEquals(context.MetadataMap, imageMap) ||
+            !imageMap.Applicability.MemberIds.Contains(context.MemberId, StringComparer.Ordinal) ||
+            !imageMap.Applicability.ModeIds.Contains(context.ModeId, StringComparer.Ordinal) ||
+            context.TopologyRequirement != imageMap.Applicability.TopologyRequirement ||
+            !imageMap.Applicability.TopologyRequirement.Matches(context.TopologySelection) ||
+            context.MapId != imageMap.MapId || geometry.CapacityBytes != imageMap.CapacityBytes ||
+            geometry.AddressSpaceId != imageMap.AddressSpaceId || geometry.Regions.Count != imageMap.Regions.Count ||
+            !geometry.Regions.SequenceEqual(imageMap.Regions))
+        {
+            throw new ArgumentException("IC metadata must retain the exact compiled physical map.", nameof(imageMap));
+        }
+        FirmwareFamilyResolutionDefinition.ValidatePhysicalMetadataMap(imageMap);
+        return imageMap;
     }
 }

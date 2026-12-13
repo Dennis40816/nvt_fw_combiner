@@ -120,8 +120,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             IReadOnlyCollection<string>? selectedSlots = declarationOnly && explicitMapId is not null && slots is null &&
                 row.Publication.Selections.Count(candidate => candidate.BindingId == declaration.BindingId &&
                     candidate.LayoutId == declaration.LayoutId) == 1 &&
-                identity.WorkflowId == ExperienceIds.StandardMerge && selection.Contract is { } contract
-                ? IcContractProjector.ProjectActiveInputSlotIds(selection, contract) : slots;
+                identity.WorkflowId == ExperienceIds.StandardMerge
+                ? IcContractProjector.ProjectActiveInputSlotIds(selection, selection.Contract!) : slots;
             IcMetadataViewSource[] sources = [.. row.Profiles.Where(static profile => !profile.MetadataPlan.IsDefault)
                 .SelectMany(static profile => profile.MetadataPlan).Where(entry => entry.MapId == mapId)
                 .Select(static entry => entry.Source).OfType<IcMetadataViewSource>().Distinct()];
@@ -275,7 +275,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
 
     private IcRuleCompileRequest CreateMapBoundRequest(IcRuleSelection selection, IReadOnlyList<FirmwareArtifactPayload> artifacts, bool declarationOnly)
     {
-        IcViewContract contract = selection.Contract ?? throw IcBuiltInFirmwarePublication.StaticMissing(selection, "InputContract.Declaration");
+        IcViewContract contract = selection.Contract!;
         IcRuleCompileRequest declared = IcBuiltInFirmwarePublication.StaticCompileRequest(selection);
         HashSet<string> active = IcContractProjector.ProjectActiveInputSlotIds(selection, contract);
         return declared with
@@ -289,8 +289,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                     artifact.ArtifactId == binding.Definition.SlotId || artifact.ArtifactId == input.BindingId)];
                 return captures.Length > 1 ? throw IcBuiltInFirmwarePublication.StaticMissing(selection, "InputContract.DuplicateCapture")
                     : captures is [FirmwareArtifactPayload capture] ? input with { Length = capture.LengthBytes }
-                    : declarationOnly && selection.Layout.SourceEnvelope is { } envelope && envelope.Binding.SourceSlotId == input.SlotId &&
-                        selection.Layout.Size.Length is { } capacity ? input with { Length = capacity } : input;
+                    : declarationOnly && selection.Layout.SourceEnvelope is { } envelope && envelope.Binding.SourceSlotId == input.SlotId
+                    ? input with { Length = selection.Layout.Size.Length!.Value } : input;
             })],
         };
     }

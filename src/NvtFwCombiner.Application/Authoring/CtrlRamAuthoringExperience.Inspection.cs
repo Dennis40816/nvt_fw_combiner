@@ -19,16 +19,13 @@ internal sealed partial class CtrlRamAuthoringExperience
     {
         ArgumentNullException.ThrowIfNull(slotPaths);
         ArgumentNullException.ThrowIfNull(acceptedSession);
-        if (!acceptedSession.HasCurrentInputInspection)
+        if (acceptedSession.CurrentInputCapability is not { } capability)
         {
             return null;
         }
-        ResolvedCapability? capability = acceptedSession.GetAcceptedCapability(
-            AuthoringDerivedResultKind.Inspection);
         IReadOnlyDictionary<string, byte[]> acceptedInputBytes =
             GetAcceptedInputBytes(acceptedSession);
-        if (capability is null ||
-            !StringComparer.Ordinal.Equals(
+        if (!StringComparer.Ordinal.Equals(
                 acceptedSession.WorkflowId,
                 ExperienceIds.CtrlRamReplace) ||
             !_adapter.IsAcceptedCapability(
@@ -245,19 +242,11 @@ internal sealed partial class CtrlRamAuthoringExperience
     private static Dictionary<string, byte[]> GetAcceptedInputBytes(
         ActiveSessionSnapshot session)
     {
-        ArgumentNullException.ThrowIfNull(session);
-        return session.HasCurrentInputInspection
-            ? session.InputSlotStatuses.ToDictionary(
-                static status => StringComparer.Ordinal.Equals(
-                        status.AddressSpaceId,
-                        CompositionAddressSpaceIds.ReferenceBase)
-                    ? CompositionSlotIds.ReplaceBase
-                    : status.AddressSpaceId,
-                static status => status.AcceptedByteArray ??
-                    throw new InvalidOperationException(
-                        $"CtrlRAM input '{status.SlotId}' has no accepted immutable bytes."),
-                StringComparer.Ordinal)
-            : throw new InvalidOperationException(
-                "CtrlRAM execution requires one current immutable inspection publication.");
+        return session.InputSlotStatuses.ToDictionary(
+            static status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase
+                ? CompositionSlotIds.ReplaceBase
+                : status.AddressSpaceId,
+            static status => status.AcceptedByteArray!,
+            StringComparer.Ordinal);
     }
 }

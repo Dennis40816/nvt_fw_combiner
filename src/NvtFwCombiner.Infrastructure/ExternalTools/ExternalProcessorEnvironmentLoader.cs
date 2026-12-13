@@ -624,7 +624,7 @@ internal sealed class ExternalProcessorEnvironmentLoader :
                 toolRoot,
                 stagingRoot,
                 runner,
-                [new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All)],
+                new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All),
                 deployment),
             readiness,
             manifests.Count,

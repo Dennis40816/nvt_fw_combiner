@@ -29,12 +29,33 @@ internal static partial class IcFileTreeLoader
         {
             layout = layout with { RegionContainment = containment };
         }
-        if (OptionalText(node, "physical-map") is not { } id)
+        if (OptionalText(node, "physical-map") is { } id)
+        {
+            YamlNode source = Find(Index(Items(document, "physical-maps")), id, node);
+            layout = layout with
+            {
+                PhysicalRegions = [.. Items(ExpandVersionRegions(Map(source), node, document, documents), "regions")
+                    .Select(IcRuleBinder.Region)],
+            };
+        }
+        if (layout.Size.Length is not { } capacity || (layout.PhysicalRegions.IsEmpty && !layout.RegionIssues.IsEmpty))
         {
             return layout;
         }
-        YamlNode source = Find(Index(Items(document, "physical-maps")), id, node);
-        return layout with { PhysicalRegions = [.. Items(ExpandVersionRegions(Map(source), node, document, documents), "regions").Select(IcRuleBinder.Region)] };
+        try
+        {
+            return layout with { Geometry = IcContractProjector.CreateGeometry(layout, capacity, layout.Mark) };
+        }
+        catch (Exception error) when (layout.PhysicalRegions.IsEmpty && error is ArgumentException or IcBindingException)
+        {
+            // Only a physical map is checked at load. Without one, projection still checks the regions.
+            return layout;
+        }
+        catch (ArgumentException error)
+        {
+            throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, layout.Mark,
+                "physical-map", error.Message));
+        }
     }
 
     private static ImmutableDictionary<string, IcReadView> ReadViews(YamlNode document)
@@ -95,19 +116,6 @@ internal static partial class IcFileTreeLoader
     {
         foreach (IcLayout layout in facts.Layouts.Values)
         {
-            if (!layout.PhysicalRegions.IsEmpty && layout.Size.Length is { } capacity)
-            {
-                try
-                {
-                    _ = new FirmwareMapGeometry(layout.PhysicalRegions[0].Space, capacity,
-                        layout.PhysicalRegions.Select(region => IcContractProjector.ProjectRegion(region, layout.Mark)));
-                }
-                catch (ArgumentException error)
-                {
-                    throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, layout.Mark,
-                        "physical-map", error.Message));
-                }
-            }
             if (layout.ReadViewId is { } view && !facts.ReadViews.ContainsKey(view))
             {
                 throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference, layout.Mark, view));

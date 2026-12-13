@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -50,6 +51,12 @@ public static class FirmwareConfigMetadataReader
         long structureStart,
         out FirmwareConfigMetadata metadata)
     {
+        return TryDecode(image, structureStart, null, out metadata);
+    }
+
+    private static bool TryDecode(ReadOnlySpan<byte> image, long structureStart,
+        FirmwareConfigGeneralParametersFacts? facts, out FirmwareConfigMetadata metadata)
+    {
         metadata = default;
         if (structureStart < 0 ||
             structureStart > int.MaxValue ||
@@ -59,13 +66,8 @@ public static class FirmwareConfigMetadataReader
         }
 
         int start = (int)structureStart;
-        byte firmwareVersion = image[start + FirmwareConfigLayout.FirmwareVersionOffset];
-        byte firmwareVersionBar = image[start + FirmwareConfigLayout.FirmwareVersionBarOffset];
-        byte commonFwMajorVersion = image[start + FirmwareConfigLayout.CommonFwMajorVersionOffset];
-        byte commonFwMinorVersion = image[start + FirmwareConfigLayout.CommonFwMinorVersionOffset];
-        byte commonFwAdditionalVersion = image[start + FirmwareConfigLayout.CommonFwAdditionalVersionOffset];
-        ushort projectId = BinaryPrimitives.ReadUInt16LittleEndian(
-            image[(start + FirmwareConfigLayout.ProjectIdOffset)..]);
+        byte firmwareVersion = facts?.TpFirmwareVersion ?? image[start + FirmwareConfigLayout.FirmwareVersionOffset];
+        byte firmwareVersionBar = facts?.TpFirmwareVersionComplement ?? image[start + FirmwareConfigLayout.FirmwareVersionBarOffset];
         FirmwareConfigHardwareMetadata hardware = new(
             image[start + FirmwareConfigLayout.FreeRunModeOffset],
             image[start + FirmwareConfigLayout.SyncTypeOffset],
@@ -89,13 +91,13 @@ public static class FirmwareConfigMetadataReader
             structureStart,
             firmwareVersion,
             firmwareVersionBar,
-            unchecked((byte)~firmwareVersion) == firmwareVersionBar,
-            image[start + FirmwareConfigLayout.FirmwareSubVersionOffset],
-            image[start + FirmwareConfigLayout.ChipNumberOffset],
-            commonFwMajorVersion,
-            commonFwMinorVersion,
-            commonFwAdditionalVersion,
-            projectId,
+            facts?.IsTpFirmwareVersionComplementValid ?? (unchecked((byte)~firmwareVersion) == firmwareVersionBar),
+            facts?.TpFirmwareSubVersion ?? image[start + FirmwareConfigLayout.FirmwareSubVersionOffset],
+            facts?.ObservedIcCount ?? image[start + FirmwareConfigLayout.ChipNumberOffset],
+            facts?.CommonFirmwareMajorVersion ?? image[start + FirmwareConfigLayout.CommonFwMajorVersionOffset],
+            facts?.CommonFirmwareMinorVersion ?? image[start + FirmwareConfigLayout.CommonFwMinorVersionOffset],
+            facts?.CommonFirmwareAdditionalVersion ?? image[start + FirmwareConfigLayout.CommonFwAdditionalVersionOffset],
+            facts?.Pid ?? BinaryPrimitives.ReadUInt16LittleEndian(image[(start + FirmwareConfigLayout.ProjectIdOffset)..]),
             hardware);
         return true;
     }
@@ -122,8 +124,7 @@ public static class FirmwareConfigMetadataReader
         out int markerCount)
     {
         long? marker = FirmwareNvtEndFlag.LocateCompatibility(image, out markerCount);
-        metadata = default;
-        return marker is { } found && TryReadAtAbsoluteAddress(image, checked(found + FirmwareNvtEndFlag.BackupStartOffsetFromMarker), out metadata);
+        return TryReadLocated(image, marker, false, null, out metadata);
     }
 
     /// <summary>
@@ -138,9 +139,55 @@ public static class FirmwareConfigMetadataReader
         out int markerCount)
     {
         long? marker = FirmwareNvtEndFlag.Locate(image, resolution, out markerCount, out bool usedFallback);
+        return TryReadLocated(image, marker, usedFallback, null, out metadata);
+    }
+
+    /// <summary>
+    /// Reads the Backup and declared general parameters from the same capture. Only the same NVT declaration
+    /// can supply the Backup location. A different search policy must independently select the same start.
+    /// </summary>
+    public static bool TryReadBackup(ReadOnlyMemory<byte> image, FirmwareNvtEndFlagResolution resolution,
+        ResolvedMetadataPlan? plan, out FirmwareConfigMetadata metadata, out int markerCount,
+        out FirmwareConfigGeneralParametersFacts? facts, MetadataInspectionSnapshot? inspection = null)
+    {
+        ArgumentNullException.ThrowIfNull(resolution);
+        if (plan is null || image.IsEmpty || !resolution.Succeeded)
+        {
+            facts = null;
+            return TryReadBackup(image.Span, resolution, out metadata, out markerCount);
+        }
+
+        FirmwareConfigGeneralParametersFacts? declared = FirmwareConfigGeneralParametersProjector.ReadFacts(
+            plan, image, null, out _, out FirmwareResolvedMetadataStructure? resolved, inspection);
+        FirmwareMetadataLocatorOutcome? location = resolved?.LocatorOutcome;
+        long? marker;
+        bool usedFallback;
+        if (location?.EndFlag is { } flag && flag == resolution.EndFlag)
+        {
+            marker = location.SelectedMarkerStart;
+            markerCount = location.MarkerMatchCount!.Value;
+            usedFallback = location.UsesNvtEndFlagFallback;
+        }
+        else
+        {
+            marker = FirmwareNvtEndFlag.Locate(image.Span, resolution, out markerCount, out usedFallback);
+        }
+        if (marker is not { } found ||
+            location?.ResolvedRange.Range.Start != checked(found + FirmwareNvtEndFlag.BackupStartOffsetFromMarker))
+        {
+            declared = null;
+        }
+        bool readable = TryReadLocated(image.Span, marker, usedFallback, declared, out metadata);
+        facts = readable ? declared : null;
+        return readable;
+    }
+
+    private static bool TryReadLocated(ReadOnlySpan<byte> image, long? marker, bool usedFallback,
+        FirmwareConfigGeneralParametersFacts? facts, out FirmwareConfigMetadata metadata)
+    {
         metadata = default;
         if (marker is not { } found ||
-            !TryReadAtAbsoluteAddress(image, checked(found + FirmwareNvtEndFlag.BackupStartOffsetFromMarker), out metadata))
+            !TryDecode(image, checked(found + FirmwareNvtEndFlag.BackupStartOffsetFromMarker), facts, out metadata))
         {
             return false;
         }

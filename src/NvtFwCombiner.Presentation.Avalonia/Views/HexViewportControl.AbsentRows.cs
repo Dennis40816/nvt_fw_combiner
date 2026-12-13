@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Media;
 using NvtFwCombiner.Presentation.Avalonia.HexViewport;
+using static NvtFwCombiner.Presentation.Avalonia.ViewModels.HexRangeViewModel;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 

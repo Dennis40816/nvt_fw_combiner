@@ -6,7 +6,7 @@ using NvtFwCombiner.Domain.Firmware;
 namespace NvtFwCombiner.Application.MemoryLayout;
 
 /// <summary>Projects write declarations through ordered copy placements without executing or compiling firmware.</summary>
-internal static partial class MemoryLayoutOutputWriteProjection
+internal static class MemoryLayoutOutputWriteProjection
 {
     internal static MemoryLayoutFactSet<MemoryLayoutOutputWrite> Create(
         CompiledComposition? composition, string addressSpaceId,
@@ -24,16 +24,7 @@ internal static partial class MemoryLayoutOutputWriteProjection
         for (int index = 0; index < plan.OrderedOperations.Count; index++)
         {
             CompositionOperation operation = plan.OrderedOperations[index];
-            if (operation.Kind == CompositionOperationKind.ExclusiveMerge)
-            {
-                if (!AddExclusiveMergeDeclarations(writes, plan, operation, index, addressSpaceId, banks, output))
-                {
-                    return MemoryLayoutFactSet<MemoryLayoutOutputWrite>.Unavailable(
-                        MemoryLayoutFactUnavailableReason.OutputLocationNotResolved);
-                }
-                continue;
-            }
-            InputSlice[]? sources = CopySources(plan, operation, index, slotsBySpace);
+            InputSlice[]? sources = InputSources(plan, operation, index, slotsBySpace);
             if (sources is null)
             {
                 return MemoryLayoutFactSet<MemoryLayoutOutputWrite>.Unavailable(
@@ -43,11 +34,11 @@ internal static partial class MemoryLayoutOutputWriteProjection
             {
                 continue;
             }
-            ByteRange[] contentRanges = sources.Length == 0
-                ? [.. operation.DeclaredWriteRanges]
-                : [.. sources.Select(static source => source.TargetRange)];
-            foreach (ByteRange range in contentRanges)
+            int rangeCount = sources.Length == 0 ? operation.DeclaredWriteRanges.Count : sources.Length;
+            for (int position = 0; position < rangeCount; position++)
             {
+                InputSlice? source = sources.Length == 0 ? null : sources[position];
+                ByteRange range = source?.TargetRange ?? operation.DeclaredWriteRanges[position];
                 Resolution resolution = FindPlacements(plan, operation.TargetSpaceId, range, index + 1);
                 Placement[] placements = resolution.Placements;
                 if (range.Subtract([.. placements.Select(static placement => placement.OriginalRange), .. resolution.Consumed]).Count != 0 ||
@@ -58,9 +49,15 @@ internal static partial class MemoryLayoutOutputWriteProjection
                 }
                 foreach (Placement placement in placements)
                 {
-                    AddWrites(writes, operation, sources.FirstOrDefault(source => source.TargetRange.Contains(range)),
-                        placement, addressSpaceId, banks);
+                    AddWrites(writes, operation, source, placement, addressSpaceId, banks);
                 }
+            }
+            // A viewer key cannot distinguish aliases of the same exclusive-merge coordinates.
+            if (operation.Kind == CompositionOperationKind.ExclusiveMerge &&
+                writes.Select(static write => write.Key).Distinct().Count() != writes.Count)
+            {
+                return MemoryLayoutFactSet<MemoryLayoutOutputWrite>.Unavailable(
+                    MemoryLayoutFactUnavailableReason.OutputLocationNotResolved);
             }
         }
         return MemoryLayoutFactSet<MemoryLayoutOutputWrite>.Known(writes.Distinct());
@@ -91,10 +88,19 @@ internal static partial class MemoryLayoutOutputWriteProjection
             space.AddressSpaceId == operation.SourceSpaceId && space.Mutability == AddressSpaceMutability.Mutable);
     }
 
-    /// <summary>Returns the input slices a copy carries, or null when its clone reference has no bound input slot.</summary>
-    private static InputSlice[]? CopySources(CompositionPlan plan, CompositionOperation operation, int before,
+    /// <summary>Returns declared input slices, or null when a required input cannot be resolved.</summary>
+    private static InputSlice[]? InputSources(CompositionPlan plan, CompositionOperation operation, int before,
         IReadOnlyDictionary<string, string> slotsBySpace)
     {
+        if (operation.Kind == CompositionOperationKind.ExclusiveMerge)
+        {
+            // Report all possible writes in declared order, including coincident destinations.
+            return operation.ExclusiveMergeSlots.All(candidate => plan.AddressSpaces.Any(space =>
+                space.AddressSpaceId == candidate.SourceSpaceId && space.Mutability == AddressSpaceMutability.Immutable))
+                ? [.. operation.ExclusiveMergeSlots.Select(static candidate => new InputSlice(
+                    candidate.SlotId, candidate.SourceSpaceId, candidate.SourceWindow, candidate.DestinationRange))]
+                : null;
+        }
         if (!IsCopy(operation) || operation.SourceSpaceId is not { } sourceSpace ||
             operation.SourceRange is not { } sourceRange || sourceSpace == plan.OutputSpaceId)
         {

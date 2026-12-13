@@ -131,7 +131,7 @@ public sealed partial class CompositionHostServices
         string userScriptsDirectory = Path.Combine(localStateDirectory, "user-scripts");
         StagedExternalProcessorHost scriptProbeHost = new(new ExternalCombinerToolRegistry([]),
             AppContext.BaseDirectory, Path.Combine(userScriptsDirectory, "staging"),
-            new SystemExternalProcessRunner(), [], null);
+            new SystemExternalProcessRunner(), []);
         _userScripts = scriptProbeHost.CreateUserScriptCatalog(userScriptsDirectory, TimeProvider.System,
             static (_, _) => ValueTask.FromResult(ImmutableArray<UserScriptRule>.Empty));
     }

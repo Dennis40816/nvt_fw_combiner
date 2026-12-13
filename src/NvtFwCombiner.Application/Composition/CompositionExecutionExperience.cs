@@ -79,7 +79,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
     {
         ResolvedCapability capability = AcceptedSessionExecutionInputs.RequireCapability(request.AcceptedSession, ExperienceIds.AbMerge, request.IcId, AuthoringDerivedResultKind.Inspection);
         (AbMergeFormatSelection? format, IReadOnlyList<CompositionIssue> formatIssues) =
-            await _abMergeAuthoring.AssessAcceptedFormatAsync(request.AcceptedSession, cancellationToken).ConfigureAwait(false);
+            await _abMergeAuthoring.AssessAcceptedFormatAsync(request.AcceptedSession, capability, cancellationToken).ConfigureAwait(false);
         if (formatIssues.Count != 0)
         {
             throw new CompositionPreRunRefusalException(formatIssues);
@@ -417,7 +417,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             ? _abMergeAuthoring.CompileIntermediateCapability(request.AcceptedSession, out intermediateNaming)
             : null;
         // The single admission point, before destination preparation: a processor-backed run's lease is
-        // acquired here and Admit checks it together with the catalog, with no await in between. The
+        // acquired here and Create checks it together with the catalog, with no await in between. The
         // admitted run carries the inputs and the processor that execution then uses.
         ProcessorLeaseAdmission? processorLease = processorReadiness is null
             ? null
@@ -425,7 +425,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 processorReadiness.RuntimeDependencyGeneration,
                 _acquireExternalProcessor(),
                 _externalProcessorGenerationIsCurrent);
-        AcceptedSessionExecutionInputs admitted = AcceptedSessionCompositionExecution.Admit(
+        AcceptedSessionExecutionInputs admitted = AcceptedSessionExecutionInputs.Create(
             _capabilities,
             request.AcceptedSession,
             capability,

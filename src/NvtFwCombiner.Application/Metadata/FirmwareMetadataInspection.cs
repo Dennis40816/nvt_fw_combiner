@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -135,6 +136,19 @@ public sealed class ResolvedMetadataPlan
 
     /// <summary>Selected entries and their initial prerequisite state.</summary>
     public IReadOnlyList<ResolvedMetadataPlanEntry> Entries { get; }
+
+    internal FirmwareResolvedMetadataStructure? ReadSource(MetadataPlanEntry entry,
+        ReadOnlyMemory<byte> image, MetadataInspectionSnapshot? inspection)
+    {
+        // A DP inspection can include another TP file. Only the exact binding and captured bytes can be reused.
+        return inspection is not null && inspection.ResolutionToken == ResolutionToken &&
+            inspection.Results.FirstOrDefault(result => ReferenceEquals(result.PlanEntry.Definition, entry))?.Resolution
+                is { } resolution &&
+            inspection.ArtifactIdentities.FirstOrDefault(candidate => candidate.ArtifactId == entry.SpaceId) is { } identity &&
+            identity.Sha256 == CanonicalSha256.Compute(image.Span)
+            ? resolution.Resolved
+            : entry.ResolveStructure(entry.CreateSourceInputs(image)).Resolved;
+    }
 }
 
 /// <summary>One evaluated metadata plan entry and its Domain resolution evidence.</summary>
@@ -251,6 +265,22 @@ public sealed class MetadataInspectionSnapshot
 
     /// <summary>Entry results in canonical plan order.</summary>
     public IReadOnlyList<MetadataInspectionResult> Results { get; }
+
+    internal MetadataInspectionResult? FindSingle(string definitionId, string? bindingId = null)
+    {
+        MetadataInspectionResult? match = null;
+        foreach (MetadataInspectionResult result in Results)
+        {
+            MetadataPlanEntry entry = result.PlanEntry.Definition;
+            if (entry.StructureDefinition.Definition.DefinitionId == definitionId &&
+                (bindingId is null || entry.BindingId == bindingId))
+            {
+                if (match is not null) { return null; }
+                match = result;
+            }
+        }
+        return match;
+    }
 }
 
 /// <summary>Common inspector that executes only the exact resolved slot declarations.</summary>
@@ -276,7 +306,7 @@ public static class FirmwareMetadataInspector
         {
             throw new ArgumentException("Full-image metadata must use the single captured payload inspection entrance.", nameof(request));
         }
-        FirmwareArtifactPayload[] artifactSnapshot = [.. request.Artifacts];
+        IReadOnlyList<FirmwareArtifactPayload> artifactSnapshot = request.Artifacts;
         if (plan.Entries.Count == 0)
         {
             return new MetadataInspectionSnapshot(
@@ -300,24 +330,8 @@ public static class FirmwareMetadataInspector
             first.ImageMap.CapacityBytes,
             requestedTopology,
             artifactSnapshot);
-        (ResolvedMetadataPlanEntry Entry, MetadataInspectionState State,
-            FirmwareMetadataStructureResolution Resolution)[] evaluations =
-        [
-            .. plan.Entries.Select(entry => Evaluate(entry, inputs)),
-        ];
-        MetadataInspectionResult[] results =
-        [
-            .. evaluations.Select(evaluation => CreateResult(
-                evaluation.Entry,
-                evaluation.State,
-                evaluation.Resolution,
-                plan.Entries)),
-        ];
-        return new MetadataInspectionSnapshot(
-            plan.ResolutionToken,
-            request.AuthoringRevision,
-            artifactSnapshot.Select(static artifact => artifact.Identity),
-            results);
+        return InspectEntries(plan, request.AuthoringRevision, artifactSnapshot.Select(static artifact => artifact.Identity),
+            first.ResolveStructures(plan.Entries.Select(static entry => entry.Definition.StructureDefinition), inputs));
     }
 
     /// <summary>Inspects one full-image view using exactly one immutable captured payload for every binding.</summary>
@@ -331,31 +345,19 @@ public static class FirmwareMetadataInspector
         ArgumentOutOfRangeException.ThrowIfNegative(authoringRevision);
         CanonicalFullImageMetadataContext context = plan.Definition.FullImageContext ??
             throw new ArgumentException("Single-image inspection requires a declared full-image plan.", nameof(plan));
-        if (fullImage.LengthBytes != context.View.ImageMap.CapacityBytes)
-        {
-            throw new ArgumentException("Captured full-image length must match the exact declared map capacity.", nameof(fullImage));
-        }
-        MetadataInspectionResult[] results = [.. plan.Entries.Select(entry =>
-        {
-            FirmwareMetadataStructureResolution resolution = context.Family.ResolveMetadataStructure(
-                context.View, context.MemberId, entry.Definition.FullImageBinding!, fullImage);
-            return CreateResult(entry, GetState(resolution), resolution, plan.Entries);
-        })];
-        return new MetadataInspectionSnapshot(plan.ResolutionToken, authoringRevision,
-            [fullImage.Identity], results);
+        return fullImage.LengthBytes != context.View.ImageMap.CapacityBytes
+            ? throw new ArgumentException("Captured full-image length must match the exact declared map capacity.", nameof(fullImage))
+            : InspectEntries(plan, authoringRevision, [fullImage.Identity],
+            context.Family.ResolveMetadataStructures(context.View, context.MemberId,
+                plan.Entries.Select(static entry => entry.Definition.FullImageBinding!), fullImage));
     }
 
-    private static (
-        ResolvedMetadataPlanEntry Entry,
-        MetadataInspectionState State,
-        FirmwareMetadataStructureResolution Resolution) Evaluate(
-        ResolvedMetadataPlanEntry entry,
-        FirmwareMapResolutionInputs inputs)
+    private static MetadataInspectionSnapshot InspectEntries(ResolvedMetadataPlan plan, long authoringRevision,
+        IEnumerable<FirmwareArtifactIdentity> identities, IReadOnlyList<FirmwareMetadataStructureResolution> resolutions)
     {
-        MetadataPlanEntry definition = entry.Definition;
-        FirmwareMetadataStructureResolution resolution =
-            definition.ResolveStructure(inputs);
-        return (entry, GetState(resolution), resolution);
+        return new MetadataInspectionSnapshot(plan.ResolutionToken, authoringRevision, identities,
+            plan.Entries.Select((entry, index) => CreateResult(
+                entry, GetState(resolutions[index]), resolutions[index], plan.Entries)));
     }
 
     private static MetadataInspectionState GetState(FirmwareMetadataStructureResolution resolution)

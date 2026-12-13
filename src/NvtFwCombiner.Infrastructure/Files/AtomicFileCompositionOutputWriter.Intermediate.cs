@@ -23,7 +23,11 @@ public sealed partial class AtomicFileCompositionOutputWriter
         string primaryPath = FileSystemPathGuard.ResolveFileNameUnderRoot(fileName, _outputRoot);
         EnsurePairDestinationCanCommit(primaryPath, "primary");
         EnsurePairIntermediateDestinations(fileName, additionalArtifacts);
-        CompositionOutputCommitReceipt receipt = CreatePairReceipt(primaryPath, fileName, outputBytes, additionalArtifacts);
+        CompositionOutputCommitReceipt receipt = CreateBundleReceipt(_outputRoot, [
+            CreateArtifactReceipt("output", null, fileName, outputBytes.Span),
+            .. additionalArtifacts.Select(static artifact => CreateArtifactReceipt(
+                artifact.Role, artifact.BindingId, artifact.SuggestedFileName, artifact.Bytes.Span)),
+        ]);
         List<(string Name, ReadOnlyMemory<byte> Bytes)> files = [
             .. additionalArtifacts.Select(static artifact => (artifact.SuggestedFileName, artifact.Bytes)),
             (fileName, outputBytes),
@@ -104,8 +108,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
         byte[]? previous = isIntermediate && File.Exists(destination)
             ? await File.ReadAllBytesAsync(destination, cancellationToken).ConfigureAwait(false)
             : null;
-        string temporaryName = $".{Guid.NewGuid():N}.tmp";
-        string temporaryPath = FileSystemPathGuard.ResolveFileNameUnderRoot(temporaryName, _outputRoot);
+        string temporaryPath = TemporaryPath();
         staged.Add((temporaryPath, destination, previous));
         await WriteStagedFileAsync(temporaryPath, bytes, cancellationToken).ConfigureAwait(false);
     }
@@ -173,22 +176,5 @@ public sealed partial class AtomicFileCompositionOutputWriter
         {
             throw new UnauthorizedAccessException($"A read-only {role} output cannot be replaced.");
         }
-    }
-
-    private CompositionOutputCommitReceipt CreatePairReceipt(string primaryPath, string fileName,
-        ReadOnlyMemory<byte> outputBytes, IReadOnlyList<CompositionOutputBundleCommitArtifact> additionalArtifacts)
-    {
-        CompositionOutputCommitReceipt primary = CompositionOutputCommitReceipt.CreateLoose(primaryPath, fileName, outputBytes.Span);
-        List<CompositionOutputBundleArtifactReceipt> receipts = [
-            new("output", null, fileName, primary.OutputSize, primary.OutputSha256),
-        ];
-        foreach (CompositionOutputBundleCommitArtifact artifact in additionalArtifacts)
-        {
-            CompositionOutputCommitReceipt evidence = CompositionOutputCommitReceipt.CreateLoose(
-                artifact.SuggestedFileName, artifact.SuggestedFileName, artifact.Bytes.Span);
-            receipts.Add(new(artifact.Role, artifact.BindingId, artifact.SuggestedFileName, evidence.OutputSize, evidence.OutputSha256));
-        }
-        return new CompositionOutputCommitReceipt(primary.OutputId, fileName, primary.OutputSize, primary.OutputSha256,
-            new CompositionOutputBundleCommitReceipt(_outputRoot, receipts));
     }
 }

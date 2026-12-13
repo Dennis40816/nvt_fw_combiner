@@ -6,6 +6,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -829,6 +830,57 @@ public sealed class StandardMergeCliCommandTests
         Assert.Empty(result.Output);
         Assert.False(File.Exists(outputPath));
         Assert.False(File.Exists(reportPath));
+    }
+
+    /// <summary>Aliases retain each logical path, the stricter DP limit and any prior discovery capture.</summary>
+    [Fact]
+    public async Task FixedWorkflowReaderSharesOneBoundedCaptureWithinEachSelection()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        byte[] dp = new byte[0x40000];
+        dp[0] = 0x13;
+        string path = workspace.Write("shared.bin", dp);
+        string alias = Path.Combine(workspace.Root, ".", "shared.bin");
+        Dictionary<string, string> paths = new(StringComparer.Ordinal)
+        {
+            [CompositionAddressSpaceIds.TpInput] = path,
+            [CompositionAddressSpaceIds.DpInput] = alias,
+        };
+        CompositionHostServices host = BootstrapTestHost.Services;
+        CompiledAuthoringSelectionSnapshot selection = host.StandardMergeAuthoring.ResolveCapturedDpSelection(
+            "NT51950", dp, [.. paths.Keys], new AuthoringRevision(1));
+        ILocalFileStore files = DispatchProxy.Create<ILocalFileStore, CapturedCliProxy>();
+        CapturedCliProxy probe = (CapturedCliProxy)files;
+        probe.Target = host.LocalFiles;
+        List<long> limits = [];
+        probe.Intercept = (method, result, args) =>
+        {
+            if (method.Name == nameof(ILocalFileStore.ReadAsync))
+            {
+                limits.Add((long)args![1]!);
+            }
+            return result;
+        };
+
+        CancellationToken token = TestContext.Current.CancellationToken;
+        IReadOnlyList<CompiledAuthoringSelectedInput> inputs = await CliFixedWorkflowInputReader.ReadAsync(
+            files, selection, paths, null, token);
+        Assert.Equal([path, alias], inputs.Select(static input => input.SelectedPathHint));
+        Assert.Equal(0x40000L, Assert.Single(limits));
+
+        _ = workspace.Write("shared.bin", new byte[dp.Length + 1]);
+        inputs = await CliFixedWorkflowInputReader.ReadAsync(
+            files, selection, paths, (CompositionAddressSpaceIds.DpInput, dp), token);
+        Assert.Equal([CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.TpInput],
+            inputs.Select(static input => input.SlotId));
+        Assert.All(inputs, input => Assert.Equal(dp, input.Bytes!.Value.ToArray()));
+        _ = Assert.Single(limits);
+
+        CliFixedWorkflowInputReadException failure = await Assert.ThrowsAsync<CliFixedWorkflowInputReadException>(
+            () => CliFixedWorkflowInputReader.ReadAsync(files, selection, paths, null, token).AsTask());
+        Assert.Equal(CompositionAddressSpaceIds.DpInput, failure.AddressSpaceId);
+        Assert.Equal(alias, failure.Path);
+        _ = Assert.IsType<LocalFileTooLargeException>(failure.InnerException);
     }
 
     /// <summary>The shared stable reader treats the decimal 100 MB resource ceiling as inclusive.</summary>
