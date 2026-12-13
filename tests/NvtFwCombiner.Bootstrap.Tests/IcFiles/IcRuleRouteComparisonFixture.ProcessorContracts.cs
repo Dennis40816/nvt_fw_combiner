@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -93,7 +94,7 @@ internal static partial class IcRuleRouteComparisonFixture
             OverlapPolicy.Reject, "Product canonical region covered by staged sources"))];
         CompositionOperation staticOperation = CompositionOperation.RunExternalProcessor("static-authority", 0,
             operation.TargetSpaceId, operation.TargetRange, declared, operation.OverlapPolicy, "Product static declaration");
-        return [.. V2CompositionPlanCompiler.NarrowRuleProcessorAuthority(ctrlRam, writes, [],
+        return [.. PostbuildPlacementRules.NarrowRuleProcessorAuthority(ctrlRam, writes, [],
             CreatePlacementPolicy(command, command.TopologyCount), sections, null, [staticOperation])[0].ExternalProcessorInvocation!.AllowedWriteRanges];
     }
 }

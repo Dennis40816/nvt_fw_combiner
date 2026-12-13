@@ -1,5 +1,7 @@
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
+using static NvtFwCombiner.Profiles.Composition.BankReferenceAdmission;
 using static NvtFwCombiner.Profiles.V2.V2BankReferenceAdmission;
 using static NvtFwCombiner.Profiles.V2.V2BankReferenceStages;
 
@@ -149,15 +151,6 @@ internal static partial class V2CompositionPlanCompiler
         return compiled.CompiledComposition!;
     }
 
-    internal static void ValidateRuntimeReferenceBankBinding(V2RuntimeReferenceReplaceCompileRequest request,
-        string referenceId, long capacity, string message)
-    {
-        V2ExplicitMappingInputBinding[] references = [.. request.Bindings.Where(static binding =>
-            binding.SlotId == CompositionAddressSpaceIds.ReferenceBase)];
-        RequireBankShape(references.Length == 1 && references[0].BindingId == referenceId &&
-            references[0].ExactLengthBytes == capacity, message);
-    }
-
     /// <summary>Reads the native count from both complete canonical bank views before choosing a local shape.</summary>
     internal static int ReadAbNativeCount(CompiledComposition abLayout, FirmwareArtifactPayload reference)
     {
@@ -166,7 +159,7 @@ internal static partial class V2CompositionPlanCompiler
         FirmwareImageMap map = abLayout.V2Details.Provenance.ResolvedMap.ImageMap;
         FirmwareRegionInstance[] banks = [.. map.RegionSets.SelectMany(static set => set.RegionInstances)
             .Where(static instance => instance.InstanceId is "a-bank" or "b-bank")];
-        V2BankReferenceAdmission.ValidateAbNativeCountViews(banks.Length, reference.LengthBytes, map.CapacityBytes);
+        ValidateAbNativeCountViews(banks.Length, reference.LengthBytes, map.CapacityBytes);
         long tpStart = map.Regions.Single(static region => region.RegionId == "tpa-code").Range.Start;
         (byte a, byte b) = ReadAbNativeCounts(reference, tpStart, banks.Single(static bank => bank.InstanceId == "b-bank").BaseOffset);
         CompositionIssue? mismatch = AbNativeCountMismatch(a, b);
@@ -196,11 +189,6 @@ internal static partial class V2CompositionPlanCompiler
         string? mismatch = PartialAbNativeCountMismatch(countA, countB);
         RequireBankShape(mismatch is null, mismatch ?? string.Empty);
         return countA;
-    }
-
-    internal static string? PartialAbNativeCountMismatch(int countA, int countB)
-    {
-        return countA == countB ? null : $"AB native IC count mismatch: A Read {countA}, B Read {countB}.";
     }
 
     private static (FirmwareImageMap Map, FirmwareRegion A, FirmwareRegion B, long Delta,
@@ -340,7 +328,7 @@ internal static partial class V2CompositionPlanCompiler
     private static void ValidateBankNativeInputs(FirmwareImageMap abMap, FirmwareImageMap localMap,
         FirmwareArtifactPayload reference, ByteRange diffAddressField, long capacity, long delta, int topologyCount)
     {
-        V2BankReferenceAdmission.ValidateBankNativeInputs(abMap.Regions.Single(static region => region.RegionId == "tpa-code").Range.Start,
+        BankReferenceAdmission.ValidateBankNativeInputs(abMap.Regions.Single(static region => region.RegionId == "tpa-code").Range.Start,
             localMap.Regions.ToDictionary(static region => region.RegionId, static region => region.Range, StringComparer.Ordinal),
             reference, diffAddressField, capacity, delta, topologyCount);
     }
