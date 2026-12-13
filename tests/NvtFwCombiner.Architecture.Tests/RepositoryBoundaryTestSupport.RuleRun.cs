@@ -4,7 +4,6 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 internal static partial class RepositoryBoundaryTestSupport
 {
-    internal const string SavedRuleCodecPath = "src/NvtFwCombiner.Infrastructure/Files/SavedRuleFileCodec.cs";
 
     internal static bool IsAllowedRuleCompilerCaller(string relativePath)
     {
@@ -42,11 +41,7 @@ internal static partial class RepositoryBoundaryTestSupport
 
     internal static bool IsSavedRuleAdapter(string relativePath)
     {
-        return relativePath.Replace('\\', '/') is SavedRuleCodecPath or
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.cs" or
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.Edit.cs" or
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.Scripts.cs" or
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.Validation.cs" or
+        return relativePath.Replace('\\', '/') is
             "src/NvtFwCombiner.Infrastructure/RuleRun/SavedRuleScriptProjection.cs";
     }
 }
