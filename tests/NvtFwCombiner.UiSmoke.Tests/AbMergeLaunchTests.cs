@@ -208,6 +208,8 @@ public sealed class AbMergeLaunchTests
         else
         {
             Assert.Equal(MemoryInputAvailabilityIssue.InspectionFailed, dp.InputAvailabilityIssue);
+            Assert.Equal(CompositionPlanningIssueCodes.InputArtifactReadFailed,
+                dp.CurrentInspectionProjection?.InputSlotStatus?.InspectionIssueCode);
         }
         Assert.False(shell.Merge.CanBuildMerge);
         Assert.False(shell.Reports.HasLoadedReport);
