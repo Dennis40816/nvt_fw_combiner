@@ -221,8 +221,10 @@ internal static partial class AbMergeCliCommandHandler
             accepted, slotPaths, target, build && !bundleBuild, options.Values.GetValueOrDefault("--report"));
         CapabilityActionReadinessSnapshot? readiness = await services.AbMergeAuthoring
             .GetActionReadinessAsync(accepted, cancellationToken).ConfigureAwait(false);
-        if (!await CliCompositionRunSupport.CheckReadinessAsync(readiness, build, accepted.WorkflowId, error).ConfigureAwait(false))
+        if (CliCompositionRunSupport.ActionBlocker(readiness, build, ExperienceIds.AbMerge,
+                "AB Merge action readiness is unavailable for the accepted publication.") is { } blocker)
         {
+            await CliCompositionRunSupport.PrintIssuesAsync(error, [blocker]).ConfigureAwait(false);
             return CompositionFailed;
         }
 
@@ -235,7 +237,7 @@ internal static partial class AbMergeCliCommandHandler
         }
 
         string? additionalPath = additionalName is null ? null : ProtectedPathGuard.CombineFullPath(target.OutputDirectory, additionalName);
-        return await CliCompositionRunSupport.ExecuteAsync(services, accepted, slotPaths, options, build,
+        return await CliCompositionRunSupport.ExecuteAsync(services, accepted, options, build,
             target, bundle, bindings, output, error, cancellationToken, readiness, additionalPath).ConfigureAwait(false);
     }
 

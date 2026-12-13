@@ -48,26 +48,8 @@ internal static class CliCompositionRunSupport
         return bindings;
     }
 
-    internal static async Task<bool> CheckReadinessAsync(
-        CapabilityActionReadinessSnapshot? readiness, bool build, string workflow, TextWriter error)
-    {
-        CapabilityActionAvailability? action = build ? readiness?.Build : readiness?.Preview;
-        if (action?.IsAvailable == true)
-        {
-            return true;
-        }
-
-        CapabilityActionBlocker? blocker = action?.PrimaryBlocker;
-        string label = workflow == ExperienceIds.AbMerge ? "AB Merge" : "CtrlRAM";
-        await PrintIssuesAsync(error, [new CompositionIssue(
-            blocker?.Code ?? CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
-            blocker?.Message ?? $"{label} action readiness is unavailable for the accepted publication.",
-            blocker?.SubjectId ?? workflow)]).ConfigureAwait(false);
-        return false;
-    }
-
     internal static async Task<int> ExecuteAsync(
-        CliCompositionServices services, ActiveSessionSnapshot session, IReadOnlyDictionary<string, string> slotPaths,
+        CliCompositionServices services, ActiveSessionSnapshot session,
         ParsedCliOptions options, bool build, CliOutputTarget target, CompositionOutputBundleIntent? bundle,
         IReadOnlyList<InputArtifactBinding>? bindings, TextWriter output, TextWriter error,
         CancellationToken cancellationToken, CapabilityActionReadinessSnapshot? readiness = null,
@@ -79,7 +61,7 @@ internal static class CliCompositionRunSupport
         // A loose secondary requires a primary path even when both names are automatic.
         bool automaticPair = additionalPath is not null && !explicitOutput;
         string? reportPath = options.Values.GetValueOrDefault("--report");
-        var request = new AcceptedCompositionExecutionRequest(session, slotPaths, build,
+        var request = new AcceptedCompositionExecutionRequest(session, build,
             outputPath: looseBuild && (explicitOutput || automaticPair) ? target.FullPath : null,
             previewOutputFileName: !build && !replace && explicitOutput ? target.FileName : null,
             additionalDeliveryOutputPath: additionalPath,
@@ -405,6 +387,16 @@ internal static class CliCompositionRunSupport
                         $"  {mutation.OperationId}: {mutation.TargetSpaceId} {FormatRange(mutation.TargetRange)} changed={mutation.ChangedByteCount}"))
                 .ConfigureAwait(false);
         }
+    }
+
+    internal static CompositionIssue? ActionBlocker(
+        CapabilityActionReadinessSnapshot? readiness, bool build, string workflowId, string unavailableMessage)
+    {
+        return readiness is null
+            ? new CompositionIssue(CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale, unavailableMessage, workflowId)
+            : (build ? readiness.Build : readiness.Preview).PrimaryBlocker is { } blocker
+            ? new CompositionIssue(blocker.Code, blocker.Message, blocker.SubjectId ?? workflowId)
+            : null;
     }
 
     internal static async Task PrintIssuesAsync(

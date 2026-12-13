@@ -151,7 +151,7 @@ public static partial class CliApplication
 
         InputArtifactBinding[] bindings = CliCompositionRunSupport.CheckFixedPaths(
             accepted, slotPaths, target, build && bundle is null, options.Values.GetValueOrDefault("--report"));
-        return await CliCompositionRunSupport.ExecuteAsync(services, accepted, slotPaths, options, build,
+        return await CliCompositionRunSupport.ExecuteAsync(services, accepted, options, build,
             target, bundle, bindings, output, error, cancellationToken).ConfigureAwait(false);
     }
 

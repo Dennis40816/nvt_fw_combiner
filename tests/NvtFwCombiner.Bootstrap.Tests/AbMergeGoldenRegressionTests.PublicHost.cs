@@ -110,7 +110,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             accepted.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection));
         CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
             await host.AbMergeAuthoring.GetActionReadinessAsync(accepted, token));
-        AcceptedAbRun run = new(host.Catalog, (AbMergeAuthoringExperience)host.AbMergeAuthoring, accepted, readiness, paths);
+        AcceptedAbRun run = new(host.Catalog, (AbMergeAuthoringExperience)host.AbMergeAuthoring, accepted, readiness);
         CountingDestinations destinations = new(onPrepare: null);
         CompositionExecutionExperience execution = CreateAbExecution(run, destinations, () =>
         {
@@ -118,7 +118,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             return new CompositionExternalProcessorLease(lease.Generation, lease.Processor);
         }, host.ExternalEnvironment.IsCurrent, contentInspector: inspector);
         CompositionRunResult result = await execution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(accepted, paths, build: false, actionReadiness: readiness),
+            new AcceptedCompositionExecutionRequest(accepted, build: false, actionReadiness: readiness),
             new CompositionRunProgressFeed(), token);
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
@@ -319,7 +319,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         AssertPostbuildMpeg2Crc(output, bTpCodeStart: 0x8A000);
         Assert.Equal(originalDp, File.ReadAllBytes(dpPath));
         Assert.Equal(originalTp, File.ReadAllBytes(sharedTpPath));
-        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(
+        using JsonDocument report = JsonDocument.Parse(await File.ReadAllTextAsync(
             reportPath,
             TestContext.Current.CancellationToken));
         AssertPublicSameTpBuildReport(

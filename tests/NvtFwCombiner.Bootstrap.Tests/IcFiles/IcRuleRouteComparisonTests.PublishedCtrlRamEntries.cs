@@ -33,7 +33,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task PublishedCtrlRamRouteEntriesMatchV2Async(string routeId)
         {
             ArgumentNullException.ThrowIfNull(routeId);
-            using TempWorkspace workspace = TempWorkspace.Create("published-ctrlram-entries");
+            using var workspace = TempWorkspace.Create("published-ctrlram-entries");
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
             CanonicalFormalRouteRuntimeCase witness = Comparison.PublishedFormalWitness(routeId, 0, workspace, v2);
@@ -76,7 +76,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(number);
             ArgumentNullException.ThrowIfNull(mapId);
-            using TempWorkspace workspace = TempWorkspace.Create("published-ctrlram-synthetic");
+            using var workspace = TempWorkspace.Create("published-ctrlram-synthetic");
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
             FirmwareImageMap map = Nt51925SingleIcSyntheticBuildTests.GetMap(major, capacity, number);
@@ -99,7 +99,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(map.CapacityBytes, actual.Plan.OutputInitialization.Capacity);
             Assert.All(paths, pair => Assert.Equal(inputs[pair.Key], IcRuleGoldenExecutionTests.ReadPath(pair.Value)));
 
-            using TempWorkspace hostWorkspace = TempWorkspace.Create("nt51925-direct-host");
+            using var hostWorkspace = TempWorkspace.Create("nt51925-direct-host");
             await Comparison.AssertCtrlRamHostRunsEqualAsync("NT51925", number, inputs, null, hostWorkspace);
         }
     }
@@ -124,8 +124,7 @@ public sealed partial class IcRuleRouteComparisonTests
         CapabilityActionReadinessSnapshot actualReadiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
             await current.CtrlRamAuthoring.GetActionReadinessAsync(ic, number, paths, actualSession, TestContext.Current.CancellationToken));
 
-        await AssertPublishedEntriesEqualAsync(v2, expectedSession, current, actualSession, paths,
-            CtrlRamVersionCliInputs(ic, number, paths), workspace, expectedReadiness, actualReadiness);
+        await AssertPublishedEntriesEqualAsync(v2, expectedSession, current, actualSession, CtrlRamVersionCliInputs(ic, number, paths), workspace, expectedReadiness, actualReadiness);
         return (expectedSession.ExactCapability!.CompiledComposition, actualSession.ExactCapability!.CompiledComposition);
     }
 }

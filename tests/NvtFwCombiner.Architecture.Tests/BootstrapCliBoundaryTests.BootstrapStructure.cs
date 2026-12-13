@@ -33,7 +33,7 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain("RunAbMergeAsync(", abExecution, StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeWithProgressAsync(", abExecution, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync", abExecution, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(runner, "AcceptedSessionExecutionInputs.CreateBindings"));
+        Assert.Equal(1, CountOccurrences(runner, "AcceptedSessionExecutionInputs.CreateBindings"));
         Assert.Contains("AcceptedSessionCompositionExecution.ExecuteAsync", runner, StringComparison.Ordinal);
         Assert.DoesNotContain(".PreviewOrBuildAsync(", abCliHandler, StringComparison.Ordinal);
         Assert.Contains("CompositionRunProgressFeed progress", applicationExecution, StringComparison.Ordinal);
@@ -97,7 +97,7 @@ public sealed partial class BootstrapCliBoundaryTests
 
         Assert.DoesNotContain("TryCompileDpReplace", capabilityResolution, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync", replaceDp, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(sharedExecution, "AcceptedSessionExecutionInputs.CreateBindings"));
+        Assert.Equal(1, CountOccurrences(sharedExecution, "AcceptedSessionExecutionInputs.CreateBindings"));
         Assert.DoesNotContain("CompiledCompositionInputBindingFactory.Create", replaceDp, StringComparison.Ordinal);
         Assert.DoesNotContain("BuiltInReplaceProfiles", replaceDp, StringComparison.Ordinal);
         Assert.DoesNotContain("CompositionProfileCompiler", replaceDp, StringComparison.Ordinal);

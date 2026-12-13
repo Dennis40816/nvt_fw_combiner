@@ -46,7 +46,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             CapabilityActionReadinessSnapshot? readiness = await BootstrapTestHost.Services.AbMergeAuthoring
                 .GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
             CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, paths, false,
+                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, false,
                     previewOutputFileName: "customer.bin", actionReadiness: readiness),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
@@ -54,13 +54,13 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             Assert.True(result.OutputNaming.IsExplicitOverride);
             Assert.Equal(summary.Tokens.Where(static token => token.TokenId is "dp-a" or "dp-b"),
                 result.OutputNaming.Tokens.Where(static token => token.TokenId is "dp-a" or "dp-b"));
-            using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+            using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
             Assert.Contains("compiled-profile-dummy-dp;fill=0xFF", report.RootElement.GetRawText(), StringComparison.Ordinal);
             _ = Assert.Single(report.RootElement.GetProperty("Issues").EnumerateArray(),
                 static issue => issue.GetProperty("Code").GetString() == "output-naming.dummy-dp");
             string outputPath = workspace.PathFor("output/customer.bin");
             CompositionRunResult build = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, paths, true,
+                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, true,
                     outputPath: outputPath, actionReadiness: readiness),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             Assert.True(build.Succeeded, CompositionRunReportJson.Serialize(build));
@@ -76,7 +76,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     [InlineData(AbMergeDpMode.Dummy)]
     public void DpModeInspectionRejectsPreviousCatalogPublication(AbMergeDpMode mode)
     {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         var owner = (AbMergeAuthoringExperience)host.AbMergeAuthoring;
         CompiledAuthoringSelectionSnapshot initial = owner.GetAuthoringSnapshot("NT51929", null, [],
             new Dictionary<string, FileStamp>(), new AuthoringRevision(1), dpMode: mode);

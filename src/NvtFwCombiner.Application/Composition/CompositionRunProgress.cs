@@ -135,10 +135,9 @@ internal sealed class CompositionRunProgressPublisher
 {
     private readonly string _runId;
     private readonly CompositionRunProgressFeed? _feed;
-    private readonly CompositionRunPhase[] _applicablePhases;
+    private readonly List<CompositionRunPhase> _applicablePhases;
     private readonly List<CompositionRunPhase> _completedPhases = [];
-    private CompositionRunPhase? _currentPhase;
-    private string? _committedOutputId;
+    private int _currentIndex = -1;
 
     internal CompositionRunProgressPublisher(
         CompositionRunRequest request,
@@ -149,7 +148,7 @@ internal sealed class CompositionRunProgressPublisher
         _feed = feed;
         bool hasExternalProcessor = request.CompiledComposition.Plan.OrderedOperations.Any(
             static operation => operation.ExternalProcessorInvocation is not null);
-        List<CompositionRunPhase> phases =
+        _applicablePhases =
         [
             CompositionRunPhase.Preparing,
             CompositionRunPhase.ReadingInputs,
@@ -157,17 +156,16 @@ internal sealed class CompositionRunProgressPublisher
         ];
         if (hasExternalProcessor)
         {
-            phases.Add(CompositionRunPhase.RunningExternalProcessor);
+            _applicablePhases.Add(CompositionRunPhase.RunningExternalProcessor);
         }
 
-        phases.Add(CompositionRunPhase.ValidatingOutput);
+        _applicablePhases.Add(CompositionRunPhase.ValidatingOutput);
         if (commitOutput)
         {
-            phases.Add(CompositionRunPhase.CommittingOutput);
+            _applicablePhases.Add(CompositionRunPhase.CommittingOutput);
         }
 
-        phases.Add(CompositionRunPhase.PreparingReport);
-        _applicablePhases = [.. phases];
+        _applicablePhases.Add(CompositionRunPhase.PreparingReport);
     }
 
     internal void Report(CompositionRunPhase phase, string? committedOutputId = null)
@@ -179,38 +177,35 @@ internal sealed class CompositionRunProgressPublisher
             {
                 throw new InvalidOperationException("A committed output can be published only when report preparation begins.");
             }
-
-            _committedOutputId = committedOutputId;
         }
 
-        if (_currentPhase == phase)
-        {
-            return;
-        }
-
-        int nextIndex = Array.IndexOf(_applicablePhases, phase);
+        int nextIndex = _applicablePhases.IndexOf(phase);
         if (nextIndex < 0)
         {
             throw new InvalidOperationException($"Progress phase '{phase}' is not applicable to this run.");
         }
 
-        if (_currentPhase is { } currentPhase)
+        if (nextIndex == _currentIndex)
         {
-            int currentIndex = Array.IndexOf(_applicablePhases, currentPhase);
-            if (nextIndex <= currentIndex)
+            return;
+        }
+
+        if (_currentIndex >= 0)
+        {
+            if (nextIndex < _currentIndex)
             {
                 throw new InvalidOperationException("Composition run phases must be published in lifecycle order.");
             }
 
-            _completedPhases.Add(currentPhase);
+            _completedPhases.Add(_applicablePhases[_currentIndex]);
         }
 
-        _currentPhase = phase;
+        _currentIndex = nextIndex;
         _feed?.Publish(new CompositionRunProgressSnapshot(
             _runId,
             phase,
             _applicablePhases,
             _completedPhases,
-            _committedOutputId));
+            committedOutputId));
     }
 }

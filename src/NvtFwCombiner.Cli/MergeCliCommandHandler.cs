@@ -83,7 +83,7 @@ internal static partial class MergeCliCommandHandler
                 out CompositionOutputBundleIntent? bundle)
             ? UsageError
             : await CliCompositionRunSupport.ExecuteAsync(services, prepared.AcceptedSession!,
-            new Dictionary<string, string>(StringComparer.Ordinal), options, build, outputTarget, bundle, bindings: null,
+            options, build, outputTarget, bundle, bindings: null,
             output, error, cancellationToken).ConfigureAwait(false);
     }
 }

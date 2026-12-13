@@ -85,8 +85,10 @@ internal static partial class ReplaceCliCommandHandler
         ActiveSessionSnapshot accepted = selected.Session!;
         CapabilityActionReadinessSnapshot? readiness = await services.CtrlRamAuthoring
             .GetActionReadinessAsync(icId, icNumber, slotPaths, accepted, cancellationToken).ConfigureAwait(false);
-        if (!await CliCompositionRunSupport.CheckReadinessAsync(readiness, build, accepted.WorkflowId, error).ConfigureAwait(false))
+        if (CliCompositionRunSupport.ActionBlocker(readiness, build, ExperienceIds.CtrlRamReplace,
+                "CtrlRAM action readiness is unavailable for the accepted publication.") is { } blocker)
         {
+            await CliCompositionRunSupport.PrintIssuesAsync(error, [blocker]).ConfigureAwait(false);
             return CompositionFailed;
         }
 
@@ -100,7 +102,7 @@ internal static partial class ReplaceCliCommandHandler
         CliOutputTarget target = CliCompositionRunSupport.ResolveOutputTarget(options.Values.GetValueOrDefault("--output"), defaultName);
         InputArtifactBinding[] bindings = CliCompositionRunSupport.CheckFixedPaths(
             accepted, slotPaths, target, build && bundle is null, options.Values.GetValueOrDefault("--report"));
-        return await CliCompositionRunSupport.ExecuteAsync(services, accepted, slotPaths, options, build,
+        return await CliCompositionRunSupport.ExecuteAsync(services, accepted, options, build,
             target, bundle, bindings, output, error, cancellationToken, readiness).ConfigureAwait(false);
     }
 }

@@ -109,7 +109,7 @@ public sealed class AcceptedExecutionAdmissionTests
         InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(
             () => execution.ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
-                        prepared.AcceptedSession!, paths, build: true, outputPath: outputPath, actionReadiness: null),
+                        prepared.AcceptedSession!, build: true, outputPath: outputPath, actionReadiness: null),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
                 .AsTask());
@@ -166,21 +166,18 @@ public sealed class AcceptedExecutionAdmissionTests
         return new AcceptedGeneralRun(
             prepared.AcceptedSession!,
             prepared.Readiness,
-            new Dictionary<string, string>(StringComparer.Ordinal),
             outputLength);
     }
 
     private sealed record AcceptedGeneralRun(
         ActiveSessionSnapshot Session,
         CapabilityActionReadinessSnapshot Readiness,
-        IReadOnlyDictionary<string, string> SlotPaths,
         int OutputLength)
     {
         internal AcceptedCompositionExecutionRequest CreateBuildRequest(string outputPath)
         {
             return new AcceptedCompositionExecutionRequest(
                 Session,
-                SlotPaths,
                 build: true,
                 outputPath: outputPath,
                 actionReadiness: Readiness);
