@@ -229,7 +229,7 @@ internal sealed partial class MergePresentationViewModel
 
     public CapabilityActionBlocker? PrimaryBuildBlocker => BuildAvailability.PrimaryBlocker;
 
-    public CapabilityActionAvailability BuildAvailability => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+    public CapabilityActionAvailability BuildAvailability => CapabilityActionReadinessResolver.ResolveBuildAvailability(
         (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot,
         IsGeneralMergeModeSelected ? GeneralMergeMode : IsAbCodeMergeModeSelected ? AbCodeMergeMode : NormalMergeMode,
         IsGeneralMergeModeSelected ? _generalMergeActionReadiness : IsAbCodeMergeModeSelected ? _abMergeActionReadiness : null);

@@ -49,7 +49,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
             ? [PendingStatus(capability, revision, SourceSlot)] : [];
         ActiveSessionSnapshot session = PendingSession(capability, revision, compiled, [Slot(lifecycle)], statuses);
 
-        CapabilityActionAvailability actual = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        CapabilityActionAvailability actual = CapabilityActionReadinessResolver.ResolveBuildAvailability(
             session, ExperienceIds.StandardMerge);
 
         CapabilityActionBlocker expected = new(
@@ -83,7 +83,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
             [Slot("selected", AuthoringSlotLifecycle.Selected), Slot("empty", AuthoringSlotLifecycle.Empty),
                 Slot("checking", AuthoringSlotLifecycle.Checking)], statuses);
 
-        CapabilityActionAvailability actual = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        CapabilityActionAvailability actual = CapabilityActionReadinessResolver.ResolveBuildAvailability(
             session, ExperienceIds.StandardMerge);
 
         CapabilityActionBlocker[] expected =
@@ -125,7 +125,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
         ActiveSessionSnapshot session = PendingSession(capability, revision, compiled,
             [Slot(AuthoringSlotLifecycle.Selected)], [status]);
 
-        CapabilityActionAvailability actual = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        CapabilityActionAvailability actual = CapabilityActionReadinessResolver.ResolveBuildAvailability(
             session, ExperienceIds.StandardMerge);
 
         CapabilityActionBlocker expected = new(
@@ -149,7 +149,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
         ActiveSessionSnapshot session = PendingSession(capability, revision, compiled: true,
             [Slot("selected", AuthoringSlotLifecycle.Selected), Slot("checking", AuthoringSlotLifecycle.Checking),
                 Slot("empty", AuthoringSlotLifecycle.Empty)], []);
-        CapabilityActionAvailability cached = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        CapabilityActionAvailability cached = CapabilityActionReadinessResolver.ResolveBuildAvailability(
             session, ExperienceIds.StandardMerge);
         CapabilityAdmissionSnapshot admission = CapabilityAdmissionSnapshot.FromResolvedCapability(capability, revision);
         RuntimeDependencyReadinessSnapshot runtime = new(admission.RouteId, admission.CapabilityFingerprint,
@@ -159,7 +159,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
                 new("empty", ResolvedChildReadiness.PendingInput, inputLifecycle: AuthoringSlotLifecycle.Empty),
                 new("checking", ResolvedChildReadiness.PendingInput, inputLifecycle: AuthoringSlotLifecycle.Checking)], runtime, 4);
 
-        CapabilityActionAvailability actual = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        CapabilityActionAvailability actual = CapabilityActionReadinessResolver.ResolveBuildAvailability(
             session, ExperienceIds.StandardMerge, refreshed);
 
         CapabilityActionBlocker[] expected =
@@ -206,7 +206,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
         AuthoringRevision revision = new(9);
         ActiveSessionSnapshot session = PendingSession(capability, revision, compiled,
             [Slot(AuthoringSlotLifecycle.Checking)], []);
-        CapabilityActionAvailability availability = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        CapabilityActionAvailability availability = CapabilityActionReadinessResolver.ResolveBuildAvailability(
             session, ExperienceIds.StandardMerge);
         CompositionIssueSnapshotIdentity identity = new(ExperienceIds.StandardMerge, capability.Identity.RouteId,
             revision, capability.ResolutionToken, CompositionIssueStage.Authoring);
