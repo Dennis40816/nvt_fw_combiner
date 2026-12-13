@@ -380,8 +380,7 @@ public sealed partial class PresentationBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportReviewViewModel.Bindings.cs");
         string parser = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportReviewViewModel.OutputDifferences.cs");
-        string indexedRows = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportIndexedReadOnlyLists.cs");
+        string presentation = ReadPresentationSources();
         string differenceJson = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportReviewViewModel.OutputDifferenceJson.cs");
         string differenceGroups = ReadText(
@@ -402,7 +401,8 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("IssuePage", bindings, StringComparison.Ordinal);
         Assert.Contains("MemoizedIndexedReadOnlyList<ReportLineViewModel>", parser, StringComparison.Ordinal);
         Assert.DoesNotContain("internal OutputDifferenceProjection(", parser, StringComparison.Ordinal);
-        Assert.Contains("LazyThreadSafetyMode.ExecutionAndPublication", indexedRows, StringComparison.Ordinal);
+        Assert.Contains("using Nvt.Core.ReportList;", presentation, StringComparison.Ordinal);
+        AssertDoesNotContainAny(presentation, "class MemoizedIndexedReadOnlyList<", "class IndexedReadOnlyList<");
         Assert.Contains("Utf8JsonReader", differenceJson, StringComparison.Ordinal);
         Assert.Contains("JsonValueSlice", differenceJson, StringComparison.Ordinal);
         Assert.Contains("Encoding.UTF8.GetCharCount", differenceJson, StringComparison.Ordinal);
