@@ -1,3 +1,6 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -249,20 +252,53 @@ public sealed partial class VersionManagementSettingsTests
             row => row.IsLastKnownGood);
         viewModel.Settings.RequestDeleteVersionCommand.Execute(rollback);
         string title = viewModel.Settings.VersionConfirmationTitle;
+
+        viewModel.Settings.ApplyVersionSnapshot(AutomaticUpdate(experience.Current));
+
+        Assert.True(viewModel.Settings.IsVersionConfirmationOpen);
+        Assert.True(viewModel.Settings.IsVersionConfirmationDestructive);
+        Assert.Equal(title, viewModel.Settings.VersionConfirmationTitle);
+    }
+
+    /// <summary>Startup discovery localizes the confirmation before Settings first refreshes its labels.</summary>
+    [AvaloniaFact]
+    public async Task StartupUpdateShowsTraditionalChineseInstallButtonOnFirstSettingsOpen()
+    {
+        VersionManagementSnapshot initial = Snapshot(false, @"C:\updates");
+        var experience = new RecordingVersionExperience(initial) { AutomaticCheckResult = AutomaticUpdate(initial) };
+        using var window = new MainWindow(
+            UiLaunchOptions.Empty, StartupTraceSession.Disabled, PresentationTestHost.CreateServices("0.10.5", experience),
+            ShellPreferenceSnapshot.Default with { Language = "Traditional Chinese" });
+        MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        Assert.False(shell.IsSettingsModalOpen);
+
+        window.Show();
+        try
+        {
+            await window.StartupWork;
+            window.UpdateLayout();
+
+            Assert.True(shell.IsSettingsModalOpen);
+            Button confirm = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+                button => button.IsEffectivelyVisible && button.Command == shell.Settings.ConfirmVersionActionCommand);
+            Assert.Equal("安裝更新", confirm.Content);
+        }
+        finally
+        {
+            await ReportControlTestHost.CloseAndFlushAsync(window);
+        }
+    }
+
+    private static VersionManagementSnapshot AutomaticUpdate(VersionManagementSnapshot initial)
+    {
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
-        VersionManagementSnapshot update = experience.Current with
+        return initial with
         {
             Catalog = new([available]),
             VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
             ShouldPromptForUpdate = true,
             SourceStatus = VersionSourceStatus.Connected,
         };
-
-        viewModel.Settings.ApplyVersionSnapshot(update);
-
-        Assert.True(viewModel.Settings.IsVersionConfirmationOpen);
-        Assert.True(viewModel.Settings.IsVersionConfirmationDestructive);
-        Assert.Equal(title, viewModel.Settings.VersionConfirmationTitle);
     }
 
     /// <summary>A verified update performs no install or activation until the user confirms the named version.</summary>
@@ -519,6 +555,7 @@ public sealed partial class VersionManagementSettingsTests
         internal int SelfTests { get; private set; }
 
         internal int Checks { get; private set; }
+        internal VersionManagementSnapshot? AutomaticCheckResult { get; init; }
 
         public ValueTask<VersionManagementSnapshot> InitializeAsync(CancellationToken cancellationToken, bool isReadOnly = false)
         {
@@ -536,6 +573,7 @@ public sealed partial class VersionManagementSettingsTests
             CancellationToken cancellationToken)
         {
             Checks++;
+            if (isAutomatic && AutomaticCheckResult is { } update) { Current = update; }
             return ValueTask.FromResult(Current);
         }
 
