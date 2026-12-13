@@ -27,6 +27,9 @@ PR；firmware-semantic R3 的 firmware review、byte/golden 與 write-range 要�
 
 ## Inventory table
 
+> Rows F07 and F15 refer to the recorded 1.2.3 source.
+> [In 1.3.0](../../architecture/saved-rule-promotion.md#current-implementation-status), General Merge Preview and Build take manual mappings only.
+
 Fxx 是檔案連結；各節列出完整 repository-relative path、Application type/method 與 source line。表內同一檔的續列只延續選項名稱。Application 欄列出
 該鏈中的 type/method；完整直接或跨檔轉送鏈見同號證據。
 
@@ -726,10 +729,10 @@ Open questions：None。新增路徑是供後續 owner review 的具體建議，
 [F06:118]: ../../../src/NvtFwCombiner.Cli/MergeCliCommandHandler.ManualMappings.cs#L118
 [F06:133]: ../../../src/NvtFwCombiner.Cli/MergeCliCommandHandler.ManualMappings.cs#L133
 [F06:148]: ../../../src/NvtFwCombiner.Cli/MergeCliCommandHandler.ManualMappings.cs#L148
-[F07]: ../../../src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs#L8
-[F07:8]: ../../../src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs#L8
-[F07:19]: ../../../src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs#L19
-[F07:27]: ../../../src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs#L27
+[F07]: https://github.com/Dennis40816/nvt_fw_combiner/blob/8479dee8ee95dbcee9f38ecf4793e70858c9ff41/src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs#L8
+[F07:8]: https://github.com/Dennis40816/nvt_fw_combiner/blob/8479dee8ee95dbcee9f38ecf4793e70858c9ff41/src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs#L8
+[F07:19]: https://github.com/Dennis40816/nvt_fw_combiner/blob/8479dee8ee95dbcee9f38ecf4793e70858c9ff41/src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs#L19
+[F07:27]: https://github.com/Dennis40816/nvt_fw_combiner/blob/8479dee8ee95dbcee9f38ecf4793e70858c9ff41/src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs#L27
 [F08]: ../../../src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.cs#L41
 [F08:41]: ../../../src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.cs#L41
 [F08:54]: ../../../src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.cs#L54
@@ -780,10 +783,10 @@ Open questions：None。新增路徑是供後續 owner review 的具體建議，
 [F14:46]: ../../../src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs#L46
 [F14:63]: ../../../src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs#L63
 [F14:72]: ../../../src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs#L72
-[F15]: ../../../src/NvtFwCombiner.Cli/SavedRuleCliSupport.cs#L8
-[F15:8]: ../../../src/NvtFwCombiner.Cli/SavedRuleCliSupport.cs#L8
-[F15:16]: ../../../src/NvtFwCombiner.Cli/SavedRuleCliSupport.cs#L16
-[F15:31]: ../../../src/NvtFwCombiner.Cli/SavedRuleCliSupport.cs#L31
+[F15]: https://github.com/Dennis40816/nvt_fw_combiner/blob/8479dee8ee95dbcee9f38ecf4793e70858c9ff41/src/NvtFwCombiner.Cli/SavedRuleCliSupport.cs#L8
+[F15:8]: https://github.com/Dennis40816/nvt_fw_combiner/blob/8479dee8ee95dbcee9f38ecf4793e70858c9ff41/src/NvtFwCombiner.Cli/SavedRuleCliSupport.cs#L8
+[F15:16]: https://github.com/Dennis40816/nvt_fw_combiner/blob/8479dee8ee95dbcee9f38ecf4793e70858c9ff41/src/NvtFwCombiner.Cli/SavedRuleCliSupport.cs#L16
+[F15:31]: https://github.com/Dennis40816/nvt_fw_combiner/blob/8479dee8ee95dbcee9f38ecf4793e70858c9ff41/src/NvtFwCombiner.Cli/SavedRuleCliSupport.cs#L31
 [F16]: ../../../src/NvtFwCombiner.Cli/CliOptionParser.cs#L5
 [F16:5]: ../../../src/NvtFwCombiner.Cli/CliOptionParser.cs#L5
 [F16:19]: ../../../src/NvtFwCombiner.Cli/CliOptionParser.cs#L19

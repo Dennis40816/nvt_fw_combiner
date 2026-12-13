@@ -163,15 +163,13 @@ public sealed partial class NvtEndFlagTpInputTests
         parent["profileContentHash"] = "af9b5f2d3270cbcd920b69dca30361f2509587d33b26070f301419dab5b3d795";
         parent["familyVersion"] = "1.4.1";
         parent["familyContentHash"] = "17b04684520efb5297e8096dec5fe20e57532e1ae1cc80ac26d6b86c27cdfb54";
-        string source = workspace.Write("source.bin", [0x10]);
 
-        CliRunResult stale = await PreviewSavedRuleAsync(workspace.Write("previous.json", Json(previous)), source);
-        CliRunResult admitted = await PreviewSavedRuleAsync(workspace.Write("current.json", Json(current)), source);
+        CliRunResult stale = await ValidateSavedRuleAsync(workspace.Write("previous.json", Json(previous)));
+        CliRunResult admitted = await ValidateSavedRuleAsync(workspace.Write("current.json", Json(current)));
 
-        Assert.Equal(64, stale.ExitCode);
+        Assert.Equal(1, stale.ExitCode);
+        Assert.Equal(0, admitted.ExitCode);
         Assert.Contains("saved-rule.v2.parent-narrowing-invalid", stale.Error, StringComparison.Ordinal);
-        Assert.DoesNotContain("saved-rule.v2.parent-narrowing-invalid", admitted.Error, StringComparison.Ordinal);
-        Assert.Contains("saved-rule.lifecycle.execution-not-trusted-published", admitted.Error, StringComparison.Ordinal);
     }
 
     private static (byte[] Dp, byte[] Tp, byte[] Expected) ReadStandardCase(string caseId)
@@ -238,11 +236,11 @@ public sealed partial class NvtEndFlagTpInputTests
         return [.. issues.Select(static issue => issue.Code).Order(StringComparer.Ordinal)];
     }
 
-    private static Task<CliRunResult> PreviewSavedRuleAsync(string rulePath, string sourcePath)
+    private static Task<CliRunResult> ValidateSavedRuleAsync(string rulePath)
     {
         return CliTestHarness.RunAsync(
         [
-            "general-merge", "preview", "--profile", "NT51950", "--rule", rulePath, "--slot", $"source-bin={sourcePath}",
+            "saved-rule", "validate", rulePath,
         ], TestContext.Current.CancellationToken);
     }
 

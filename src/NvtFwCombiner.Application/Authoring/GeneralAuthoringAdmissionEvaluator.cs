@@ -3,7 +3,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Application.Authoring;
 
 /// <summary>One immutable General occupancy and resource-admission result.</summary>
-public sealed partial record GeneralAuthoringAdmissionResult
+public sealed record GeneralAuthoringAdmissionResult
 {
     private readonly GeneralOccupancySegment[] _occupancySegments;
     private readonly GeneralAuthoringAdmissionIssue[] _issues;
@@ -111,14 +111,13 @@ public sealed partial record GeneralAuthoringAdmissionResult
             InputResources,
             OccupancySegments,
             Issues,
-            SavedRule,
-            ExecutingParent);
+            SavedRule);
     }
 }
 
 /// <summary>
 /// Canonical Application-owned admission seam shared by General Merge, General Replace, CLI,
-/// Saved Rules, memory projection, and compilation adapters.
+/// memory projection, and compilation adapters.
 /// </summary>
 public static class GeneralAuthoringAdmission
 {
@@ -128,8 +127,7 @@ public static class GeneralAuthoringAdmission
         IReadOnlyDictionary<string, long> targetAddressSpaceCapacities,
         IEnumerable<GeneralInputResource> inputResources,
         GeneralResourceLimits technicalLimits,
-        GeneralTrustedParentResourcePolicy trustedParent,
-        GeneralSavedRuleResourcePolicy? savedRule)
+        GeneralTrustedParentResourcePolicy trustedParent)
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(targetAddressSpaceCapacities);
@@ -138,35 +136,8 @@ public static class GeneralAuthoringAdmission
 
         GeneralResourceResolutionResult resolution = GeneralResourceLimitResolver.Resolve(
             technicalLimits,
-            trustedParent,
-            savedRule);
+            trustedParent);
         List<GeneralAuthoringAdmissionIssue> issues = [.. resolution.Issues];
-        SavedRuleExecutionIdentity? exactSavedRule = savedRule?.ExecutionIdentity;
-        string? admittedSavedRuleId = savedRule?.RuleId;
-        if (savedRule is not null &&
-            (exactSavedRule is null ||
-             savedRule.Lifecycle is null ||
-             !SavedRuleLifecycle.IsExecutionAuthorized(
-                 exactSavedRule,
-                 savedRule.Lifecycle)))
-        {
-            issues.Add(CreateIssue(
-                GeneralAuthoringIssueCodes.SavedRuleExecutionNotTrustedPublished,
-                savedRule.RuleId,
-                "Saved Rule execution requires the exact approved and evidenced immutable Trusted Catalog publication; an imported or edited Draft cannot Preview or Build."));
-            exactSavedRule = null;
-            admittedSavedRuleId = null;
-        }
-        else if (exactSavedRule is not null &&
-            trustedParent.ParentTrust?.Matches(exactSavedRule.Parent) != true)
-        {
-            issues.Add(CreateIssue(
-                GeneralAuthoringIssueCodes.SavedRuleParentMismatch,
-                exactSavedRule.RuleId,
-                "Saved Rule exact Parent identity does not match the independently resolved Trusted Parent."));
-            exactSavedRule = null;
-            admittedSavedRuleId = null;
-        }
 
         GeneralOccupancySegment[] occupancy =
         [
@@ -187,12 +158,10 @@ public static class GeneralAuthoringAdmission
             return CreateResult(
                 draft,
                 trustedParent.ParentId,
-                admittedSavedRuleId,
-                exactSavedRule,
                 null,
                 observedResources,
                 occupancy,
-                issues).WithExecutingParent(trustedParent.ParentIdentity);
+                issues);
         }
 
         Dictionary<string, GeneralInputResource> resources = BuildResourceIndex(
@@ -203,12 +172,10 @@ public static class GeneralAuthoringAdmission
         return CreateResult(
             draft,
             trustedParent.ParentId,
-            admittedSavedRuleId,
-            exactSavedRule,
             effective,
             observedResources,
             occupancy,
-            issues).WithExecutingParent(trustedParent.ParentIdentity);
+            issues);
     }
 
     private static Dictionary<string, GeneralInputResource> BuildResourceIndex(
@@ -462,8 +429,6 @@ public static class GeneralAuthoringAdmission
     private static GeneralAuthoringAdmissionResult CreateResult(
         GeneralMappingDraftState draft,
         string trustedParentId,
-        string? savedRuleId,
-        SavedRuleExecutionIdentity? savedRule,
         GeneralResourceLimits? effectiveLimits,
         IEnumerable<GeneralInputResource> inputResources,
         GeneralOccupancySegment[] occupancy,
@@ -479,12 +444,11 @@ public static class GeneralAuthoringAdmission
         return new GeneralAuthoringAdmissionResult(
             draft,
             trustedParentId,
-            savedRuleId,
+            savedRuleId: null,
             effectiveLimits,
             inputResources,
             Array.AsReadOnly(occupancy),
-            Array.AsReadOnly(orderedIssues),
-            savedRule);
+            Array.AsReadOnly(orderedIssues));
     }
 
     private static string FormatRange(ByteRange range)
