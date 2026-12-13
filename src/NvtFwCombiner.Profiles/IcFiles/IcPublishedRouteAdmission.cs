@@ -63,7 +63,8 @@ internal static partial class IcPublishedRouteAdmission
                 DynamicPublication = IcContractProjector.ReadDynamicPublication(node),
             }, node.Mark));
         }
-        return new IcRuleCatalog(catalog, routes);
+        return new IcRuleCatalog(catalog with { Ics = IcFileTreeLoader.BindFeatures(catalog.Ics, documents) },
+            routes);
     }
 
     private static IcPublishedProfile ReadPublishedProfile(YamlNode node)
