@@ -163,7 +163,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         {
             return null;
         }
-        bool hasStandard = _compiler.TryCompileStandardMerge(icId, banks[0].Range.Length,
+        bool hasStandard = _compiler.TryCompileStandardMerge(icId, banks[0].Range.Length, selectedInputSlotIds: null,
             out CompiledComposition? standard, out ResolvedCapability? standardCapability, out _) &&
             standardCapability is not null && IsCurrentCapability(publication, icId, standardCapability) &&
             ReferenceEquals(standardCapability.CompiledComposition, standard) &&

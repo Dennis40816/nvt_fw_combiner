@@ -51,7 +51,7 @@ public sealed partial class IcRuleRouteComparisonTests
         IReadOnlyList<FirmwareArtifactPayload>? capturedArtifacts = null, LegacyCombinerPostbuildCommandPlan? postbuildPlan = null)
     {
         IcCatalogSelectionDeclaration declaration = DynamicDeclaration(identity, selection);
-        BuiltInFirmwareSourceResult<CompiledComposition> candidate = products.DynamicSource.CompileDynamicRequest(identity,
+        BuiltInFirmwareSourceResult<CompiledComposition> candidate = products.DynamicSource.Compilation.CompileDynamicRequest(identity,
             declaration, request, (expected.V2Details.Provenance.Context as IPhysicalCompilationContext)?.TopologySelection,
             capturedArtifacts: capturedArtifacts);
         if (candidate is BuiltInFirmwareSourceResult<CompiledComposition>.Available available && postbuildPlan is not null)
@@ -71,7 +71,7 @@ public sealed partial class IcRuleRouteComparisonTests
     private IcRuleRouteComparisonResult AppendDynamicBankProductComparison(IcRuleRouteComparisonResult baseline,
         CompiledComposition expected, CapabilityRouteIdentity identity, IcRuleSelection selection, IcBankReplaceCompileRequest request)
     {
-        BuiltInFirmwareSourceResult<CompiledComposition> candidate = products.DynamicSource.CompileBankReplace(identity,
+        BuiltInFirmwareSourceResult<CompiledComposition> candidate = products.DynamicSource.Compilation.CompileBankReplace(identity,
             DynamicDeclaration(identity, selection), request);
         if (candidate is BuiltInFirmwareSourceResult<CompiledComposition>.Available available)
         {

@@ -38,6 +38,12 @@ public enum RawBinaryEditorIssueCode
 
     /// <summary>The requested ASCII sequence does not occur in the current in-memory work buffer.</summary>
     AsciiTextNotFound,
+
+    /// <summary>Save As cannot replace the opened source.</summary>
+    SourcePathReadOnly,
+
+    /// <summary>Save As requires a new output file.</summary>
+    OutputAlreadyExists,
 }
 
 /// <summary>One structured user-data issue returned by the raw-BIN editor service.</summary>
@@ -78,6 +84,9 @@ public sealed record RawBinaryEditorSearchResult(
 
     /// <summary>Address of the currently selected search match, or -1 when no match exists.</summary>
     public long Address => SelectedAddress;
+
+    /// <summary>A failed search or a result starting at its first match can answer later offsets.</summary>
+    public bool IsAnchored => !Succeeded || (MatchIndex == 0 && Matches.Count > 0 && Matches[0] == SelectedAddress);
 }
 
 /// <summary>Independent reasons why a raw-BIN byte belongs to a changed block.</summary>

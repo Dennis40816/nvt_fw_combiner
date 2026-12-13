@@ -26,7 +26,7 @@ public sealed partial class IcRuleGoldenExecutionTests
     {
         string workflow = goldenCase.GetProperty("workflow").GetString()!;
         string ic = goldenCase.GetProperty("ic").GetString()!;
-        Dictionary<string, string> paths = goldenCase.GetProperty("artifacts").EnumerateArray()
+        var paths = goldenCase.GetProperty("artifacts").EnumerateArray()
             .Where(static artifact => artifact.GetProperty("role").GetString() == "input")
             .ToDictionary(static artifact => artifact.GetProperty("artifactId").GetString()!,
                 CanonicalGoldenTestData.ArtifactPath, StringComparer.Ordinal);
@@ -42,7 +42,7 @@ public sealed partial class IcRuleGoldenExecutionTests
         else
         {
             Assert.Equal(ExperienceIds.AbMerge, workflow);
-            CompositionHostServices host = await AbMergeGoldenRegressionTests.CreateFormatGoldenHostAsync(workspace);
+            CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
             // Reuse the existing certified AB runner's explicit single-IC request.
             // topology-unscoped evidence does not become an inferred runtime IC Count.
             TopologySelection? topology = ic == "NT51950"
@@ -116,7 +116,7 @@ public sealed partial class IcRuleGoldenExecutionTests
     private static PreparedGoldenRoute Prepared(
         ResolvedCapability capability, Dictionary<string, string> paths, JsonElement? expectedView, string? abFormatId = null)
     {
-        Dictionary<string, byte[]> inputs = capability.CompiledComposition.V2Details.InputContract.SpaceBindings
+        var inputs = capability.CompiledComposition.V2Details.InputContract.SpaceBindings
             .ToDictionary(static binding => binding.AddressSpaceId, binding =>
                 ReadPath(paths[binding.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase
                     ? CompositionSlotIds.ReplaceBase : binding.AddressSpaceId]), StringComparer.Ordinal);
@@ -126,7 +126,7 @@ public sealed partial class IcRuleGoldenExecutionTests
     private static JsonElement[] RouteEvidence(JsonElement goldenCase)
     {
         using FileStream stream = File.OpenRead(RepositoryPaths.FromTestData("golden", "canonical", "manifest.json"));
-        using JsonDocument manifest = JsonDocument.Parse(stream);
+        using var manifest = JsonDocument.Parse(stream);
         return [.. manifest.RootElement.GetProperty("routeEvidence").EnumerateArray().Where(row =>
             row.GetProperty("kind").GetString() == "direct-golden" &&
             row.TryGetProperty("caseId", out JsonElement id) && id.GetString() == CaseId(goldenCase))
@@ -137,7 +137,7 @@ public sealed partial class IcRuleGoldenExecutionTests
     {
         using FileStream stream = File.OpenRead(RepositoryPaths.FromRepositoryRoot(
             "docs", "contracts", "v0916-parity-certification-v1.json"));
-        using JsonDocument document = JsonDocument.Parse(stream);
+        using var document = JsonDocument.Parse(stream);
         JsonElement[] rows = [.. document.RootElement.GetProperty("canonicalInputAuthority")
             .GetProperty("ctrlRamExecutionBindings").EnumerateArray()
             .Where(row => row.GetProperty("caseId").GetString() == CaseId(goldenCase))];

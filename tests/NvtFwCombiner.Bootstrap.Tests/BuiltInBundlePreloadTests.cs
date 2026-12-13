@@ -208,7 +208,7 @@ public sealed class BuiltInBundlePreloadTests
     {
         using var cancellation = new CancellationTokenSource();
         int classifications = 0;
-        var source = new CanonicalCapabilityCatalogSource(
+        var source = new CanonicalCapabilityCatalogSource(new BuiltInFirmwareCatalogBindings(
             BuiltInCanonicalCapabilityPolicy.Load,
             identity =>
             {
@@ -219,7 +219,7 @@ public sealed class BuiltInBundlePreloadTests
             CanonicalDynamicRouteInventory.CreateResolver,
             CanonicalCapabilityDisclosureInventory.Create,
             CanonicalFullImageMetadataInventory.Create,
-            _ => cancellation.Cancel());
+            _ => cancellation.Cancel()));
 
         _ = Assert.ThrowsAny<OperationCanceledException>(() => source.Load(cancellation.Token));
         Assert.Equal(0, classifications);
@@ -233,7 +233,7 @@ public sealed class BuiltInBundlePreloadTests
         string[] staticRoutes = [.. policy.Routes
             .Where(static route => !CanonicalDynamicRouteInventory.IsDynamic(route.Identity))
             .Select(static route => route.Identity.RouteId)];
-        var source = new CanonicalCapabilityCatalogSource(
+        var source = new CanonicalCapabilityCatalogSource(new BuiltInFirmwareCatalogBindings(
             () => policy,
             CanonicalDynamicRouteInventory.IsDynamic,
             identity =>
@@ -251,7 +251,7 @@ public sealed class BuiltInBundlePreloadTests
                     entry => Force(entry == "first" ? first : second),
                     2,
                     CancellationToken.None)
-                : null);
+                : static _ => { }));
         return source.Load(CancellationToken.None);
     }
 

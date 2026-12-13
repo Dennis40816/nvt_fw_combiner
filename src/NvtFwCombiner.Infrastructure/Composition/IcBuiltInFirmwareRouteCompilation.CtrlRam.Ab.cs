@@ -19,15 +19,14 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         {
             V2BankReferenceAdmission.ValidateSelectedBankCount(requests.Count);
             string banks = requests.Count == 2 ? "both" : requests[0].BankInstanceId == "a-bank" ? "a" : "b";
-            BuiltInFirmwareSourceResult<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
-                ImmutableDictionary<string, IcFactValue> Facts)> candidate = SelectBankReplaceCandidate(
-                    identity, row, count, banks, requests);
-            if (candidate is BuiltInFirmwareSourceResult<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
-                ImmutableDictionary<string, IcFactValue> Facts)>.Refused refused)
+            BuiltInFirmwareSourceResult<IcBankReplaceCandidate> candidate = SelectBankReplaceCandidate(
+                identity, row, count, banks, requests);
+            if (candidate is BuiltInFirmwareSourceResult<IcBankReplaceCandidate>.Refused refused)
             {
                 return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(refused.Refusal);
             }
-            (IcCatalogSelectionDeclaration declaration, IcRuleSelection outer, ImmutableDictionary<string, IcFactValue> facts) = candidate.Require();
+            (IcPublishedRoute route, IcCatalogSelectionDeclaration declaration, IcRuleSelection outer,
+                ImmutableDictionary<string, IcFactValue> facts) = candidate.Require();
             TopologySelection topology = IcNumberSelectionTokens.NumberSelectorTopology(count);
             ImmutableArray<IcBankReplaceRequest>.Builder localRequests = ImmutableArray.CreateBuilder<IcBankReplaceRequest>();
             ImmutableDictionary<string, IcResolvedProcessor>.Builder finalizers = ImmutableDictionary.CreateBuilder<string, IcResolvedProcessor>(StringComparer.Ordinal);
@@ -82,7 +81,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             IcBankReplaceCompileRequest request = new(new IcRuleCompileRequest(
                 [referenceBinding, .. localRequests[0].TpSources], [], finalizers.ToImmutable()),
                 reference, referenceBinding, topology, localRequests.ToImmutable());
-            return CompileBankReplace(identity, declaration, request, layout, facts);
+            return CompileSelectedBanks(identity, route, declaration, outer, request, layout, facts);
         }
         catch (IcBindingException exception)
         {

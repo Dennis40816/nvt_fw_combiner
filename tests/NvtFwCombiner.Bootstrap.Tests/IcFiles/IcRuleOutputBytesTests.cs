@@ -160,26 +160,8 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
                     string expectedIdentity = hasBaseline
                         ? $"g0.length={expected.GetProperty("size").GetInt64()}; g0.sha256={Text(expected, "sha256")}; "
                         : "no recorded g0 output; ";
-                    try
-                    {
-                        byte[] referenceOutput = product.Output ?? await ExecuteAsync(product, product.Composition.Plan);
-                        product = product with { Output = referenceOutput };
-                        string differences = DescribeDifferences(referenceOutput, actual);
-                        bool productEqual = referenceOutput.AsSpan().SequenceEqual(actual);
-                        result = new ByteResult(!hasBaseline && productEqual ? "PRODUCT-EQUAL" : "BYTES-DIFF", null,
-                            $"{expectedIdentity}actual.length={actual.Length}; actual.sha256={Hash(actual)}; " +
-                            $"product.sha256={Hash(referenceOutput)}; {differences}");
-                    }
-                    catch (Exception error) when (hasBaseline && (error is OutputBytesUnavailableException or
-                        Xunit.Sdk.XunitException or IOException or InvalidDataException or InvalidOperationException or ArgumentException))
-                    {
-                        // A failed diagnostic rerun cannot erase the already measured baseline difference.
-                        NotRunReason reason = error is OutputBytesUnavailableException unavailable
-                            ? unavailable.Reason : NotRunReason.FixtureFailure;
-                        result = new ByteResult("BYTES-DIFF", null,
-                            $"{expectedIdentity}actual.length={actual.Length}; actual.sha256={Hash(actual)}; " +
-                            $"product diagnostic NOT-RUN {reason}: {error.Message}; offsets unavailable");
-                    }
+                    result = new ByteResult("BYTES-DIFF", null,
+                        $"{expectedIdentity}actual.length={actual.Length}; actual.sha256={Hash(actual)}");
                 }
                 measured.Add(result);
                 output.WriteLine($"selection | {route.RouteId} | {seed.Binding} | {seed.Layout} | {seed.Plan} | {result.Status} | {result.Detail}");
@@ -200,7 +182,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             measured.FirstOrDefault(static result => result.Status == "NOT-RUN") ??
             (measured.Count == 0 ? new ByteResult("NOT-RUN", NotRunReason.NoRecipeSelection, "No inventory selection admits these recipe inputs.")
                 : new ByteResult(measured.All(static result => result.Status == "EXPECTED-REFUSAL") ? "EXPECTED-REFUSAL"
-                    : measured.All(static result => result.Status == "BYTES-EQUAL") ? "BYTES-EQUAL" : "PRODUCT-EQUAL",
+                    : measured.All(static result => result.Status == "BYTES-EQUAL") ? "BYTES-EQUAL" : "MIXED",
                     null, $"selections={measured.Count}; inventory={route.Selections.Length}; input-kind={Text(recipe, "kind")}"));
     }
 

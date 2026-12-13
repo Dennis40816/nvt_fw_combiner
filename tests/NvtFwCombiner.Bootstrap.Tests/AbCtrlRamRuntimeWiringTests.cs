@@ -52,7 +52,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         }
         if (bankStart == 0x40000)
         {
-            Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51950", 0x40000,
+            Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51950", 0x40000, selectedInputSlotIds: null,
                 out CompiledComposition? standard, out _, out _));
             Assert.Equal(CompiledFirmwareArtifactKind.FlashCode,
                 CompiledFirmwareArtifactClassifier.Classify(standard, reference.AsSpan(0, 0x40000)).Kind);
@@ -118,7 +118,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         byte[] standard = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
             "standard-merge", "NT51950", "expected-output"));
         Assert.Equal(0x40000, standard.Length);
-        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51950", 0x40000,
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51950", 0x40000, selectedInputSlotIds: null,
             out CompiledComposition? standardPlan, out _, out _));
         Assert.Equal(CompiledFirmwareArtifactKind.FlashCode,
             CompiledFirmwareArtifactClassifier.Classify(standardPlan, standard).Kind);

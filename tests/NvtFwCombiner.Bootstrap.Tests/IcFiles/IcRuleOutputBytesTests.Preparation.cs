@@ -17,7 +17,7 @@ public sealed partial class IcRuleOutputBytesTests
 {
     private sealed record PreparedProduct(CompiledComposition Composition, Dictionary<string, byte[]> Bytes,
         Dictionary<string, string> Paths, ActiveSessionSnapshot? Session, string? Number,
-        TopologySelection? Topology, string? Format, byte[]? Output = null);
+        TopologySelection? Topology, string? Format);
 
     private Task<CompositionHostServices> BaselineHostAsync()
     {
