@@ -38,7 +38,7 @@ HOTSPOT_LINES: dict[str, int] = {
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.ReportReviewViewModel": 2_536,
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.ShellTextResources": 2_971,
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.SettingsViewModel": 1_891,
-    "NvtFwCombiner.Presentation.Avalonia.ViewModels.WorkflowSessionPresentationViewModel": 2_783,
+    "NvtFwCombiner.Presentation.Avalonia.ViewModels.WorkflowSessionPresentationViewModel": 2_496,
     "NvtFwCombiner.Profiles.V2.V2CompositionPlanCompiler": 3_193,
 }
 HOTSPOT_ENTRY_LINES = 2_000

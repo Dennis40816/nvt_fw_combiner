@@ -79,6 +79,8 @@ internal sealed class WorkflowInspectionLifecycle
     internal bool IsRunning => State == WorkflowInspectionAttemptState.Running;
     internal Task ActiveTask => Volatile.Read(ref _activeTask);
 
+    private bool CanPresent => WindowPublication?.CanPublish ?? true;
+
     internal Task<WorkflowInspectionAttemptState> StartAsync(
         ShellTextResources text,
         WorkflowInspectionOperation execute,
@@ -109,7 +111,7 @@ internal sealed class WorkflowInspectionLifecycle
         {
             SetState(WorkflowInspectionAttemptState.Cancelled);
         }
-        if (WindowPublication?.CanPublish ?? true)
+        if (CanPresent)
         {
             Loading.Complete();
         }
@@ -212,7 +214,6 @@ internal sealed class WorkflowInspectionLifecycle
         AuthoringInspectionProgress progress,
         CancellationToken requestCancellation)
     {
-        AuthoringInspectionProgress? previous;
         lock (_admissionLock)
         {
             if (!IsCurrent(generation) || requestCancellation.IsCancellationRequested)
@@ -223,10 +224,9 @@ internal sealed class WorkflowInspectionLifecycle
             {
                 throw new InvalidOperationException("Inspection progress cannot update a terminal attempt.");
             }
-            previous = _reportedProgress;
             if (progress.TotalWork <= 0 || progress.CompletedWork < 0 ||
                 progress.CompletedWork > progress.TotalWork ||
-                (previous is { } prior && (progress.TotalWork != prior.TotalWork ||
+                (_reportedProgress is { } prior && (progress.TotalWork != prior.TotalWork ||
                     progress.CompletedWork < prior.CompletedWork)))
             {
                 throw new ArgumentOutOfRangeException(
@@ -236,19 +236,14 @@ internal sealed class WorkflowInspectionLifecycle
             }
             _reportedProgress = progress;
         }
-        if (!(WindowPublication?.CanPublish ?? true))
+        if (!CanPresent)
         {
             return;
         }
 
         void Deliver()
         {
-            if (!IsCurrent(generation) || requestCancellation.IsCancellationRequested ||
-                !(WindowPublication?.CanPublish ?? true))
-            {
-                return;
-            }
-            if (!IsRunning)
+            if (!IsCurrent(generation) || requestCancellation.IsCancellationRequested || !CanPresent || !IsRunning)
             {
                 return;
             }
@@ -291,44 +286,31 @@ internal sealed class WorkflowInspectionLifecycle
             return;
         }
         SetState(state);
-        if (!(WindowPublication?.CanPublish ?? true))
-        {
-            return;
-        }
-        if (state == WorkflowInspectionAttemptState.Failed)
-        {
-            Present();
-        }
-        else
-        {
-            Loading.Complete();
-        }
+        Present();
     }
 
     internal void PublishCurrentState()
     {
-        if (State == WorkflowInspectionAttemptState.Idle ||
-            !(WindowPublication?.CanPublish ?? true))
+        if (State == WorkflowInspectionAttemptState.Idle || !CanPresent)
         {
             return;
         }
-        if (State is WorkflowInspectionAttemptState.Running or WorkflowInspectionAttemptState.Failed)
-        {
-            Present();
-        }
-        else
-        {
-            Loading.Complete();
-        }
+        Present();
         PresentationObserver.Invoke(_statusChanged);
     }
 
     private void Present()
     {
-        if (!(WindowPublication?.CanPublish ?? true))
+        if (!CanPresent)
         {
             return;
         }
+        if (State is not (WorkflowInspectionAttemptState.Running or WorkflowInspectionAttemptState.Failed))
+        {
+            Loading.Complete();
+            return;
+        }
+
         ShellTextResources text = _request!.Text;
         Loading.ApplyLanguage(text.Language);
         if (State == WorkflowInspectionAttemptState.Failed)
@@ -354,7 +336,7 @@ internal sealed class WorkflowInspectionLifecycle
     private void SetState(WorkflowInspectionAttemptState value)
     {
         State = value;
-        if (WindowPublication?.CanPublish ?? true)
+        if (CanPresent)
         {
             PresentationObserver.Invoke(_statusChanged);
         }
