@@ -34,14 +34,14 @@ public sealed partial class OutputConfirmationTests
     public async Task TpFirmwareConfirmationMatchesWrittenFile(string icId, bool bundle, bool chineseDark)
     {
         ArgumentNullException.ThrowIfNull(icId);
-        using TempWorkspace workspace = TempWorkspace.Create("confirmation-tpfw-written-name");
+        using var workspace = TempWorkspace.Create("confirmation-tpfw-written-name");
         (CompositionHostServices host, CompiledAuthoringSessionPreparation prepared) = await PrepareConfirmationSessionAsync(
             workspace, icId, false, 1, 1, false, 0x97, 0xA6, false);
         Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
         ActiveSessionSnapshot session = prepared.Snapshot!;
         CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
             session, TestContext.Current.CancellationToken);
-        ShellTextResources text = ShellTextResources.For(chineseDark ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        var text = ShellTextResources.For(chineseDark ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         OutputDeliveryConfirmationViewModel vm = new(host.CompositionOutputNaming, () => text);
         vm.Open(new OutputDeliveryRequest(proposal, false, null, () => true, null, null, null, _ => Task.CompletedTask));
         vm.SetBundleEnabled(bundle);
@@ -63,10 +63,8 @@ public sealed partial class OutputConfirmationTests
             Assert.Equal(chineseDark ? "TP 韌體（TPFW）" : "TP firmware (TPFW)", text.OutputConfirmationTpFirmwareLabel);
             string directory = workspace.PathFor("delivery");
             _ = Directory.CreateDirectory(directory);
-            Dictionary<string, string> paths = session.InputSlotStatuses.ToDictionary(
-                static status => status.AddressSpaceId, static status => status.SelectedPathHint!, StringComparer.Ordinal);
             CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(session, paths, build: true,
+                new AcceptedCompositionExecutionRequest(session, build: true,
                     automaticOutputDirectory: bundle ? null : directory,
                     actionReadiness: await host.AbMergeAuthoring.GetActionReadinessAsync(session, TestContext.Current.CancellationToken),
                     outputBundle: bundle ? proposal.CreateIntent(directory, proposal.FolderName) : null),

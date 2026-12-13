@@ -34,7 +34,6 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionRunResult result = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
             _host.Canonical,
             accepted,
-            paths,
             build: false,
             outputPath: null,
             new PassThroughProcessor(),
@@ -64,7 +63,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         bool deleteSource)
     {
         ReloadCatalog();
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-ctrlram-accepted-content");
+        using var workspace = TempWorkspace.Create("nfc-ctrlram-accepted-content");
         JsonElement fixtureCase = CanonicalGoldenTestData.LoadDirectCase(
             "ctrlram-replace",
             "nt51926-fw200-single-auto-prj-597-20260718");
@@ -95,7 +94,6 @@ public sealed partial class AcceptedSessionFileIdentityTests
             .ExecuteAcceptedWithProcessorAsync(
                 _host.Canonical,
                 accepted,
-                paths,
                 build: false,
                 outputPath: null,
                 new PassThroughProcessor(),
@@ -122,7 +120,6 @@ public sealed partial class AcceptedSessionFileIdentityTests
             CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
                 _host.Canonical,
                 accepted,
-                paths,
                 build: true,
                 outputPath: null,
                 new PassThroughProcessor(),

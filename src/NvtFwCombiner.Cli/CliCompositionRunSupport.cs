@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Cli;
@@ -422,6 +423,16 @@ internal static class CliCompositionRunSupport
                         $"  {mutation.OperationId}: {mutation.TargetSpaceId} {FormatRange(mutation.TargetRange)} changed={mutation.ChangedByteCount}"))
                 .ConfigureAwait(false);
         }
+    }
+
+    internal static CompositionIssue? ActionBlocker(
+        CapabilityActionReadinessSnapshot? readiness, bool build, string workflowId, string unavailableMessage)
+    {
+        return readiness is null
+            ? new CompositionIssue(CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale, unavailableMessage, workflowId)
+            : (build ? readiness.Build : readiness.Preview).PrimaryBlocker is { } blocker
+            ? new CompositionIssue(blocker.Code, blocker.Message, blocker.SubjectId ?? workflowId)
+            : null;
     }
 
     internal static async Task PrintIssuesAsync(

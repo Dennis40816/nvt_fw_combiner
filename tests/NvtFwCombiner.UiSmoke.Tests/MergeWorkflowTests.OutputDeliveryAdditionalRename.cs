@@ -267,7 +267,8 @@ public sealed partial class MergeWorkflowTests
         void Load()
         {
             model.Reports.LoadRunErrorReport("build", "test-profile", "NT51929", number!, "original failure",
-                new Dictionary<string, string>(), modeId: ExperienceIds.AbMerge, experienceId: ExperienceIds.AbMerge);
+                new Dictionary<string, string> { [CompositionAddressSpaceIds.TpAInput] = Path.Combine("inputs", "tp-a.bin") },
+                modeId: ExperienceIds.AbMerge, experienceId: ExperienceIds.AbMerge);
         }
         if (number is null)
         {
@@ -277,6 +278,10 @@ public sealed partial class MergeWorkflowTests
         Load();
         using var report = JsonDocument.Parse(model.Reports.LoadedReportJson);
         JsonElement issue = Assert.Single(report.RootElement.GetProperty("Issues").EnumerateArray());
+        Assert.Equal(CompositionPlanningIssueCodes.UiRunFailed, issue.GetProperty("Code").GetString());
+        JsonElement input = Assert.Single(report.RootElement.GetProperty("Inputs").EnumerateArray());
+        Assert.Equal(CompositionAddressSpaceIds.TpAInput, input.GetProperty("AddressSpaceId").GetString());
+        Assert.Equal("tp-a.bin", input.GetProperty("ArtifactId").GetString());
         Assert.Equal(expected, issue.GetProperty("OperationId").GetString());
         Assert.Equal("original failure", issue.GetProperty("Message").GetString());
     }

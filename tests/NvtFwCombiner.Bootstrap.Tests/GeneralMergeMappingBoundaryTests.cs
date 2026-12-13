@@ -74,7 +74,7 @@ public sealed class GeneralMergeMappingBoundaryTests
         ActiveSessionSnapshot session = Assert.IsType<ActiveSessionSnapshot>(prepared.AcceptedSession);
         Assert.Equal(0, cli.ExitCode);
         CompositionRunResult preview = await CompositionExecutionTestSupport.Create(BootstrapTestHost.Canonical).ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(session, new Dictionary<string, string>(StringComparer.Ordinal), build: false),
+            new AcceptedCompositionExecutionRequest(session, build: false),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(preview.Succeeded);
         string[] ids = reverse ? ["tail", "body"] : ["body", "tail"];
