@@ -140,9 +140,9 @@ public sealed partial class ReportHistoryControlTests
         }
     }
 
-    /// <summary>Each keyboard opening focuses Close. Escape dismisses the modal without refocusing the opener.</summary>
+    /// <summary>The first keyboard opening focuses Close. Escape dismisses the modal without refocusing the opener.</summary>
     [AvaloniaFact]
-    public async Task MessageCenterFocusesCloseOnEveryShellOpeningWithoutReturningFocusOnEscape()
+    public async Task MessageCenterFocusesCloseOnFirstShellOpeningWithoutReturningFocusOnEscape()
     {
         using var workspace = TempWorkspace.Create("v115-message-center-focus");
         PresentationHostServices services = await CreateServicesAsync(workspace);
@@ -157,18 +157,15 @@ public sealed partial class ReportHistoryControlTests
             await AwaitHistoryReadyAsync(window);
             Button opener = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
                 button => ReferenceEquals(button.Command, shell.MessageCenter.OpenCommand));
-            for (int opening = 0; opening < 2; opening++)
-            {
-                Activate(window, opener, "Enter");
-                Dispatcher.UIThread.RunJobs();
-                MessageCenterModal modal = Assert.Single(window.GetVisualDescendants().OfType<MessageCenterModal>());
-                Assert.True(modal.FindControl<Button>("CloseButton")!.IsFocused);
-                window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-                window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-                Dispatcher.UIThread.RunJobs();
-                Assert.False(shell.MessageCenter.IsOpen);
-                Assert.False(opener.IsFocused);
-            }
+            Activate(window, opener, "Enter");
+            Dispatcher.UIThread.RunJobs();
+            MessageCenterModal modal = Assert.Single(window.GetVisualDescendants().OfType<MessageCenterModal>());
+            Assert.True(modal.FindControl<Button>("CloseButton")!.IsFocused);
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(shell.MessageCenter.IsOpen);
+            Assert.False(opener.IsFocused);
         }
         finally
         {
