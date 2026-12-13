@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -34,7 +35,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         IcResolvedInput? source = request.Inputs.SingleOrDefault(input => input.SlotId == envelope.Binding.SourceSlotId);
         bool hasExactProfileMap = row.Publication.Selections.Any(declaration =>
             selection.Ic.Layouts[declaration.LayoutId].Size.Length == resolutionCapacity);
-        return V2CompositionPreparationService.HasNonstandardBoundSource(envelope.Binding, source?.Length,
+        return MapResolutionAdmission.HasNonstandardBoundSource(envelope.Binding, source?.Length,
             resolutionCapacity, hasExactProfileMap) ? request : request with
             {
                 Inputs = [.. request.Inputs.Select(input => input == source ? input with { Length = capacity } : input)],
@@ -83,7 +84,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         {
             return DynamicFailure<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>(error);
         }
-        HashSet<string> required = declarationOnly ? [] : V2CompositionPreparationService.RequiredResolutionStructures(
+        HashSet<string> required = declarationOnly ? [] : MapResolutionAdmission.RequiredResolutionStructures(
             metadata.RequiredStructureIds, metadata.Bindings.Select(static binding => binding.StructureId));
         if (declarationOnly)
         {
@@ -91,7 +92,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             topology ??= HeadlessRouteSelection.CreateTopologySelection(map.Applicability.TopologyRequirement, map.MapId);
         }
         if (identity.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge &&
-            TrustedProfileBundleCatalog.MapTopologyAdmissionIssue(
+            MapResolutionAdmission.MapTopologyAdmissionIssue(
             [owner.ImageMaps.First(map => map.MapId == identity.MapVariant)], topology) is { } topologyIssue)
         {
             return DynamicFailure<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>([topologyIssue]);
