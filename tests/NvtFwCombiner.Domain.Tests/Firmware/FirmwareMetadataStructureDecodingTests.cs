@@ -33,6 +33,15 @@ public sealed class FirmwareMetadataStructureDecodingTests
         Assert.Equal(0x0BUL, decoded.Facts[2].Value.UnsignedIntegerValue);
         Assert.Equal(0x05UL, decoded.Facts[3].Value.UnsignedIntegerValue);
         Assert.Equal(-2, decoded.Facts[4].Value.SignedIntegerValue);
+        Assert.True(decoded.TryReadByte("high-nibble", out byte high));
+        Assert.Equal(0x0B, high);
+        Assert.True(decoded.TryReadUInt16("low-nibble", out ushort low));
+        Assert.Equal(0x05, low);
+        Assert.True(decoded.TryReadBytes("raw", 2, out ReadOnlySpan<byte> raw));
+        Assert.Equal("AA2F", Convert.ToHexString(raw));
+        Assert.False(decoded.TryReadBytes("raw", 1, out _));
+        Assert.False(decoded.TryReadByte("signed-offset", out _));
+        Assert.False(decoded.TryReadUInt16("missing", out _));
 
         IList<FirmwareDecodedMetadataFact> factView = Assert.IsType<IList<FirmwareDecodedMetadataFact>>(
             decoded.Facts,

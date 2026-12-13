@@ -7,14 +7,14 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
 
-/// <summary>Owns staged external execution and the sole before/after mutation audit for every processor kind.</summary>
+/// <summary>Runs registered external processors on staged copies and enforces their declared write ranges.</summary>
 public sealed partial class StagedExternalProcessorHost : IExternalProcessor
 {
     private readonly ExternalCombinerToolResolver _toolResolver;
     private readonly string _stagingRoot;
     private readonly IExternalProcessRunner _processRunner;
     private readonly ExternalRuntimeDeployment? _runtimeDeployment;
-    private readonly Dictionary<string, IStagedExternalProcessorAdapter> _adapters;
+    private readonly LegacyCombinerProcessorAdapter _adapter;
 
     /// <summary>Creates a host with the approved Legacy Combiner protocol adapter.</summary>
     public StagedExternalProcessorHost(
@@ -28,7 +28,7 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
             toolRoot,
             stagingRoot,
             processRunner,
-            [new LegacyCombinerProcessorAdapter(invocationProfiles)],
+            new LegacyCombinerProcessorAdapter(invocationProfiles),
             null)
     {
     }
@@ -38,62 +38,28 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
         string toolRoot,
         string stagingRoot,
         IExternalProcessRunner processRunner,
-        IEnumerable<IStagedExternalProcessorAdapter> adapters,
+        LegacyCombinerProcessorAdapter adapter,
         ExternalRuntimeDeployment? runtimeDeployment)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentException.ThrowIfNullOrWhiteSpace(toolRoot);
         ArgumentException.ThrowIfNullOrWhiteSpace(stagingRoot);
         ArgumentNullException.ThrowIfNull(processRunner);
-        ArgumentNullException.ThrowIfNull(adapters);
 
         _toolResolver = new ExternalCombinerToolResolver(registry, toolRoot);
         _stagingRoot = Path.GetFullPath(stagingRoot);
         _processRunner = processRunner;
         _runtimeDeployment = runtimeDeployment;
-        _adapters = new Dictionary<string, IStagedExternalProcessorAdapter>(StringComparer.Ordinal);
-        foreach (IStagedExternalProcessorAdapter adapter in adapters)
-        {
-            ArgumentNullException.ThrowIfNull(adapter);
-            _adapters.Add(adapter.Kind, adapter);
-        }
+        _adapter = adapter;
     }
 
     /// <inheritdoc />
-    public ValueTask<ExternalProcessorResult> TransformAsync(
+    public async ValueTask<ExternalProcessorResult> TransformAsync(
         ExternalProcessorRequest request,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return TransformAsync(
-            LegacyCombinerProcessorAdapter.ProcessorKind,
-            request,
-            request.AllowedWriteRanges,
-            cancellationToken);
-    }
-
-    /// <summary>
-    /// Runs one registered protocol kind. Declared write ranges are half-open offsets in this request's output
-    /// image address space; they are supplied by the caller and are never inferred from protocol commands.
-    /// </summary>
-    internal async ValueTask<ExternalProcessorResult> TransformAsync(
-        string processorKind,
-        ExternalProcessorRequest request,
-        IReadOnlyList<ByteRange> declaredWriteRanges,
-        CancellationToken cancellationToken)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(processorKind);
-        ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(declaredWriteRanges);
-        ByteRange[] writeRanges = [.. declaredWriteRanges];
-        if (!_adapters.TryGetValue(processorKind, out IStagedExternalProcessorAdapter? adapter))
-        {
-            return Fail(
-                "external-processor.protocol.unsupported",
-                $"No external-processor adapter is registered for processor kind '{processorKind}'.");
-        }
-
-        CompositionIssue? requestIssue = adapter.ValidateRequest(request);
+        CompositionIssue? requestIssue = _adapter.ValidateRequest(request);
         if (requestIssue is not null)
         {
             return ExternalProcessorResult.Failed([requestIssue]);
@@ -117,31 +83,7 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
                 "External processor staging directory escapes the approved staging root.");
         }
 
-        CompositionIssue? pathIssue = adapter.ValidatePaths(request, runDirectory);
-        return pathIssue is not null
-            ? ExternalProcessorResult.Failed([pathIssue])
-            : await PrepareAndExecuteAsync(
-                adapter, request, manifest!, executablePath!, runDirectory, writeRanges, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async ValueTask<ExternalProcessorResult> PrepareAndExecuteAsync(
-        IStagedExternalProcessorAdapter adapter,
-        ExternalProcessorRequest request,
-        ExternalCombinerToolManifest resolvedManifest,
-        string executablePath,
-        string runDirectory,
-        IReadOnlyList<ByteRange> declaredWriteRanges,
-        CancellationToken cancellationToken)
-    {
-        using ExternalRuntimeDeploymentResult? deployment = _runtimeDeployment is null
-            ? null
-            : await _runtimeDeployment.PrepareAsync(executablePath, resolvedManifest.Sha256, cancellationToken).ConfigureAwait(false);
-        if (deployment?.Issue is { } deploymentIssue)
-        {
-            return ExternalProcessorResult.Failed([deploymentIssue]);
-        }
-
-        if (!adapter.TryPrepare(request, resolvedManifest, out StagedExternalProcessorInvocation? invocation, out CompositionIssue? issue))
+        if (!_adapter.TryPrepare(runDirectory, request, manifest!, out StagedExternalProcessorInvocation? invocation, out CompositionIssue? issue))
         {
             return ExternalProcessorResult.Failed([issue!]);
         }
@@ -153,20 +95,26 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
                 "External processor staging directory escapes the approved staging root.");
         }
 
+        using ExternalRuntimeDeploymentResult? deployment = _runtimeDeployment is null
+            ? null
+            : await _runtimeDeployment.PrepareAsync(executablePath!, manifest!.Sha256, cancellationToken).ConfigureAwait(false);
+        if (deployment?.Issue is { } deploymentIssue)
+        {
+            return ExternalProcessorResult.Failed([deploymentIssue]);
+        }
+
         Session session = new(
-            this,
-            adapter,
+            _processRunner,
             request,
-            resolvedManifest,
+            manifest!,
             invocation!,
             runDirectory,
-            deployment?.ExecutablePath ?? executablePath);
-        return await ExecuteStagedAsync(session, declaredWriteRanges, cancellationToken).ConfigureAwait(false);
+            deployment?.ExecutablePath ?? executablePath!);
+        return await ExecuteStagedAsync(session, cancellationToken).ConfigureAwait(false);
     }
 
     private static async ValueTask<ExternalProcessorResult> ExecuteStagedAsync(
         Session session,
-        IReadOnlyList<ByteRange> declaredWriteRanges,
         CancellationToken cancellationToken)
     {
         try
@@ -183,14 +131,10 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
             }
 
             await File.WriteAllBytesAsync(session.InputPath, session.Request.InputBytes, cancellationToken).ConfigureAwait(false);
-            CompositionIssue? executionIssue = await session.Adapter.ExecuteAsync(session, cancellationToken).ConfigureAwait(false);
+            CompositionIssue? executionIssue = await LegacyCombinerProcessorAdapter.ExecuteAsync(session, cancellationToken).ConfigureAwait(false);
             return executionIssue is not null
-                ? ExternalProcessorResult.Failed([executionIssue], [.. session.ExecutedCommands])
-                : await ImportOutputAsync(session, declaredWriteRanges, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
+                ? ExternalProcessorResult.Failed([executionIssue], session.ExecutedCommands)
+                : await ImportOutputAsync(session, cancellationToken).ConfigureAwait(false);
         }
         catch (ExternalProcessCleanupCapacityException exception)
         {
@@ -211,12 +155,11 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
 
     private static async ValueTask<ExternalProcessorResult> ImportOutputAsync(
         Session session,
-        IReadOnlyList<ByteRange> declaredWriteRanges,
         CancellationToken cancellationToken)
     {
         if (!File.Exists(session.OutputPath))
         {
-            return Fail("external-tool.output.missing", session.Adapter.DescribeMissingOutput(session.Request), session.ExecutedCommands);
+            return Fail("external-tool.output.missing", LegacyCombinerProcessorAdapter.DescribeMissingOutput(session.Invocation), session.ExecutedCommands);
         }
 
         byte[] outputBytes = await File.ReadAllBytesAsync(session.OutputPath, cancellationToken).ConfigureAwait(false);
@@ -228,13 +171,13 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
                 session.ExecutedCommands);
         }
 
-        IReadOnlyList<ByteRange> changedRanges = ByteDiff.FindChangedRanges(session.Request.InputBytes.Span, outputBytes);
-        ChangedRangeVerdict verdict = new ChangedRangePolicy(declaredWriteRanges).Evaluate(changedRanges);
+        IReadOnlyList<ByteRange> changedRanges = StagedOutputDiff.FindChangedRanges(session.Request.InputBytes.Span, outputBytes);
+        ChangedRangeVerdict verdict = new ChangedRangePolicy(session.Request.AllowedWriteRanges).Evaluate(changedRanges);
         return verdict.IsAllowed
-            ? ExternalProcessorResult.Success(outputBytes, changedRanges, [.. session.ExecutedCommands])
+            ? ExternalProcessorResult.Success(outputBytes, changedRanges, session.ExecutedCommands)
             : Fail(
                 "external-tool.write-range.violation",
-                session.Adapter.DescribeWriteViolation(session.Request, verdict),
+                LegacyCombinerProcessorAdapter.DescribeWriteViolation(session.Invocation, verdict),
                 session.ExecutedCommands);
     }
 
@@ -243,7 +186,7 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
         string message,
         IReadOnlyList<ExternalProcessInvocation>? executedCommands = null)
     {
-        return ExternalProcessorResult.Failed([new CompositionIssue(code, message)], [.. executedCommands ?? []]);
+        return ExternalProcessorResult.Failed([new CompositionIssue(code, message)], executedCommands ?? []);
     }
 
     private static bool HasConfinedLayout(string runDirectory, StagedExternalProcessorInvocation invocation)

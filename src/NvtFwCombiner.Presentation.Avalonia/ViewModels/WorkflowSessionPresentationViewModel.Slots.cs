@@ -202,12 +202,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         InvalidateFirmwareNumberMismatch();
     }
 
-    private bool UsesMergeSlotInspection(WorkflowInspectionContext context, FirmwareSlotViewModel slot)
-    {
-        return (context.IsStandardMerge && _merge.IsStandardMergeSlot(slot)) ||
-            (context.IsAbMerge && AbMergeAddressSpaceBySlotId.ContainsKey(slot.SlotId));
-    }
-
     private FirmwareSlotViewModel? SelectSlotFile(
         WorkflowInspectionContext context,
         string slotId,
@@ -233,7 +227,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             _replace.ClearCtrlRamInspectionDisplay();
         }
-        else if (UsesMergeSlotInspection(context, slot))
+        else if (context.IsMerge)
         {
             _merge.RefreshMergeMemoryMapState();
         }

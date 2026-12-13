@@ -28,7 +28,7 @@
     },
     "routes": {
       "folder": "catalog", "schema": "routes.schema.json",
-      "identities": {"published-route": ["/routes/*/route-id"]}, "requiredIdentities": ["published-route"],
+      "identities": {"catalog-entry": ["/routes/*/route-id", "/features/*/id"]}, "requiredIdentities": ["catalog-entry"],
       "references": {"ic": ["/routes/*/ic"], "path:ic": ["/routes/*/selections/*/file"], "rule": ["/routes/*/selections/*/rule"]}
     },
     "tool": {

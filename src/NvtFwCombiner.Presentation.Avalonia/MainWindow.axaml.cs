@@ -175,13 +175,13 @@ public sealed partial class MainWindow : Window, IDisposable
         }
 
         if (!_isExitConfirmed && !_restartThroughStableLauncher && DataContext is MainWindowViewModel selectedViewModel &&
-            (selectedViewModel.HasSelectedFiles || selectedViewModel.IcFileEditor?.HasEdits == true))
+            selectedViewModel.HasSelectedFiles)
         {
             selectedViewModel.Navigation.RequestExitConfirmation(() =>
             {
                 _isExitConfirmed = true;
                 Close();
-            }, selectedViewModel.IcFileEditor is { HasEdits: true } editor ? () => editor.Text.ExitDetail : null);
+            });
             base.OnClosing(e);
             return;
         }
@@ -230,7 +230,6 @@ public sealed partial class MainWindow : Window, IDisposable
         ClosePhase = WindowClosePhase.Closed;
         _windowPublication.Revoke();
         _localStateSave.Detach();
-        (DataContext as MainWindowViewModel)?.IcFiles.Detach();
         _startupLoadCancellation.Cancel();
         _preloadSession.StopAcceptingAndRevoke();
         RetireSession(_startupLoadCancellation);
@@ -597,7 +596,7 @@ public sealed partial class MainWindow : Window, IDisposable
             }
             else if (!_isDisposed)
             {
-                LaunchCoordinator.Persistence.QueueLocalState(() => _shellPreferencePersistence.Queue(LaunchCoordinator.Persistence.ExportPreferences(viewModel)));
+                LaunchCoordinator.Persistence.QueueLocalState(() => _shellPreferencePersistence.Queue(viewModel.ExportShellPreferences()));
             }
         }
 

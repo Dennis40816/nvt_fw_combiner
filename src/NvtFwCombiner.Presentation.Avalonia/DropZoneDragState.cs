@@ -16,21 +16,16 @@ internal static class DropZoneDragState
         return canDrop;
     }
 
-    public static SingleLocalFileDropSelection GetSingleLocalFile(DragEventArgs e)
+    public static string? GetSingleLocalFile(DragEventArgs e, MainWindowViewModel? shell)
     {
-        return new(e.DataTransfer.TryGetFiles() is [IStorageFile file] ? file.TryGetLocalPath() : null);
-    }
-
-    public static string? GetSingleLocalFile(DragEventArgs e, MainWindowViewModel shell)
-    {
-        SingleLocalFileDropSelection selection = GetSingleLocalFile(e);
         e.Handled = true;
-        if (selection.IsAccepted)
+        string? path = e.DataTransfer.TryGetFiles() is [IStorageFile file] ? file.TryGetLocalPath() : null;
+        if (!string.IsNullOrWhiteSpace(path))
         {
-            return selection.Path;
+            return path;
         }
 
-        shell.Reports.SetShellToast(shell.Text.FileDropRejectedTitle, shell.Text.FileDropRejectedDetail);
+        shell?.Reports.SetShellToast(shell.Text.FileDropRejectedTitle, shell.Text.FileDropRejectedDetail);
         return null;
     }
 
@@ -38,9 +33,4 @@ internal static class DropZoneDragState
     {
         (sender as Control)?.Classes.Set(DragActiveClass, isActive);
     }
-}
-
-internal readonly record struct SingleLocalFileDropSelection(string? Path)
-{
-    public bool IsAccepted => !string.IsNullOrWhiteSpace(Path);
 }

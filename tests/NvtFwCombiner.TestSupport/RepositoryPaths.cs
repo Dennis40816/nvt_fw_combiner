@@ -8,6 +8,9 @@ public static class RepositoryPaths
     private const string RepositoryRootEnvironmentVariable = "NFC_TEST_REPOSITORY_ROOT";
     private const string TestDataRootEnvironmentVariable = "NFC_TESTDATA_ROOT";
 
+    /// <summary>IC source fixtures expanded by the same build target as the embedded tree.</summary>
+    public static string ExpandedIcTree => Path.Combine(AppContext.BaseDirectory, "ic-tree-files");
+
     /// <summary>Whether an external test-data root was configured, even if its value is invalid.</summary>
     public static bool IsTestDataRootConfigured =>
         Environment.GetEnvironmentVariable(TestDataRootEnvironmentVariable) is not null;

@@ -16,6 +16,7 @@ internal enum DistributionLauncherExitCode
     PayloadInvalid = 16,
     TerminationUnconfirmed = 17,
     HostUnavailable = 18,
+    Cancelled = 1223, // Windows ERROR_CANCELLED
 }
 
 internal static class Program
@@ -30,20 +31,14 @@ internal static class Program
                 return ReleasePayloadExtraction.Execute(args);
             }
 
-            using var host =
-                ManagedDistributionLauncherHostServices.Create();
-            ManagedDistributionLauncherHostResult result = host
-                .RunAsync(CancellationToken.None)
-                .AsTask()
-                .GetAwaiter()
-                .GetResult();
-            DistributionLauncherExitCode exitCode = MapExitCode(
-                result.PayloadIssue,
-                result.Entry?.Outcome,
-                result.Setup is not null);
-            return result.Setup is not null || result.Recovery is not null
-                ? App.ConfigureAndRun(result, result.Entry!.ManagedRoot ?? host.ManagedRoot)
-                : (int)exitCode;
+            using ManagedDistributionLauncherHostServices host = ManagedDistributionLauncherHostServices.Create();
+            using CancellationTokenSource lifetime = new();
+            TaskCompletionSource checking = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task<ManagedDistributionLauncherHostResult> result = host.RunAsync(lifetime.Token, checking.SetResult).AsTask();
+            _ = Task.WhenAny(result, checking.Task).GetAwaiter().GetResult();
+            return result.IsCompleted && result.GetAwaiter().GetResult() is { Setup: null, Recovery: null } entry
+                ? (int)MapExitCode(entry.PayloadIssue, entry.Entry?.Outcome, hasSetup: false)
+                : App.ConfigureAndRun(result, host.ManagedRoot, lifetime);
         }
         catch (Exception exception) when (exception is
             ArgumentException or FormatException or InvalidOperationException or IOException or

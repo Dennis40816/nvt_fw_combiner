@@ -73,7 +73,7 @@ public sealed class UserScriptSequence
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or OverflowException)
             {
-                // Match the RuleRun boundary's supported port failures while retaining completed script evidence.
+                // Retain completed script evidence when a port fails.
                 return new(UserScriptSequenceCode.MappingFailed, ReadOnlyMemory<byte>.Empty, audit,
                     mappingFailureCode: "rule.execute.failed");
             }

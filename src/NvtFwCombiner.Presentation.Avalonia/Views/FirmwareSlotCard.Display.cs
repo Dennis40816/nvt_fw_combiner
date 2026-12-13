@@ -120,13 +120,15 @@ internal sealed class FirmwareCardDisplay(FirmwareSlotViewModel? slot, GeneralMe
     public bool IsStandardGuidanceVisible => slot?.IsGuidanceVisible == true || IsOptionalGuidanceVisible;
     public bool IsGuidanceVisible => slot?.IsGuidanceVisible ?? !HasFile;
     public bool HasInputGuidanceFacts => slot?.HasInputGuidanceFacts == true;
-    public bool HasSemanticState => slot?.HasSemanticState ?? HasFile;
+    public bool HasSemanticState => slot?.HasSemanticState ?? (IsSemanticStateError || IsSemanticStateVerified);
     public bool IsSemanticStateChecking => slot?.IsSemanticStateChecking == true;
-    public bool IsSemanticStateError => slot?.IsSemanticStateError == true;
+    public bool IsSemanticStateError => slot?.IsSemanticStateError ?? (source?.HasInspectionIssue == true);
     public bool IsSemanticStateNotApplicable => slot?.IsSemanticStateNotApplicable == true;
     public bool IsSemanticStatePendingInput => slot?.IsSemanticStatePendingInput == true;
-    public bool IsSemanticStateVerified => slot?.IsSemanticStateVerified ?? HasFile;
+    public bool IsSemanticStateVerified => slot?.IsSemanticStateVerified ?? source is { AcceptedFileStamp: not null, HasInspectionIssue: false };
     public bool IsSemanticStateWarning => slot?.IsSemanticStateWarning == true;
-    public string SemanticStateLabel => slot?.SemanticStateLabel ?? Text.Loaded;
-    public string SemanticStateAutomationText => slot?.SemanticStateAutomationText ?? Text.Loaded;
+    public string SemanticStateLabel => slot?.SemanticStateLabel ?? (IsSemanticStateError
+        ? ShellTextResources.For(language).FirmwareSlotErrorLabel
+        : IsSemanticStateVerified ? Text.Loaded : string.Empty);
+    public string SemanticStateAutomationText => slot?.SemanticStateAutomationText ?? SemanticStateLabel;
 }

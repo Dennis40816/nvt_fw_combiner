@@ -27,7 +27,7 @@ public sealed class CompiledAdditionalDelivery
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(fileNameTemplate);
-        if (fileNameTemplate.IndexOfAny(['/', '\\', ':']) >= 0)
+        if (FileNameRules.ContainsPathCharacter(fileNameTemplate))
         {
             throw new ArgumentException(
                 "Additional delivery templates must be plain file names.",

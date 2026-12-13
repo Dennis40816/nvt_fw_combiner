@@ -1,8 +1,11 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -19,7 +22,7 @@ public sealed class CustomizedMergeEmptyRowTests
     [InlineData(true)]
     public async Task SourceFieldsFollowFileSelectionAndRetainTypedRanges(bool dark)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("empty-source-row");
+        using var workspace = TempWorkspace.Create("empty-source-row");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, dark: dark);
         string theme = dark ? "dark" : "light";
         host.Shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
@@ -79,7 +82,17 @@ public sealed class CustomizedMergeEmptyRowTests
         await host.Shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
             workspace.PathFor("missing.bin"), TestContext.Current.CancellationToken);
         await host.SettleAsync();
-        Assert.True(mapping.HasInspectionIssue);
+        Assert.Equal(GeneralSelectedFileInspectionIssueCodes.InspectionFailed, mapping.InspectionIssue?.Code);
+        Assert.Null(mapping.AcceptedFileStamp);
+        host.Capture($"empty-row-unreadable-{theme}");
+        ToggleButton badge = Assert.Single(card.GetVisualDescendants().OfType<ToggleButton>(),
+            button => button.Classes.Contains("slotStateAction"));
+        Assert.True(badge.IsEffectivelyVisible);
+        Assert.Contains("error", badge.Classes);
+        Assert.DoesNotContain("verified", badge.Classes);
+        Assert.Equal(host.Shell.Text.FirmwareSlotErrorLabel, AutomationProperties.GetName(badge));
+        Assert.Equal(host.Shell.Text.FirmwareSlotErrorLabel, Assert.Single(badge.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.Classes.Contains("firmwareSlotStatus")).Text);
         AssertFields(card, visible: true);
         Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(), text =>
             text.IsEffectivelyVisible && text.Text == mapping.IssueMessage);

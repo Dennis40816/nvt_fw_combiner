@@ -6,6 +6,31 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 internal static class CliTestHarness
 {
+    /// <summary>Runs the parity selection with the CLI's isolated state and actual Build handlers.</summary>
+    internal static async Task<CliRunResult> RunFixedEntryAsync(
+        CompositionHostServices host, CliChoiceRecordingExecution execution, FixedEntryCase selection,
+        string parent, bool includeA, string reportPath, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<(string Slot, string Path)> inputs = selection.Inputs;
+        string[] topology = selection.Number is null ? [] : ["--ab-topology", selection.Number];
+        string[] options = selection.Workflow switch
+        {
+            ExperienceIds.StandardMerge => ["--dp", inputs[0].Path, "--tp", inputs[1].Path],
+            ExperienceIds.AbMerge => ["--dp-ab", inputs[0].Path, "--tp-a", inputs[1].Path, "--tp-b", inputs[2].Path,
+                .. topology],
+            ExperienceIds.GeneralMerge when selection.Mapping is { } m =>
+                ["--size", $"0x{m.Size:X}", "--fill", $"0x{m.Fill:X2}",
+                 "--mapping", $"0x{m.Source:X}+0x{m.Target:X}+0x{m.Length:X}={inputs[0].Path}"],
+            ExperienceIds.CtrlRamReplace => ["--ic-num", selection.Number!, "--base", inputs[0].Path,
+                "--ctrlram", $"{inputs[1].Slot}={inputs[1].Path}"],
+            _ => throw new ArgumentOutOfRangeException(nameof(selection)),
+        };
+        string[] additional = includeA ? ["--include-a-flashcode"] : [];
+        string[] arguments = ["build", "--profile", selection.Ic, .. options, .. additional,
+            "--bundle-parent", parent, "--report", reportPath];
+        return await RunAsync(host, selection.Workflow, arguments, cancellationToken, execution);
+    }
+
     internal static Task<CliRunResult> RunAbAsync(CompositionHostServices host, string[] args, CancellationToken cancellationToken,
         CliChoiceRecordingExecution? execution = null)
     {

@@ -81,8 +81,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
             : _replace.SelectedReplaceMode);
     }
 
-    private FirmwareSlotViewModel MergeDpSlot => _merge.MergeDpSlot;
-
     private FirmwareSlotViewModel MergeTpSlot => _merge.MergeTpSlot;
 
     private FirmwareSlotViewModel ReplaceBaseSlot => _replace.ReplaceBaseSlot;

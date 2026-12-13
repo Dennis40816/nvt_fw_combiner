@@ -1,12 +1,11 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
-using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -38,6 +37,8 @@ public sealed class FirmwareSlotReselectionTests
         File.WriteAllBytes(path, invalid);
         await card.BrowseAsync();
         AssertSelection(tp, path, invalid, "T82-03");
+        Assert.Equal(InputArtifactInspectionIssueCodes.TpChipCountRequired,
+            tp.CurrentInspectionProjection?.InputSlotStatus?.InspectionIssueCode);
         Assert.True(tp.BlocksBuild);
         Assert.False(shell.Merge.CanBuildMerge);
 
@@ -109,6 +110,8 @@ public sealed class FirmwareSlotReselectionTests
         File.WriteAllBytes(path, invalid);
         await card.BrowseAsync();
         AssertSelection(baseSlot, path, invalid, "T43-01");
+        Assert.Contains(baseSlot.CurrentInspectionProjection!.AuthoringCompilationFindings,
+            finding => finding.Identity.IssueCode == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
         Assert.True(baseSlot.BlocksBuild);
         Assert.False(shell.Replace.CanBuildReplace);
 
@@ -118,6 +121,29 @@ public sealed class FirmwareSlotReselectionTests
         AssertSelection(baseSlot, path, corrected, "T44-02");
         Assert.False(baseSlot.BlocksBuild);
         Assert.True(shell.Replace.CanBuildReplace, shell.Replace.ReplaceReadinessStatus);
+    }
+
+    /// <summary>Dropping a rewritten source on its Customized card accepts the new bytes at the same path.</summary>
+    [AvaloniaFact]
+    public async Task CustomizedMergeDropReinspectsSameSourcePath()
+    {
+        using var workspace = TempWorkspace.Create("customized-source-reselection");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        GeneralMergeMappingViewModel mapping = Assert.Single(host.Shell.Merge.GeneralMergeMappings);
+        FirmwareSlotCard card = Assert.Single(host.Window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
+            candidate => candidate.IsEffectivelyVisible && ReferenceEquals(candidate.DataContext, mapping));
+        string path = Assert.IsType<string>(mapping.FilePath);
+        Assert.Equal(FileStamp.FromBytes(File.ReadAllBytes(path)), mapping.AcceptedFileStamp);
+
+        byte[] changed = [0x30, 0x31, 0x32, 0x33];
+        File.WriteAllBytes(path, changed);
+        await FirmwareDropProcessSmokeTests.RaiseDropAsync(host.Window, card, path);
+        await host.SettleAsync();
+
+        Assert.Equal(path, mapping.FilePath);
+        Assert.Equal(FileStamp.FromBytes(changed), mapping.AcceptedFileStamp);
+        Assert.Null(mapping.InspectionIssue);
     }
 
     /// <summary>An older picker returning after a Drop cannot replace the dropped file or restart inspection.</summary>
@@ -214,17 +240,8 @@ public sealed class FirmwareSlotReselectionTests
 
         internal async Task DropAsync(string path)
         {
-            FirmwareSlotViewModel slot = Assert.IsType<FirmwareSlotViewModel>(_card.DataContext);
-            Border zone = Assert.Single(_card.GetVisualDescendants().OfType<Border>(),
-                candidate => Equals(candidate.Tag, slot.SlotId));
-            using IStorageFile file = Assert.IsType<IStorageFile>(
-                await _window.StorageProvider.TryGetFileFromPathAsync(new Uri(path)), exactMatch: false);
-            using var transfer = new DataTransfer();
-            var item = new DataTransferItem();
-            item.SetFile(file);
-            transfer.Add(item);
             Task previous = _inspection.ActiveTask;
-            zone.RaiseEvent(new DragEventArgs(DragDrop.DropEvent, transfer, zone, default, KeyModifiers.None));
+            await FirmwareDropProcessSmokeTests.RaiseDropAsync(_window, _card, path);
             await WaitForInspectionAsync(previous);
         }
 

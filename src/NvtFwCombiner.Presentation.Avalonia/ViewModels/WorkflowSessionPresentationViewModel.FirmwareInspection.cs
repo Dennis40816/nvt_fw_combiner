@@ -100,40 +100,11 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             await RefreshSelectedReplaceFirmwareInspectionsAsync(slot.SlotId, cancellationToken);
         }
-        else if (UsesMergeSlotInspection(context, slot))
+        else
         {
             await RefreshSelectedMergeFirmwareInspectionsAsync(slot.SlotId, cancellationToken);
         }
-        else
-        {
-            await InspectSelectedSlotAsync(context, slot, cancellationToken);
-        }
         RecordInputSelected(context, slot.SlotId);
-    }
-
-    private Task InspectSelectedSlotAsync(
-        WorkflowInspectionContext context, FirmwareSlotViewModel slot, CancellationToken cancellationToken)
-    {
-        List<FirmwareInspectionItemRequest> items =
-        [
-            CreateFirmwareInspectionItem(
-                context,
-                slot,
-                FirmwareInspectionProjection.SupportsFacts(slot),
-                promptForMismatch: true,
-                applyVerifiedContext: slot.SlotKind is FirmwareSlotKind.Tp or FirmwareSlotKind.Base),
-        ];
-        if (slot.SlotId == CompositionSlotIds.MergeTp && MergeDpSlot.HasFile)
-        {
-            items.Add(CreateFirmwareInspectionItem(
-                context,
-                MergeDpSlot,
-                publishFacts: true,
-                promptForMismatch: false,
-                applyVerifiedContext: false,
-                slot.FilePath));
-        }
-        return RunFirmwareInspectionAsync(context, items, cancellationToken);
     }
 
     internal Task SetSlotFileFromPickerAsync(
@@ -188,12 +159,11 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         FirmwareSlotViewModel slot,
         bool publishFacts,
         bool promptForMismatch,
-        bool applyVerifiedContext,
-        string? tpPath = null)
+        bool applyVerifiedContext)
     {
         return new FirmwareInspectionItemRequest(
             slot.SlotId, slot.SlotKind, slot.FilePath!,
-            slot.SlotId == CompositionSlotIds.MergeDp ? tpPath ?? MergeTpSlot.FilePath : null,
+            slot.SlotId == CompositionSlotIds.MergeDp ? MergeTpSlot.FilePath : null,
             slot.SlotId == CompositionSlotIds.ReplaceBase && context.IsCtrlRamReplace
                 ? new CtrlRamInspectionRequest(SelectedNumber)
                 : null,
@@ -380,16 +350,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             return false;
         }
-        bool standardMergeAccepted =
-            !request.Items.Any(static item => item.StandardMergeAddressSpaceId is not null) ||
-            _merge.TryCompleteStandardMergeInputBatch(
-                request.Items,
-                result.InspectionsById);
-        bool abMergeAccepted =
-            !request.Items.Any(static item => item.AbMergeAddressSpaceId is not null) ||
-            _merge.TryCompleteAbMergeInputBatch(
-                request.Items,
-                result.InspectionsById);
+        bool standardMergeAccepted = _merge.TryCompleteStandardMergeInputBatch(request.Items, result.InspectionsById);
+        bool abMergeAccepted = _merge.TryCompleteAbMergeInputBatch(request.Items, result.InspectionsById);
         bool replaceAccepted = _replace.TryCompleteReplaceInputBatch(
             request.Items,
             result.InspectionsById);
@@ -438,9 +400,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                     (item.CtrlRamReplaceAddressSpaceId is not null &&
                         !replaceAccepted && !inputSlotStatus.BlocksBuild))
                 {
-                    slot.SetInputInspection(
-                        FirmwareInputInspectionSeverity.Blocking,
-                        Text.FirmwareInspectionStaleFileStatus, availabilityIssue: Application.MemoryLayout.MemoryInputAvailabilityIssue.ContentChanged);
+                    FirmwareInspectionProjection.ApplyStaleInputInspection(slot, Text);
                 }
                 else
                 {

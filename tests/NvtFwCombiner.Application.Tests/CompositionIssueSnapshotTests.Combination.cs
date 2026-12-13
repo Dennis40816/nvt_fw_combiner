@@ -216,7 +216,7 @@ public sealed partial class CompositionIssueSnapshotTests
             [route.IcId], [route.IcCountVariant], slots, null, null, []);
         MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(capability, session, null);
         // Published write facts isolate the issue join, as in CompositionIssueCoordinateTests.
-        return new MemoryLayoutSnapshot(capability, session, capability.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap,
+        return new MemoryLayoutSnapshot(capability, session,
             layout.Capacity, layout.BeforeSegments, layout.AfterSegments, layout.PendingItems, layout.SectionLocators, layout.Banks,
             new MemoryLayoutProjectedFacts(layout.ReadOnlyRanges, layout.DpVersionLocations, layout.Steps,
                 MemoryLayoutFactSet<MemoryLayoutOutputWrite>.Known(writes)));

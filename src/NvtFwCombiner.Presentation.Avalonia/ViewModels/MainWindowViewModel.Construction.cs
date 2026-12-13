@@ -55,8 +55,6 @@ internal sealed partial class MainWindowViewModel
         _systemInformationService = systemInformationService ?? hostServices.SystemInformation;
         ShellVersion = shellVersion;
         AppVersion = appVersion;
-        IcFileEditor = hostServices.IcFileStateSession is { } state && hostServices.IcFileEditor is { } editor
-            ? new IcFileEditorViewModel(state, editor, new IcEditorText(language == ShellLanguage.ChineseTraditional)) : null;
         Settings = new SettingsViewModel(
             appVersion,
             supportMatrixQuery ?? hostServices.SupportMatrix,
@@ -188,9 +186,9 @@ internal sealed partial class MainWindowViewModel
         OpenSettingsCommand = new RelayCommand(OpenSettings);
         CloseSettingsCommand = new RelayCommand(CloseSettings);
         ShowHexEditorCommand = new RelayCommand(ShowHexEditor);
-        RequestHexEditorSaveCommand = new RelayCommand(RequestHexEditorSave, CanRequestHexEditorSave);
-        RequestHexEditorUndoCommand = new RelayCommand(RequestHexEditorUndo, CanRequestHexEditorUndo);
-        RequestHexEditorRedoCommand = new RelayCommand(RequestHexEditorRedo, CanRequestHexEditorRedo);
+        RequestHexEditorSaveCommand = CreateHexEditorShortcut(editor => editor.RequestSaveCommand);
+        RequestHexEditorUndoCommand = CreateHexEditorShortcut(editor => editor.UndoCommand);
+        RequestHexEditorRedoCommand = CreateHexEditorShortcut(editor => editor.RedoCommand);
         Navigation = new ShellNavigationViewModel(new ShellNavigationBindings(
             () => SelectedPage, () => Text, HasPageSelectedFiles,
             WorkflowSession.InvalidateFirmwareNumberMismatch, WorkflowSession.ClearSelectedInputs,
@@ -216,8 +214,5 @@ internal sealed partial class MainWindowViewModel
         RevealFileCommand = new RelayCommand<string>(RevealFile);
         PropertyChanged += MainWindowViewModel_OnPropertyChanged;
         _isInitializing = false;
-        IcFiles = new IcFileStatePresentationViewModel(this, hostServices.IcFileStateSession);
-        Settings.SupportMatrix.RefreshIcFiles(IcFiles);
-        OutputDelivery.IcFiles = IcFiles;
     }
 }
