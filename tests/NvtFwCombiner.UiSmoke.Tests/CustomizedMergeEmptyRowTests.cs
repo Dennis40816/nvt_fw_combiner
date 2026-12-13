@@ -102,6 +102,19 @@ public sealed class CustomizedMergeEmptyRowTests
         AssertBadge(Card(host, 1), "verified", LoadedLabel(card));
     }
 
+    /// <summary>A selected source without an accepted stamp or issue, as during a check, still shows Loaded.</summary>
+    [Fact]
+    public void SourceWithFileAndNoIssueIsLoadedBeforeItsStampIsAccepted()
+    {
+        var mapping = new GeneralMergeMappingViewModel("mapping", 1) { FilePath = "source.bin" };
+        var display = new FirmwareCardDisplay(slot: null, mapping, ShellLanguage.English);
+
+        Assert.Null(mapping.AcceptedFileStamp);
+        Assert.False(mapping.HasInspectionIssue);
+        Assert.True(display.IsSemanticStateVerified);
+        Assert.False(display.IsSemanticStateError);
+    }
+
     private static string LoadedLabel(FirmwareSlotCard card)
     {
         return card.Display.Text.Loaded;
