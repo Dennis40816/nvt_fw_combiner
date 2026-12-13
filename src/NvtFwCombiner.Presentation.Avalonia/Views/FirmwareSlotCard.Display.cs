@@ -125,7 +125,7 @@ internal sealed class FirmwareCardDisplay(FirmwareSlotViewModel? slot, GeneralMe
     public bool IsSemanticStateError => slot?.IsSemanticStateError ?? (source?.HasInspectionIssue == true);
     public bool IsSemanticStateNotApplicable => slot?.IsSemanticStateNotApplicable == true;
     public bool IsSemanticStatePendingInput => slot?.IsSemanticStatePendingInput == true;
-    public bool IsSemanticStateVerified => slot?.IsSemanticStateVerified ?? source is { AcceptedFileStamp: not null, HasInspectionIssue: false };
+    public bool IsSemanticStateVerified => slot?.IsSemanticStateVerified ?? (HasFile && !IsSemanticStateError);
     public bool IsSemanticStateWarning => slot?.IsSemanticStateWarning == true;
     public string SemanticStateLabel => slot?.SemanticStateLabel ?? (IsSemanticStateError
         ? ShellTextResources.For(language).FirmwareSlotErrorLabel

@@ -22,7 +22,7 @@ public sealed class CustomizedMergeEmptyRowTests
     [InlineData(true)]
     public async Task SourceFieldsFollowFileSelectionAndRetainTypedRanges(bool dark)
     {
-        using var workspace = TempWorkspace.Create("empty-source-row");
+        using TempWorkspace workspace = TempWorkspace.Create("empty-source-row");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, dark: dark);
         string theme = dark ? "dark" : "light";
         host.Shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
@@ -77,6 +77,7 @@ public sealed class CustomizedMergeEmptyRowTests
         Assert.Equal(ranges, Editors(card).Select(static editor => editor.Text).ToArray());
         Assert.True(host.Shell.Merge.CanBuildMerge);
         host.Capture($"empty-row-reselected-{theme}");
+        AssertBadge(card, "verified", LoadedLabel(card));
 
         // Inspection failure still leaves a selected file and its editable ranges visible.
         await host.Shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
@@ -85,17 +86,37 @@ public sealed class CustomizedMergeEmptyRowTests
         Assert.Equal(GeneralSelectedFileInspectionIssueCodes.InspectionFailed, mapping.InspectionIssue?.Code);
         Assert.Null(mapping.AcceptedFileStamp);
         host.Capture($"empty-row-unreadable-{theme}");
-        ToggleButton badge = Assert.Single(card.GetVisualDescendants().OfType<ToggleButton>(),
-            button => button.Classes.Contains("slotStateAction"));
-        Assert.True(badge.IsEffectivelyVisible);
-        Assert.Contains("error", badge.Classes);
-        Assert.DoesNotContain("verified", badge.Classes);
-        Assert.Equal(host.Shell.Text.FirmwareSlotErrorLabel, AutomationProperties.GetName(badge));
-        Assert.Equal(host.Shell.Text.FirmwareSlotErrorLabel, Assert.Single(badge.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.Classes.Contains("firmwareSlotStatus")).Text);
+        AssertBadge(card, "error", host.Shell.Text.FirmwareSlotErrorLabel);
         AssertFields(card, visible: true);
         Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(), text =>
             text.IsEffectivelyVisible && text.Text == mapping.IssueMessage);
+
+        // With one unreadable and one readable source, each card keeps its own badge.
+        Press(host.Window, sources.FindControl<Button>("AddSourceButton")!);
+        await host.SettleAsync();
+        GeneralMergeMappingViewModel readable = host.Shell.Merge.GeneralMergeMappings[1];
+        await host.Shell.WorkflowSession.SetSlotFileAsync(readable.MappingId, selectedFile, TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        host.Capture($"empty-row-mixed-unreadable-{theme}");
+        AssertBadge(card, "error", host.Shell.Text.FirmwareSlotErrorLabel);
+        AssertBadge(Card(host, 1), "verified", LoadedLabel(card));
+    }
+
+    private static string LoadedLabel(FirmwareSlotCard card)
+    {
+        return card.Display.Text.Loaded;
+    }
+
+    private static void AssertBadge(FirmwareSlotCard card, string stateClass, string label)
+    {
+        ToggleButton badge = Assert.Single(card.GetVisualDescendants().OfType<ToggleButton>(),
+            button => button.Classes.Contains("slotStateAction"));
+        Assert.True(badge.IsEffectivelyVisible);
+        Assert.Contains(stateClass, badge.Classes);
+        Assert.DoesNotContain(stateClass == "error" ? "verified" : "error", badge.Classes);
+        Assert.Equal(label, AutomationProperties.GetName(badge));
+        Assert.Equal(label, Assert.Single(badge.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.Classes.Contains("firmwareSlotStatus")).Text);
     }
 
     private static void AssertFields(FirmwareSlotCard card, bool visible)
