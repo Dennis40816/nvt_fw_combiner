@@ -59,9 +59,7 @@ internal static class BuiltInV2RegistrationRegistry
                 item.Registration.IcId,
                 item.Registration.ProfileId,
                 item.Registration.ProfileVersion,
-                BuiltInV2BundleRegistry.All[item.Bundle.BundleDirectory],
-                GeneralReplaceV2Registration.GetEarlierPublishedParents(
-                    item.Registration.IcId, item.Registration.ProfileId)))
+                BuiltInV2BundleRegistry.All[item.Bundle.BundleDirectory]))
             .ToDictionary(static registration => registration.IcId, StringComparer.Ordinal));
 
     private static ReadOnlyCollection<BuiltInV2Registration> CreateRegistrations(string workflowId)

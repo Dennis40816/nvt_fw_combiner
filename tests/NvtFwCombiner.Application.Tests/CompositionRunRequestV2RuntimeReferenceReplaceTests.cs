@@ -320,7 +320,7 @@ public sealed partial class CompositionRunRequestV2RuntimeReferenceReplaceTests
             "runtime-reference.bin",
             icNumberSelection: new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]));
 
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
         Assert.Equal([0, 0xAA, 0xBB, 3], preview.OutputBytes.ToArray());

@@ -22,8 +22,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
             TopologySelectionSource.Requested, "ic-count");
         IcRuleSelection local = IcRuleCompiler.SelectBankLocal(_catalog, outer, "a-bank", topology);
         IcPublishedRoute[] locals = FindDynamicBankLocals(identity, local);
-        if (locals is not [IcPublishedRoute localRow] || localRow.Profiles is not [IcPublishedProfile localProfile] || localProfile.IcNumberInputMode is null ||
-            local.Layout.Size.Length is not { } capacity)
+        if (locals is not [IcPublishedRoute localRow] || localRow.Profiles is not [IcPublishedProfile localProfile] || localProfile.IcNumberInputMode is null)
         {
             return Missing<(string DefinitionHash, List<string> Bindings)>("Dynamic.Publication.DeclaredBankLocal");
         }
@@ -42,7 +41,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         IcPhysicalMapCompilationContext localContext = RequirePublicationContext(local, localIdentity, localRow.Publication.Axes.MapVariant);
         BankReferenceFinalizationKind finalization = outer.Layout.BankFinalization;
         string hash = IcContractProjector.ProjectBankDefinitionFingerprint(sourceIdentity, layoutRow.Profiles[0], layoutContext,
-            localProfile, localContext, new ByteRange(0, capacity), finalization);
+            localProfile, localContext, new ByteRange(0, localContext.CapacityBytes), finalization);
         BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan> postbuild = ReadDynamicPostbuild(local, identity.IcId);
         if (postbuild is BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan>.Refused postbuildRefused)
         {
@@ -50,7 +49,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         }
         LegacyCombinerPostbuildCommandPlan plan = postbuild.Require();
         List<string> bindings = ["bank-definition:" + hash, "postbuild-selector:" + plan.Selector.Token,
-            "postbuild-plan:" + LegacyCombinerPostbuildPlanCompiler.CalculateIntegrityFingerprint(plan, capacity)];
+            "postbuild-plan:" + LegacyCombinerPostbuildPlanCompiler.CalculateIntegrityFingerprint(plan, localContext.CapacityBytes)];
         return new BuiltInFirmwareSourceResult<(string DefinitionHash, List<string> Bindings)>.Available((hash, bindings));
     }
 

@@ -143,57 +143,24 @@ internal static partial class ReplaceCliCommandHandler
                     cancellationToken)
                 .ConfigureAwait(false);
         bool build = action == "build";
-        CapabilityActionAvailability? selectedAction = build
-            ? readiness?.Build
-            : readiness?.Preview;
-        if (readiness is null || selectedAction?.IsAvailable != true)
+        if (CliCompositionRunSupport.ActionBlocker(readiness, build, ExperienceIds.CtrlRamReplace,
+                "CtrlRAM action readiness is unavailable for the accepted publication.") is { } blocker)
         {
-            CapabilityActionBlocker? blocker = selectedAction?.PrimaryBlocker;
-            await CliCompositionRunSupport.PrintIssuesAsync(
-                    error,
-                    [new CompositionIssue(
-                        blocker?.Code ?? CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
-                        blocker?.Message ??
-                            "CtrlRAM action readiness is unavailable for the accepted publication.",
-                        blocker?.SubjectId ?? ExperienceIds.CtrlRamReplace)])
-                .ConfigureAwait(false);
+            await CliCompositionRunSupport.PrintIssuesAsync(error, [blocker]).ConfigureAwait(false);
             return CompositionFailed;
         }
 
         string defaultOutputFileName = services.OutputNaming
             .ResolveAcceptedOutput(acceptedSession)
             .OutputName.FileName;
-        if (!CliBundleOptions.TryCreateIntent(
+        return !CliBundleOptions.TryCreateIntent(
                 services.OutputNaming,
                 acceptedSession,
                 options.Values,
                 error,
-                out CompositionOutputBundleIntent? outputBundle))
-        {
-            return UsageError;
-        }
-
-        ValueTask<CompositionRunResult> RunAcceptedAsync(
-            string? outputPath,
-            string? automaticOutputDirectory,
-            CompositionOutputBundleIntent? bundle,
-            bool executeBuild,
-            CancellationToken token)
-        {
-            return services.Execution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(
-                    acceptedSession,
-                    slotPaths,
-                    executeBuild,
-                    outputPath: outputPath,
-                    automaticOutputDirectory: automaticOutputDirectory,
-                    actionReadiness: readiness,
-                    outputBundle: bundle),
-                new CompositionRunProgressFeed(),
-                token);
-        }
-
-        return await CompleteReplaceRunAsync(
+                out CompositionOutputBundleIntent? outputBundle)
+            ? UsageError
+            : await CompleteReplaceRunAsync(
                 action,
                 icId,
                 ExperienceIds.CtrlRamReplace,
@@ -201,7 +168,9 @@ internal static partial class ReplaceCliCommandHandler
                 slotPaths,
                 defaultOutputFileName,
                 outputBundle,
-                RunAcceptedAsync,
+                services.Execution,
+                acceptedSession,
+                readiness,
                 output,
                 error,
                 cancellationToken)

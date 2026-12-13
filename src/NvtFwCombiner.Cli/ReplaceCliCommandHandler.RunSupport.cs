@@ -1,3 +1,5 @@
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
 using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Domain.Composition;
 
@@ -37,7 +39,9 @@ internal static partial class ReplaceCliCommandHandler
         IReadOnlyDictionary<string, string> protectedInputPaths,
         string defaultOutputFileName,
         CompositionOutputBundleIntent? outputBundle,
-        Func<string?, string?, CompositionOutputBundleIntent?, bool, CancellationToken, ValueTask<CompositionRunResult>> run,
+        ICompositionExecution execution,
+        ActiveSessionSnapshot acceptedSession,
+        CapabilityActionReadinessSnapshot? readiness,
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken)
@@ -69,11 +73,10 @@ internal static partial class ReplaceCliCommandHandler
         CompositionRunResult result;
         try
         {
-            result = await run(
-                    outputPath,
-                    automaticOutputDirectory,
-                    outputBundle,
-                    build,
+            result = await execution.ExecuteAsync(
+                    new AcceptedCompositionExecutionRequest(acceptedSession, build, outputPath,
+                        automaticOutputDirectory: automaticOutputDirectory, actionReadiness: readiness, outputBundle: outputBundle),
+                    new CompositionRunProgressFeed(),
                     cancellationToken)
                 .ConfigureAwait(false);
         }

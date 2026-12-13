@@ -280,7 +280,6 @@ public static partial class CliApplication
                 .ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
                         prepared.Snapshot!,
-                        slotPaths,
                         build,
                         outputPath: build && hasExplicitOutput && !bundleBuild
                             ? outputTarget.FullPath

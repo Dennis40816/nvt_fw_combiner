@@ -162,7 +162,7 @@ public static class GeneralReplaceDiagnosticPreviewReportProjector
             .. composition.Plan.OrderedOperations
                 .Where(static operation =>
                     operation.Kind == CompositionOperationKind.ReplaceRange)
-                .Select(CompositionRunService.ToPlanningOperationSummary),
+                .Select(static operation => OperationRunSummary.FromDeclaration(operation, OperationRunStatus.Skipped, [])),
         ];
         CompositionIssue issue = new(
             diagnostic.Blocker.Code,

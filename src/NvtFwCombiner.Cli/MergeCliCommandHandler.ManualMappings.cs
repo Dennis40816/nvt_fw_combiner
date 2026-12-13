@@ -9,43 +9,14 @@ internal static partial class MergeCliCommandHandler
 {
     private static bool TryCreateGeneralMergeDraft(
         ParsedCliOptions options,
-        ISavedRuleAuthoring authoring,
-        string icId,
         TextWriter error,
-        [NotNullWhen(true)] out GeneralMergeDraftState? draft,
-        out GeneralSavedRuleResourcePolicy? savedRulePolicy)
+        [NotNullWhen(true)] out GeneralMergeDraftState? draft)
     {
         draft = null;
-        savedRulePolicy = null;
         List<string> values = options.GetValues("--mapping");
-        bool usesRule = options.Values.TryGetValue("--rule", out string? rulePath);
-        if (usesRule)
-        {
-            if (values.Count > 0)
-            {
-                error.WriteLine("error: --rule cannot be combined with manual --mapping values");
-                return false;
-            }
-
-            return TryCreateDraftFromSavedRule(
-                authoring,
-                rulePath!,
-                options.GetValues("--slot"),
-                icId,
-                error,
-                out draft,
-                out savedRulePolicy);
-        }
-
-        if (options.GetValues("--slot").Count > 0)
-        {
-            error.WriteLine("error: --slot can be used only with --rule");
-            return false;
-        }
-
         if (values.Count == 0)
         {
-            error.WriteLine("error: at least one --mapping <source-start+target-start+length=path> value or --rule <rule.json> is required for General Merge");
+            error.WriteLine("error: at least one --mapping <source-start+target-start+length=path> value is required for General Merge");
             return false;
         }
 

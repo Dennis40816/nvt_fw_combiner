@@ -308,8 +308,7 @@ internal sealed partial class ReplacePresentationViewModel
                 CompositionRunResult result = await _compositionServices.Execution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             generalSession ?? compiledSession!,
-                            slotPaths,
-                             build,
+                            build,
                              outputPath: outputPath,
                              outputPathUsesAutomaticName: outputPathUsesAutomaticName,
                              actionReadiness: actionReadiness,
