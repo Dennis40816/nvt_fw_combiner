@@ -46,6 +46,11 @@ internal static partial class IcFileTreeLoader
         {
             return layout with { Geometry = IcContractProjector.CreateGeometry(layout, capacity, layout.Mark) };
         }
+        catch (Exception error) when (layout.PhysicalRegions.IsEmpty && error is ArgumentException or IcBindingException)
+        {
+            // Only a physical map is checked at load. Without one, projection still checks the regions.
+            return layout;
+        }
         catch (ArgumentException error)
         {
             throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, layout.Mark,

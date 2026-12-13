@@ -49,11 +49,12 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain("GetReplaceDefaultOutputFileName", ctrlRam, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies normal v2 rule execution admits the complete canonical contract before draft projection.</summary>
+    /// <summary>Verifies v2 rule inspection admits the complete canonical contract before draft projection.</summary>
     [Fact]
-    public void SavedRuleV2ExecutionUsesCanonicalSchemaBeforeMaterialization()
+    public void SavedRuleV2InspectionUsesCanonicalSchemaBeforeMaterialization()
     {
-        string handler = ReadTypeBody(ReadProjectCode("Cli"), "MergeCliCommandHandler");
+        string inspector = ReadText(
+            "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2Inspector.cs");
         string draftLoader = ReadText(
             "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2GeneralMergeDraftLoader.cs");
         string admission = ReadText(
@@ -63,7 +64,10 @@ public sealed partial class BootstrapCliBoundaryTests
         string infrastructureProject = ReadText(
             "src/NvtFwCombiner.Infrastructure/NvtFwCombiner.Infrastructure.csproj");
 
-        AssertContainsAll(handler, "ISavedRuleAuthoring", "LoadGeneralMergeSavedRule");
+        Assert.Contains(
+            "SavedRuleV2GeneralMergeDraftLoader.Load(",
+            inspector,
+            StringComparison.Ordinal);
         int admissionIndex = draftLoader.IndexOf(
             "SavedCompositionRuleV2Admission.ValidateGeneralMerge",
             StringComparison.Ordinal);

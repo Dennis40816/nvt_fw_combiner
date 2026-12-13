@@ -70,7 +70,7 @@ public sealed partial class IcRuleRouteComparisonTests
             current, workflow, options, workspace, "cli-ic", true);
         Assert.Equal(expectedBuild.Error, actualBuild.Error);
         AssertReportProjectionEqual(expectedBuildReport, actualBuildReport, expectedBuildPublication, actualBuildPublication);
-        AssertDeliveredBundlesEqual(expectedBuildReport, actualBuildReport);
+        DeliveredReportComparison.AssertDeliveredBundlesEqual(expectedBuildReport, actualBuildReport);
         AssertPublishedCliOutputMatchesService(build, actualBuildReport);
         string directory = actualBuildReport["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>();
         Assert.Equal(build.OutputBytes.ToArray(), IcRuleGoldenExecutionTests.ReadPath(

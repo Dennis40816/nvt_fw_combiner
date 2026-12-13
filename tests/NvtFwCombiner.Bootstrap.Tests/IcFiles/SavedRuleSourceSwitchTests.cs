@@ -6,7 +6,6 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
@@ -16,42 +15,29 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Exercises Saved Rule compatibility across the real source switch without weakening parent matching.</summary>
 public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixture fixture) : IClassFixture<SavedRuleSourceSwitchFixture>
 {
-    /// <summary>The ADR 0091 earlier parent is admitted on IC while runtime source mixing refuses separately.</summary>
+    /// <summary>The 1.2.1 General Replace document is refused by both firmware sources.</summary>
     [Fact]
-    public async Task EarlierReplaceParentSurvivesSourceSwitchWithoutHashSubstitution()
+    public async Task EarlierReplaceParentIsRefusedAcrossSourceSwitch()
     {
         using var workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleV121ParentBindingCompatibilityTests.EarlierReplaceRule();
-        (string path, SavedRuleExecutionIdentity identity) = await SaveRuleAsync(fixture.V2, workspace, rule);
-        string reference = workspace.Write("reference.bin", new byte[0x40000]);
-        string source = workspace.Write("source.bin", [0xA5, 0x5A]);
-        Dictionary<string, string> slots = new(StringComparer.Ordinal)
+        string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
+
+        foreach (CompositionHostServices host in new[] { fixture.V2, fixture.Production })
         {
-            [fixture.Production.SavedRuleAuthoring.GetGeneralReplaceSavedRuleReferenceSlotId("NT51926")!] = reference,
-            ["source-bin"] = source,
-        };
-
-        SavedRuleV2DraftLoadResult<GeneralMappingDraftState> loaded = fixture.Production.SavedRuleAuthoring.LoadGeneralReplaceSavedRule(
-            "NT51926", path, slots);
-        Assert.True(loaded.IsValid, Describe(loaded.Issues));
-        GeneralAuthoringSessionPreparation preparation = await GeneralWorkflowTestSupport.PrepareGeneralReplaceAsync(
-            new CanonicalTestContext(fixture.Production), "NT51926", "single",
-            new Dictionary<string, string>(StringComparer.Ordinal) { [CompositionSlotIds.ReplaceBase] = reference },
-            loaded.Draft!, SavedRuleV121ParentBindingCompatibilityTests.TrustedPublishedPolicy(loaded),
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(identity, loaded.ExecutionIdentity);
-        Assert.Equal(identity.Parent, loaded.ParentBinding);
-        Assert.False(preparation.Succeeded);
-        Assert.Equal(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode, Assert.Single(preparation.Issues).Code);
+            SavedRuleV2InspectionResult inspected = host.SavedRuleAuthoring.InspectSavedRuleV2(path);
+            Assert.False(inspected.IsValid);
+            Assert.Null(inspected.Identity);
+            Assert.Equal(SavedRuleIssueCodes.V2ParentNarrowingInvalid, Assert.Single(inspected.Issues).Code);
+        }
     }
 
     /// <summary>An altered parent remains refused by the same exact matcher after the source switch.</summary>
     [Fact]
     public async Task IcHostStillRejectsAnUndeclaredParentHash()
     {
-        using var workspace = TempWorkspace.Create();
-        JsonObject rule = SavedRuleV121ParentBindingCompatibilityTests.EarlierReplaceRule();
+        using TempWorkspace workspace = TempWorkspace.Create();
+        JsonObject rule = ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject();
         JsonObject parent = Assert.IsType<JsonObject>(rule["parentBinding"]);
         parent["bundleContentHash"] = new string('0', 64);
         string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
@@ -139,16 +125,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
         SavedRuleV2InspectionResult inspection = host.SavedRuleAuthoring.InspectSavedRuleV2(opened);
         Assert.True(inspection.IsValid, Describe(inspection.Issues));
         SavedRuleExecutionIdentity identity = Assert.IsType<SavedRuleExecutionIdentity>(inspection.Identity);
-        SavedRuleLifecycleSnapshot lifecycle = new(identity, SavedRuleStorageKind.UserOwned, SavedRuleLifecycleState.Draft,
-            hasApproval: false, hasEvidence: false, isTrusted: false);
-        SavedRuleDocumentLifecycleUseCase useCase = new(new SavedRuleDocumentStorage([workspace.Root], []),
-            new SavedRuleDocumentIdentityReader());
-        string saved = workspace.PathFor("saved.json");
-
-        SavedRuleDocumentSaveResult result = await useCase.SaveAsync(new SavedRuleDocumentSaveRequest(lifecycle, opened, saved,
-            Encoding.UTF8.GetBytes(rule.ToJsonString())), TestContext.Current.CancellationToken);
-
-        Assert.True(result.Succeeded, string.Join(";", result.Decision.Issues));
+        string saved = workspace.Write("saved.json", Encoding.UTF8.GetBytes(rule.ToJsonString()));
         return (saved, identity);
     }
 

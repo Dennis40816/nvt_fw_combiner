@@ -78,7 +78,7 @@ public sealed partial class IcRuleRouteComparisonTests
         JsonObject actualReport = JsonNode.Parse(CompositionRunReportJson.Serialize(actualBuild))!.AsObject();
         AssertReportProjectionEqual(expectedReport, actualReport,
             Assert.IsType<ResolvedCapability>(expectedBuild.ResolvedCapability), Assert.IsType<ResolvedCapability>(actualBuild.ResolvedCapability));
-        AssertDeliveredBundlesEqual(expectedReport, actualReport);
+        DeliveredReportComparison.AssertDeliveredBundlesEqual(expectedReport, actualReport);
         Assert.Equal(instant, expectedBuild.Report.StartedAtUtc);
         Assert.Equal(instant, actualBuild.Report.StartedAtUtc);
     }

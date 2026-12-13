@@ -76,8 +76,8 @@ public sealed partial class AbMergeGoldenRegressionTests
     {
         JsonElement golden = ReadGoldenCase("nt51950-ab-osd-d03t02-20260924");
         Dictionary<string, byte[]> originals = ReadInputs(golden);
-        using var workspace = TempWorkspace.Create("nfc-ab-osd-accepted-inspection");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-ab-osd-accepted-inspection");
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         string tpPath = workspace.Write("shared-tp.bin", originals[CompositionAddressSpaceIds.TpAInput]);
         Dictionary<string, string> paths = new(StringComparer.Ordinal)
         {
@@ -190,7 +190,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         byte[] originalDp = File.ReadAllBytes(dpPath);
         byte[] originalTp = File.ReadAllBytes(tpAPath);
         using var workspace = TempWorkspace.Create(workspacePrefix);
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         string selectedDpPath = workspace.Write("dp-ab.bin", originalDp);
         string selectedTpPath = workspace.Write("shared-tp.bin", originalTp);
         string outputPath = workspace.PathFor("nt51950-ab-output.bin");
@@ -264,7 +264,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         byte[] originalDp = [.. dp];
         byte[] originalTp = [.. sharedTp];
         using var workspace = TempWorkspace.Create("nfc-nt51951-ab-public-same-tp");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         using var referenceWorkspace = TempWorkspace.Create("nfc-nt51951-ab-public-same-tp-reference");
         string dpPath = workspace.Write("dp-ab.bin", dp);
         string sharedTpPath = workspace.Write("shared-tp.bin", sharedTp);

@@ -1,7 +1,6 @@
 using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
@@ -20,7 +19,7 @@ public sealed partial class AbMergeGoldenRegressionTests
     public async Task ProcessorBackedAbMergeMissingDependencyBlocksBeforeExecutionAsync()
     {
         using var workspace = TempWorkspace.Create("nfc-ab-runtime-missing");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         var canonical = new CanonicalTestContext(host);
         IReadOnlyDictionary<string, string> paths = WriteGoldenInputs(
             workspace,
@@ -235,7 +234,7 @@ public sealed partial class AbMergeGoldenRegressionTests
 
     private static async Task<AcceptedAbRun> PrepareProcessorBackedAbRunAsync(TempWorkspace workspace)
     {
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         var canonical = new CanonicalTestContext(host);
         IReadOnlyDictionary<string, string> paths = WriteGoldenInputs(
             workspace,
@@ -420,7 +419,7 @@ public sealed partial class AbMergeGoldenRegressionTests
     public async Task ProcessorBackedAbMergeCurrentRuntimeGenerationExecutesAsync()
     {
         using var workspace = TempWorkspace.Create("nfc-ab-runtime-current");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         IReadOnlyDictionary<string, string> paths = WriteGoldenInputs(
             workspace,
             ReadGoldenCase("nt51950-ab-boe-d82t80"));
@@ -501,20 +500,6 @@ public sealed partial class AbMergeGoldenRegressionTests
             static pair => pair.Key,
             pair => workspace.Write($"{pair.Key}.bin", pair.Value),
             StringComparer.Ordinal);
-    }
-
-    internal static async Task<CompositionHostServices> CreateFormatGoldenHostAsync(TempWorkspace workspace)
-    {
-        CompositionHostServices host = CompositionHostServices.Create(
-            new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
-        Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
-            null, TestContext.Current.CancellationToken)).Succeeded);
-        IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(
-            TestContext.Current.CancellationToken);
-        Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(),
-            TestContext.Current.CancellationToken)).Succeeded);
-        return host;
     }
 
     private static async Task<ActiveSessionSnapshot> PrepareAcceptedSessionAsync(

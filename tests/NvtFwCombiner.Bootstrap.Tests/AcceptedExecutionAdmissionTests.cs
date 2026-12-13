@@ -24,7 +24,7 @@ public sealed class AcceptedExecutionAdmissionTests
     public async Task CatalogReloadBeforeAdmissionRefusesTheRunBeforeDestinationPreparation()
     {
         using var workspace = TempWorkspace.Create("nfc-admission-before");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var destinations = new ObservedDestinations(onPrepare: null);
         CompositionExecutionExperience execution = CreateExecution(host, destinations);
         AcceptedGeneralRun accepted = await PrepareGeneralSessionAsync(host, workspace);
@@ -55,7 +55,7 @@ public sealed class AcceptedExecutionAdmissionTests
     public async Task CatalogReloadDuringDestinationPreparationAffectsOnlyTheNextRun()
     {
         using var workspace = TempWorkspace.Create("nfc-admission-during");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var destinations = new ObservedDestinations(
             onPrepare: () => Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded));
         CompositionExecutionExperience execution = CreateExecution(host, destinations);
@@ -92,7 +92,7 @@ public sealed class AcceptedExecutionAdmissionTests
     public async Task InvalidRequestStaysAnInvariantFailureWhenTheCatalogIsAlsoStale()
     {
         using var workspace = TempWorkspace.Create("nfc-admission-invariant");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var destinations = new ObservedDestinations(onPrepare: null);
         CompositionExecutionExperience execution = CreateExecution(host, destinations);
         JsonElement fixture = CanonicalGoldenTestData.LoadDirectEvidenceCase(
@@ -117,15 +117,6 @@ public sealed class AcceptedExecutionAdmissionTests
         Assert.Contains("requires its exact typed action readiness", failure.Message, StringComparison.Ordinal);
         Assert.Equal(0, destinations.Calls);
         Assert.False(File.Exists(outputPath));
-    }
-
-    private static async Task<CompositionHostServices> CreateLoadedHostAsync()
-    {
-        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
-        _ = await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
-            progress: null,
-            TestContext.Current.CancellationToken);
-        return host;
     }
 
     private static CompositionExecutionExperience CreateExecution(
