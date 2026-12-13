@@ -146,12 +146,13 @@ public sealed class AbCtrlRamRegistryTests(ITestOutputHelper output)
     public void BrokenParentReportsTypedReloadFailureWithoutFallback(bool duplicate)
     {
         CanonicalCtrlRamDefinition[] definitions = [.. CtrlRamV2RouteRegistry.All.SelectMany(CanonicalDynamicRouteInventory.CreateCtrlRamDefinitions)];
-        CanonicalCapabilityCatalog catalog = new(new CanonicalCapabilityCatalogSource(
+        CanonicalCapabilityCatalog catalog = new(new CanonicalCapabilityCatalogSource(new BuiltInFirmwareCatalogBindings(
             () => CanonicalCapabilityCatalogMigrationTests.RebindV2Policy(
                 CanonicalCapabilityCatalogMigrationTests.LoadV2Policy(), new V2BuiltInFirmwareSource()),
             CanonicalDynamicRouteInventory.IsDynamic, CanonicalCompiledRouteInventory.Resolve,
             () => CanonicalDynamicRouteInventory.CreateResolver(() => definitions),
-            CanonicalCapabilityDisclosureInventory.Create, CanonicalFullImageMetadataInventory.Create));
+            CanonicalCapabilityDisclosureInventory.Create, CanonicalFullImageMetadataInventory.Create,
+            static _ => { })));
         CapabilityCatalogReloadResult first = catalog.Reload(TestContext.Current.CancellationToken);
         Assert.True(first.Succeeded);
         CanonicalCtrlRamDefinition parent = definitions.Single(static definition => definition.Route.ProfileId == "nt51929-ctrlram-replace-fw200-single");

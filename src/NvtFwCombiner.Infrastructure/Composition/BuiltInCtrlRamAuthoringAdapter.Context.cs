@@ -281,6 +281,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             selectedSourceLengths.Add(source.SourceId, Math.Min(length, source.RequiredLength));
         }
 
+        BuiltInCtrlRamRoute? selectedRoute = null;
         if (commandPlan is not null && baseLength > 0)
         {
             long requiredCapacity = LegacyCombinerPostbuildPlanCompiler.CalculateRequiredCapacity(
@@ -313,8 +314,8 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                                 baseLength, null, null, null, allowed)));
                     }
                 }
-                if (route is BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Available
-                    { Value.SourceEnvelope: { } envelope } && !envelope.ExpectedOuterLengths.Contains(baseLength))
+                selectedRoute = (route as BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute>.Available)?.Value;
+                if (selectedRoute?.SourceEnvelope is { } envelope && !envelope.ExpectedOuterLengths.Contains(baseLength))
                 {
                     advisoryIssues.Add(new CompositionIssue(envelope.UnexpectedLengthIssueCode,
                         $"Base firmware BIN length 0x{baseLength:X} is not a standard {icId} outer length; every byte beyond the 0x{envelope.LayoutTemplateCapacity:X} layout template is kept unchanged.",
@@ -371,6 +372,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             baseBytes,
             postbuildProfile,
             commandPlan,
+            selectedRoute,
             firmwareVersionWritePlan,
             regions,
             sources,
@@ -390,6 +392,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         byte[]? BaseBytes,
         LegacyCombinerPostbuildProfile? PostbuildProfile,
         LegacyCombinerPostbuildCommandPlan? CommandPlan,
+        BuiltInCtrlRamRoute? Route,
         FirmwareConfigVersionWritePlan? FirmwareVersionWritePlan,
         IReadOnlyList<TpFlashMapRegion> Regions,
         IReadOnlyList<TpCtrlRamPostbuildSource> Sources,

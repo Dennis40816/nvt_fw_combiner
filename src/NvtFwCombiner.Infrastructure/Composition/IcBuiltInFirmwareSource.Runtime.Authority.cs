@@ -15,7 +15,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         {
             return new BuiltInFirmwareSourceResult<IcRuntimePlanAuthority>.Refused(refused.Refusal);
         }
-        CanonicalCapabilityPolicyRoute policy = _policy.Value.Routes.First(route => route.Identity == identity);
+        CanonicalCapabilityPolicyRoute policy = Publication.FindPolicy(identity)!;
         try
         {
             return CreateRuntimeAuthority(publication.Require().VerifyDefinitionPin(policy));

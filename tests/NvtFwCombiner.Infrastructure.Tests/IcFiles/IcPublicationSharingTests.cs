@@ -96,7 +96,7 @@ public sealed class IcPublicationSharingTests
         Assert.Equal("Routes.CanonicalAssociation", expected.Fact);
         Assert.All(Enumerable.Range(0, 7), _ => Assert.Same(expected, publication.ValidateDeclaredAssociation()));
         Assert.Equivalent(expected, CreatePublication(source, source.Catalog.Require(), invalid).ValidateDeclaredAssociation(), strict: true);
-        Assert.Null(source.ValidateDeclaredAssociation());
+        Assert.Null(source.Publication.ValidateDeclaredAssociation());
     }
 
     /// <summary>Independent captures and policies never adopt another source's results.</summary>
@@ -107,9 +107,9 @@ public sealed class IcPublicationSharingTests
         IcBuiltInFirmwareSource second = new(new BuiltInIcTreeSource(BuiltInIcTreeSource.AssemblyAccess()),
             diagnosticPolicy: first.Policy with { Routes = [] });
 
-        Assert.Null(first.ValidateDeclaredAssociation());
-        Assert.NotNull(second.ValidateDeclaredAssociation());
-        Assert.Null(first.ValidateDeclaredAssociation());
+        Assert.Null(first.Publication.ValidateDeclaredAssociation());
+        Assert.NotNull(second.Publication.ValidateDeclaredAssociation());
+        Assert.Null(first.Publication.ValidateDeclaredAssociation());
         Assert.NotSame(first.Capture.Capture, second.Capture.Capture);
         BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>> firstProfiles = first.Publication.ReadPostbuildProfiles();
         BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>> secondProfiles = second.Publication.ReadPostbuildProfiles();

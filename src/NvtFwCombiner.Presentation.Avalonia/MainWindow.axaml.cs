@@ -596,7 +596,7 @@ public sealed partial class MainWindow : Window, IDisposable
             }
             else if (!_isDisposed)
             {
-                LaunchCoordinator.Persistence.QueueLocalState(() => _shellPreferencePersistence.Queue(LaunchCoordinator.Persistence.ExportPreferences(viewModel)));
+                LaunchCoordinator.Persistence.QueueLocalState(() => _shellPreferencePersistence.Queue(viewModel.ExportShellPreferences()));
             }
         }
 

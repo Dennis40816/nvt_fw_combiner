@@ -32,8 +32,8 @@ public sealed class AbDummyDpCompilationTests
     [Fact]
     public void PublishedAbRuntimeRejectsMissingTopologyForNt51950()
     {
-        Assert.False(BootstrapTestHost.Canonical.Compiler.TryCompileAbMerge("NT51950",
-            out CompiledComposition? composition, out _));
+        Assert.False(BootstrapTestHost.Canonical.Compiler.TryCompileAbMergeCapability("NT51950", requestedTopology: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _, out _));
         Assert.Null(composition);
     }
 

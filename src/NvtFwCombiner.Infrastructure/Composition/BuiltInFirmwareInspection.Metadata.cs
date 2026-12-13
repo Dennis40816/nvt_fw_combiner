@@ -186,7 +186,7 @@ internal sealed partial class BuiltInFirmwareInspection
             bool requiresSeparateTp,
             FirmwareMetadataPlanAuthority metadataAuthority)
     {
-        if (TryReadCanonicalDpcmi(
+        if (DpcmiMetadataProjector.TryReadCanonicalDpcmi(
                 image,
                 tpImage,
                 standardMergeAddressSpaceId,
@@ -208,96 +208,5 @@ internal sealed partial class BuiltInFirmwareInspection
         }
 
         return (null, null, null);
-    }
-
-    private static bool TryReadCanonicalDpcmi(
-        byte[] image,
-        byte[]? tpImage,
-        string? standardMergeAddressSpaceId,
-        bool requiresSeparateTp,
-        FirmwareMetadataPlanAuthority metadataAuthority,
-        out DpcmiMetadataFacts? facts,
-        out FirmwareMetadataPrerequisite? prerequisite)
-    {
-        facts = null;
-        prerequisite = null;
-        ArgumentNullException.ThrowIfNull(metadataAuthority);
-        if (!metadataAuthority.IsApplicable)
-        {
-            return false;
-        }
-
-        bool requiresTpArtifact = requiresSeparateTp || StringComparer.Ordinal.Equals(
-            standardMergeAddressSpaceId,
-            CompositionAddressSpaceIds.DpInput);
-        ResolvedMetadataPlan? plan = metadataAuthority.Plan;
-
-        if (!DeclaresDpcmi(plan))
-        {
-            return false;
-        }
-
-        if (image.Length == 0)
-        {
-            return true;
-        }
-
-        MetadataInspectionSnapshot snapshot;
-        if (plan!.Definition.FullImageContext is not null)
-        {
-            snapshot = FirmwareMetadataInspector.InspectFullImage(plan,
-                new FirmwareArtifactPayload("full-image", image));
-        }
-        else
-        {
-            FirmwareArtifactPayload[] artifacts =
-            [
-                .. plan!.Entries
-                    .Select(static entry => entry.Definition.SpaceId)
-                    .Distinct(StringComparer.Ordinal)
-                    .Where(spaceId =>
-                        !requiresTpArtifact ||
-                        tpImage is not null ||
-                        !StringComparer.Ordinal.Equals(
-                            spaceId,
-                            CompositionAddressSpaceIds.TpInput))
-                    .Select(spaceId => new FirmwareArtifactPayload(
-                        spaceId,
-                        StringComparer.Ordinal.Equals(
-                                spaceId,
-                                CompositionAddressSpaceIds.TpInput) &&
-                            tpImage is not null
-                                ? tpImage
-                                : image)),
-            ];
-            snapshot = FirmwareMetadataInspector.Inspect(
-                plan,
-                artifacts);
-        }
-        if (DpcmiMetadataProjector.TryProject(snapshot, out DpcmiMetadataFacts projected))
-        {
-            facts = projected;
-        }
-        else
-        {
-            prerequisite = snapshot.Results
-                .Single(result => StringComparer.Ordinal.Equals(
-                    result.PlanEntry.Definition.StructureDefinition.Definition.DefinitionId,
-                    DpcmiMetadataContract.StructureId))
-                .Resolution?
-                .Prerequisite;
-        }
-
-        // A declared canonical DPCMI route owns both success and failure. Never
-        // fall back to a second physical-offset interpretation for that route.
-        return true;
-    }
-
-    private static bool DeclaresDpcmi(ResolvedMetadataPlan? plan)
-    {
-        return plan?.Entries.Any(entry =>
-            StringComparer.Ordinal.Equals(
-                entry.Definition.StructureDefinition.Definition.DefinitionId,
-                DpcmiMetadataContract.StructureId)) == true;
     }
 }

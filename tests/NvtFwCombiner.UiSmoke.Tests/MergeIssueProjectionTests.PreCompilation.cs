@@ -35,6 +35,23 @@ public sealed partial class MergeIssueProjectionTests
         Assert.Null(projection.SelectedKey);
     }
 
+    /// <summary>View in Hex opens the short AB bank at the last available byte in source coordinates.</summary>
+    [Fact]
+    public void IssueHexShowsShortAbBankAtEndOfFile()
+    {
+        const string slot = "ab-base-bank-start";
+        FirmwareInspectionSnapshot inspection = FindingInspection(slot, new ByteRange(0x40000, 0x40000), 0x42000);
+        MergeIssueProjection projection = new();
+        projection.PublishFindings([(slot, inspection)], ShellTextResources.For(ShellLanguage.English), static id => id);
+        Assert.Single(Assert.Single(projection.Model!.Issues).HexLocations).Open();
+
+        IssueHexRangeViewModel dialog = Assert.IsType<IssueHexRangeViewModel>(projection.HexDialog);
+        Assert.Equal(0x41FFF, dialog.ViewportSnapshot.SelectedAddress);
+        Assert.True(dialog.ViewportSnapshot.TryGetVisibleCell(0x41FFF, out _));
+        Assert.Equal(0x42000, Assert.Single(dialog.ViewportSnapshot.Rows, row => row.IsEndOfFile).Address);
+        Assert.Contains("[0x42000, 0x80000)", dialog.MissingBytesMessage, StringComparison.Ordinal);
+    }
+
     /// <summary>An empty source has a refusal without a range; a legal short source has neither.</summary>
     [Theory]
     [InlineData(false)]
@@ -67,9 +84,9 @@ public sealed partial class MergeIssueProjectionTests
     private static FirmwareInspectionSnapshot FindingInspection(string slot, ByteRange? range, int length)
     {
         byte[] bytes = CreateHexPattern(length);
-        FileStamp stamp = FileStamp.FromBytes(bytes);
+        var stamp = FileStamp.FromBytes(bytes);
         CompositionIssue issue = new(CompositionIssueCodes.InputAddressSpaceLengthMismatch, "Original refusal.", slot);
-        CompiledInputArtifactInspectionFinding finding = CompiledInputArtifactInspectionFinding.FromIssue(issue, slot, slot,
+        var finding = CompiledInputArtifactInspectionFinding.FromIssue(issue, slot, slot,
             new InputDiagnosticEvidence(slot, length, range?.EndExclusive, range, null));
         return new(null, null, null, null, null, null)
         {

@@ -29,7 +29,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         }
         BuiltInFirmwareSourceResult<IcRuleSelection> layoutResult = SelectDynamicDeclaration(
             new CapabilityRouteIdentity(identity.IcId, ExperienceIds.AbMerge, layoutRow.Publication.Axes.IcCountVariant,
-                layoutRow.Publication.Axes.MapVariant), layoutDeclaration, layoutDeclaration.Facts);
+                layoutRow.Publication.Axes.MapVariant), layoutDeclaration, layoutDeclaration.Facts, out _);
         if (layoutResult is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused layoutRefused)
         {
             return new BuiltInFirmwareSourceResult<(string DefinitionHash, List<string> Bindings)>.Refused(layoutRefused.Refusal);
@@ -82,7 +82,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
             row.Publication.Axes.IcCountVariant, row.Publication.Axes.MapVariant);
         return [.. row.Publication.Selections.Where(declaration =>
         {
-            BuiltInFirmwareSourceResult<IcRuleSelection> result = SelectDynamicDeclaration(layoutIdentity, declaration, declaration.Facts);
+            BuiltInFirmwareSourceResult<IcRuleSelection> result = SelectDynamicDeclaration(layoutIdentity, declaration, declaration.Facts, out _);
             return result is BuiltInFirmwareSourceResult<IcRuleSelection>.Available selected &&
                 IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(layoutIdentity, selected.Value) == identity.MapVariant &&
                 MatchesDeclaredCommonAbFormat(selected.Value, identity.MapVariant) &&
