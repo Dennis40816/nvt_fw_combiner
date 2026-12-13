@@ -90,7 +90,7 @@ internal sealed partial class OutputLayoutPanelPresenter
         _map.PropertyChanged += (_, change) =>
         {
             if (change.Property == InputElement.IsKeyboardFocusWithinProperty && !_map.IsKeyboardFocusWithin &&
-                _keyboard && _active is not null && !_map.IsPointerOver) { _close.Start(); }
+                _keyboard && _active is not null && !_map.IsPointerOver && !_leaving) { Reveal(false); }
         };
         Rebuild();
     }
