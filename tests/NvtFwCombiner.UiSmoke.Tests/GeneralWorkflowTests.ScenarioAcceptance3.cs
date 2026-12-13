@@ -41,7 +41,8 @@ public sealed partial class GeneralWorkflowTests
         _ = Assert.Single(host.Shell.Merge.GeneralMergeAdmission!.OccupancySegments);
         string output = workspace.PathFor("output.bin");
 
-        await host.Shell.Merge.BuildMergeAsync(output);
+        await host.Shell.Merge.RequestBuildOutputDeliveryAsync();
+        await host.Shell.ConfirmLooseBuildAsync(output);
 
         Assert.True(host.Shell.RunSession.LastRunResult.Succeeded, host.Shell.RunSession.LastRunResult.Detail);
         using BinaryReader reader = new(File.OpenRead(output));

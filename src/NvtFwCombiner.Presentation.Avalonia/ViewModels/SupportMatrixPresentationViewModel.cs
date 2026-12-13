@@ -21,21 +21,6 @@ internal sealed class SupportMatrixPresentationViewModel(
     private readonly ICanonicalSupportMatrixQuery _query =
         query ?? throw new ArgumentNullException(nameof(query));
     private DisclosureStatusViewModel? _developerStatusNotice;
-    private IcFileStatePresentationViewModel? _icFiles;
-
-    internal void RefreshIcFiles(IcFileStatePresentationViewModel icFiles)
-    {
-        if (!ReferenceEquals(_icFiles, icFiles))
-        {
-            _icFiles = icFiles;
-            RebuildGrid(Text);
-            return;
-        }
-        foreach (SupportMatrixCellViewModel cell in IcRows.SelectMany(static row => row.Cells))
-        {
-            cell.RefreshIcFileState(icFiles.For(cell.IcId).IsUserModified, Text);
-        }
-    }
 
     public ShellTextResources Text { get; private set; } = ShellTextResources.For(ShellLanguage.English);
 
@@ -169,16 +154,16 @@ internal sealed class SupportMatrixPresentationViewModel(
 
         IcRows.ReplaceRows(Rows.GroupBy(static row => row.IcId, StringComparer.Ordinal)
             .OrderBy(static group => group.Key, StringComparer.Ordinal)
-            .Select(group =>
-            {
-                IcFileChoiceViewModel? file = _icFiles?.For(group.Key);
-                return new SupportMatrixIcRowViewModel(group.Key, WorkflowColumns.Select(workflow =>
-                    new SupportMatrixCellViewModel(group.Key, workflow,
-                        group.Where(row => row.WorkflowId == workflow.WorkflowId), text, file?.IsUserModified == true)
-                    {
-                        ShowDeveloperDetails = ShowDeveloperDetails,
-                    }), file);
-            }));
+            .Select(group => new SupportMatrixIcRowViewModel(
+                group.Key,
+                WorkflowColumns.Select(workflow => new SupportMatrixCellViewModel(
+                    group.Key,
+                    workflow,
+                    group.Where(row => row.WorkflowId == workflow.WorkflowId),
+                    text)
+                {
+                    ShowDeveloperDetails = ShowDeveloperDetails,
+                }))));
     }
 
     private static int WorkflowOrder(string workflowId)

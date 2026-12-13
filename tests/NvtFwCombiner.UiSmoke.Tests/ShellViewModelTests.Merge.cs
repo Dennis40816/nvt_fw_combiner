@@ -351,6 +351,10 @@ public sealed partial class MergeWorkflowTests
             suggestedOutputName);
         Assert.DoesNotContain("D06-05", suggestedOutputName, StringComparison.Ordinal);
         Assert.True(viewModel.OutputDelivery.OffersAdditionalDelivery);
+        string automaticOutputPath = workspace.PathFor(suggestedOutputName);
+        string automaticAFlashCodeOutputPath = workspace.PathFor(
+            viewModel.OutputDelivery.AdditionalSuggestedFileName);
+        viewModel.OutputDelivery.CancelCommand.Execute(null);
 
         WriteUiAbCmi(dp, 0, major: 0x0A, minor: 0x01, jira: 0x123);
         await File.WriteAllBytesAsync(dpPath, dp, TestContext.Current.CancellationToken);
@@ -358,14 +362,13 @@ public sealed partial class MergeWorkflowTests
             CompositionAddressSpaceIds.DpAbInput,
             dpPath,
             TestContext.Current.CancellationToken);
-        string automaticOutputPath = workspace.PathFor(suggestedOutputName);
-        string automaticAFlashCodeOutputPath = workspace.PathFor(
-            viewModel.OutputDelivery.AdditionalSuggestedFileName);
-        await viewModel.Merge.BuildMergeAsync(
-            automaticOutputPath,
-            automaticAFlashCodeOutputPath,
-            outputPathUsesAutomaticName: true,
-            aFlashCodeOutputPathUsesAutomaticName: true);
+        // Confirm with the names suggested before the DP change: execution must replace stale automatic names.
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        viewModel.OutputDelivery.SetBundleEnabled(false);
+        viewModel.OutputDelivery.SetAdditionalDeliveryEnabled(true);
+        await viewModel.OutputDelivery.ConfirmLooseAsync(
+            automaticOutputPath, automaticAFlashCodeOutputPath, true, true);
+        Assert.False(viewModel.OutputDelivery.IsOpen, viewModel.OutputDelivery.ValidationMessage);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.NotEqual(automaticOutputPath, viewModel.RunSession.LastRunResult.Output);
@@ -556,7 +559,8 @@ public sealed partial class MergeWorkflowTests
         Assert.True(viewModel.Merge.CanBuildMerge);
 
         string outputPath = workspace.PathFor("selected-output.bin");
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         string expectedPath = golden.ExpectedOutputPath(goldenCase);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
@@ -639,7 +643,8 @@ public sealed partial class MergeWorkflowTests
                 source,
                 [0x10, 0x11, 0x99, 0x13, 0x14],
                 TestContext.Current.CancellationToken);
-            await viewModel.Merge.BuildMergeAsync(outputPath);
+            await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+            await viewModel.ConfirmLooseBuildAsync(outputPath);
             Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
             Assert.Equal(
                 [0xA5, 0xA5, 0xA5, 0xA5, 0x11, 0x12, 0x13, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5],
@@ -652,7 +657,8 @@ public sealed partial class MergeWorkflowTests
             Assert.Equal(
                 FileStamp.FromBytes([0x10, 0x11, 0x99, 0x13, 0x14]),
                 mapping.AcceptedFileStamp);
-            await viewModel.Merge.BuildMergeAsync(outputPath);
+            await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+            await viewModel.ConfirmLooseBuildAsync(outputPath);
             Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
             Assert.Equal(outputPath, viewModel.RunSession.LastRunResult.Output);
             Assert.Equal(
@@ -722,7 +728,8 @@ public sealed partial class MergeWorkflowTests
         viewModel.SetSlotFile(StandardMergeGoldenManifest.SlotIdForAddressSpace("tp-input"), oversizedTpPath);
 
         string outputPath = workspace.PathFor("source-view-standard-merge.bin");
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.Equal("Build succeeded", viewModel.RunSession.LastRunResult.Title);

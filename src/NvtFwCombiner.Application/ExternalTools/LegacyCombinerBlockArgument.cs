@@ -23,9 +23,7 @@ public sealed class LegacyCombinerBlockArgument
             throw new ArgumentOutOfRangeException(nameof(sourceKind), sourceKind, "Unknown block source kind.");
         }
 
-        if (sourceFileName.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            sourceFileName is "." or ".." ||
-            Path.GetFileName(sourceFileName) != sourceFileName)
+        if (FileNameRules.HasPathSyntax(sourceFileName))
         {
             throw new ArgumentException("Source file name must be a plain file name.", nameof(sourceFileName));
         }

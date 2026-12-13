@@ -39,9 +39,10 @@ public sealed class AcceptedExecutionAdmissionTests
                 .AsTask());
 
         CompositionIssue issue = Assert.Single(refusal.Issues);
-        Assert.Equal(CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale, issue.Code);
+        Assert.Equal("capability.readiness.runtime-snapshot-stale", issue.Code);
         Assert.Equal(ExperienceIds.GeneralMerge, issue.OperationId);
-        Assert.Contains("catalog was reloaded", issue.Message, StringComparison.Ordinal);
+        Assert.Equal("The capability catalog was reloaded after this run was accepted, so its compilation is no longer published; the run was not started.",
+            issue.Message);
         Assert.Equal(0, destinations.Calls);
         Assert.False(File.Exists(outputPath));
     }

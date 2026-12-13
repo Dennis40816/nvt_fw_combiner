@@ -6,6 +6,8 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 internal sealed class CliChoiceRecordingCtrlRamAuthoring(ICtrlRamAuthoring inner) : ICtrlRamAuthoring
 {
+    private ReadOnlyMemory<byte> _discoveryBase;
+
     internal List<CtrlRamAuthoringDraftState?> Drafts { get; } = [];
 
     public bool IsCurrentBaseInspection(CtrlRamBaseInspection inspection)
@@ -26,6 +28,7 @@ internal sealed class CliChoiceRecordingCtrlRamAuthoring(ICtrlRamAuthoring inner
     public CtrlRamInspectionDisplay GetDiscoveryDisplayFromAcceptedBase(string icId, string number,
         ReadOnlyMemory<byte> acceptedBaseBytes)
     {
+        _discoveryBase = acceptedBaseBytes;
         return inner.GetDiscoveryDisplayFromAcceptedBase(icId, number, acceptedBaseBytes);
     }
 
@@ -33,6 +36,8 @@ internal sealed class CliChoiceRecordingCtrlRamAuthoring(ICtrlRamAuthoring inner
         string number, IReadOnlyDictionary<string, string> slotPaths, IReadOnlyDictionary<string, byte[]> inputBytes,
         CtrlRamAuthoringDraftState? firmwareVersionEdit = null)
     {
+        Assert.True(_discoveryBase.Equals((ReadOnlyMemory<byte>)inputBytes[CompositionSlotIds.ReplaceBase]),
+            "Slot discovery and session preparation must share the accepted Base buffer.");
         return inner.PrepareSession(session, icId, number, slotPaths, inputBytes, firmwareVersionEdit);
     }
 
