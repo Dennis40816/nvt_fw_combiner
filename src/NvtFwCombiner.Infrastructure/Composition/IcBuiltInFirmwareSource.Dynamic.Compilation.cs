@@ -5,7 +5,6 @@ using System.Globalization;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -45,7 +44,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         ArgumentNullException.ThrowIfNull(declaration);
         ArgumentNullException.ThrowIfNull(sources);
         ArgumentNullException.ThrowIfNull(mappings);
-        BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, declaration.Facts);
+        BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, declaration.Facts, out (IcPublishedRoute Route, IcCatalogSelectionDeclaration Declaration) published);
         if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
         {
             return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(refused.Refusal);
@@ -56,7 +55,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             : requestedMapCapacity is not null && requestedMapCapacity != capacity
             ? DynamicFailure<CompiledComposition>(new CompositionIssue("profile.v2.compile.map-selection-invalid",
                 "The selected trusted V2 profile must identify a canonical image map for the requested runtime reference-replace capacity and topology."))
-            : CompileDynamicRequest(identity, declaration, new IcRuleCompileRequest(
+            : CompileSelectedRequest(identity, published, selected.Require(), new IcRuleCompileRequest(
                 [new IcResolvedInput("reference-image", "reference-base", capacity.Value),
                     .. sources.Select(static source => new IcResolvedInput(source.AddressSpaceId, "source", source.Length))],
                 [.. mappings], []));
@@ -104,7 +103,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         }
         ImmutableDictionary<string, IcFactValue> runtimeFacts = identity.WorkflowId == ExperienceIds.CtrlRamReplace && topology is not null
             ? declaration.Facts.SetItem("ic-count", IcFactValue.Integer(topology.ChipCount)) : declaration.Facts;
-        BuiltInFirmwareSourceResult<IcRuleSelection> selectionResult = SelectDynamicDeclaration(identity, declaration, runtimeFacts);
+        BuiltInFirmwareSourceResult<IcRuleSelection> selectionResult = SelectDynamicDeclaration(identity, declaration, runtimeFacts, out (IcPublishedRoute Route, IcCatalogSelectionDeclaration Declaration) published);
         if (selectionResult is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
         {
             return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(refused.Refusal);
@@ -138,29 +137,35 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         BuiltInFirmwareSourceResult<ImmutableDictionary<string, IcResolvedProcessor>> processors = ResolveCtrlRamProcessors(selection, request);
         return processors is BuiltInFirmwareSourceResult<ImmutableDictionary<string, IcResolvedProcessor>>.Refused processorRefused
             ? new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(processorRefused.Refusal)
-            : CompileDynamicRequest(identity, declaration, new IcRuleCompileRequest(
+            : CompileSelectedRequest(identity, published, selection, new IcRuleCompileRequest(
                 [.. request.Bindings.Select(static binding => new IcResolvedInput(binding.BindingId, binding.SlotId, binding.ExactLengthBytes))],
                 [.. request.Mappings], processors.Require())
             {
                 FirmwareVersionEdit = request.FirmwareVersionEdit,
-            }, topology, runtimeFacts, capturedArtifacts: capturedReferences, physicalFacts: factsResult.Require());
+            }, topology, capturedArtifacts: capturedReferences, physicalFacts: factsResult.Require());
     }
 
     internal BuiltInFirmwareSourceResult<CompiledComposition> CompileDynamicRequest(
         CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration, IcRuleCompileRequest request,
         TopologySelection? topology = null, ImmutableDictionary<string, IcFactValue>? runtimeFacts = null, byte? fillByte = null,
-        IReadOnlyList<FirmwareArtifactPayload>? capturedArtifacts = null, bool specializeLogicalOutput = false,
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? physicalFacts = null)
+        IReadOnlyList<FirmwareArtifactPayload>? capturedArtifacts = null, bool specializeLogicalOutput = false)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(declaration);
         ArgumentNullException.ThrowIfNull(request);
-        BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, runtimeFacts ?? declaration.Facts);
-        if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
-        {
-            return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(refused.Refusal);
-        }
-        IcRuleSelection selection = selected.Require();
+        BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, runtimeFacts ?? declaration.Facts, out (IcPublishedRoute Route, IcCatalogSelectionDeclaration Declaration) published);
+        return selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused
+            ? new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(refused.Refusal)
+            : CompileSelectedRequest(identity, published, selected.Require(), request, topology, fillByte, capturedArtifacts, specializeLogicalOutput);
+    }
+
+    private BuiltInFirmwareSourceResult<CompiledComposition> CompileSelectedRequest(CapabilityRouteIdentity identity,
+        (IcPublishedRoute Route, IcCatalogSelectionDeclaration Declaration) published, IcRuleSelection selection,
+        IcRuleCompileRequest request, TopologySelection? topology = null, byte? fillByte = null,
+        IReadOnlyList<FirmwareArtifactPayload>? capturedArtifacts = null, bool specializeLogicalOutput = false,
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? physicalFacts = null)
+    {
+        (IcPublishedRoute row, IcCatalogSelectionDeclaration declaration) = published;
         if (selection.Plan.Traits.IsCtrlRam && topology is null)
         {
             return _source.Missing<CompiledComposition>("Dynamic.ReferenceReplace.RequestedTopology");
@@ -170,8 +175,6 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             return _source.Missing<CompiledComposition>("GeneralMerge.Initializer.FillByte");
         }
         IcRuleCatalog catalog = _source.Catalog.Require();
-        IcPublishedRoute row = catalog.PublishedRoutes.First(route => route.RouteId == identity.RouteId);
-        declaration = row.Publication.Selections.First(candidate => IcBuiltInFirmwarePublication.SameDynamicDeclaration(candidate, declaration));
         if (physicalFacts is null && request.FirmwareVersionEdit is not null)
         {
             BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap> factsResult =
@@ -204,24 +207,24 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             }
             physicalFacts = factsResult.Require();
         }
-        BuiltInIcTreeCapture capture = _source.Capture.Capture ?? throw new InvalidOperationException("An admitted catalog requires its capture.");
-        IcFileResult<IcCompilationIdentity> projected = IcContractProjector.ProjectIdentity(selection, identity.IcId,
-            capture.ReceiptSha256, capture.Identity, capture.FileHashes, capture.UnitHashes);
-        return projected is IcFileResult<IcCompilationIdentity>.Failure identityFailure
-            ? DynamicFailure<CompiledComposition>(identityFailure.Error)
+        BuiltInFirmwareSourceResult<IcCompilationIdentity> projected = _source.Publication.ProjectDynamicPublicationIdentity(identity, selection);
+        return projected is BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused identityFailure
+            ? new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(identityFailure.Refusal)
             : DynamicCompositionResult(IcContractProjector.ProjectDynamicComposition(catalog, selection, compiled,
-                ((IcFileResult<IcCompilationIdentity>.Success)projected).Value, profile, identity.MapVariant, request.Inputs, topology,
+                projected.Require(), profile, identity.MapVariant, request.Inputs, topology,
                 capturedArtifacts is null ? [] : [.. capturedArtifacts.Select(static artifact => artifact.Identity)], physicalFacts));
     }
 
     internal BuiltInFirmwareSourceResult<IcRuleSelection> SelectDynamicDeclaration(CapabilityRouteIdentity identity,
-        IcCatalogSelectionDeclaration declaration, ImmutableDictionary<string, IcFactValue> runtimeFacts)
+        IcCatalogSelectionDeclaration declaration, ImmutableDictionary<string, IcFactValue> runtimeFacts,
+        out (IcPublishedRoute Route, IcCatalogSelectionDeclaration Declaration) published)
     {
+        published = default;
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(declaration);
         return _source.Catalog is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused
             ? new BuiltInFirmwareSourceResult<IcRuleSelection>.Refused(refused.Refusal)
-            : _source.Publication.SelectDynamicDeclaration(identity, declaration, runtimeFacts);
+            : _source.Publication.SelectDynamicDeclaration(identity, declaration, runtimeFacts, out published);
     }
 
     internal static BuiltInFirmwareSourceResult<T>.Refused DynamicFailure<T>(IcFileError error)

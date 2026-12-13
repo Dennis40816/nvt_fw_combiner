@@ -46,26 +46,19 @@ internal sealed partial class ReportReviewViewModel
                 out long rangeStart,
                 out long rangeLength,
                 out long rangeEndExclusive);
-            items[index++] = new OutputDifferenceProjectionItem(
+            items[index] = new OutputDifferenceProjectionItem(
                 classification,
                 GetOutputDifferenceSectionLabel(difference, classification, language),
-                hasTypedRange ? rangeStart : -1,
-                hasTypedRange ? rangeLength : 0,
-                hasTypedRange ? rangeEndExclusive : -1,
-                GetLong(difference, "ChangedByteCount"),
-                IsAcceptedOutputDifference(difference, classification));
+                new(index, hasTypedRange ? rangeStart : -1, rangeLength, rangeEndExclusive,
+                    GetLong(difference, "ChangedByteCount"), IsAcceptedOutputDifference(difference, classification)));
+            index++;
         }
 
         return CreateOutputDifferenceProjection(
             items,
             index => ParseOutputDifference(reportJson, slices[index], language),
-            (sourceIndex, descriptor) => ParseHexDiffRange(
-                reportJson,
-                slices[sourceIndex],
-                descriptor,
-                outputSpaceId,
-                outputSize,
-                language),
+            descriptor => ParseHexDiffRange(reportJson, slices[descriptor.SourceIndex], descriptor, outputSpaceId, outputSize, language),
+            outputSize,
             outputSpaceId,
             language,
             cancellationToken);
@@ -91,22 +84,15 @@ internal sealed partial class ReportReviewViewModel
             items[index] = new OutputDifferenceProjectionItem(
                 difference.Classification,
                 GetOutputDifferenceSectionLabel(difference, language),
-                difference.Range.Start,
-                difference.Range.Length,
-                difference.Range.EndExclusive,
-                difference.ChangedByteCount,
-                IsAcceptedOutputDifference(difference));
+                new(index, difference.Range.Start, difference.Range.Length, difference.Range.EndExclusive,
+                    difference.ChangedByteCount, IsAcceptedOutputDifference(difference)));
         }
 
         return CreateOutputDifferenceProjection(
             items,
             index => ProjectOutputDifference(differences[index], language),
-            (sourceIndex, descriptor) => ProjectHexDiffRange(
-                differences[sourceIndex],
-                descriptor,
-                outputSpaceId,
-                outputSize,
-                language),
+            descriptor => ProjectHexDiffRange(differences[descriptor.SourceIndex], descriptor, outputSpaceId, outputSize, language),
+            reportedSize: null,
             outputSpaceId,
             language,
             cancellationToken);
@@ -115,7 +101,8 @@ internal sealed partial class ReportReviewViewModel
     private static OutputDifferenceProjection CreateOutputDifferenceProjection(
         IReadOnlyList<OutputDifferenceProjectionItem> items,
         Func<int, ReportLineViewModel> rowFactory,
-        Func<int, ReportHexDiffRangeDescriptor, ReportHexDiffRangeViewModel> hexDiffRowFactory,
+        Func<ReportHexDiffRangeDescriptor, ReportHexDiffRangeViewModel> hexDiffRowFactory,
+        long? reportedSize,
         string outputSpaceId,
         ShellLanguage language,
         CancellationToken cancellationToken)
@@ -125,7 +112,6 @@ internal sealed partial class ReportReviewViewModel
         var groupOrder = new List<DifferenceGroupBuilder>();
         var summaryBySection = new Dictionary<string, DifferenceSummaryBuilder>(StringComparer.Ordinal);
         var summaryOrder = new List<DifferenceSummaryBuilder>();
-        var hexDiffDescriptors = new ReportHexDiffRangeDescriptor[items.Count];
         int acceptedCount = 0;
         for (int index = 0; index < items.Count; index++)
         {
@@ -152,14 +138,7 @@ internal sealed partial class ReportReviewViewModel
             }
 
             group.SourceIndices.Add(index);
-            hexDiffDescriptors[index] = new ReportHexDiffRangeDescriptor(
-                index,
-                item.Start,
-                item.Length,
-                item.EndExclusive,
-                item.ChangedByteCount,
-                item.IsAccepted);
-            if (item.IsAccepted)
+            if (item.Range.IsAccepted)
             {
                 group.AcceptedCount++;
                 summary.AcceptedCount++;
@@ -214,10 +193,8 @@ internal sealed partial class ReportReviewViewModel
             groups,
             summaryRows,
             acceptedCount,
-            new ReportHexDiffSource(
-                hexDiffDescriptors,
-                outputSpaceId,
-                sourceIndex => hexDiffRowFactory(sourceIndex, hexDiffDescriptors[sourceIndex])));
+            new ReportHexDiffSource(items.Select(item => item.Range), outputSpaceId, reportedSize,
+                index => hexDiffRowFactory(items[index].Range)));
     }
 
     private static ReportLineViewModel ParseOutputDifference(
@@ -670,13 +647,7 @@ internal sealed partial class ReportReviewViewModel
     }
 
     private readonly record struct OutputDifferenceProjectionItem(
-        string Classification,
-        string SectionLabel,
-        long Start,
-        long Length,
-        long EndExclusive,
-        long ChangedByteCount,
-        bool IsAccepted);
+        string Classification, string SectionLabel, ReportHexDiffRangeDescriptor Range);
 
     private readonly record struct FormattedHexPreview(string Value, int ByteCount, bool IsComplete);
 }

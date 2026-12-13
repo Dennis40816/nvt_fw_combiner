@@ -59,7 +59,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 candidate => candidate.RouteId == identity.RouteId);
 
             BuiltInFirmwareSourceResult<CompiledComposition> result = resolveVersionMap
-                ? source.CompileBankReplace(identity, Assert.Single(row.Publication.Selections), request)
+                ? source.Compilation.CompileBankReplace(identity, Assert.Single(row.Publication.Selections), request)
                 : new IcBuiltInFirmwareRouteCompilation(source).CompileCtrlRamBanks(identity, row, request.Reference,
                     request.Topology.ChipCount, BankSelectionSourceRequests(plan, request), plan.AbLayout);
 
@@ -205,7 +205,7 @@ public sealed partial class IcRuleRouteComparisonTests
             (prepared, request) = RebindReleasedBankReference(identity, prepared, request, referenceBytes);
         }
         IcRuleSelection local = IcRuleCompiler.SelectBankLocal(products.Catalog, rule, request.Banks[0].BankInstanceId, request.Topology);
-        IcPublishedRoute parent = Assert.Single(products.DynamicSource.FindDynamicBankLocals(identity, local));
+        IcPublishedRoute parent = Assert.Single(products.DynamicSource.Publication.FindDynamicBankLocals(identity, local));
         CapabilityRouteIdentity localIdentity = new(identity.IcId, ExperienceIds.CtrlRamReplace,
             parent.Publication.Axes.IcCountVariant, parent.Publication.Axes.MapVariant);
         IcBuiltInFirmwareRouteCompilation compiler = new(products.DynamicSource);

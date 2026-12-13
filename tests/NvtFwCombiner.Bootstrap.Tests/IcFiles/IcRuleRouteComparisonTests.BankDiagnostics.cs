@@ -22,7 +22,7 @@ public sealed partial class IcRuleRouteComparisonTests
             int bankLength = checked((int)rule.Layout.Regions["a-bank"].Range.Length);
             FirmwareArtifactPayload reference = new(request.Reference.ArtifactId, request.Reference.Bytes[..bankLength]);
 
-            BuiltInFirmwareSourceResult<CompiledComposition> result = Comparison.Products.DynamicSource.CompileBankReplace(
+            BuiltInFirmwareSourceResult<CompiledComposition> result = Comparison.Products.DynamicSource.Compilation.CompileBankReplace(
                 identity, Comparison.DynamicDeclaration(identity, rule), request with { Reference = reference });
 
             BuiltInFirmwareSourceRefusal refusal =

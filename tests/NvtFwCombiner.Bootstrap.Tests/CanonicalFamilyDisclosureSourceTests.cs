@@ -19,8 +19,9 @@ public sealed class CanonicalFamilyDisclosureSourceTests
         BuiltInFirmwareCatalogBindings bindings = CompositionHostServices.CreateBuiltInFirmwareSource()
             .CreateCatalogBindings().Require();
         CanonicalCapabilityDisclosure? baseline = null;
-        CanonicalCapabilityCatalogSource source = new(bindings.LoadPolicy, bindings.IsDynamicRoute,
-            bindings.ResolveCompiledRoute, bindings.CreateDynamicRouteResolver, (definitions, dynamicDefinitions) =>
+        CanonicalCapabilityCatalogSource source = new(bindings with
+        {
+            LoadDisclosure = (definitions, dynamicDefinitions) =>
             {
                 Assert.DoesNotContain(definitions, definition => definition.Identity.WorkflowId == ExperienceIds.DpReplace);
                 baseline = bindings.LoadDisclosure(definitions, dynamicDefinitions);
@@ -37,7 +38,8 @@ public sealed class CanonicalFamilyDisclosureSourceTests
                 }
                 Assert.Equal(CapabilityFamilyRelationship.Standalone, actual.GetFamilySummary("NT99999").Relationship);
                 return actual;
-            }, bindings.LoadFullImageMetadataPlans, bindings.PreloadDependencies);
+            },
+        });
         CapabilityCatalogLoadResult loaded = source.Load(TestContext.Current.CancellationToken);
         Assert.True(loaded.Succeeded);
         Assert.NotNull(baseline);
@@ -138,9 +140,10 @@ public sealed class CanonicalFamilyDisclosureSourceTests
     {
         V2BuiltInFirmwareSource source = new();
         BuiltInFirmwareCatalogBindings bindings = source.CreateCatalogBindings().Require();
-        return new CanonicalCapabilityCatalogSource(
-            () => BuiltInFirmwareComparisonTestSupport.RebindV2Policy(bindings.LoadPolicy(), source),
-            bindings.IsDynamicRoute, bindings.ResolveCompiledRoute, bindings.CreateDynamicRouteResolver,
-            disclosure, bindings.LoadFullImageMetadataPlans, bindings.PreloadDependencies);
+        return new CanonicalCapabilityCatalogSource(bindings with
+        {
+            LoadPolicy = () => BuiltInFirmwareComparisonTestSupport.RebindV2Policy(bindings.LoadPolicy(), source),
+            LoadDisclosure = disclosure,
+        });
     }
 }

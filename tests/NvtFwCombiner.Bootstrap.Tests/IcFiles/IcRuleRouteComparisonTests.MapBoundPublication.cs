@@ -41,7 +41,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(catalog,
                     route.Identity.IcId, declaration.BindingId, declaration.Facts)).Value;
                 string map = IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(route.Identity, selection);
-                if (route.Identity.WorkflowId != ExperienceIds.AbMerge || IcBuiltInFirmwareSource.MatchesDeclaredCommonAbFormat(selection, map))
+                if (route.Identity.WorkflowId != ExperienceIds.AbMerge || IcBuiltInFirmwarePublication.MatchesDeclaredCommonAbFormat(selection, map))
                 {
                     cases.Add(route.Identity.RouteId, index);
                 }

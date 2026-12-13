@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -20,43 +19,12 @@ public sealed partial class ScriptInterpretersPage : UserControl
         {
             return;
         }
-        IReadOnlyList<IStorageFile> files = [];
-        try
-        {
-            if (TopLevel.GetTopLevel(this)?.StorageProvider is not { CanOpen: true } storage)
+        await ScriptSettingsPage.PickFileAsync(this, vm.Text.BrowseInterpreter, new("EXE") { Patterns = ["*.exe"] },
+            () => ReferenceEquals(vm, DataContext) && vm.CanEdit, (_, path) =>
             {
-                vm.ReportUnavailable();
-                return;
-            }
-            files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = vm.Text.BrowseInterpreter,
-                AllowMultiple = false,
-                FileTypeFilter = [new FilePickerFileType("EXE") { Patterns = ["*.exe"] }],
-            });
-            if (files.Count > 0 && IsEffectivelyVisible && ReferenceEquals(vm, DataContext) && vm.CanEdit)
-            {
-                if (files[0].TryGetLocalPath() is { } path)
-                {
-                    SetPath(vm, id, path);
-                }
-                else
-                {
-                    vm.ReportUnavailable();
-                }
-            }
-        }
-        catch (Exception)
-        {
-            vm.ReportUnavailable();
-        }
-        finally
-        {
-            foreach (IStorageFile file in files)
-            {
-                file.Dispose();
-            }
-        }
+                SetPath(vm, id, path);
+                return Task.CompletedTask;
+            }, vm.ReportUnavailable);
     }
 
     private void Clear_OnClick(object? sender, RoutedEventArgs e)
