@@ -41,11 +41,9 @@ public sealed class ExternalProcessorProtocolPlan
     internal static string RequirePlainFileName(string value, string parameterName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value, parameterName);
-        return value.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            value is "." or ".." ||
-            Path.GetFileName(value) != value
-                ? throw new ArgumentException("External processor staging file names must be plain file names.", parameterName)
-                : value;
+        return FileNameRules.HasPathSyntax(value)
+            ? throw new ArgumentException("External processor staging file names must be plain file names.", parameterName)
+            : value;
     }
 }
 

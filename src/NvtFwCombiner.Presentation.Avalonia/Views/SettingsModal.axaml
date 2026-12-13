@@ -3,7 +3,6 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
-    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     x:DataType="vm:MainWindowViewModel"
     AutomationProperties.Name="{Binding SettingsPreview.Title}"
     Focusable="True"
@@ -13,10 +12,8 @@
   <UserControl.Styles>
     <StyleInclude Source="avares://NvtFwCombiner.Presentation.Avalonia/Styles/SettingsVersionStyles.axaml" />
   </UserControl.Styles>
-  <Grid>
   <Border
       x:Name="SettingsSurface"
-      IsEnabled="{Binding !IcFileEditor.IsOpen, FallbackValue=True}"
       Classes="modalSurface"
       Margin="14,10,14,12"
       Padding="0"
@@ -62,6 +59,4 @@
       </Border>
     </Grid>
   </Border>
-  <views:IcFileEditorModal DataContext="{Binding IcFileEditor}" />
-  </Grid>
 </UserControl>

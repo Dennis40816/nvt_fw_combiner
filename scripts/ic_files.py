@@ -9,6 +9,13 @@ sequence entries and plain scalars are accepted and emitted in the draft's style
 Full-line comments stay with the following entry; headers and trailers stay at the
 file boundaries. Inline comments, multiline scalars and YAML graph/tag constructs
 are rejected. This is an authoring formatter, not a firmware/schema validator.
+
+Source loader version 2 expands to the same runtime schema and loader identity.
+A copy-from pair names a file and a literal record ID in the same section.
+rename substitutes strings in declaration order. for-ic-count emits one record
+per listed count, replacing {count} and including rows from since-ic-count on.
+An include with fact-sets selects every ID in declaration order. Partial includes
+keep their explicit references. H1 and the lock always cover the expanded tree.
 """
 
 from __future__ import annotations
@@ -238,6 +245,106 @@ class YamlDocument:
         emit(self.root, 0)
         lines.extend(self.trailer)
         return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+# Shared with the structural checker for whole and selective includes.
+GROUP_REFS = {
+    "regions": "region-refs",
+    "fields": "field-refs",
+    "inputs": "input-refs",
+    "integrity": "integrity-refs",
+    "checks": "check-refs",
+    "extents": "extent-refs",
+}
+
+
+def expand_record(value, names, count):
+    if isinstance(value, list):
+        return [expand_record(item, names, count) for item in value
+                if not isinstance(item, dict) or item.get("since-ic-count", 0) <= count]
+    if isinstance(value, dict):
+        return {key: expand_record(item, names, count) for key, item in value.items()
+                if key not in ("for-ic-count", "since-ic-count")}
+    if isinstance(value, str):
+        for old, new in names.items():
+            value = value.replace(old, new)
+        if count:
+            value = value.replace("{count}", str(count))
+    return value
+
+
+def expand_sources(documents: dict[str, YamlDocument]) -> dict[str, bytes]:
+    """Expand only authored v2 records. Keep their compact spelling for fmt writes."""
+    compact = {}
+    records = {}
+    sections = ("fact-sets", "layouts", "rules", "plans", "contracts", "invocations",
+                "read-views", "physical-maps")
+    for path, doc in documents.items():
+        root = doc.root.value
+        if "loader-version" in root:
+            compact[path] = doc.render()
+            version = root.pop("loader-version")
+            if version.value != 2:
+                raise FormatError(path, version.line, "unsupported IC source loader version")
+        for key in sections:
+            for item in root.get(key, Node([])).value:
+                if isinstance(item.value, dict) and "id" in item.value:
+                    records[path, key, item.value["id"].value] = item
+
+    # References address literal records in the same section, never another copy.
+    for path in compact:
+        root = documents[path].root.value
+        for key in sections:
+            if key not in root:
+                continue
+            rows = []
+            for item in root[key].value:
+                if "copy-from" not in item.value and "for-ic-count" not in item.value:
+                    rows.append(item)
+                    continue
+                row = item.plain()
+                names = {}
+                if "copy-from" in row:
+                    source, identity = row.pop("copy-from")
+                    names = row.pop("rename", {})
+                    if row:
+                        raise FormatError(path, item.line, "a copy cannot override fields")
+                    original = records.get((source, key, identity))
+                    if original is None:
+                        raise FormatError(path, item.line,
+                                          f"unknown {key} record in {source}: {identity}")
+                    row = original.plain()
+                for count in row.get("for-ic-count", [0]):
+                    rows.append(node_from(expand_record(row, names, count), item.line))
+            root[key].value = rows
+
+    facts = {(path, item.value["id"].value): item.value
+             for path, doc in documents.items() if "fact-sets" in doc.root.value
+             for item in doc.root.value["fact-sets"].value}
+    for path in compact:
+        for layout in documents[path].root.value.get("layouts", Node([])).value:
+            if "include" not in layout.value:
+                continue
+            includes = []
+            for entry in layout.value["include"].value:
+                if "fact-sets" not in entry.value:
+                    includes.append(entry)
+                    continue
+                if entry.value.keys() != {"file", "fact-sets"}:
+                    raise FormatError(path, entry.line,
+                                      "whole fact sets require only file and fact-sets")
+                file = entry.value["file"].value
+                for name in entry.value["fact-sets"].value:
+                    group = facts.get((file, name.value))
+                    if group is None:
+                        raise FormatError(path, name.line,
+                                          f"Dangling or escaping include: {file} {name.value}")
+                    refs = {ref: [row.value["id"].value for row in group[key].value]
+                            for key, ref in GROUP_REFS.items() if key in group and group[key].value}
+                    include = {"file": file, "fact-set": name.value, **refs}
+                    includes.append(node_from(include, name.line))
+            layout.value["include"].value = includes
+    return compact
 
 
 def expanded(node: Node) -> bool:
@@ -611,7 +718,7 @@ def replace_all(changes: dict[Path, tuple[bytes | None, bytes]]) -> None:
 
 def format_tree(root: Path, config_path: Path, check: bool) -> int:
     try:
-        return _format_tree(root, config_path, check)
+        return int(prepare_tree(root, config_path, check) is None)
     except RecursionError as error:
         raise FormatError(root, 1, "input nesting exceeds the supported depth") from error
 
@@ -624,7 +731,8 @@ def required_key(document: dict[str, Any], name: str, path: Path) -> Any:
         raise FormatError(path, 1, f"missing required key {name!r}") from error
 
 
-def _format_tree(root: Path, config_path: Path, check: bool) -> int:
+def prepare_tree(root: Path, config_path: Path, check: bool) -> dict[str, Source] | None:
+    """Return the validated, expanded source snapshot, or None for check-mode drift."""
     root = root.resolve()
     if not root.is_dir():
         raise FormatError(root, 1, "root must be an existing directory")
@@ -642,14 +750,6 @@ def _format_tree(root: Path, config_path: Path, check: bool) -> int:
         if not folder.resolve().is_relative_to(root):
             raise FormatError(folder, 1, "source folder escapes root")
         files = sorted([*folder.rglob("*.yaml"), *folder.rglob("*.yml")])
-        if not files:
-            continue
-        schema_path = (root / "schema" / required_key(policy, "schema", config_path)).resolve()
-        schema = (
-            required_key(override, "fallbackSchema", config_path)
-            if kind == "override" and not schema_path.exists()
-            else schemas.load(schema_path)
-        )
         for path in files:
             if path.is_symlink() or not path.resolve().is_relative_to(root):
                 raise FormatError(path, 1, "source symlinks / escaping paths are forbidden")
@@ -657,19 +757,27 @@ def _format_tree(root: Path, config_path: Path, check: bool) -> int:
             document = YamlDocument(relative, path.read_bytes())
             if not isinstance(document.root.value, dict):
                 raise FormatError(relative, 1, "source document must be a mapping")
-            try:
-                schemas.order(document.root, schema, schema_path, relative)
-            except RecursionError as error:
-                raise FormatError(relative, document.root.line, f"malformed source or schema: {error}") from error
             sources.append(Source(path, relative, kind, policy, document))
     if not any(source.kind != "override" for source in sources):
         raise FormatError(root, 1, "no IC source files found")
+    authored = expand_sources({source.relative: source.document for source in sources})
+    for source in sources:
+        policy, kind = source.config, source.kind
+        schema_path = (root / "schema" / required_key(policy, "schema", config_path)).resolve()
+        schema = (
+            required_key(override, "fallbackSchema", config_path)
+            if kind == "override" and not schema_path.exists()
+            else schemas.load(schema_path)
+        )
+        schemas.order(source.document.root, schema, schema_path, source.relative)
     sources.sort(key=lambda source: source.relative)
     identities = source_index(sources, local_fields)
     find_uses(sources, identities)
     by_path = {source.relative: source for source in sources}
     canonical = {source.relative: source.document.render() for source in sources}
     hashes = {path: hashlib.sha256(raw).hexdigest() for path, raw in canonical.items()}
+    # H1 and lock edges describe the expanded bytes. Only fmt edits authoring files.
+    canonical.update(authored)
     reasons: dict[str, list[str]] = {}
     h3_cache: dict[str, str] = {}
     for source in sources:
@@ -761,7 +869,7 @@ def _format_tree(root: Path, config_path: Path, check: bool) -> int:
     for path, messages in sorted(reasons.items()):
         print(f"{path}: {'; '.join(dict.fromkeys(messages))}")
     if check:
-        return 1 if reasons else 0
+        return None if reasons else by_path
     changes = {
         source.path: (source.document.raw, canonical[source.relative])
         for source in sources
@@ -771,7 +879,7 @@ def _format_tree(root: Path, config_path: Path, check: bool) -> int:
         changes[lock_path] = old_lock, lock_bytes
     replace_all(changes)
     print(f"Formatted {len(sources)} files; changed {len(changes)} files.")
-    return 0
+    return by_path
 
 
 def main(argv: list[str] | None = None) -> int:

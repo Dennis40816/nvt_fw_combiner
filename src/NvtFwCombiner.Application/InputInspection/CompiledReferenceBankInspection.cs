@@ -47,7 +47,10 @@ internal static class CompiledReferenceBankInspection
             {
                 CompiledInputArtifactObservationResult observed = CompiledInputArtifactObservationService.Observe(
                     bank.LocalComposition, localId, slices[bank.Reference.ArtifactId], local);
-                observations.Add(new(bank.BankId, bank.Reference, observed.Versions.Single()));
+                if (observed.Versions.SingleOrDefault() is { } version)
+                {
+                    observations.Add(new(bank.BankId, bank.Reference, version));
+                }
             }
 
             foreach ((string ruleId, InputLoadValidationEvaluationResult result) in local.InputLoad)

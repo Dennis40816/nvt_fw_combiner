@@ -141,8 +141,6 @@ public sealed partial class IcRuleRouteComparisonTests
             ("Physical.BankReference.FinalizationKind", left.BankReference?.FinalizationKind, right.BankReference?.FinalizationKind),
             ("Physical.AllowsConditionalProcessor", left.AllowsConditionalProcessor, right.AllowsConditionalProcessor),
             ("Physical.ProcessorWriteViewIds", left.ProcessorWriteViewIds, right.ProcessorWriteViewIds),
-            ("Physical.NvtEndFlagResolution", left.NvtEndFlagResolution, right.NvtEndFlagResolution),
-            ("Physical.ResolvedMetadataStructures", left.ResolvedMetadataStructures, right.ResolvedMetadataStructures),
             // A nested comparison may hold an IC composition on both sides, which keeps its captures on its own context.
             ("Physical.CapturedArtifacts", (expected.V2Details.Provenance.Context as MapBoundV2CompilationContext)?.ResolvedMap.ArtifactIdentities ??
                 (IEnumerable<FirmwareArtifactIdentity>?)(expected.V2Details.Provenance.Context as IcPhysicalMapCompilationContext)?.CapturedArtifacts,
@@ -167,10 +165,9 @@ public sealed partial class IcRuleRouteComparisonTests
                         ? actual.V2Details.Provenance.DefinitionContentHash : bank.DefinitionContentHash));
                 continue;
             }
-            differences.AddRange(field == "Physical.NvtEndFlagResolution"
-                ? IcMetadataComparisonFixture.CompareEndFlagReadRevision(left.MapId, left.NvtEndFlagResolution,
-                    right.NvtEndFlagResolution, field)
-                : IcContractStructuralComparer.AllDifferences(expectedValue, actualValue, field));
+            differences.AddRange(IcContractStructuralComparer.AllDifferences(expectedValue, actualValue, field));
         }
+        differences.AddRange(IcMetadataComparisonFixture.CompareResolvedMetadata(left.MapId, "Physical",
+            left.NvtEndFlagResolution, right.NvtEndFlagResolution, left.ResolvedMetadataStructures, right.ResolvedMetadataStructures));
     }
 }

@@ -26,10 +26,12 @@ public static partial class CompositionIssueSnapshotProjector
             throw new ArgumentException("TP SVN inputs require the accepted session's complete authoring scope.", nameof(identity));
         }
         bool general = session.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace;
-        if (general && session.ExactCapability is not null && session.InputSlotStatuses.Count == 0)
+        if (general && session.InputSlotStatuses.Count == 0)
         {
             // GeneralSelectedFileInspection owns General captures; there is no TP SVN producer or slot inspection publication.
-            return Array.AsReadOnly<CompositionIssueTpSvnInput>([]);
+            return session.MatchingCapability is not null
+                ? Array.AsReadOnly<CompositionIssueTpSvnInput>([])
+                : throw new ArgumentException("TP SVN inputs require the accepted session's exact capability.", nameof(session));
         }
         if (session.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection) is null || session.InputSlotStatuses.Count == 0 ||
             session.InputSlotStatuses.Count != session.Slots.Count(static slot => slot.SelectedPath is not null))

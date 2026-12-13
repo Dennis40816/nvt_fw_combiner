@@ -162,13 +162,18 @@ public sealed class ActiveSessionSnapshot
         }
     }
 
+    internal ResolvedCapability? MatchingCapability =>
+        ExactCapability is { } capability &&
+        capability.Identity.WorkflowId == WorkflowId && capability.Identity.RouteId == SelectedRouteId &&
+        capability.ResolutionToken == ResolutionToken && capability.CapabilityFingerprint == CapabilityFingerprint &&
+        capability.CompiledComposition.CompilationFingerprint == CompilationFingerprint
+            ? capability
+            : null;
+
     /// <summary>Returns the exact capability only after the requested result is current.</summary>
     public ResolvedCapability? GetAcceptedCapability(AuthoringDerivedResultKind kind)
     {
-        return ExactCapability is { } capability &&
-            capability.Identity.WorkflowId == WorkflowId && capability.Identity.RouteId == SelectedRouteId &&
-            capability.ResolutionToken == ResolutionToken && capability.CapabilityFingerprint == CapabilityFingerprint &&
-            capability.CompiledComposition.CompilationFingerprint == CompilationFingerprint &&
+        return MatchingCapability is { } capability &&
             DerivedPublications.Any(publication =>
                 publication.Kind == kind &&
                 StringComparer.Ordinal.Equals(

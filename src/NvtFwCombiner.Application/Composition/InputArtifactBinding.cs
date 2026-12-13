@@ -78,11 +78,7 @@ public sealed class InputArtifactBinding
 
     private static void EnsureOriginalFileName(string value)
     {
-        if (string.IsNullOrWhiteSpace(value) ||
-            value.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            value is "." or ".." ||
-            value.Any(char.IsControl) ||
-            Path.GetFileName(value) != value)
+        if (string.IsNullOrWhiteSpace(value) || FileNameRules.HasPathOrControlSyntax(value))
         {
             throw new ArgumentException(
                 "Original file name must be a plain filename without path or control syntax.",
