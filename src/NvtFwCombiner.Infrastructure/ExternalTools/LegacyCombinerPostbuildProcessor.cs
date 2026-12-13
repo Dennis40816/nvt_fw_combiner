@@ -33,7 +33,7 @@ public sealed class LegacyCombinerPostbuildProcessor : IExternalProcessor
             toolRoot,
             stagingRoot,
             processRunner,
-            [new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild)],
+            new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
             runtimeDeployment);
     }
 

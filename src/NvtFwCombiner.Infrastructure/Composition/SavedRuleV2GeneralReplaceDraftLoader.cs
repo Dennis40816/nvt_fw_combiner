@@ -39,7 +39,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                 null,
                 admission.ParentBinding,
                 null,
-                null,
                 admission.Issues);
         }
 
@@ -54,13 +53,11 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                 null,
                 admission.ParentBinding,
                 null,
-                null,
                 issues)
             : new SavedRuleV2DraftLoadResult<GeneralMappingDraftState>(
                 projection.Draft,
                 admission.ParentBinding,
                 projection.ExecutionIdentity,
-                projection.ResourcePolicy,
                 []);
     }
 
@@ -68,7 +65,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         GeneralReplaceFailed(SavedRuleValidationIssue issue)
     {
         return new SavedRuleV2DraftLoadResult<GeneralMappingDraftState>(
-            null,
             null,
             null,
             null,

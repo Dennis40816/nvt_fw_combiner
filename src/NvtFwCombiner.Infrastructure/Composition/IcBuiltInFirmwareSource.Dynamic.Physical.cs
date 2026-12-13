@@ -65,7 +65,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                     item.Family.FamilyVersion == declaredSource.FamilyVersion && item.Declaration.SourceContentHash == declaredSource.ContentHash)))
             .Select(static item => item.Family)
             .DistinctBy(static family => (family.FamilyId, family.FamilyVersion, family.FamilyContentHash))];
-        if (owners is not [FirmwareFamilyResolutionDefinition owner] || selection.Layout.Size.Length is not { } capacity)
+        if (owners is not [FirmwareFamilyResolutionDefinition owner])
         {
             return _source.Missing<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>("Dynamic.Physical.DeclaredMapOwnerAndCapture");
         }
@@ -97,6 +97,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             return DynamicFailure<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>([topologyIssue]);
         }
         ImmutableHashSet<string> candidates = ImmutableHashSet.Create(StringComparer.Ordinal, identity.MapVariant);
+        long capacity = selection.Layout.Size.Length!.Value;
         FirmwareMapResolutionInputs inputs = new(identity.IcId, identity.WorkflowId, capacity, topology, artifacts);
         FirmwareArtifactPayload[] envelopeSources = selection.Layout.SourceEnvelope is { } envelope
             ? [.. artifacts.Where(artifact => artifact.ArtifactId == envelope.Binding.SourceSlotId)] : [];
