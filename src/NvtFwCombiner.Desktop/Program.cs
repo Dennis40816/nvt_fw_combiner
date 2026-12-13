@@ -21,13 +21,11 @@ internal static class Program
 
         string? managedRoot;
         string? statePath;
-        bool registryLocatorSupplied;
         string? registryLocator;
         string[] remaining;
         try
         {
-            (managedRoot, statePath, registryLocatorSupplied, registryLocator, remaining) =
-                ParseManagedHostOptions(args);
+            (managedRoot, statePath, registryLocator, remaining) = ParseManagedHostOptions(args);
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
         {
@@ -35,7 +33,7 @@ internal static class Program
             return 64;
         }
         IReadOnlyList<string> updateSourceRegistryPaths = UpdateSourceRegistryLocator.ResolveAll(
-            registryLocatorSupplied,
+            registryLocator is not null,
             registryLocator,
             Environment.GetEnvironmentVariable);
         using IInheritedManagedProcessLifetimeCapture lifetime =
@@ -66,12 +64,11 @@ internal static class Program
                 localStateDirectory,
                 remaining,
                 GetCaptureProtectedInputs(remaining, statePath,
-                    registryLocatorSupplied || !string.IsNullOrWhiteSpace(
+                    registryLocator is not null || !string.IsNullOrWhiteSpace(
                         Environment.GetEnvironmentVariable(UpdateSourceRegistryLocator.EnvironmentVariableName)),
                     updateSourceRegistryPaths));
         }
-        catch (Exception exception) when (remaining.Any(static arg =>
-            arg == "--capture" || arg.StartsWith("--capture=", StringComparison.Ordinal)))
+        catch (Exception exception) when (remaining.Any(DesktopApplication.IsCaptureArgument))
         {
             Console.Error.WriteLine($"startup request '{string.Join(" ", remaining)}': {exception.Message}");
             return 70;
@@ -81,7 +78,7 @@ internal static class Program
     internal static IReadOnlyList<string> GetCaptureProtectedInputs(
         string[] args, string? statePath, bool registryOverrideSupplied, IReadOnlyList<string> registryPaths)
     {
-        return args.Any(static arg => arg == "--capture" || arg.StartsWith("--capture=", StringComparison.Ordinal))
+        return args.Any(DesktopApplication.IsCaptureArgument)
             ? [statePath ?? JsonVersionManagerStateStore.GetDefaultPath(),
                 .. (registryOverrideSupplied ? registryPaths : []).Where(static path =>
                     !Uri.TryCreate(path, UriKind.Absolute, out Uri? uri) || uri.IsFile)]
@@ -97,7 +94,7 @@ internal static class Program
         string localStateDirectory)
     {
         var host = CompositionHostServices.Create(localStateDirectory);
-        ManagedAppVersion appVersion = ManagedAppVersion.FromAssembly(typeof(DesktopApplication).Assembly);
+        var appVersion = ManagedAppVersion.FromAssembly(typeof(DesktopApplication).Assembly);
         IVersionManagementExperience versionManagement =
             CompositionHostServices.CreateVersionManagementExperience(
                 appVersion.ToString(),
@@ -138,27 +135,18 @@ internal static class Program
             userScriptInterpreterSettings: host.UserScriptInterpreterSettings);
     }
 
-    private static (
-        string? ManagedRoot,
-        string? StatePath,
-        bool RegistryLocatorSupplied,
-        string? RegistryLocator,
-        string[] Remaining) ParseManagedHostOptions(
-        string[] args)
+    private static (string? ManagedRoot, string? StatePath, string? RegistryLocator, string[] Remaining)
+        ParseManagedHostOptions(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
         string? managedRoot = null;
         string? statePath = null;
-        bool registryLocatorSupplied = false;
         string? registryLocator = null;
         var remaining = new List<string>();
         for (int index = 0; index < args.Length; index++)
         {
             string option = args[index];
-            if (option is not (
-                "--managed-root" or
-                "--state-path" or
-                "--update-source-registry-path"))
+            if (option is not ("--managed-root" or "--state-path" or "--update-source-registry-path"))
             {
                 remaining.Add(option);
                 continue;
@@ -178,10 +166,9 @@ internal static class Program
             else
             {
                 _ = Path.GetFullPath(value);
-                registryLocatorSupplied = true;
                 registryLocator = value;
             }
         }
-        return (managedRoot, statePath, registryLocatorSupplied, registryLocator, [.. remaining]);
+        return (managedRoot, statePath, registryLocator, [.. remaining]);
     }
 }
