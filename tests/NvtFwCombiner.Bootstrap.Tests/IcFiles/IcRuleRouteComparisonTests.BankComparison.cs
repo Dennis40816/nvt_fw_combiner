@@ -214,7 +214,7 @@ public sealed partial class IcRuleRouteComparisonTests
         (V2RuntimeReferenceBankReplacePlan _, IcBankReplaceCompileRequest request,
             ImmutableArray<PlanDifference> _) = PrepareCanonicalBankComparison(products.Catalog, identity, rule, 0, false,
             out string blocker) ?? throw new InvalidDataException(blocker);
-        CompiledComposition actual = products.DynamicSource.CompileBankReplace(identity, DynamicDeclaration(identity, rule), request).Require();
+        CompiledComposition actual = products.DynamicSource.Compilation.CompileBankReplace(identity, DynamicDeclaration(identity, rule), request).Require();
         IPhysicalCompilationContext physical = Assert.IsType<IPhysicalCompilationContext>(actual.V2Details.Provenance.Context, exactMatch: false);
         Assert.NotNull(physical.BankReference);
         return physical.BankReference.Banks[0];

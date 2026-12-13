@@ -35,10 +35,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
             {
                 foreach (IReadOnlyList<string> selection in selections)
                 {
-                    bool success = capacity is long length
-                        ? host.Compiler.TryCompilePublishedClassificationCandidate(
-                            route, length, selection, out ResolvedCapability? candidate)
-                        : host.Compiler.TryCompilePublishedClassificationCandidate(route, selection, out candidate, map);
+                    bool success = host.Compiler.TryCompilePublishedClassificationCandidate(
+                        route, selection, out ResolvedCapability? candidate, capacity is null ? map : null, capacity);
                     Assert.True(success, route.Identity.RouteId);
                     Assert.NotNull(candidate);
                     _ = compiled.Add(candidate.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
@@ -406,8 +404,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
 
         bool recognized = host.Canonical.Compiler.TryCompileStandardMerge(
             "NT51929",
-            dpInputLength: 0x40000,
-            out CompiledComposition? composition,
+            dpInputLength: 0x40000, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
         CapabilityResolutionResult afterCompile = host.Canonical.Catalog.ResolveUniqueRoute(
                 "NT51929",
@@ -576,8 +574,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     {
         bool recognized = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             "NT51923",
-            dpInputLength: 0x40000,
-            out CompiledComposition? composition,
+            dpInputLength: 0x40000, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
         CapabilityResolutionResult canonical = BootstrapTestHost.Canonical.Catalog.ResolveUniqueRoute(
                 "NT51923",
@@ -607,8 +605,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
                 "1-ic");
         bool standardRecognized = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            dpInputLength: 0x40000,
-            out CompiledComposition? standardComposition,
+            dpInputLength: 0x40000, selectedInputSlotIds: null,
+            out CompiledComposition? standardComposition, out _,
             out IReadOnlyList<CompositionIssue> standardIssues);
 
         Assert.False(standard.Succeeded);

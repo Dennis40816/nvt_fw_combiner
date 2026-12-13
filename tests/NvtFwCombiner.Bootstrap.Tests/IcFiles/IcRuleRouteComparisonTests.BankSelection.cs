@@ -69,7 +69,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 IcPublishedPlanBinding.Admit(row, declaration, catalog, source.Capture.Capture!.Identity,
                     source.ReadRuntimeAuthority(identity).Require(), request, facts.Except(declaration.Facts).ToImmutableDictionary())).Value;
             CompiledComposition actual = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Available>(
-                new IcBuiltInFirmwareRouteCompilation(source).CompileCtrlRamBanks(identity, row, request.Reference, count,
+                source.Compilation.CompileCtrlRamBanks(identity, row, request.Reference, count,
                     BankSelectionSourceRequests(prepared, request), source.ReadAbCtrlRamRoute(identity, request.Reference).Require().Layout)).Value;
 
             Assert.Empty(NeutralPlanComparison.Compare(prepared.Plan, runtime.Plan));
@@ -93,7 +93,7 @@ public sealed partial class IcRuleRouteComparisonTests
             BuiltInFirmwareSourceResult<CompiledComposition> expected = Comparison.Products.DynamicSource.Missing<CompiledComposition>(
                 "Dynamic.ReferenceBanks.ExactCountAndBankSelection");
 
-            BuiltInFirmwareSourceResult<CompiledComposition> actual = new IcBuiltInFirmwareRouteCompilation(Comparison.Products.DynamicSource)
+            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.Compilation
                 .CompileCtrlRamBanks(identity, row, new FirmwareArtifactPayload("reference-base", new byte[1]), count,
                     [new V2RuntimeReferenceBankReplaceRequest(bank, new V2RuntimeReferenceReplaceCompileRequest([], []))],
                     Comparison.CompileBankComparisonLayout(binding));
@@ -133,7 +133,7 @@ public sealed partial class IcRuleRouteComparisonTests
             BankReplaceRouteBinding binding = Comparison.Products.FindBankDefinition(identity.RouteId) ?? throw new InvalidDataException("No bank route.");
 
             BuiltInFirmwareSourceRefusal actual = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-                new IcBuiltInFirmwareRouteCompilation(source).CompileCtrlRamBanks(identity, row,
+                source.Compilation.CompileCtrlRamBanks(identity, row,
                     new FirmwareArtifactPayload("reference-base", new byte[1]), 3,
                     [new V2RuntimeReferenceBankReplaceRequest("a-bank", new V2RuntimeReferenceReplaceCompileRequest([], []))],
                     Comparison.CompileBankComparisonLayout(binding))).Refusal;
@@ -163,9 +163,9 @@ public sealed partial class IcRuleRouteComparisonTests
             };
             row = row with { Publication = row.Publication with { Selections = [unrelated, declaration] } };
             CompiledComposition layout = source.ReadAbCtrlRamRoute(identity, request.Reference).Require().Layout;
-            BuiltInFirmwareSourceResult<CompiledComposition> expected = source.CompileBankReplace(identity, declaration, request, layout);
+            BuiltInFirmwareSourceResult<CompiledComposition> expected = source.Compilation.CompileBankReplace(identity, declaration, request, layout);
 
-            BuiltInFirmwareSourceResult<CompiledComposition> actual = new IcBuiltInFirmwareRouteCompilation(source)
+            BuiltInFirmwareSourceResult<CompiledComposition> actual = source.Compilation
                 .CompileCtrlRamBanks(identity, row, request.Reference, 2, BankSelectionSourceRequests(prepared, request), layout);
 
             CompiledComposition direct = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Available>(expected).Value;

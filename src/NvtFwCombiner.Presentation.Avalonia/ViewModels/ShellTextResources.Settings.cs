@@ -8,9 +8,9 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ShellTextResources
 {
-    public string SettingsAppGroupLabel => Language == ShellLanguage.ChineseTraditional ? "程式" : "App";
-    public string SettingsBuildGroupLabel => Language == ShellLanguage.ChineseTraditional ? "建置" : "Build";
-    public string SettingsAboutGroupLabel => Language == ShellLanguage.ChineseTraditional ? "關於" : "About";
+    public string SettingsAppGroupLabel => SelectLanguage("App", "程式");
+    public string SettingsBuildGroupLabel => SelectLanguage("Build", "建置");
+    public string SettingsAboutGroupLabel => SelectLanguage("About", "關於");
 
     public string SettingsOverviewNavigationLabel { get; private init; } = string.Empty;
 
@@ -207,9 +207,7 @@ internal sealed partial class ShellTextResources
 
     public string FormatSupportMatrixRouteCount(int count)
     {
-        return Language == ShellLanguage.ChineseTraditional
-            ? $"{count} 條路徑"
-            : $"{count} {(count == 1 ? "route" : "routes")}";
+        return SelectLanguage($"{count} {(count == 1 ? "route" : "routes")}", $"{count} 條路徑");
     }
 
     public string SupportMatrixCatalogStateValue(
@@ -217,14 +215,10 @@ internal sealed partial class ShellTextResources
     {
         return state switch
         {
-            CanonicalSupportMatrixCatalogState.Loading =>
-                Language == ShellLanguage.ChineseTraditional ? "載入中" : "Loading",
-            CanonicalSupportMatrixCatalogState.Current =>
-                Language == ShellLanguage.ChineseTraditional ? "目前版本" : "Current",
-            CanonicalSupportMatrixCatalogState.LastKnownGood =>
-                Language == ShellLanguage.ChineseTraditional ? "最後可用版本" : "Last known good",
-            CanonicalSupportMatrixCatalogState.ColdStartBlocked =>
-                Language == ShellLanguage.ChineseTraditional ? "啟動受阻" : "Cold start blocked",
+            CanonicalSupportMatrixCatalogState.Loading => SelectLanguage("Loading", "載入中"),
+            CanonicalSupportMatrixCatalogState.Current => SelectLanguage("Current", "目前版本"),
+            CanonicalSupportMatrixCatalogState.LastKnownGood => SelectLanguage("Last known good", "最後可用版本"),
+            CanonicalSupportMatrixCatalogState.ColdStartBlocked => SelectLanguage("Cold start blocked", "啟動受阻"),
             _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
         };
     }
@@ -234,10 +228,8 @@ internal sealed partial class ShellTextResources
     {
         return value switch
         {
-            CapabilityAuthoringAvailability.Available =>
-                Language == ShellLanguage.ChineseTraditional ? "可用" : "Available",
-            CapabilityAuthoringAvailability.Unavailable =>
-                Language == ShellLanguage.ChineseTraditional ? "不可用" : "Unavailable",
+            CapabilityAuthoringAvailability.Available => SelectLanguage("Available", "可用"),
+            CapabilityAuthoringAvailability.Unavailable => SelectLanguage("Unavailable", "不可用"),
             _ => throw new ArgumentOutOfRangeException(nameof(value), value, null),
         };
     }
@@ -246,14 +238,10 @@ internal sealed partial class ShellTextResources
     {
         return value switch
         {
-            CapabilityPublicationStatus.Supported =>
-                Language == ShellLanguage.ChineseTraditional ? "已支援" : "Supported",
-            CapabilityPublicationStatus.Candidate =>
-                Language == ShellLanguage.ChineseTraditional ? "候選" : "Candidate",
-            CapabilityPublicationStatus.Internal =>
-                Language == ShellLanguage.ChineseTraditional ? "內部" : "Internal",
-            CapabilityPublicationStatus.TestOnly =>
-                Language == ShellLanguage.ChineseTraditional ? "僅測試" : "Test only",
+            CapabilityPublicationStatus.Supported => SelectLanguage("Supported", "已支援"),
+            CapabilityPublicationStatus.Candidate => SelectLanguage("Candidate", "候選"),
+            CapabilityPublicationStatus.Internal => SelectLanguage("Internal", "內部"),
+            CapabilityPublicationStatus.TestOnly => SelectLanguage("Test only", "僅測試"),
             _ => throw new ArgumentOutOfRangeException(nameof(value), value, null),
         };
     }
@@ -262,14 +250,9 @@ internal sealed partial class ShellTextResources
     {
         return value switch
         {
-            CanonicalSupportMatrixExecutionState.Admitted =>
-                Language == ShellLanguage.ChineseTraditional ? "已准入" : "Admitted",
-            CanonicalSupportMatrixExecutionState.RequiresAuthoringCompilation =>
-                Language == ShellLanguage.ChineseTraditional
-                    ? "需先完成編輯設定編譯"
-                    : "Requires authoring compilation",
-            CanonicalSupportMatrixExecutionState.Unavailable =>
-                Language == ShellLanguage.ChineseTraditional ? "不可用" : "Unavailable",
+            CanonicalSupportMatrixExecutionState.Admitted => SelectLanguage("Admitted", "已准入"),
+            CanonicalSupportMatrixExecutionState.RequiresAuthoringCompilation => SelectLanguage("Requires authoring compilation", "需先完成編輯設定編譯"),
+            CanonicalSupportMatrixExecutionState.Unavailable => SelectLanguage("Unavailable", "不可用"),
             _ => throw new ArgumentOutOfRangeException(nameof(value), value, null),
         };
     }
@@ -278,16 +261,11 @@ internal sealed partial class ShellTextResources
     {
         return value switch
         {
-            CapabilityEvidenceStatus.DirectGolden =>
-                Language == ShellLanguage.ChineseTraditional ? "Golden 直接驗證" : "Direct golden",
-            CapabilityEvidenceStatus.ApprovedAlias =>
-                Language == ShellLanguage.ChineseTraditional ? "已核准別名" : "Approved alias",
-            CapabilityEvidenceStatus.SyntheticOracle =>
-                Language == ShellLanguage.ChineseTraditional ? "合成判定基準" : "Synthetic oracle",
-            CapabilityEvidenceStatus.ContractOnly =>
-                Language == ShellLanguage.ChineseTraditional ? "未驗證（僅有定義）" : "Unverified (contract only)",
-            CapabilityEvidenceStatus.Missing =>
-                Language == ShellLanguage.ChineseTraditional ? "未驗證（缺少證據）" : "Unverified (missing evidence)",
+            CapabilityEvidenceStatus.DirectGolden => SelectLanguage("Direct golden", "Golden 直接驗證"),
+            CapabilityEvidenceStatus.ApprovedAlias => SelectLanguage("Approved alias", "已核准別名"),
+            CapabilityEvidenceStatus.SyntheticOracle => SelectLanguage("Synthetic oracle", "合成判定基準"),
+            CapabilityEvidenceStatus.ContractOnly => SelectLanguage("Unverified (contract only)", "未驗證（僅有定義）"),
+            CapabilityEvidenceStatus.Missing => SelectLanguage("Unverified (missing evidence)", "未驗證（缺少證據）"),
             _ => throw new ArgumentOutOfRangeException(nameof(value), value, null),
         };
     }
@@ -297,18 +275,9 @@ internal sealed partial class ShellTextResources
     {
         return value switch
         {
-            CanonicalSupportMatrixBlockerKind.AuthoringUnavailable =>
-                Language == ShellLanguage.ChineseTraditional
-                    ? "編輯不可用"
-                    : "Authoring unavailable",
-            CanonicalSupportMatrixBlockerKind.ExecutionUnavailable =>
-                Language == ShellLanguage.ChineseTraditional
-                    ? "執行不可用"
-                    : "Execution unavailable",
-            CanonicalSupportMatrixBlockerKind.CertificationInconsistency =>
-                Language == ShellLanguage.ChineseTraditional
-                    ? "認證資訊不一致"
-                    : "Certification inconsistency",
+            CanonicalSupportMatrixBlockerKind.AuthoringUnavailable => SelectLanguage("Authoring unavailable", "編輯不可用"),
+            CanonicalSupportMatrixBlockerKind.ExecutionUnavailable => SelectLanguage("Execution unavailable", "執行不可用"),
+            CanonicalSupportMatrixBlockerKind.CertificationInconsistency => SelectLanguage("Certification inconsistency", "認證資訊不一致"),
             _ => throw new ArgumentOutOfRangeException(nameof(value), value, null),
         };
     }

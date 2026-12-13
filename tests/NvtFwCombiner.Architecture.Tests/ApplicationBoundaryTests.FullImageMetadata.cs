@@ -15,7 +15,7 @@ public sealed partial class ApplicationBoundaryTests
         Assert.DoesNotContain("TryCompile", inventory, StringComparison.Ordinal);
         Assert.DoesNotContain("ExperienceIds.DpReplace", authority, StringComparison.Ordinal);
         Assert.Contains("ResolveFullImageMetadataPlan(", authority, StringComparison.Ordinal);
-        Assert.Contains("loadFullImageMetadataPlans()", source, StringComparison.Ordinal);
+        Assert.Contains("bindings.LoadFullImageMetadataPlans()", source, StringComparison.Ordinal);
         Assert.DoesNotContain("new ResolvedFirmwareImageMap", resolver, StringComparison.Ordinal);
         Assert.Contains("FirmwareArtifactPayload fullImage", resolver, StringComparison.Ordinal);
         Assert.Contains("FirmwareArtifactPayload fullImage", inspector, StringComparison.Ordinal);

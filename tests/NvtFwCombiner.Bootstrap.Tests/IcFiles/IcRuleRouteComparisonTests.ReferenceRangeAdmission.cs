@@ -101,7 +101,7 @@ public sealed partial class IcRuleRouteComparisonTests
             postbuildWriteRangeSections: processor.WriteSections, processorProtocolPlan: processor.Protocol);
         V2CompositionPlanCompileResult v2 = bundle.CompileRuntimeReferenceReplace(definition.Route.ProfileId, definition.Route.ProfileVersion,
             identity.IcId, identity.WorkflowId, topology, [reference], replace);
-        BuiltInFirmwareSourceResult<CompiledComposition> ic = source.CompileRuntimeReferenceReplace(identity, declaration, [reference], replace, topology);
+        BuiltInFirmwareSourceResult<CompiledComposition> ic = source.Compilation.CompileRuntimeReferenceReplace(identity, declaration, [reference], replace, topology);
         V2CompositionPlanCompileResult baseline = bundle.CompileRuntimeReferenceReplace(definition.Route.ProfileId, definition.Route.ProfileVersion,
             identity.IcId, identity.WorkflowId, topology, [reference], new V2RuntimeReferenceReplaceCompileRequest(
                 seed.Inputs.Select(static input => new V2ExplicitMappingInputBinding(input.BindingId, input.SlotId, input.Length)),

@@ -7,17 +7,11 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class HexEditorWorkspaceViewModel
 {
-    private const int ChangedBlockPageSize = 64;
-    private const double HexViewportRowHeight = 25;
     private IReadOnlyList<RawBinaryEditorChangedRange> _changedRanges = [];
-    private IReadOnlyList<int> _structuralChangedRangeIndices = [];
-    private int _currentViewportRowCapacity = CurrentViewportRowCount;
+    private const int RowHeight = 25;
     private int _selectedChangedRangeIndex = -1;
 
-    /// <summary>Bounded display window over every contiguous edited block in current address order.</summary>
-    public ReportWindowedListViewModel ChangedBlockPage { get; private set; }
-
-    private int ViewportRowCount => CalculateViewportRowCount();
+    public ReportPagedListViewModel ChangedBlockPage { get; private set; }
 
     /// <summary>Current physical height reserved for the bounded document and compact change inspector.</summary>
     [ObservableProperty]
@@ -35,30 +29,22 @@ internal sealed partial class HexEditorWorkspaceViewModel
         Text.HexEditorChangedBlockNavigationAccessibleTemplate,
         ChangedBlockCount);
 
-    public IRelayCommand SelectNextChangedBlockCommand { get; }
-
-    public IRelayCommand<HexEditorChangedBlockViewModel> SelectChangedBlockCommand { get; }
-
-    /// <summary>Moves the document viewport to the first current address in one edited block.</summary>
-    public IRelayCommand<HexEditorChangedBlockViewModel> GoToChangedBlockStartCommand { get; }
-
-    /// <summary>Moves the document viewport to the last current address in one edited block.</summary>
-    public IRelayCommand<HexEditorChangedBlockViewModel> GoToChangedBlockEndCommand { get; }
-
-    /// <summary>Fits the read-only drawing window into the available viewport height without materializing the document.</summary>
     public void SetViewportHeight(double availableHeight)
     {
-        double nextHeight = Math.Clamp(Math.Floor(availableHeight), 300, 720);
-        int displayRows = Math.Max(8, (int)Math.Floor(nextHeight / HexViewportRowHeight));
-        int nextCurrentCapacity = displayRows;
-        if (Math.Abs(HexViewportHeight - nextHeight) < 1 &&
-            _currentViewportRowCapacity == nextCurrentCapacity)
+        double height = Math.Clamp(Math.Floor(availableHeight), 300, 720);
+        if (HexViewportHeight == height)
         {
             return;
         }
 
-        HexViewportHeight = nextHeight;
-        _currentViewportRowCapacity = nextCurrentCapacity;
+        HexViewportHeight = height;
+        RefreshViewportLayout();
+    }
+
+    partial void OnIsOriginalRowsVisibleChanged(bool value) => RefreshViewportLayout();
+
+    private void RefreshViewportLayout()
+    {
         OnPropertyChanged(nameof(VisibleRowCount));
         OnPropertyChanged(nameof(DocumentScrollMaximum));
         if (HasDocument)
@@ -70,24 +56,13 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
     private void RefreshChangeTracking()
     {
-        _changedRanges = HasDocument ? _editor.GetChangedRanges() : [];
-        var structuralIndices = new List<int>();
-        for (int index = 0; index < _changedRanges.Count; index++)
-        {
-            if ((_changedRanges[index].ChangeKind & RawBinaryEditorChangeKind.Structural) != 0)
-            {
-                structuralIndices.Add(index);
-            }
-        }
-
-        _structuralChangedRangeIndices = structuralIndices.AsReadOnly();
-        if (_selectedChangedRangeIndex >= _changedRanges.Count)
+        _changedRanges = _editor.GetChangedRanges();
+        ChangedBlockPage = CreateChangedBlockPage(_changedRanges);
+        if (_selectedChangedRangeIndex >= ChangedBlockCount)
         {
             _selectedChangedRangeIndex = -1;
         }
-
-        ChangedBlockPage = CreateChangedBlockPage(_changedRanges);
-        if (_selectedChangedRangeIndex >= 0)
+        else if (_selectedChangedRangeIndex >= 0)
         {
             ChangedBlockPage.ShowItemAt(_selectedChangedRangeIndex);
         }
@@ -102,136 +77,63 @@ internal sealed partial class HexEditorWorkspaceViewModel
         SelectNextChangedBlockCommand.NotifyCanExecuteChanged();
     }
 
-    private ReportWindowedListViewModel CreateChangedBlockPage(
-        IReadOnlyList<RawBinaryEditorChangedRange> ranges)
+    private ReportPagedListViewModel CreateChangedBlockPage(IReadOnlyList<RawBinaryEditorChangedRange> ranges)
     {
         var rows = new FactoryReadOnlyList<HexEditorChangedBlockViewModel>(
-            ranges.Count,
-            index => CreateChangedBlock(ranges[index], index));
-        return ReportWindowedListViewModel.Create(
-            rows,
-            ChangedBlockPageSize,
-            Text.Language);
+            ranges.Count, index => CreateChangedBlock(ranges[index], index));
+        return ReportPagedListViewModel.CreateWindow(rows, 64, Text.Language);
     }
 
-    /// <summary>Resolves one global changed-block index without materializing preceding navigator rows.</summary>
     internal HexEditorChangedBlockViewModel? GetChangedBlock(int index)
     {
-        return (uint)index < (uint)_changedRanges.Count
-            ? CreateChangedBlock(_changedRanges[index], index)
-            : null;
+        return (uint)index < (uint)ChangedBlockCount ? CreateChangedBlock(_changedRanges[index], index) : null;
     }
 
-    private HexEditorChangedBlockViewModel CreateChangedBlock(
-        RawBinaryEditorChangedRange range,
-        int index)
+    private HexEditorChangedBlockViewModel CreateChangedBlock(RawBinaryEditorChangedRange range, int index)
     {
-        HexEditorStructuralBoundaryInfo boundary = GetStructuralBoundary(range);
-        long displayStart = boundary.IsValid ? boundary.StartAddress : range.Start;
-        long displayEnd = boundary.IsValid ? boundary.EndAddress : Math.Max(range.Start, range.EndExclusive - 1);
+        (long start, long end) = DisplayBounds(range);
         return new HexEditorChangedBlockViewModel(
-            index,
-            FormatAddress(displayStart),
-            FormatAddress(displayEnd),
-            FormattableString.Invariant($"0x{range.Length:X} bytes"),
-            range.ChangeKind,
-            CreateChangedBlockReason(range));
+            index, FormatAddress(start), FormatAddress(end), FormattableString.Invariant($"0x{range.Length:X} bytes"),
+            range.ChangeKind, CreateChangedBlockReason(range));
     }
 
-    private void ResetSearchAndChanges()
+    // A deletion can leave only a source tail. Anchor it to the last remaining byte.
+    private (long Start, long End) DisplayBounds(RawBinaryEditorChangedRange range)
     {
-        ClearAsciiSearchResults(refreshViewport: false);
-        _changedRanges = [];
-        _structuralChangedRangeIndices = [];
-        ChangedBlockPage = CreateChangedBlockPage([]);
-        _selectedChangedRangeIndex = -1;
-        OnPropertyChanged(nameof(ChangedBlockCount));
-        OnPropertyChanged(nameof(HasChangedBlocks));
-        OnPropertyChanged(nameof(HasNoChangedBlocks));
-        OnPropertyChanged(nameof(ChangedBlockNavigationAccessibleLabel));
-        OnPropertyChanged(nameof(ChangedBlockPage));
-        OnPropertyChanged(nameof(VisibleRowCount));
-        OnPropertyChanged(nameof(DocumentScrollMaximum));
-        SelectNextChangedBlockCommand.NotifyCanExecuteChanged();
+        long last = _state.WorkingLength - 1;
+        return last < 0
+            ? (range.Start, range.EndExclusive - 1)
+            : (Math.Min(range.Start, last), Math.Min(range.EndExclusive - 1, last));
     }
 
-    private int CalculateViewportRowCount()
+    // Count forward for the viewport and backward for the last full page.
+    private int CountVisibleRows(int row, int step)
     {
-        int remainingRows = Math.Max(0, TotalRowCount - ViewportStartRow);
-        if (remainingRows == 0)
+        int total = TotalRowCount;
+        int remaining = (int)(HexViewportHeight / RowHeight);
+        int count = 0;
+        while ((uint)row < (uint)total && remaining > 0)
         {
-            return 0;
-        }
-
-        int physicalRows = 0;
-        int logicalRows = 0;
-        while (logicalRows < remainingRows)
-        {
-            int rowIndex = ViewportStartRow + logicalRows;
-            int rowCost = IsOriginalRowsVisible && ShouldShowOriginalRow(rowIndex) ? 2 : 1;
-            if (physicalRows + rowCost > _currentViewportRowCapacity)
+            long start = checked((long)row * BytesPerRow);
+            int cost = IsOriginalRowsVisible && FindChangedBlock(start, start + BytesPerRow) >= 0 ? 2 : 1;
+            if (cost > remaining)
             {
                 break;
             }
 
-            physicalRows += rowCost;
-            logicalRows++;
+            remaining -= cost;
+            count++;
+            row += step;
         }
 
-        return Math.Max(1, logicalRows);
+        return count;
     }
 
-    private int CalculateDocumentScrollMaximum()
-    {
-        if (TotalRowCount == 0)
-        {
-            return 0;
-        }
-
-        int physicalRows = 0;
-        int trailingLogicalRows = 0;
-        for (int rowIndex = TotalRowCount - 1; rowIndex >= 0; rowIndex--)
-        {
-            int rowCost = IsOriginalRowsVisible && ShouldShowOriginalRow(rowIndex) ? 2 : 1;
-            if (physicalRows + rowCost > _currentViewportRowCapacity)
-            {
-                break;
-            }
-
-            physicalRows += rowCost;
-            trailingLogicalRows++;
-        }
-
-        return Math.Max(0, TotalRowCount - Math.Max(1, trailingLogicalRows));
-    }
-
-    private bool ShouldShowOriginalRow(int rowIndex)
-    {
-        long rowStart = checked((long)rowIndex * BytesPerRow);
-        long rowEnd = rowStart + BytesPerRow;
-        if (HasValueChangeInRange(rowStart, rowEnd))
-        {
-            return true;
-        }
-
-        foreach (int index in _structuralChangedRangeIndices)
-        {
-            HexEditorStructuralBoundaryInfo boundary = GetStructuralBoundary(_changedRanges[index]);
-            if (boundary.IsValid &&
-                boundary.StartAddress < rowEnd &&
-                boundary.EndAddress >= rowStart)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private bool HasValueChangeInRange(long start, long endExclusive)
+    // The session supplies disjoint contiguous runs of data or structural changes in address order.
+    private int FindChangedBlock(long start, long endExclusive)
     {
         int low = 0;
-        int high = _changedRanges.Count;
+        int high = ChangedBlockCount;
         while (low < high)
         {
             int middle = low + ((high - low) / 2);
@@ -245,58 +147,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
             }
         }
 
-        for (int index = low;
-             index < _changedRanges.Count && _changedRanges[index].Start < endExclusive;
-             index++)
-        {
-            foreach (RawBinaryEditorValueChange change in _changedRanges[index].ValueChanges)
-            {
-                if (change.Start < endExclusive && change.EndExclusive > start)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private HexEditorStructuralBoundaryInfo GetStructuralBoundary(long address)
-    {
-        foreach (int index in _structuralChangedRangeIndices)
-        {
-            RawBinaryEditorChangedRange range = _changedRanges[index];
-            HexEditorStructuralBoundaryInfo boundary = GetStructuralBoundary(range);
-            if (boundary.IsValid && address >= boundary.StartAddress && address <= boundary.EndAddress)
-            {
-                return boundary with
-                {
-                    Index = index,
-                    IsStart = address == boundary.StartAddress,
-                    IsEnd = address == boundary.EndAddress,
-                    Label = FormattableString.Invariant($"{index + 1:00}"),
-                };
-            }
-        }
-
-        return HexEditorStructuralBoundaryInfo.None;
-    }
-
-    private HexEditorStructuralBoundaryInfo GetStructuralBoundary(RawBinaryEditorChangedRange range)
-    {
-        if ((range.ChangeKind & RawBinaryEditorChangeKind.Structural) == 0 || _state.WorkingLength == 0)
-        {
-            return HexEditorStructuralBoundaryInfo.None;
-        }
-
-        long lastWorkingAddress = _state.WorkingLength - 1;
-        return new HexEditorStructuralBoundaryInfo(
-            Math.Clamp(range.Start, 0, lastWorkingAddress),
-            Math.Clamp(range.EndExclusive - 1, 0, lastWorkingAddress),
-            false,
-            false,
-            -1,
-            string.Empty);
+        return low < ChangedBlockCount && DisplayBounds(_changedRanges[low]).Start < endExclusive ? low : -1;
     }
 
     private string CreateChangedBlockReason(RawBinaryEditorChangedRange range)
@@ -329,89 +180,57 @@ internal sealed partial class HexEditorWorkspaceViewModel
         return reasons.Count == 0 ? Text.HexEditorChangedBlockReasonFallback : string.Join(Environment.NewLine, reasons);
     }
 
+    [RelayCommand(CanExecute = nameof(HasChangedBlocks))]
     private void SelectNextChangedBlock()
     {
-        if (_changedRanges.Count == 0 || _state.WorkingLength == 0)
+        if (HasChangedBlocks)
         {
-            return;
+            SelectChangedBlockAt((_selectedChangedRangeIndex + 1) % ChangedBlockCount);
         }
-
-        _selectedChangedRangeIndex = (_selectedChangedRangeIndex + 1) % _changedRanges.Count;
-        SelectChangedBlockAt(_selectedChangedRangeIndex);
     }
 
+    [RelayCommand]
     private void SelectChangedBlock(HexEditorChangedBlockViewModel? block)
     {
-        if (block is not null)
-        {
-            SelectChangedBlockAt(block.Index);
-        }
+        SelectChangedBlockAt(block?.Index);
     }
 
+    [RelayCommand]
     private void GoToChangedBlockStart(HexEditorChangedBlockViewModel? block)
     {
-        GoToChangedBlockBoundary(block, useEnd: false);
+        SelectChangedBlockAt(block?.Index, useEnd: false);
     }
 
+    [RelayCommand]
     private void GoToChangedBlockEnd(HexEditorChangedBlockViewModel? block)
     {
-        GoToChangedBlockBoundary(block, useEnd: true);
+        SelectChangedBlockAt(block?.Index, useEnd: true);
     }
 
-    private void GoToChangedBlockBoundary(HexEditorChangedBlockViewModel? block, bool useEnd)
+    private void SelectChangedBlockAt(int? blockIndex, bool? useEnd = null)
     {
-        if (block is null || _state.WorkingLength == 0)
-        {
-            return;
-        }
-
-        string address = useEnd ? block.EndAddress : block.StartAddress;
-        if (!TryParseAddressLabel(address, out long targetAddress) ||
-            !TryGetRowIndex(targetAddress, out int rowIndex))
-        {
-            return;
-        }
-
-        _selectedChangedRangeIndex = block.Index;
-        ChangedBlockPage.ShowItemAt(block.Index);
-        ViewportAddress = address;
-        SetViewportStartRow(Math.Max(0, rowIndex - 4));
-        UpdateSelection(address);
-        EditorStatus = string.Format(
-            CultureInfo.InvariantCulture,
-            Text.HexEditorChangedBlockSelectedDetail,
-            block.Index + 1,
-            _changedRanges.Count,
-            block.StartAddress,
-            block.EndAddress);
-    }
-
-    private void SelectChangedBlockAt(int index)
-    {
-        if (index < 0 || index >= _changedRanges.Count || _state.WorkingLength == 0)
+        if (blockIndex is not int index || (uint)index >= (uint)ChangedBlockCount || _state.WorkingLength == 0)
         {
             return;
         }
 
         _selectedChangedRangeIndex = index;
         ChangedBlockPage.ShowItemAt(index);
-        RawBinaryEditorChangedRange range = _changedRanges[index];
-        long selectedAddress = Math.Clamp(range.Start, 0, _state.WorkingLength - 1);
-        int row = checked((int)(selectedAddress / BytesPerRow));
-        SetViewportStartRow(Math.Max(0, row - 4));
+        (long start, long end) = DisplayBounds(_changedRanges[index]);
+        long address = useEnd == true ? end : start;
+        if (useEnd.HasValue)
+        {
+            ViewportAddress = FormatAddress(address);
+        }
+        else
+        {
+            RangeStartAddress = FormatAddress(start);
+            RangeEndAddress = FormatAddress(end);
+        }
 
-        string start = FormatAddress(selectedAddress);
-        long lastAddress = Math.Clamp(range.EndExclusive - 1, selectedAddress, _state.WorkingLength - 1);
-        RangeStartAddress = start;
-        RangeEndAddress = FormatAddress(lastAddress);
-        UpdateSelection(start);
-        EditorStatus = string.Format(
-            CultureInfo.InvariantCulture,
-            Text.HexEditorChangedBlockSelectedDetail,
-            _selectedChangedRangeIndex + 1,
-            _changedRanges.Count,
-            start,
-            RangeEndAddress);
+        NavigateTo(address);
+        EditorStatus = string.Format(CultureInfo.InvariantCulture, Text.HexEditorChangedBlockSelectedDetail,
+            index + 1, ChangedBlockCount, FormatAddress(start), FormatAddress(end));
     }
 }
 
@@ -433,17 +252,4 @@ internal sealed record HexEditorChangedBlockViewModel(
 
     /// <summary>True when this block includes insert/delete source-address shifting.</summary>
     public bool HasStructuralChanges => (ChangeKind & RawBinaryEditorChangeKind.Structural) != 0;
-}
-
-internal sealed record HexEditorStructuralBoundaryInfo(
-    long StartAddress,
-    long EndAddress,
-    bool IsStart,
-    bool IsEnd,
-    int Index,
-    string Label)
-{
-    public static HexEditorStructuralBoundaryInfo None { get; } = new(-1, -1, false, false, -1, string.Empty);
-
-    public bool IsValid => StartAddress >= 0 && EndAddress >= 0;
 }

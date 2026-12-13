@@ -23,7 +23,6 @@ public static class AcceptedSessionOutputNameResolver
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(currentCapability);
-        CapabilityPublicationCoherence.ValidateResolved(currentCapability);
         CompiledComposition composition = currentCapability.CompiledComposition;
         if (composition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly)
         {
