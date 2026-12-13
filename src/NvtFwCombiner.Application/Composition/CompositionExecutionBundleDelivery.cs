@@ -398,7 +398,9 @@ public sealed class CompositionExecutionBundleDelivery
 
     public CompositionAdditionalDeliveryPlan? AdditionalDelivery { get; }
 
-    internal static CompositionAdditionalDeliveryPlan? ResolveAdditionalDelivery(
+    /// <summary>Returns the requested prepared delivery, or null when no delivery was requested.</summary>
+    /// <exception cref="ArgumentException">The requested kind is blank or undeclared.</exception>
+    public static CompositionAdditionalDeliveryPlan? ResolveAdditionalDelivery(
         IReadOnlyList<CompositionAdditionalDeliveryPlan> preparedDeliveries,
         string? additionalDeliveryKind)
     {
