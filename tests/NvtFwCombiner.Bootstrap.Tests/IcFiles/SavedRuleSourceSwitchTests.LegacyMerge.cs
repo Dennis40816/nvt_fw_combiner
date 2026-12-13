@@ -2,16 +2,17 @@
 
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 public sealed partial class SavedRuleSourceSwitchTests
 {
-    /// <summary>A literal v1.2.1 Customized Merge parent is refused while loading, before CLI execution.</summary>
-    [Fact]
-    public async Task V121CustomizedMergeRuleIsRefusedDuringLoadBeforeCliExecution()
+    /// <summary>Both inspection commands refuse the literal 1.2.1 Customized Merge parent.</summary>
+    [Theory]
+    [InlineData("validate")]
+    [InlineData("mappings")]
+    public async Task V121CustomizedMergeParentIsRefused(string action)
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject();
@@ -31,18 +32,16 @@ public sealed partial class SavedRuleSourceSwitchTests
             }
             """);
         string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
-        string source = workspace.Write("source.bin", [0x10]);
 
-        SavedRuleV2DraftLoadResult<GeneralMergeDraftState> loaded = fixture.Production.SavedRuleAuthoring.LoadGeneralMergeSavedRule(
-            "NT51926", path, new Dictionary<string, string>(StringComparer.Ordinal) { ["source-bin"] = source });
-        CliRunResult cli = await CliTestHarness.RunAsync(fixture.Production, ExperienceIds.GeneralMerge,
-            ["preview", "--profile", "NT51926", "--rule", path, "--slot", $"source-bin={source}"],
-            TestContext.Current.CancellationToken);
+        SavedRuleV2InspectionResult inspected = fixture.Production.SavedRuleAuthoring.InspectSavedRuleV2(path);
+        CliRunResult cli = await CliTestHarness.RunAsync(
+            ["saved-rule", action, path], TestContext.Current.CancellationToken);
 
-        Assert.False(loaded.IsValid);
-        Assert.Null(loaded.Draft);
-        Assert.Contains(loaded.Issues, static issue => issue.Code == SavedRuleIssueCodes.V2ParentNarrowingInvalid);
-        Assert.NotEqual(0, cli.ExitCode);
+        Assert.False(inspected.IsValid);
+        Assert.Null(inspected.Identity);
+        Assert.Contains(inspected.Issues, static issue => issue.Code == SavedRuleIssueCodes.V2ParentNarrowingInvalid);
+        Assert.Equal(1, cli.ExitCode);
+        Assert.Empty(cli.Output);
         Assert.Contains(SavedRuleIssueCodes.V2ParentNarrowingInvalid, cli.Error, StringComparison.Ordinal);
     }
 }

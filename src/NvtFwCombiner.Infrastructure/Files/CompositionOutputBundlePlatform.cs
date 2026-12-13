@@ -59,7 +59,8 @@ internal sealed class FileSystemCompositionOutputBundleDestinationValidator :
 
             if (issues.Count == 0)
             {
-                resolvedDirectory = ResolveAvailableDirectory(parent, intent.FolderName);
+                resolvedDirectory = AtomicBundlePathRules.AvailableDirectories(parent, intent.FolderName).FirstOrDefault()
+                    ?? throw new IOException("No available bundle destination exists within the suffix limit.");
                 ValidateName(Path.GetFileName(resolvedDirectory), "Bundle destination folder", issues);
                 ValidatePath(resolvedDirectory, issues);
                 List<string> artifactNames = AtomicBundlePathRules.AllocateArtifactNames(
@@ -110,21 +111,6 @@ internal sealed class FileSystemCompositionOutputBundleDestinationValidator :
             protectedAliasesChecked);
     }
 
-    private static string ResolveAvailableDirectory(string parent, string folderName)
-    {
-        for (int suffix = 1; suffix <= 1000; suffix++)
-        {
-            string name = suffix == 1 ? folderName : $"{folderName} ({suffix})";
-            string candidate = Path.GetFullPath(Path.Combine(parent, name));
-            if (!File.Exists(candidate) && !Directory.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        throw new IOException("No available bundle destination exists within the suffix limit.");
-    }
-
     private static void ValidateName(
         string value,
         string label,
@@ -160,6 +146,26 @@ internal static class AtomicBundlePathRules
 {
     private const int MaximumWindowsPathLength = 259;
     private static readonly HashSet<string> WindowsReservedNames = CreateReservedNames();
+
+    internal const int MaximumPromotionAttempts = 1000;
+
+    internal static IEnumerable<string> AvailableDirectories(string parent, string folderName)
+    {
+        for (int suffix = 1; suffix <= MaximumPromotionAttempts; suffix++)
+        {
+            string name = suffix == 1 ? folderName : $"{folderName} ({suffix})";
+            string path = ProtectedPathGuard.CombineFullPath(parent, name);
+            if (!DestinationExists(path))
+            {
+                yield return path;
+            }
+        }
+    }
+
+    internal static bool DestinationExists(string path)
+    {
+        return File.Exists(path) || Directory.Exists(path);
+    }
 
     /// <summary>Reserves the primary name, then allocates additional and source names; callers validate components.</summary>
     internal static List<string> AllocateArtifactNames(

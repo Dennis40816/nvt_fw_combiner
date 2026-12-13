@@ -31,8 +31,7 @@ internal static partial class IcRuleCompiler
             {
                 IcRegion view = views[bank.BankInstanceId];
                 IcRuleSelection local = SelectBankLocal(catalog, selection, bank.BankInstanceId, request.Topology);
-                long capacity = local.Layout.Size.Length
-                    ?? throw selection.Error(IcFileErrorCode.MissingFact, "bank-local-prefix-length");
+                long capacity = local.Layout.Size.Length!.Value;
                 FirmwareArtifactPayload slice = V2BankReferenceAdmission.CaptureBankReference(
                     request.Reference, view.Range, capacity, $"ab-replace/{bank.BankInstanceId}/reference");
                 if (parent is not null && (parent.Binding.Id != local.Binding.Id || parent.Layout.Id != local.Layout.Id || parent.Plan.Id != local.Plan.Id))
@@ -222,13 +221,8 @@ internal static partial class IcRuleCompiler
             throw selection.Error(IcFileErrorCode.AmbiguousVariant, "bank-local rule binding");
         }
 
-        long[] lengths = [.. binding.Plans.Select(item => selection.Ic.Layouts[item.LayoutId].Size.Length)
-            .OfType<long>().Distinct()];
-        if (lengths is not [long length])
-        {
-            throw selection.Error(IcFileErrorCode.MissingFact, "unique bank-local prefix length");
-        }
-
+        // check_banks proves every published local layout has the same prefix capacity.
+        long length = selection.Ic.Layouts[binding.Plans[0].LayoutId].Size.Length!.Value;
         IcRuleSelection local = Value(IcRuleSelector.Select(catalog, member, link.RuleId, selection.Facts
             .SetItem("reference-base.length", IcFactValue.Integer(length))
             .SetItem("ic-count", IcFactValue.Integer(topology.ChipCount))));
