@@ -22,9 +22,7 @@ internal sealed class MemoryFocusLaneViewModel
     public long EndExclusive { get; }
     public IReadOnlyList<MemoryCoverageSegmentViewModel> Ranges { get; }
 
-    // The endpoint label does not change the underlying Replace group.
-    public string PositionLabel => Ranges[0].RegionGroup is ReplaceRegionGroup.Cascade or ReplaceRegionGroup.Base
-        ? Text.SelectLanguage("Diff", "差異") : Title;
+    public string PositionLabel => OutputLayoutPanelText.From(Text).PositionLabel(this);
 
     public static IReadOnlyList<MemoryFocusLaneViewModel> Create(
         IEnumerable<MemoryCoverageLogicalItemViewModel> items, ShellTextResources text, bool isSingleIc = false)

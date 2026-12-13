@@ -81,11 +81,16 @@ internal sealed class OutputLayoutPanelTestHost : IDisposable
         window.UpdateLayout();
         Border inline = panel.FindControl<Border>("LayoutInline")!;
         Assert.True(inline.IsEffectivelyVisible);
-        Button target = Assert.Single(inline.GetVisualDescendants().OfType<Button>(), button =>
-            button.IsEffectivelyVisible && button.Focusable && button.DataContext is MemoryCoverageSegmentViewModel member &&
-            Matches(member, segment));
+        Button target = TargetFor(inline, segment);
         target.Command!.Execute(target.CommandParameter);
         window.UpdateLayout();
+    }
+
+    internal static Button TargetFor(Border inline, MemoryCoverageSegmentViewModel segment)
+    {
+        return Assert.Single(inline.GetVisualDescendants().OfType<Button>(), button =>
+            button.IsEffectivelyVisible && button.Focusable && button.DataContext is MemoryCoverageSegmentViewModel member &&
+            Matches(member, segment));
     }
 
     internal static void AssertDetails(Window window, OutputLayoutPanel panel, MemoryCoverageSegmentViewModel segment)

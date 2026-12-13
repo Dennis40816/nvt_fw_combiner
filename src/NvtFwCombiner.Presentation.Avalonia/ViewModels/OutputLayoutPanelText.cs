@@ -32,6 +32,20 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
     }
 
     internal ShellTextResources Shell => shell;
+    internal string PositionLabel(MemoryFocusLaneViewModel lane)
+    {
+        return lane.Ranges[0].RegionGroup is ReplaceRegionGroup.Cascade or ReplaceRegionGroup.Base
+            ? shell.SelectLanguage("Diff", "差異") : lane.Title;
+    }
+
+    internal string DetailHeading(MemoryFocusLaneViewModel lane)
+    {
+        MemoryCoverageSegmentViewModel first = lane.Ranges[0];
+        string caption = first.ContentRole == MemoryContentRole.CtrlRam
+            ? $"{lane.Title} · {shell.MemoryCtrlRamDetailLabel}" : lane.Title;
+        return $"{caption} · {KiB(lane.EndExclusive - lane.Start)} · {first.AddressSpaceId} · {lane.RangeLabel}";
+    }
+
     internal string BankView => shell.SelectLanguage("Bank view", "Bank 檢視");
     internal string SharedInput => shell.SelectLanguage("Shared inputs", "共用輸入");
     internal string Mapping => shell.SelectLanguage("File mapping", "檔案對應");

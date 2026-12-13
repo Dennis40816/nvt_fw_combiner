@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -46,14 +47,27 @@ public sealed class MemoryLegendRailHighlightTests
     {
         using var workspace = TempWorkspace.Create("legend-lane-highlight");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace,
-            width: 1440, height: 1040);
+            width: 1440, height: 2400);
         await host.LoadCtrlRamAsync();
         MemoryCoverageSegmentViewModel selected = host.Model.RowSegments.First(
             static segment => segment.CtrlRamRegionRole == CtrlRamRegionRole.Nf && segment.IsSelectedForWrite);
-        host.Open(selected);
-        Assert.Contains("active", host.LineFor(selected).Classes);
-        Assert.Contains("active", OutputLayoutPanelTestHost.MappingFor(host.Panel, selected).Classes);
-        host.AssertDetails(selected);
+        Button line = host.LineFor(selected);
+        Border mapping = OutputLayoutPanelTestHost.MappingFor(host.Panel, selected);
+        host.Window.MouseMove(host.Bounds(line).Center, RawInputModifiers.None);
+        host.Render();
+        Button target = OutputLayoutPanelTestHost.TargetFor(host.Inline, selected);
+        host.Window.MouseMove(host.Bounds(target).Center, RawInputModifiers.None);
+        host.Render();
+        Assert.Contains("highlighted", target.Classes);
+        Assert.Contains("active", line.Classes);
+        Assert.Contains("active", mapping.Classes);
+        host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
+        Assert.DoesNotContain("highlighted", target.Classes);
+        await Task.Delay(160, TestContext.Current.CancellationToken);
+        host.Render();
+        Assert.DoesNotContain("active", line.Classes);
+        Assert.DoesNotContain("active", mapping.Classes);
+        Assert.False(host.Inline.IsVisible);
         Assert.DoesNotContain(host.Window.GetVisualDescendants(),
             static control => control.Name is "MemoryLocalView" or "MemorySliceCard");
     }

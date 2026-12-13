@@ -73,6 +73,11 @@ internal sealed class OutputLayoutDetails
         }
     }
 
+    internal void ClearHover()
+    {
+        foreach (CtrlRamZoomBar bar in _bars) { bar.HoveredIndex = -1; }
+    }
+
     private void OnChildChanged(object? sender, global::Avalonia.AvaloniaPropertyChangedEventArgs change)
     {
         if (sender is not CtrlRamZoomBar bar) { return; }

@@ -181,12 +181,7 @@ public sealed class CtrlRamZoomBar : UserControl
     private void RefreshText()
     {
         if (_parts is not { } parts || Lane is not { } lane) { return; }
-        var text = OutputLayoutPanelText.From(Labels);
-        string caption = lane.Ranges[0].ContentRole == MemoryContentRole.CtrlRam
-            ? $"{lane.Title} · {text.Shell.MemoryCtrlRamDetailLabel}" : lane.Title;
-        string? space = lane.Ranges[0].AddressSpaceId;
-        string size = OutputLayoutPanelText.KiB(lane.EndExclusive - lane.Start);
-        string heading = $"{caption} · {size} · {space} · {lane.RangeLabel}";
+        string heading = OutputLayoutPanelText.From(Labels).DetailHeading(lane);
         parts.Position.Text = heading;
         OutputLayoutVisuals.Name(parts.Position, heading, "CtrlRamZoom.Position");
         parts.Start.Text = OutputLayoutPanelText.Address(lane.Start);

@@ -73,6 +73,11 @@ internal sealed partial class OutputLayoutPanelPresenter
         {
             if (e.NavigationMethod == NavigationMethod.Tab) { _keyboard = true; }
         };
+        _map.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == InputElement.IsKeyboardFocusWithinProperty && !_map.IsKeyboardFocusWithin &&
+                _keyboard && _active is not null && !_map.IsPointerOver) { _close.Start(); }
+        };
         Rebuild();
     }
 
@@ -403,7 +408,11 @@ internal sealed partial class OutputLayoutPanelPresenter
     {
         if (!_map.IsKeyboardFocusWithin) { return; }
         _keyboard = true;
-        if (e.Key == Key.Escape && _active is { } active)
+        if (e.Key is Key.Enter or Key.Space && e.Source is Button { DataContext: MemoryCoverageSegmentViewModel })
+        {
+            _details?.ClearHover();
+        }
+        else if (e.Key == Key.Escape && _active is { } active)
         {
             Close();
             _ = active.Button.Focus(NavigationMethod.Directional);

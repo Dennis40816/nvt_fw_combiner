@@ -71,6 +71,32 @@ public sealed class OutputLayoutPanelInteractionTests
         await Task.Delay(160, TestContext.Current.CancellationToken);
         Assert.True(host.Inline.IsVisible);
         Assert.True(host.Technical.IsFocused);
+        host.Key(Key.Tab, PhysicalKey.Tab);
+        Assert.True(host.Panel.FindControl<Expander>("LayoutContext")!.IsKeyboardFocusWithin);
+        await Task.Delay(160, TestContext.Current.CancellationToken);
+        host.Layout();
+        Assert.False(host.Inline.IsVisible);
+        Assert.DoesNotContain("active", host.Mapping(0).Classes);
+    }
+
+    /// <summary>A stationary pointer over NF cannot override a keyboard selection of VN.</summary>
+    [AvaloniaFact]
+    public void KeyboardSelectionReplacesHoverInDetailsAndMapping()
+    {
+        MemoryFocusLaneViewModel lane = OutputLayoutPartsTestHost.Lane();
+        using var host = new OutputLayoutPanelTestHost(new(lane.Ranges, focusLanes: [lane]));
+        host.Click(Assert.Single(host.Lines));
+        Button nf = host.Find<Button>("CtrlRamZoom.Slice.0");
+        host.Window.MouseMove(host.Bounds(nf).Center, RawInputModifiers.None);
+        Assert.Contains("highlighted", nf.Classes);
+        Assert.True(nf.Focus(NavigationMethod.Tab));
+        host.Key(Key.End, PhysicalKey.End);
+        host.Key(Key.Enter, PhysicalKey.Enter);
+        Assert.DoesNotContain("highlighted", nf.Classes);
+        Assert.DoesNotContain("active", host.Mapping(0).Classes);
+        Assert.Contains("active", host.Mapping(2).Classes);
+        Assert.Contains(host.Inline.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.Text == lane.Ranges[2].AddressRangeLabel);
     }
 
     /// <summary>Enter and Space each reveal the entry once. Escape inside details returns to the entry.</summary>
