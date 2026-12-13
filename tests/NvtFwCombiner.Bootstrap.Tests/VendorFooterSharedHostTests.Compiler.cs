@@ -34,7 +34,7 @@ public sealed partial class VendorFooterSharedHostTests
         options.SelectedVendor = options.Vendors[0];
         Assert.Null(options.FooterIntent);
         options.SetToggle("inx-footer", VendorFooterOptionIds.Enabled, true);
-        AcceptedCompositionExecutionRequest request = new(session, paths, build: false) { FooterIntent = options.FooterIntent };
+        AcceptedCompositionExecutionRequest request = new(session, build: false) { FooterIntent = options.FooterIntent };
 
         CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(request, new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
@@ -187,7 +187,7 @@ public sealed partial class VendorFooterSharedHostTests
         FakeClock clock = new([utc, utc.AddSeconds(2)], TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei"));
         CompositionRunService service = new(new FakeArtifactReader(fixture.Artifacts), clock,
             new AtomicFileCompositionOutputWriter(workspace.PathFor("output")));
-        return service.BuildAsync(request, token ?? TestContext.Current.CancellationToken);
+        return service.PreviewOrBuildAsync(request, build: true, token ?? TestContext.Current.CancellationToken);
     }
 
     private static readonly IcBuiltInFirmwareSource Source = new(BuiltInIcTreeSource.Instance);

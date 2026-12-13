@@ -29,7 +29,7 @@ public sealed partial class CompositionRunServiceTests
         FakeClock clock = new([started.ToUniversalTime(), started.AddSeconds(2).ToUniversalTime()],
             TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei"));
         CompositionRunResult result = await new CompositionRunService(reader, clock)
-            .PreviewAsync(request, TestContext.Current.CancellationToken);
+            .PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal<byte>([1, 2, 3, 4, 9, 8, 7, 6,
