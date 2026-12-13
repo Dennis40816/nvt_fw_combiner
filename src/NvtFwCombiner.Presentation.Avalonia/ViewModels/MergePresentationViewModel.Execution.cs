@@ -99,9 +99,7 @@ internal sealed partial class MergePresentationViewModel
         string number = context.Number;
         ActiveSessionSnapshot? acceptedSession = context.AcceptedSession;
         IReadOnlyDictionary<string, string> slotPaths = CreateStandardMergeSlotPaths();
-        string profileId =
-            _compositionServices.StandardMergeAuthoring.GetProfileId(icId) ??
-            ExperienceIds.StandardMerge;
+        string profileId = _compositionServices.StandardMergeAuthoring.GetProfileId(icId) ?? ExperienceIds.StandardMerge;
         return RunCompositionAsync(
             context,
             build,
@@ -111,9 +109,11 @@ internal sealed partial class MergePresentationViewModel
                         "Standard Merge requires one accepted authoring session."),
                     slotPaths,
                     build,
-                    outputPath: outputPath,
-                    outputPathUsesAutomaticName: outputPathUsesAutomaticName,
-                    outputBundle: outputBundle) { FooterIntent = _stateBindings.OutputDelivery.VendorOptions.FooterIntent },
+                    outputPath: outputPath, outputPathUsesAutomaticName: outputPathUsesAutomaticName,
+                    outputBundle: outputBundle)
+                {
+                    FooterIntent = _stateBindings.OutputDelivery.VendorOptions.FooterIntent,
+                },
                 progress,
                 cancellationToken),
             (action, errorMessage) => Reports.LoadRunErrorReport(
