@@ -14,8 +14,6 @@ public static partial class CliApplication
     private const string AbBuildUsage = "nvt_fw_combiner ab-merge build --profile <id|ic> (--dp-ab <path> [--dp-mode normal] | --dp-mode dummy --acknowledge-non-tp-ff) --tp-a <path> --tp-b <path> [--ldc <path>] [--ab-topology <single|cascade>] [--bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--include-a-flashcode] [--loose-files [--output <path>]] [--report <path>]";
     private const string GeneralPreviewUsage = "nvt_fw_combiner general-merge preview --profile <ic> --size <length> [--fill <0x00..0xFF>] --mapping <source-start+target-start+length=path> [--mapping ...] [--report <path>]";
     private const string GeneralBuildUsage = "nvt_fw_combiner general-merge build --profile <ic> --size <length> [--fill <0x00..0xFF>] --mapping <source-start+target-start+length=path> [--mapping ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--report <path>]";
-    private const string RulePreviewUsage = "nvt_fw_combiner general-merge preview --profile <ic> --rule <v2-rule.json> --slot <slot-id=path> [--slot ...] [--report <path>]";
-    private const string RuleBuildUsage = "nvt_fw_combiner general-merge build --profile <ic> --rule <v2-rule.json> --slot <slot-id=path> [--slot ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--report <path>]";
     private const string ValidateRuleUsage = "nvt_fw_combiner saved-rule validate <rule.json>";
     private const string RuleMappingsUsage = "nvt_fw_combiner saved-rule mappings <rule.json>";
     private const string CtrlRamPreviewUsage = "nvt_fw_combiner ctrlram-replace preview --profile <ic> --ic-num <value> --base <path> --ctrlram <slot-id=path> [--ctrlram <slot-id=path> ...] [--bank <a|b|both>] [--report <path>]";
@@ -31,7 +29,7 @@ public static partial class CliApplication
         if (command == ExperienceIds.GeneralMerge)
         {
             await output.WriteLineAsync(
-                $"usage: {GeneralPreviewUsage}\n       {RulePreviewUsage}\n       {GeneralBuildUsage}\n       {RuleBuildUsage}")
+                $"usage: {GeneralPreviewUsage}\n       {GeneralBuildUsage}")
                 .ConfigureAwait(false);
             return;
         }
@@ -42,7 +40,7 @@ public static partial class CliApplication
             ExperienceIds.AbMerge => [AbPreviewUsage, AbBuildUsage],
             ExperienceIds.CtrlRamReplace => [CtrlRamPreviewUsage, CtrlRamBuildUsage],
             _ => [InfoUsage, SelfTestUsage, ProfilesUsage, WorkflowsUsage, StandardPreviewUsage, StandardBuildUsage,
-                AbPreviewUsage, AbBuildUsage, GeneralPreviewUsage, GeneralBuildUsage, RulePreviewUsage, RuleBuildUsage,
+                AbPreviewUsage, AbBuildUsage, GeneralPreviewUsage, GeneralBuildUsage,
                 ValidateRuleUsage, RuleMappingsUsage, CtrlRamPreviewUsage, CtrlRamBuildUsage],
         };
         await output.WriteLineAsync("Usage:").ConfigureAwait(false);

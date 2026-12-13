@@ -15,7 +15,7 @@ internal static partial class MergeCliCommandHandler
     {
         ArgumentNullException.ThrowIfNull(services);
         (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
-            ExperienceIds.GeneralMerge, args, ["--size", "--fill", "--rule"], ["--mapping", "--slot"], [],
+            ExperienceIds.GeneralMerge, args, ["--size", "--fill"], ["--mapping"], [],
             output, error).ConfigureAwait(false);
         if (options is null)
         {
@@ -33,33 +33,9 @@ internal static partial class MergeCliCommandHandler
             return UsageError;
         }
 
-        if (options.Values.ContainsKey("--rule"))
-        {
-            foreach (string option in new[] { "--size", "--fill" })
-            {
-                if (options.Values.ContainsKey(option))
-                {
-                    await error.WriteLineAsync($"error: {option} cannot override a saved-rule initializer").ConfigureAwait(false);
-                    return UsageError;
-                }
-            }
-        }
-
-        if (!TryCreateGeneralMergeDraft(
-                options,
-                services.SavedRuleAuthoring,
-                icId,
-                error,
-                out GeneralMergeDraftState? draft,
-                out GeneralSavedRuleResourcePolicy? savedRulePolicy))
+        if (!TryCreateGeneralMergeDraft(options, error, out GeneralMergeDraftState? draft))
         {
             return UsageError;
-        }
-        if (savedRulePolicy is not null)
-        {
-            draft = new GeneralMergeDraftState(
-                draft!.OutputInitializer,
-                draft.Mappings.WithSavedRuleResourcePolicy(savedRulePolicy));
         }
 
         bool build = args[0] == "build";
@@ -71,12 +47,6 @@ internal static partial class MergeCliCommandHandler
                 Path.GetFullPath(mapping.Source.Reference),
                 $"input mapping '{mapping.MappingId}'")),
         ];
-        if (options.Values.TryGetValue("--rule", out string? savedRulePath))
-        {
-            protectedPaths.Add(new ProtectedPathGuard.ProtectedPath(
-                Path.GetFullPath(savedRulePath),
-                "saved-rule input"));
-        }
 
         bool outputIdentityVerified = build && !CliBundleOptions.IsEnabled(options.Values) &&
             CliCompositionRunSupport.EnsureOutputDoesNotAlias(
@@ -100,7 +70,7 @@ internal static partial class MergeCliCommandHandler
             await services.GeneralAuthoring.PrepareMergeSessionAsync(
                     session,
                     icId,
-                    draft!,
+                    draft,
                     cancellationToken)
                 .ConfigureAwait(false);
         if (!prepared.Succeeded)
