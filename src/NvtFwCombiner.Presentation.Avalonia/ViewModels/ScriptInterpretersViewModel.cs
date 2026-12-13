@@ -58,62 +58,47 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     private async Task LoadSettingsAsync()
     {
         Revision = null;
-        if (_repository is null)
+        if (_repository is not null)
         {
-            return;
-        }
-        UserScriptInterpreterSettingsResult result = await _repository.ReadInterpreterSettingsAsync(CancellationToken.None);
-        if (result is UserScriptInterpreterSettingsResult.Ready ready)
-        {
-            Adopt(ready);
-        }
-        else
-        {
-            _failure = ((UserScriptInterpreterSettingsResult.Refused)result).Failure;
+            _ = Adopt(await _repository.ReadInterpreterSettingsAsync(CancellationToken.None));
         }
     }
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private Task SaveAsync()
     {
-        return !CanEdit ? Task.CompletedTask : OperateAsync(async () =>
-        {
-            UserScriptInterpreterSettingsEdit edit = new(new(
-                string.IsNullOrWhiteSpace(PythonPath) ? null : PythonPath,
-                string.IsNullOrWhiteSpace(PowerShellPath) ? null : PowerShellPath), Revision!.Value);
-            UserScriptInterpreterSettingsResult result = await _repository!.SaveInterpreterSettingsAsync(edit, CancellationToken.None);
-            if (result is UserScriptInterpreterSettingsResult.Ready ready)
-            {
-                Adopt(ready);
-                if (Scripts.LoadCommand.ExecutionTask is { IsCompleted: false } loading)
-                {
-                    await loading;
-                }
-                if (await Scripts.ReloadCatalogAsync())
-                {
-                    _back();
-                }
-            }
-            else if (result is UserScriptInterpreterSettingsResult.Refused refused)
-            {
-                if (refused.Failure == UserScriptStoreFailure.StaleRevision)
-                {
-                    await LoadSettingsAsync();
-                    _staleReloaded = Revision is not null;
-                }
-                else
-                {
-                    _failure = refused.Failure;
-                }
-            }
-        });
+        return CanEdit ? OperateAsync(SaveSettingsAsync) : Task.CompletedTask;
     }
 
-    private void Adopt(UserScriptInterpreterSettingsResult.Ready ready)
+    private async Task SaveSettingsAsync()
     {
-        PythonPath = ready.Settings.PythonPath ?? string.Empty;
-        PowerShellPath = ready.Settings.PowerShellPath ?? string.Empty;
-        Revision = ready.Revision;
+        UserScriptInterpreterSettingsEdit edit = new(new(
+            string.IsNullOrWhiteSpace(PythonPath) ? null : PythonPath,
+            string.IsNullOrWhiteSpace(PowerShellPath) ? null : PowerShellPath), Revision!.Value);
+        UserScriptInterpreterSettingsResult result = await _repository!.SaveInterpreterSettingsAsync(edit, CancellationToken.None);
+        if (result is UserScriptInterpreterSettingsResult.Refused { Failure: UserScriptStoreFailure.StaleRevision })
+        {
+            await LoadSettingsAsync();
+            _staleReloaded = Revision is not null;
+            return;
+        }
+
+        if (!Adopt(result)) { return; }
+        if (Scripts.LoadCommand.ExecutionTask is { IsCompleted: false } loading) { await loading; }
+        if (await Scripts.ReloadCatalogAsync()) { _back(); }
+    }
+
+    private bool Adopt(UserScriptInterpreterSettingsResult result)
+    {
+        if (result is UserScriptInterpreterSettingsResult.Ready ready)
+        {
+            PythonPath = ready.Settings.PythonPath ?? string.Empty;
+            PowerShellPath = ready.Settings.PowerShellPath ?? string.Empty;
+            Revision = ready.Revision;
+            return true;
+        }
+        _failure = ((UserScriptInterpreterSettingsResult.Refused)result).Failure;
+        return false;
     }
 
     private bool IsIdle => !IsBusy;

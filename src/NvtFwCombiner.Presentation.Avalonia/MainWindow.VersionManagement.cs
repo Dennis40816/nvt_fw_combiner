@@ -19,54 +19,42 @@ public sealed partial class MainWindow
             return;
         }
         ManagedApplicationStartupResult result = await startup.CompleteStartupAsync(cancellationToken, isReadOnly: !LaunchCoordinator.Persistence.AllowLocalStateWrites);
-        if (!cancellationToken.IsCancellationRequested &&
-            DataContext is MainWindowViewModel viewModel)
+        if (CurrentVersionWindow(cancellationToken) is { } viewModel)
         {
             viewModel.Settings.ApplyVersionSnapshot(result.Snapshot);
             viewModel.Settings.SetSourceChecking(LaunchCoordinator.StartVersionDiscovery && result.Snapshot.State?.UpdateSource is not null);
         }
     }
 
+    private MainWindowViewModel? CurrentVersionWindow(CancellationToken token)
+    {
+        return token.IsCancellationRequested ? null : DataContext as MainWindowViewModel;
+    }
+
     internal async Task RunVersionDiscoveryAfterReadyAsync(CancellationToken cancellationToken)
     {
-        if (_hostServices.VersionManagement is not { } versionManagement)
-        {
-            return;
-        }
+        if (_hostServices.VersionManagement is not { } versionManagement) { return; }
+
+        VersionManagementSnapshot snapshot;
         try
         {
-            VersionManagementSnapshot checkedSnapshot;
-            try
-            {
-                checkedSnapshot = await versionManagement.CheckAsync(
-                    isAutomatic: true,
-                    cancellationToken);
-            }
-            finally
-            {
-                if (!cancellationToken.IsCancellationRequested &&
-                    DataContext is MainWindowViewModel finalViewModel)
-                {
-                    finalViewModel.Settings.SetSourceChecking(false);
-                }
-            }
-            if (!cancellationToken.IsCancellationRequested &&
-                DataContext is MainWindowViewModel checkedViewModel)
-            {
-                checkedViewModel.Settings.ApplyVersionSnapshot(checkedSnapshot);
-                bool authorityAvailable =
-                    checkedSnapshot.StateIssue == VersionManagerStateLoadIssue.None &&
-                    checkedSnapshot.InventoryIssue == ManagedVersionInventoryReadIssue.None;
-                if (authorityAvailable &&
-                    (checkedSnapshot.ShouldPromptForUpdate ||
-                     checkedSnapshot.State?.RetentionReviewDue == true))
-                {
-                    checkedViewModel.OpenSettingsCommand.Execute(null);
-                }
-            }
+            snapshot = await versionManagement.CheckAsync(isAutomatic: true, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            return;
+        }
+        finally
+        {
+            CurrentVersionWindow(cancellationToken)?.Settings.SetSourceChecking(false);
+        }
+
+        if (CurrentVersionWindow(cancellationToken) is not { } viewModel) { return; }
+        viewModel.Settings.ApplyVersionSnapshot(snapshot);
+        if (SettingsViewModel.HasVersionInventory(snapshot) &&
+            (snapshot.ShouldPromptForUpdate || snapshot.State?.RetentionReviewDue == true))
+        {
+            viewModel.OpenSettingsCommand.Execute(null);
         }
     }
 
@@ -78,28 +66,22 @@ public sealed partial class MainWindow
     internal async Task BrowseUpdateSourceAsync(object? sender, IStorageProvider storageProvider)
     {
         CancellationToken sessionToken = _startupLoadCancellation.Token;
-        if (ClosePhase != WindowClosePhase.Open || sessionToken.IsCancellationRequested ||
-            sender is not SettingsViewModel settings ||
-            DataContext is not MainWindowViewModel viewModel ||
-            !ReferenceEquals(viewModel.Settings, settings) ||
-            !viewModel.IsSettingsModalOpen ||
-            settings.BeginUpdateSourceBrowse() is not { } generation)
+        if (sender is not SettingsViewModel settings || DataContext is not MainWindowViewModel viewModel ||
+            !CanBrowse() || settings.BeginUpdateSourceBrowse() is not { } generation)
         {
             return;
         }
         IReadOnlyList<IStorageFolder> folders = await storageProvider.OpenFolderPickerAsync(
-            new FolderPickerOpenOptions
-            {
-                AllowMultiple = false,
-                Title = viewModel.Settings.UpdateSourceHeading,
-            });
-        if (!sessionToken.IsCancellationRequested && ClosePhase == WindowClosePhase.Open &&
-            ReferenceEquals(DataContext, viewModel) &&
-            ReferenceEquals(viewModel.Settings, settings) &&
-            viewModel.IsSettingsModalOpen &&
-            folders.Count == 1 && folders[0].TryGetLocalPath() is { } path)
+            new FolderPickerOpenOptions { AllowMultiple = false, Title = settings.UpdateSourceHeading });
+        if (CanBrowse() && folders.Count == 1 && folders[0].TryGetLocalPath() is { } path)
         {
             settings.SetUpdateSourceDraft(path, generation);
+        }
+
+        bool CanBrowse()
+        {
+            return ClosePhase == WindowClosePhase.Open && !sessionToken.IsCancellationRequested &&
+                ReferenceEquals(DataContext, viewModel) && ReferenceEquals(viewModel.Settings, settings) && viewModel.IsSettingsModalOpen;
         }
     }
 
@@ -208,22 +190,21 @@ public sealed partial class MainWindow
                 else
                 {
                     // Late I/O retains its cancellation source until the actual launcher call settles.
-                    _ = ObserveLauncherAndDisposeAsync(start, cancellation);
+                    _ = ObserveLateCompletionAsync(start, cancellation, "stable launcher work");
                 }
             }
         }
     }
 
-    private static async Task ObserveLauncherAndDisposeAsync(
-        Task<StableLauncherStartResult> start, CancellationTokenSource cancellation)
+    private static async Task ObserveLateCompletionAsync(Task work, CancellationTokenSource cancellation, string operation)
     {
         try
         {
-            _ = await start.ConfigureAwait(false);
+            await work.ConfigureAwait(false);
         }
         catch (Exception exception)
         {
-            System.Diagnostics.Trace.TraceError("Late stable launcher work failed: {0}", exception);
+            System.Diagnostics.Trace.TraceError("Late {0} failed: {1}", operation, exception);
         }
         finally
         {
@@ -281,7 +262,7 @@ public sealed partial class MainWindow
                 recoveryCancellation.Cancel();
                 recoveryViewModel.Settings.MarkPendingRecoveryUnknown();
             }
-            _ = ObserveRecoveryAndDisposeAsync(recovery, recoveryCancellation);
+            _ = ObserveLateCompletionAsync(recovery, recoveryCancellation, "pending activation recovery");
         }
         CancellationTokenSource previousSession = _startupLoadCancellation;
         previousSession.Cancel();
@@ -332,24 +313,6 @@ public sealed partial class MainWindow
                 _restartThroughStableLauncher = true;
                 Dispatcher.UIThread.Post(Close);
             }
-        }
-    }
-
-    private static async Task ObserveRecoveryAndDisposeAsync(
-        Task<PendingActivationRecoveryStatus> recovery,
-        CancellationTokenSource cancellation)
-    {
-        try
-        {
-            _ = await recovery;
-        }
-        catch (Exception exception)
-        {
-            System.Diagnostics.Trace.TraceError("Late pending activation recovery failed: {0}", exception);
-        }
-        finally
-        {
-            cancellation.Dispose();
         }
     }
 }

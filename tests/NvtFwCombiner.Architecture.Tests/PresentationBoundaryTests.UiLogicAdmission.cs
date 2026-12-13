@@ -155,7 +155,7 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ViewModels/SettingsViewModel.VersionManagement.cs",
             "PendingActivationRecoveryStatus.ConfirmedKept", 5),
         (UiLogicSourceDirectory + "/ViewModels/SettingsViewModel.VersionManagement.cs",
-            "PendingActivationRecoveryStatus.Unknown", 13),
+            "PendingActivationRecoveryStatus.Unknown", 11),
         (UiLogicSourceDirectory + "/ViewModels/WorkflowNavigationTransaction.cs",
             "merge.ValidateContextRefresh", 1),
         (UiLogicSourceDirectory + "/ViewModels/WorkflowNavigationTransaction.cs",
