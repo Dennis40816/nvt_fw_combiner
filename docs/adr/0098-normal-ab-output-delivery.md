@@ -8,9 +8,8 @@
 
 Normal AB Build always delivers the primary FlashCode and the required
 TPFW. The desktop and CLI may also select the compiled A FlashCode in either
-mode. This replaces the CLI bundle-only restriction once the AB handler
-accepts `--loose-files` with `--include-a-flashcode`. Until that handler
-change, the CLI still accepts A only in a bundle. Preview and profiles
+mode. This replaces the CLI bundle-only restriction: since 2026-12-12 the
+AB handler accepts `--loose-files` with `--include-a-flashcode`. Preview and profiles
 without a declared A delivery still reject the option. Explicit Dummy keeps
 its single primary and its loose default.
 

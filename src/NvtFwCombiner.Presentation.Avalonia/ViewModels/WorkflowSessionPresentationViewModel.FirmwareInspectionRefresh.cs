@@ -10,31 +10,21 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     {
         return ActiveInspectionContext is { IsMerge: true } context
             ? RefreshSelectedFirmwareInspectionsAsync(
-                context,
-                InspectionSlots(context),
-                applyVerifiedContextSlotId,
-                cancellationToken)
+                context, InspectionSlots(context), applyVerifiedContextSlotId, cancellationToken)
             : Task.CompletedTask;
     }
 
     internal Task RefreshRetainedMergeFirmwareInspectionsIfStaleAsync()
     {
-        return ActiveInspectionContext is { IsMerge: true } context &&
-            RequiresCurrentSelectorReinspection(context)
-                ? RefreshSelectedFirmwareInspectionsAsync(
-                    context,
-                    InspectionSlots(context),
-                    applyVerifiedContextSlotId: null,
-                    CancellationToken.None)
-                : Task.CompletedTask;
+        return ActiveInspectionContext is { IsMerge: true } context && RequiresCurrentSelectorReinspection(context)
+            ? RefreshSelectedMergeFirmwareInspectionsAsync()
+            : Task.CompletedTask;
     }
 
     internal Task RefreshSelectedReplaceFirmwareInspectionsAsync(
         string? applyVerifiedContextSlotId = null)
     {
-        return RefreshSelectedReplaceFirmwareInspectionsAsync(
-            applyVerifiedContextSlotId,
-            CancellationToken.None);
+        return RefreshSelectedReplaceFirmwareInspectionsAsync(applyVerifiedContextSlotId, CancellationToken.None);
     }
 
     private Task RefreshSelectedReplaceFirmwareInspectionsAsync(
@@ -43,10 +33,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     {
         return ActiveInspectionContext is { IsReplace: true } context
             ? RefreshSelectedFirmwareInspectionsAsync(
-                context,
-                InspectionSlots(context),
-                applyVerifiedContextSlotId,
-                cancellationToken)
+                context, InspectionSlots(context), applyVerifiedContextSlotId, cancellationToken)
             : Task.CompletedTask;
     }
 
@@ -58,11 +45,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             return false;
         }
 
-        _ = RefreshSelectedFirmwareInspectionsAsync(
-            context,
-            InspectionSlots(context),
-            applyVerifiedContextSlotId: null,
-            CancellationToken.None);
+        _ = RefreshSelectedReplaceFirmwareInspectionsAsync();
         return true;
     }
 
@@ -70,11 +53,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     {
         return _selectorPublication is { } publication &&
             InspectionSlots(context)
-                .Where(static slot => slot.HasFile)
-                .Any(slot => RequiresCurrentSelectorReinspection(
-                    context,
-                    slot.CurrentInspectionProjection,
-                    publication.ResolutionToken));
+                .Any(slot => slot.HasFile && RequiresCurrentSelectorReinspection(
+                    context, slot.CurrentInspectionProjection, publication.ResolutionToken));
     }
 
     private static bool RequiresCurrentSelectorReinspection(

@@ -56,7 +56,9 @@ public sealed record CompositionOutputPreparation(
 /// <summary>Renders additional-delivery filenames only from a compiled declaration and accepted naming provenance.</summary>
 public static class CompositionAdditionalDeliveryPlanner
 {
-    internal static CompositionAdditionalDeliveryPlan? ResolveAdditionalDelivery(
+    /// <summary>Returns the requested prepared delivery, or null when no delivery was requested.</summary>
+    /// <exception cref="ArgumentException">The requested kind is blank or undeclared.</exception>
+    public static CompositionAdditionalDeliveryPlan? ResolveAdditionalDelivery(
         IReadOnlyList<CompositionAdditionalDeliveryPlan> preparedDeliveries,
         string? additionalDeliveryKind)
     {
