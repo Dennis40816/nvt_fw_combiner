@@ -425,9 +425,9 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     public void PerfectFamilyAbMapsDeclareTheAFlashCodeDeliveryPlan(string icId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileAbMerge(
-            icId,
-            out CompiledComposition? composition,
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileAbMergeCapability(
+            icId, requestedTopology: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues),
             string.Join(',', issues.Select(static issue => issue.Code)));
         CompiledComposition compiledComposition = Assert.IsType<CompiledComposition>(composition);

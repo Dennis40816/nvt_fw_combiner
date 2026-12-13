@@ -39,7 +39,6 @@ public sealed record OutputNamingAdmissionIdentity
     {
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentOutOfRangeException.ThrowIfNegative(currentAuthoringRevision);
-        CapabilityPublicationCoherence.ValidateResolved(capability);
         return capability.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly
             ? throw new ArgumentException("Input inspection compilations cannot authorize output naming.", nameof(capability))
             : new OutputNamingAdmissionIdentity(

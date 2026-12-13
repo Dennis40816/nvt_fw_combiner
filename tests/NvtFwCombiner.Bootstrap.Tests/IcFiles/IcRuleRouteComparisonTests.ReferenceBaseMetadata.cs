@@ -33,7 +33,7 @@ public sealed partial class IcRuleRouteComparisonTests
             HashSet<string> required = V2CompositionPreparationService.RequiredResolutionStructures(
                 profile.MapBinding.RequiredMetadataStructureIds, profile.MetadataBindings.Select(static binding => binding.StructureId));
 
-            CompiledComposition actual = Comparison.Products.DynamicSource.CompileBankReplace(route.Identity, declaration, request).Require();
+            CompiledComposition actual = Comparison.Products.DynamicSource.Compilation.CompileBankReplace(route.Identity, declaration, request).Require();
 
             IcPhysicalMapCompilationContext physical = Assert.IsType<IcPhysicalMapCompilationContext>(actual.V2Details.Provenance.Context);
             Assert.Equal(mapId, physical.MapId);

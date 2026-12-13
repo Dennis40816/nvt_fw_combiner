@@ -27,7 +27,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 }
 
                 IcRuleSelection local = IcRuleCompiler.SelectBankLocal(_source.Catalog.Require(), outer, bank.BankInstanceId, topology);
-                IcPublishedRoute[] parents = _source.FindDynamicBankLocals(identity, local);
+                IcPublishedRoute[] parents = _source.Publication.FindDynamicBankLocals(identity, local);
                 if (parents is not [IcPublishedRoute parent])
                 {
                     return _source.Missing<IcBankReplaceCompileRequest>("Dynamic.ReferenceBanks.DeclaredLocalAssociation");

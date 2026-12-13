@@ -10,7 +10,7 @@ public sealed partial class PresentationBoundaryTests
         (string Path, string Symbol, int Count)[] allowed = UiAdmissionLogicAllowances;
 
         Assert.InRange(allowed.Length, 0, 67);
-        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 179);
+        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 164);
         Assert.Empty(UiLogicMismatchMessages(allowed, ReadUiLogicReferences(UiAdmissionLogicRule())));
     }
 
@@ -67,15 +67,15 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ShellPreloadSession.cs",
             "CanCancelOptionals", 1),
         (UiLogicSourceDirectory + "/ShellPreloadSession.cs",
-            "ShellPreloadStageState.Cancelled", 10),
+            "ShellPreloadStageState.Cancelled", 7),
         (UiLogicSourceDirectory + "/ShellPreloadSession.cs",
-            "ShellPreloadStageState.DependencyBlocked", 7),
+            "ShellPreloadStageState.DependencyBlocked", 4),
         (UiLogicSourceDirectory + "/ShellPreloadSession.cs",
-            "ShellPreloadStageState.Failed", 9),
+            "ShellPreloadStageState.Failed", 7),
         (UiLogicSourceDirectory + "/ShellPreloadSession.cs",
-            "ShellPreloadStageState.Pending", 8),
+            "ShellPreloadStageState.Pending", 5),
         (UiLogicSourceDirectory + "/ShellPreloadSession.cs",
-            "ShellPreloadStageState.Running", 15),
+            "ShellPreloadStageState.Running", 11),
         (UiLogicSourceDirectory + "/ShellPreloadSession.cs",
             "ShellPreloadStageState.Skipped", 3),
         (UiLogicSourceDirectory + "/ShellPreloadSession.cs",

@@ -366,11 +366,6 @@ public sealed partial class AbMergeGoldenRegressionTests
             return inner.TryGetCurrentSnapshot();
         }
 
-        public CapabilityResolutionResult Resolve(string routeId)
-        {
-            return inner.Resolve(routeId);
-        }
-
         public CapabilityRouteResolutionResult ResolveDynamicRoute(string routeId)
         {
             return inner.ResolveDynamicRoute(routeId);
@@ -397,14 +392,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         public MetadataPlanResolutionResult ResolveFullImageMetadataPlan(string icId, long inputLength)
         {
             return inner.ResolveFullImageMetadataPlan(icId, inputLength);
-        }
-
-        public CapabilityResolutionResult ResolveUniqueTopologyRoute(
-            string icId,
-            string workflowId,
-            TopologySelection? topology)
-        {
-            return inner.ResolveUniqueTopologyRoute(icId, workflowId, topology);
         }
 
         public bool HasAuthorableCapability(string icId, string workflowId)

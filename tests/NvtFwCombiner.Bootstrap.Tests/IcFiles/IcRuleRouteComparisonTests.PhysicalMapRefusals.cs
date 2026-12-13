@@ -30,7 +30,7 @@ public sealed partial class IcRuleRouteComparisonTests
             IcPublishedRoute row = Assert.Single(Comparison.Products.Catalog.PublishedRoutes, route => route.RouteId == identity.RouteId);
             IcCatalogSelectionDeclaration declaration = row.Publication.Selections[0];
             IcBuiltInFirmwareRouteCompilation compiler = new(Comparison.Products.DynamicSource);
-            IcRuleSelection selected = compiler.SelectDynamicDeclaration(identity, declaration, declaration.Facts).Require();
+            IcRuleSelection selected = compiler.SelectDynamicDeclaration(identity, declaration, declaration.Facts, out _).Require();
             IcRuleSelection unmatched = selected with
             {
                 Layout = selected.Layout with
