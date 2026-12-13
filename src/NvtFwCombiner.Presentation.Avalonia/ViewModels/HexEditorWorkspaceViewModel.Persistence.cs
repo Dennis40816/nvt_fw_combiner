@@ -22,7 +22,6 @@ internal sealed partial class HexEditorWorkspaceViewModel
         string path,
         CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         return selectionGeneration == Volatile.Read(ref _sourceSelectionGeneration)
             ? LoadAsync(path, cancellationToken)
             : Task.CompletedTask;
@@ -45,17 +44,11 @@ internal sealed partial class HexEditorWorkspaceViewModel
         {
             SynchronizeAcceptedLoad();
         }
-        if (generation != Volatile.Read(ref _loadGeneration))
-        {
-            return;
-        }
 
-        if (!result.Succeeded || result.State is null || string.IsNullOrWhiteSpace(result.Path))
+        if (generation == Volatile.Read(ref _loadGeneration) && !result.Succeeded)
         {
             EditorStatus = result.ErrorMessage ?? Text.HexEditorFileOperationFailedDetail;
-            return;
         }
-
     }
 
     private void SynchronizeAcceptedLoad()
@@ -70,16 +63,23 @@ internal sealed partial class HexEditorWorkspaceViewModel
             throw new InvalidOperationException("Accepted Hex load must contain a successful document receipt.");
         }
         _publishedLoad = result;
+        if (IsInlineEditActive)
+        {
+            ActiveInlineEditAddress = null;
+            SetTextEntryFocused(false);
+        }
         SourcePath = result.Path;
         ViewportAddress = "0x000000";
+        SearchResult = null;
         AsciiSearchText = string.Empty;
         RangeStartAddress = "0x000000";
         RangeEndAddress = "0x000000";
         RangeValue = string.Empty;
-        ClearSelection();
+        UpdateSelection(null);
         UpdateState(result.State);
-        ResetSearchAndChanges();
-        ResetHistoryFeedback();
+        _selectedChangedRangeIndex = -1;
+        HistoryFeedbackAddresses = [];
+        OnPropertyChanged(nameof(HistoryFeedbackAddresses));
         ClearEditFeedback();
         CancelInsertBytes();
         RefreshChangeTracking();
