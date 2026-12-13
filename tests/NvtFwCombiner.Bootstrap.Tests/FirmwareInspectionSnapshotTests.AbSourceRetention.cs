@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
@@ -111,20 +112,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
         tp[0x36FFF] = (byte)'T';
         string dpPath = workspace.Write("dp.bin", dp);
         string tpPath = workspace.Write("tp.bin", tp);
-        var reads = new Dictionary<string, int>(StringComparer.Ordinal);
-        var files = new FileContentSnapshotInspector([workspace.Root]);
-        var inspection = new BuiltInFirmwareInspection(
-            CompositionHostServices.CreateBuiltInFirmwareSource(),
-            new FirmwareMetadataPlanAuthorityResolver(canonical.Catalog, canonical.Compiler), canonical.Projection,
-            (StandardMergeAuthoringExperience)host.StandardMergeAuthoring,
-            (AbMergeAuthoringExperience)host.AbMergeAuthoring,
-            (CtrlRamAuthoringExperience)host.CtrlRamAuthoring,
-            new FirmwareArtifactClassificationResolver(canonical.Catalog, host.Compiler),
-            new DelegatingContentInspector((path, maximum, token) =>
-            {
-                reads[path] = reads.GetValueOrDefault(path) + 1;
-                return files.InspectAsync(path, maximum, token);
-            }));
+        Dictionary<string, int> reads = new(StringComparer.Ordinal);
+        BuiltInFirmwareInspection inspection = CreateCountingInspection(host, workspace, reads, out _);
         FirmwareInspectionBatchResult result = await inspection.InspectFirmwareBatchAsync("NT51950",
             [Input("dp-ab-input", dpPath), Input("tp-a-input", tpPath), Input("tp-b-input", tpPath)],
             TestContext.Current.CancellationToken);
@@ -149,5 +138,24 @@ public sealed partial class FirmwareInspectionSnapshotTests
             return new(slot, path, AbMergeAddressSpaceId: slot,
                 AbMergeTopologyToken: "single", ExactCapability: previousCapability);
         }
+    }
+
+    internal static BuiltInFirmwareInspection CreateCountingInspection(
+        CompositionHostServices host, TempWorkspace workspace, Dictionary<string, int> reads,
+        out ISelectedFileContentInspector inspector)
+    {
+        FileContentSnapshotInspector files = new([workspace.Root]);
+        inspector = new DelegatingContentInspector((path, maximum, token) =>
+        {
+            reads[path] = reads.GetValueOrDefault(path) + 1;
+            return files.InspectAsync(path, maximum, token);
+        });
+        return new BuiltInFirmwareInspection(
+            CompositionHostServices.CreateBuiltInFirmwareSource(),
+            new FirmwareMetadataPlanAuthorityResolver(host.Catalog, host.Compiler), host.CompositionCapabilityExperience,
+            (StandardMergeAuthoringExperience)host.StandardMergeAuthoring,
+            (AbMergeAuthoringExperience)host.AbMergeAuthoring,
+            (CtrlRamAuthoringExperience)host.CtrlRamAuthoring,
+            new FirmwareArtifactClassificationResolver(host.Catalog, host.Compiler), inspector);
     }
 }

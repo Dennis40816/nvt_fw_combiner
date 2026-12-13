@@ -351,6 +351,15 @@ public static class AuthoringInputSlotInspectionService
         ReadOnlyMemory<byte>? sourceBytes,
         string? selectedPathHint = null)
     {
+        return Inspect(capability, authoringRevision, selectionReadiness, addressSpaceId, sourceBytes, selectedPathHint, null);
+    }
+
+    private static AuthoringInputSlotStatus Inspect(
+        ResolvedCapability capability, AuthoringRevision authoringRevision,
+        InputSelectionMemberReadiness selectionReadiness, string addressSpaceId,
+        ReadOnlyMemory<byte>? sourceBytes, string? selectedPathHint,
+        TpPairInspection? pair)
+    {
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentNullException.ThrowIfNull(selectionReadiness);
         ValidateInspectable(capability, selectionReadiness, addressSpaceId);
@@ -392,7 +401,7 @@ public static class AuthoringInputSlotInspectionService
             CompiledInputArtifactInspectionService.Inspect(
                 capability.CompiledComposition,
                 addressSpaceId,
-                sourceBytes.Value);
+                sourceBytes.Value, pair);
         var fileStamp = new FileStamp(
             inspection.ActualLength,
             inspection.ActualSha256);
@@ -421,6 +430,16 @@ public static class AuthoringInputSlotInspectionService
         IReadOnlyDictionary<string, ReadOnlyMemory<byte>?> sourceBytesByAddressSpaceId,
         IReadOnlyDictionary<string, string>? selectedPathsByAddressSpaceId = null,
         IReadOnlyCollection<string>? selectedSlotIds = null)
+    {
+        return InspectBatch(capability, authoringRevision, sourceBytesByAddressSpaceId, selectedPathsByAddressSpaceId,
+            selectedSlotIds, null);
+    }
+
+    internal static IReadOnlyDictionary<string, AuthoringInputSlotStatus> InspectBatch(
+        ResolvedCapability capability, AuthoringRevision authoringRevision,
+        IReadOnlyDictionary<string, ReadOnlyMemory<byte>?> sourceBytesByAddressSpaceId,
+        IReadOnlyDictionary<string, string>? selectedPathsByAddressSpaceId, IReadOnlyCollection<string>? selectedSlotIds,
+        TpPairInspection? pair)
     {
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentNullException.ThrowIfNull(sourceBytesByAddressSpaceId);
@@ -453,7 +472,7 @@ public static class AuthoringInputSlotInspectionService
                 member.IsSelected && member.Readiness == ResolvedChildReadiness.Ready
                     ? Inspect(
                         capability, authoringRevision, member, addressSpaceId, sourceBytes,
-                        selectedPathsByAddressSpaceId?.GetValueOrDefault(addressSpaceId))
+                        selectedPathsByAddressSpaceId?.GetValueOrDefault(addressSpaceId), pair)
                     : ProjectReadiness(capability, authoringRevision, member, addressSpaceId));
         }
 

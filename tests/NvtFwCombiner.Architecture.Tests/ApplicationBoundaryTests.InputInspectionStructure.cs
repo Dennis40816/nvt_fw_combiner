@@ -98,6 +98,10 @@ public sealed partial class ApplicationBoundaryTests
             "CompiledInputArtifactInspectionService.AcceptsOriginalFileName(",
             runtimeRequest,
             StringComparison.Ordinal);
+        string runtimeInputs = ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunService.Inputs.cs");
+        Assert.Contains("binding.InspectionFor(compiledComposition) is null", runtimeRequest, StringComparison.Ordinal);
+        Assert.Contains("binding.InspectionFor(composition) ??", runtimeInputs, StringComparison.Ordinal);
+        Assert.Equal(1, CountOccurrences(runtimeInputs, "CompiledInputArtifactInspectionService.Inspect("));
         Assert.DoesNotContain("AcceptedExtensions.Contains", headless, StringComparison.Ordinal);
         Assert.DoesNotContain("AcceptedExtensions.Contains", runtimeRequest, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(inspectionOwner, "AcceptedExtensions.Contains"));
@@ -109,7 +113,7 @@ public sealed partial class ApplicationBoundaryTests
             headless,
             StringComparison.Ordinal);
         Assert.Contains(
-            "new CompiledAuthoringWorkflowService(new AbMergeAuthoringResolver(",
+            "CreateInspectionService(context.Topology, context.DpMode, capability, resolution)",
             abInspection,
             StringComparison.Ordinal);
         Assert.Contains(".InspectBatch(icId, context.Revision, context.Captured, capability)", abInspection, StringComparison.Ordinal);
