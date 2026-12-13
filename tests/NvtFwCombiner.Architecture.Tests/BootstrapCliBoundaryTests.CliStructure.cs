@@ -195,18 +195,13 @@ public sealed partial class BootstrapCliBoundaryTests
             "src/NvtFwCombiner.Application/Authoring/CompiledAuthoringWorkflow.cs");
         string authoringAdapter = ReadText(
             "src/NvtFwCombiner.Application/Authoring/StandardMergeAuthoringExperience.cs");
-        string inspectionAdapter = ReadText(
-            "src/NvtFwCombiner.Application/Authoring/StandardMergeAuthoringExperience.InputInspection.cs");
         string presentation = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MergePresentationViewModel.StandardMergeAuthoring.cs");
 
         Assert.Contains("new InputSelectionMemberReadiness", application, StringComparison.Ordinal);
         Assert.Contains("new InputSelectionNextAction", application, StringComparison.Ordinal);
-        foreach (string adapter in new[] { authoringAdapter, inspectionAdapter })
-        {
-            Assert.DoesNotContain("new InputSelectionMemberReadiness", adapter, StringComparison.Ordinal);
-            Assert.DoesNotContain("new InputSelectionNextAction", adapter, StringComparison.Ordinal);
-        }
+        Assert.DoesNotContain("new InputSelectionMemberReadiness", authoringAdapter, StringComparison.Ordinal);
+        Assert.DoesNotContain("new InputSelectionNextAction", authoringAdapter, StringComparison.Ordinal);
 
         Assert.DoesNotContain("File.Exists", presentation, StringComparison.Ordinal);
         Assert.DoesNotContain("FileInfo", presentation, StringComparison.Ordinal);

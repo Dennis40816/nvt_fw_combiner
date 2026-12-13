@@ -69,19 +69,17 @@ public static partial class CliApplication
             return MissingInput(CompositionAddressSpaceIds.DpInput, error);
         }
 
-        var inputs = new List<CompiledAuthoringSelectedInput>();
+        IReadOnlyList<CompiledAuthoringSelectedInput> inputs;
         try
         {
             string[] slots = [.. slotPaths.Keys];
             CompiledAuthoringSelectionSnapshot selection = services.StandardMergeAuthoring.GetAuthoringSnapshot(
                 icId, slots, stamps, revision);
-            ResolvedCapability? capability = selection.Catalog.Routes.SingleOrDefault()?.ExactCapability;
-            Dictionary<string, string> remaining = slotPaths;
-            if (capability is null)
+            (string SlotId, byte[] Bytes)? captured = null;
+            if (selection.Catalog.Routes.SingleOrDefault()?.ExactCapability is null)
             {
-                remaining = new Dictionary<string, string>(slotPaths, StringComparer.Ordinal);
                 string prerequisite = services.StandardMergeAuthoring.GetCapturedSelectionSlotId(icId);
-                if (!remaining.Remove(prerequisite, out string? path))
+                if (!slotPaths.TryGetValue(prerequisite, out string? path))
                 {
                     return MissingInput(prerequisite, error);
                 }
@@ -94,25 +92,17 @@ public static partial class CliApplication
                         new Dictionary<string, FileStamp>(StringComparer.Ordinal) { [prerequisite] = FileStamp.FromBytes(bytes) },
                         revision);
 
-                capability = selection.Catalog.Routes.SingleOrDefault()?.ExactCapability;
-                if (capability is null)
+                if (selection.Catalog.Routes.SingleOrDefault()?.ExactCapability is null)
                 {
                     await CliCompositionRunSupport.PrintIssuesAsync(error, selection.Issues).ConfigureAwait(false);
                     return SoftwareError;
                 }
 
-                long limit = CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(
-                    capability.CompiledComposition, prerequisite);
-                if (bytes.LongLength > limit)
-                {
-                    throw new CliFixedWorkflowInputReadException(prerequisite,
-                        new LocalFileTooLargeException($"File length {bytes.LongLength} exceeds the {limit}-byte limit."));
-                }
-                inputs.Add(new(prerequisite, path, bytes));
+                captured = (prerequisite, bytes);
             }
 
-            inputs.AddRange(await CliFixedWorkflowInputReader.ReadAsync(
-                localFiles, capability.CompiledComposition, remaining, cancellationToken).ConfigureAwait(false));
+            inputs = await CliFixedWorkflowInputReader.ReadAsync(
+                localFiles, selection, slotPaths, captured, cancellationToken).ConfigureAwait(false);
         }
         catch (CliFixedWorkflowInputReadException exception)
         {

@@ -41,7 +41,7 @@ internal static partial class ReplaceCliCommandHandler
             return CompositionFailed;
         }
 
-        var inputBytes = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        IReadOnlyDictionary<string, byte[]> inputBytes;
         Dictionary<string, string>? slotPaths;
         try
         {
@@ -54,15 +54,9 @@ internal static partial class ReplaceCliCommandHandler
                 return UsageError;
             }
 
-            inputBytes.Add(CompositionSlotIds.ReplaceBase, acceptedBaseBytes);
-            foreach ((string slotId, string path) in slotPaths)
-            {
-                if (slotId != CompositionSlotIds.ReplaceBase)
-                {
-                    inputBytes.Add(slotId, await CliFixedWorkflowInputReader.ReadSlotAsync(
-                        localFiles, slotId, path, cancellationToken).ConfigureAwait(false));
-                }
-            }
+            inputBytes = await CliFixedWorkflowInputReader.ReadSlotsAsync(
+                localFiles, slotPaths, null, (CompositionSlotIds.ReplaceBase, acceptedBaseBytes), cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (CliFixedWorkflowInputReadException exception)
         {

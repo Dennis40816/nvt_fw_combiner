@@ -73,16 +73,16 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
         Assert.Null(FirmwareConfigMetadataReader.CreateFallbackNotice(actual, "standard-base"));
     }
 
-    /// <summary>Version plan creation rejects read fallback even before a caller can rebase the plan.</summary>
+    /// <summary>A declared source address cannot grant write authority to a fallback Backup.</summary>
     [Fact]
     public void VersionWritePlanRefusesFallback()
     {
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(NvtEndFlagTestData.Image(NvtEndFlagTestData.DeclaredMarker),
             Resolution(), out FirmwareConfigMetadata declared, out _));
-        _ = FirmwareConfigVersionWritePlan.CreateFromCanonicalBackup(declared, 0x28, 1);
+        _ = FirmwareConfigVersionWritePlan.CreateFromCanonicalBackup(declared, declared.StructureStart, 0x28, 1);
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(NvtEndFlagTestData.Image(), Resolution(), out FirmwareConfigMetadata metadata, out _));
 
-        ArgumentException error = Assert.Throws<ArgumentException>(() => FirmwareConfigVersionWritePlan.CreateFromCanonicalBackup(metadata, 0x28, 1));
+        ArgumentException error = Assert.Throws<ArgumentException>(() => FirmwareConfigVersionWritePlan.CreateFromCanonicalBackup(metadata, declared.StructureStart, 0x28, 1));
 
         Assert.Contains(FirmwareNvtEndFlag.FallbackWriteRefusalCode, error.Message, StringComparison.Ordinal);
         Assert.Equal(FirmwareNvtEndFlag.FallbackWriteRefusalCode,
@@ -142,6 +142,11 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
             [new FirmwareArtifactPayload("reference-base", NvtEndFlagTestData.Image())]);
 
         Assert.Equal(2, result.Results.Count);
+        Assert.Same(result.Results[0].Resolution, result.Results[1].Resolution);
+        MetadataInspectionSnapshot next = FirmwareMetadataInspector.Inspect(plan,
+            [new FirmwareArtifactPayload("reference-base", NvtEndFlagTestData.Image(NvtEndFlagTestData.DeclaredMarker))]);
+        Assert.Empty(next.Notices);
+        Assert.NotSame(result.Results[0].Resolution, next.Results[0].Resolution);
         CompositionIssue notice = Assert.Single(result.Notices);
         Assert.Equal(FirmwareConfigMetadataReader.FallbackNoticeCode, notice.Code);
         Assert.Equal(CompositionIssueSeverity.Warning, notice.Severity);

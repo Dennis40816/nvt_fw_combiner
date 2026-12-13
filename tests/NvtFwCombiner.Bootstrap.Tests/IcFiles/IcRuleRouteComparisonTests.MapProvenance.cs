@@ -69,19 +69,16 @@ public sealed partial class IcRuleRouteComparisonTests
             ("ResolvedMap.CapacityBytes", left.CapacityBytes, right.CapacityBytes),
             ("ResolvedMap.TopologySelection", left.TopologySelection, right.TopologySelection),
             ("ResolvedMap.ArtifactIdentities", left.ArtifactIdentities, right.ArtifactIdentities),
-            ("ResolvedMap.ResolvedMetadataStructures", left.ResolvedMetadataStructures, right.ResolvedMetadataStructures),
             ("ResolvedMap.PredicateOutcomes", left.PredicateOutcomes, right.PredicateOutcomes),
-            ("ResolvedMap.NvtEndFlagResolution", left.NvtEndFlagResolution, right.NvtEndFlagResolution),
             ("ResolvedMap.CommonFirmwareVersion", left.CommonFirmwareVersion, right.CommonFirmwareVersion),
             ("ResolvedMap.DisplayName", left.DisplayName, right.DisplayName),
         ];
         foreach ((string field, object? expectedValue, object? actualValue) in fields)
         {
-            differences.AddRange(field == "ResolvedMap.NvtEndFlagResolution"
-                ? IcMetadataComparisonFixture.CompareEndFlagReadRevision(left.ImageMap.MapId, left.NvtEndFlagResolution,
-                    right.NvtEndFlagResolution, field)
-                : IcContractStructuralComparer.AllDifferences(expectedValue, actualValue, field));
+            differences.AddRange(IcContractStructuralComparer.AllDifferences(expectedValue, actualValue, field));
         }
+        differences.AddRange(IcMetadataComparisonFixture.CompareResolvedMetadata(left.ImageMap.MapId, "ResolvedMap",
+            left.NvtEndFlagResolution, right.NvtEndFlagResolution, left.ResolvedMetadataStructures, right.ResolvedMetadataStructures));
         AddIcPhysicalFingerprintDifferences(actual, context, differences);
     }
 

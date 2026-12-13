@@ -150,10 +150,8 @@ internal static partial class AbMergeCliCommandHandler
         IReadOnlyList<CompiledAuthoringSelectedInput> inputs;
         try
         {
-            ResolvedCapability? exact = selection.Catalog.Routes.Single().ExactCapability;
-            inputs = exact is not null
-                ? await CliFixedWorkflowInputReader.ReadAsync(localFiles, exact.CompiledComposition, slotPaths, cancellationToken).ConfigureAwait(false)
-                : await CliFixedWorkflowInputReader.ReadAsync(localFiles, selection.InputBindings, slotPaths, cancellationToken).ConfigureAwait(false);
+            inputs = await CliFixedWorkflowInputReader.ReadAsync(
+                localFiles, selection, slotPaths, null, cancellationToken).ConfigureAwait(false);
         }
         catch (CliFixedWorkflowInputReadException exception)
         {

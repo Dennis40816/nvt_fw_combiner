@@ -85,14 +85,8 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
 
         if (basePath is not null && baseLength > 0)
         {
-            if (!BuiltInPostbuildProfileResolver.TryGetSelection(
-                    firmwareSource,
-                    projection,
-                    icId,
-                    basePath,
-                    out BuiltInCommonFwSelection? commonFwSelection,
-                    out CompositionIssue? postbuildIssue,
-                    baseBytes))
+            if (!BuiltInCommonFwSelector.TrySelect(icId, baseFirmwareConfig.HasValue, baseFirmwareConfig?.CommonFwVersion,
+                    out BuiltInCommonFwSelection? commonFwSelection, out CompositionIssue? postbuildIssue))
             {
                 validationIssues.Add(postbuildIssue!);
             }
@@ -324,7 +318,8 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             }
         }
 
-        if (firmwareVersionEdit is not null && baseBytes is not null && commandPlan is not null && BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(firmwareSource, projection, icId, baseBytes, out FirmwareConfigMetadata backupMetadata) &&
+        if (firmwareVersionEdit is not null && baseBytes is not null && commandPlan is not null &&
+            baseFirmwareConfig is { } backupMetadata &&
             !TryCreateCtrlRamFirmwareVersionWritePlan(
                 backupMetadata,
                 postbuildProfile!,

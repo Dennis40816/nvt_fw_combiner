@@ -66,8 +66,7 @@ public sealed record FirmwareDecodedMetadataRelation
 /// <summary>Atomic successful decode of one exact firmware metadata structure slice.</summary>
 public sealed class FirmwareDecodedMetadataStructure
 {
-    private readonly FirmwareDecodedMetadataFact[] _facts;
-    private readonly FirmwareDecodedMetadataRelation[] _relations;
+    private readonly Dictionary<string, FirmwareMetadataValue> _values;
 
     internal FirmwareDecodedMetadataStructure(
         string artifactBindingId,
@@ -77,30 +76,33 @@ public sealed class FirmwareDecodedMetadataStructure
     {
         ArtifactBindingId = RequiredValue.NotBlank(artifactBindingId);
         MetadataStructureId = RequiredValue.NotBlank(metadataStructureId);
-        _facts = Composition.ImmutableReferenceSnapshot.Create(
+        FirmwareDecodedMetadataFact[] snapshot = Composition.ImmutableReferenceSnapshot.Create(
             facts,
             "Decoded metadata structures cannot contain null facts.");
 
         DomainInvariant.Reject(
-            _facts.Any(fact =>
+            snapshot.Any(fact =>
             !StringComparer.Ordinal.Equals(fact.ArtifactBindingId, artifactBindingId) ||
             !StringComparer.Ordinal.Equals(fact.MetadataStructureId, metadataStructureId)),
             "Decoded metadata fact identity must match its structure.", nameof(facts));
 
-        DomainInvariant.Reject(
-            _facts.Select(static fact => fact.FieldId).Distinct(StringComparer.Ordinal).Count() != _facts.Length,
-            "Decoded metadata field ids must be ordinally unique.", nameof(facts));
+        _values = new Dictionary<string, FirmwareMetadataValue>(snapshot.Length, StringComparer.Ordinal);
+        foreach (FirmwareDecodedMetadataFact fact in snapshot)
+        {
+            DomainInvariant.Reject(!_values.TryAdd(fact.FieldId, fact.Value),
+                "Decoded metadata field ids must be ordinally unique.", nameof(facts));
+        }
 
-        _relations = Composition.ImmutableReferenceSnapshot.Create(
+        FirmwareDecodedMetadataRelation[] relationSnapshot = Composition.ImmutableReferenceSnapshot.Create(
             relations ?? [],
             "Decoded metadata structures cannot contain null relations.");
         DomainInvariant.Reject(
-            _relations.Select(static relation => relation.RelationId)
-            .Distinct(StringComparer.Ordinal).Count() != _relations.Length,
+            relationSnapshot.Select(static relation => relation.RelationId)
+            .Distinct(StringComparer.Ordinal).Count() != relationSnapshot.Length,
             "Decoded metadata relation ids must be ordinally unique.", nameof(relations));
 
-        Facts = Array.AsReadOnly(_facts);
-        Relations = Array.AsReadOnly(_relations);
+        Facts = Array.AsReadOnly(snapshot);
+        Relations = Array.AsReadOnly(relationSnapshot);
     }
 
     /// <summary>Exact runtime artifact binding used by the structure.</summary>
@@ -114,4 +116,51 @@ public sealed class FirmwareDecodedMetadataStructure
 
     /// <summary>Evaluated relation results in canonical relation-id order.</summary>
     public IReadOnlyList<FirmwareDecodedMetadataRelation> Relations { get; }
+
+    internal FirmwareMetadataValue this[string fieldId] => _values[fieldId];
+
+    /// <summary>Reads an unsigned fact only when it fits a single byte.</summary>
+    public bool TryReadByte(string fieldId, out byte value)
+    {
+        if (_values.GetValueOrDefault(fieldId) is
+            {
+                Kind: FirmwareMetadataValueKind.UnsignedInteger,
+                UnsignedIntegerValue: { } number
+            } && number <= byte.MaxValue)
+        {
+            value = (byte)number;
+            return true;
+        }
+        value = 0;
+        return false;
+    }
+
+    /// <summary>Reads an unsigned fact only when it fits a 16-bit value.</summary>
+    public bool TryReadUInt16(string fieldId, out ushort value)
+    {
+        if (_values.GetValueOrDefault(fieldId) is
+            {
+                Kind: FirmwareMetadataValueKind.UnsignedInteger,
+                UnsignedIntegerValue: { } number
+            } && number <= ushort.MaxValue)
+        {
+            value = (ushort)number;
+            return true;
+        }
+        value = 0;
+        return false;
+    }
+
+    /// <summary>Reads the exact bytes of a raw field with the required width.</summary>
+    public bool TryReadBytes(string fieldId, int length, out ReadOnlySpan<byte> bytes)
+    {
+        if (_values.GetValueOrDefault(fieldId) is { Kind: FirmwareMetadataValueKind.Bytes, BytesValue: { } raw } &&
+            raw.Length == length)
+        {
+            bytes = raw.Bytes;
+            return true;
+        }
+        bytes = [];
+        return false;
+    }
 }

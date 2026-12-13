@@ -22,7 +22,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             [], null, null, [], inputSlotStatuses: statuses);
         CompositionIssueSnapshotIdentity identity = new(session.WorkflowId, session.SelectedRouteId,
             session.AuthoringRevision, session.ResolutionToken, CompositionIssueStage.Authoring);
-        CapabilityActionAvailability availability = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(session, session.WorkflowId);
+        CapabilityActionAvailability availability = CapabilityActionReadinessResolver.ResolveBuildAvailability(session, session.WorkflowId);
 
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new(identity, availability), statuses);
 
