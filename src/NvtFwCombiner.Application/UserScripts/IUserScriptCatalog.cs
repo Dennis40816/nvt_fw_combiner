@@ -1,9 +1,15 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
 using System.Collections.Immutable;
-using NvtFwCombiner.Application.RuleRun;
 
 namespace NvtFwCombiner.Application.UserScripts;
+
+/// <summary>Host evidence retained without reclassifying mutations or changing the output name.</summary>
+public sealed record UserScriptRunAudit(ImmutableArray<UserScriptSequenceAudit> Steps)
+{
+    /// <summary>True only when an applicable user script actually returned usable bytes.</summary>
+    public bool ProcessedByUserScript => Steps.Any(static step => step.Disposition == UserScriptSequenceDisposition.Ran);
+}
 
 /// <summary>One verified imported version with declared rule references.</summary>
 public sealed record UserScriptCatalogEntry(UserScriptIdentity Script, UserScriptLanguage Language,
@@ -20,7 +26,7 @@ public sealed record UserScriptCatalogEntry(UserScriptIdentity Script, UserScrip
 /// </summary>
 public sealed record UserScriptCatalogSnapshot(ImmutableArray<UserScriptCatalogEntry> Entries,
     ImmutableArray<UserScriptGlobalEntry> Globals, ImmutableHashSet<UserScriptIdentity> SkippedGlobals,
-    RuleRunScriptAudit? LastRun, long Revision = 0, ImmutableArray<UserScriptInterpreter> Interpreters = default,
+    UserScriptRunAudit? LastRun, long Revision = 0, ImmutableArray<UserScriptInterpreter> Interpreters = default,
     bool RuleUsageComplete = false)
 {
     /// <summary>Known application interpreters only; no executable paths are exposed.</summary>
@@ -50,9 +56,8 @@ public abstract record UserScriptCatalogResult
 
 /// <summary>
 /// Extends the existing library owner with catalog queries and settings writes, never another runner.
-/// Import failures retain their existing types. Every-run prompts come from RuleRun;
-/// the caller passes explicitly confirmed exact hashes through RuleRunRequest.AllowedScriptHashes,
-/// for that run only. A general confirmation and saved approvals are insufficient.
+/// Import failures retain their existing types. The caller supplies confirmed hashes through
+/// UserScriptRunPreparationRequest.AllowedScriptHashes for that run only. A general confirmation and saved approvals are insufficient.
 /// </summary>
 public interface IUserScriptCatalog : IUserScriptLibrary
 {
