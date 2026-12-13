@@ -31,7 +31,7 @@ public sealed partial class IcRuleOutputBytesTests
         });
     }
 
-    private async Task<PreparedProduct> PrepareProductAsync(
+    private async Task<(PreparedProduct Baseline, PreparedProduct Candidate)> PrepareProductsAsync(
         IcRuleInventoryRoute route, JsonElement recipe, PreparedInputs inputs)
     {
         CanonicalCapabilityPolicyRoute policy = Assert.Single(products.Policy.Routes, row => row.Identity.RouteId == route.RouteId);
@@ -40,9 +40,20 @@ public sealed partial class IcRuleOutputBytesTests
         Dictionary<string, string> paths = BindPaths(route, recipe, inputs, identity.WorkflowId);
         if (identity.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
         {
-            return PrepareGeneralProduct(identity, recipe, inputs, paths);
+            PreparedProduct general = PrepareGeneralProduct(identity, recipe, inputs, paths);
+            return (general, general);
         }
-        CompositionHostServices host = await BaselineHostAsync();
+        CanonicalCapabilityPolicySnapshot baselinePolicy = products.GetOrCompile("output-bytes-v2-policy", "v2",
+            CanonicalCapabilityCatalogMigrationTests.LoadV2Policy);
+        CanonicalCapabilityPolicyRoute baseline = Assert.Single(baselinePolicy.Routes, row => row.Identity == identity);
+        return (await PrepareSessionAsync(await BaselineHostAsync(), baseline, route, recipe, paths),
+            await PrepareSessionAsync(BootstrapTestHost.ProductServices, policy, route, recipe, paths));
+    }
+
+    private static async Task<PreparedProduct> PrepareSessionAsync(CompositionHostServices host,
+        CanonicalCapabilityPolicyRoute policy, IcRuleInventoryRoute route, JsonElement recipe, Dictionary<string, string> paths)
+    {
+        CapabilityRouteIdentity identity = policy.Identity;
         ActiveSessionSnapshot? snapshot;
         IReadOnlyList<CompositionIssue> issues;
         string? number = null;
@@ -82,10 +93,7 @@ public sealed partial class IcRuleOutputBytesTests
             throw new OutputBytesUnavailableException(NotRunReason.HostPreparationFailed, "No accepted exact product capability.");
         }
         Assert.Equal(route.RouteId, capability.Identity.RouteId);
-        CanonicalCapabilityPolicySnapshot baselinePolicy = products.GetOrCompile("output-bytes-v2-policy", "v2",
-            CanonicalCapabilityCatalogMigrationTests.LoadV2Policy);
-        Assert.Equal(Assert.Single(baselinePolicy.Routes, row => row.Identity == identity).CapabilityFingerprint,
-            capability.CapabilityFingerprint);
+        Assert.Equal(policy.CapabilityFingerprint, capability.CapabilityFingerprint);
         CompiledComposition composition = capability.CompiledComposition;
         Dictionary<string, byte[]> acceptedBytes = new(StringComparer.Ordinal);
         Dictionary<string, string> acceptedPaths = new(StringComparer.Ordinal);

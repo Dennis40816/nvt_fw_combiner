@@ -144,6 +144,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.False(save.IsEnabled);
             Assert.False(discard.IsEnabled);
             Assert.True(restore.IsEnabled);
+            Assert.DoesNotContain(editor.GetVisualDescendants().OfType<Button>(), control => control.Name == "IcFilesEntry");
             Button reload = Assert.Single(editor.GetVisualDescendants().OfType<Button>(),
                 control => ReferenceEquals(control.Command, viewModel.Settings.ReloadEventBufferFormatCommand));
             Assert.True(reload.IsEffectivelyEnabled);

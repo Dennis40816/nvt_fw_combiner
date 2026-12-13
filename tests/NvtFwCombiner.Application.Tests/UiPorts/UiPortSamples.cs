@@ -1,7 +1,6 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
 using System.Globalization;
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Application.UserScripts;
 
@@ -44,11 +43,6 @@ internal static class UiPortSamples
         return new UiPortMessage(code, []);
     }
 
-    internal static IcFileStateSnapshot State(UiPortSample sample)
-    {
-        return new IcFileStateSnapshot([.. Enumerable.Range(0, Count(sample)).Select(File)], []);
-    }
-
     internal static ValueTask<UserScriptMappingResult> MapScriptBytesAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -61,15 +55,5 @@ internal static class UiPortSamples
             invocation.StepNumber, invocation.Phase, invocation.Step.Parameters, invocation.Step.Script,
             invocation.Step.Language, invocation.ScriptBytes, invocation.WorkBytes, [], [], [], [],
             allowedScriptHashes: invocation.AllowedScriptHashes);
-    }
-
-    private static IcFileState File(int index)
-    {
-        return index == 0
-            ? new IcFileState("demo-0", "ic/demo-0.yaml", IcFileOrigin.BuiltIn, [])
-            : new IcFileState("demo-" + Id(index), "ic/demo-" + Id(index) + ".yaml", IcFileOrigin.Override,
-                [new IcFileValueChange("size", IcFileOrigin.Override,
-                    new IcFileLocation("overrides/demo.yaml", 7, 3),
-                    new RuleValue.Number(4096), new RuleValue.Number(8192))]);
     }
 }

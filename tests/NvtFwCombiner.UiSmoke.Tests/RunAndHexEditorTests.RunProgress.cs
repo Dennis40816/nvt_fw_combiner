@@ -134,7 +134,8 @@ public sealed partial class RunAndHexEditorTests
             }
         };
 
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.Contains(CompositionRunDeliveryState.ArtifactCommitted, states);
         Assert.Equal(CompositionRunDeliveryState.ReportReady, states[^1]);
@@ -185,7 +186,8 @@ public sealed partial class RunAndHexEditorTests
             viewModel.RunSession.CancelActiveRun();
         };
 
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.Equal(1, interrupted);
         AssertCommittedOutputWithoutReport(viewModel, outputPath, title, sizeUnit, reportFailure, progressLabel);
@@ -267,7 +269,8 @@ public sealed partial class RunAndHexEditorTests
             throw CreateSyntheticFailure(exceptionName, "Synthetic post-commit failure.");
         };
 
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.Equal(1, injected);
         AssertCommittedOutputWithoutReport(viewModel, outputPath, title, sizeUnit, reportFailure, progressLabel);
@@ -320,7 +323,8 @@ public sealed partial class RunAndHexEditorTests
         viewModel.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
         Assert.False(viewModel.IsLatestOutputActionVisible);
 
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.Equal("Build output committed; report unavailable", viewModel.RunSession.LastRunResult.Title);
         Assert.False(BuildOutcomeTests.HasCompletionToast(viewModel));
@@ -1210,7 +1214,8 @@ public sealed partial class RunAndHexEditorTests
         };
 
         await viewModel.Merge.PreviewMergeCommand.ExecuteAsync(null);
-        await viewModel.Merge.BuildMergeAsync(workspace.PathFor("output.bin"));
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(workspace.PathFor("output.bin"));
 
         Assert.Equal([previewLabel, buildLabel], activeLabels);
         Assert.Equal(2, labelNotifications);

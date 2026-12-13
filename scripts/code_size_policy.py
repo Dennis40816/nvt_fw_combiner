@@ -29,14 +29,14 @@ PYTHON_RUNTIME_EXCLUDED_DIRECTORIES = frozenset(
 # Exact measured baselines, not allowances. Enrollment/growth needs owner approval
 # in the pull request; reductions lower the entry, and below 1,500 it is removed.
 HOTSPOT_LINES: dict[str, int] = {
-    "NvtFwCombiner.Application.Composition.CompositionRunService": 2_140,
+    "NvtFwCombiner.Application.Composition.CompositionRunService": 2_124,
     "NvtFwCombiner.Application.VersionManagement.VersionManagementExperience": 2_440,
     "NvtFwCombiner.Infrastructure.VersionManagement.WindowsStablePathCustody": 1_505,
-    "NvtFwCombiner.Presentation.Avalonia.MainWindow": 2_003,
-    "NvtFwCombiner.Presentation.Avalonia.ViewModels.MergePresentationViewModel": 2_091,
-    "NvtFwCombiner.Presentation.Avalonia.ViewModels.ReplacePresentationViewModel": 2_217,
+    "NvtFwCombiner.Presentation.Avalonia.MainWindow": 2_002,
+    "NvtFwCombiner.Presentation.Avalonia.ViewModels.MergePresentationViewModel": 2_077,
+    "NvtFwCombiner.Presentation.Avalonia.ViewModels.ReplacePresentationViewModel": 2_209,
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.ReportReviewViewModel": 2_625,
-    "NvtFwCombiner.Presentation.Avalonia.ViewModels.ShellTextResources": 3_081,
+    "NvtFwCombiner.Presentation.Avalonia.ViewModels.ShellTextResources": 3_056,
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.SettingsViewModel": 2_178,
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.WorkflowSessionPresentationViewModel": 2_793,
     "NvtFwCombiner.Profiles.V2.V2CompositionPlanCompiler": 3_397,

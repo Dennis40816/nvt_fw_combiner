@@ -25,7 +25,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     private static IcRuleCompileRequest AdmitMapBoundSourceCapacity(IcPublishedRoute row, IcRuleSelection selection,
         IcRuleCompileRequest request, long? requestedCapacity)
     {
-        if (selection.Plan.Kind != ExperienceIds.AbMerge || selection.Layout.SourceEnvelope is not { } envelope)
+        if (!selection.Plan.Traits.IsAb || selection.Layout.SourceEnvelope is not { } envelope)
         {
             return request;
         }

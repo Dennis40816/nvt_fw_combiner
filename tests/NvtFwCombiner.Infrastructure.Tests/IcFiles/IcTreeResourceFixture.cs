@@ -27,6 +27,16 @@ internal sealed partial class IcTreeResourceFixture
         return new BuiltInIcTreeSource(new BuiltInIcResourceAccess(Names, Open));
     }
 
+    internal static NvtFwCombiner.Infrastructure.Composition.IcBuiltInFirmwareSource Changed(string before, string after, string path = "ic/nt51923.yaml")
+    {
+        IcTreeResourceFixture fixture = new();
+        string original = Encoding.UTF8.GetString(fixture.Resources[BuiltInIcTreeSource.ResourcePrefix + path]);
+        string changed = original.Replace(before, after, StringComparison.Ordinal);
+        Assert.NotEqual(original, changed);
+        fixture.ReplaceAndResealTree(path, changed);
+        return new NvtFwCombiner.Infrastructure.Composition.IcBuiltInFirmwareSource(fixture.Source());
+    }
+
     internal void Replace(string path, byte[] bytes)
     {
         Resources[BuiltInIcTreeSource.ResourcePrefix + path] = bytes;
@@ -54,7 +64,7 @@ internal sealed partial class IcTreeResourceFixture
 
     internal static Dictionary<string, byte[]> RepositoryResources()
     {
-        string root = RepositoryPaths.FromRepositoryRoot("profiles", "ic-files");
+        string root = RepositoryPaths.ExpandedIcTree;
         Dictionary<string, byte[]> resources = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
             .ToDictionary(path => BuiltInIcTreeSource.ResourcePrefix + Path.GetRelativePath(root, path).Replace('\\', '/'),
                 static path =>
@@ -62,17 +72,9 @@ internal sealed partial class IcTreeResourceFixture
                     using FileStream stream = File.OpenRead(path);
                     return Read(stream);
                 }, StringComparer.Ordinal);
-        BuiltInIcResourceAccess access = BuiltInIcTreeSource.AssemblyAccess();
-        resources.Add(BuiltInIcTreeSource.ReceiptName, Read(access.Open(BuiltInIcTreeSource.ReceiptName)!));
-        IcTreeResourceFixture fixture = new();
-        fixture.Resources.Clear();
-        foreach ((string name, byte[] bytes) in resources)
-        {
-            fixture.Resources.Add(name, bytes);
-        }
-
-        fixture.ResealRawFiles();
-        return fixture.Resources;
+        using FileStream receipt = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "ic-tree-receipt.json"));
+        resources.Add(BuiltInIcTreeSource.ReceiptName, Read(receipt));
+        return resources;
     }
 
     internal static BuiltInIcTreeCapture Success(BuiltInIcTreeCaptureResult result)

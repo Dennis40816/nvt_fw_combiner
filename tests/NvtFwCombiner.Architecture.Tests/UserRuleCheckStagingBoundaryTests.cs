@@ -2,11 +2,9 @@ using System.Text.RegularExpressions;
 
 namespace NvtFwCombiner.Architecture.Tests;
 
-/// <summary>Keeps Standard, AB and Replace composition outside staged user-rule warning policy.</summary>
+/// <summary>Keeps Standard, AB and Replace composition outside retired user-rule warning policy.</summary>
 public sealed class UserRuleCheckStagingBoundaryTests
 {
-    // Remove this guard when the Saved Rule switch lands and the caller is
-    // exclusively the user-rule path, protected by route integration tests.
     private static readonly Regex StagedSymbols = new(
         @"\b(?:NvtFwCombiner\.Application\.Composition\.UserRules|UserRuleCheck\w*|UserRuleResolvedLayout|UserRuleRegion(?:Reference)?|UserRuleIntegrity(?:Kind)?|UserRuleRead|UserRuleScript(?:Status|Outcome)|UserRuleStepFacts|UserRuleDpVersionStatus|CompositionIssueUserRuleDetail)\b",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
@@ -16,10 +14,8 @@ public sealed class UserRuleCheckStagingBoundaryTests
     public void BuiltInCompositionPathsNeverReferenceTheUserRuleClassifier()
     {
         string sourceRoot = Path.Combine(Root.FullName, "src");
-        string stagedRoot = Path.Combine(sourceRoot, "NvtFwCombiner.Application", "Composition", "UserRules") + Path.DirectorySeparatorChar;
         string[] externalSources = [.. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
-            .Where(path => !HasPathSegment(path, "bin") && !HasPathSegment(path, "obj"))
-            .Where(path => !path.StartsWith(stagedRoot, StringComparison.OrdinalIgnoreCase))];
+            .Where(path => !HasPathSegment(path, "bin") && !HasPathSegment(path, "obj"))];
 
         Assert.NotEmpty(externalSources);
         Assert.DoesNotContain(externalSources, path => ReferencesStagedPolicy(ReadText(Path.GetRelativePath(Root.FullName, path))));

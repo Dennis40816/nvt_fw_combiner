@@ -202,7 +202,7 @@ public sealed class IcFileTreeLoaderTests
 
     internal static IcFileSource[] Snapshot()
     {
-        string root = RepositoryPaths.FromRepositoryRoot("profiles", "ic-files");
+        string root = RepositoryPaths.ExpandedIcTree;
         string[] folders = ["ic", "parts", "definitions", "rules", "tools"];
         string[] paths = [.. Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
             .Where(path => (Path.GetDirectoryName(Path.GetRelativePath(root, path)) == "schema" &&

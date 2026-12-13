@@ -88,6 +88,7 @@ bool isBootstrap = string.Equals(
     ManagedProcessLifetimeKind.Bootstrap.ToString(),
     StringComparison.Ordinal);
 bool quietBootstrap = isBootstrap && string.Equals(behavior, "ready", StringComparison.Ordinal);
+bool setupBootstrap = isBootstrap && behavior == "setup-ready";
 string? statePath = null;
 for (int index = 0; index < args.Length; index++)
 {
@@ -96,7 +97,7 @@ for (int index = 0; index < args.Length; index++)
         statePath = Path.GetFullPath(args[++index]);
     }
 }
-if (quietBootstrap || string.Equals(behavior, "bootstrap-identity-chain-root", StringComparison.Ordinal))
+if (quietBootstrap || setupBootstrap || string.Equals(behavior, "bootstrap-identity-chain-root", StringComparison.Ordinal))
 {
     string? startContext = Environment.GetEnvironmentVariable(
         "NVT_FW_COMBINER_BOOTSTRAP_START_CONTEXT");
@@ -232,14 +233,29 @@ if (string.Equals(behavior, "launcher-identity-observation", StringComparison.Or
             authority?.Sha256 ?? "<null>",
         ]);
 }
-if (string.Equals(behavior, "bootstrap-identity-chain-root", StringComparison.Ordinal))
+if (setupBootstrap)
+{
+    // Stand in for the external Bootstrap at the Setup boundary. Only the host can finish the transaction.
+    LauncherBootstrapLaunchOptions options = LauncherBootstrapLaunchOptions.Parse(args, AppContext.BaseDirectory);
+    string seedPath = Path.Combine(options.ManagedRoot, FileSystemManagedFirstInstallationRootMaterializer.SeedFileName);
+    VersionManagerStateLoadResult loaded = await new JsonVersionManagerStateStore(seedPath).LoadAsync(CancellationToken.None);
+    if (loaded.State is not { } seed || !ManagedVersionSeedPolicy.IsCanonicalFirstRunSeed(seed))
+    {
+        return ImmutableBootstrapExitCodeCodec.EncodeFailure(ImmutableBootstrapExitIssue.InvalidState);
+    }
+    VersionManagerState installed = VersionManagerState.Create(
+        null, seed.ActiveVersion, seed.LastKnownGoodVersion, seed.Admissions,
+        null, null, false, managedRootIdentity: options.ManagedRoot);
+    await new JsonVersionManagerStateStore(options.StatePath).SaveAsync(installed, CancellationToken.None);
+}
+if (setupBootstrap || string.Equals(behavior, "bootstrap-identity-chain-root", StringComparison.Ordinal))
 {
     string admissionHandle = Environment.GetEnvironmentVariable(bootstrapAdmissionKey) ??
         throw new InvalidOperationException("Missing Bootstrap admission pipe.");
     await using var admissionPipe = new AnonymousPipeClientStream(PipeDirection.Out, admissionHandle);
     await admissionPipe.WriteAsync("ADMITTED\n"u8.ToArray());
     await admissionPipe.FlushAsync();
-    return 0;
+    return ImmutableBootstrapExitCodeCodec.Ready;
 }
 string? argumentsPath = Environment.GetEnvironmentVariable("NVT_READY_PROBE_ARGS_PATH");
 if (!string.IsNullOrWhiteSpace(argumentsPath))
