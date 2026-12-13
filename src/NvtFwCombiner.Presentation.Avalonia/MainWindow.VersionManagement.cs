@@ -277,7 +277,7 @@ public sealed partial class MainWindow
         {
             if (_preferenceChangedWhileSealed)
             {
-                LaunchCoordinator.Persistence.QueueLocalState(() => _shellPreferencePersistence.Queue(LaunchCoordinator.Persistence.ExportPreferences(dirtyViewModel)));
+                LaunchCoordinator.Persistence.QueueLocalState(() => _shellPreferencePersistence.Queue(dirtyViewModel.ExportShellPreferences()));
                 _preferenceChangedWhileSealed = false;
             }
             if (_historyChangedWhileSealed)

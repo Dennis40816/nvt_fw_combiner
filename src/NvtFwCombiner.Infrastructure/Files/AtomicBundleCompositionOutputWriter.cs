@@ -264,9 +264,11 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
             throw new IOException($"Bundle destination remained occupied after {AtomicBundlePathRules.MaximumPromotionAttempts} attempts.");
         }
 
+        // The skipped occupied candidates were never length-checked; the next one is longer, so its path
+        // length is checked first to keep the earlier PathTooLongException for an overlong location.
         string path = candidates.Current;
-        AtomicBundlePathRules.EnsureWindowsName(Path.GetFileName(path), "Bundle destination folder", "suffix");
         AtomicBundlePathRules.EnsureSupportedPathLength(path, "Bundle destination directory");
+        AtomicBundlePathRules.EnsureWindowsName(Path.GetFileName(path), "Bundle destination folder", "suffix");
         return path;
     }
 }
