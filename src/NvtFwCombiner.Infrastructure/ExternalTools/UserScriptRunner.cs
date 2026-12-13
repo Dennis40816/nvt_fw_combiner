@@ -112,12 +112,7 @@ public sealed class UserScriptRunner : IUserScriptHost
                 CreateUserScriptAudit(request, version, null));
         }
 
-        string versionText = version.Result.StandardOutput.Trim();
-        if (string.IsNullOrWhiteSpace(versionText))
-        {
-            versionText = version.Result.StandardError.Trim();
-        }
-
+        string versionText = version.Result.InterpreterVersion;
         versionText = versionText.Length > 256 ? versionText[..256] : versionText;
         if (versionText.Length == 0)
         {
@@ -248,9 +243,9 @@ public sealed class UserScriptRunner : IUserScriptHost
         IReadOnlyList<ByteRange> changed = StagedOutputDiff.FindChangedRanges(request.WorkBytes.Span, output);
         ByteRange[] writable = [.. request.Writable.Select(range => ByteRange.FromStartEndExclusive(range.Start, range.End))];
         UserScriptMutationAudit mutation = new(request.OutputLength,
-            Array.AsReadOnly(changed.Select(ToWorkRange).ToArray()),
-            Array.AsReadOnly(changed.SelectMany(range => range.Subtract(writable)).Select(ToWorkRange).ToArray()),
-            changedInputs.AsReadOnly());
+            [.. changed.Select(ToWorkRange)],
+            [.. changed.SelectMany(range => range.Subtract(writable)).Select(ToWorkRange)],
+            changedInputs);
         return UserScriptOutcome.FromAudit(output, mutation, audit, warnings, notes);
     }
 

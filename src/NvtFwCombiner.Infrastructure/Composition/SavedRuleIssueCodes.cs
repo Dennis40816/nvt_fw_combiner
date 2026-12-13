@@ -11,7 +11,6 @@ internal static class SavedRuleIssueCodes
     public const string V2ContractInvalid = "saved-rule.v2.contract-invalid";
     public const string V2ParentNarrowingInvalid =
         "saved-rule.v2.parent-narrowing-invalid";
-    public const string ParentUnavailable = "saved-rule.parent.unavailable";
     public const string OperationFragmentsEmpty =
         "saved-rule.operation-fragments.empty";
     public const string ProcessorDependencyUnsupported =

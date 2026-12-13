@@ -21,7 +21,6 @@ public sealed class CanonicalCapabilityProjectionPolicyTests
                 [CompositionSlotIds.ReplaceBase] = "\0must-not-be-resolved.bin",
             },
             new GeneralMappingDraftState([]),
-            savedRulePolicy: null,
             TestContext.Current.CancellationToken);
 
         Assert.False(prepared.Succeeded);

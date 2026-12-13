@@ -77,13 +77,6 @@ internal static partial class IcContractProjector
     private static IcFileResult<CompiledRegionAccessContract> ProjectDeclaredAccess(
         IcRuleSelection selection, IcViewContract contract, SourceEnvelopeExtent? sourceEnvelope)
     {
-        if (selection.Plan.Traits.IsLogical)
-        {
-            return contract.Access.IsEmpty && contract.Views.IsEmpty
-                ? new IcFileResult<CompiledRegionAccessContract>.Success(new CompiledRegionAccessContract([], []))
-                : new IcFileResult<CompiledRegionAccessContract>.Failure(new IcFileError(IcFileErrorCode.UnsupportedPlan,
-                    selection.Plan.Mark, "RegionAccessContract", "logical output cannot carry physical access or views"));
-        }
         IcFileResult<FirmwareMapGeometry?> memory = ProjectMemory(selection);
         if (memory is IcFileResult<FirmwareMapGeometry?>.Failure failure)
         {
