@@ -4,6 +4,7 @@ using System.Text;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.RuleRun;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;

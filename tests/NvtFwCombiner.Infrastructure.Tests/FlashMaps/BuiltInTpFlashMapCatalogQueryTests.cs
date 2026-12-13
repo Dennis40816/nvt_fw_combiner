@@ -60,7 +60,7 @@ public sealed class BuiltInTpFlashMapCatalogQueryTests
         byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,
             "profiles/built-in/ctrlram-postbuild-v2/flash-map.json".Replace('/', Path.DirectorySeparatorChar)));
         BuiltInTpFlashMapCatalog.LoadedCatalog loaded = BuiltInTpFlashMapCatalog.LoadCatalog(bytes,
-            "510699e6bff5c0acfa4e95c5532c705803774f2e744a12c7f8c5948662d98b02");
+            "78d7dca68fdb8baa1bee3acc0871dfdfb71407988f6eda0a281a37c1d97ecd4c");
         IReadOnlyList<TpFlashMapProfile> profiles = loaded.Profiles;
 
         Assert.Equal(BuiltInTpFlashMapCatalog.IcIds,

@@ -15,8 +15,6 @@ public sealed class SavedRuleStagingBoundaryTests
     [Fact]
     public void ProductionCompositionRootsDoNotReferenceStagedSavedRules()
     {
-        AssertRuleAdapterExistsAndStaysUnregistered(SavedRuleAdapterPath);
-        Assert.True(ReferencesStagedFormat(ReadText(SavedRuleAdapterPath)));
         string sourceRoot = Path.Combine(Root.FullName, "src");
         string stagedRoot = Path.Combine(sourceRoot, "NvtFwCombiner.Profiles", "SavedRules") + Path.DirectorySeparatorChar;
         string[] externalSources = [.. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)

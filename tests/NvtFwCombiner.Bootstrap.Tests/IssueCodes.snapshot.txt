@@ -101,7 +101,6 @@ CompositionRunIssueCodes.BankReferenceSliceMismatch = input.bank-reference.slice
 CompositionRunIssueCodes.ExternalProcessorRequestInvalid = external-processor.request.invalid
 CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch = input.artifact.content-snapshot-mismatch
 CompositionRunIssueCodes.OutputArtifactWriterUnavailable = output.artifact-writer-unavailable
-CompositionRunIssueCodes.SavedRuleNotice = rule.saved.notice
 ExternalProcessorEnvironmentIssueCodes.BoundsExceeded = external-environment.bounds-exceeded
 ExternalProcessorEnvironmentIssueCodes.CandidateInvalid = external-environment.candidate-invalid
 ExternalProcessorEnvironmentIssueCodes.DiscoveryFailed = external-environment.discovery-failed
