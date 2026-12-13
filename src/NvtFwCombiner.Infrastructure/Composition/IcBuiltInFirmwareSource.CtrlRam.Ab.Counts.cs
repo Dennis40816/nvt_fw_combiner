@@ -1,6 +1,5 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Profiles.IcFiles;
 
@@ -26,11 +25,9 @@ internal sealed partial class IcBuiltInFirmwareSource
             foreach (int count in IcRuleSelector.BankReferenceCountCandidates(selection).Where(count =>
                 count != IcRuleSelector.ParseInteger(declaration.Facts["ic-count"])))
             {
-                BuiltInFirmwareSourceResult<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
-                    ImmutableDictionary<string, IcFactValue> Facts)> result = Compilation.SelectBankReplaceCandidate(
-                        identity, row, count, declaration.Facts["setting.banks"].Text, []);
-                yield return result is BuiltInFirmwareSourceResult<(IcCatalogSelectionDeclaration, IcRuleSelection,
-                    ImmutableDictionary<string, IcFactValue>)>.Refused refused
+                BuiltInFirmwareSourceResult<IcBankReplaceCandidate> result = Compilation.SelectBankReplaceCandidate(
+                    identity, row, count, declaration.Facts["setting.banks"].Text, []);
+                yield return result is BuiltInFirmwareSourceResult<IcBankReplaceCandidate>.Refused refused
                     ? new BuiltInFirmwareSourceResult<IcRuleSelection>.Refused(refused.Refusal)
                     : new BuiltInFirmwareSourceResult<IcRuleSelection>.Available(result.Require().Selection);
             }

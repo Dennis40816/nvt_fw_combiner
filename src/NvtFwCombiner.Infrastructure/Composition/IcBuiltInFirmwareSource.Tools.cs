@@ -102,7 +102,9 @@ internal sealed partial class IcBuiltInFirmwareSource
         ArgumentNullException.ThrowIfNull(request);
         if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
         {
-            return new BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Refused(refused.Refusal);
+            return refused.Refusal.IcError?.ProjectionError is { Code: IcFileErrorCode.MissingFact } error
+                ? ToolRefusal(BuiltInFirmwareSourceRefusalKind.ProjectionRejected, error)
+                : new BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Refused(refused.Refusal);
         }
         IcRuleCatalog catalog = _catalog.Value.Require();
         IcFileResult<IcRuleSelection> selected = IcRuleSelector.Select(catalog, request.IcId, request.BindingId, request.Facts);
@@ -114,7 +116,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         try
         {
             ImmutableArray<IcBuiltInInvocationFacts>.Builder invocations = ImmutableArray.CreateBuilder<IcBuiltInInvocationFacts>();
-            foreach (IcStep step in selection.Plan.Pre.Concat(selection.Plan.Steps).Concat(selection.Plan.Post))
+            foreach (IcStep step in selection.Plan.AllSteps)
             {
                 if (step.Run is { } run && IcRuleSelector.Matches(step.When, selection.Facts, step.Mark) &&
                     catalog.Invocations[run] is IcExternalInvocation declaration)

@@ -66,4 +66,5 @@
           SkipUnchangedFiles="true" />
   </Target>
   <Import Project="..\NvtFwCombiner.ReadyProbe\SingleFileProbe.targets" />
+  <Import Project="..\..\eng\ic-tree\NvtFwCombiner.BuiltInIcTree.targets" />
 </Project>

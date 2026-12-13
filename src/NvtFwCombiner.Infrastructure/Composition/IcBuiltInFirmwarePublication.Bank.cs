@@ -40,9 +40,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         IcCompilationIdentity localIdentity = ProjectDynamicPublicationIdentity(identity, local).Require();
         IcPhysicalMapCompilationContext layoutContext = RequirePublicationContext(layout, layoutIdentity, identity.MapVariant);
         IcPhysicalMapCompilationContext localContext = RequirePublicationContext(local, localIdentity, localRow.Publication.Axes.MapVariant);
-        BankReferenceFinalizationKind finalization = outer.Layout.BankProcessing.Any(static bank =>
-            bank.AddressRebases.Any(static rebase => !rebase.Restore))
-            ? BankReferenceFinalizationKind.RunAbHeaderProcessor : BankReferenceFinalizationKind.RestoreAddresses;
+        BankReferenceFinalizationKind finalization = outer.Layout.BankFinalization;
         string hash = IcContractProjector.ProjectBankDefinitionFingerprint(sourceIdentity, layoutRow.Profiles[0], layoutContext,
             localProfile, localContext, new ByteRange(0, capacity), finalization);
         BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan> postbuild = ReadDynamicPostbuild(local, identity.IcId);
@@ -128,7 +126,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         IcRuleSelection selection, string icId)
     {
         IcRuleCatalog catalog = _catalog;
-        IcStep[] active = [.. IcBuiltInFirmwareRouteCompilation.ActiveIntegritySteps(selection)];
+        IcStep[] active = [.. selection.ActiveIntegritySteps];
         if (active is not [IcStep { Run: { } run }] ||
             !catalog.Invocations.TryGetValue(run, out IcInvocation? invocation) || invocation is not IcExternalInvocation external ||
             !selection.Facts.TryGetValue("ic-count", out IcFactValue? countFact))

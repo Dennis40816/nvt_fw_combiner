@@ -39,7 +39,7 @@ internal sealed partial class IcBuiltInFirmwareSource
             }
 
             IcRuleSelection selection = selected.Selection;
-            if (selection.Contract is not { } contract || selection.Plan.Kind != ExperienceIds.GeneralMerge ||
+            if (selection.Contract is not { } contract || !selection.Plan.Traits.IsLogical ||
                 !selection.Plan.Pre.IsEmpty || !selection.Plan.Steps.IsEmpty || !selection.Plan.Post.IsEmpty)
             {
                 return Missing<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>("SavedRule.GeneralMerge.ParentContract");

@@ -31,18 +31,19 @@ def test_comparison_refuses_changed_bank_offset_on_either_side(
 ):
     # Reuse the real loader so both raw parameters and resolved commands change.
     monkeypatch.setitem(sys.modules, "check_ic_files", checker)
-    load_yaml = checker.load_yaml
+    load_documents = checker.load_documents
 
     def changed_tool(path):
-        document = load_yaml(path)
-        current = path.is_relative_to(IC_FILES)
-        if path.name == "legacy-combiner.yaml" and current == (side == "current"):
+        documents = load_documents(path)
+        current = path == IC_FILES
+        if current == (side == "current"):
+            document = documents["tools/legacy-combiner.yaml"]
             next(p for p in document["parameters"] if p["id"] == "b-offset-0x40000")[
                 "b-offset"
             ] = "0x50000"
-        return document
+        return documents
 
-    monkeypatch.setattr(checker, "load_yaml", changed_tool)
+    monkeypatch.setattr(checker, "load_documents", changed_tool)
     with pytest.raises(ValueError, match="Expanded model changed") as error:
         checker.version_checks.compare_base("HEAD")
     assert "invocations" in str(error.value)
