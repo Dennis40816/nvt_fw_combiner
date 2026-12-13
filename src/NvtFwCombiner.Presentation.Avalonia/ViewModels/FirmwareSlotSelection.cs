@@ -10,7 +10,7 @@ internal static class FirmwareSlotSelection
         WorkflowInspectionContext context,
         FirmwareSlotViewModel slot)
     {
-        bool clearsLinkedPair = context.IsAbMerge && merge.UseSameTpForAbMerge &&
+        bool clearsLinkedPair = context.IsAbMerge &&
             (merge.MirrorsAbTpSelection(slot.SlotId) ||
                 merge.BlocksIndependentAbTpSelection(slot.SlotId));
         return clearsLinkedPair
@@ -28,8 +28,6 @@ internal static class FirmwareSlotSelection
     internal static void Clear(FirmwareSlotViewModel slot)
     {
         slot.FilePath = null;
-        slot.SetFirmwareFacts([]);
-        slot.ClearInputInspection();
-        slot.ClearCurrentInspectionProjection();
+        slot.ClearInspection();
     }
 }

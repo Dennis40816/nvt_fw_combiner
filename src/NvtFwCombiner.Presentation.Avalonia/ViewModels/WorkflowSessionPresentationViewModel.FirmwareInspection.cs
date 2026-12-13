@@ -34,15 +34,9 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         }
 
         object? target = FindPickerSelectionTarget(context, slotId);
-        var mapping = target as GeneralMappingRowViewModel;
-        if (pickerSelection is not null &&
-            (target is null || !TryAcceptPickerSelection(pickerSelection, context, target)))
+        if (!TryAcceptPickerSelection(pickerSelection, context, target))
         {
             return;
-        }
-        if (pickerSelection is null && target is not null)
-        {
-            _ = TryAcceptPickerSelection(null, context, target);
         }
 
         string contextIc = GetWorkflowPageIc(context.Owner);
@@ -54,50 +48,46 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 clearSlotProjections: true);
             return;
         }
-        if (mapping is not null)
+        if (target is GeneralMappingRowViewModel mapping)
         {
             if (!mapping.CanSelectFile)
             {
                 return;
             }
 
-            bool rebindCurrentPath = StringComparer.Ordinal.Equals(mapping.FilePath, path);
+            bool rebindCurrentPath = mapping.FilePath == path;
             mapping.FilePath = path;
             if (rebindCurrentPath)
             {
                 mapping.InvalidateFileInspection();
-                switch (mapping)
+                if (context.IsMerge)
                 {
-                    case GeneralMergeMappingViewModel:
-                        _merge.RefreshMergeMemoryMapState();
-                        break;
-                    case GeneralReplaceMappingViewModel:
-                        _replace.RefreshReplaceMemoryMapState();
-                        break;
-                    default:
-                        throw new InvalidOperationException("Unknown General mapping row.");
+                    _merge.RefreshMergeMemoryMapState();
+                }
+                else
+                {
+                    _replace.RefreshReplaceMemoryMapState();
                 }
             }
-            Task preparation = mapping switch
-            {
-                GeneralMergeMappingViewModel => _merge.InspectionLifecycles[ExperienceIds.GeneralMerge].ActiveTask,
-                GeneralReplaceMappingViewModel => _replace.InspectionLifecycles[ExperienceIds.GeneralReplace].ActiveTask,
-                _ => throw new InvalidOperationException("Unknown General mapping row."),
-            };
-            await preparation.WaitAsync(cancellationToken);
+
+            WorkflowInspectionSet inspections = context.IsMerge
+                ? _merge.InspectionLifecycles : _replace.InspectionLifecycles;
+            await inspections[context.Mode].ActiveTask.WaitAsync(cancellationToken);
             RecordInputSelected(context, mapping.MappingId);
             return;
         }
 
-        if (context.IsAbMerge && _merge.MirrorsAbTpSelection(slotId))
+        if (context.IsAbMerge)
         {
-            await SetAbSameTpFileAsync(path, cancellationToken);
-            return;
-        }
-
-        if (context.IsAbMerge && _merge.BlocksIndependentAbTpSelection(slotId))
-        {
-            return;
+            if (_merge.MirrorsAbTpSelection(slotId))
+            {
+                await SetAbSameTpFileAsync(path, cancellationToken);
+                return;
+            }
+            if (_merge.BlocksIndependentAbTpSelection(slotId))
+            {
+                return;
+            }
         }
 
         FirmwareSlotViewModel? slot = SelectSlotFile(context, slotId, path);
@@ -109,38 +99,11 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         if (context.IsReplace)
         {
             await RefreshSelectedReplaceFirmwareInspectionsAsync(slot.SlotId, cancellationToken);
-            RecordInputSelected(context, slot.SlotId);
-            return;
         }
-
-        if ((context.IsStandardMerge && _merge.IsStandardMergeSlot(slot)) ||
-            (context.IsAbMerge && AbMergeAddressSpaceBySlotId.ContainsKey(slot.SlotId)))
+        else
         {
             await RefreshSelectedMergeFirmwareInspectionsAsync(slot.SlotId, cancellationToken);
-            RecordInputSelected(context, slot.SlotId);
-            return;
         }
-
-        List<FirmwareInspectionItemRequest> items =
-        [
-            CreateFirmwareInspectionItem(
-                context,
-                slot,
-                FirmwareInspectionProjection.SupportsFacts(slot),
-                promptForMismatch: true,
-                applyVerifiedContext: slot.SlotKind is FirmwareSlotKind.Tp or FirmwareSlotKind.Base),
-        ];
-        if (slot.SlotId == CompositionSlotIds.MergeTp && MergeDpSlot.HasFile)
-        {
-            items.Add(CreateFirmwareInspectionItem(
-                context,
-                MergeDpSlot,
-                publishFacts: true,
-                promptForMismatch: false,
-                applyVerifiedContext: false,
-                slot.FilePath));
-        }
-        await RunFirmwareInspectionAsync(context, items, cancellationToken);
         RecordInputSelected(context, slot.SlotId);
     }
 
@@ -196,12 +159,11 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         FirmwareSlotViewModel slot,
         bool publishFacts,
         bool promptForMismatch,
-        bool applyVerifiedContext,
-        string? tpPath = null)
+        bool applyVerifiedContext)
     {
         return new FirmwareInspectionItemRequest(
             slot.SlotId, slot.SlotKind, slot.FilePath!,
-            slot.SlotId == CompositionSlotIds.MergeDp ? tpPath ?? MergeTpSlot.FilePath : null,
+            slot.SlotId == CompositionSlotIds.MergeDp ? MergeTpSlot.FilePath : null,
             slot.SlotId == CompositionSlotIds.ReplaceBase && context.IsCtrlRamReplace
                 ? new CtrlRamInspectionRequest(SelectedNumber)
                 : null,
@@ -507,25 +469,17 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         string? applyVerifiedContextSlotId,
         CancellationToken cancellationToken)
     {
-        var slots = candidateSlots
-            .Where(static slot => slot.HasFile)
-            .DistinctBy(static slot => slot.SlotId, StringComparer.Ordinal)
-            .ToDictionary(static slot => slot.SlotId, StringComparer.Ordinal);
         IReadOnlyList<FirmwareInspectionItemRequest> items =
         [
-            .. slots.Values.Select(slot =>
-            {
-                bool applyVerified = string.Equals(
-                    slot.SlotId,
-                    applyVerifiedContextSlotId,
-                    StringComparison.Ordinal);
-                return CreateFirmwareInspectionItem(
-                    context,
-                    slot,
-                    FirmwareInspectionProjection.SupportsFacts(slot),
-                    applyVerified,
-                    applyVerified && slot.SlotKind is FirmwareSlotKind.Tp or FirmwareSlotKind.Base);
-            }),
+            .. candidateSlots.Where(static slot => slot.HasFile)
+                .DistinctBy(static slot => slot.SlotId, StringComparer.Ordinal)
+                .Select(slot =>
+                {
+                    bool applyVerified = slot.SlotId == applyVerifiedContextSlotId;
+                    return CreateFirmwareInspectionItem(
+                        context, slot, FirmwareInspectionProjection.SupportsFacts(slot), applyVerified,
+                        applyVerified && slot.SlotKind is FirmwareSlotKind.Tp or FirmwareSlotKind.Base);
+                }),
         ];
         items = AttachMergeInspectionLeases(context, items);
         if (context.IsReplace)

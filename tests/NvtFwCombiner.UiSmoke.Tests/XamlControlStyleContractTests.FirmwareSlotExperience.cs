@@ -14,7 +14,10 @@ public sealed partial class XamlControlStyleContractTests
         string inspection = ReadPresentationFile(
             "ViewModels/WorkflowSessionPresentationViewModel.FirmwareInspection.cs");
 
-        Assert.Contains("!FirmwareInspectionProjection.SupportsFacts(slot, inspection)", localization, StringComparison.Ordinal);
+        Assert.Contains(
+            "if (slot.CurrentInspectionProjection is { } inspection && FirmwareInspectionProjection.SupportsFacts(slot, inspection))",
+            localization,
+            StringComparison.Ordinal);
         Assert.Contains(
             "if ((inspection.AbMergeFacts is not null || item.PublishFacts) && FirmwareInspectionProjection.SupportsFacts(slot, inspection))",
             inspection,
