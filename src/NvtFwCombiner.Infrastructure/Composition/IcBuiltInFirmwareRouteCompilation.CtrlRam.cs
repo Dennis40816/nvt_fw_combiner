@@ -14,7 +14,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         IcRuleSelection selection, V2RuntimeReferenceReplaceCompileRequest request)
     {
         ImmutableDictionary<string, IcResolvedProcessor>.Builder processors = ImmutableDictionary.CreateBuilder<string, IcResolvedProcessor>(StringComparer.Ordinal);
-        foreach (IcStep step in ActiveIntegritySteps(selection))
+        foreach (IcStep step in selection.ActiveIntegritySteps)
         {
             if (step.Run is null || !_source.Catalog.Require().Invocations.TryGetValue(step.Run, out IcInvocation? invocation) ||
                 invocation is not IcExternalInvocation external || external.Tool.Version is null || request.ProcessorProtocolPlan is null)

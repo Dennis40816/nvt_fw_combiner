@@ -218,7 +218,7 @@ public sealed partial class XamlControlStyleContractTests
             document.Descendants(),
             element =>
                 element.Name.LocalName == "ComboBox" &&
-                (string?)element.Attribute("ItemsSource") == "{Binding IcFiles.Choices}");
+                (string?)element.Attribute("ItemsSource") == "{Binding WorkflowSession.IcChoices}");
         XElement tipProperty = Assert.Single(
             combo.Elements(),
             element => element.Name.LocalName == "ToolTip.Tip");

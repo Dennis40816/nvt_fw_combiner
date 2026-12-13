@@ -84,8 +84,10 @@ public sealed class AtomicFileCompositionOutputWriterTests
         using var workspace = TempWorkspace.Create();
         var writer = new AtomicFileCompositionOutputWriter(workspace.Root);
 
-        _ = await Assert.ThrowsAsync<ArgumentException>(async () =>
+        ArgumentException error = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await writer.CommitAsync(@"..\escape.bin", new byte[] { 1 }, CancellationToken.None));
+        Assert.Equal(new ArgumentException("File name must be a plain filename without path syntax.", "fileName").Message,
+            error.Message);
     }
 
     /// <summary>Verifies existing outputs are not overwritten unless explicitly allowed.</summary>

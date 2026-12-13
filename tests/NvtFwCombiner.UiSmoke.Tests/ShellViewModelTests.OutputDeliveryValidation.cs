@@ -17,6 +17,27 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class FirmwareInspectionSlotTests
 {
+    /// <summary>A pasted relative path exposes the folder refusal while the draft is still visible.</summary>
+    [Fact]
+    public async Task NestedBundleFolderShowsThePlainNameRequirement()
+    {
+        using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
+        using TempWorkspace destination = TempWorkspace.Create();
+        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926"));
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        OutputDeliveryConfirmationViewModel vm = shell.OutputDelivery;
+        vm.SetParentDirectory(destination.Root);
+        vm.SetBundleEnabled(true);
+        vm.BeginBundleDestinationEdit();
+
+        vm.SetBundleFolderName("release/output");
+
+        Assert.False(vm.IsBundleDestinationValid);
+        Assert.False(vm.CanConfirm);
+        Assert.Equal("Bundle folder name must be one plain name without path or control syntax. (Parameter 'folderName')",
+            vm.ValidationMessage);
+    }
+
     /// <summary>Reopening an uncommitted valid draft does not promote it to the recovery baseline.</summary>
     [Theory]
     [InlineData(false)]

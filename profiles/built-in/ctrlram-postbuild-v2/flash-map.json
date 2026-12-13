@@ -330,11 +330,23 @@
           "tags": []
         },
         {
-          "regionId": "diff",
-          "displayName": "DIFF CtrlRAM",
+          "regionId": "diff-0",
+          "displayName": "DIFF CtrlRAM 0",
           "kind": "ctrlram",
           "start": 165888,
-          "length": 6144,
+          "length": 3072,
+          "visibility": "multi-chip-only",
+          "postbuildFileName": "DiffDLM.bin",
+          "tags": [
+            "diff"
+          ]
+        },
+        {
+          "regionId": "diff-1",
+          "displayName": "DIFF CtrlRAM 1",
+          "kind": "ctrlram",
+          "start": 168960,
+          "length": 3072,
           "visibility": "multi-chip-only",
           "postbuildFileName": "DiffDLM.bin",
           "tags": [

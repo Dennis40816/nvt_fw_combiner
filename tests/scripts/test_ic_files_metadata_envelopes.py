@@ -16,8 +16,8 @@ BASE = ROOT / "profiles/ic-files"
 
 @pytest.fixture(scope="module")
 def documents():
-    return {p.relative_to(BASE).as_posix(): checker.load_yaml(p)
-            for p in sorted((BASE / "ic").glob("*.yaml"))}
+    return {path: doc for path, doc in sorted(checker.load_documents(BASE).items())
+            if path.startswith("ic/")}
 
 
 def first_envelope(documents):

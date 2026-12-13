@@ -46,23 +46,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
 
     private static string BindingTypeSource()
     {
-        List<string> bodies = [];
-        foreach (string path in Directory.EnumerateFiles(Path.Combine(Root.FullName, "src"), "*.cs", SearchOption.AllDirectories))
-        {
-            string source = ReadText(Path.GetRelativePath(Root.FullName, path));
-            foreach (Match match in BindingTypeDeclaration().Matches(source))
-            {
-                int start = source.IndexOf('{', match.Index);
-                int depth = 1;
-                int end = start + 1;
-                for (; end < source.Length && depth > 0; end++)
-                {
-                    depth += source[end] == '{' ? 1 : source[end] == '}' ? -1 : 0;
-                }
-                bodies.Add(source[(start + 1)..(end - 1)]);
-            }
-        }
-        return string.Join("\n", bodies);
+        return ReadTypeBody(ReadProductionSources(), "IcPublishedPlanBinding");
     }
 
     private static bool RuntimeEntriesRejectPlans(string source)
@@ -76,9 +60,6 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         return entries.Count == 9 && parameters.Length == 2 && parameters.All(static value =>
             !PrebuiltPlanParameter().IsMatch(value)) && BindingConstructionOrAdmission().Count(source) == 12;
     }
-
-    [GeneratedRegex(@"\bclass\s+IcPublishedPlanBinding\b")]
-    private static partial Regex BindingTypeDeclaration();
 
     [GeneratedRegex(@"(?m)^[ \t]*(?!(?:if|for|foreach|while|switch|catch|using|lock)\b)(?:[A-Za-z_][\w<>,.?()\[\]\s]*\s+)?\w+\s*\((?<parameters>[^)]*)\)\s*(?:\{|=>)")]
     private static partial Regex BindingMemberSignature();

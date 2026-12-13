@@ -45,7 +45,13 @@ public sealed partial class CanonicalCatalogBoundaryTests
         Assert.Equal(expected, DirectEnumIsDefinedRegex().Count(StripCommentsAndLiterals(source)));
     }
 
-    private static string StripCommentsAndLiterals(string source)
+    [GeneratedRegex(@"\bEnum\s*\.\s*IsDefined(?:\s*<[^>]+>)?\s*\(", RegexOptions.CultureInvariant)]
+    private static partial Regex DirectEnumIsDefinedRegex();
+}
+
+internal static partial class RepositoryBoundaryTestSupport
+{
+    internal static string StripCommentsAndLiterals(string source)
     {
         var code = new StringBuilder(source.Length);
         for (int index = 0; index < source.Length; index++)
@@ -88,8 +94,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
                 }
             }
 
-            bool interpolated = index > 0 && source[index - 1] == '$';
-            if (current == '"' && !interpolated)
+            if (current == '"')
             {
                 int delimiterLength = CountRepeated(source, index, '"');
                 index = delimiterLength >= 3
@@ -193,7 +198,4 @@ public sealed partial class CanonicalCatalogBoundaryTests
 
         return count;
     }
-
-    [GeneratedRegex(@"\bEnum\s*\.\s*IsDefined(?:\s*<[^>]+>)?\s*\(", RegexOptions.CultureInvariant)]
-    private static partial Regex DirectEnumIsDefinedRegex();
 }
