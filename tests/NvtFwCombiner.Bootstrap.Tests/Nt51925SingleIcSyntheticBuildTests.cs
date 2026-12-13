@@ -21,7 +21,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
     public async Task StandardMergeBuildWritesSingleIcNoOfficialOutputToCompareAsync(
         byte major, int sourceCapacity, string expectedMapId)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nt51925-single-standard");
+        using var workspace = TempWorkspace.Create("nt51925-single-standard");
         byte[] tp = CreateReference(GetMap(major, sourceCapacity, "single"), major, 1);
         CompiledComposition declared = Nt51925VersionSelectionTests.CompileStandard(tp);
         FirmwareImageMap map = declared.V2Details.Provenance.ResolvedMap.ImageMap;
@@ -51,7 +51,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         Assert.All(plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
 
         CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(accepted, paths, build: true, automaticOutputDirectory: workspace.Root),
+            new AcceptedCompositionExecutionRequest(accepted, build: true, automaticOutputDirectory: workspace.Root),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         byte[] actual = AssertCommitted(result, workspace, checked((int)map.CapacityBytes));
@@ -72,11 +72,11 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         byte major, int capacity, string expectedMapId)
     {
         Assert.True(OperatingSystem.IsWindows(), "The registered legacy Combiner requires the Windows host gate.");
-        using TempWorkspace workspace = TempWorkspace.Create("nt51925-single-replace");
+        using var workspace = TempWorkspace.Create("nt51925-single-replace");
         FirmwareImageMap map = GetMap(major, capacity, "single");
         byte[] reference = CreateReference(map, major, 1);
         Dictionary<string, byte[]> inputs = CreateReplacementInputs(map, reference);
-        Dictionary<string, string> paths = inputs.ToDictionary(
+        var paths = inputs.ToDictionary(
             static pair => pair.Key, pair => workspace.Write(pair.Key + ".bin", pair.Value), StringComparer.Ordinal);
         AuthoringSessionState session = new(ExperienceIds.CtrlRamReplace);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
@@ -94,7 +94,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         Assert.True(readiness.Build.IsAvailable, string.Join("; ", readiness.Build.Blockers.Select(static blocker => blocker.Code)));
 
         CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(accepted, paths, build: true,
+            new AcceptedCompositionExecutionRequest(accepted, build: true,
                 automaticOutputDirectory: workspace.Root, actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 

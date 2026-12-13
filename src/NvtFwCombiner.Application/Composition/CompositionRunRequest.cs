@@ -145,15 +145,8 @@ public sealed partial class CompositionRunRequest
             return;
         }
 
-        if (resolvedCapability.Authoring.Value !=
-                CapabilityAuthoringAvailability.Available ||
-            !resolvedCapability.ExecutionAdmitted ||
-            !ReferenceEquals(
-                resolvedCapability.CompiledComposition,
-                compiledComposition) ||
-            !StringComparer.Ordinal.Equals(
-                resolvedCapability.CapabilityFingerprint,
-                compiledComposition.CapabilityFingerprint))
+        if (resolvedCapability.Authoring.Value != CapabilityAuthoringAvailability.Available ||
+            !ReferenceEquals(resolvedCapability.CompiledComposition, compiledComposition))
         {
             throw new ArgumentException(
                 "Resolved report capability must own the exact executable compilation.",

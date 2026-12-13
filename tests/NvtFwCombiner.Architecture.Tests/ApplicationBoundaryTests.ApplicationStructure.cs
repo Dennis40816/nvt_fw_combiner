@@ -115,7 +115,7 @@ public sealed partial class ApplicationBoundaryTests
         Assert.Contains("Channel.CreateBounded<CompositionRunProgressSnapshot>", progress, StringComparison.Ordinal);
         Assert.Contains("_feed?.Publish", progress, StringComparison.Ordinal);
         Assert.DoesNotContain("IProgress<", progress, StringComparison.Ordinal);
-        Assert.Contains("progress.Complete()", root, StringComparison.Ordinal);
+        Assert.Contains("progress?.Complete()", root, StringComparison.Ordinal);
         Assert.Contains(
             "progressPublisher.Report(CompositionRunPhase.PreparingReport, committedOutputId)",
             root,

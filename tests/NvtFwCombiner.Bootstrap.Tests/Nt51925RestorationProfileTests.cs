@@ -293,7 +293,7 @@ public sealed class Nt51925RestorationProfileTests
     [InlineData("200", 0x40000)]
     public async Task ReplaceAuthoringProducesStaticUnverifiedOutputName(string fw, int capacity)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nt51925-replace-unverified");
+        using var workspace = TempWorkspace.Create("nt51925-replace-unverified");
         byte[] reference = CreateRuntimeReference(fw, capacity);
         byte[] replacement = new byte[0x120];
         replacement[0] = 0x5A;
@@ -316,7 +316,7 @@ public sealed class Nt51925RestorationProfileTests
         Assert.Same(accepted, session.CurrentSnapshot);
         CanonicalFormalRuntimePassThroughProcessor processor = new();
         CompositionRunResult result = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            BootstrapTestHost.Canonical, accepted, paths, build: false, outputPath: null,
+            BootstrapTestHost.Canonical, accepted, build: false, outputPath: null,
             processor, TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));

@@ -31,7 +31,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task StandardMerge5195xDpOnlyWarningMatchesV2(string ic, int length)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("standard-dp-only-parity");
+            using var workspace = TempWorkspace.Create("standard-dp-only-parity");
             byte[] dp = new byte[length];
             string path = workspace.Write("dp.bin", dp);
             CompiledAuthoringSelectedInput[] inputs = [new CompiledAuthoringSelectedInput("dp-input", path, dp)];
@@ -70,7 +70,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(ic);
             ArgumentNullException.ThrowIfNull(referenceIc);
-            using TempWorkspace workspace = TempWorkspace.Create("standard-5195x-host-parity");
+            using var workspace = TempWorkspace.Create("standard-5195x-host-parity");
             JsonElement golden = V2StandardMergeGoldenTestSupport.ReadGoldenCase(referenceIc, caseId);
             Dictionary<string, byte[]> bytes = V2StandardMergeGoldenTestSupport.ReadInputs(golden.GetProperty("inputs"));
             byte[] original = bytes["dp-input"];
@@ -99,10 +99,10 @@ public sealed partial class IcRuleRouteComparisonTests
                 right.CompiledComposition.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution);
             await AssertStandard5195xInspectionEqualAsync(ic, v2, current, paths, left, right);
             CompositionRunResult expectedRun = await v2.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(expectedSession, paths, false),
+                new AcceptedCompositionExecutionRequest(expectedSession, false),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             CompositionRunResult actualRun = await current.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(actualSession, paths, false),
+                new AcceptedCompositionExecutionRequest(actualSession, false),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             AssertCtrlRamHostOutputsEqual(expectedRun, actualRun);
             Assert.DoesNotContain('{', actualRun.OutputFileName);
@@ -152,7 +152,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task StandardMerge5195xShortEnvelopeKeepsV2Refusal(string ic)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("standard-short-envelope-parity");
+            using var workspace = TempWorkspace.Create("standard-short-envelope-parity");
             byte[] dp = new byte[0x36FFF];
             CompiledAuthoringSelectedInput[] inputs =
                 [new CompiledAuthoringSelectedInput("dp-input", workspace.Write("dp.bin", dp), dp)];

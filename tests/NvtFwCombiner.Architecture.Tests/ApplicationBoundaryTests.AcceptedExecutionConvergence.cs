@@ -22,16 +22,18 @@ public sealed partial class ApplicationBoundaryTests
         AssertContainsAll(execution,
             "internal sealed class CompositionExecutionExperience : ICompositionExecution",
             "AcceptedSessionExecutionInputs.Create(", "AcceptedSessionCompositionExecution.ExecuteAsync", "GetAcceptedAbMergeTopologySelection",
-            "request.Route(this, request, progress, cancellationToken)",
-            "ICompositionExecutionDestinationProvider");
-        AssertDoesNotContainAny(execution, "CanonicalCapabilityCompilerAdapter",
-            "ResolveAbMergeTopologySelection", "session.WorkflowId switch", ".WorkflowId switch");
-        AssertContainsAll(request,
-            "internal delegate ValueTask<CompositionRunResult> AcceptedCompositionExecutionRoute",
-            "internal static class AcceptedCompositionExecutionRoutes",
+            "ICompositionExecutionDestinationProvider",
             "ExperienceIds.StandardMerge =>", "ExperienceIds.AbMerge =>", "ExperienceIds.GeneralMerge =>",
             "ExperienceIds.CtrlRamReplace =>", "ExperienceIds.GeneralReplace =>");
-        AssertDoesNotContainAny(request, "AbMergeTopologyToken");
+        Assert.Equal(1, CountOccurrences(execution, ".WorkflowId switch"));
+        Assert.Equal(1, CountOccurrences(execution, "AcceptedSessionExecutionInputs.Create("));
+        AssertDoesNotContainAny(execution, "CanonicalCapabilityCompilerAdapter", "ResolveAbMergeTopologySelection");
+        AssertDoesNotContainAny(request, "AcceptedCompositionExecutionRoute", "SlotPaths", "AbMergeTopologyToken");
+        foreach (string client in new[] { ReadProjectCode("Cli"), ReadProjectCode("Presentation.Avalonia") })
+        {
+            AssertContainsAll(client, "AcceptedCompositionExecutionRequest", "ExecuteAsync");
+            AssertDoesNotContainAny(client, "AcceptedSessionExecutionInputs", "CompositionExecutionExperience", "PreviewOrBuildAsync(");
+        }
         AssertContainsAll(destination, "ICompositionExecutionDestinationProvider");
         Assert.Empty(Directory.EnumerateFiles(
             Path.Combine(Root.FullName, "src", "NvtFwCombiner.Bootstrap"),

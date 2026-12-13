@@ -99,8 +99,8 @@ public sealed class CanonicalInputReadFailureRegressionTests
                 acceptedSession.AuthoringRevision.Value),
             resolvedCapability: acceptedCapability);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            request,
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            request, build: false,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);

@@ -65,7 +65,6 @@ internal static class StandardMergeTestSupport
                 .ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
                         prepared.Snapshot!,
-                        slotPaths,
                         build,
                         outputPath: outputPath),
                     progress ?? new CompositionRunProgressFeed(),
