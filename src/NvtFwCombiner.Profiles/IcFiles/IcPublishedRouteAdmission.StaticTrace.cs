@@ -1,7 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Immutable;
-using NvtFwCombiner.Domain.Composition;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
@@ -39,12 +38,10 @@ internal static partial class IcPublishedRouteAdmission
         IcPublishedRoute[] routes = [.. catalog.PublishedRoutes.Where(route =>
             route.Publication.Axes.IcId == icId && route.Publication.Selections.Any(declaration =>
                 declaration.SourcePath == selection.Ic.SourcePath && declaration.BindingId == selection.Binding.Id &&
-                ((selection.Plan.Kind == ExperienceIds.CtrlRamReplace && !selection.Plan.UserMappings.IsEmpty) ||
-                 (declaration.LayoutId == selection.Layout.Id && declaration.PlanId == selection.Plan.Id)) &&
-                (selection.Plan.Kind == ExperienceIds.AbMerge ||
-                 (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && !selection.Plan.UserMappings.IsEmpty) ||
-                 (declaration.Facts.Count == requested.Count && declaration.Facts.All(pair =>
-                     requested.TryGetValue(pair.Key, out IcFactValue? value) && pair.Value == value)))))];
+                (selection.Plan.UsesRuntimeMappings ||
+                 (declaration.LayoutId == selection.Layout.Id && declaration.PlanId == selection.Plan.Id &&
+                  (selection.Plan.Traits.IsAb || (declaration.Facts.Count == requested.Count && declaration.Facts.All(pair =>
+                      requested.TryGetValue(pair.Key, out IcFactValue? value) && pair.Value == value)))))))];
         IcPublishedProfile[] profiles = [.. routes.SelectMany(static route => route.Profiles)
             .Where(static profile => profile.StaticTrace is not null)];
         if (profiles.Length == 0)
