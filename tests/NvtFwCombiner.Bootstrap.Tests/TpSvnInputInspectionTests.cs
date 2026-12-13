@@ -509,7 +509,7 @@ public sealed class TpSvnInputInspectionTests
     public async Task PublishedDesayAbMergePlacesTheBCodeStampAtTheCommonMapPosition(
         string icId, string? topology, byte chipCount, string mapId)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("tp-svn-published-desay");
+        using var workspace = TempWorkspace.Create("tp-svn-published-desay");
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
         Assert.True((await ((IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
@@ -531,7 +531,6 @@ public sealed class TpSvnInputInspectionTests
         string output = workspace.PathFor("output.bin");
         CompositionRunResult run = await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(prepared.Snapshot,
-                new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b },
                 build: true, outputPath: output, actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(run.Succeeded, CompositionRunReportJson.Serialize(run));

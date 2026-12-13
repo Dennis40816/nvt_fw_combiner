@@ -19,7 +19,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
     [Fact]
     public async Task EarlierReplaceParentIsRefusedAcrossSourceSwitch()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleV121ParentBindingCompatibilityTests.EarlierReplaceRule();
         string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
 
@@ -102,7 +102,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
         ResolvedCapability oldCapability = Assert.IsType<ResolvedCapability>(oldSession.ExactCapability);
         CompositionRunResult oldRun = await fixture.V2.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(oldSession,
-                new Dictionary<string, string>(StringComparer.Ordinal), build: false),
+                build: false),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(oldRun.Succeeded, CompositionRunReportJson.Serialize(oldRun));
         ResolvedCapabilityRoute icRoute = Assert.IsType<ResolvedCapabilityRoute>(icHost.Catalog.ResolveDynamicRoute(MergeIdentity().RouteId).Route);

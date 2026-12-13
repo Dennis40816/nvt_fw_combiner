@@ -283,20 +283,10 @@ internal static partial class AbMergeCliCommandHandler
                     acceptedSession,
                     cancellationToken)
                 .ConfigureAwait(false);
-        CapabilityActionAvailability? selectedAction = build
-            ? readiness?.Build
-            : readiness?.Preview;
-        if (selectedAction?.IsAvailable != true)
+        if (CliCompositionRunSupport.ActionBlocker(readiness, build, ExperienceIds.AbMerge,
+                "AB Merge action readiness is unavailable for the accepted publication.") is { } blocker)
         {
-            CapabilityActionBlocker? blocker = selectedAction?.PrimaryBlocker;
-            await CliCompositionRunSupport.PrintIssuesAsync(
-                    error,
-                    [new CompositionIssue(
-                        blocker?.Code ?? CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
-                        blocker?.Message ??
-                            "AB Merge action readiness is unavailable for the accepted publication.",
-                        blocker?.SubjectId ?? ExperienceIds.AbMerge)])
-                .ConfigureAwait(false);
+            await CliCompositionRunSupport.PrintIssuesAsync(error, [blocker]).ConfigureAwait(false);
             return CompositionFailed;
         }
 
@@ -318,7 +308,6 @@ internal static partial class AbMergeCliCommandHandler
         CompositionRunResult result = await services.Execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 acceptedSession,
-                slotPaths,
                 build,
                 outputPath: build && hasExplicitOutput && !bundleBuild ? outputTarget.FullPath : null,
                 previewOutputFileName: !build && hasExplicitOutput

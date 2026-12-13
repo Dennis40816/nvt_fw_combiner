@@ -13,27 +13,52 @@ public sealed partial class AcceptedSessionFileIdentityTests
 {
     private readonly IsolatedBootstrapTestHost _host = new();
 
-    /// <summary>Standard Merge ignores a client path alias after the session accepted canonical inputs.</summary>
-    [Fact]
-    public async Task StandardMergeAcceptedSessionIgnoresSwappedClientPath()
+    /// <summary>Preview keeps accepted input hashes, mappings and bytes without any caller path dictionary.</summary>
+    [Theory]
+    [InlineData(ExperienceIds.StandardMerge)]
+    [InlineData(ExperienceIds.AbMerge)]
+    [InlineData(ExperienceIds.GeneralMerge)]
+    public async Task RunRequestWithoutClientSlotPaths(string workflow)
     {
         ReloadCatalog();
-        using var workspace = TempWorkspace.Create("nfc-standard-accepted-path");
-        Dictionary<string, string> paths = CreateStandardInputs(workspace);
-        ActiveSessionSnapshot accepted = await AcceptStandardSessionAsync(paths);
-        Dictionary<string, string> swapped = new(paths, StringComparer.Ordinal)
+        using var workspace = TempWorkspace.Create();
+        ActiveSessionSnapshot session;
+        if (workflow == ExperienceIds.GeneralMerge)
         {
-            [CompositionAddressSpaceIds.DpInput] = workspace.Write(
-                "swapped-dp.bin",
-                File.ReadAllBytes(paths[CompositionAddressSpaceIds.DpInput])),
-        };
+            session = (await AcceptGeneralMergeSessionAsync(CreateGeneralMergeInputs(workspace))).AcceptedSession!;
+        }
+        else if (workflow == ExperienceIds.AbMerge)
+        {
+            Dictionary<string, string> paths = new(StringComparer.Ordinal);
+            foreach (string id in new[] { CompositionAddressSpaceIds.DpAbInput, CompositionAddressSpaceIds.TpAInput })
+            {
+                string source = CanonicalGoldenTestData.ArtifactPath("ab-merge", "51929", id, "t05-d06");
+                paths[id] = workspace.Write($"{id}.bin", File.ReadAllBytes(source));
+            }
+            paths[CompositionAddressSpaceIds.TpBInput] = paths[CompositionAddressSpaceIds.TpAInput];
+            session = await AcceptAbSessionAsync(paths);
+        }
+        else
+        {
+            Dictionary<string, byte[]> inputs = V2StandardMergeGoldenTestSupport.ReadInputs(
+                V2StandardMergeGoldenTestSupport.ReadGoldenCase("51923").GetProperty("inputs"));
+            session = await AcceptStandardSessionAsync(CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs), "NT51923");
+        }
 
-        CompositionRunResult expected = await ExecuteAsync(accepted, paths);
-        CompositionRunResult actual = await ExecuteAsync(accepted, swapped);
+        CompositionRunResult before = await ExecuteAsync(session);
+        Assert.True(before.Succeeded, CompositionRunReportJson.Serialize(before));
+        foreach (string path in session.Slots.Select(static slot => slot.SelectedPath).OfType<string>().Distinct(StringComparer.Ordinal))
+        {
+            MutateFirstByte(path);
+        }
 
-        Assert.True(expected.Succeeded, CompositionRunReportJson.Serialize(expected));
-        Assert.True(actual.Succeeded, CompositionRunReportJson.Serialize(actual));
-        Assert.Equal(expected.OutputSha256, actual.OutputSha256);
+        CompositionRunResult after = await ExecuteAsync(session);
+        Assert.True(after.Succeeded, CompositionRunReportJson.Serialize(after));
+        Assert.NotEmpty(after.Report.Inputs);
+        Assert.Equal(before.Report.Inputs.Select(static input => (input.AddressSpaceId, input.Sha256)),
+            after.Report.Inputs.Select(static input => (input.AddressSpaceId, input.Sha256)));
+        AssertOperationProjection(session, after);
+        Assert.Equal(before.OutputBytes.ToArray(), after.OutputBytes.ToArray());
     }
 
     /// <summary>Standard Merge executes retained immutable bytes when the accepted path later changes.</summary>
@@ -44,14 +69,14 @@ public sealed partial class AcceptedSessionFileIdentityTests
         using var workspace = TempWorkspace.Create("nfc-standard-accepted-content");
         Dictionary<string, string> paths = CreateStandardInputs(workspace);
         ActiveSessionSnapshot accepted = await AcceptStandardSessionAsync(paths);
-        CompositionRunResult beforeMutation = await ExecuteAsync(accepted, paths);
+        CompositionRunResult beforeMutation = await ExecuteAsync(accepted);
         MutateFirstConsumedByte(
             accepted,
             CompositionAddressSpaceIds.TpInput,
             paths[CompositionAddressSpaceIds.TpInput]);
 
-        CompositionRunResult afterMutation = await ExecuteAsync(accepted, paths);
-        CompositionRunResult refreshed = await ExecuteAsync(await AcceptStandardSessionAsync(paths), paths);
+        CompositionRunResult afterMutation = await ExecuteAsync(accepted);
+        CompositionRunResult refreshed = await ExecuteAsync(await AcceptStandardSessionAsync(paths));
 
         Assert.True(beforeMutation.Succeeded, CompositionRunReportJson.Serialize(beforeMutation));
         Assert.True(afterMutation.Succeeded, CompositionRunReportJson.Serialize(afterMutation));
@@ -76,7 +101,6 @@ public sealed partial class AcceptedSessionFileIdentityTests
 
         CompositionRunResult result = await ExecuteAsync(
             accepted,
-            paths,
             build: true,
             outputPath: outputPath);
 
@@ -111,8 +135,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
 
         ActiveSessionSnapshot sharedSession = await AcceptStandardSessionAsync(sharedPaths);
         ActiveSessionSnapshot distinctSession = await AcceptStandardSessionAsync(distinctPaths);
-        CompositionRunResult shared = await ExecuteAsync(sharedSession, sharedPaths);
-        CompositionRunResult distinct = await ExecuteAsync(distinctSession, distinctPaths);
+        CompositionRunResult shared = await ExecuteAsync(sharedSession);
+        CompositionRunResult distinct = await ExecuteAsync(distinctSession);
 
         Assert.True(shared.Succeeded, CompositionRunReportJson.Serialize(shared));
         Assert.True(distinct.Succeeded, CompositionRunReportJson.Serialize(distinct));
@@ -125,29 +149,6 @@ public sealed partial class AcceptedSessionFileIdentityTests
         AssertOperationProjection(distinctSession, distinct);
     }
 
-    /// <summary>AB Merge ignores a client path alias after the session accepted canonical inputs.</summary>
-    [Fact]
-    public async Task AbMergeAcceptedSessionIgnoresSwappedClientPath()
-    {
-        ReloadCatalog();
-        using var workspace = TempWorkspace.Create("nfc-ab-accepted-path");
-        Dictionary<string, string> paths = CreateAbInputs(workspace);
-        ActiveSessionSnapshot accepted = await AcceptAbSessionAsync(paths);
-        Dictionary<string, string> swapped = new(paths, StringComparer.Ordinal)
-        {
-            [CompositionAddressSpaceIds.TpAInput] = workspace.Write(
-                "swapped-tp-a.bin",
-                File.ReadAllBytes(paths[CompositionAddressSpaceIds.TpAInput])),
-        };
-
-        CompositionRunResult expected = await ExecuteAsync(accepted, paths);
-        CompositionRunResult actual = await ExecuteAsync(accepted, swapped);
-
-        Assert.True(expected.Succeeded, CompositionRunReportJson.Serialize(expected));
-        Assert.True(actual.Succeeded, CompositionRunReportJson.Serialize(actual));
-        Assert.Equal(expected.OutputSha256, actual.OutputSha256);
-    }
-
     /// <summary>AB Merge executes retained immutable bytes when the accepted path later changes.</summary>
     [Fact]
     public async Task AbMergeAcceptedSessionDoesNotReopenSamePathAfterMutation()
@@ -156,14 +157,14 @@ public sealed partial class AcceptedSessionFileIdentityTests
         using var workspace = TempWorkspace.Create("nfc-ab-accepted-content");
         Dictionary<string, string> paths = CreateAbInputs(workspace);
         ActiveSessionSnapshot accepted = await AcceptAbSessionAsync(paths);
-        CompositionRunResult beforeMutation = await ExecuteAsync(accepted, paths);
+        CompositionRunResult beforeMutation = await ExecuteAsync(accepted);
         MutateFirstConsumedByte(
             accepted,
             CompositionAddressSpaceIds.TpBInput,
             paths[CompositionAddressSpaceIds.TpBInput]);
 
-        CompositionRunResult afterMutation = await ExecuteAsync(accepted, paths);
-        CompositionRunResult refreshed = await ExecuteAsync(await AcceptAbSessionAsync(paths), paths);
+        CompositionRunResult afterMutation = await ExecuteAsync(accepted);
+        CompositionRunResult refreshed = await ExecuteAsync(await AcceptAbSessionAsync(paths));
 
         Assert.True(beforeMutation.Succeeded, CompositionRunReportJson.Serialize(beforeMutation));
         Assert.True(afterMutation.Succeeded, CompositionRunReportJson.Serialize(afterMutation));
@@ -185,7 +186,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         paths[CompositionAddressSpaceIds.TpBInput] = paths[CompositionAddressSpaceIds.TpAInput];
         ActiveSessionSnapshot accepted = await AcceptAbSessionAsync(paths);
 
-        CompositionRunResult result = await ExecuteAsync(accepted, paths);
+        CompositionRunResult result = await ExecuteAsync(accepted);
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(3, result.Report.Inputs.Count);
@@ -230,34 +231,6 @@ public sealed partial class AcceptedSessionFileIdentityTests
         Assert.DoesNotContain(paths[CompositionAddressSpaceIds.TpAInput], exception.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>General Merge ignores a client path alias after the session accepted canonical inputs.</summary>
-    [Fact]
-    public async Task GeneralMergeAcceptedSessionIgnoresSwappedClientPath()
-    {
-        ReloadCatalog();
-        using var workspace = TempWorkspace.Create("nfc-general-merge-accepted-path");
-        Dictionary<string, string> paths = CreateGeneralMergeInputs(workspace);
-        GeneralAuthoringSessionPreparation prepared = await AcceptGeneralMergeSessionAsync(paths);
-        ActiveSessionSnapshot accepted = prepared.AcceptedSession!;
-        Dictionary<string, string> swapped = new(paths, StringComparer.Ordinal)
-        {
-            ["mapping-1"] = workspace.Write(
-                "swapped-replacement.bin",
-                File.ReadAllBytes(paths["mapping-1"])),
-        };
-
-        CompositionRunResult expected = await ExecuteAsync(
-            accepted,
-            paths, actionReadiness: prepared.Readiness);
-        CompositionRunResult actual = await ExecuteAsync(
-            accepted,
-            swapped, actionReadiness: prepared.Readiness);
-
-        Assert.True(expected.Succeeded, expected.OutcomeStatus);
-        Assert.True(actual.Succeeded, actual.OutcomeStatus);
-        Assert.Equal(expected.OutputSha256, actual.OutputSha256);
-    }
-
     /// <summary>General Merge executes the immutable inspected bytes without reopening a changed path.</summary>
     [Fact]
     public async Task GeneralMergeAcceptedSessionUsesInspectedBytesAfterPathMutation()
@@ -270,8 +243,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         MutateFirstByte(paths["mapping-1"]);
 
         CompositionRunResult result = await ExecuteAsync(
-            accepted,
-            paths, actionReadiness: prepared.Readiness);
+            accepted, actionReadiness: prepared.Readiness);
 
         Assert.True(result.Succeeded, result.OutcomeStatus);
         AuthoringSlotState replacement = accepted.Slots.Single(status =>
@@ -287,7 +259,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     }
 
     private Task<ActiveSessionSnapshot> AcceptStandardSessionAsync(
-        Dictionary<string, string> paths)
+        Dictionary<string, string> paths, string icId = "NT51926")
     {
         var stamps = paths.ToDictionary(
             static pair => pair.Key,
@@ -295,13 +267,13 @@ public sealed partial class AcceptedSessionFileIdentityTests
             StringComparer.Ordinal);
         CompiledAuthoringSelectionSnapshot projection =
             _host.Services.StandardMergeAuthoring.GetAuthoringSnapshot(
-                "NT51926",
+                icId,
                 [.. paths.Keys],
                 stamps,
                 new AuthoringRevision(1));
         return AcceptSessionAsync(
             ExperienceIds.StandardMerge,
-            "NT51926",
+            icId,
             projection.Catalog,
             paths,
             FixedInspectionKind.StandardMerge);
@@ -607,7 +579,6 @@ public sealed partial class AcceptedSessionFileIdentityTests
 
     private ValueTask<CompositionRunResult> ExecuteAsync(
         ActiveSessionSnapshot session,
-        IReadOnlyDictionary<string, string> paths,
         bool build = false,
         string? outputPath = null,
         CapabilityActionReadinessSnapshot? actionReadiness = null)
@@ -615,7 +586,6 @@ public sealed partial class AcceptedSessionFileIdentityTests
         return _host.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 session,
-                paths,
                 build,
                 outputPath, actionReadiness: actionReadiness),
             new CompositionRunProgressFeed(),
