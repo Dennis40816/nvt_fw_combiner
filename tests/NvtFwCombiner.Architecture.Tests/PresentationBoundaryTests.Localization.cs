@@ -65,6 +65,8 @@ public sealed partial class PresentationBoundaryTests
                      "public string ProcessorLabel",
                      "HexEditorOverwriteRangeLabel",
                      "HexEditorFillRangeLabel",
+                     "WorkspaceTitle",
+                     "WorkspaceSummary",
                  })
         {
             Assert.DoesNotContain(retiredName, resources, StringComparison.Ordinal);

@@ -195,8 +195,8 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain("選用 LD payload", dynamicText, StringComparison.Ordinal);
         Assert.DoesNotContain("separate DP and LD payloads", localized, StringComparison.Ordinal);
         Assert.DoesNotContain("DP 與 LD payload", localized, StringComparison.Ordinal);
-        Assert.Contains("optional LDC", localized, StringComparison.Ordinal);
-        Assert.Contains("選用 LDC", localized, StringComparison.Ordinal);
+        Assert.Contains("Optional LDC input", ShellTextResources.For(ShellLanguage.English).MergeLdcSlotDescription, StringComparison.Ordinal);
+        Assert.Contains("可選擇 LDC 輸入", ShellTextResources.For(ShellLanguage.ChineseTraditional).MergeLdcSlotDescription, StringComparison.Ordinal);
         Assert.Contains("CompositionAddressSpaceIds.LdcReplacement => (", dynamicText, StringComparison.Ordinal);
         Assert.Contains("\"LDC 取代 BIN 檔案\"", dynamicText, StringComparison.Ordinal);
         Assert.DoesNotContain("InputSelectionNextActionKind.LoadPrerequisite", dynamicText, StringComparison.Ordinal);
