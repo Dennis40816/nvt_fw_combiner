@@ -52,10 +52,9 @@ public static partial class CliApplication
         if (command is null or ExperienceIds.AbMerge)
         {
             await output.WriteLineAsync("  AB --dp-mode defaults to normal. Dummy omits DP and requires --acknowledge-non-tp-ff: 0xFF replaces every non-TP output; both TP inputs remain required.").ConfigureAwait(false);
-        }
-        if (command == ExperienceIds.AbMerge)
-        {
-            await output.WriteLineAsync("  Normal AB builds default to a bundle folder in the current directory. Use --loose-files for separate files. Dummy keeps one primary file.").ConfigureAwait(false);
+            await output.WriteLineAsync("  Normal AB builds default to a bundle in the current directory with the primary, required TPFW and sources. Use --bundle-parent to choose another directory.").ConfigureAwait(false);
+            await output.WriteLineAsync("  Use --loose-files for the primary and required TPFW together. Normal AB --output requires --loose-files. Dummy defaults to one primary file.").ConfigureAwait(false);
+            await output.WriteLineAsync("  --include-a-flashcode adds the optional A FlashCode on supported builds, in the bundle or beside the loose primary.").ConfigureAwait(false);
         }
         if (command is null or ExperienceIds.CtrlRamReplace)
         {

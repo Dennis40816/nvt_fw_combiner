@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -74,6 +75,31 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Equal((offer.DeliveryKind, offer.SourceRange, offer.SuggestedFileName),
             (selected.DeliveryKind, selected.SourceRange, selected.FileName));
         Assert.Equal(Path.GetFileNameWithoutExtension(bundle.OutputFileName), bundle.FolderName);
+    }
+
+    /// <summary>One accepted TP supplies two confirmation rows and only one physical source copy.</summary>
+    [Fact]
+    public async Task SharedTpConfirmationRetainsBothRolesAndOneSourceAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-confirmation-shared-tp");
+        string tp = workspace.Write("tp.bin", CreateTp(0x80, 1));
+        CompositionHostServices host = BootstrapTestHost.Services;
+        Dictionary<string, string> inputs = new(StringComparer.Ordinal)
+        {
+            [CompositionAddressSpaceIds.DpAbInput] = workspace.Write("dp.bin", new byte[0x80000]),
+            [CompositionAddressSpaceIds.TpAInput] = tp,
+            [CompositionAddressSpaceIds.TpBInput] = tp,
+        };
+        CancellationToken token = TestContext.Current.CancellationToken;
+        CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(host, "NT51929", inputs, token);
+        Assert.True(prepared.Succeeded);
+        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, token);
+        CompositionOutputConfirmationSummary confirmation = Assert.IsType<CompositionOutputConfirmationSummary>(proposal.Confirmation);
+        Assert.Equal(inputs.Keys, confirmation.Inputs.Select(static input => input.BindingId));
+        Assert.Equal(["dp.bin", "tp.bin", "tp.bin"], confirmation.Inputs.Select(static input => input.SourceFileName));
+        Assert.Equal(["dp.bin", "tp.bin"], proposal.Sources.Select(static source => source.OriginalFileName));
+        Assert.Equal(proposal.Sources[1].Sha256, confirmation.Inputs[1].Sha256);
+        Assert.Equal(proposal.Sources[1].Sha256, confirmation.Inputs[2].Sha256);
     }
 
     /// <summary>Loose A FlashCode without an override passes both automatic paths to the accepted execution.</summary>
