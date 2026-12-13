@@ -1,5 +1,6 @@
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -139,13 +140,13 @@ internal static partial class V2CompositionPlanCompiler
             return;
         }
 
-        bool validShape = NvtFwCombiner.Profiles.Composition.PostbuildPlacementRules.IsRulePostbuildPolicyValid(postbuildPolicy, truncatesCtrlRamSources,
+        bool validShape = PostbuildPlacementRules.IsRulePostbuildPolicyValid(postbuildPolicy, truncatesCtrlRamSources,
             chipCount, capacity, inputLengths,
             mappingOperations, processorOperations);
         if (!validShape)
         {
             issues.Add(new CompositionIssue(
-                RuntimeReferenceProcessorRequired,
+                RuntimeReferenceMappingAdmission.RuntimeReferenceProcessorRequired,
                 $"Postbuild policy '{postbuildPolicy.PolicyId}' has stale, overlapping, or undeclared processor authority.",
                 postbuildPolicy.PolicyId));
         }

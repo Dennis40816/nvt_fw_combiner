@@ -33,6 +33,26 @@ public sealed partial class IcRuleCompilerTests
         Assert.Equivalent(expected, actual.CompilationIssues, strict: true);
     }
 
+    /// <summary>Changing a concrete length after preparation requires fresh direct compiler admission.</summary>
+    [Fact]
+    public void DirectCompilationRejectsShortenedRuntimeSource()
+    {
+        (IcRuleCatalog catalog, IcRuleSelection selection) = PreReviewSelection();
+        IcRuleCompileRequest seed = Request(selection, [NormalMapping(selection, new ByteRange(0, 4), "mapping")]);
+        IcRuntimeReferenceInputs prepared = IcFileAssertions.Success(IcRuntimeReferenceInputs.Admit(selection, new(
+            seed.Inputs.Select(static input => new V2ExplicitMappingInputBinding(input.BindingId, input.SlotId, input.Length)),
+            seed.Mappings)));
+        IcRuleCompileRequest request = new(prepared.Inputs, prepared.Mappings, seed.Processors) { PreparedReference = prepared };
+        Assert.True(prepared.Matches(selection, request));
+        IcRuleCompileRequest shorter = request with { Inputs = [request.Inputs[0], request.Inputs[1] with { Length = 3 }] };
+
+        IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, shorter), IcFileErrorCode.InvalidCompilation);
+
+        CompositionIssue issue = Assert.Single(error.CompilationIssues);
+        Assert.Equal("profile.v2.runtime-reference-replace.source-out-of-bounds", issue.Code);
+        Assert.Equal("mapping", issue.OperationId);
+    }
+
     /// <summary>A missing contract is refused by the original access projection before repeated mapping admission.</summary>
     [Fact]
     public void MissingRuntimeContractRetainsInitialAccessProjectionRefusal()

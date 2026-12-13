@@ -116,7 +116,12 @@ internal static partial class IcRuleCompiler
         {
             if (selection.Plan.UsesRuntimeMappings)
             {
-                AdmitRuntimeReferenceInputs();
+                if (request.PreparedReference?.Matches(selection, request) != true)
+                {
+                    _ = Value(IcRuntimeReferenceInputs.Admit(selection, new(
+                        request.Inputs.Select(static input => input is null ? null! : new V2ExplicitMappingInputBinding(
+                            input.BindingId, input.SlotId, input.Length)), request.Mappings)));
+                }
             }
             else
             {

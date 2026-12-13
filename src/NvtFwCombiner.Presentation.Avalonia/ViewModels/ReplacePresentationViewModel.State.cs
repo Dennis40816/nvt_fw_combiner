@@ -66,6 +66,8 @@ internal sealed partial class ReplacePresentationViewModel
 
     public PlanningCardText ReplacePreview => Text.ReplacePreview;
 
+    internal WindowPublicationLease? WindowPublication { get; set; }
+
     /// <summary>Gets the independent General Replace base firmware slot.</summary>
     public FirmwareSlotViewModel ReplaceBaseSlot { get; } = new(
         CompositionSlotIds.ReplaceBase,

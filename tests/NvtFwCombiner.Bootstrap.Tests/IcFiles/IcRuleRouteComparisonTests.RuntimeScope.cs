@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -50,7 +51,7 @@ public sealed partial class IcRuleRouteComparisonTests
             if (!bank)
             {
                 List<CompositionIssue> issues = [];
-                _ = V2CompositionPlanCompiler.ValidateRuntimeReferenceReplaceBindings(selection.Plan.Initial.Input!,
+                _ = RuntimeReferenceMappingAdmission.ValidateRuntimeReferenceReplaceBindings(selection.Plan.Initial.Input!,
                     selection.Plan.UserMappings[0].Input, CompositionAddressSpaceIds.OutputImage,
                     new V2RuntimeReferenceReplaceCompileRequest([], [], request.FirmwareVersionEdit), issues);
                 V2CompositionPlanCompileResult expected = V2CompositionPlanCompileResult.Failed(issues);

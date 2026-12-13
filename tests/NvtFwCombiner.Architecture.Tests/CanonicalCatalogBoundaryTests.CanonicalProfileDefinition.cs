@@ -246,6 +246,9 @@ public sealed partial class CanonicalCatalogBoundaryTests
                 [
                     Path.Combine(compilerRoot, "V2BankReferenceAdmission.cs"),
                     Path.Combine(compilerRoot, "V2BankReferenceStages.cs"),
+                    Path.Combine(compilerRoot, "..", "Composition", "CompositionOperationAdmission.cs"),
+                    Path.Combine(compilerRoot, "..", "Composition", "RegionWriteAuthority.cs"),
+                    Path.Combine(compilerRoot, "..", "Composition", "RuntimeReferenceMappingAdmission.cs"),
                     Path.Combine(compilerRoot, "..", "Composition", "GeneralRuleLowering.cs"),
                     Path.Combine(compilerRoot, "..", "Composition", "PostbuildPlacementRules.cs"),
                 ])

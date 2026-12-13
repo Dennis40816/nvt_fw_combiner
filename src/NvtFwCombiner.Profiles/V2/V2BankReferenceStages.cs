@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using static NvtFwCombiner.Profiles.V2.V2BankReferenceAdmission;
 
 namespace NvtFwCombiner.Profiles.V2;
@@ -93,7 +94,7 @@ internal static partial class V2BankReferenceStages
         }
 
         List<CompositionIssue> issues = [];
-        V2CompositionPlanCompiler.ValidateOperationOverlaps(operations, issues);
+        CompositionOperationAdmission.ValidateOperationOverlaps(operations, issues);
         RequireBankShape(issues.Count == 0, string.Join("; ", issues.Select(static issue => issue.Message)));
         return new CompositionPlan(initializations, output, spaces.Values, operations);
     }
@@ -163,7 +164,7 @@ internal static partial class V2BankReferenceStages
             operations.Add(PartialAbFinalization(finalizer, output, operations.Count));
         }
         List<CompositionIssue> issues = [];
-        V2CompositionPlanCompiler.ValidateOperationOverlaps(operations, issues);
+        CompositionOperationAdmission.ValidateOperationOverlaps(operations, issues);
         RequireBankShape(issues.Count == 0, string.Join("; ", issues.Select(static issue => issue.Message)));
         return new CompositionPlan(initializations, output, spaces.Values, operations);
     }

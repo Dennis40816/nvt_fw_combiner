@@ -7,8 +7,6 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ReplacePresentationViewModel
 {
-    internal WindowPublicationLease? WindowPublication { get; set; }
-
     private IReadOnlyList<AuthoringMappingState> _generalReplaceAuthoringStates = [];
     private GeneralMappingDraftState? _generalReplaceDraft;
     private GeneralAuthoringAdmissionResult? _generalReplaceAdmission;
