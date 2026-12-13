@@ -519,6 +519,28 @@ class EvaluationTests(unittest.TestCase):
         self.assertFalse(verdict.passed)
         self.assertFalse(verdict.valid_records)
 
+    def test_later_record_on_a_newer_head_does_not_clear_a_rejection(self) -> None:
+        middle, oldest = "c" * 40, "d" * 40
+        rejected = review(number=2, commit=middle, body=record_body(head=middle, verdict="reject"))
+        accepted = review(OWNER, number=3, commit=oldest, body=record_body(head=oldest))
+        for body in (
+            record_body(state="incomplete"),
+            record_body(openP0P1=1),
+            record_body(head=middle, verdict="reject"),
+        ):
+            with self.subTest(body=body):
+                later = review(number=4, body=body, at="2026-09-27T11:00:00Z")
+                verdict = check.evaluate(
+                    inputs(
+                        [CODE],
+                        description(),
+                        (rejected, accepted, later),
+                        carried_heads=(OLDER, middle, oldest),
+                    )
+                )
+                self.assertFalse(verdict.passed)
+                self.assertFalse(verdict.valid_records)
+
     def test_acceptance_newer_than_a_rejection_still_carries(self) -> None:
         oldest = "c" * 40
         accepted = review(OWNER, number=2, commit=OLDER, body=record_body(head=OLDER))
@@ -955,9 +977,27 @@ class GitRunTests(unittest.TestCase):
         self.write("src/NvtFwCombiner.Cli/Other.cs", b"class BaseOther {}\n")
         self.base = self.commit("base edits the same file")
         self.git("checkout", "-q", "feature/x")
-        tree = self.git("rev-parse", f"{reviewed}^{{tree}}")
-        head = self.git("commit-tree", tree, "-p", reviewed, "-p", self.base, "-m", "resolved")
+        # Commit the tree that merge-tree writes, conflict markers included, so only its
+        # non-zero exit can stop the carry.
+        conflicted = subprocess.run(
+            ["git", "merge-tree", "--write-tree", reviewed, self.base],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(conflicted.returncode, 1)
+        tree = conflicted.stdout.splitlines()[0]
+        head = self.git("commit-tree", tree, "-p", reviewed, "-p", self.base, "-m", "conflicted")
         self.git("reset", "-q", "--hard", head)
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
+    def test_review_carries_across_at_most_twenty_base_merges(self) -> None:
+        reviewed = self.commit_feature()
+        merges = [self.merge_update(f"Update{index}") for index in range(21)]
+        head = merges[-1]
+        self.assertTrue(self.evaluate_review(head, merges[0]).passed)
         verdict = self.evaluate_review(head, reviewed)
         self.assertFalse(verdict.passed)
         self.assertFalse(verdict.valid_records)

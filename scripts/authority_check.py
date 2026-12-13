@@ -479,6 +479,15 @@ def parse_review_record(body: str) -> ReviewRecord:
     )
 
 
+def _rejects(review: Review) -> bool:
+    """Whether a review's record rejects, in any review state and for any head it names."""
+
+    try:
+        return parse_review_record(review.body).verdict == "reject"
+    except AuthorityError:
+        return False
+
+
 def _record_problem(review: Review, head: str) -> tuple[ReviewRecord | None, str | None]:
     """Parse a principal's review on the head: the record (if parseable), why it does not count."""
 
@@ -636,9 +645,15 @@ def evaluate(inputs: CheckInputs) -> Verdict:
     record_notes: list[str] = []
     valid: list[str] = []
     carried: list[tuple[int, str]] = []
-    # The newest head that any reviewer rejected. A record cannot carry from a head older
-    # than a rejection: the rejected head would fail with the same records.
+    # The newest head on which any reviewer's latest record rejects, in any review state and
+    # whatever head its block names. A record cannot carry from a head older than a rejection:
+    # that rejected head would fail with the same records. A later record on a newer head
+    # does not clear the rejection.
     nearest_rejection = len(heads)
+    for by_head in by_principal.values():
+        for head, reviews in by_head.items():
+            if _rejects(max(reviews, key=lambda review: (review.submitted_at, review.id))):
+                nearest_rejection = min(nearest_rejection, heads.index(head))
     for _, by_head in sorted(by_principal.items()):
         head = min(by_head, key=heads.index)
         distance = heads.index(head)
@@ -664,13 +679,16 @@ def evaluate(inputs: CheckInputs) -> Verdict:
                 unit = "merge" if distance == 1 else "merges"
                 carried.append((distance, f"{note} from {head} across {distance} {unit}"))
         else:
-            # A reject record blocks carrying in any review state.
-            if record is not None and record.verdict == "reject":
-                nearest_rejection = min(nearest_rejection, distance)
             record_notes.append(
                 f"{latest.login}: latest record (review {latest.id}) does not count: {problem}"
             )
-    valid.extend(note for distance, note in carried if distance <= nearest_rejection)
+    for distance, note in carried:
+        if distance <= nearest_rejection:
+            valid.append(note)
+        else:
+            record_notes.append(
+                f"{note} does not count: a newer head, {heads[nearest_rejection]}, has a rejection"
+            )
     verdict.valid_records = tuple(valid)
 
     proposal_roles: set[str] = set()
