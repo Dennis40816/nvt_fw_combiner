@@ -1,6 +1,7 @@
 # ADR 0037: Deliver an optional perfect-family A FlashCode with one AB build
 
 - Status: Accepted for `v0.9.15` on 2026-07-24
+- Amended by: [ADR 0098](0098-normal-ab-output-delivery.md) for Normal AB delivery modes and receipts
 - Owners: Product owner, architecture owner, firmware owner
 - Risk: R3
 - Depends on: [ADR 0035](0035-ab-topology-operator-selection.md) and [ADR 0036](0036-output-destination-and-ab-naming-v2.md)

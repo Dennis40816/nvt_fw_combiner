@@ -28,6 +28,25 @@ public sealed partial class AbMergeCliCommandTests
         Assert.DoesNotContain("--overwrite", result.Output, StringComparison.Ordinal);
     }
 
+    /// <summary>Topology usage errors take precedence over attempts to read the missing input files.</summary>
+    [Theory]
+    [InlineData("NT51950", null, "is required; use single or cascade")]
+    [InlineData("NT51929", "single", "is not used by this AB Merge profile")]
+    [InlineData("NT51950", "dual", "must be single or cascade")]
+    public async Task InvalidTopologyRefusesBeforeReadingInputsAsync(string icId, string? topology, string error)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-cli-topology");
+        string[] selection = topology is null ? [] : ["--ab-topology", topology];
+        CliRunResult result = await CliTestHarness.RunAbAsync(BootstrapTestHost.Services,
+            ["preview", "--profile", icId, .. selection, "--dp-ab", workspace.PathFor("unread-dp.bin"),
+                "--tp-a", workspace.PathFor("unread-a.bin"), "--tp-b", workspace.PathFor("unread-b.bin")],
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(64, result.ExitCode);
+        Assert.Equal($"error: --ab-topology {error}{Environment.NewLine}", result.Error);
+        Assert.Empty(result.Output);
+    }
+
     /// <summary>AB preview routes all three named sources through the supported V2 profile and exports evidence.</summary>
     [Theory]
     [InlineData("51919", "NT51919")]

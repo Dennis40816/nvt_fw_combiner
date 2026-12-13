@@ -82,10 +82,12 @@ internal static partial class IcRuleCompiler
             FirmwareVersionEdit = LowerFirmwareVersionEdit(issues);
             Operations.AddRange(FirmwareVersionEdit.Operations);
             Validations.AddRange(FirmwareVersionLowering.CreateRuntimeFirmwareVersionValidations(request.FirmwareVersionEdit));
+            int? checkedOperationCount = null;
             // Report version edit and mapping overlap issues together before the processor.
             if (selection.Plan.UsesRuntimeMappings)
             {
                 CheckOverlaps(issues);
+                checkedOperationCount = Operations.Count;
             }
             if (issues.Count != 0)
             {
@@ -94,7 +96,11 @@ internal static partial class IcRuleCompiler
             Append(selection.Plan.Steps);
             Append(selection.Plan.Post);
             LowerSourceChecks();
-            CheckOverlaps(issues);
+            // Steps and postprocessors only append to the operation list.
+            if (Operations.Count != checkedOperationCount)
+            {
+                CheckOverlaps(issues);
+            }
             if (issues.Count != 0)
             {
                 throw selection.Error(IcFileErrorCode.InvalidCompilation, issues[0].Message);

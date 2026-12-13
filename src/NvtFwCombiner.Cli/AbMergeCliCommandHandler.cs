@@ -200,7 +200,7 @@ internal static partial class AbMergeCliCommandHandler
         {
             try
             {
-                additionalName = CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+                additionalName = CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
                     proposal!.OutputPreparation.AdditionalDeliveries, additionalDeliveryKind)!.SuggestedFileName;
             }
             catch (ArgumentException exception) when (exception.ParamName == nameof(additionalDeliveryKind))

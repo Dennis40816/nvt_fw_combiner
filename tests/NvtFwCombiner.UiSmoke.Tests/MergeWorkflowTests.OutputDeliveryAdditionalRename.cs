@@ -133,6 +133,7 @@ public sealed partial class MergeWorkflowTests
         model.OutputDelivery.SetAdditionalOutputFileName(additionalName);
         model.OutputDelivery.CompleteAdditionalOutputFileNameEdit();
         Assert.True(model.OutputDelivery.CanConfirm, model.OutputDelivery.ValidationMessage);
+        string intermediate = Assert.IsType<string>(model.OutputDelivery.TpFirmwareFileName);
         await model.OutputDelivery.ConfirmBundleAsync();
         Assert.True(model.RunSession.LastRunResult.Succeeded, model.RunSession.LastRunResult.Detail);
         string bundle = Path.Combine(destination.Root, "renamed");
@@ -141,13 +142,19 @@ public sealed partial class MergeWorkflowTests
         using var report = JsonDocument.Parse(model.Reports.LoadedReportJson);
         JsonElement delivery = Assert.Single(report.RootElement.GetProperty("DeliveryArtifacts").EnumerateArray());
         Assert.Equal(deliveredAdditional, delivery.GetProperty("FileName").GetString());
+        Assert.True(delivery.GetProperty("Committed").GetBoolean());
         JsonElement[] artifacts = [.. report.RootElement.GetProperty("BundleDelivery").GetProperty("Artifacts").EnumerateArray()];
         Assert.Equal(deliveredAdditional, Assert.Single(artifacts, a => a.GetProperty("Role").GetString() == "additional-delivery")
             .GetProperty("DeliveredFileName").GetString());
-        foreach (JsonElement source in artifacts.Where(a => a.GetProperty("Role").GetString() == "source"))
+        Assert.Equal(["output", "additional-delivery", "intermediate", "source", "source", "source"],
+            artifacts.Select(static artifact => artifact.GetProperty("Role").GetString()!));
+        Assert.Equal(primaryName, artifacts[0].GetProperty("DeliveredFileName").GetString());
+        Assert.Equal(intermediate, artifacts[2].GetProperty("DeliveredFileName").GetString());
+        foreach (JsonElement artifact in artifacts)
         {
-            byte[] bytes = File.ReadAllBytes(Path.Combine(bundle, source.GetProperty("DeliveredFileName").GetString()!));
-            Assert.Equal(source.GetProperty("Sha256").GetString(), Convert.ToHexStringLower(SHA256.HashData(bytes)));
+            byte[] bytes = File.ReadAllBytes(Path.Combine(bundle, artifact.GetProperty("DeliveredFileName").GetString()!));
+            Assert.Equal(bytes.LongLength, artifact.GetProperty("Size").GetInt64());
+            Assert.Equal(artifact.GetProperty("Sha256").GetString(), Convert.ToHexStringLower(SHA256.HashData(bytes)));
         }
     }
 

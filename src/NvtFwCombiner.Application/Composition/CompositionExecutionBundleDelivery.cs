@@ -207,15 +207,6 @@ internal sealed record CompositionOutputBundleAdmissionIdentity(
 /// <summary>Application-owned canonical source planner for prepared bundle delivery.</summary>
 internal static class CompositionOutputBundleSourcePlanner
 {
-    internal static IReadOnlyList<CompositionExecutionBundleSource> Create(
-        ActiveSessionSnapshot session,
-        ICompositionArtifactIdentityPolicy identityPolicy)
-    {
-        // Distinct General Merge captures stay visible; run admission owns the typed conflict refusal.
-        return Canonicalize(CreateCandidates(session), identityPolicy,
-            preserveConflictingCaptures: session.WorkflowId == ExperienceIds.GeneralMerge);
-    }
-
     internal static IReadOnlyList<CompositionOutputBundleSourceCandidate> CreateCandidates(
         ActiveSessionSnapshot session)
     {
@@ -233,22 +224,27 @@ internal static class CompositionOutputBundleSourcePlanner
                         AcceptedSessionExecutionInputs.ResolveReferenceImageAddressSpaceId(compiled))
                     : AcceptedSessionExecutionInputs.CreateGeneralBindings(compiled, session,
                         plan.InputBindings, plan.VirtualArtifacts);
-            return Array.AsReadOnly(bindings.Select(binding =>
+            List<CompositionOutputBundleSourceCandidate> generalSources = [];
+            foreach (InputArtifactBinding binding in bindings)
             {
+                // Generated General mappings have no selected file or accepted source stamp.
+                if (binding.AcceptedContentStamp is not { } stamp) { continue; }
                 byte[] bytes = artifacts[binding.ArtifactId];
-                if (session.WorkflowId == ExperienceIds.GeneralMerge && binding.AcceptedContentStamp is not null)
+                if (session.WorkflowId == ExperienceIds.GeneralMerge)
                 {
                     InputArtifactBinding planned = plan.InputBindings.Single(input => input.AddressSpaceId == binding.AddressSpaceId);
                     bytes = session.Slots.Single(slot => slot.DefinitionId == planned.BindingId).AcceptedByteArray!;
                 }
 
-                return new CompositionOutputBundleSourceCandidate(
+                generalSources.Add(new CompositionOutputBundleSourceCandidate(
                     binding.AddressSpaceId,
                     compiled.V2Details.InputContract.SpaceBindings.Single(input => input.AddressSpaceId == binding.AddressSpaceId).SlotId,
                     binding.ArtifactId,
-                    binding.AcceptedContentStamp ?? FileStamp.FromBytes(bytes),
-                    bytes);
-            }).ToArray());
+                    stamp,
+                    bytes));
+            }
+
+            return generalSources.AsReadOnly();
         }
         Dictionary<string, AuthoringInputSlotStatus> statuses = session.InputSlotStatuses
             .Where(static status => status.AcceptedByteArray is not null)
@@ -268,12 +264,6 @@ internal static class CompositionOutputBundleSourcePlanner
             byte[] bytes = status.AcceptedByteArray!;
             FileStamp stamp = status.FileStamp ?? throw new InvalidOperationException(
                 $"Bundle source '{binding.AddressSpaceId}' has no accepted content stamp.");
-            if (stamp != FileStamp.FromBytes(bytes))
-            {
-                throw new InvalidOperationException(
-                    $"Bundle source '{binding.AddressSpaceId}' bytes conflict with its accepted stamp.");
-            }
-
             candidates.Add(new CompositionOutputBundleSourceCandidate(
                 binding.AddressSpaceId,
                 status.SlotId,
@@ -288,7 +278,8 @@ internal static class CompositionOutputBundleSourcePlanner
     internal static IReadOnlyList<CompositionExecutionBundleSource> Canonicalize(
         IEnumerable<CompositionOutputBundleSourceCandidate> candidates,
         ICompositionArtifactIdentityPolicy identityPolicy,
-        bool preserveConflictingCaptures = false)
+        bool preserveConflictingCaptures = false,
+        List<CompositionOutputBundleSourceSummary>? logicalSources = null)
     {
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentNullException.ThrowIfNull(identityPolicy);
@@ -298,12 +289,6 @@ internal static class CompositionOutputBundleSourcePlanner
             if (VirtualArtifactLocator.IsVirtual(candidate.ArtifactLocator))
             {
                 continue;
-            }
-
-            if (candidate.FileStamp != FileStamp.FromBytes(candidate.Bytes.Span))
-            {
-                throw new InvalidOperationException(
-                    $"Bundle source '{candidate.BindingId}' bytes conflict with its accepted stamp.");
             }
 
             CompositionAcceptedArtifactIdentity identity =
@@ -322,16 +307,25 @@ internal static class CompositionOutputBundleSourcePlanner
                         $"Bundle source identity '{candidate.BindingId}' has conflicting accepted content.");
                 }
 
+                logicalSources?.Add(new(candidate.BindingId, candidate.SlotId, identity.OriginalFileName, candidate.FileStamp));
                 continue;
             }
 
-            sources.Add(new CompositionExecutionBundleSource(
+            if (candidate.FileStamp != FileStamp.FromBytes(candidate.Bytes.Span))
+            {
+                throw new InvalidOperationException(
+                    $"Bundle source '{candidate.BindingId}' bytes conflict with its accepted stamp.");
+            }
+
+            CompositionExecutionBundleSource accepted = new(
                 candidate.BindingId,
                 candidate.SlotId,
                 identity.CanonicalIdentity,
                 candidate.FileStamp,
                 identity.OriginalFileName,
-                candidate.Bytes.Span));
+                candidate.Bytes.Span);
+            sources.Add(accepted);
+            logicalSources?.Add(accepted.Summary);
         }
 
         return new ReadOnlyCollection<CompositionExecutionBundleSource>(sources);
@@ -367,55 +361,4 @@ internal sealed class CompositionOutputBundleSourceCandidate
     internal FileStamp FileStamp { get; }
 
     internal ReadOnlyMemory<byte> Bytes { get; }
-}
-
-/// <summary>Application-owned delivery projection consumed directly from one prepared admission.</summary>
-public sealed class CompositionExecutionBundleDelivery
-{
-    internal CompositionExecutionBundleDelivery(CompositionOutputBundleIntent intent)
-    {
-        ArgumentNullException.ThrowIfNull(intent);
-        ParentDirectory = intent.ParentDirectory;
-        FolderName = intent.FolderName;
-        Admission = intent.Admission;
-        PreparedOutputName = intent.PreparedOutputName;
-        OutputFileNameIsOverride = intent.OutputFileNameIsOverride;
-        Sources = intent.Admission.Sources;
-        AdditionalDelivery = intent.AdditionalDelivery;
-    }
-
-    public string ParentDirectory { get; }
-
-    public string FolderName { get; }
-
-    internal CompositionOutputBundleAdmission Admission { get; }
-
-    internal OutputNameResolution PreparedOutputName { get; }
-
-    internal bool OutputFileNameIsOverride { get; }
-
-    public IReadOnlyList<CompositionExecutionBundleSource> Sources { get; }
-
-    public CompositionAdditionalDeliveryPlan? AdditionalDelivery { get; }
-
-    /// <summary>Returns the requested prepared delivery, or null when no delivery was requested.</summary>
-    /// <exception cref="ArgumentException">The requested kind is blank or undeclared.</exception>
-    public static CompositionAdditionalDeliveryPlan? ResolveAdditionalDelivery(
-        IReadOnlyList<CompositionAdditionalDeliveryPlan> preparedDeliveries,
-        string? additionalDeliveryKind)
-    {
-        ArgumentNullException.ThrowIfNull(preparedDeliveries);
-        if (additionalDeliveryKind is null)
-        {
-            return null;
-        }
-
-        ArgumentException.ThrowIfNullOrWhiteSpace(additionalDeliveryKind);
-        return preparedDeliveries.SingleOrDefault(delivery => StringComparer.Ordinal.Equals(
-                delivery.DeliveryKind,
-                additionalDeliveryKind)) ??
-            throw new ArgumentException(
-                $"Bundle additional delivery '{additionalDeliveryKind}' is not declared by the exact prepared output.",
-                nameof(additionalDeliveryKind));
-    }
 }

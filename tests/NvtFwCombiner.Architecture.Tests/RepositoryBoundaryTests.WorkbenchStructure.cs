@@ -23,7 +23,7 @@ public sealed partial class RepositoryBoundaryTests
         AssertDoesNotContainAny(inspection, "GenFlashVersionCatalog", "ExperienceIds.StandardMerge",
             "ExperienceIds.DpReplace", "CompiledOutputNameResolver", "MemoryLayoutProjector");
         Assert.DoesNotContain("FirmwareConfigMetadataReader",
-            ReadTypeBody(infrastructure, "BuiltInPostbuildProfileResolver"), StringComparison.Ordinal);
+            ReadTypeBody(infrastructure, "BuiltInCommonFwSelector"), StringComparison.Ordinal);
         Assert.DoesNotMatch(@"\b(?:File|FirmwareConfigMetadataReader)\b",
             ReadTypeBody(application, "AcceptedSessionOutputNameResolver"));
     }
