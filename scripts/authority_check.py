@@ -635,10 +635,13 @@ def evaluate(inputs: CheckInputs) -> Verdict:
     added_roles: set[str] = set()
     record_notes: list[str] = []
     valid: list[str] = []
-    carried: list[str] = []
-    current_rejection = False
+    carried: list[tuple[int, str]] = []
+    # The newest head that any reviewer rejected. A record cannot carry from a head older
+    # than a rejection: the rejected head would fail with the same records.
+    nearest_rejection = len(heads)
     for _, by_head in sorted(by_principal.items()):
         head = min(by_head, key=heads.index)
+        distance = heads.index(head)
         reviews = by_head[head]
         for review in reviews:
             record, _ = _record_problem(review, head)
@@ -655,25 +658,19 @@ def evaluate(inputs: CheckInputs) -> Verdict:
                 problem = "different runtime requires other-runtime review mode"
         if problem is None and record is not None:
             note = f"{latest.login} review {latest.id} ({record.reviewer}, {record.verdict})"
-            if head == inputs.head_sha:
+            if distance == 0:
                 valid.append(note)
             else:
-                count = heads.index(head)
-                unit = "merge" if count == 1 else "merges"
-                carried.append(f"{note} from {head} across {count} {unit}")
+                unit = "merge" if distance == 1 else "merges"
+                carried.append((distance, f"{note} from {head} across {distance} {unit}"))
         else:
-            if (
-                head == inputs.head_sha
-                and latest.state == "COMMENTED"
-                and record is not None
-                and record.verdict == "reject"
-            ):
-                current_rejection = True
+            # A reject record blocks carrying in any review state.
+            if record is not None and record.verdict == "reject":
+                nearest_rejection = min(nearest_rejection, distance)
             record_notes.append(
                 f"{latest.login}: latest record (review {latest.id}) does not count: {problem}"
             )
-    if not current_rejection:
-        valid.extend(carried)
+    valid.extend(note for distance, note in carried if distance <= nearest_rejection)
     verdict.valid_records = tuple(valid)
 
     proposal_roles: set[str] = set()

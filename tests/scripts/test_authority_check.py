@@ -509,11 +509,42 @@ class EvaluationTests(unittest.TestCase):
                 self.assertFalse(verdict.passed)
                 self.assertFalse(verdict.valid_records)
 
+    def test_rejection_on_a_carried_head_blocks_older_acceptances(self) -> None:
+        oldest = "c" * 40
+        rejected = review(number=2, commit=OLDER, body=record_body(head=OLDER, verdict="reject"))
+        accepted = review(OWNER, number=3, commit=oldest, body=record_body(head=oldest))
+        verdict = check.evaluate(
+            inputs([CODE], description(), (rejected, accepted), carried_heads=(OLDER, oldest))
+        )
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
+    def test_acceptance_newer_than_a_rejection_still_carries(self) -> None:
+        oldest = "c" * 40
+        accepted = review(OWNER, number=2, commit=OLDER, body=record_body(head=OLDER))
+        rejected = review(number=3, commit=oldest, body=record_body(head=oldest, verdict="reject"))
+        verdict = check.evaluate(
+            inputs([CODE], description(), (accepted, rejected), carried_heads=(OLDER, oldest))
+        )
+        self.assert_passes(verdict)
+        self.assertIn(OLDER, verdict.valid_records[0])
+
+    def test_rejection_in_any_review_state_blocks_carrying(self) -> None:
+        for state in ("CHANGES_REQUESTED", "APPROVED"):
+            with self.subTest(state=state):
+                rejected = review(number=2, state=state, body=record_body(verdict="reject"))
+                accepted = review(OWNER, commit=OLDER, body=record_body(head=OLDER))
+                verdict = check.evaluate(
+                    inputs([CODE], description(), (accepted, rejected), carried_heads=(OLDER,))
+                )
+                self.assertFalse(verdict.passed)
+                self.assertFalse(verdict.valid_records)
+
     def test_each_reviewer_uses_the_latest_record_on_the_nearest_head(self) -> None:
         oldest = "c" * 40
         reviews = (
             review(number=2, commit=OLDER, body=record_body(head=OLDER)),
-            review(number=3, commit=OLDER, body=record_body(head=OLDER, verdict="reject")),
+            review(number=3, commit=OLDER, body=record_body(head=OLDER, state="incomplete")),
             review(OWNER, number=4, commit=oldest, body=record_body(head=oldest)),
             review(
                 number=5, commit=oldest, body=record_body(head=oldest), at="2026-09-27T11:00:00Z"
@@ -901,6 +932,32 @@ class GitRunTests(unittest.TestCase):
         live_base = self.base
         head = self.merge_update("Unrelated")
         self.base = live_base
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
+    def test_octopus_merge_stops_review_carry(self) -> None:
+        reviewed = self.commit_feature()
+        self.merge_update("Update")
+        earlier_base = self.git("rev-parse", f"{self.base}~1")
+        tree = self.git("merge-tree", "--write-tree", reviewed, self.base)
+        head = self.git(
+            "commit-tree", tree, "-p", reviewed, "-p", self.base, "-p", earlier_base, "-m", "octopus"
+        )
+        self.git("reset", "-q", "--hard", head)
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
+    def test_conflicting_merge_stops_review_carry(self) -> None:
+        reviewed = self.commit_feature()
+        self.git("checkout", "-q", "1.1.x")
+        self.write("src/NvtFwCombiner.Cli/Other.cs", b"class BaseOther {}\n")
+        self.base = self.commit("base edits the same file")
+        self.git("checkout", "-q", "feature/x")
+        tree = self.git("rev-parse", f"{reviewed}^{{tree}}")
+        head = self.git("commit-tree", tree, "-p", reviewed, "-p", self.base, "-m", "resolved")
+        self.git("reset", "-q", "--hard", head)
         verdict = self.evaluate_review(head, reviewed)
         self.assertFalse(verdict.passed)
         self.assertFalse(verdict.valid_records)
