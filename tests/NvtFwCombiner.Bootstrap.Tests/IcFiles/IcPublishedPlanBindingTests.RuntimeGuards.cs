@@ -138,7 +138,7 @@ public sealed partial class IcPublishedPlanBindingTests
             "NT51926", ExperienceIds.StandardMerge, "selector-free", "nt51926-standard-merge-256k")).Require();
         IcPhysicalMapCompilationContext context = Assert.IsType<IcPhysicalMapCompilationContext>(product.Composition.V2Details.Provenance.Context);
         BuiltInFirmwareSourceRefusal metadata = Assert.IsType<BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Refused>(
-            host.CreateStaticMetadata(policy.Routes[0].Identity, selection, route.Profiles[0], context,
+            host.Publication.CreateStaticMetadata(policy.Routes[0].Identity, selection, route.Profiles[0], context,
                 product.Composition.V2Details.InputContract, binding)).Refusal;
         Assert.Equal(BuiltInFirmwareSourceRefusalKind.MissingFact, metadata.Kind);
         Assert.Equal(Assert.Single(IcMetadataProjector.Project(unknown).Errors), metadata.IcError);

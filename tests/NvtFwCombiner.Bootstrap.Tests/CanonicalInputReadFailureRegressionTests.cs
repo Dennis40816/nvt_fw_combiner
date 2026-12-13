@@ -37,8 +37,8 @@ public sealed class CanonicalInputReadFailureRegressionTests
         Assert.True(resolution.Succeeded);
         Assert.True(host.Canonical.Compiler.TryCompileStandardMerge(
             "NT51929",
-            dp.LongLength,
-            out CompiledComposition? compiled,
+            dp.LongLength, selectedInputSlotIds: null,
+            out CompiledComposition? compiled, out _,
             out IReadOnlyList<CompositionIssue> compileIssues));
         Assert.Empty(compileIssues);
         ResolvedCapability publishedCapability = Assert.IsType<ResolvedCapability>(resolution.Capability);

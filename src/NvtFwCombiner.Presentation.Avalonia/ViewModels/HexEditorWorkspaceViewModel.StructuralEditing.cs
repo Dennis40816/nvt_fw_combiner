@@ -9,15 +9,15 @@ internal sealed partial class HexEditorWorkspaceViewModel
 {
     /// <summary>True while a context action requests a bounded multi-byte insertion.</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmInsertBytesCommand))]
     public partial bool IsInsertBytesPromptOpen { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanSubmitInsertBytes))]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmInsertBytesCommand))]
     public partial decimal InsertByteCount { get; set; } = 1;
 
-    /// <summary>Context-selected current memory address used as the insertion anchor.</summary>
-    [ObservableProperty]
-    public partial string InsertTargetAddress { get; set; } = string.Empty;
+    private long _insertAnchor;
+    public string InsertTargetAddress => FormatAddress(_insertAnchor);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasInsertBytesFeedback))]
@@ -38,31 +38,20 @@ internal sealed partial class HexEditorWorkspaceViewModel
         Text.HexEditorInsertBytesMaximumTemplate,
         MaximumInsertByteCount);
 
-    public bool CanSubmitInsertBytes =>
+    private bool CanSubmitInsertBytes => IsInsertBytesPromptOpen &&
         InsertByteCount == decimal.Truncate(InsertByteCount) &&
         InsertByteCount >= 1 &&
-        InsertByteCount <= MaximumInsertByteCount &&
-        !string.IsNullOrWhiteSpace(InsertTargetAddress);
+        InsertByteCount <= MaximumInsertByteCount;
 
     public bool HasInsertBytesFeedback => !string.IsNullOrWhiteSpace(InsertBytesFeedback);
 
-    /// <summary>Requests a bounded zero-filled insert before the selected byte.</summary>
-    public IRelayCommand<long> RequestInsertBytesBeforeCommand { get; }
-
-    /// <summary>Requests a bounded zero-filled insert after the selected byte.</summary>
-    public IRelayCommand<long> RequestInsertBytesAfterCommand { get; }
-
-    /// <summary>Applies the current bounded zero-filled insert as one undoable operation.</summary>
-    public IRelayCommand ConfirmInsertBytesCommand { get; }
-
-    /// <summary>Closes the insert prompt without changing memory.</summary>
-    public IRelayCommand CancelInsertBytesCommand { get; }
-
+    [RelayCommand]
     private void RequestInsertBytesBefore(long address)
     {
         RequestInsertBytes(address, before: true);
     }
 
+    [RelayCommand]
     private void RequestInsertBytesAfter(long address)
     {
         RequestInsertBytes(address, before: false);
@@ -70,25 +59,21 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
     private void RequestInsertBytes(long address, bool before)
     {
-        if (!TryGetRowIndex(address, out _))
+        if (!IsInDocument(address))
         {
             return;
         }
 
         InsertBeforeSelectedByte = before;
-        InsertTargetAddress = FormatAddress(address);
+        _insertAnchor = address;
+        OnPropertyChanged(nameof(InsertTargetAddress));
         InsertByteCount = 1;
         InsertBytesFeedback = string.Empty;
         IsInsertBytesPromptOpen = true;
         OnPropertyChanged(nameof(InsertBytesPromptTitle));
-        ConfirmInsertBytesCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanConfirmInsertBytes()
-    {
-        return IsInsertBytesPromptOpen && CanSubmitInsertBytes;
-    }
-
+    [RelayCommand(CanExecute = nameof(CanSubmitInsertBytes))]
     private void ConfirmInsertBytes()
     {
         if (!CanSubmitInsertBytes)
@@ -101,42 +86,22 @@ internal sealed partial class HexEditorWorkspaceViewModel
         RawBinaryEditorOperationResult result = InsertBeforeSelectedByte
             ? _editor.InsertZeroBytesBefore(InsertTargetAddress, count)
             : _editor.InsertZeroBytesAfter(InsertTargetAddress, count);
-        if (!result.Succeeded)
+        if (result.Issue is { } issue)
         {
-            InsertBytesFeedback = DescribeIssue(result.Issue!);
+            InsertBytesFeedback = DescribeIssue(issue);
             return;
         }
 
-        string selectedAddress = InsertTargetAddress;
-        if (!InsertBeforeSelectedByte && TryParseAddressLabel(InsertTargetAddress, out long anchor))
-        {
-            selectedAddress = FormatAddress(checked(anchor + 1));
-        }
-
-        IsInsertBytesPromptOpen = false;
-        InsertBytesFeedback = string.Empty;
-        ApplySuccessfulOperation(result, selectedAddress);
+        CancelInsertBytes();
+        ApplyOperation(result, InsertBeforeSelectedByte ? _insertAnchor : checked(_insertAnchor + 1));
     }
 
+    [RelayCommand]
     private void CancelInsertBytes()
     {
         IsInsertBytesPromptOpen = false;
         InsertBytesFeedback = string.Empty;
     }
 
-    partial void OnInsertByteCountChanged(decimal value)
-    {
-        InsertBytesFeedback = string.Empty;
-        ConfirmInsertBytesCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnInsertTargetAddressChanged(string value)
-    {
-        ConfirmInsertBytesCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnIsInsertBytesPromptOpenChanged(bool value)
-    {
-        ConfirmInsertBytesCommand.NotifyCanExecuteChanged();
-    }
+    partial void OnInsertByteCountChanged(decimal value) => InsertBytesFeedback = string.Empty;
 }

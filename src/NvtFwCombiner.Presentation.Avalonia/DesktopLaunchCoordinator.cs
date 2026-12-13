@@ -5,7 +5,7 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 namespace NvtFwCombiner.Presentation.Avalonia;
 
 /// <summary>Per-launch dispatch seams around the existing startup appliers and publication owners.</summary>
-internal sealed partial class DesktopLaunchCoordinator
+internal sealed class DesktopLaunchCoordinator
 {
     internal DesktopLaunchCoordinator(MainWindow window, UiLaunchOptions options, StartupTraceSession trace,
         PresentationHostServices services, ShellPreloadSession preloadSession, MainWindowViewModel viewModel,
@@ -14,36 +14,29 @@ internal sealed partial class DesktopLaunchCoordinator
         Persistence = new(options.CapturePath is not null);
         CaptureSession = new(window, options, trace, services, preloadSession, confirmedClose);
         Context = new(window, viewModel, options, services, Persistence);
-        ConfigureReportTabs(Context);
-        ConfigureAppearance(Context);
-        ConfigureWorkflowState(Context);
-        ConfigureNavigation(Context);
-        ConfigureUtilities(Context);
-        // Saved-report publication remains MainWindow/Reports' existing operation.
-        if (options.ReportPath is not null && options.OpenReport && !options.OpenSettings && !options.HasStartupInputs)
+        if (!options.HasReportTarget)
         {
-            Context.TargetPhase = "report";
-            ReportReviewViewModel? publishedReport = null;
-            if (!Context.HasTargetReadiness)
-            {
-                Context.TargetReadiness += async (context, token) =>
-                {
-                    await CaptureSession.AwaitStartupReportStageAsync(context.OptionalStartup, token);
-                    if (context.Options.CapturePath is null) { return; }
-                    await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout,
-                        DispatcherPriority.Loaded, token);
-                    ReportPresentationViewModel reports = context.ViewModel.Reports;
-                    publishedReport ??= reports.LoadedReport;
-                    Control? modal = window.FindControl<Control>("ReportModalHost");
-                    if (!ReferenceEquals(reports.LoadedReport, publishedReport) || !reports.HasLoadedReport ||
-                        !reports.IsReportModalOpen || modal is not { IsEffectivelyVisible: true } ||
-                        modal.Bounds.Width <= 0 || modal.Bounds.Height <= 0)
-                    {
-                        throw new DesktopCaptureFailureException("layout", "The published saved-report modal is not visible and laid out.");
-                    }
-                };
-            }
+            return;
         }
+
+        Context.TargetPhase = "report";
+        ReportReviewViewModel? publishedReport = null;
+        Context.TargetReadiness += async (context, token) =>
+        {
+            await CaptureSession.AwaitStartupReportStageAsync(context.OptionalStartup, token);
+            if (context.Options.CapturePath is null) { return; }
+            await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout,
+                DispatcherPriority.Loaded, token);
+            ReportPresentationViewModel reports = context.ViewModel.Reports;
+            publishedReport ??= reports.LoadedReport;
+            Control? modal = window.FindControl<Control>("ReportModalHost");
+            if (!ReferenceEquals(reports.LoadedReport, publishedReport) || !reports.HasLoadedReport ||
+                !reports.IsReportModalOpen || modal is not { IsEffectivelyVisible: true } ||
+                modal.Bounds.Width <= 0 || modal.Bounds.Height <= 0)
+            {
+                throw new DesktopCaptureFailureException("layout", "The published saved-report modal is not visible and laid out.");
+            }
+        };
     }
 
     internal CapturePersistenceScope Persistence { get; }
@@ -71,41 +64,22 @@ internal sealed partial class DesktopLaunchCoordinator
         Func<ShellOptionalPreloadWork, Task> runOptionalStages,
         ShellOptionalPreloadWork work, CancellationToken cancellationToken)
     {
-        return Context.Options.CapturePath is null && !Context.HasBeforeNavigation &&
-            !Context.HasAfterTargetPublication
-            ? runOptionalStages(work)
-            : RunDispatchedOptionalsAsync(runOptionalStages, work, cancellationToken);
-    }
-
-    private async Task RunDispatchedOptionalsAsync(
-        Func<ShellOptionalPreloadWork, Task> runOptionalStages,
-        ShellOptionalPreloadWork work, CancellationToken cancellationToken)
-    {
         bool capture = Context.Options.CapturePath is not null;
+        if (!capture && !Context.HasBeforeNavigation && !Context.HasAfterTargetPublication)
+        {
+            return runOptionalStages(work);
+        }
         if (Context.HasBeforeNavigation)
         {
             Action navigate = work.ApplyLaunchPage;
             work = work with { ApplyLaunchPage = () => { Context.BeforeNavigationNow(); navigate(); } };
         }
-        if (!capture)
-        {
-            Context.OptionalStartup = runOptionalStages(work);
-            if (Context.HasAfterTargetPublication)
-            {
-                await Task.WhenAll(Context.OptionalStartup, PublishInteractiveTargetAsync(cancellationToken));
-            }
-            else
-            {
-                await Context.OptionalStartup;
-            }
-            return;
-        }
-        if (!Context.HasTargetReadiness)
+        if (capture && !Context.HasTargetReadiness)
         {
             CaptureSession.CompleteCapture(64, "target", "The requested capture target is unsupported.");
-            return;
+            return Task.CompletedTask;
         }
-        if (work.LoadStartupReport is { } loadReport)
+        if (capture && work.LoadStartupReport is { } loadReport)
         {
             work = work with
             {
@@ -125,8 +99,14 @@ internal sealed partial class DesktopLaunchCoordinator
             };
         }
         Context.OptionalStartup = runOptionalStages(work);
-        // The preload session owns and tracks all admitted optional work through close.
-        await CaptureSession.RunTargetCaptureAsync(Context, cancellationToken);
+        if (capture)
+        {
+            // The preload session tracks unrelated work through close.
+            return CaptureSession.RunTargetCaptureAsync(Context, cancellationToken);
+        }
+        return Context.HasAfterTargetPublication
+            ? Task.WhenAll(Context.OptionalStartup, PublishInteractiveTargetAsync(cancellationToken))
+            : Context.OptionalStartup;
     }
 
     private async Task PublishInteractiveTargetAsync(CancellationToken cancellationToken)
@@ -142,12 +122,6 @@ internal sealed partial class DesktopLaunchCoordinator
         }
         await Context.AfterTargetPublicationAsync(cancellationToken);
     }
-
-    partial void ConfigureReportTabs(DesktopLaunchContext context);
-    partial void ConfigureAppearance(DesktopLaunchContext context);
-    partial void ConfigureWorkflowState(DesktopLaunchContext context);
-    partial void ConfigureNavigation(DesktopLaunchContext context);
-    partial void ConfigureUtilities(DesktopLaunchContext context);
 }
 
 /// <summary>
@@ -200,11 +174,9 @@ internal sealed class DesktopLaunchContext(MainWindow window, MainWindowViewMode
 
     private async Task RunHooksAsync(Func<DesktopLaunchContext, CancellationToken, Task>? hooks, CancellationToken cancellationToken)
     {
-        if (hooks is null) { return; }
-        foreach (Delegate registration in hooks.GetInvocationList())
+        foreach (Func<DesktopLaunchContext, CancellationToken, Task> hook in Delegate.EnumerateInvocationList(hooks))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var hook = (Func<DesktopLaunchContext, CancellationToken, Task>)registration;
             await hook(this, cancellationToken);
         }
     }

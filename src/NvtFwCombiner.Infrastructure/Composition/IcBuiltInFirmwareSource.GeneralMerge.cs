@@ -29,8 +29,8 @@ internal sealed partial class IcBuiltInFirmwareSource
             return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(refused.Refusal);
         }
         CapabilityRouteIdentity identity = new(request.IcId, ExperienceIds.GeneralMerge, "not-applicable", "generic");
-        IcPublishedRoute row = FindDynamicPublication(identity)!;
-        return _compilation.CompileLogicalOutput(identity, row.Publication.Selections[0],
+        IcPublishedRoute row = Publication.FindDynamicPublication(identity)!.Value.Route;
+        return Compilation.CompileLogicalOutput(identity, row.Publication.Selections[0],
             request.ToLogicalOutputRequest(), specializeLogicalOutput: true);
     }
 }

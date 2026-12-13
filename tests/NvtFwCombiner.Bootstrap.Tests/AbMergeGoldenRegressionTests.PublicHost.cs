@@ -78,7 +78,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         byte[] originalDp = File.ReadAllBytes(dpPath);
         byte[] originalTp = File.ReadAllBytes(tpAPath);
         using var workspace = TempWorkspace.Create(workspacePrefix);
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         string selectedDpPath = workspace.Write("dp-ab.bin", originalDp);
         string selectedTpPath = workspace.Write("shared-tp.bin", originalTp);
         string outputPath = workspace.PathFor("nt51950-ab-output.bin");
@@ -152,7 +152,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         byte[] originalDp = [.. dp];
         byte[] originalTp = [.. sharedTp];
         using var workspace = TempWorkspace.Create("nfc-nt51951-ab-public-same-tp");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         using var referenceWorkspace = TempWorkspace.Create("nfc-nt51951-ab-public-same-tp-reference");
         string dpPath = workspace.Write("dp-ab.bin", dp);
         string sharedTpPath = workspace.Write("shared-tp.bin", sharedTp);
@@ -287,7 +287,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         string referenceSourceRoot = RepositoryPaths.FromRepositoryRoot("refcode", "ab_code_combiner");
         byte[] sourceManifestBytes = File.ReadAllBytes(Path.Combine(referenceSourceRoot, "SOURCE_MANIFEST.json"));
         Assert.Equal(ReferenceManifestSha256, Hash(sourceManifestBytes));
-        using JsonDocument sourceManifest = JsonDocument.Parse(sourceManifestBytes);
+        using var sourceManifest = JsonDocument.Parse(sourceManifestBytes);
         string referenceRoot = workspace.PathFor("reference-src");
         foreach (string sourceName in new[] { "combine.py", "ic_config.py" })
         {

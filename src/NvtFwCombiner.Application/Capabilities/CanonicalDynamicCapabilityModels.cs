@@ -38,9 +38,7 @@ public sealed record CanonicalDynamicCapabilityDefinition
                 nameof(capabilityFingerprint));
         }
 
-        ValidateDecision(identity, capabilityFingerprint, authoring);
-        ValidateDecision(identity, capabilityFingerprint, publication);
-        ValidateDecision(identity, capabilityFingerprint, evidence);
+        CapabilityPublicationCoherence.ValidateDecisions(identity, capabilityFingerprint, authoring, publication, evidence);
         bool requiresNumberChoice = StringComparer.Ordinal.Equals(
             identity.WorkflowId,
             ExperienceIds.GeneralReplace);
@@ -108,22 +106,6 @@ public sealed record CanonicalDynamicCapabilityDefinition
                 nameof(fingerprint));
         }
     }
-
-    private static void ValidateDecision<TValue>(
-        CapabilityRouteIdentity identity,
-        string fingerprint,
-        PinnedCapabilityDecision<TValue> decision)
-        where TValue : struct, Enum
-    {
-        ArgumentNullException.ThrowIfNull(decision);
-        if (!StringComparer.Ordinal.Equals(identity.RouteId, decision.RouteId) ||
-            !StringComparer.Ordinal.Equals(fingerprint, decision.CapabilityFingerprint))
-        {
-            throw new ArgumentException(
-                "Dynamic capability decisions must pin the current route and definition fingerprint.",
-                nameof(decision));
-        }
-    }
 }
 
 /// <summary>Published definition snapshot awaiting one exact compilation.</summary>
@@ -184,36 +166,7 @@ public sealed record ResolvedCapabilityRoute
         RuntimeReferenceCompilationProof? runtimeReferenceProof = null)
     {
         ArgumentNullException.ThrowIfNull(composition);
-        // An already-bound foreign artifact must refuse before the Domain fingerprint comparison.
-        CompilationContract.ValidateCompilationSource(composition.V2Details.Provenance);
-        MetadataPlanDefinition resolvedMetadataPlan =
-            metadataPlan ?? MetadataPlanDefinition.Empty;
-        CompiledComposition bound = composition.BindCapabilityFingerprint(
-            CapabilityFingerprint);
-        WorkflowIcNumberChoiceProjection.ValidateCompilation(NumberChoice, bound);
-        AbMergeTopologyChoiceProjection.ValidateCompilation(Identity, bound);
-        RuntimeReferenceCompilationProof? boundRuntimeReferenceProof =
-            runtimeReferenceProof?.BindCapabilityCompilation(
-                composition,
-                bound);
-        CompilationContract.ValidateCompilation(
-            Identity,
-            bound,
-            resolvedMetadataPlan,
-            boundRuntimeReferenceProof,
-            MemoryLayoutContext);
-        return new ResolvedCapability(
-            Identity,
-            CapabilityFingerprint,
-            bound,
-            Authoring,
-            Publication,
-            Evidence,
-            resolvedMetadataPlan.Resolve(ResolutionToken),
-            ResolutionToken,
-            CompilationContract,
-            boundRuntimeReferenceProof,
-            MemoryLayoutContext);
+        return new ResolvedCapability(this, composition, metadataPlan ?? MetadataPlanDefinition.Empty, runtimeReferenceProof);
     }
 }
 

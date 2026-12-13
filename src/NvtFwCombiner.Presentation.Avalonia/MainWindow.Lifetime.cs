@@ -134,16 +134,14 @@ public sealed partial class MainWindow
     {
         while (!stopDrain.IsCancellationRequested)
         {
-            Task[] admitted = CaptureWindowWork(viewModel);
-            var batch = Task.WhenAll(admitted);
+            var batch = Task.WhenAll(CaptureWindowWork(viewModel));
             try
             {
                 await batch.WaitAsync(stopDrain);
             }
             catch (OperationCanceledException) when (stopDrain.IsCancellationRequested)
             {
-                _ = batch.ContinueWith(completed => _ = completed.Exception,
-                    CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+                _ = ObserveFaultAsync(batch);
                 return;
             }
             catch (Exception exception)
@@ -187,27 +185,20 @@ public sealed partial class MainWindow
 
     private async Task WaitWithinCloseDeadlineAsync(Task work)
     {
-        Task winner = await Task.WhenAny(work, CloseDeadlineFactory(TimeSpan.FromSeconds(5)));
-        if (winner == work)
-        {
-            _ = work.Exception;
-        }
-        else
-        {
-            _ = work.ContinueWith(completed =>
-            {
-                _ = completed.Exception;
-            }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
-        }
+        _ = await Task.WhenAny(work, CloseDeadlineFactory(TimeSpan.FromSeconds(5)));
+        _ = ObserveFaultAsync(work);
     }
 
     private void ObserveSessionTask(Task task)
     {
         _sessionTasks.Add(task);
-        _ = task.ContinueWith(completed =>
-        {
-            _ = completed.Exception;
-        }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        _ = ObserveFaultAsync(task);
+    }
+
+    private static async Task ObserveFaultAsync(Task task)
+    {
+        // Observe late faults without delaying close or posting back to the dispatcher.
+        await task.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     private void RetireSession(CancellationTokenSource source)
@@ -235,25 +226,23 @@ public sealed partial class MainWindow
         }
         finally
         {
-            try
-            {
-                source.Dispose();
-            }
-            catch (Exception exception)
-            {
-                System.Diagnostics.Trace.TraceError("Window session cancellation release failed: {0}", exception);
-            }
+            ReleaseSessionResource(source, "Window session cancellation");
             if (releasePreload)
             {
-                try
-                {
-                    _preloadSession.Dispose();
-                }
-                catch (Exception exception)
-                {
-                    System.Diagnostics.Trace.TraceError("Preload release failed: {0}", exception);
-                }
+                ReleaseSessionResource(_preloadSession, "Preload");
             }
+        }
+    }
+
+    private static void ReleaseSessionResource(IDisposable resource, string name)
+    {
+        try
+        {
+            resource.Dispose();
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceError("{0} release failed: {1}", name, exception);
         }
     }
 }
