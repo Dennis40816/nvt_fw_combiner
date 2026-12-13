@@ -113,10 +113,7 @@ internal sealed partial class MergePresentationViewModel
                     build,
                     outputPath: outputPath,
                     outputPathUsesAutomaticName: outputPathUsesAutomaticName,
-                    outputBundle: outputBundle)
-                {
-                    FooterIntent = _stateBindings.OutputDelivery.VendorOptions.FooterIntent,
-                },
+                    outputBundle: outputBundle) { FooterIntent = _stateBindings.OutputDelivery.VendorOptions.FooterIntent },
                 progress,
                 cancellationToken),
             (action, errorMessage) => Reports.LoadRunErrorReport(

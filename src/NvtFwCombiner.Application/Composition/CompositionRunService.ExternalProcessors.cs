@@ -10,8 +10,7 @@ public sealed partial class CompositionRunService
         BoundInputs boundInputs,
         IDictionary<string, IReadOnlyList<ExternalProcessInvocation>> executedCommandsByOperationId,
         CompositionRunProgressPublisher progressPublisher,
-        CancellationToken cancellationToken,
-        DateTimeOffset? startedAtLocal = null)
+        CancellationToken cancellationToken, DateTimeOffset? startedAtLocal = null)
     {
         CompositionExecutionInput input = new(boundInputs.InputBytes, startedAtLocal);
         return _externalProcessor is null
