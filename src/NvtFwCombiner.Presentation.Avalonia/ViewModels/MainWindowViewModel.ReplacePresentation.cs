@@ -8,13 +8,8 @@ internal sealed partial class MainWindowViewModel
 
     private void Replace_OnPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(Replace)));
-        if (e.PropertyName is nameof(ReplacePresentationViewModel.IsReplaceSelectionModalOpen) or
-            nameof(ReplacePresentationViewModel.IsCtrlRamFirmwareVersionModalOpen))
-        {
-            NotifyCompositionActionRailVisibilityChanged();
-        }
+        NotifyWorkflowPresentationChanged(nameof(Replace), e.PropertyName is
+            nameof(ReplacePresentationViewModel.IsReplaceSelectionModalOpen) or
+            nameof(ReplacePresentationViewModel.IsCtrlRamFirmwareVersionModalOpen));
     }
-
-
 }
