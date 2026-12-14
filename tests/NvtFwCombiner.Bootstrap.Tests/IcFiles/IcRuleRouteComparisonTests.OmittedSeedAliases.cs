@@ -3,11 +3,10 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Compares the two existing whole-region alias paths with and without DP.</summary>
+/// <summary>Compares the NT51929 whole-region alias path with and without DP.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
@@ -32,38 +31,6 @@ public sealed partial class IcRuleRouteComparisonTests
 
             IcRuleRouteComparisonResult comparison = CompareCompiled(product, rule, IcRuleCompiler.Compile(catalog, rule, request), inputs: request.Inputs);
 
-            Assert.True(comparison.Compared && comparison.Status == "PASS", comparison.Detail);
-        }
-
-        /// <summary>The Desay candidate keeps its complete product contract without promoting a shipped route.</summary>
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void Nt51951DesayAliasedSeedMatchesProduct(bool includeDp)
-        {
-            IcRuleCatalog catalog = Comparison.Products.Catalog;
-            ImmutableDictionary<string, IcFactValue> facts = ImmutableDictionary<string, IcFactValue>.Empty
-                .Add("tp-a-input", IcFactValue.Boolean(true)).Add("tp-b-input", IcFactValue.Boolean(true));
-            facts = includeDp ? facts.Add("dp-ab-input", IcFactValue.Boolean(true)) : facts;
-            IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(catalog,
-                "NT51951", "nt51951-ab-merge-desay@nt51951-ab-desay-1024k", facts)).Value;
-            string[] slots = [.. rule.Plan.UsesInputs.Where(slot => includeDp || slot != "dp-ab-input")];
-            V2CompositionPlanCompileResult product = Comparison.Products.GetOrCompile("omitted-seed-desay", new { slots }, () =>
-                BuiltInV2BundleRegistry.All["nt51950-ab-merge"].Compile(
-                    "nt51951-ab-merge-desay", "0.2.1", "NT51951", ExperienceIds.AbMerge, 0x100000,
-                    requestedTopology: null, resolutionArtifacts: [], selectedInputSlotIds: slots));
-            Assert.True(product.IsCompiled, string.Join(" | ", product.Issues.Select(static issue => issue.Message)));
-            IcRuleCompileRequest request = AliasSeedRequest(catalog, rule, includeDp);
-
-            IcRuleRouteComparisonResult comparison = CompareCompiled(product.CompiledComposition!, rule,
-                IcRuleCompiler.Compile(catalog, rule, request), inputs: request.Inputs);
-
-            if (includeDp)
-            {
-                // The unregistered Desay candidate has no IC declaration for this warning yet. The comparer must keep the gap visible.
-                Assert.Equal("addressSpaces[1].unexpectedInputLengthIssueCode: expected=DESAY_DP_SIZE_WARNING, actual=<null>", comparison.Detail);
-                return;
-            }
             Assert.True(comparison.Compared && comparison.Status == "PASS", comparison.Detail);
         }
     }

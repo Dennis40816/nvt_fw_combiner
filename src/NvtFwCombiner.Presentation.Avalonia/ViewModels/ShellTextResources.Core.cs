@@ -83,10 +83,6 @@ internal sealed partial class ShellTextResources
 
     public string LocalStatePreferencesLabel { get; private init; } = string.Empty;
 
-    public string WorkspaceTitle { get; private init; } = string.Empty;
-
-    public string WorkspaceSummary { get; private init; } = string.Empty;
-
     public string BuildActionLabel { get; private init; } = string.Empty;
 
     public string PreviewRunProgressAccessibleLabel { get; private init; } = string.Empty;

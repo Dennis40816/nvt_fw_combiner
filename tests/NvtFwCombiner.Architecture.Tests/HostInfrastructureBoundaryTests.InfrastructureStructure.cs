@@ -69,26 +69,18 @@ public sealed partial class HostInfrastructureBoundaryTests
     {
         string host = ReadExternalToolSources("StagedExternalProcessorHost*.cs");
         string adapters = ReadExternalToolSources("LegacyCombinerProcessorAdapter*.cs");
-        string manifest = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalCombinerProcessor.cs");
-        string postbuild = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerPostbuildProcessor.cs");
         string manifestStaging = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerProcessorAdapter.ManifestStaging.cs");
         string postbuildStaging = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerProcessorAdapter.PostbuildStaging.cs");
         string toolResolution = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalCombinerToolResolver.cs");
         string artifactVerifier = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/StagedArtifactFileVerifier.cs");
-        string processors = host + adapters + manifest + postbuild;
+        string processors = host + ReadExternalToolSources("UserScriptRunner.cs") + adapters;
 
         Assert.Contains("public sealed partial class StagedExternalProcessorHost", host, StringComparison.Ordinal);
-        Assert.Contains("public sealed class ExternalCombinerProcessor", manifest, StringComparison.Ordinal);
-        Assert.Contains("TransformAsync", manifest, StringComparison.Ordinal);
-        Assert.Contains("_host.TransformAsync(request, cancellationToken)", manifest, StringComparison.Ordinal);
-        Assert.Contains("_host.TransformAsync(request, cancellationToken)", postbuild, StringComparison.Ordinal);
         Assert.DoesNotContain("private bool TryResolveManifest", processors, StringComparison.Ordinal);
         Assert.DoesNotContain("private bool TryResolveExecutable", processors, StringComparison.Ordinal);
         Assert.DoesNotContain("private static IReadOnlyList<string> ExpandArguments", host, StringComparison.Ordinal);
         Assert.DoesNotContain("private static CompositionIssue? FindUnexpectedStagingFileIssue", host, StringComparison.Ordinal);
         Assert.DoesNotContain("private static string GetLowerSha256", processors, StringComparison.Ordinal);
-        Assert.DoesNotContain("_toolResolver", manifest, StringComparison.Ordinal);
-        Assert.DoesNotContain("_toolResolver", postbuild, StringComparison.Ordinal);
         Assert.Contains("_toolResolver.TryResolve", host, StringComparison.Ordinal);
         Assert.Contains("ExpandArguments", manifestStaging, StringComparison.Ordinal);
         Assert.Contains("FindUnexpectedStagingFileIssue", manifestStaging, StringComparison.Ordinal);
@@ -100,10 +92,9 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.DoesNotContain("InputBytes.ToArray()", processors, StringComparison.Ordinal);
         Assert.DoesNotContain("artifact.Bytes.ToArray()", processors, StringComparison.Ordinal);
         Assert.DoesNotContain("SHA256", processors, StringComparison.Ordinal);
-        Assert.Contains("StagedArtifactFileVerifier", manifestStaging, StringComparison.Ordinal);
-        Assert.Contains("StagedArtifactFileVerifier", postbuildStaging, StringComparison.Ordinal);
-        Assert.Contains(".MatchesAsync", manifestStaging, StringComparison.Ordinal);
-        Assert.Contains(".MatchesAsync", postbuildStaging, StringComparison.Ordinal);
+        Assert.Contains("VerifyArtifactAsync(", manifestStaging, StringComparison.Ordinal);
+        Assert.Contains("VerifyArtifactAsync(", postbuildStaging, StringComparison.Ordinal);
+        Assert.Equal(1, CountOccurrences(adapters, "StagedArtifactFileVerifier.MatchesAsync("));
         Assert.DoesNotContain("File.ReadAllBytesAsync(path", manifestStaging, StringComparison.Ordinal);
         Assert.DoesNotContain("File.ReadAllBytesAsync(artifactPath", postbuildStaging, StringComparison.Ordinal);
         Assert.Contains("ArrayPool<byte>.Shared.Rent", artifactVerifier, StringComparison.Ordinal);
@@ -127,7 +118,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             ReadExternalToolSources("LegacyCombinerProcessorAdapter*.cs");
         string normalizedPostbuild = postbuildExecution.ReplaceLineEndings("\n");
         int commandLoopStart = postbuildExecution.IndexOf(
-            "foreach (ExternalProcessorProtocolCommand command in commandPlan.Commands)", StringComparison.Ordinal);
+            "foreach ((ExternalProcessorProtocolCommand command, string[] arguments) in session.Invocation.Commands)", StringComparison.Ordinal);
         int commandLoopEnd = postbuildExecution.IndexOf(
             "// The last per-command check follows every protocol staging mutation; the host now audits the final image.",
             StringComparison.Ordinal);
@@ -155,15 +146,15 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Equal(2, CountOccurrences(processors, "CreateStagingTreePolicy("));
         Assert.Equal(2, CountOccurrences(processors, "ValidateStagingTree("));
         Assert.Contains(
-            "StagingTreePolicy stagingTreePolicy = CreateStagingTreePolicy(session.Manifest, commandPlan);\n"
-                + "        foreach (ExternalProcessorProtocolCommand command in commandPlan.Commands)",
+            "StagingTreePolicy stagingTreePolicy = CreateStagingTreePolicy(session.Manifest, commandPlan, artifacts);\n"
+                + "        foreach ((ExternalProcessorProtocolCommand command, string[] arguments) in session.Invocation.Commands)",
             normalizedPostbuild,
             StringComparison.Ordinal);
         Assert.True(commandLoopStart >= 0);
         Assert.True(commandLoopEnd > commandLoopStart);
         Assert.InRange(commandExecution, commandLoopStart, commandLoopEnd);
         Assert.Contains(
-            "session, command, stagedSourceBytes, stagingTreePolicy, cancellationToken)",
+            "session, command, arguments, stagedSourceBytes, stagingTreePolicy, cancellationToken)",
             postbuildExecution,
             StringComparison.Ordinal);
         Assert.True(commandMethodStart > commandLoopEnd);
@@ -173,7 +164,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.InRange(stagingValidation, commandMethodStart, commandMethodEnd);
         Assert.True(stagingValidation > shortOutputNormalization);
         Assert.Contains(
-            "StagingTreePolicy stagingTreePolicy = CreateStagingTreePolicy(session.Manifest, commandPlan);",
+            "StagingTreePolicy stagingTreePolicy = CreateStagingTreePolicy(session.Manifest, commandPlan, artifacts);",
             postbuildExecution,
             StringComparison.Ordinal);
         Assert.Contains(

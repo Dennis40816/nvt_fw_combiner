@@ -37,6 +37,16 @@ public sealed class CompositionExecutionBundleDeliveryTests
         Assert.Equal("automatic.bin", original.FileName);
     }
 
+    /// <summary>The run request's plain-name check preserves tabs in caller-selected overrides. V0 pins today's result; the owner decides the union in V1.</summary>
+    [Fact]
+    public void AdditionalNameOverrideRetainsEmbeddedTab()
+    {
+        CompositionAdditionalDeliveryPlan original = new("profile", "delivery", new ByteRange(0, 4), "automatic.bin");
+
+        // V0 pins current behavior; owner decides the union in V1.
+        Assert.Equal("customer\t1.bin", original.WithFileName("customer\t1.bin").FileName);
+    }
+
     /// <summary>One bundle selects only a compiled delivery retained by its exact preparation.</summary>
     [Fact]
     public void AdditionalDeliverySelectionUsesExactPreparedPlan()
@@ -49,14 +59,14 @@ public sealed class CompositionExecutionBundleDeliveryTests
 
         Assert.Same(
             prepared,
-            CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+            CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
                 [prepared],
                 CompiledAdditionalDelivery.AbAFlashCodeKind));
-        Assert.Null(CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+        Assert.Null(CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
             [prepared],
             additionalDeliveryKind: null));
         _ = Assert.Throws<ArgumentException>(() =>
-            CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+            CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
                 [prepared],
                 "not-declared"));
     }
@@ -96,8 +106,8 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 receipt,
                 [source],
                 additional,
-                "output.bin",
-                output);
+                new OutputArtifactSummary("output.bin", output.Length, Sha256(output), committed: true),
+                output.AsMemory(0, 2));
 
         Assert.Equal(
             ["output", "additional-delivery", "source"],
@@ -131,8 +141,8 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 receipt,
                 [],
                 additional,
-                "output.bin",
-                output));
+                new OutputArtifactSummary("output.bin", output.Length, Sha256(output), committed: true),
+                output.AsMemory(0, 1)));
     }
 
     private static CompositionOutputBundleArtifactReceipt Artifact(

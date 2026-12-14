@@ -66,17 +66,13 @@ public sealed class AcceptedOutputNamingInspection
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentOutOfRangeException.ThrowIfNegative(currentAuthoringRevision);
         ArgumentNullException.ThrowIfNull(currentArtifacts);
-        CapabilityPublicationCoherence.ValidateResolved(capability);
-        if (capability.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly)
-        {
-            throw new ArgumentException("Input inspection compilations cannot accept output naming.", nameof(capability));
-        }
-        FirmwareArtifactPayload[] artifacts = [.. currentArtifacts];
-        return !MetadataInspectionPublicationGate.IsCurrent(
+        return capability.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly
+            ? throw new ArgumentException("Input inspection compilations cannot accept output naming.", nameof(capability))
+            : !MetadataInspectionPublicationGate.IsCurrent(
                    snapshot,
                    capability.MetadataPlan,
                    currentAuthoringRevision,
-                   artifacts)
+                   currentArtifacts)
             ? throw new ArgumentException(
                 "Output naming inspection must match the current capability publication, authoring revision, and immutable artifacts.",
                 nameof(snapshot))
@@ -94,30 +90,14 @@ public sealed class AcceptedOutputNamingInspection
     public static AcceptedOutputNamingInspection Accept(ActiveSessionSnapshot session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ResolvedCapability capability = session.HasCurrentInputInspection
-            ? session.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection) ??
-                throw new InvalidOperationException(
-                    "Output naming requires the exact inspected session capability.")
-            : throw new InvalidOperationException(
-                "Output naming requires one current complete input inspection.");
+        ResolvedCapability capability = session.CurrentInputCapability ??
+            throw new InvalidOperationException("Output naming requires one current complete input inspection.");
         MetadataInspectionSnapshot snapshot = session.MetadataInspection ??
             throw new InvalidOperationException(
                 "Output naming requires the canonical session metadata inspection.");
-        FirmwareArtifactPayload[] artifacts =
-        [
-            .. session.InputSlotStatuses.Select(status =>
-            {
-                ReadOnlyMemory<byte> bytes = status.AcceptedBytes ??
-                    throw new InvalidOperationException(
-                        $"Output naming input '{status.AddressSpaceId}' has no accepted bytes.");
-                return new FirmwareArtifactPayload(status.AddressSpaceId, bytes.Span);
-            }),
-        ];
-        return Accept(
-            capability,
-            snapshot,
-            session.AuthoringRevision.Value,
-            artifacts);
+        return Accept(capability, snapshot, session.AuthoringRevision.Value,
+            session.InputSlotStatuses.Select(static status =>
+                new FirmwareArtifactPayload(status.AddressSpaceId, status.AcceptedByteArray)));
     }
 
     /// <summary>
@@ -135,15 +115,16 @@ public sealed class AcceptedOutputNamingInspection
             .V2Details.OutputNamingRequirement.RendererKind;
         bool usesLdc = renderer == CompiledOutputNameRendererKind.AbCodeV1 &&
             session.InputSlotStatuses.Any(static status => status.AddressSpaceId == CompositionAddressSpaceIds.LdcInput);
-        return !usesLdc && renderer is not (
+        if (!usesLdc && renderer is not (
             CompiledOutputNameRendererKind.NormalFlashCodeV1 or
-            CompiledOutputNameRendererKind.TpFirmwareV1)
-                ? null
-                : new AcceptedOutputNamingPublication(
-                    Accept(session),
-                    OutputNamingAdmissionIdentity.Capture(
-                        capability,
-                        session.AuthoringRevision.Value));
+            CompiledOutputNameRendererKind.TpFirmwareV1))
+        {
+            return null;
+        }
+
+        AcceptedOutputNamingInspection inspection = Accept(session);
+        return new AcceptedOutputNamingPublication(inspection, new OutputNamingAdmissionIdentity(
+            inspection.RouteId, inspection.CompilationFingerprint, inspection.ResolutionToken, inspection.AuthoringRevision));
     }
 
     /// <summary>Stable exact route of the accepted capability publication.</summary>
@@ -170,20 +151,12 @@ public sealed class AcceptedOutputNamingInspection
     {
         ArgumentNullException.ThrowIfNull(inputSummaries);
         Dictionary<string, InputArtifactSummary> summaries;
+        Dictionary<string, FirmwareArtifactIdentity> identities;
         try
         {
             summaries = inputSummaries.ToDictionary(
                 static summary => summary.AddressSpaceId,
                 StringComparer.Ordinal);
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-
-        Dictionary<string, FirmwareArtifactIdentity> identities;
-        try
-        {
             identities = Snapshot.ArtifactIdentities.ToDictionary(
                 static identity => identity.ArtifactId,
                 StringComparer.Ordinal);

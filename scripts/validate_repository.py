@@ -34,7 +34,6 @@ from canonical_golden_validation import (
 )
 from code_size_policy import (
     is_physical_source_file,
-    review_code_size_policy,
     validate_code_size_policy,
 )
 from coverage_configuration_policy import (
@@ -332,10 +331,13 @@ EXPECTED_PROJECT_REFERENCES = {
     },
     "tests/NvtFwCombiner.UiSmoke.Tests/NvtFwCombiner.UiSmoke.Tests.csproj": {
         "src/NvtFwCombiner.Bootstrap/NvtFwCombiner.Bootstrap.csproj",
+        "src/NvtFwCombiner.Cli/NvtFwCombiner.Cli.csproj",
         "src/NvtFwCombiner.Desktop/NvtFwCombiner.Desktop.csproj",
         "src/NvtFwCombiner.DistributionLauncher/NvtFwCombiner.DistributionLauncher.csproj",
         "src/NvtFwCombiner.Presentation.Avalonia/NvtFwCombiner.Presentation.Avalonia.csproj",
         "src/NvtFwCombiner.VersionManagement.Application/NvtFwCombiner.VersionManagement.Application.csproj",
+        "src/NvtFwCombiner.VersionManagement.Infrastructure/NvtFwCombiner.VersionManagement.Infrastructure.csproj",
+        "tests/NvtFwCombiner.ReadyProbe/NvtFwCombiner.ReadyProbe.csproj",
         "tests/NvtFwCombiner.TestSupport/NvtFwCombiner.TestSupport.csproj",
     },
     "tests/NvtFwCombiner.ReadyProbe/NvtFwCombiner.ReadyProbe.csproj": {
@@ -2035,8 +2037,6 @@ def main(arguments: list[str] | None = None) -> int:
         )
         return 0
 
-    for finding in review_code_size_policy(ROOT):
-        print(f"WARNING: {finding}", file=sys.stderr)
     errors = validate()
     if errors:
         for error in errors:

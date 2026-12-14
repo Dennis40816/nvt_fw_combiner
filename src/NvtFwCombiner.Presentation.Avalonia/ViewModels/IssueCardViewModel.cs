@@ -117,9 +117,14 @@ internal sealed record IssueCardViewModel(
         return string.Join(" ", values.Where(static value => !string.IsNullOrWhiteSpace(value)));
     }
 
-    public string IconPath => IsError
-        ? "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M12 7V13 M12 17H12.01"
-        : "M12 3L22 20H2L12 3 M12 9V14 M12 17H12.01";
+    public string IconPath => SeverityIconPath(IsError);
+
+    internal static string SeverityIconPath(bool isError)
+    {
+        return isError
+            ? "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M12 7V13 M12 17H12.01"
+            : "M12 3L22 20H2L12 3 M12 9V14 M12 17H12.01";
+    }
 
     public string ImpactIconPath => IsError
         ? "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M7 12H17"

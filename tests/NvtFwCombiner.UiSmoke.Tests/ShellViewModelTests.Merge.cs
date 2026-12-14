@@ -351,6 +351,10 @@ public sealed partial class MergeWorkflowTests
             suggestedOutputName);
         Assert.DoesNotContain("D06-05", suggestedOutputName, StringComparison.Ordinal);
         Assert.True(viewModel.OutputDelivery.OffersAdditionalDelivery);
+        string automaticOutputPath = workspace.PathFor(suggestedOutputName);
+        string automaticAFlashCodeOutputPath = workspace.PathFor(
+            viewModel.OutputDelivery.AdditionalSuggestedFileName);
+        viewModel.OutputDelivery.CancelCommand.Execute(null);
 
         WriteUiAbCmi(dp, 0, major: 0x0A, minor: 0x01, jira: 0x123);
         await File.WriteAllBytesAsync(dpPath, dp, TestContext.Current.CancellationToken);
@@ -358,14 +362,13 @@ public sealed partial class MergeWorkflowTests
             CompositionAddressSpaceIds.DpAbInput,
             dpPath,
             TestContext.Current.CancellationToken);
-        string automaticOutputPath = workspace.PathFor(suggestedOutputName);
-        string automaticAFlashCodeOutputPath = workspace.PathFor(
-            viewModel.OutputDelivery.AdditionalSuggestedFileName);
-        await viewModel.Merge.BuildMergeAsync(
-            automaticOutputPath,
-            automaticAFlashCodeOutputPath,
-            outputPathUsesAutomaticName: true,
-            aFlashCodeOutputPathUsesAutomaticName: true);
+        // Confirm with the names suggested before the DP change: execution must replace stale automatic names.
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        viewModel.OutputDelivery.SetBundleEnabled(false);
+        viewModel.OutputDelivery.SetAdditionalDeliveryEnabled(true);
+        await viewModel.OutputDelivery.ConfirmLooseAsync(
+            automaticOutputPath, automaticAFlashCodeOutputPath, true, true);
+        Assert.False(viewModel.OutputDelivery.IsOpen, viewModel.OutputDelivery.ValidationMessage);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.NotEqual(automaticOutputPath, viewModel.RunSession.LastRunResult.Output);
@@ -535,10 +538,11 @@ public sealed partial class MergeWorkflowTests
     /// <summary>Verifies representative Standard Merge workflow shapes through the Merge ViewModel command path.</summary>
     [Theory]
     [MemberData(nameof(StandardMergeUiGoldenCases))]
-    public async Task BuildMergeFromViewModelMatchesRepresentativeGolden(string ic)
+    public async Task BuildMergeFromViewModelMatchesRepresentativeGolden(string ic, string caseId)
     {
+        ArgumentNullException.ThrowIfNull(ic);
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc(ic);
+        JsonElement goldenCase = golden.CaseByIc(ic, caseId);
         using var workspace = TempWorkspace.Create($"nvt-fw-combiner-ui-{ic}");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
@@ -556,7 +560,8 @@ public sealed partial class MergeWorkflowTests
         Assert.True(viewModel.Merge.CanBuildMerge);
 
         string outputPath = workspace.PathFor("selected-output.bin");
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         string expectedPath = golden.ExpectedOutputPath(goldenCase);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
@@ -639,7 +644,8 @@ public sealed partial class MergeWorkflowTests
                 source,
                 [0x10, 0x11, 0x99, 0x13, 0x14],
                 TestContext.Current.CancellationToken);
-            await viewModel.Merge.BuildMergeAsync(outputPath);
+            await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+            await viewModel.ConfirmLooseBuildAsync(outputPath);
             Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
             Assert.Equal(
                 [0xA5, 0xA5, 0xA5, 0xA5, 0x11, 0x12, 0x13, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5],
@@ -652,7 +658,8 @@ public sealed partial class MergeWorkflowTests
             Assert.Equal(
                 FileStamp.FromBytes([0x10, 0x11, 0x99, 0x13, 0x14]),
                 mapping.AcceptedFileStamp);
-            await viewModel.Merge.BuildMergeAsync(outputPath);
+            await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+            await viewModel.ConfirmLooseBuildAsync(outputPath);
             Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
             Assert.Equal(outputPath, viewModel.RunSession.LastRunResult.Output);
             Assert.Equal(
@@ -676,7 +683,7 @@ public sealed partial class MergeWorkflowTests
     public async Task BuildStandardMergeValidatesCurrentInputsWithoutManualPreview()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-merge-gate");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
@@ -700,7 +707,7 @@ public sealed partial class MergeWorkflowTests
         Assert.False(viewModel.Merge.CanBuildMerge);
         Assert.Equal(FirmwareSlotSemanticState.Error, viewModel.Merge.MergeTpSlot.SemanticState);
 
-        JsonElement newIcCase = golden.CaseByIc("51927");
+        JsonElement newIcCase = golden.CaseByIc("51927", "nt51927-gen-flash");
         foreach (JsonProperty input in newIcCase.GetProperty("inputs").EnumerateObject())
         {
             await viewModel.WorkflowSession.SetSlotFileAsync(
@@ -722,7 +729,8 @@ public sealed partial class MergeWorkflowTests
         viewModel.SetSlotFile(StandardMergeGoldenManifest.SlotIdForAddressSpace("tp-input"), oversizedTpPath);
 
         string outputPath = workspace.PathFor("source-view-standard-merge.bin");
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.Equal("Build succeeded", viewModel.RunSession.LastRunResult.Title);
@@ -732,12 +740,12 @@ public sealed partial class MergeWorkflowTests
     }
 
     /// <summary>Gets one normal DP/TP, LD-input, and DP Perspective Standard Merge golden case.</summary>
-    public static TheoryData<string> StandardMergeUiGoldenCases()
+    public static TheoryData<string, string> StandardMergeUiGoldenCases()
     {
-        TheoryData<string> cases = [];
-        cases.Add("51926");
-        cases.Add("51928");
-        cases.Add("51950");
+        TheoryData<string, string> cases = [];
+        cases.Add("51926", "nt51926-gen-flash");
+        cases.Add("51928", "nt51928-gen-flash");
+        cases.Add("51950", "51950-dp-256k");
         return cases;
     }
 

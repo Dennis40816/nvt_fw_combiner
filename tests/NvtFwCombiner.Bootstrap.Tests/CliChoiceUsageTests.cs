@@ -28,5 +28,22 @@ public sealed class CliChoiceUsageTests
             static line => line.Contains("ctrlram-replace preview --profile", StringComparison.Ordinal));
         Assert.Contains("[--bank <a|b|both>]", previewUsage, StringComparison.Ordinal);
         Assert.DoesNotContain("firmware-version options", previewUsage, StringComparison.Ordinal);
+
+        CliRunResult ab = await CliTestHarness.RunAbAsync(
+            BootstrapTestHost.Services, ["--help"], TestContext.Current.CancellationToken);
+        Assert.Equal(0, ab.ExitCode);
+        foreach (string help in new[] { result.Output, ab.Output })
+        {
+            Assert.Contains("Normal AB builds default to a bundle", help, StringComparison.Ordinal);
+            Assert.Contains("--loose-files", help, StringComparison.Ordinal);
+            Assert.Contains("required TPFW", help, StringComparison.Ordinal);
+            Assert.Contains("--include-a-flashcode", help, StringComparison.Ordinal);
+        }
+
+        CliRunResult replace = await CliTestHarness.RunReplaceAsync(
+            BootstrapTestHost.Services, ["--help"], TestContext.Current.CancellationToken);
+        Assert.Equal(0, replace.ExitCode);
+        Assert.Contains("ctrlram-replace preview", replace.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("synthetic-", replace.Output, StringComparison.Ordinal);
     }
 }

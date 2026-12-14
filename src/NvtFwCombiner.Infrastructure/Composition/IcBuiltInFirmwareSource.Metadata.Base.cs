@@ -26,14 +26,14 @@ internal sealed partial class IcBuiltInFirmwareSource
             {
                 CapabilityRouteIdentity identity = new(ic, ExperienceIds.CtrlRamReplace,
                     row.Publication.Axes.IcCountVariant, row.Publication.Axes.MapVariant);
-                BuiltInFirmwareSourceResult<IcRuleSelection> selection = _compilation.SelectDynamicDeclaration(
-                    identity, declaration, declaration.Facts);
+                BuiltInFirmwareSourceResult<IcRuleSelection> selection = Compilation.SelectDynamicDeclaration(
+                    identity, declaration, declaration.Facts, out _);
                 if (selection is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused selectionRefused)
                 {
                     return new BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Refused(selectionRefused.Refusal);
                 }
                 BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap> physical =
-                    _compilation.ReadDynamicPhysicalFacts(identity, selection.Require(), [], null, declarationOnly: true);
+                    Compilation.ReadDynamicPhysicalFacts(identity, selection.Require(), [], null, declarationOnly: true);
                 if (physical is BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>.Refused physicalRefused)
                 {
                     return new BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Refused(physicalRefused.Refusal);

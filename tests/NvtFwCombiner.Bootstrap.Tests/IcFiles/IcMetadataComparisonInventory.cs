@@ -141,8 +141,6 @@ internal static partial class IcMetadataComparisonInventory
             ic/nt51929.yaml|nt51932-ctrlram-fw200-cascade-full-flash-general-replace-ic-count7|nt51932-ctrlram-replace-candidate/families/nt51932-ctrlram-replace.json|nt51932-ctrlram-fw200-cascade-full-flash|9
             ic/nt51929.yaml|nt51932-ctrlram-fw200-cascade-full-flash-general-replace-ic-count8|nt51932-ctrlram-replace-candidate/families/nt51932-ctrlram-replace.json|nt51932-ctrlram-fw200-cascade-full-flash|9
             ic/nt51950.yaml|nt51950-ab-merge-1024k-ab-merge-banks|nt51950-ab-merge/families/nt51950-ab-merge.json|nt51950-ab-merge-1024k|10
-            ic/nt51950.yaml|nt51950-ab-desay-single-1024k|nt51950-ab-merge/families/nt51950-ab-merge.json|nt51950-ab-desay-single-1024k|10
-            ic/nt51950.yaml|nt51950-ab-desay-cascade-1024k|nt51950-ab-merge/families/nt51950-ab-merge.json|nt51950-ab-desay-cascade-1024k|10
             ic/nt51950.yaml|nt51950-ab-merge-512k-ab-merge-banks|nt51950-ab-merge/families/nt51950-ab-merge.json|nt51950-ab-merge-512k|10
             ic/nt51950.yaml|nt51950-ctrlram-fw1x-cascade-tp-work|nt51950-ctrlram-replace-candidate/families/nt51950-ctrlram-replace.json|nt51950-ctrlram-fw1x-cascade-tp-work|11
             ic/nt51950.yaml|nt51950-ctrlram-fw1x-cascade-full-flash-ctrlram-replace|nt51950-ctrlram-replace-candidate/families/nt51950-ctrlram-replace.json|nt51950-ctrlram-fw1x-cascade-full-flash|11
@@ -157,7 +155,6 @@ internal static partial class IcMetadataComparisonInventory
             ic/nt51950.yaml|nt51950-ab-merge-1024k-ab-replace-banks-a|nt51950-ab-merge/families/nt51950-ab-merge.json|nt51950-ab-merge-1024k|14
             ic/nt51950.yaml|nt51950-ctrlram-fw1x-cascade-full-flash-general-replace|nt51950-ctrlram-replace-candidate/families/nt51950-ctrlram-replace.json|nt51950-ctrlram-fw1x-cascade-full-flash|11
             ic/nt51950.yaml|nt51950-ctrlram-fw200-single-full-flash-general-replace|nt51950-ctrlram-replace-candidate/families/nt51950-ctrlram-replace.json|nt51950-ctrlram-fw200-single-full-flash|11
-            ic/nt51951.yaml|nt51951-ab-desay-1024k|nt51950-ab-merge/families/nt51950-ab-merge.json|nt51951-ab-desay-1024k|10
             ic/nt51951.yaml|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|nt51950-ab-merge/families/nt51950-ab-merge.json|nt51951-ab-merge-1024k|10
             ic/nt51951.yaml|nt51951-standard-merge-256k|nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json|nt51951-standard-merge-256k|12
             ic/nt51951.yaml|nt51951-standard-merge-512k|nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json|nt51951-standard-merge-512k|12

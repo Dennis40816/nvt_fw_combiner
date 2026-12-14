@@ -357,7 +357,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal("NT51926", viewModel.WorkflowSession.SelectedIc);
 
         using var golden = StandardMergeGoldenManifest.Load();
-        string tpPath = golden.ManifestPath(golden.CaseByIc("51926").GetProperty("inputs").GetProperty("tp-input"));
+        string tpPath = golden.ManifestPath(golden.CaseByIc("51926", "nt51926-gen-flash").GetProperty("inputs").GetProperty("tp-input"));
         viewModel.SetSlotFile("merge-tp", tpPath);
 
         Assert.False(viewModel.WorkflowSession.IsFirmwareNumberMismatchModalOpen);

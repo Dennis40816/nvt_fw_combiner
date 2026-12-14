@@ -72,6 +72,7 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 
 #### 6. AB Merge saves the TP file in the output folder
 
+- Normal AB bundle confirmation now reserves the required TPFW name before assigning suffixes to source copies. The CLI lists a loose TPFW beside the committed primary.
 - Before → After: Every normal AB Merge now also saves a TP file named `NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin`. It contains TP A and TP B in their AB positions, with the rest filled with `0xFF`. The FlashCode is unchanged.
 - Affected: Normal AB Merge for every available IC, in Desktop and the command line. Both now default to an output folder named after the FlashCode, containing the FlashCode, TP file and copies of the selected inputs. The optional A-only FlashCode is saved in that same folder.
 - Support status: Available ICs and Dummy DP availability are unchanged.
@@ -192,6 +193,10 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 - Compatibility: Output bytes do not change. Without an LDC BIN, the card and the output name are unchanged.
 - Verification: Tests read the version for 1 IC and 2 ICs, show it in both languages and themes, and check the output name with and without an LDC BIN.
 - Limitations: NFC reads the version at LDC offset `0x4320A` for 1 IC and `0x4420A` for 2 ICs. The 1 IC location matches a real sample. The 2 IC location is not yet confirmed with a real sample. NT51951 256k does not show the LDC version.
+
+### Removed
+
+- Removed the unused IC file editor, user IC overrides and incremental reload code. Desktop never exposed the editor, so existing workflows and firmware output are unchanged.
 
 ### Security
 

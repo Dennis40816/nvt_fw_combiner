@@ -16,6 +16,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
     public async Task DirectRealToolSixteenByteCasesMatchForSingleAndMultipleCtrlRamSelfReplacement(
         string icId,
         string manifestIc,
+        string caseId,
         IcNumberInputMode mode,
         string selectionToken,
         long[] expectedChangedRangeValues)
@@ -39,10 +40,11 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         Assert.Equal(manifest.Sha256, Sha256(executableSource));
 
         Assert.True(LegacyCombinerPostbuildCatalog.TryGetDefaultProfile(icId, out LegacyCombinerPostbuildProfile? profile));
+        Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? map));
         IcNumberSelection selection = new(mode, [selectionToken]);
         TpFlashMapRegion[] mappedRegions =
         [
-            .. BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegions(icId, selection, profile)
+            .. BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegionsOf(map!, profile!.ResolvePlan(selection))
                 .OrderBy(region => region.Range.Start)
                 .ThenBy(region => region.RegionId, StringComparer.Ordinal),
         ];
@@ -50,7 +52,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             mappedRegions.Length >= 2,
             $"{testName} must expose multiple postbuild-mapped CtrlRAM regions.");
 
-        byte[] baseBytes = File.ReadAllBytes(FindGoldenExpectedOutput(manifestIc));
+        byte[] baseBytes = File.ReadAllBytes(FindGoldenExpectedOutput(manifestIc, caseId));
         byte[] singleRegionBytes = CreateSelfReplacementBytes(baseBytes, [mappedRegions[0]]);
         byte[] multipleRegionBytes = CreateSelfReplacementBytes(baseBytes, mappedRegions);
         Assert.Equal(baseBytes, singleRegionBytes);
@@ -61,11 +63,13 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         try
         {
             var registry = new ExternalCombinerToolRegistry([manifest]);
-            var processor = new LegacyCombinerPostbuildProcessor(
+            var processor = new StagedExternalProcessorHost(
                 registry,
                 toolRoot,
                 stagingRoot,
-                new SystemExternalProcessRunner());
+                new SystemExternalProcessRunner(),
+                new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
+                runtimeDeployment: null);
             byte[] singleOutput = await RunPostbuildProcessorAsync(
                 processor,
                 profile!,

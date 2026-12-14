@@ -23,7 +23,11 @@ public sealed partial class AtomicFileCompositionOutputWriter
         string primaryPath = FileSystemPathGuard.ResolveFileNameUnderRoot(fileName, _outputRoot);
         EnsurePairDestinationCanCommit(primaryPath, "primary");
         EnsurePairIntermediateDestinations(fileName, additionalArtifacts);
-        CompositionOutputCommitReceipt receipt = CreatePairReceipt(primaryPath, fileName, outputBytes, additionalArtifacts);
+        CompositionOutputCommitReceipt receipt = CreateBundleReceipt(_outputRoot, [
+            CreateArtifactReceipt("output", null, fileName, outputBytes.Span),
+            .. additionalArtifacts.Select(static artifact => CreateArtifactReceipt(
+                artifact.Role, artifact.BindingId, artifact.SuggestedFileName, artifact.Bytes.Span)),
+        ]);
         List<(string Name, ReadOnlyMemory<byte> Bytes)> files = [
             .. additionalArtifacts.Select(static artifact => (artifact.SuggestedFileName, artifact.Bytes)),
             (fileName, outputBytes),
@@ -36,11 +40,11 @@ public sealed partial class AtomicFileCompositionOutputWriter
             foreach ((string name, ReadOnlyMemory<byte> bytes) in files)
             {
                 bool isIntermediate = !StringComparer.OrdinalIgnoreCase.Equals(name, fileName);
-                intermediateFailureCode = isIntermediate ? "ab-merge.intermediate.commit-failed" : null;
+                intermediateFailureCode = isIntermediate ? CompositionRunIssueCodes.AbIntermediateCommitFailed : null;
                 await StagePairFileAsync(name, bytes, isIntermediate, staged, cancellationToken).ConfigureAwait(false);
             }
             cancellationToken.ThrowIfCancellationRequested();
-            intermediateFailureCode = "ab-merge.intermediate.commit-failed";
+            intermediateFailureCode = CompositionRunIssueCodes.AbIntermediateCommitFailed;
             foreach ((string stagedPath, string destination, byte[]? previous) in staged.Take(staged.Count - 1))
             {
                 File.Move(stagedPath, destination, _overwrite);
@@ -59,7 +63,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
             if (cleanupIssues.Count != 0)
             {
                 throw new CompositionPreRunRefusalException([
-                    new CompositionIssue("ab-merge.intermediate.commit-failed",
+                    new CompositionIssue(CompositionRunIssueCodes.AbIntermediateCommitFailed,
                         $"The loose delivery failed ({exception.GetType().Name}): {exception.Message}"),
                     .. cleanupIssues,
                 ]);
@@ -104,8 +108,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
         byte[]? previous = isIntermediate && File.Exists(destination)
             ? await File.ReadAllBytesAsync(destination, cancellationToken).ConfigureAwait(false)
             : null;
-        string temporaryName = $".{Guid.NewGuid():N}.tmp";
-        string temporaryPath = FileSystemPathGuard.ResolveFileNameUnderRoot(temporaryName, _outputRoot);
+        string temporaryPath = TemporaryPath();
         staged.Add((temporaryPath, destination, previous));
         await WriteStagedFileAsync(temporaryPath, bytes, cancellationToken).ConfigureAwait(false);
     }
@@ -119,7 +122,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
             if (RefersToSameFile(primaryPath, intermediatePath))
             {
                 throw new CompositionPreRunRefusalException([
-                    new CompositionIssue("ab-merge.intermediate.path-collision",
+                    new CompositionIssue(CompositionRunIssueCodes.AbIntermediatePathCollision,
                         $"The primary destination aliases the published intermediate '{intermediatePath}'."),
                 ]);
             }
@@ -149,7 +152,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
             catch (Exception cleanupException) when (cleanupException is IOException or UnauthorizedAccessException)
             {
                 exception.Data[$"OutputPairCleanupFailure:{path}"] = cleanupException;
-                cleanupIssues.Add(new CompositionIssue("ab-merge.intermediate.cleanup-failed",
+                cleanupIssues.Add(new CompositionIssue(CompositionRunIssueCodes.AbIntermediateCleanupFailed,
                     $"Output cleanup failed; leftover path '{path}' ({cleanupException.GetType().Name})."));
             }
         }
@@ -173,22 +176,5 @@ public sealed partial class AtomicFileCompositionOutputWriter
         {
             throw new UnauthorizedAccessException($"A read-only {role} output cannot be replaced.");
         }
-    }
-
-    private CompositionOutputCommitReceipt CreatePairReceipt(string primaryPath, string fileName,
-        ReadOnlyMemory<byte> outputBytes, IReadOnlyList<CompositionOutputBundleCommitArtifact> additionalArtifacts)
-    {
-        CompositionOutputCommitReceipt primary = CompositionOutputCommitReceipt.CreateLoose(primaryPath, fileName, outputBytes.Span);
-        List<CompositionOutputBundleArtifactReceipt> receipts = [
-            new("output", null, fileName, primary.OutputSize, primary.OutputSha256),
-        ];
-        foreach (CompositionOutputBundleCommitArtifact artifact in additionalArtifacts)
-        {
-            CompositionOutputCommitReceipt evidence = CompositionOutputCommitReceipt.CreateLoose(
-                artifact.SuggestedFileName, artifact.SuggestedFileName, artifact.Bytes.Span);
-            receipts.Add(new(artifact.Role, artifact.BindingId, artifact.SuggestedFileName, evidence.OutputSize, evidence.OutputSha256));
-        }
-        return new CompositionOutputCommitReceipt(primary.OutputId, fileName, primary.OutputSize, primary.OutputSha256,
-            new CompositionOutputBundleCommitReceipt(_outputRoot, receipts));
     }
 }

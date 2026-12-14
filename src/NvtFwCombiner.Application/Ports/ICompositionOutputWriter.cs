@@ -68,7 +68,7 @@ public sealed class CompositionOutputCommitReceipt
             outputId,
             outputFileName,
             bytes.Length,
-            Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)));
+            CanonicalSha256.Compute(bytes));
     }
 
     /// <summary>Creates one loose or bundled output receipt.</summary>

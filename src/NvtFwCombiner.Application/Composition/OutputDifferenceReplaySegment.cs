@@ -62,21 +62,6 @@ public sealed class OutputDifferenceReplaySegment
     /// <summary>SHA-256 of the complete persisted output plane.</summary>
     public string AfterSha256 { get; }
 
-    /// <summary>Checks the changed-byte count and evidence hashes for one complete changed range.</summary>
-    public bool MatchesDifferenceEvidence(
-        long differenceStart,
-        long differenceLength,
-        long changedByteCount,
-        string beforeSha256,
-        string afterSha256)
-    {
-        return MatchesDifferenceEvidence(
-            new ByteRange(differenceStart, differenceLength),
-            changedByteCount,
-            beforeSha256,
-            afterSha256);
-    }
-
     /// <summary>Checks that the complete changed range still matches its report evidence hashes.</summary>
     public bool MatchesDifferenceEvidence(
         ByteRange differenceRange,
@@ -130,26 +115,6 @@ public sealed class OutputDifferenceReplaySegment
 
         return observedChangedByteCount == changedByteCount &&
             MatchesDifferenceEvidence(differenceRange, beforeSha256, afterSha256);
-    }
-
-    /// <summary>
-    /// Checks that persisted replay uses the unique aligned context envelope and does not retain the complete artifact.
-    /// </summary>
-    public bool MatchesPersistableAlignedContext(
-        long artifactLength,
-        long differenceStart,
-        long differenceLength)
-    {
-        try
-        {
-            return MatchesPersistableAlignedContext(
-                artifactLength,
-                new ByteRange(differenceStart, differenceLength));
-        }
-        catch (Exception exception) when (exception is ArgumentException or OverflowException)
-        {
-            return false;
-        }
     }
 
     /// <summary>

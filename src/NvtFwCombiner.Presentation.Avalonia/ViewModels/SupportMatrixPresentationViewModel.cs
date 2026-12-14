@@ -21,21 +21,6 @@ internal sealed class SupportMatrixPresentationViewModel(
     private readonly ICanonicalSupportMatrixQuery _query =
         query ?? throw new ArgumentNullException(nameof(query));
     private DisclosureStatusViewModel? _developerStatusNotice;
-    private IcFileStatePresentationViewModel? _icFiles;
-
-    internal void RefreshIcFiles(IcFileStatePresentationViewModel icFiles)
-    {
-        if (!ReferenceEquals(_icFiles, icFiles))
-        {
-            _icFiles = icFiles;
-            RebuildGrid(Text);
-            return;
-        }
-        foreach (SupportMatrixCellViewModel cell in IcRows.SelectMany(static row => row.Cells))
-        {
-            cell.RefreshIcFileState(icFiles.For(cell.IcId).IsUserModified, Text);
-        }
-    }
 
     public ShellTextResources Text { get; private set; } = ShellTextResources.For(ShellLanguage.English);
 
@@ -102,10 +87,7 @@ internal sealed class SupportMatrixPresentationViewModel(
         UserText = new SupportMatrixTextResources(text.Language);
         CanonicalSupportMatrixQueryResult result = _query.Query();
         AuthoringSummary = result.Matrix?.AuthoringSummary;
-        ReplaceItems(
-            Rows,
-            result.Matrix?.Rows.Select(row =>
-                SupportMatrixRowViewModel.Create(row, text)) ?? []);
+        Rows.ReplaceRows(result.Matrix?.Rows.Select(row => new SupportMatrixRowViewModel(row, text)) ?? []);
         RebuildGrid(text);
         IsStale = result.IsStale;
         CatalogState = result.State;
@@ -144,32 +126,17 @@ internal sealed class SupportMatrixPresentationViewModel(
         CanonicalSupportMatrixQueryResult result,
         ShellTextResources text)
     {
-        string technicalDetail = string.Join(
-            "; ",
-            result.ReloadIssues.Select(static issue => issue.Code));
+        string technicalDetail = string.Join("; ", result.ReloadIssues.Select(static issue => issue.Code));
         return result.State switch
         {
-            CanonicalSupportMatrixCatalogState.Loading => new DisclosureStatusViewModel(
-                DisclosureStatusTone.Info,
-                text.SupportMatrixLoadingTitle,
-                text.SupportMatrixLoadingDetail),
+            CanonicalSupportMatrixCatalogState.Loading =>
+                new(DisclosureStatusTone.Info, text.SupportMatrixLoadingTitle, text.SupportMatrixLoadingDetail),
             CanonicalSupportMatrixCatalogState.Current when result.IsEmpty =>
-                new DisclosureStatusViewModel(
-                    DisclosureStatusTone.Neutral,
-                    text.SupportMatrixEmptyTitle,
-                    text.SupportMatrixEmptyDetail),
+                new(DisclosureStatusTone.Neutral, text.SupportMatrixEmptyTitle, text.SupportMatrixEmptyDetail),
             CanonicalSupportMatrixCatalogState.ColdStartBlocked =>
-                new DisclosureStatusViewModel(
-                    DisclosureStatusTone.Error,
-                    text.SupportMatrixColdStartTitle,
-                    text.SupportMatrixColdStartDetail,
-                    technicalDetail),
+                new(DisclosureStatusTone.Error, text.SupportMatrixColdStartTitle, text.SupportMatrixColdStartDetail, technicalDetail),
             CanonicalSupportMatrixCatalogState.LastKnownGood =>
-                new DisclosureStatusViewModel(
-                    DisclosureStatusTone.Warning,
-                    text.SupportMatrixLastKnownGoodTitle,
-                    text.SupportMatrixLastKnownGoodDetail,
-                    technicalDetail),
+                new(DisclosureStatusTone.Warning, text.SupportMatrixLastKnownGoodTitle, text.SupportMatrixLastKnownGoodDetail, technicalDetail),
             _ => null,
         };
     }
@@ -182,54 +149,26 @@ internal sealed class SupportMatrixPresentationViewModel(
                 .Distinct(StringComparer.Ordinal)
                 .OrderBy(WorkflowOrder)
                 .ThenBy(static workflowId => workflowId, StringComparer.Ordinal));
-        SupportMatrixWorkflowColumnViewModel[] workflows =
-        [
-            .. workflowIds.Select(workflowId =>
-                new SupportMatrixWorkflowColumnViewModel(
-                    workflowId,
-                    ShellTextResources.SupportMatrixWorkflowValue(workflowId, text.Language))),
-        ];
-        ReplaceItems(WorkflowColumns, workflows);
+        WorkflowColumns.ReplaceRows(workflowIds.Select(id =>
+            new SupportMatrixWorkflowColumnViewModel(id, ShellTextResources.SupportMatrixWorkflowValue(id, text.Language))));
 
-        SupportMatrixIcRowViewModel[] icRows =
-        [
-            .. Rows.Select(static row => row.IcId)
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(static icId => icId, StringComparer.Ordinal)
-                .Select(icId => new SupportMatrixIcRowViewModel(
-                    icId,
-                    workflows.Select(workflow => new SupportMatrixCellViewModel(
-                        icId,
-                        workflow,
-                        Rows.Where(row =>
-                            StringComparer.Ordinal.Equals(row.IcId, icId) &&
-                            StringComparer.Ordinal.Equals(
-                                row.WorkflowId,
-                                workflow.WorkflowId)),
-                        text,
-                        _icFiles?.For(icId).IsUserModified == true)
-                    {
-                        ShowDeveloperDetails = ShowDeveloperDetails,
-                    }),
-                    _icFiles?.For(icId))),
-        ];
-        ReplaceItems(IcRows, icRows);
+        IcRows.ReplaceRows(Rows.GroupBy(static row => row.IcId, StringComparer.Ordinal)
+            .OrderBy(static group => group.Key, StringComparer.Ordinal)
+            .Select(group => new SupportMatrixIcRowViewModel(
+                group.Key,
+                WorkflowColumns.Select(workflow => new SupportMatrixCellViewModel(
+                    group.Key,
+                    workflow,
+                    group.Where(row => row.WorkflowId == workflow.WorkflowId),
+                    text)
+                {
+                    ShowDeveloperDetails = ShowDeveloperDetails,
+                }))));
     }
 
     private static int WorkflowOrder(string workflowId)
     {
         int index = Array.IndexOf(s_preferredWorkflowOrder, workflowId);
         return index < 0 ? int.MaxValue : index;
-    }
-
-    private static void ReplaceItems<T>(
-        ObservableCollection<T> target,
-        IEnumerable<T> items)
-    {
-        target.Clear();
-        foreach (T item in items)
-        {
-            target.Add(item);
-        }
     }
 }

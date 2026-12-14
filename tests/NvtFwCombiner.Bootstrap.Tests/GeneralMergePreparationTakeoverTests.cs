@@ -15,7 +15,7 @@ public sealed class GeneralMergePreparationTakeoverTests
     [InlineData(false, false)]
     public async Task SameLengthReselectionRetainsExactCompilationAndUsesCurrentSource(bool differentPath, bool sameBytes)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("general-merge-reselection");
+        using var workspace = TempWorkspace.Create("general-merge-reselection");
         string first = workspace.Write("first.bin", [1, 2, 3, 4]);
         string second = differentPath ? workspace.PathFor("second.bin") : first;
         AuthoringSessionState session = new(ExperienceIds.GeneralMerge);
@@ -25,6 +25,31 @@ public sealed class GeneralMergePreparationTakeoverTests
                 [GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
                     "mapping-1", path, "0", "4", "4")]), TestContext.Current.CancellationToken),
             first, second, sameBytes ? [1, 2, 3, 4] : [5, 6, 7, 8], workspace.PathFor("output.bin"), 4, 16);
+    }
+
+    /// <summary>A catalog reload invalidates the retained IC compilation even when the mapping length still matches.</summary>
+    [Fact]
+    public async Task SameLengthReselectionRefusesReloadedGeneralMergeCompilation()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("general-merge-reload");
+        var host = new IsolatedBootstrapTestHost();
+        var session = new AuthoringSessionState(ExperienceIds.GeneralMerge);
+        string source = workspace.Write("source.bin", [1, 2, 3, 4]);
+        GeneralMergeDraftState draft = GeneralTestDraftFactory.CreateMergeDraft("0x10",
+            [GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("mapping-1", source, "0", "4", "4")]);
+        GeneralAuthoringSessionPreparation accepted = await host.Services.GeneralAuthoring.PrepareMergeSessionAsync(
+            session, "NT51926", draft, TestContext.Current.CancellationToken);
+        Assert.True(accepted.Succeeded, CompositionExecutionTestSupport.FormatIssues(accepted.Issues));
+        Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
+
+        GeneralAuthoringSessionPreparation result = await host.Services.GeneralAuthoring.PrepareMergeSessionAsync(
+            session, "NT51926", draft, TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Null(result.AcceptedSession);
+        CompositionIssue issue = Assert.Single(result.Issues);
+        Assert.Equal("general-merge.v2-candidate.compilation-unexpected", issue.Code);
+        Assert.Equal("The retained General Merge compilation belongs to another publication.", issue.Message);
     }
 
     internal static async Task VerifyReselectionAsync(
@@ -88,15 +113,13 @@ public sealed class GeneralMergePreparationTakeoverTests
         selectedBytes.CopyTo(expected, targetStart);
         await File.WriteAllBytesAsync(selectedPath, [9, 9, 9, 9], TestContext.Current.CancellationToken);
         CompositionRunResult preview = await host.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(current, new Dictionary<string, string>(StringComparer.Ordinal),
-                build: false, actionReadiness: prepared.Readiness),
+            new AcceptedCompositionExecutionRequest(current, build: false, actionReadiness: prepared.Readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(preview.Succeeded, CompositionRunReportJson.Serialize(preview));
         Assert.Same(current.ExactCapability, preview.ResolvedCapability);
         Assert.Equal(expected, preview.OutputBytes.ToArray());
         CompositionRunResult build = await host.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(current, new Dictionary<string, string>(StringComparer.Ordinal),
-                build: true, actionReadiness: prepared.Readiness,
+            new AcceptedCompositionExecutionRequest(current, build: true, actionReadiness: prepared.Readiness,
                 outputBundle: proposal.CreateIntent(Path.GetDirectoryName(outputPath)!, "bundle")),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(build.Succeeded, CompositionRunReportJson.Serialize(build));

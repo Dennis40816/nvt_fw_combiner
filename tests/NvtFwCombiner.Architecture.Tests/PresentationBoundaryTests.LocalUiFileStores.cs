@@ -36,9 +36,10 @@ public sealed partial class PresentationBoundaryTests
         AssertContainsAll(reportInput, "MaximumStandaloneReportBytes = 10L * 1024 * 1024");
         AssertDoesNotContainAny(reportInput, "File.ReadAllText", "ReadToEndAsync", "Task.Run");
         AssertContainsAll(history, "MaximumHistoryFileBytes = 64L * 1024 * 1024",
-            "ReportPresentationViewModel.MaximumReportHistoryStorageBytes", "EntryTooLargeToPersist",
+            "ReportPresentationViewModel.TryRetainHistoryBytes", "EntryTooLargeToPersist",
             "OmitDerivableReportHistoryMetadata", "RemoveAt(retained.Count - 1)");
-        AssertContainsAll(historyProjection, "normalized!.Metadata == snapshot.Metadata");
+        AssertContainsAll(historyProjection, "MaximumReportHistoryStorageBytes = 16L * 1024 * 1024",
+            "TryRetainHistoryBytes(ref retainedBytes", "CreateReportHistorySnapshot(report, snapshot.ReportJson).Metadata == snapshot.Metadata");
         AssertContainsAll(stores, "internal const long MaximumPreferencesFileBytes = 64L * 1024;",
             "MaximumPreferencesFileBytes,");
         AssertDoesNotContainAny(stores, "File.", "JsonSerializerOptions");

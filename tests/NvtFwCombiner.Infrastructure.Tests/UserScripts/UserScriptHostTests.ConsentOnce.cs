@@ -20,7 +20,7 @@ public sealed partial class UserScriptHostTests
         byte[] legacy = Encoding.UTF8.GetBytes("{\"schemaVersion\":1,\"approvedSha256\":[\"" + allowed.Script.Sha256 + "\"]}");
         string path = workspace.Write("user/script-approvals.json", legacy);
         ScriptRunner runner = new();
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome first = await host.RunUserScriptAsync(unconfirmed, TestContext.Current.CancellationToken);
         Assert.Equal(UserScriptOutcomeKind.ApprovalRequired, first.Kind);

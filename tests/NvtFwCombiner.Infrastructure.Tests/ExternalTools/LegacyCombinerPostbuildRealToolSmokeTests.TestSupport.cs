@@ -48,7 +48,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
     }
 
     private static async Task<byte[]> RunPostbuildProcessorAsync(
-        LegacyCombinerPostbuildProcessor processor,
+        StagedExternalProcessorHost processor,
         LegacyCombinerPostbuildProfile profile,
         IcNumberSelection selection,
         byte[] postReplacementBytes,
@@ -78,9 +78,9 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         return result.OutputBytes.ToArray();
     }
 
-    private static string FindGoldenExpectedOutput(string ic)
+    private static string FindGoldenExpectedOutput(string ic, string caseId)
     {
-        return CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output");
+        return CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: caseId);
     }
 
     private static ExternalCombinerToolManifest LoadManifest(string path)

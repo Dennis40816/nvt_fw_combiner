@@ -19,7 +19,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
     [Fact]
     public async Task EarlierReplaceParentIsRefusedAcrossSourceSwitch()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleV121ParentBindingCompatibilityTests.EarlierReplaceRule();
         string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
 
@@ -74,13 +74,13 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
                 "source-1", new ByteRange(0, 1), CompositionAddressSpaceIds.OutputImage, new ByteRange(1, 1),
                 OverlapPolicy.Reject, 1, "Synthetic source binding check.")]);
         BuiltInFirmwareSourceRefusal noncanonical = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-            source.CompileLogicalOutput(identity, declaration, request)).Refusal;
+            source.Compilation.CompileLogicalOutput(identity, declaration, request)).Refusal;
         Assert.Equal(IcPublishedPlanRefusalKind.FingerprintMismatch,
             Assert.IsType<IcPublishedPlanRefusal>(noncanonical.PlanBindingRefusal).Kind);
         V2LogicalOutputCompileRequest canonical = new(request.OutputInitializer,
             [new V2ExplicitMappingInputBinding("source-1", "source", 2)],
             [IcRuleRouteComparisonTests.GeneralMapping(ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 2))]);
-        CompiledComposition compiled = source.CompileLogicalOutput(identity, declaration, canonical).Require();
+        CompiledComposition compiled = source.Compilation.CompileLogicalOutput(identity, declaration, canonical).Require();
         CanonicalCapabilityCompilationContract ic = source.ReadDynamicRoute(identity).Require().CompilationContract;
         ic.ValidateCompilation(identity, compiled, MetadataPlanDefinition.Empty, null);
         ResolvedCapabilityRoute v2 = Assert.IsType<ResolvedCapabilityRoute>(fixture.V2.Catalog.ResolveDynamicRoute(identity.RouteId).Route);
@@ -102,7 +102,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
         ResolvedCapability oldCapability = Assert.IsType<ResolvedCapability>(oldSession.ExactCapability);
         CompositionRunResult oldRun = await fixture.V2.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(oldSession,
-                new Dictionary<string, string>(StringComparer.Ordinal), build: false),
+                build: false),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(oldRun.Succeeded, CompositionRunReportJson.Serialize(oldRun));
         ResolvedCapabilityRoute icRoute = Assert.IsType<ResolvedCapabilityRoute>(icHost.Catalog.ResolveDynamicRoute(MergeIdentity().RouteId).Route);

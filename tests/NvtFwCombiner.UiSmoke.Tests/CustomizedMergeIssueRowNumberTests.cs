@@ -29,10 +29,16 @@ public sealed class CustomizedMergeIssueRowNumberTests
         GeneralMergeMappingViewModel first = Assert.Single(host.Shell.Merge.GeneralMergeMappings);
         host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
         GeneralMergeMappingViewModel second = host.Shell.Merge.GeneralMergeMappings[^1];
+        Assert.Equal("general-merge-map-1", first.MappingId);
+        Assert.Equal("general-merge-map-2", second.MappingId);
         Assert.Equal("Source 2", host.Shell.Merge.Issues.LocationName(second.MappingId));
 
         Assert.True(host.Shell.Merge.RemoveGeneralMapping(first));
 
+        Assert.Equal("general-merge-map-2", Assert.Single(host.Shell.Merge.GeneralMergeMappings).MappingId);
         Assert.Equal("Source 1", host.Shell.Merge.Issues.LocationName(second.MappingId));
+
+        host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
+        Assert.Equal("general-merge-map-3", host.Shell.Merge.GeneralMergeMappings[^1].MappingId);
     }
 }

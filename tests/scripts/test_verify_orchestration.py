@@ -39,13 +39,13 @@ import validate_repository as REPOSITORY_VALIDATOR  # noqa: E402
 
 
 PRIVATE_REFERENCE_BOOTSTRAP_SKIPS = MODULE.PRIVATE_REFERENCE_BOOTSTRAP_SKIPS
-NT51925_GOLDEN_BOOTSTRAP_SKIPS = MODULE.NT51925_GOLDEN_BOOTSTRAP_SKIPS
+MIRROR_GOLDEN_BOOTSTRAP_SKIPS = MODULE.MIRROR_GOLDEN_BOOTSTRAP_SKIPS
 
 
 class VerifyOrchestrationTests(unittest.TestCase):
     def setUp(self) -> None:
         # Synthetic CI fixtures omit external-data cases; dedicated tests restore each inventory.
-        for name in ("PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", "NT51925_GOLDEN_BOOTSTRAP_SKIPS"):
+        for name in ("PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", "MIRROR_GOLDEN_BOOTSTRAP_SKIPS"):
             skips = patch.object(MODULE, name, ())
             skips.start()
             self.addCleanup(skips.stop)
@@ -235,7 +235,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
         for configured in (None, "", " \t "):
             with (
                 self.subTest(configured=configured), patch.dict(os.environ),
-                patch.object(MODULE, "NT51925_GOLDEN_BOOTSTRAP_SKIPS", NT51925_GOLDEN_BOOTSTRAP_SKIPS),
+                patch.object(MODULE, "MIRROR_GOLDEN_BOOTSTRAP_SKIPS", MIRROR_GOLDEN_BOOTSTRAP_SKIPS),
                 patch.object(MODULE, "current_dotnet_producer_platform", return_value="windows"),
                 patch.object(MODULE, "run_dotnet_build_plan") as build,
                 self.assertRaisesRegex(RuntimeError, "requires NFC_TESTDATA_ROOT.*Fw200StandardMerge"),
@@ -266,7 +266,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
         }
         with (
             tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ),
-            patch.object(MODULE, "NT51925_GOLDEN_BOOTSTRAP_SKIPS", NT51925_GOLDEN_BOOTSTRAP_SKIPS),
+            patch.object(MODULE, "MIRROR_GOLDEN_BOOTSTRAP_SKIPS", MIRROR_GOLDEN_BOOTSTRAP_SKIPS),
         ):
             os.environ.pop("NFC_TESTDATA_ROOT", None)
             root = Path(temporary)
@@ -275,7 +275,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
             MODULE.require_release_golden_results(root, cases, categories)
             ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
             self.assertTrue(ledger["succeeded"])
-            self.assertEqual(list(NT51925_GOLDEN_BOOTSTRAP_SKIPS), ledger["approvedSkippedTests"])
+            self.assertEqual(list(MIRROR_GOLDEN_BOOTSTRAP_SKIPS), ledger["approvedSkippedTests"])
             self.assertEqual([], ledger["failures"])
             for category, ids in categories.items():
                 required = category in {"output-compared", "expected-refusal"}
@@ -6055,7 +6055,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
         self.assertEqual(MODULE.UISMOKE_TEST_PROJECT, uismoke.namespace)
         self.assertEqual(3, uismoke.part_count)
         self.assertLessEqual(uismoke.part_count, MODULE.MAXIMUM_LOCAL_DOTNET_JOBS)
-        self.assertEqual([31, 41], [len(types) for types in uismoke.listed_parts])
+        self.assertEqual([28, 41], [len(types) for types in uismoke.listed_parts])
         for index in range(1, uismoke.part_count + 1):
             self.assertLess(
                 len(MODULE.dotnet_partition_filter(MODULE.DotnetPartitionPart(uismoke, index))),
@@ -7009,13 +7009,14 @@ class VerifyOrchestrationTests(unittest.TestCase):
         ))
         self.assertEqual(MODULE.BOOTSTRAP_TEST_PROJECT, MODULE.bootstrap_test_project().name)
 
-    def test_pre_push_builds_then_runs_the_quick_filter_then_optional_shards(self) -> None:
+    def test_pre_push_checks_structure_builds_then_runs_the_quick_filter_then_optional_shards(self) -> None:
         project = MODULE.bootstrap_test_project()
         for shard_jobs in (None, 4):
             with self.subTest(shard_jobs=shard_jobs), tempfile.TemporaryDirectory() as temporary:
                 coverage = Path(temporary)
                 steps = MagicMock()
                 with (
+                    patch.object(MODULE, "verify_structure", steps.structure),
                     patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
                     patch.object(MODULE, "reset_coverage_directory", return_value=coverage),
                     patch.object(MODULE, "dotnet_batch_environment", return_value={}),
@@ -7027,9 +7028,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     MODULE.verify_pre_push(shard_jobs=shard_jobs)
 
                 self.assertEqual(
-                    ["build", "quick", *(("shards",) if shard_jobs else ()), "cleanup"],
+                    ["structure", "build", "quick", *(("shards",) if shard_jobs else ()), "cleanup"],
                     [name for name, _args, _kwargs in steps.mock_calls],
                 )
+                steps.structure.assert_called_once_with(None)
                 # The full plan keeps the repository and format prechecks.
                 steps.build.assert_called_once_with("dotnet", environment={}, log_path=None)
                 quick = steps.quick.call_args.kwargs
@@ -7041,8 +7043,23 @@ class VerifyOrchestrationTests(unittest.TestCase):
                         "dotnet", {}, coverage / "bootstrap-shards", jobs=shard_jobs,
                     )
 
+    def test_pre_push_structure_failure_stops_before_the_build(self) -> None:
+        with (
+            patch.object(MODULE, "verify_structure",
+                         side_effect=RuntimeError("confidential path in docs/references")),
+            patch.object(MODULE, "resolve_dotnet") as resolve,
+            patch.object(MODULE, "run_dotnet_build_plan") as build,
+            patch.object(MODULE, "cleanup_dotnet_batch") as cleanup,
+            self.assertRaisesRegex(RuntimeError, "confidential path"),
+        ):
+            MODULE.verify_pre_push()
+        resolve.assert_not_called()
+        build.assert_not_called()
+        cleanup.assert_not_called()
+
     def test_pre_push_quick_failure_skips_shards_and_still_cleans_up(self) -> None:
         with (
+            patch.object(MODULE, "verify_structure"),
             patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
             patch.object(MODULE, "reset_coverage_directory", return_value=Path("coverage")),
             patch.object(MODULE, "dotnet_batch_environment", return_value={}),
@@ -7371,11 +7388,12 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw200StandardMergeMatchesTheCompleteOwnerOutput",
                 "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw200CtrlRamReplaceMatchesOutsideTheFourDeclaredCrcWords",
                 "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw1xStandardMergeRejectsTheOwnerTpWithZeroChipCount",
+                "NvtFwCombiner.Bootstrap.Tests.IcFiles.IcRuleGoldenExecutionTests.PrivateFooterCaseMatchesCompleteGoldenAsync",
             )
         )
         bootstrap = MODULE.CI_DOTNET_SHARDS["bootstrap"][0]
         with patch.object(
-            MODULE, "NT51925_GOLDEN_BOOTSTRAP_SKIPS", NT51925_GOLDEN_BOOTSTRAP_SKIPS
+            MODULE, "MIRROR_GOLDEN_BOOTSTRAP_SKIPS", MIRROR_GOLDEN_BOOTSTRAP_SKIPS
         ):
             for configured in (None, "", " \t ", "configured"):
                 with patch.dict(os.environ):
@@ -7411,7 +7429,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as temporary,
             patch.object(
-                MODULE, "NT51925_GOLDEN_BOOTSTRAP_SKIPS", NT51925_GOLDEN_BOOTSTRAP_SKIPS
+                MODULE, "MIRROR_GOLDEN_BOOTSTRAP_SKIPS", MIRROR_GOLDEN_BOOTSTRAP_SKIPS
             ),
         ):
             discovery = Path(temporary) / "discovered-tests.txt"
@@ -7427,13 +7445,13 @@ class VerifyOrchestrationTests(unittest.TestCase):
                                 MODULE.WINDOWS_PROCESSOR_BOOTSTRAP_SKIPS
                                 if producer == "non-windows" else ()
                             )
-                            identities = (*platform, *NT51925_GOLDEN_BOOTSTRAP_SKIPS)
+                            identities = (*platform, *MIRROR_GOLDEN_BOOTSTRAP_SKIPS)
                             golden_outcome = (
                                 "Passed" if configured == "configured" else "NotExecuted"
                             )
                             outcomes = (
                                 *("NotExecuted" for _ in platform),
-                                *(golden_outcome for _ in NT51925_GOLDEN_BOOTSTRAP_SKIPS),
+                                *(golden_outcome for _ in MIRROR_GOLDEN_BOOTSTRAP_SKIPS),
                             )
                             self.write_vstest_discovery(discovery, identities)
                             self.write_ci_trx(
@@ -7468,37 +7486,49 @@ class VerifyOrchestrationTests(unittest.TestCase):
         self,
     ) -> None:
         bootstrap = MODULE.CI_DOTNET_SHARDS["bootstrap"][0]
-        complete = Counter((*self.ci_bootstrap_cases(), *NT51925_GOLDEN_BOOTSTRAP_SKIPS))
+        complete = Counter((*self.ci_bootstrap_cases(), *MIRROR_GOLDEN_BOOTSTRAP_SKIPS))
         parts = MODULE.ci_bootstrap_partition(complete)
         with (
             patch.object(
-                MODULE, "NT51925_GOLDEN_BOOTSTRAP_SKIPS", NT51925_GOLDEN_BOOTSTRAP_SKIPS
+                MODULE, "MIRROR_GOLDEN_BOOTSTRAP_SKIPS", MIRROR_GOLDEN_BOOTSTRAP_SKIPS
             ),
             patch.dict(os.environ),
         ):
             os.environ.pop("NFC_TESTDATA_ROOT", None)
+            # Each skip projects onto the shard that owns its test type.
+            owning_shard = {
+                identity: (
+                    "bootstrap-edgecounts03"
+                    if ".IcFiles.IcRuleGoldenExecutionTests." in identity
+                    else "bootstrap"
+                )
+                for identity in MIRROR_GOLDEN_BOOTSTRAP_SKIPS
+            }
             for shard, selected in parts.items():
                 with self.subTest(shard=shard):
                     self.assertEqual(
-                        (
-                            Counter(NT51925_GOLDEN_BOOTSTRAP_SKIPS)
-                            if shard == "bootstrap" else Counter()
+                        Counter(
+                            identity
+                            for identity in MIRROR_GOLDEN_BOOTSTRAP_SKIPS
+                            if owning_shard[identity] == shard
                         ),
                         MODULE.ci_partition_approved_skips(bootstrap, complete, selected),
                     )
-            for identity in NT51925_GOLDEN_BOOTSTRAP_SKIPS:
+            for identity in MIRROR_GOLDEN_BOOTSTRAP_SKIPS:
                 with (
                     self.subTest(missing=identity),
                     self.assertRaisesRegex(RuntimeError, "approved skipped tests are missing"),
                 ):
                     MODULE.ci_partition_approved_skips(
-                        bootstrap, complete - Counter((identity,)), parts["bootstrap"]
+                        bootstrap, complete - Counter((identity,)), parts[owning_shard[identity]]
                     )
             os.environ["NFC_TESTDATA_ROOT"] = "configured"
-            self.assertEqual(
-                Counter(),
-                MODULE.ci_partition_approved_skips(bootstrap, complete, parts["bootstrap"]),
-            )
+            for shard in set(owning_shard.values()):
+                with self.subTest(configured=shard):
+                    self.assertEqual(
+                        Counter(),
+                        MODULE.ci_partition_approved_skips(bootstrap, complete, parts[shard]),
+                    )
 
     def test_compiled_inventory_admits_only_exact_producer_platform_skips(self) -> None:
         project = MODULE.CiDotnetProject(

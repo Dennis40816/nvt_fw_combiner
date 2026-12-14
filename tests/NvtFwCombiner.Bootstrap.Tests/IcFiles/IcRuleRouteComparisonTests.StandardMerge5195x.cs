@@ -31,7 +31,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task StandardMerge5195xDpOnlyWarningMatchesV2(string ic, int length)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("standard-dp-only-parity");
+            using var workspace = TempWorkspace.Create("standard-dp-only-parity");
             byte[] dp = new byte[length];
             string path = workspace.Write("dp.bin", dp);
             CompiledAuthoringSelectedInput[] inputs = [new CompiledAuthoringSelectedInput("dp-input", path, dp)];
@@ -54,24 +54,24 @@ public sealed partial class IcRuleRouteComparisonTests
 
         /// <summary>Canonical inputs and shorter/longer DP envelopes retain full bytes, issues, names and reports.</summary>
         [Theory]
-        [InlineData("NT51950", "51950", 0x40000)]
-        [InlineData("NT51950", "51950", 0x80000)]
-        [InlineData("NT51950", "51950", 0x100000)]
-        [InlineData("NT51950", "51950", 0x3FFFF)]
-        [InlineData("NT51950", "51950", 0x60000)]
-        [InlineData("NT51950", "51950", 0x100001)]
-        [InlineData("NT51951", "51951", 0x40000)]
-        [InlineData("NT51951", "51951", 0x80000)]
-        [InlineData("NT51951", "51951", 0x100000)]
-        [InlineData("NT51951", "51951", 0x3FFFF)]
-        [InlineData("NT51951", "51951", 0x60000)]
-        [InlineData("NT51951", "51951", 0x100001)]
-        public async Task StandardMerge5195xPublicHostsKeepV2BytesWarningsAndName(string ic, string referenceIc, int length)
+        [InlineData("NT51950", "51950", 0x40000, "51950-dp-256k")]
+        [InlineData("NT51950", "51950", 0x80000, "51950-dp-256k")]
+        [InlineData("NT51950", "51950", 0x100000, "51950-dp-256k")]
+        [InlineData("NT51950", "51950", 0x3FFFF, "51950-dp-256k")]
+        [InlineData("NT51950", "51950", 0x60000, "51950-dp-256k")]
+        [InlineData("NT51950", "51950", 0x100001, "51950-dp-256k")]
+        [InlineData("NT51951", "51951", 0x40000, "51951-dp-512k")]
+        [InlineData("NT51951", "51951", 0x80000, "51951-dp-512k")]
+        [InlineData("NT51951", "51951", 0x100000, "51951-dp-512k")]
+        [InlineData("NT51951", "51951", 0x3FFFF, "51951-dp-512k")]
+        [InlineData("NT51951", "51951", 0x60000, "51951-dp-512k")]
+        [InlineData("NT51951", "51951", 0x100001, "51951-dp-512k")]
+        public async Task StandardMerge5195xPublicHostsKeepV2BytesWarningsAndName(string ic, string referenceIc, int length, string caseId)
         {
             ArgumentNullException.ThrowIfNull(ic);
             ArgumentNullException.ThrowIfNull(referenceIc);
-            using TempWorkspace workspace = TempWorkspace.Create("standard-5195x-host-parity");
-            JsonElement golden = V2StandardMergeGoldenTestSupport.ReadGoldenCase(referenceIc);
+            using var workspace = TempWorkspace.Create("standard-5195x-host-parity");
+            JsonElement golden = V2StandardMergeGoldenTestSupport.ReadGoldenCase(referenceIc, caseId);
             Dictionary<string, byte[]> bytes = V2StandardMergeGoldenTestSupport.ReadInputs(golden.GetProperty("inputs"));
             byte[] original = bytes["dp-input"];
             byte[] dp = new byte[length];
@@ -99,10 +99,10 @@ public sealed partial class IcRuleRouteComparisonTests
                 right.CompiledComposition.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution);
             await AssertStandard5195xInspectionEqualAsync(ic, v2, current, paths, left, right);
             CompositionRunResult expectedRun = await v2.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(expectedSession, paths, false),
+                new AcceptedCompositionExecutionRequest(expectedSession, false),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             CompositionRunResult actualRun = await current.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(actualSession, paths, false),
+                new AcceptedCompositionExecutionRequest(actualSession, false),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             AssertCtrlRamHostOutputsEqual(expectedRun, actualRun);
             Assert.DoesNotContain('{', actualRun.OutputFileName);
@@ -152,7 +152,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task StandardMerge5195xShortEnvelopeKeepsV2Refusal(string ic)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("standard-short-envelope-parity");
+            using var workspace = TempWorkspace.Create("standard-short-envelope-parity");
             byte[] dp = new byte[0x36FFF];
             CompiledAuthoringSelectedInput[] inputs =
                 [new CompiledAuthoringSelectedInput("dp-input", workspace.Write("dp.bin", dp), dp)];

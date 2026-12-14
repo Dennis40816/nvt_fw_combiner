@@ -17,7 +17,7 @@ public sealed partial class IcRuleOutputBytesTests
 {
     private sealed record PreparedProduct(CompiledComposition Composition, Dictionary<string, byte[]> Bytes,
         Dictionary<string, string> Paths, ActiveSessionSnapshot? Session, string? Number,
-        TopologySelection? Topology, string? Format, byte[]? Output = null);
+        TopologySelection? Topology, string? Format);
 
     private Task<CompositionHostServices> BaselineHostAsync()
     {
@@ -31,18 +31,31 @@ public sealed partial class IcRuleOutputBytesTests
         });
     }
 
-    private async Task<PreparedProduct> PrepareProductAsync(
+    private async Task<(PreparedProduct Baseline, PreparedProduct Candidate)> PrepareProductsAsync(
         IcRuleInventoryRoute route, JsonElement recipe, PreparedInputs inputs)
     {
         CanonicalCapabilityPolicyRoute policy = Assert.Single(products.Policy.Routes, row => row.Identity.RouteId == route.RouteId);
         Assert.Equal(policy.CapabilityFingerprint, Text(recipe, "capabilityFingerprint"));
         CapabilityRouteIdentity identity = policy.Identity;
-        Dictionary<string, string> paths = BindPaths(route, recipe, inputs, identity.WorkflowId);
+        Dictionary<string, string> paths = inputs.MirrorCase.HasValue
+            ? inputs.Paths : BindPaths(route, recipe, inputs, identity.WorkflowId);
         if (identity.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
         {
-            return PrepareGeneralProduct(identity, recipe, inputs, paths);
+            PreparedProduct general = PrepareGeneralProduct(identity, recipe, inputs, paths);
+            return (general, general);
         }
-        CompositionHostServices host = await BaselineHostAsync();
+        CanonicalCapabilityPolicySnapshot baselinePolicy = products.GetOrCompile("output-bytes-v2-policy", "v2",
+            CanonicalCapabilityCatalogMigrationTests.LoadV2Policy);
+        CanonicalCapabilityPolicyRoute baseline = Assert.Single(baselinePolicy.Routes, row => row.Identity == identity);
+        return (await PrepareSessionAsync(await BaselineHostAsync(), baseline, route, recipe, paths, inputs.MirrorCase),
+            await PrepareSessionAsync(BootstrapTestHost.ProductServices, policy, route, recipe, paths, inputs.MirrorCase));
+    }
+
+    private static async Task<PreparedProduct> PrepareSessionAsync(CompositionHostServices host,
+        CanonicalCapabilityPolicyRoute policy, IcRuleInventoryRoute route, JsonElement recipe, Dictionary<string, string> paths,
+        JsonElement? mirrorCase = null)
+    {
+        CapabilityRouteIdentity identity = policy.Identity;
         ActiveSessionSnapshot? snapshot;
         IReadOnlyList<CompositionIssue> issues;
         string? number = null;
@@ -50,8 +63,8 @@ public sealed partial class IcRuleOutputBytesTests
         string? format = null;
         if (identity.WorkflowId == ExperienceIds.CtrlRamReplace)
         {
-            int count = RecipeCount(route, recipe);
-            number = NumberToken(host, route.IcId, count);
+            number = mirrorCase is { } ownerCase
+                ? Text(ownerCase, "numberToken") : NumberToken(host, route.IcId, RecipeCount(route, recipe));
             CtrlRamAuthoringDraftState? draft = recipe.TryGetProperty("bank", out JsonElement bank)
                 ? new AbCtrlRamDraftState(bank.GetString() switch
                 {
@@ -82,10 +95,7 @@ public sealed partial class IcRuleOutputBytesTests
             throw new OutputBytesUnavailableException(NotRunReason.HostPreparationFailed, "No accepted exact product capability.");
         }
         Assert.Equal(route.RouteId, capability.Identity.RouteId);
-        CanonicalCapabilityPolicySnapshot baselinePolicy = products.GetOrCompile("output-bytes-v2-policy", "v2",
-            CanonicalCapabilityCatalogMigrationTests.LoadV2Policy);
-        Assert.Equal(Assert.Single(baselinePolicy.Routes, row => row.Identity == identity).CapabilityFingerprint,
-            capability.CapabilityFingerprint);
+        Assert.Equal(policy.CapabilityFingerprint, capability.CapabilityFingerprint);
         CompiledComposition composition = capability.CompiledComposition;
         Dictionary<string, byte[]> acceptedBytes = new(StringComparer.Ordinal);
         Dictionary<string, string> acceptedPaths = new(StringComparer.Ordinal);

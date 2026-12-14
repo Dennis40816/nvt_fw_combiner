@@ -179,7 +179,7 @@ public sealed partial class FirmwareInspectionSlotTests
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
         using var golden = StandardMergeGoldenManifest.Load();
-        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926"));
+        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
 
         viewModel.SetSlotFile("replace-base", basePath);
         await CurrentInspection(viewModel).ActiveTask;
@@ -187,6 +187,10 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.True(viewModel.Replace.ReplaceBaseSlot.HasFirmwareFacts);
         Assert.Equal(["TP Version", "PID", "Common FW Version"],
             viewModel.Replace.ReplaceBaseSlot.PrimaryFirmwareFacts.Take(3).Select(static fact => fact.Label));
+        Assert.Equal("Common (0x82)", Assert.Single(viewModel.Replace.ReplaceBaseSlot.PrimaryFirmwareFacts,
+            static fact => fact.Label == "Event Buffer Version").Value);
+        Assert.Equal("C0 17 83 57", Assert.Single(viewModel.Replace.ReplaceBaseSlot.PrimaryFirmwareFacts,
+            static fact => fact.Label == "TP SVN").Value);
         Assert.Contains(viewModel.Replace.ReplaceBaseSlot.FirmwareFacts, fact =>
             fact.Label == "DP Version" &&
             fact.Value == "D01-00");
@@ -270,7 +274,7 @@ public sealed partial class FirmwareInspectionSlotTests
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement nt51926 = golden.CaseByIc("51926");
+        JsonElement nt51926 = golden.CaseByIc("51926", "nt51926-gen-flash");
         string dpPath = golden.ManifestPath(nt51926.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(nt51926.GetProperty("inputs").GetProperty("tp-input"));
 
@@ -296,7 +300,7 @@ public sealed partial class FirmwareInspectionSlotTests
             "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             viewModel.Merge.MergeOutputFileName);
         Assert.DoesNotContain("NT51926", viewModel.Merge.MergeOutputFileName, StringComparison.Ordinal);
-        JsonElement nt51950 = golden.CaseByIc("51950");
+        JsonElement nt51950 = golden.CaseByIc("51950", "51950-dp-256k");
         string nt51950DpPath = golden.ManifestPath(nt51950.GetProperty("inputs").GetProperty("dp-input"));
         string nt51950TpPath = golden.ManifestPath(nt51950.GetProperty("inputs").GetProperty("tp-input"));
         await viewModel.WorkflowSession.SetSlotFileAsync(
@@ -324,7 +328,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergeDpFactExplainsTypedTpPrerequisite()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement nt51950 = golden.CaseByIc("51950");
+        JsonElement nt51950 = golden.CaseByIc("51950", "51950-dp-256k");
         string dpPath = golden.ManifestPath(nt51950.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(nt51950.GetProperty("inputs").GetProperty("tp-input"));
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
@@ -568,7 +572,7 @@ public sealed partial class FirmwareInspectionSlotTests
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement nt51926 = golden.CaseByIc("51926");
+        JsonElement nt51926 = golden.CaseByIc("51926", "nt51926-gen-flash");
         string sourcePath = golden.ManifestPath(nt51926.GetProperty("inputs").GetProperty("dp-input"));
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-cmi-dp-size");
         byte[] oversizedDp = [.. File.ReadAllBytes(sourcePath), 0x00];
@@ -591,7 +595,7 @@ public sealed partial class FirmwareInspectionSlotTests
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.WorkflowSession.SelectedIc = "NT51923";
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement nt51923 = golden.CaseByIc("51923");
+        JsonElement nt51923 = golden.CaseByIc("51923", "nt51923-gen-flash");
         string sourcePath = golden.ManifestPath(nt51923.GetProperty("inputs").GetProperty("dp-input"));
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-profile-dp-size");
         byte[] oversizedDp = [.. File.ReadAllBytes(sourcePath), 0x00];

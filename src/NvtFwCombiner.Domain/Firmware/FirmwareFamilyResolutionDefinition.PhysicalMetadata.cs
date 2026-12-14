@@ -8,8 +8,16 @@ public sealed partial class FirmwareFamilyResolutionDefinition
     public static FirmwareMetadataStructureResolution ResolvePhysicalMetadataStructure(
         FirmwareImageMap map, FirmwareMetadataStructure structure, FirmwareMapResolutionInputs inputs)
     {
-        ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(structure);
+        return ResolvePhysicalMetadataStructures(map, [structure], inputs)[0];
+    }
+
+    /// <summary>Checks one physical map and decodes its exact selected structures in request order.</summary>
+    public static IReadOnlyList<FirmwareMetadataStructureResolution> ResolvePhysicalMetadataStructures(
+        FirmwareImageMap map, IEnumerable<FirmwareMetadataStructure> structures, FirmwareMapResolutionInputs inputs)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(structures);
         ArgumentNullException.ThrowIfNull(inputs);
         if (!map.Applicability.MemberIds.Contains(inputs.MemberId, StringComparer.Ordinal) ||
             !map.Applicability.ModeIds.Contains(inputs.ModeId, StringComparer.Ordinal) ||
@@ -18,13 +26,17 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         {
             throw new ArgumentException("Physical metadata inputs must match the declared member, mode, capacity and topology.", nameof(inputs));
         }
-        if (!map.MetadataSetBindings.Any(binding => binding.EffectiveKey.MemberId == inputs.MemberId &&
-            binding.Value.Structures.Any(candidate => ReferenceEquals(candidate, structure))))
+        FirmwareMetadataStructure[] selected = [.. structures];
+        foreach (FirmwareMetadataStructure structure in selected)
         {
-            throw new ArgumentException("Metadata resolution requires an exact applicable map structure.", nameof(structure));
+            if (!map.MetadataSetBindings.Any(binding => binding.EffectiveKey.MemberId == inputs.MemberId &&
+                binding.Value.Structures.Any(candidate => ReferenceEquals(candidate, structure))))
+            {
+                throw new ArgumentException("Metadata resolution requires an exact applicable map structure.", nameof(structures));
+            }
         }
         ValidatePhysicalMetadataMap(map);
-        return ResolveMetadataStructureCore(map, structure, inputs);
+        return ResolveMetadataStructuresCore(map, selected, inputs.Artifacts, inputs);
     }
 
     /// <summary>Validates canonical metadata locators and prerequisite closure without creating a family identity.</summary>

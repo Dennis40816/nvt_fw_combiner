@@ -46,6 +46,6 @@ public sealed class SharedInputHintRow : UserControl
             !StringComparer.Ordinal.Equals(Hint, ShellTextResources.For(ShellLanguage.English).MemoryFocusHint) &&
             !StringComparer.Ordinal.Equals(Hint, ShellTextResources.For(ShellLanguage.ChineseTraditional).MemoryFocusHint);
         OutputLayoutVisuals.Name(this, _text.IsVisible
-            ? $"{OutputLayoutPartsTextResources.From(Labels).SharedInput}: {Hint}" : string.Empty, "OutputLayout.SharedInputHint");
+            ? $"{OutputLayoutPanelText.From(Labels).SharedInput}: {Hint}" : string.Empty, "OutputLayout.SharedInputHint");
     }
 }

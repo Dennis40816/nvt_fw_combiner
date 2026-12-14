@@ -250,6 +250,12 @@ public sealed record CapabilityActionBlocker(
     /// <summary>Original dependency issue code, or null when no dependency issue was supplied.</summary>
     public string? RuntimeDependencyIssueCode { get; init; }
 
+    /// <summary>Whether the dependency reported an unpublished external environment.</summary>
+    public bool HasUnavailableEnvironmentCause()
+    {
+        return RuntimeDependencyIssueCode == ExternalProcessorEnvironmentIssueCodes.EnvironmentUnavailable;
+    }
+
     /// <summary>Original typed cause when this blocker references another producer's finding.</summary>
     public CompositionIssueCauseRef? Cause { get; init; }
 
@@ -344,6 +350,212 @@ public sealed record CapabilityActionReadinessSnapshot(
 /// <summary>Derives actions from independent canonical readiness dimensions.</summary>
 public static class CapabilityActionReadinessResolver
 {
+    /// <summary>Returns the highest-priority blocker without creating a run or report.</summary>
+    public static CapabilityActionBlocker? Resolve(
+        ActiveSessionSnapshot? session,
+        string workflowId,
+        CapabilityActionReadinessSnapshot? currentReadiness = null)
+    {
+        return ResolveBuildAvailability(session, workflowId, currentReadiness).PrimaryBlocker;
+    }
+
+    /// <summary>Blocks Build until an authoring-available workflow has been selected.</summary>
+    public static CapabilityActionAvailability ResolveWorkflowSelectionPending()
+    {
+        return Availability(new CapabilityActionBlocker(
+            CapabilityActionReadinessIssueCodes.InputPending,
+            CapabilityReadinessDimension.Input,
+            "workflow",
+            "Select an available workflow before continuing.",
+            CapabilityReadinessNextAction.SelectAvailableRoute));
+    }
+
+    /// <summary>Returns every canonical check-time Build blocker without creating a run or report.</summary>
+    public static CapabilityActionAvailability ResolveBuildAvailability(
+        ActiveSessionSnapshot? session,
+        string workflowId,
+        CapabilityActionReadinessSnapshot? currentReadiness = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
+        if (session is null)
+        {
+            return Availability(Pending(workflowId, "Select the required inputs before continuing."));
+        }
+
+        if (session.ExactCapability is not { } capability)
+        {
+            return ResolvePreCompilationInputAvailability(session, workflowId);
+        }
+
+        CapabilityAdmissionSnapshot admission =
+            CapabilityAdmissionSnapshot.FromResolvedCapability(
+                capability,
+                session.AuthoringRevision);
+        if (currentReadiness is not null &&
+            StringComparer.Ordinal.Equals(currentReadiness.RouteId, admission.RouteId) &&
+            StringComparer.Ordinal.Equals(
+                currentReadiness.CapabilityFingerprint,
+                admission.CapabilityFingerprint) &&
+            StringComparer.Ordinal.Equals(
+                currentReadiness.CompilationFingerprint,
+                admission.CompilationFingerprint) &&
+            currentReadiness.ResolutionToken == admission.ResolutionToken &&
+            currentReadiness.AuthoringRevision == admission.AuthoringRevision)
+        {
+            return currentReadiness.Build;
+        }
+
+        CapabilityChildReadiness[] inputs =
+        [
+            .. session.Slots.Select(slot => Project(
+                slot,
+                session.InputSlotStatuses.FirstOrDefault(status =>
+                    StringComparer.Ordinal.Equals(status.SlotId, slot.DefinitionId)))),
+        ];
+        RuntimeDependencyReadinessRequest runtime =
+            RuntimeDependencyReadinessRequest.FromResolvedCapability(
+                capability,
+                session.AuthoringRevision);
+        return ResolveBuildAvailabilityBeforeRuntimeRefresh(
+            admission,
+            inputs,
+            runtime);
+    }
+
+    private static CapabilityActionAvailability ResolvePreCompilationInputAvailability(
+        ActiveSessionSnapshot session,
+        string workflowId)
+    {
+        List<RankedBlocker> blockers = [];
+        HashSet<string> handled = new(StringComparer.Ordinal);
+        HashSet<CapabilityActionBlocker> configurations = [];
+        foreach (AuthoringInputSlotStatus status in session.InputSlotStatuses)
+        {
+            if (status.Readiness == ResolvedChildReadiness.Blocked || status.BlocksBuild)
+            {
+                if (status.ConfigurationBlocker is { } configuration)
+                {
+                    if (configurations.Add(configuration))
+                    {
+                        blockers.Add(new RankedBlocker(0, configuration));
+                    }
+                }
+                else
+                {
+                    string? code = status.InspectionIssueCode ?? status.SelectionReadiness.IssueCode;
+                    blockers.Add(new RankedBlocker(0, Blocked(status.SlotId, status.SelectionReadiness.Reason,
+                        code is null ? null : new CompositionIssueCauseRef(CompositionIssueSource.Input, code, status.SlotId))));
+                }
+            }
+            else if (status.Readiness == ResolvedChildReadiness.PendingInput)
+            {
+                AuthoringSlotState? slot = session.Slots.FirstOrDefault(slot => slot.DefinitionId == status.SlotId);
+                blockers.Add(new RankedBlocker(1, Pending(status.SlotId, status.SelectionReadiness.Reason,
+                    InputLifecycle(slot, status))));
+            }
+            else
+            {
+                continue;
+            }
+
+            _ = handled.Add(status.SlotId);
+        }
+
+        foreach (AuthoringSlotState slot in session.Slots.Where(slot => !handled.Contains(slot.DefinitionId)))
+        {
+            if (slot.Lifecycle == AuthoringSlotLifecycle.Error)
+            {
+                blockers.Add(new RankedBlocker(2, Blocked(slot.DefinitionId)));
+            }
+
+            if (slot.SelectedPath is null || slot.Lifecycle is AuthoringSlotLifecycle.Empty or
+                AuthoringSlotLifecycle.Selected or AuthoringSlotLifecycle.Checking)
+            {
+                blockers.Add(new RankedBlocker(3, Pending(slot.DefinitionId,
+                    slot.Lifecycle == AuthoringSlotLifecycle.Checking
+                        ? "Wait for input verification to finish before continuing."
+                        : null,
+                    slot.Lifecycle)));
+            }
+        }
+
+        return blockers.Count == 0
+            ? Availability(Pending(workflowId, null))
+            : new CapabilityActionAvailability(blockers);
+    }
+
+    private static CapabilityActionBlocker Blocked(
+        string subjectId, string? message = null, CompositionIssueCauseRef? cause = null)
+    {
+        return new CapabilityActionBlocker(
+            CapabilityActionReadinessIssueCodes.InputBlocked,
+            CapabilityReadinessDimension.Input,
+            subjectId,
+            message ?? "Correct the selected input before continuing.",
+            CapabilityReadinessNextAction.CorrectInput)
+        {
+            Cause = cause,
+        };
+    }
+
+    private static CapabilityChildReadiness Project(
+        AuthoringSlotState slot,
+        AuthoringInputSlotStatus? status)
+    {
+        return status?.BlocksBuild == true ||
+            status?.Readiness == ResolvedChildReadiness.Blocked ||
+            slot.Lifecycle == AuthoringSlotLifecycle.Error
+            ? new CapabilityChildReadiness(
+                slot.DefinitionId,
+                ResolvedChildReadiness.Blocked,
+                status?.InspectionIssueCode ??
+                    status?.SelectionReadiness.IssueCode ??
+                    CapabilityActionReadinessIssueCodes.InputBlocked,
+                status?.SelectionReadiness.Reason ??
+                    "Correct the selected input before continuing.")
+            : status?.Readiness == ResolvedChildReadiness.PendingInput ||
+            slot.Lifecycle is AuthoringSlotLifecycle.Empty or
+                AuthoringSlotLifecycle.Selected or
+                AuthoringSlotLifecycle.Checking
+            ? new CapabilityChildReadiness(
+                slot.DefinitionId,
+                ResolvedChildReadiness.PendingInput,
+                inputLifecycle: InputLifecycle(slot, status))
+            : new CapabilityChildReadiness(
+            slot.DefinitionId,
+            status?.Readiness ?? ResolvedChildReadiness.Ready);
+    }
+
+    private static AuthoringSlotLifecycle? InputLifecycle(
+        AuthoringSlotState? slot,
+        AuthoringInputSlotStatus? status)
+    {
+        return slot?.Lifecycle == AuthoringSlotLifecycle.Checking
+            ? slot.Lifecycle
+            : status?.InspectionLifecycle ?? slot?.Lifecycle;
+    }
+
+    private static CapabilityActionBlocker Pending(
+        string subjectId,
+        string? message,
+        AuthoringSlotLifecycle? inputLifecycle = null)
+    {
+        return new CapabilityActionBlocker(
+            CapabilityActionReadinessIssueCodes.InputPending,
+            CapabilityReadinessDimension.Input,
+            subjectId,
+            message ?? "Load the required input before continuing.",
+            CapabilityReadinessNextAction.LoadRequiredInput)
+        {
+            InputLifecycle = inputLifecycle,
+        };
+    }
+
+    private static CapabilityActionAvailability Availability(CapabilityActionBlocker blocker)
+    {
+        return new CapabilityActionAvailability([new RankedBlocker(0, blocker)]);
+    }
+
     /// <summary>
     /// Requires compiled runtime dependencies for Preview when the workflow cannot produce
     /// a meaningful artifact without running its declared processor.
@@ -427,7 +639,7 @@ public static class CapabilityActionReadinessResolver
         {
             AddExecutionBlocker(admission, preview);
         }
-        AddPendingInputBlockers(inputs, preview);
+        AddInputBlockers(inputs.Where(static input => input.Readiness == ResolvedChildReadiness.PendingInput), preview);
 
         List<RankedBlocker> build = CreateBuildBlockers(admission, inputs);
         AddRuntimeBlockers(
@@ -560,33 +772,14 @@ public static class CapabilityActionReadinessResolver
             switch (input.Readiness)
             {
                 case ResolvedChildReadiness.Blocked:
-                    blockers.Add(new RankedBlocker(
-                        2,
-                        new CapabilityActionBlocker(
-                            CapabilityActionReadinessIssueCodes.InputBlocked,
-                            CapabilityReadinessDimension.Input,
-                            input.ChildId,
-                            input.Message!,
-                            CapabilityReadinessNextAction.CorrectInput)
-                        {
-                            Cause = input.IssueCode == CapabilityActionReadinessIssueCodes.InputBlocked
-                                ? new CompositionIssueCauseRef(CompositionIssueSource.Capability, input.IssueCode, input.ChildId,
-                                    CapabilityReadinessDimension.Input.ToString())
-                                : new CompositionIssueCauseRef(CompositionIssueSource.Input, input.IssueCode!, input.ChildId),
-                        }));
+                    CompositionIssueCauseRef cause = input.IssueCode == CapabilityActionReadinessIssueCodes.InputBlocked
+                        ? new CompositionIssueCauseRef(CompositionIssueSource.Capability, input.IssueCode, input.ChildId,
+                            CapabilityReadinessDimension.Input.ToString())
+                        : new CompositionIssueCauseRef(CompositionIssueSource.Input, input.IssueCode!, input.ChildId);
+                    blockers.Add(new RankedBlocker(2, Blocked(input.ChildId, input.Message, cause)));
                     break;
                 case ResolvedChildReadiness.PendingInput:
-                    blockers.Add(new RankedBlocker(
-                        3,
-                        new CapabilityActionBlocker(
-                            CapabilityActionReadinessIssueCodes.InputPending,
-                            CapabilityReadinessDimension.Input,
-                            input.ChildId,
-                            "Load the required input before continuing.",
-                            CapabilityReadinessNextAction.LoadRequiredInput)
-                        {
-                            InputLifecycle = input.InputLifecycle,
-                        }));
+                    blockers.Add(new RankedBlocker(3, Pending(input.ChildId, null, input.InputLifecycle)));
                     break;
                 case ResolvedChildReadiness.NotApplicable:
                 case ResolvedChildReadiness.Ready:
@@ -597,27 +790,6 @@ public static class CapabilityActionReadinessResolver
                         input.Readiness,
                         "Unknown child readiness.");
             }
-        }
-    }
-
-    private static void AddPendingInputBlockers(
-        IEnumerable<CapabilityChildReadiness> inputs,
-        List<RankedBlocker> blockers)
-    {
-        foreach (CapabilityChildReadiness input in inputs.Where(static input =>
-                     input.Readiness == ResolvedChildReadiness.PendingInput))
-        {
-            blockers.Add(new RankedBlocker(
-                3,
-                new CapabilityActionBlocker(
-                    CapabilityActionReadinessIssueCodes.InputPending,
-                    CapabilityReadinessDimension.Input,
-                    input.ChildId,
-                    "Load the required input before continuing.",
-                    CapabilityReadinessNextAction.LoadRequiredInput)
-                {
-                    InputLifecycle = input.InputLifecycle,
-                }));
         }
     }
 

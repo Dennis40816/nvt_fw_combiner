@@ -16,7 +16,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-nt51951-dp-first");
-        JsonElement goldenCase = golden.CaseByIc("51951");
+        JsonElement goldenCase = golden.CaseByIc("51951", "51951-dp-512k");
         string canonicalDpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         string canonicalTpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input"));
         byte[] originalDp = File.ReadAllBytes(canonicalDpPath);
@@ -77,11 +77,15 @@ public sealed partial class FirmwareInspectionSlotTests
             fact.Label == "DP Version" && fact.Value == "D05-00");
         Assert.Contains(dpSlot.FirmwareFacts, static fact =>
             fact.Label == "Jira Index" && fact.Value == "AUTO_PRJ-695");
+        Assert.Equal("Common (0x84)", Assert.Single(tpSlot.PrimaryFirmwareFacts,
+            static fact => fact.Label == "Event Buffer Version").Value);
+        Assert.Equal("C0 19 76 54", Assert.Single(tpSlot.PrimaryFirmwareFacts, static fact => fact.Label == "TP SVN").Value);
         Assert.True(viewModel.Merge.CanBuildMerge);
         Assert.True(viewModel.Merge.BuildMergeCommand.CanExecute(null));
 
         string outputPath = workspace.PathFor("nt51951-standard-merge.bin");
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.Equal(outputPath, viewModel.RunSession.LastRunResult.Output);

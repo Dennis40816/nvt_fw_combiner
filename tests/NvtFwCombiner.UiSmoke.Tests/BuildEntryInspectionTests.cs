@@ -21,7 +21,7 @@ public sealed class BuildEntryInspectionTests(ShellViewModelTestHostFixture fixt
     public async Task MergeBuildRoutedClickDoesNotRepeatAcceptedFirmwareInspection()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         int inspectionBatchCount = 0;
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         PresentationHostServices services = await Task.Run(
@@ -163,7 +163,7 @@ public sealed class BuildEntryInspectionTests(ShellViewModelTestHostFixture fixt
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-build-inspection");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         string? replacementPath = null;
         int inspectionBatchCount = 0;
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;

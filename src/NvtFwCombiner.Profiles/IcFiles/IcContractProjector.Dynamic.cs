@@ -36,13 +36,13 @@ internal static partial class IcContractProjector
                 return Missing<CompiledComposition>(selection, "Context.ReferenceBanks",
                     "bank materialization requires its layout and complete local compositions");
             }
-            if (selection.Plan.Kind is ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralReplace && profile.IcNumberInputMode is null)
+            if (selection.Plan.Traits.IsReference && profile.IcNumberInputMode is null)
             {
                 return Missing<CompiledComposition>(selection, "Profile.IcNumberInputMode", "the profile must declare its input mode");
             }
             CompiledRegionAccessContract access = ((IcFileResult<CompiledRegionAccessContract>.Success)projection.RegionAccessContract).Value;
             V2CompilationContext context;
-            if (selection.Plan.Kind == ExperienceIds.GeneralMerge)
+            if (selection.Plan.Traits.IsLogical)
             {
                 context = new LogicalOutputV2CompilationContext(identity);
             }
@@ -59,7 +59,7 @@ internal static partial class IcContractProjector
                 {
                     return Missing<CompiledComposition>(selection, "Context.Geometry", "a physical workflow is required");
                 }
-                if (selection.Plan.Kind == ExperienceIds.CtrlRamReplace && physicalFacts is null)
+                if (selection.Plan.Traits.IsCtrlRam && physicalFacts is null)
                 {
                     return Missing<CompiledComposition>(selection, "Context.CapturedMetadata", "reference metadata must be resolved by its declared IC owner");
                 }
@@ -71,11 +71,11 @@ internal static partial class IcContractProjector
                     return Missing<CompiledComposition>(selection, "Context.CapturedMetadata.ExactSource", "physical facts must retain the exact capture and declarations");
                 }
                 geometry = physicalFacts?.ImageMap.Geometry ?? geometry;
-                IcStep[] stages = [.. selection.Plan.Pre, .. selection.Plan.Steps, .. selection.Plan.Post];
-                bool runtimeReference = selection.Plan.Kind is ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralReplace;
-                bool conditional = runtimeReference && (stages.Any(static step => step.Kind == IcStepKind.Integrity) ||
+                bool runtimeReference = selection.Plan.Traits.IsReference;
+                bool conditional = runtimeReference && (selection.Plan.AllSteps.Any(static step => step.Kind == IcStepKind.Integrity) ||
                     selection.Plan.Settings.Any(static setting => setting.Id == "recompute-header-crc" && setting.Type == "boolean"));
-                string[] writeViews = runtimeReference ? ProjectProcessorWriteViews(catalog, selection, access, geometry) : [];
+                string[] writeViews = runtimeReference ? ProjectProcessorWriteViews(catalog, selection, access,
+                    geometry.Regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal)) : [];
                 context = new IcPhysicalMapCompilationContext(identity, selection.Plan.Kind, mapId,
                     geometry, original.Banks, physicalFacts?.TopologySelection ?? topology, compiled.SourceEnvelope, conditional, writeViews,
                     topologyRequirement: physicalFacts?.ImageMap.Applicability.TopologyRequirement ?? original.TopologyRequirement,
@@ -92,7 +92,7 @@ internal static partial class IcContractProjector
             CompiledProfilePromotion promotion = ProjectDynamicPromotion(profile);
             V2CompilationProvenance provenance = new(identity, context, promotion, profile.EvidenceRefs,
                 compiled.Validations, []);
-            CompiledAdditionalDelivery[] deliveries = ProjectDynamicDeliveries(selection, profile, context,
+            CompiledAdditionalDelivery[] deliveries = ProjectDynamicDeliveries(selection, context,
                 ((IcFileResult<CompiledOutputNamingRequirement>.Success)projection.OutputNamingRequirement).Value);
             V2CompiledCompositionDetails details = new(profile.ProfileId, profile.ProfileVersion, selection.Plan.Kind,
                 selection.Plan.Initial.Kind == IcInitialKind.Clone ? CompositionKind.Replace : CompositionKind.Merge,
@@ -114,12 +114,10 @@ internal static partial class IcContractProjector
     }
 
     private static string[] ProjectProcessorWriteViews(IcRuleCatalog catalog, IcRuleSelection selection,
-        CompiledRegionAccessContract access, FirmwareMapGeometry geometry)
+        CompiledRegionAccessContract access, IReadOnlyDictionary<string, FirmwareRegion> regions)
     {
         List<string> ids = [];
-        Dictionary<string, FirmwareRegion> regions = geometry.Regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal);
-        foreach (IcStep step in selection.Plan.Pre.Concat(selection.Plan.Steps).Concat(selection.Plan.Post)
-            .Where(step => step.Kind == IcStepKind.Integrity && IcRuleSelector.Matches(step.When, selection.Facts, step.Mark)))
+        foreach (IcStep step in selection.ActiveIntegritySteps)
         {
             if (step.Run is null || catalog.Invocations[step.Run] is not IcExternalInvocation invocation)
             {

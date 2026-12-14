@@ -56,7 +56,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             {
                 expandedArguments = null;
                 issue = new CompositionIssue(
-                    "external-tool.staged-artifact.unknown",
+                    ExternalToolIssueCodes.StagedArtifactUnknown,
                     "External processor manifest references an artifact that the plan did not stage.");
                 return false;
             }
@@ -70,7 +70,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         {
             expandedArguments = null;
             issue = new CompositionIssue(
-                "external-tool.staged-artifact.unused",
+                ExternalToolIssueCodes.StagedArtifactUnused,
                 $"External processor staged artifact '{unusedArtifact.ArtifactId}' is not referenced by the manifest.");
             return false;
         }
@@ -111,7 +111,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             if (!allowed.Contains(name) || Directory.Exists(entry))
             {
                 return new CompositionIssue(
-                    "external-tool.unexpected-output-file",
+                    ExternalToolIssueCodes.UnexpectedOutputFile,
                     $"External processor produced unexpected staging entry '{name}'.");
             }
         }
@@ -126,25 +126,14 @@ internal sealed partial class LegacyCombinerProcessorAdapter
     {
         foreach (ExternalProcessorStagedArtifact artifact in stagedArtifacts)
         {
-            string path = stagedArtifactPaths[artifact.ArtifactId];
-            if (!File.Exists(path))
+            CompositionIssue? issue = await VerifyArtifactAsync(
+                stagedArtifactPaths[artifact.ArtifactId], artifact, null, cancellationToken).ConfigureAwait(false);
+            if (issue is not null)
             {
-                return new CompositionIssue(
-                    "external-tool.staged-artifact.modified",
-                    $"External processor removed staging artifact '{artifact.ArtifactId}'.");
-            }
-
-            if (!await StagedArtifactFileVerifier
-                    .MatchesAsync(path, artifact.Bytes, cancellationToken)
-                    .ConfigureAwait(false))
-            {
-                return new CompositionIssue(
-                    "external-tool.staged-artifact.modified",
-                    $"External processor modified staging artifact '{artifact.ArtifactId}'.");
+                return issue;
             }
         }
 
         return null;
     }
-
 }

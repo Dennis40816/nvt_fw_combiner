@@ -77,38 +77,85 @@ public sealed partial class RunAndHexEditorTests
         Assert.False(planningOnlyProgress.IsAttached);
     }
 
-    /// <summary>Typed Application progress returns to the captured UI context before Presentation mutates state.</summary>
-    [Fact]
-    public async Task TypedCompositionProgressReturnsToUiThread()
+    /// <summary>Each preview projects ordered steps on the UI thread and clears the previous run before reuse.</summary>
+    [Theory]
+    [InlineData(ExperienceIds.GeneralMerge)]
+    [InlineData(ExperienceIds.StandardMerge)]
+    [InlineData(ExperienceIds.AbMerge)]
+    [InlineData(ExperienceIds.CtrlRamReplace)]
+    public async Task TypedCompositionProgressReturnsToUiThread(string workflow)
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-typed-progress-thread");
-        MainWindowViewModel viewModel = ConfigureRunnableGeneralMerge(workspace);
-        List<int> progressThreadIds = [];
-        List<CompositionRunPhase> phases = [];
+        MainWindowViewModel viewModel;
+        if (workflow == ExperienceIds.GeneralMerge)
+        {
+            viewModel = ConfigureRunnableGeneralMerge(workspace);
+        }
+        else if (workflow == ExperienceIds.AbMerge)
+        {
+            viewModel = await MergeWorkflowTests.CreateAbOutputNamingModelAsync(workspace);
+        }
+        else if (workflow == ExperienceIds.CtrlRamReplace)
+        {
+            using var golden = StandardMergeGoldenManifest.Load();
+            viewModel = CreateCtrlRamVersionReadyViewModel(golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash")), workspace);
+        }
+        else
+        {
+            viewModel = ConfigureStandardPreview(workspace, ShellLanguage.English);
+        }
+
+        List<CompositionRunPhase> expected =
+        [
+            CompositionRunPhase.Preparing,
+            CompositionRunPhase.ReadingInputs,
+            CompositionRunPhase.ExecutingComposition,
+            CompositionRunPhase.ValidatingOutput,
+            CompositionRunPhase.PreparingReport,
+        ];
+        if (workflow == ExperienceIds.CtrlRamReplace)
+        {
+            expected.Insert(3, CompositionRunPhase.RunningExternalProcessor);
+        }
+
+        CompositionRunProgressViewModel progress = viewModel.RunSession.CompositionProgress;
+        List<(int Thread, CompositionRunPhase? Phase, IReadOnlyList<CompositionRunProgressStepViewModel> Steps)> snapshots = [];
         using var uiThread = new UiThreadTestContext();
-        viewModel.RunSession.CompositionProgress.PropertyChanged += (_, args) =>
+        progress.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(CompositionRunProgressViewModel.CurrentPhase))
             {
-                progressThreadIds.Add(Environment.CurrentManagedThreadId);
-                phases.Add(Assert.IsType<CompositionRunPhase>(viewModel.RunSession.CompositionProgress.CurrentPhase));
+                snapshots.Add((Environment.CurrentManagedThreadId, progress.CurrentPhase, progress.Steps));
             }
         };
 
-        await uiThread.InvokeAsync(async () => await viewModel.Merge.PreviewMergeCommand.ExecuteAsync(null));
+        for (int run = 0; run < 2; run++)
+        {
+            snapshots.Clear();
+            await uiThread.InvokeAsync(() => workflow == ExperienceIds.CtrlRamReplace
+                ? viewModel.Replace.PreviewReplaceCommand.ExecuteAsync(null)
+                : viewModel.Merge.PreviewMergeCommand.ExecuteAsync(null));
 
-        Assert.NotEmpty(progressThreadIds);
-        Assert.All(progressThreadIds, threadId => Assert.Equal(uiThread.ThreadId, threadId));
-        Assert.Equal(
-            [
-                CompositionRunPhase.Preparing,
-                CompositionRunPhase.ReadingInputs,
-                CompositionRunPhase.ExecutingComposition,
-                CompositionRunPhase.ValidatingOutput,
-                CompositionRunPhase.PreparingReport,
-            ],
-            phases);
-        Assert.False(viewModel.RunSession.IsRunInProgress);
+            Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
+            Assert.False(viewModel.RunSession.IsRunInProgress);
+            Assert.All(snapshots, snapshot => Assert.Equal(uiThread.ThreadId, snapshot.Thread));
+            if (run == 1)
+            {
+                Assert.Null(snapshots[0].Phase);
+                Assert.Empty(snapshots[0].Steps);
+                snapshots.RemoveAt(0);
+            }
+
+            Assert.Equal(expected, snapshots.Select(snapshot => Assert.IsType<CompositionRunPhase>(snapshot.Phase)));
+            for (int index = 0; index < expected.Count; index++)
+            {
+                IReadOnlyList<CompositionRunProgressStepViewModel> steps = snapshots[index].Steps;
+                Assert.Equal(expected, steps.Select(step => step.Phase));
+                Assert.All(steps.Take(index), step => Assert.True(step.IsCompleted));
+                Assert.True(steps[index].IsActive);
+                Assert.All(steps.Skip(index + 1), step => Assert.Equal(CompositionRunProgressStepState.Pending, step.State));
+            }
+        }
     }
 
     /// <summary>Build announces the committed artifact before background report projection becomes ready.</summary>
@@ -134,7 +181,8 @@ public sealed partial class RunAndHexEditorTests
             }
         };
 
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.Contains(CompositionRunDeliveryState.ArtifactCommitted, states);
         Assert.Equal(CompositionRunDeliveryState.ReportReady, states[^1]);
@@ -185,7 +233,8 @@ public sealed partial class RunAndHexEditorTests
             viewModel.RunSession.CancelActiveRun();
         };
 
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.Equal(1, interrupted);
         AssertCommittedOutputWithoutReport(viewModel, outputPath, title, sizeUnit, reportFailure, progressLabel);
@@ -267,7 +316,8 @@ public sealed partial class RunAndHexEditorTests
             throw CreateSyntheticFailure(exceptionName, "Synthetic post-commit failure.");
         };
 
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.Equal(1, injected);
         AssertCommittedOutputWithoutReport(viewModel, outputPath, title, sizeUnit, reportFailure, progressLabel);
@@ -320,7 +370,8 @@ public sealed partial class RunAndHexEditorTests
         viewModel.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
         Assert.False(viewModel.IsLatestOutputActionVisible);
 
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.Equal("Build output committed; report unavailable", viewModel.RunSession.LastRunResult.Title);
         Assert.False(BuildOutcomeTests.HasCompletionToast(viewModel));
@@ -434,7 +485,7 @@ public sealed partial class RunAndHexEditorTests
         string generatedJson = ReportJsonSamples.Succeeded(
             runId: "generated-report",
             startedAtUtc: "2026-07-02T00:00:00Z");
-        ReportReviewViewModel generated = ReportReviewViewModel.FromJson(generatedJson, "build report");
+        var generated = ReportReviewViewModel.FromJson(generatedJson, "build report");
         RecordReportNotifications(reports, notifications);
         failOpen = true;
 
@@ -514,7 +565,7 @@ public sealed partial class RunAndHexEditorTests
         string hookJson = ReportJsonSamples.Succeeded(
             runId: "hook-report",
             startedAtUtc: "2026-07-02T00:00:00Z");
-        ReportReviewViewModel hookReport = ReportReviewViewModel.FromJson(hookJson, "preview report");
+        var hookReport = ReportReviewViewModel.FromJson(hookJson, "preview report");
         bool publishFromHook = false;
         ReportPresentationViewModel? reports = null;
         reports = new ReportPresentationViewModel(
@@ -532,7 +583,7 @@ public sealed partial class RunAndHexEditorTests
         string openedJson = ReportJsonSamples.Succeeded(
             runId: "opened-report",
             startedAtUtc: "2026-07-03T00:00:00Z");
-        ReportReviewViewModel opened = ReportReviewViewModel.FromJson(openedJson, "build report");
+        var opened = ReportReviewViewModel.FromJson(openedJson, "build report");
         publishFromHook = true;
 
         reports.PublishGeneratedReport(opened, openedJson, "Build", show: true);
@@ -1093,7 +1144,6 @@ public sealed partial class RunAndHexEditorTests
                     (progress, cancellationToken) => TestHost.CompositionExecution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             acceptedSession,
-                            new Dictionary<string, string>(StringComparer.Ordinal),
                             build: false),
                         progress,
                         cancellationToken),
@@ -1181,13 +1231,8 @@ public sealed partial class RunAndHexEditorTests
         string buildLabel)
     {
         ShellLanguage language = Enum.Parse<ShellLanguage>(languageName);
-        using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-run-progress");
-        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel(language);
-        viewModel.ShowMergeCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51926";
-        golden.CopyInputFilesToMergeSlots(viewModel, workspace, goldenCase);
+        MainWindowViewModel viewModel = ConfigureStandardPreview(workspace, language);
         List<string> activeLabels = [];
         bool wasInProgress = false;
         int labelNotifications = 0;
@@ -1210,7 +1255,8 @@ public sealed partial class RunAndHexEditorTests
         };
 
         await viewModel.Merge.PreviewMergeCommand.ExecuteAsync(null);
-        await viewModel.Merge.BuildMergeAsync(workspace.PathFor("output.bin"));
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(workspace.PathFor("output.bin"));
 
         Assert.Equal([previewLabel, buildLabel], activeLabels);
         Assert.Equal(2, labelNotifications);
@@ -1219,6 +1265,16 @@ public sealed partial class RunAndHexEditorTests
         Assert.Equal(
             CompositionRunPhase.PreparingReport,
             viewModel.RunSession.CompositionProgress.CurrentPhase);
+    }
+
+    private static MainWindowViewModel ConfigureStandardPreview(TempWorkspace workspace, ShellLanguage language)
+    {
+        using var golden = StandardMergeGoldenManifest.Load();
+        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel(language);
+        viewModel.ShowMergeCommand.Execute(null);
+        viewModel.WorkflowSession.SelectedIc = "NT51926";
+        golden.CopyInputFilesToMergeSlots(viewModel, workspace, golden.CaseByIc("51926", "nt51926-gen-flash"));
+        return viewModel;
     }
 
     private static MainWindowViewModel ConfigureRunnableGeneralMerge(

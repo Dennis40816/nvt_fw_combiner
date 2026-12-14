@@ -32,19 +32,19 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
         Justification = "The returned host owns the window and closes and disposes it in DisposeAsync.")]
     internal static async Task<MergeOutputLayoutTestHost> CreateAsync(TempWorkspace workspace,
         int width = 1280, int height = 1000, bool dark = false, bool chinese = false,
-        IIcFileStateSession? icFileStateSession = null, IFileRevealService? fileReveal = null,
+        IFileRevealService? fileReveal = null,
         IVendorOptionsSession? vendorOptionsSession = null,
         Func<IFirmwareInspection, IFirmwareInspection>? firmwareInspectionDecorator = null)
     {
         PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(workspace, fileReveal);
-        if (icFileStateSession is not null || vendorOptionsSession is not null || firmwareInspectionDecorator is not null)
+        if (vendorOptionsSession is not null || firmwareInspectionDecorator is not null)
         {
             PresentationCompositionServices composition = firmwareInspectionDecorator is null ? services.Composition
                 : services.Composition.WithFirmwareInspection(firmwareInspectionDecorator(services.Composition.FirmwareInspection));
             services = new PresentationHostServices(composition, services.FileReveal, services.SupportMatrix,
                 services.SystemInformation, services.SystemDiagnosticsExporter, services.RawBinaryEditorFileSessions,
                 services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader, services.LocalFiles,
-                services.LocalStateDirectory, icFileStateSession, vendorOptionsSession);
+                services.LocalStateDirectory, vendorOptionsSession);
         }
         MainWindow? window = null;
         try
@@ -77,12 +77,12 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
     }
 
     /// <summary>Loads the canonical Standard inputs through the workflow session.</summary>
-    internal async Task LoadStandardAsync(string ic = "NT51929")
+    internal async Task LoadStandardAsync(string ic = "NT51929", string caseId = "nt51929-gen-flash")
     {
         Shell.WorkflowSession.SelectedIc = ic;
         Shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement inputs = golden.CaseByIc(ic[2..]).GetProperty("inputs");
+        JsonElement inputs = golden.CaseByIc(ic[2..], caseId).GetProperty("inputs");
         FirmwareSlotViewModel[] slots = [.. Shell.Merge.MergeSlots];
         foreach (FirmwareSlotViewModel slot in slots)
         {
@@ -206,6 +206,29 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
     internal Rect Bounds(Control control)
     {
         return new(control.TranslatePoint(default, Window)!.Value, control.Bounds.Size);
+    }
+
+    internal void Press(PhysicalKey key)
+    {
+        Window.KeyPressQwerty(key, RawInputModifiers.None);
+        Window.KeyReleaseQwerty(key, RawInputModifiers.None);
+        Render();
+    }
+
+    /// <summary>Opens the output delivery dialog with the Merge page's Build button.</summary>
+    internal async Task OpenBuildDialogAsync()
+    {
+        Button build = Window.BuildPart<Button>("Merge", "BuildButton");
+        Assert.True(build.Focus());
+        Press(PhysicalKey.Enter);
+
+        using CancellationTokenSource wait = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        wait.CancelAfter(TimeSpan.FromSeconds(10));
+        while (!Shell.OutputDelivery.IsOpen)
+        {
+            await Task.Delay(10, wait.Token);
+            Dispatcher.UIThread.RunJobs();
+        }
     }
 
     /// <summary>Pumps the shared headless renderer without a timed wait.</summary>

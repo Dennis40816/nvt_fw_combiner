@@ -161,11 +161,8 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             requiredMetadataStructureIds is null
                 ? GetStructuresForMap(map.MapId)
                 : GetRequiredMetadataStructuresForMap(map, requiredMetadataStructureIds);
-        FirmwareMetadataStructureResolution[] structureResolutions =
-        [
-            .. metadataStructures
-                .Select(structure => ResolveMetadataStructure(map.MapId, structure.StructureId, inputs)),
-        ];
+        IReadOnlyList<FirmwareMetadataStructureResolution> structureResolutions = ResolveMetadataStructures(
+            map.MapId, metadataStructures.Select(static structure => structure.StructureId), inputs);
         if (structureResolutions.Any(static resolution =>
                 resolution.Status == FirmwareMetadataStructureResolutionStatus.Rejected))
         {

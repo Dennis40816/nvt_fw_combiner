@@ -25,7 +25,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
             identity,
             "ready",
             argumentsPath,
-            TimeSpan.FromSeconds(5),
+            ManagedLauncherEntryCoordinator.StartupHangGuard,
             TestContext.Current.CancellationToken);
         await Task.Delay(500, TestContext.Current.CancellationToken);
 
@@ -59,7 +59,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                 identity,
                 "ready",
                 argumentsPath: null,
-                TimeSpan.FromSeconds(5),
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 TestContext.Current.CancellationToken).AsTask();
             using var reader = new StreamReader(admissionPipe);
 
@@ -110,7 +110,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                 identity,
                 "ready",
                 argumentsPath: null,
-                TimeSpan.FromSeconds(5),
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(LauncherProcessStartOutcome.StartFailed, result.Outcome);
@@ -184,7 +184,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                 statePath,
                 candidate,
                 candidateLease,
-                TimeSpan.FromSeconds(5),
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 TestContext.Current.CancellationToken);
 
             Environment.SetEnvironmentVariable("NVT_READY_PROBE_BEHAVIOR", "ready");
@@ -197,7 +197,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                 statePath,
                 lkg,
                 lkgLease,
-                TimeSpan.FromSeconds(5),
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 TestContext.Current.CancellationToken);
             Assert.Equal(LauncherProcessStartOutcome.StartFailed, candidateResult.Outcome);
             Assert.Equal(LauncherProcessStartOutcome.Ready, lkgResult.Outcome);
@@ -264,12 +264,12 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                 statePath,
                 identity,
                 candidateLease,
-                TimeSpan.FromSeconds(10),
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 TestContext.Current.CancellationToken).AsTask();
             using var reader = new StreamReader(admissionPipe);
             using var receiptDeadline = CancellationTokenSource.CreateLinkedTokenSource(
                 TestContext.Current.CancellationToken);
-            receiptDeadline.CancelAfter(TimeSpan.FromSeconds(10));
+            receiptDeadline.CancelAfter(ManagedLauncherEntryCoordinator.StartupHangGuard);
             string? admitted = await reader.ReadLineAsync(receiptDeadline.Token);
             expiry.Cancel();
             LauncherProcessStartResult candidate = await candidateStart;
@@ -281,7 +281,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                 statePath,
                 identity,
                 lkgLease,
-                TimeSpan.FromSeconds(5),
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 TestContext.Current.CancellationToken);
             Assert.Equal(LauncherProcessStartOutcome.ReadyTimeout, candidate.Outcome);
             Assert.Equal(LauncherProcessStartOutcome.Ready, lkg.Outcome);
@@ -396,7 +396,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                 identity,
                 "ready-tree-root",
                 argumentsPath: null,
-                TimeSpan.FromSeconds(5),
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 TestContext.Current.CancellationToken);
             rootId = await AnonymousPipeManagedApplicationProcessTests.WaitForProcessMarkerAsync(
                 marker + ".root");
@@ -465,7 +465,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
             identity,
             "invalid",
             argumentsPath: null,
-            TimeSpan.FromSeconds(5),
+            ManagedLauncherEntryCoordinator.StartupHangGuard,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(LauncherProcessStartOutcome.InvalidReadySignal, result.Outcome);
@@ -540,7 +540,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
             identity,
             "termination-unconfirmed",
             argumentsPath: null,
-            TimeSpan.FromSeconds(5),
+            ManagedLauncherEntryCoordinator.StartupHangGuard,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(LauncherProcessStartOutcome.TerminationUnconfirmed, result.Outcome);
@@ -633,7 +633,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                 Path.Combine(workspace.Root, "state.json"),
                 identity,
                 executableLease,
-                TimeSpan.FromSeconds(5),
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 TestContext.Current.CancellationToken);
 
         Assert.Equal(LauncherProcessStartOutcome.StartFailed, result.Outcome);
@@ -672,7 +672,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                 Path.Combine(workspace.Root, "state.json"),
                 identity,
                 executableLease,
-                TimeSpan.FromSeconds(5),
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 TestContext.Current.CancellationToken);
 
         Assert.Equal(LauncherProcessStartOutcome.StartFailed, result.Outcome);

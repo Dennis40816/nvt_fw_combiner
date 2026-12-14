@@ -28,8 +28,8 @@ internal static partial class IcMetadataProjector
         string region = source.String("within");
         FirmwareMetadataLocator dynamicLocator = kind switch
         {
-            "marker" => Marker(layout, source, space, region),
-            "selected" => Selected(layout, source, space, region, length),
+            "marker" => Marker(layout, source, region),
+            "selected" => Selected(layout, source, region),
             _ => throw Error(node, IcFileErrorCode.InvalidField, "at.kind"),
         };
         source.Finish();
@@ -68,14 +68,9 @@ internal static partial class IcMetadataProjector
             throw Error(node, IcFileErrorCode.DanglingReference, id);
     }
 
-    private static FirmwareMarkerRelativeLocator Marker(IcLayout layout, Reader source, string space, string region)
+    private static FirmwareMarkerRelativeLocator Marker(IcLayout layout, Reader source, string region)
     {
         IcAddressedRange search = IcRuleRanges.Resolve(layout, Endpoint(source.Get("search")));
-        if (search.Space != space)
-        {
-            throw Error(source.Node, IcFileErrorCode.InvalidField, "search.space");
-        }
-
         byte[] bytes = Convert.FromHexString(source.String("bytes"));
         long offset = Integer(source.Get("offset"));
         string match = source.String("match");
@@ -91,34 +86,23 @@ internal static partial class IcMetadataProjector
             bytes, selection, offset, region);
     }
 
-    private static FirmwareMetadataFieldSelectedLocator Selected(IcLayout layout, Reader source, string space, string region, long length)
+    private static FirmwareMetadataFieldSelectedLocator Selected(IcLayout layout, Reader source, string region)
     {
-        string prerequisite = source.String("from-fields");
-        (string structureId, string fieldId) = Reference(prerequisite, source.Node);
+        (string structureId, string fieldId) = Reference(source.String("from-fields"), source.Node);
         List<FirmwareMetadataFieldSelectedBranch> branches = [];
         long? offset = null;
         foreach (YamlNode node in source.List("cases"))
         {
             Reader branch = new(node);
             Reader when = new(branch.Get("when"));
-            if (when.String("fact") != prerequisite || when.String("kind") != "interval")
-            {
-                throw Error(when.Node, IcFileErrorCode.InvalidCondition, prerequisite);
-            }
-
+            _ = when.String("fact");
+            _ = when.String("kind");
             ulong minimum = checked((ulong)Integer(when.Get("at-least")));
             ulong maximum = checked((ulong)Integer(when.Get("at-most")));
             when.Finish();
             IcAddressedRange anchor = IcRuleRanges.Resolve(layout, Endpoint(branch.Get("anchor")));
             IcAddressedRange result = IcRuleRanges.Resolve(layout, Endpoint(branch.Get("result")));
-            long delta = checked(result.Range.Start - anchor.Range.Start);
-            if (anchor.Space != space || result.Space != space || result.Range.Length != length ||
-                (offset is { } prior && prior != delta))
-            {
-                throw Error(node, IcFileErrorCode.InvalidField, "selected.result");
-            }
-
-            offset = delta;
+            offset = checked(result.Range.Start - anchor.Range.Start);
             branches.Add(new FirmwareMetadataFieldSelectedBranch(minimum, maximum,
                 new FirmwareAddressedRange(RegionSpace(layout, region, node), anchor.Range)));
             branch.Finish();

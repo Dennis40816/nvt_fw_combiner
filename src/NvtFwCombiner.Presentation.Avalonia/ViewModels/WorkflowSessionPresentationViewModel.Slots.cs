@@ -157,18 +157,10 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             return;
         }
         bool clearsBase = slotsToClear.Contains(_replace.ReplaceBaseSlot);
-        if (context.IsReplace)
-        {
-            _replace.InvalidateCtrlRamInputSelectionState();
-        }
-        InvalidateFirmwareInspection(context.Owner, clearBaseProjection: clearsBase);
-        InvalidateFirmwareIcMismatch();
-        InvalidateFirmwareNumberMismatch();
+        InvalidateSlotInspection(context, clearsBase);
         foreach (FirmwareSlotViewModel retained in InspectionSlots(context).Where(static item => item.HasFile))
         {
-            retained.SetFirmwareFacts([]);
-            retained.ClearInputInspection();
-            retained.ClearCurrentInspectionProjection();
+            retained.ClearInspection();
         }
         foreach (FirmwareSlotViewModel selected in slotsToClear)
         {
@@ -199,11 +191,15 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         await refresh;
     }
 
-    private Task ClearSlotFileFromCommandAsync(string? slotId)
+    private void InvalidateSlotInspection(WorkflowInspectionContext context, bool clearsBase)
     {
-        return string.IsNullOrWhiteSpace(slotId)
-            ? Task.CompletedTask
-            : ClearSlotFileAsync(slotId);
+        if (context.IsReplace)
+        {
+            _replace.InvalidateCtrlRamInputSelectionState();
+        }
+        InvalidateFirmwareInspection(context.Owner, clearBaseProjection: clearsBase);
+        InvalidateFirmwareIcMismatch();
+        InvalidateFirmwareNumberMismatch();
     }
 
     private FirmwareSlotViewModel? SelectSlotFile(
@@ -215,42 +211,23 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
         FirmwareSlotViewModel? slot = FindInspectionSlot(context, slotId);
-        if (slot is null)
+        if (slot is null || (context.IsStandardMerge && _merge.IsStandardMergeSlot(slot) && !slot.CanSelectFile))
         {
             return null;
         }
 
-        if (context.IsStandardMerge &&
-            _merge.IsStandardMergeSlot(slot) &&
-            !slot.CanSelectFile)
-        {
-            return null;
-        }
-
-        if (context.IsReplace)
-        {
-            _replace.InvalidateCtrlRamInputSelectionState();
-        }
-        InvalidateFirmwareInspection(
-            context.Owner,
-            clearBaseProjection: slot.SlotId == _replace.ReplaceBaseSlot.SlotId);
-        InvalidateFirmwareIcMismatch();
-        InvalidateFirmwareNumberMismatch();
+        bool isBase = slot.SlotId == ReplaceBaseSlot.SlotId;
+        InvalidateSlotInspection(context, isBase);
         slot.FilePath = path;
         slot.SetFirmwareFacts([]);
         slot.ClearInputInspection();
         NotifySlotFileOutputNames();
 
-        if (slot.SlotId == _replace.ReplaceBaseSlot.SlotId && context.IsCtrlRamReplace)
+        if (isBase && context.IsCtrlRamReplace)
         {
             _replace.ClearCtrlRamInspectionDisplay();
         }
-        else if ((context.IsStandardMerge && _merge.IsStandardMergeSlot(slot)) ||
-            (context.IsAbMerge && _merge.AbMergeAddressSpaceBySlotId.ContainsKey(slot.SlotId)))
-        {
-            _merge.RefreshMergeMemoryMapState();
-        }
-        else if (slot.SlotId == _replace.ReplaceBaseSlot.SlotId || slot.RegionId is not null)
+        else if (context.IsReplace && (isBase || slot.RegionId is not null))
         {
             _replace.RefreshReplaceMemoryMapState();
         }

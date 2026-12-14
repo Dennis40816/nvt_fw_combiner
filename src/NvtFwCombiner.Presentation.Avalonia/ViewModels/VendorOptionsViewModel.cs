@@ -23,6 +23,7 @@ internal sealed class VendorOptionsViewModel(IVendorOptionsSession? session, Fun
     public IReadOnlyList<VendorListEntry> Vendors { get; private set; } = [];
     public ObservableCollection<VendorSettingViewModel> Settings { get; } = [];
     public bool HasSettings => Settings.Count > 0;
+    internal Domain.Firmware.Integrity.VendorFooterIntent? FooterIntent => session?.FooterIntent;
     public long? OutputLength => session?.OutputLength;
     public string Warning { get; private set; } = string.Empty;
 

@@ -8,54 +8,15 @@ namespace NvtFwCombiner.Infrastructure.ExternalTools;
 
 public sealed partial class StagedExternalProcessorHost
 {
-    private async ValueTask<CompositionIssue?> RunProcessAsync(
-        Session session,
-        IReadOnlyList<string> arguments,
-        string? commandId,
-        CancellationToken cancellationToken)
-    {
-        ExternalProcessStartInfo startInfo = new(
-            session.ExecutablePath,
-            session.RunDirectory,
-            arguments,
-            TimeSpan.FromSeconds(session.Manifest.TimeoutSeconds));
-        ExternalProcessResult result = await _processRunner.RunAsync(startInfo, cancellationToken).ConfigureAwait(false);
-        session.ExecutedCommands.Add(startInfo.ToExecutedCommand());
-        string subject = commandId is null ? "External processor" : $"External processor command '{commandId}'";
-        if (result.TimedOut)
-        {
-            return new CompositionIssue(
-                "external-tool.process.timeout",
-                subject + " timed out." + ExternalProcessCleanupText.Suffix(result));
-        }
-
-        if (result.ExitCode != 0)
-        {
-            return new CompositionIssue(
-                "external-tool.process.failed",
-                session.Adapter.DescribeProcessFailure(commandId, result) + ExternalProcessCleanupText.Suffix(result));
-        }
-
-        // No adapter may read or normalize staged results while cleanup is incomplete.
-        return result.Cleanup == ExternalProcessCleanup.Complete
-            ? null
-            : new CompositionIssue(
-                ExternalProcessCleanupText.IssueCode,
-                subject + " exited, but " + ExternalProcessCleanupText.Describe(result.Cleanup));
-    }
-
     /// <summary>One sequential invocation's host-owned staging and audit custody; never shared between runs.</summary>
     internal sealed class Session(
-        StagedExternalProcessorHost host,
-        IStagedExternalProcessorAdapter adapter,
+        IExternalProcessRunner processRunner,
         ExternalProcessorRequest request,
         ExternalCombinerToolManifest manifest,
         StagedExternalProcessorInvocation invocation,
         string runDirectory,
         string executablePath)
     {
-        internal IStagedExternalProcessorAdapter Adapter { get; } = adapter;
-
         internal ExternalProcessorRequest Request { get; } = request;
 
         internal ExternalCombinerToolManifest Manifest { get; } = manifest;
@@ -63,8 +24,6 @@ public sealed partial class StagedExternalProcessorHost
         internal StagedExternalProcessorInvocation Invocation { get; } = invocation;
 
         internal string RunDirectory { get; } = runDirectory;
-
-        internal string ExecutablePath { get; } = executablePath;
 
         internal string InputPath => Path.Combine(RunDirectory, Invocation.InputRelativePath);
 
@@ -74,14 +33,41 @@ public sealed partial class StagedExternalProcessorHost
         internal List<ExternalProcessInvocation> ExecutedCommands { get; } = [];
 
         internal IReadOnlyList<ExternalProcessInvocation> ExceptionCommands =>
-            Adapter.RetainCommandsOnException(Request) ? [.. ExecutedCommands] : [];
+            Invocation.ManifestInvocation is null ? ExecutedCommands : [];
 
-        internal ValueTask<CompositionIssue?> RunAsync(
+        internal async ValueTask<CompositionIssue?> RunAsync(
             IReadOnlyList<string> arguments,
             string? commandId,
             CancellationToken cancellationToken)
         {
-            return host.RunProcessAsync(this, arguments, commandId, cancellationToken);
+            ExternalProcessStartInfo startInfo = new(
+                executablePath,
+                RunDirectory,
+                arguments,
+                TimeSpan.FromSeconds(Manifest.TimeoutSeconds));
+            ExternalProcessResult result = await processRunner.RunAsync(startInfo, cancellationToken).ConfigureAwait(false);
+            ExecutedCommands.Add(startInfo.ToExecutedCommand());
+            string subject = commandId is null ? "External processor" : $"External processor command '{commandId}'";
+            if (result.TimedOut)
+            {
+                return new CompositionIssue(
+                    ExternalToolIssueCodes.ProcessTimeout,
+                    subject + " timed out." + ExternalProcessCleanupText.Suffix(result));
+            }
+
+            if (result.ExitCode != 0)
+            {
+                return new CompositionIssue(
+                    ExternalToolIssueCodes.ProcessFailed,
+                    LegacyCombinerProcessorAdapter.DescribeProcessFailure(commandId, result) + ExternalProcessCleanupText.Suffix(result));
+            }
+
+            // No adapter may read or normalize staged results while cleanup is incomplete.
+            return result.Cleanup == ExternalProcessCleanup.Complete
+                ? null
+                : new CompositionIssue(
+                    ExternalProcessCleanupText.IssueCode,
+                    subject + " exited, but " + ExternalProcessCleanupText.Describe(result.Cleanup));
         }
     }
 }

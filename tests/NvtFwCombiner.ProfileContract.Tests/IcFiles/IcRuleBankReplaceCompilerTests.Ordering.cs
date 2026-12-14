@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
@@ -25,16 +26,15 @@ public sealed partial class IcRuleBankReplaceCompilerTests
             template.Alignment, template.Reason, template.TargetRegionId, template.Provenance);
         bank = bank with { Mappings = [mapping] };
         request = request with { Banks = request.Banks.SetItem(bankIndex, bank) };
-        IcRuleSelection local = IcRuleCompiler.SelectBankLocal(catalog, selection, bank.BankInstanceId, request.Topology);
-        IcRuleCompileRequest localRequest = IcRuleCompiler.CreateBankLocalRequest(selection, local, request, bank,
-            local.Layout.Size.Length!.Value);
 
-        IcCompiledRulePlan compiledLocal = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, local, localRequest));
         IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection, request));
 
-        Assert.Equal(mapping.Sequence, Assert.Single(compiledLocal.Plan.OrderedOperations,
+        (BankReferencePlanBinding binding, IcCompiledBankLocal local) = compiled.BankLocals[bankIndex];
+        Assert.Equal(bank.BankInstanceId, binding.BankInstanceId);
+        Assert.Same(binding.LocalPlan, local.Compiled.Plan);
+        Assert.Equal(mapping.Sequence, Assert.Single(local.Compiled.Plan.OrderedOperations,
             operation => operation.OperationId == mapping.MappingId).Sequence);
-        Assert.Equal(CompositionOperationKind.RunExternalProcessor, compiledLocal.Plan.OrderedOperations[^1].Kind);
+        Assert.Equal(CompositionOperationKind.RunExternalProcessor, local.Compiled.Plan.OrderedOperations[^1].Kind);
         Assert.Equal(CompiledComposition.FingerprintRulePlan(original.Plan), CompiledComposition.FingerprintRulePlan(compiled.Plan));
     }
 }

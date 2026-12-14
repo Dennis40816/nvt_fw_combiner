@@ -21,14 +21,18 @@ internal sealed partial class MergePresentationViewModel
     /// <summary>Cancels linked mode without changing either current TP selection.</summary>
     public IRelayCommand CancelAbSameTpConflictCommand { get; }
 
+    internal (FirmwareSlotViewModel? A, FirmwareSlotViewModel? B) AbTpSlots =>
+        (_abMergeSlotsByAddressSpace.GetValueOrDefault(CompositionAddressSpaceIds.TpAInput),
+            _abMergeSlotsByAddressSpace.GetValueOrDefault(CompositionAddressSpaceIds.TpBInput));
+
     internal bool MirrorsAbTpSelection(string slotId)
     {
-        return UseSameTpForAbMerge && IsAbAddressSpace(slotId, CompositionAddressSpaceIds.TpAInput);
+        return UseSameTpForAbMerge && _abMergeAddressSpaceBySlotId.GetValueOrDefault(slotId) == CompositionAddressSpaceIds.TpAInput;
     }
 
     internal bool BlocksIndependentAbTpSelection(string slotId)
     {
-        return UseSameTpForAbMerge && IsAbAddressSpace(slotId, CompositionAddressSpaceIds.TpBInput);
+        return UseSameTpForAbMerge && _abMergeAddressSpaceBySlotId.GetValueOrDefault(slotId) == CompositionAddressSpaceIds.TpBInput;
     }
 
     private async Task ToggleAbSameTpAsync()
@@ -39,16 +43,7 @@ internal sealed partial class MergePresentationViewModel
             return;
         }
 
-        if (!_abMergeSlotsByAddressSpace.TryGetValue(
-                CompositionAddressSpaceIds.TpAInput,
-                out FirmwareSlotViewModel? tpA) ||
-            !_abMergeSlotsByAddressSpace.TryGetValue(
-                CompositionAddressSpaceIds.TpBInput,
-                out FirmwareSlotViewModel? tpB))
-        {
-            return;
-        }
-
+        if (AbTpSlots is not ({ } tpA, { } tpB)) { return; }
         if (tpA.HasFile && tpB.HasFile &&
             !FirmwarePathDisplay.AreSame(tpA.FilePath!, tpB.FilePath!))
         {
@@ -58,31 +53,27 @@ internal sealed partial class MergePresentationViewModel
             return;
         }
 
-        string? selectedPath = tpA.FilePath ?? tpB.FilePath;
-        SetAbSameTpMode(enabled: true);
-        if (selectedPath is not null)
-        {
-            await _stateBindings.SetAbSameTpFileAsync(selectedPath, CancellationToken.None);
-        }
+        await EnableAbSameTpAsync(tpA.FilePath ?? tpB.FilePath);
     }
 
-    private async Task KeepTpForAbSameTpAsync(string addressSpaceId)
+    private AsyncRelayCommand CreateKeepTpCommand(string addressSpaceId)
     {
-        if (!IsAbSameTpConflictPromptOpen ||
-            !_abMergeSlotsByAddressSpace.TryGetValue(addressSpaceId, out FirmwareSlotViewModel? selected) ||
-            selected.FilePath is not { } selectedPath)
+        return new(async () =>
         {
-            return;
-        }
-
-        CloseAbSameTpConflict();
-        SetAbSameTpMode(enabled: true);
-        await _stateBindings.SetAbSameTpFileAsync(selectedPath, CancellationToken.None);
+            if (IsAbSameTpConflictPromptOpen &&
+                _abMergeSlotsByAddressSpace.GetValueOrDefault(addressSpaceId)?.FilePath is { } path)
+            {
+                CloseAbSameTpConflict();
+                await EnableAbSameTpAsync(path);
+            }
+        });
     }
 
-    private void CancelAbSameTpConflict()
+    private Task EnableAbSameTpAsync(string? selectedPath)
     {
-        CloseAbSameTpConflict();
+        SetAbSameTpMode(enabled: true);
+        return selectedPath is null ? Task.CompletedTask
+            : _stateBindings.SetAbSameTpFileAsync(selectedPath, CancellationToken.None);
     }
 
     private void CloseAbSameTpConflict()
@@ -110,18 +101,7 @@ internal sealed partial class MergePresentationViewModel
 
     private void ApplyAbSameTpPresentation()
     {
-        if (_abMergeSlotsByAddressSpace.TryGetValue(
-                CompositionAddressSpaceIds.TpBInput,
-                out FirmwareSlotViewModel? tpB))
-        {
-            tpB.SetLinkedSelection(UseSameTpForAbMerge, Text.AbSameTpLinkedLabel);
-        }
+        _abMergeSlotsByAddressSpace.GetValueOrDefault(CompositionAddressSpaceIds.TpBInput)?
+            .SetLinkedSelection(UseSameTpForAbMerge, Text.AbSameTpLinkedLabel);
     }
-
-    private bool IsAbAddressSpace(string slotId, string addressSpaceId)
-    {
-        return _abMergeAddressSpaceBySlotId.TryGetValue(slotId, out string? actual) &&
-            StringComparer.Ordinal.Equals(actual, addressSpaceId);
-    }
-
 }

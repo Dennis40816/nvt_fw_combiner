@@ -6,7 +6,7 @@ using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
-internal static partial class IcRuleSelector
+internal static class IcRuleSelector
 {
     internal static IcFileResult<IcRuleSelection> Select(
         IcRuleCatalog catalog, string icId, string bindingId, IReadOnlyDictionary<string, IcFactValue> facts)
@@ -28,12 +28,14 @@ internal static partial class IcRuleSelector
             }
             ImmutableDictionary<string, IcFactValue>.Builder active = facts.Where(static pair => pair.Value.Kind != YamlScalarKind.Null)
                 .ToImmutableDictionary(StringComparer.Ordinal).ToBuilder();
-            if (active.TryGetValue("ic-count", out IcFactValue? count) &&
-                (count.Kind != YamlScalarKind.Integer || ParseInteger(count) <= 0 ||
-                 (ic.Topology is { } topology && (ParseInteger(count) < topology.MinimumCount ||
-                     (topology.MaximumCount is { } maximum && ParseInteger(count) > maximum)))))
+            if (active.TryGetValue("ic-count", out IcFactValue? count))
             {
-                throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, binding.Mark, "ic-count"));
+                long number = count.Kind == YamlScalarKind.Integer ? ParseInteger(count) : 0;
+                if (number <= 0 || (ic.Topology is { } topology &&
+                    (number < topology.MinimumCount || (topology.MaximumCount is { } maximum && number > maximum))))
+                {
+                    throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, binding.Mark, "ic-count"));
+                }
             }
 
             foreach (IcSetting setting in binding.Plans.SelectMany(link => rule.Plans[link.PlanId].Settings.Concat(rule.Plans[link.PlanId].OptionDefaults)))
@@ -78,7 +80,7 @@ internal static partial class IcRuleSelector
             ? number : throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, new SourceMark(1, 1), value.Text));
     }
 
-    internal static void ApplySetting(
+    private static void ApplySetting(
         ImmutableDictionary<string, IcFactValue>.Builder active, IcSetting setting, string prefix, SourceMark mark)
     {
         string key = prefix + setting.Id;
@@ -115,6 +117,92 @@ internal static partial class IcRuleSelector
 
         ulong length = Value(HexRangeParser.ParseUnsigned(value.Text, mark));
         return length >= (ulong)setting.MinimumLength!.Value && length <= (ulong)setting.MaximumLength!.Value;
+    }
+
+    internal static ImmutableDictionary<string, IcFactValue> RequestDefaults(
+        IcRuleCatalog catalog, IcCatalogSelectionDeclaration declaration)
+    {
+        IcRuleBinding binding = catalog.Ics[declaration.SourcePath].Bindings[declaration.BindingId];
+        return catalog.Rules[binding.RuleId].Plans[declaration.PlanId].Settings
+            .Where(static setting => setting.Type == "fill-byte")
+            .ToImmutableDictionary(static setting => "setting." + setting.Id, static setting => setting.Default!, StringComparer.Ordinal);
+    }
+
+    internal static IcRulePlan ResolveInitializer(IcRulePlan plan, ImmutableDictionary<string, IcFactValue>.Builder active)
+    {
+        return !plan.Settings.Any(static setting => setting.Type == "fill-byte") ? plan
+            : plan is { Traits.IsLogical: true, Initial.Kind: IcInitialKind.Blank }
+            ? plan with { Initial = plan.Initial with { Fill = checked((byte)ParseInteger(active["setting.requested-fill-byte"])) } }
+            : throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, plan.Mark, "setting.requested-fill-byte"));
+    }
+
+    // Both the staged runtime entry and the existing host use this request-fact policy.
+    internal static IcFileResult<IcRuleSelection> SelectPublished(
+        IcRuleCatalog catalog, IcPublishedRoute route, IcCatalogSelectionDeclaration declaration,
+        ImmutableDictionary<string, IcFactValue> requestFacts)
+    {
+        if (requestFacts.Any(pair => !route.RequestFacts.Contains(pair.Key, StringComparer.Ordinal) &&
+            !DeclaresCtrlRamFact(catalog, route, declaration, pair.Key, pair.Value)))
+        {
+            return new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.InvalidCompilation,
+                new SourceMark(1, 1, declaration.SourcePath), ProfileCompilationIssueCodes.SelectionStale));
+        }
+        IcFileResult<IcRuleSelection> result = Select(catalog, route.Publication.Axes.IcId, declaration.BindingId,
+            declaration.Facts.SetItems(requestFacts));
+        return result is IcFileResult<IcRuleSelection>.Success success &&
+            PublishedSelectionIdentityIssue(catalog, route, declaration, success.Value, requestFacts) is { } issue
+            ? new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.InvalidCompilation,
+                new SourceMark(1, 1, declaration.SourcePath), issue.Code.ToString())) : result;
+    }
+
+    private static bool DeclaresCtrlRamFact(IcRuleCatalog catalog, IcPublishedRoute route,
+        IcCatalogSelectionDeclaration declaration, string key, IcFactValue value)
+    {
+        return route.Traits.IsCtrlRam && route.DynamicPublication is not null &&
+            catalog.Ics.TryGetValue(declaration.SourcePath, out IcFacts? ic) &&
+            ic.Bindings.TryGetValue(declaration.BindingId, out IcRuleBinding? binding) &&
+            key switch
+            {
+                "ic-count" => binding.Variants.SelectMany(static variant => variant.Cases)
+                    .Where(item => item.LayoutId == declaration.LayoutId)
+                    .SelectMany(static item => item.When.Conditions)
+                    .Any(static condition => condition.FactId == "ic-count" &&
+                        condition is WhenCondition<IcFactValue>.EqualTo or WhenCondition<IcFactValue>.AtLeast),
+                "setting.banks" => route.DynamicPublication.CompositeProfileId is { Length: > 0 } &&
+                    catalog.Rules[binding.RuleId].Plans[declaration.PlanId].Settings.Any(setting =>
+                        setting.Id == "banks" && setting.Type == "choice" && value.Kind == YamlScalarKind.String &&
+                        setting.Values.Contains(value.Text, StringComparer.Ordinal)),
+                _ => false,
+            };
+    }
+
+    private static IcCatalogIssue? PublishedSelectionIdentityIssue(IcRuleCatalog catalog, IcPublishedRoute route,
+        IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
+        ImmutableDictionary<string, IcFactValue> requestFacts)
+    {
+        IcCatalogIssue? issue = IcCatalogProjector.SelectionIdentityIssue(catalog, route.Publication.Axes, declaration, selection);
+        if (issue?.Code != IcCatalogIssueCode.SelectionIdentityMismatch ||
+            !route.Traits.IsCtrlRam ||
+            route.DynamicPublication is not { CompositeProfileId: null } ||
+            !selection.Layout.Banks.IsEmpty || requestFacts.Count != 1 || !requestFacts.ContainsKey("ic-count"))
+        {
+            return issue;
+        }
+
+        // Select evaluated the original binding's complete conditions and resolved its declared plan link.
+        // Only count-selected layout/plan identities may vary; source, IC and workflow authority still apply.
+        return IcCatalogProjector.SelectionIdentityIssue(catalog, route.Publication.Axes,
+            declaration with { LayoutId = selection.Layout.Id, PlanId = selection.Plan.Id }, selection);
+    }
+
+    // Candidate discovery projects declarations only; SelectPublished still evaluates every binding condition.
+    internal static int[] BankReferenceCountCandidates(IcRuleSelection selection)
+    {
+        return [.. selection.Layout.BankProcessing.Where(static bank => bank.Bank == "a-bank")
+            .SelectMany(bank => selection.Ic.Bindings[bank.RuleId].Variants)
+            .SelectMany(static variant => variant.Cases).SelectMany(static item => item.When.Conditions)
+            .OfType<WhenCondition<IcFactValue>.EqualTo>().Where(static condition => condition.FactId == "ic-count")
+            .Select(static condition => checked((int)ParseInteger(condition.Expected))).Distinct()];
     }
 }
 

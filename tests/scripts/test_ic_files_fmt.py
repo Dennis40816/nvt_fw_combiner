@@ -114,9 +114,12 @@ def test_repository_ic_files_have_current_layout_and_lock_without_writes() -> No
     assert result.stdout == ""
     assert snapshot(root) == before
     entries = read_yaml(root / "ic-files.lock.yaml")
-    assert len(entries) == 76
+    assert len(entries) == 78
+    documents = {row["path"]: ic_files.YamlDocument(row["path"], (root / row["path"]).read_bytes())
+                 for row in entries}
+    ic_files.expand_sources(documents)
     for entry in entries:
-        assert entry["sha256"] == hashlib.sha256((root / entry["path"]).read_bytes()).hexdigest()
+        assert entry["sha256"] == hashlib.sha256(documents[entry["path"]].render()).hexdigest()
 
 
 def test_layout_hashes_and_second_run_are_idempotent(tree: Path) -> None:

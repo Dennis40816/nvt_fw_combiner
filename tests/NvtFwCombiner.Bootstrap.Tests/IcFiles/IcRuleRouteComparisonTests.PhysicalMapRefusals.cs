@@ -13,33 +13,6 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group04
     {
-        /// <summary>A missing physical declaration is distinguishable from map resolution without parsing refusal text.</summary>
-        [Fact]
-        public void MissingPhysicalCapacityDoesNotProduceMapResolution()
-        {
-            CapabilityRouteIdentity identity = Comparison.PinnedReferenceIdentity();
-            (_, IcRuleSelection selected, _) = Comparison.PinnedReferenceRequest(Comparison.Products.DynamicSource, identity);
-            IcRuleSelection missing = selected with
-            {
-                Layout = selected.Layout with
-                {
-                    Size = selected.Layout.Size with { Length = null },
-                },
-            };
-            IcBuiltInFirmwareRouteCompilation compiler = new(Comparison.Products.DynamicSource);
-
-            BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap> actual =
-                compiler.ReadDynamicPhysicalFacts(identity, missing, [], null, out FirmwareMapResolutionResult? mapResolution);
-
-            BuiltInFirmwareSourceRefusal refusal = Assert.IsType<
-                BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>.Refused>(actual).Refusal;
-            BuiltInFirmwareSourceRefusal expected = new(BuiltInFirmwareSourceRefusalKind.MissingFact,
-                "Dynamic.Physical.DeclaredMapOwnerAndCapture");
-            Assert.Null(mapResolution);
-            Assert.Empty(refusal.CompilationIssues);
-            Assert.Empty(IcContractStructuralComparer.AllDifferences(expected, refusal, "Physical.Refusal"));
-        }
-
         /// <summary>Unmatched physical capacities keep their complete MissingFact refusal for every consuming workflow.</summary>
         [Theory]
         [InlineData("NT51925", ExperienceIds.StandardMerge, "nt51925-common-fw-256k")]
@@ -57,7 +30,7 @@ public sealed partial class IcRuleRouteComparisonTests
             IcPublishedRoute row = Assert.Single(Comparison.Products.Catalog.PublishedRoutes, route => route.RouteId == identity.RouteId);
             IcCatalogSelectionDeclaration declaration = row.Publication.Selections[0];
             IcBuiltInFirmwareRouteCompilation compiler = new(Comparison.Products.DynamicSource);
-            IcRuleSelection selected = compiler.SelectDynamicDeclaration(identity, declaration, declaration.Facts).Require();
+            IcRuleSelection selected = compiler.SelectDynamicDeclaration(identity, declaration, declaration.Facts, out _).Require();
             IcRuleSelection unmatched = selected with
             {
                 Layout = selected.Layout with

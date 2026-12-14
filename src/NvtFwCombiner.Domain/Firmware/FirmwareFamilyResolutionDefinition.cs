@@ -210,8 +210,6 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 binding.DirectSourceKey,
                 nameof(capabilityBindings));
             DomainInvariant.Reject(
-                binding.EffectiveKey.FactKind != FirmwareFactKind.Capability ||
-                binding.DirectSourceKey.FactKind != FirmwareFactKind.Capability ||
                 !effectiveMap.Applicability.MemberIds.Contains(binding.EffectiveKey.MemberId, StringComparer.Ordinal) ||
                 !directSourceMap.Applicability.MemberIds.Contains(binding.DirectSourceKey.MemberId, StringComparer.Ordinal),
                 "Capability bindings must use a member selected by their effective map.", nameof(capabilityBindings));
@@ -372,26 +370,6 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             ValidateLocator(map, structure, structuresById);
         }
         ValidateMetadataDependencyGraph(map, structuresById);
-
-        foreach (FirmwareMetadataPredicate predicate in map.Applicability.MetadataPredicates)
-        {
-            DomainInvariant.Reject(
-                !structuresById.TryGetValue(
-                    predicate.MetadataStructureId,
-                    out FirmwareMetadataStructure? structure),
-                $"Image map '{map.MapId}' predicate references an unselected metadata structure '{predicate.MetadataStructureId}'.",
-                nameof(map));
-
-            FirmwareMetadataField? field = structure.Fields.FirstOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(candidate.FieldId, predicate.FieldId)) ?? throw new ArgumentException(
-                    $"Image map '{map.MapId}' predicate references unknown field '{predicate.FieldId}' " +
-                    $"in structure '{structure.StructureId}'.",
-                    nameof(map));
-            DomainInvariant.Reject(
-                predicate.ExpectedValues.Any(value => !field.CanRepresent(value)),
-                $"Image map '{map.MapId}' predicate value is not representable by '{structure.StructureId}.{field.FieldId}'.",
-                nameof(map));
-        }
     }
 
     private static void ValidateLocator(

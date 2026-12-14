@@ -21,11 +21,7 @@ internal static partial class IcMetadataProjector
     {
         Reader source = new(node);
         string id = source.String("id");
-        if (source.String("kind") != "scalar")
-        {
-            throw Error(node, IcFileErrorCode.InvalidField, "kind");
-        }
-
+        _ = source.String("kind");
         _ = source.Flag("required", false);
         ByteRange range = LocalRange(source.Get("at"), localSpace);
         return ScalarField(source, id, range);
@@ -93,10 +89,9 @@ internal static partial class IcMetadataProjector
         byte[] expected = Convert.FromHexString(source.String("equals"));
         string? mask = source.OptionalString("mask");
         source.Finish();
-        return expected.Length != range.Length
-            ? throw Error(node, IcFileErrorCode.InvalidField, "asserts.at")
-            : mask is null ? FirmwareMetadataByteAssertion.Exact(range.Start, expected) :
-            FirmwareMetadataByteAssertion.Masked(range.Start, expected, Convert.FromHexString(mask));
+        return mask is null
+            ? FirmwareMetadataByteAssertion.Exact(range.Start, expected)
+            : FirmwareMetadataByteAssertion.Masked(range.Start, expected, Convert.FromHexString(mask));
     }
 
     private static FirmwareMetadataFieldRelation Relation(YamlNode node)
@@ -105,13 +100,9 @@ internal static partial class IcMetadataProjector
         string id = source.String("id");
         string field = source.String("field");
         string other = source.String("other");
-        FirmwareMetadataFieldRelationKind kind = source.String("relation") switch
-        {
-            "bitwise-complement" => FirmwareMetadataFieldRelationKind.BitwiseComplement,
-            _ => throw Error(node, IcFileErrorCode.InvalidField, "relation"),
-        };
+        _ = source.String("relation");
         source.Finish();
-        return new FirmwareMetadataFieldRelation(id, kind, field, other);
+        return new FirmwareMetadataFieldRelation(id, FirmwareMetadataFieldRelationKind.BitwiseComplement, field, other);
     }
 
     private static ByteRange LocalRange(YamlNode node, string localSpace)
