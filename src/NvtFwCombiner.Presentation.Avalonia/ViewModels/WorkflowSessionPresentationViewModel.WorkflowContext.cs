@@ -54,13 +54,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             draftNumber = retainedNumber;
         }
-        WorkflowContextSetup.Configure(
-            publication,
-            draftIc,
-            draftNumber,
-            showNumber,
-            mode,
-            icChoices);
+        WorkflowContextSetup.Configure(publication, draftIc, draftNumber, showNumber, mode, icChoices);
         WorkflowContextDetail = page == ShellPage.Replace
             ? Text.WorkflowContextReplaceDetail
             : Text.WorkflowContextMergeDetail;
@@ -156,23 +150,10 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             return;
         }
 
-        (string committedIc, string committedNumber) = GetWorkflowPageContext(target.Page);
-        bool retainsModalIc = choices.Contains(
-            WorkflowContextSetup.SelectedIc,
-            StringComparer.Ordinal);
-        string draftIc = retainsModalIc
-            ? WorkflowContextSetup.SelectedIc
-            : committedIc;
-        string draftNumber = retainsModalIc
-            ? WorkflowContextSetup.SelectedNumber
-            : committedNumber;
-        WorkflowContextSetup.Configure(
-            publication,
-            draftIc,
-            draftNumber,
-            target.ShowNumber,
-            target.Mode,
-            choices);
+        (string draftIc, string draftNumber) = choices.Contains(WorkflowContextSetup.SelectedIc, StringComparer.Ordinal)
+            ? (WorkflowContextSetup.SelectedIc, WorkflowContextSetup.SelectedNumber)
+            : GetWorkflowPageContext(target.Page);
+        WorkflowContextSetup.Configure(publication, draftIc, draftNumber, target.ShowNumber, target.Mode, choices);
     }
 
     internal WorkflowInspectionOwner? ActiveWorkflowOwner => _stateBindings.SelectedPage() switch
@@ -191,16 +172,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             _mergeWorkflowContextIc,
             IcNumberSelectionTokens.SingleChip,
             workflowId: null);
-        _replaceWorkflowContextNumber = ResolvePublishedNumber(
-            _replaceWorkflowContextIc,
-            IcNumberSelectionTokens.SingleChip,
-            _replace.SelectedReplaceMode);
-        _replaceWorkflowContextMode = _replace.SelectedReplaceMode;
-        if (!string.IsNullOrWhiteSpace(_replaceWorkflowContextMode))
-        {
-            _replaceWorkflowNumbersByMode[_replaceWorkflowContextMode] =
-                _replaceWorkflowContextNumber;
-        }
+        StoreReplaceNumber(ResolvePublishedNumber(
+            _replaceWorkflowContextIc, IcNumberSelectionTokens.SingleChip, _replace.SelectedReplaceMode));
         // Catalog readiness does not mean either page has been materialized.
         // The existing activation path refreshes each whole page on first use.
         _mergeWorkflowContextNeedsRefresh = true;
@@ -387,27 +360,24 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     {
         if (owner is null or WorkflowInspectionOwner.Merge)
         {
-            string mergeIc = ResolveWorkflowContextIc(ic, ShellPage.Merge);
-            _mergeWorkflowContextIc = mergeIc;
+            _mergeWorkflowContextIc = ResolveWorkflowContextIc(ic, ShellPage.Merge);
             _mergeWorkflowContextNumber = ResolvePublishedNumber(
-                mergeIc,
-                number,
-                _merge.IsAbCodeMergeModeSelected ? ExperienceIds.AbMerge : null);
+                _mergeWorkflowContextIc, number, _merge.IsAbCodeMergeModeSelected ? ExperienceIds.AbMerge : null);
         }
         if (owner is null or WorkflowInspectionOwner.Replace)
         {
-            string replaceIc = ResolveWorkflowContextIc(ic, ShellPage.Replace);
-            _replaceWorkflowContextIc = replaceIc;
-            _replaceWorkflowContextNumber = ResolvePublishedNumber(
-                replaceIc,
-                number,
-                _replace.SelectedReplaceMode);
-            _replaceWorkflowContextMode = _replace.SelectedReplaceMode;
-            if (!string.IsNullOrWhiteSpace(_replaceWorkflowContextMode))
-            {
-                _replaceWorkflowNumbersByMode[_replaceWorkflowContextMode] =
-                    _replaceWorkflowContextNumber;
-            }
+            _replaceWorkflowContextIc = ResolveWorkflowContextIc(ic, ShellPage.Replace);
+            StoreReplaceNumber(ResolvePublishedNumber(_replaceWorkflowContextIc, number, _replace.SelectedReplaceMode));
+        }
+    }
+
+    private void StoreReplaceNumber(string number)
+    {
+        _replaceWorkflowContextNumber = number;
+        _replaceWorkflowContextMode = _replace.SelectedReplaceMode;
+        if (!string.IsNullOrWhiteSpace(_replaceWorkflowContextMode))
+        {
+            _replaceWorkflowNumbersByMode[_replaceWorkflowContextMode] = number;
         }
     }
 
@@ -428,6 +398,11 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         }
 
         _replaceWorkflowContextNumber = retainedNumber;
+        SetRetainedNumber(retainedNumber);
+    }
+
+    private void SetRetainedNumber(string retainedNumber)
+    {
         bool wasActivating = _isActivatingWorkflowPageContext;
         _isActivatingWorkflowPageContext = true;
         try
@@ -440,24 +415,24 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         }
     }
 
-    internal string GetWorkflowPageIc(WorkflowInspectionOwner owner)
+    private static ShellPage WorkflowPage(WorkflowInspectionOwner owner)
     {
         return owner switch
         {
-            WorkflowInspectionOwner.Merge => _mergeWorkflowContextIc,
-            WorkflowInspectionOwner.Replace => _replaceWorkflowContextIc,
+            WorkflowInspectionOwner.Merge => ShellPage.Merge,
+            WorkflowInspectionOwner.Replace => ShellPage.Replace,
             _ => throw new InvalidOperationException("Unknown workflow inspection owner."),
         };
     }
 
+    internal string GetWorkflowPageIc(WorkflowInspectionOwner owner)
+    {
+        return GetWorkflowPageContext(WorkflowPage(owner)).Ic;
+    }
+
     internal string GetWorkflowPageNumber(WorkflowInspectionOwner owner)
     {
-        return owner switch
-        {
-            WorkflowInspectionOwner.Merge => _mergeWorkflowContextNumber,
-            WorkflowInspectionOwner.Replace => _replaceWorkflowContextNumber,
-            _ => throw new InvalidOperationException("Unknown workflow inspection owner."),
-        };
+        return GetWorkflowPageContext(WorkflowPage(owner)).Number;
     }
 
     private (string Ic, string Number) GetWorkflowPageContext(ShellPage page)
@@ -475,21 +450,16 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     private void SetWorkflowPageContext(ShellPage page, string ic, string number)
     {
         ic = ResolveWorkflowContextIc(ic, page);
+        bool changed = GetWorkflowPageContext(page) != (ic, number);
         switch (page)
         {
             case ShellPage.Merge:
-                _mergeWorkflowContextNeedsRefresh |=
-                    !string.Equals(_mergeWorkflowContextIc, ic, StringComparison.Ordinal) ||
-                    !string.Equals(_mergeWorkflowContextNumber, number, StringComparison.Ordinal);
-                _mergeWorkflowContextIc = ic;
-                _mergeWorkflowContextNumber = number;
+                _mergeWorkflowContextNeedsRefresh |= changed;
+                (_mergeWorkflowContextIc, _mergeWorkflowContextNumber) = (ic, number);
                 break;
             case ShellPage.Replace:
-                _replaceWorkflowContextNeedsRefresh |=
-                    !string.Equals(_replaceWorkflowContextIc, ic, StringComparison.Ordinal) ||
-                    !string.Equals(_replaceWorkflowContextNumber, number, StringComparison.Ordinal);
-                _replaceWorkflowContextIc = ic;
-                _replaceWorkflowContextNumber = number;
+                _replaceWorkflowContextNeedsRefresh |= changed;
+                (_replaceWorkflowContextIc, _replaceWorkflowContextNumber) = (ic, number);
                 break;
             case ShellPage.Home:
             case ShellPage.HexEditor:

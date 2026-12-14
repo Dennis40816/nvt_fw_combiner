@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
@@ -24,7 +25,7 @@ public sealed class NvtEndFlagWriteRefusalTests
             0x27, 4, "test.invalid", "test.mismatch");
         List<CompositionIssue> issues = [];
 
-        V2CompositionPlanCompiler.RuntimeFirmwareVersionEditLowering lowered = V2CompositionPlanCompiler.LowerRuntimeFirmwareVersionEdit(
+        FirmwareVersionLowering.RuntimeFirmwareVersionEditLowering lowered = FirmwareVersionLowering.LowerRuntimeFirmwareVersionEdit(
             "output-image", "reference-base", map, true, true, edit,
             map.ImageMap.Regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal), issues);
 

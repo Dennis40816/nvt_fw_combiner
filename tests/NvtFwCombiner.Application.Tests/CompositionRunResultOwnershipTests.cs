@@ -36,7 +36,7 @@ public sealed class CompositionRunResultOwnershipTests
     public void PublishedOutputSurvivesSourceBufferReuse()
     {
         byte[] buffer = [0xAB, 0xCD];
-        CompositionExecutionResult published = CompositionExecutionResult.Succeeded(buffer, []);
+        var published = CompositionExecutionResult.Succeeded(buffer, []);
         Array.Clear(buffer);
         Assert.Equal([0xAB, 0xCD], published.OutputBytes.ToArray());
     }
@@ -55,8 +55,8 @@ public sealed class CompositionRunResultOwnershipTests
         CompositionRunRequest request = CreateRequest(OutputByteCount);
 
         long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
-        CompositionRunResult result = await service.PreviewAsync(
-            request,
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            request, build: false,
             TestContext.Current.CancellationToken);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
 
@@ -77,7 +77,7 @@ public sealed class CompositionRunResultOwnershipTests
                 ["ownership-input-artifact"] = [0],
             }),
             new FakeClock([StartedAtUtc, StartedAtUtc.AddSeconds(1)]));
-        return service.PreviewAsync(CreateRequest(outputByteCount), CancellationToken.None);
+        return service.PreviewOrBuildAsync(CreateRequest(outputByteCount), build: false, CancellationToken.None);
     }
 
     private static CompositionRunRequest CreateRequest(int outputByteCount)

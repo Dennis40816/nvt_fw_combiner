@@ -102,18 +102,10 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
         ResolvedCapability? retainedCapability)
     {
         GeneralMergeV2CandidateRegistration? registration = null;
-        if (_firmwareSource is not IcBuiltInFirmwareSource && !BuiltInV2RegistrationRegistry.GeneralMergeByIc.TryGetValue(
-                icId,
-                out registration))
-        {
-            return new GeneralMergeAuthoringPlanResult(
-                null,
-                null,
-                [GeneralMergeMemberNotAdmitted(icId)]);
-        }
-
-        GeneralMergePlanningResult candidate =
-            PlanGeneralMergeDraft(
+        return _firmwareSource is not IcBuiltInFirmwareSource &&
+            !BuiltInV2RegistrationRegistry.GeneralMergeByIc.TryGetValue(icId, out registration)
+            ? new GeneralMergeAuthoringPlanResult(null, null, [GeneralMergeMemberNotAdmitted(icId)])
+            : PlanGeneralMergeDraft(
                 _catalog,
                 icId,
                 registration,
@@ -121,15 +113,6 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
                 observedFileLengths,
                 retainedCapability,
                 _firmwareSource);
-        return new GeneralMergeAuthoringPlanResult(
-            candidate.Plan is null
-                ? null
-                : new GeneralMergeAuthoringPlan(
-                    candidate.Plan.MappingDraft,
-                    candidate.Plan.Capability,
-                    candidate.Plan.InputResources),
-            candidate.Admission,
-            candidate.Issues);
     }
 
     public GeneralReplaceAuthoringPlanResult PlanGeneralReplace(

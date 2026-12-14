@@ -16,13 +16,9 @@ internal sealed partial class FirmwareSlotGroupViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(slots);
 
-        Slots = [.. slots];
         IsExpanded = isExpanded;
         _text = text ?? throw new ArgumentNullException(nameof(text));
-        foreach (FirmwareSlotViewModel slot in Slots)
-        {
-            slot.PropertyChanged += SlotPropertyChanged;
-        }
+        UpdateSlots(slots);
     }
 
     /// <summary>Group label shown in the expander header.</summary>
@@ -30,7 +26,7 @@ internal sealed partial class FirmwareSlotGroupViewModel : ObservableObject
 
     public string Summary => _text.FormatReplaceSlotGroupSummary(Slots[0].RegionGroup, Slots.Count);
 
-    public ObservableCollection<FirmwareSlotViewModel> Slots { get; private set; }
+    public ObservableCollection<FirmwareSlotViewModel> Slots { get; private set; } = [];
 
     /// <summary>Publishes whole current slot projections; never copies an evolving list of slot fields.</summary>
     internal void UpdateSlots(IEnumerable<FirmwareSlotViewModel> slots)
@@ -60,9 +56,7 @@ internal sealed partial class FirmwareSlotGroupViewModel : ObservableObject
     /// <summary>Compact selected/total count shown in collapsed headers.</summary>
     public string CountLabel => $"{SelectedCount}/{Slots.Count}";
 
-    public string SelectionSummary => _text.FormatAreaSelectionSummary(
-        SelectedCount,
-        Slots.Count);
+    public string SelectionSummary => _text.FormatAreaSelectionSummary(SelectedCount, Slots.Count);
 
     internal void ApplyText(ShellTextResources text)
     {

@@ -47,9 +47,20 @@ internal sealed class FileSystemCompositionOutputBundleDestinationValidator :
             string parent = FileSystemPathGuard.ResolveExistingRoot(intent.ParentDirectory);
             ValidateName(intent.FolderName, "Bundle folder name", issues);
             ValidateName(intent.OutputFileName, "Primary output filename", issues);
+            List<string> additionalNames = [];
             if (intent.AdditionalDelivery is { } additional)
             {
                 ValidateName(additional.FileName, "Bundle additional-delivery filename", issues);
+                additionalNames.Add(additional.FileName);
+            }
+            if (intent.TpFirmwareFileName is { } intermediate)
+            {
+                ValidateName(intermediate, "Intermediate filename", issues);
+                if (AtomicBundlePathRules.IntermediateNameConflict(intent, intermediate) is { } conflict)
+                {
+                    issues.Add(conflict);
+                }
+                additionalNames.Add(intermediate);
             }
 
             foreach (CompositionExecutionBundleSource source in intent.Sources)
@@ -65,7 +76,7 @@ internal sealed class FileSystemCompositionOutputBundleDestinationValidator :
                 ValidatePath(resolvedDirectory, issues);
                 List<string> artifactNames = AtomicBundlePathRules.AllocateArtifactNames(
                     intent.OutputFileName,
-                    intent.AdditionalDelivery is null ? [] : [intent.AdditionalDelivery.FileName],
+                    additionalNames,
                     intent.Sources.Select(static source => source.Summary.OriginalFileName));
                 ProtectedPathGuard.ProtectedPath[] protectedPaths =
                 [
@@ -165,6 +176,15 @@ internal static class AtomicBundlePathRules
     internal static bool DestinationExists(string path)
     {
         return File.Exists(path) || Directory.Exists(path);
+    }
+
+    internal static CompositionOutputBundleValidationIssue? IntermediateNameConflict(
+        CompositionOutputBundleIntent intent, string intermediate)
+    {
+        return StringComparer.OrdinalIgnoreCase.Equals(intent.OutputFileName, intermediate) ||
+            StringComparer.OrdinalIgnoreCase.Equals(intent.AdditionalDelivery?.FileName, intermediate)
+            ? new("ab-merge.intermediate.destination-refused", "The intermediate must have a distinct output filename.")
+            : null;
     }
 
     /// <summary>Reserves the primary name, then allocates additional and source names; callers validate components.</summary>

@@ -342,8 +342,8 @@ internal static partial class UiCompositionRunner
 
     internal static (string Label, string Address, string Length) FormatMemoryRange(ByteRange range)
     {
-        string address = FormattableString.Invariant($"0x{range.Start:X5}-0x{range.EndExclusive - 1:X5}");
-        string length = FormattableString.Invariant($"len 0x{range.Length:X}");
+        string address = OutputLayoutPanelText.AddressRange(range.Start, range.EndExclusive);
+        string length = OutputLayoutPanelText.Length(range.Length);
         return ($"{address} ({length})", address, length);
     }
 

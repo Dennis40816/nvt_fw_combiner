@@ -16,7 +16,7 @@ internal enum ShellLanguage
 /// <summary>Localized text bundle for the production-backed UI shell.</summary>
 internal sealed partial class ShellTextResources
 {
-    private static readonly PlanningCardText EmptyPlanningCard = new(string.Empty, string.Empty, [], string.Empty);
+    private static readonly PlanningCardText EmptyPlanningCard = new(string.Empty, string.Empty);
     private static readonly Lazy<ShellTextResources> English = new(
         static () => CreateLocalized(ShellLanguage.English));
     private static readonly Lazy<ShellTextResources> ChineseTraditional = new(

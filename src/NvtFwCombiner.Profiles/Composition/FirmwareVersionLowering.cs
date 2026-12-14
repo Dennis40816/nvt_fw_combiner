@@ -1,12 +1,15 @@
-// Copyright (c) 2026. All rights reserved.
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.V2;
 
-namespace NvtFwCombiner.Profiles.V2;
+namespace NvtFwCombiner.Profiles.Composition;
 
-internal static partial class V2CompositionPlanCompiler
+internal static class FirmwareVersionLowering
 {
+    private const string RuntimeReferenceFirmwareVersionEditInvalid = "profile.v2.runtime-reference-replace.firmware-version-edit-invalid";
+
     internal static RuntimeFirmwareVersionEditLowering LowerRuntimeFirmwareVersionEdit(
         string outputSpaceId, string referenceSlotId,
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,

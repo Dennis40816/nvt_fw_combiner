@@ -45,7 +45,10 @@ public sealed partial class CtrlRamWorkflowTests
         }
         await MainWindow.ApplyCtrlRamLaunchAsync(shell, UiLaunchOptions.Parse([.. arguments]).CtrlRam!, TestContext.Current.CancellationToken);
         Assert.False(shell.Replace.CanBuildReplace);
-        Assert.Contains("not currently published", shell.ReplaceBuildBlockerCard.AutomationText);
+        CapabilityActionBlocker blocker = Assert.IsType<CapabilityActionBlocker>(shell.Replace.PrimaryBuildBlocker);
+        Assert.Equal(CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked, blocker.Code);
+        Assert.Equal(ExternalProcessorEnvironmentIssueCodes.EnvironmentUnavailable, blocker.RuntimeDependencyIssueCode);
+        Assert.Equal(blocker.Code, shell.ReplaceBuildBlockerCard.DiagnosticCode);
         FirmwareSlotViewModel[] selected = [.. shell.Replace.ReplaceSlots.Where(slot => slot.HasFile)];
         object?[] projections = [.. selected.Select(slot => slot.CurrentInspectionProjection)];
         Assert.Equal(3, selected.Length);
@@ -74,7 +77,8 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal(!toolsAvailable, shell.HasReplaceBuildBlocker);
         Assert.NotEmpty(blockerNotifications);
         Assert.Equal(!toolsAvailable, blockerNotifications[^1]);
-        Assert.DoesNotContain("not currently published", shell.ReplaceBuildBlockerCard.AutomationText);
+        Assert.NotEqual(ExternalProcessorEnvironmentIssueCodes.EnvironmentUnavailable,
+            shell.Replace.PrimaryBuildBlocker?.RuntimeDependencyIssueCode);
         for (int index = 0; !explicitRefresh && index < selected.Length; index++)
         {
             Assert.Same(projections[index], selected[index].CurrentInspectionProjection);
@@ -92,21 +96,33 @@ public sealed partial class CtrlRamWorkflowTests
         }
         var finalLease = new WindowPublicationLease();
         shell.Replace.WindowPublication = finalLease;
-        int postCloseReadinessNotifications = 0;
+        int readinessNotifications = 0;
         shell.Replace.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(ReplacePresentationViewModel.CanBuildReplace))
             {
-                postCloseReadinessNotifications++;
+                readinessNotifications++;
             }
         };
+        bool canBuildBeforeSuspend = shell.Replace.CanBuildReplace;
+        finalLease.Suspend();
+        Task suspended = shell.Replace.RefreshCtrlRamActionReadinessAsync(TestContext.Current.CancellationToken);
+        Assert.False(suspended.IsCompleted);
+        Assert.Equal(0, readinessNotifications);
+        Assert.Equal(canBuildBeforeSuspend, shell.Replace.CanBuildReplace);
+        finalLease.Resume();
+        await suspended.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.NotEqual(0, readinessNotifications);
+        Assert.Equal(toolsAvailable, shell.Replace.CanBuildReplace);
+
+        readinessNotifications = 0;
         readinessGate.Arm();
         Task refresh = shell.Replace.RefreshCtrlRamActionReadinessAsync(TestContext.Current.CancellationToken);
         await readinessGate.Started.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         finalLease.Revoke();
         readinessGate.Release();
         await refresh;
-        Assert.Equal(0, postCloseReadinessNotifications);
+        Assert.Equal(0, readinessNotifications);
     }
 
     /// <summary>Delays one CtrlRAM readiness response until the final close decision.</summary>

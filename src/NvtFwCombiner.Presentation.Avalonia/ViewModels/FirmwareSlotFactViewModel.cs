@@ -12,6 +12,10 @@ internal sealed record FirmwareSlotFactViewModel
     /// <summary>Outline circle i of the existing issue-card information glyph, used by information value notes.</summary>
     internal const string InfoIconPathData = "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M12 11V17 M12 7H12.01";
 
+    internal const string CheckingIconPathData = "M12 3A9 9 0 1 0 21 12 M12 7V12L15 14";
+
+    internal const string ErrorIconPathData = "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M12 7V13 M12 17H12.01";
+
     /// <summary>Creates one fact and requires localized help for every visible non-ordinary state.</summary>
     public FirmwareSlotFactViewModel(
         string label,
@@ -33,7 +37,8 @@ internal sealed record FirmwareSlotFactViewModel
             throw new ArgumentOutOfRangeException(nameof(priority), priority, "Firmware fact priority must be declared.");
         }
 
-        if (state is not FirmwareSlotFactState.Ordinary and not FirmwareSlotFactState.NotApplicable)
+        State = state;
+        if (HasStateIcon)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(stateLabel);
             ArgumentException.ThrowIfNullOrWhiteSpace(stateDetail);
@@ -41,7 +46,6 @@ internal sealed record FirmwareSlotFactViewModel
 
         Label = label;
         Value = value;
-        State = state;
         StateLabel = stateLabel;
         StateDetail = stateDetail;
         Priority = priority;
@@ -77,18 +81,16 @@ internal sealed record FirmwareSlotFactViewModel
     public string StateIconPathData => State switch
     {
         FirmwareSlotFactState.Unknown => "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M9.5 9A2.5 2.5 0 0 1 14.5 9C14.5 11 12 11 12 13 M12 17H12.01",
-        FirmwareSlotFactState.PendingInput => "M12 3A9 9 0 1 0 21 12 M12 7V12L15 14",
+        FirmwareSlotFactState.PendingInput => CheckingIconPathData,
         FirmwareSlotFactState.Warning => WarningIconPathData,
-        FirmwareSlotFactState.Error => "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M12 7V13 M12 17H12.01",
+        FirmwareSlotFactState.Error => ErrorIconPathData,
         FirmwareSlotFactState.Ordinary or FirmwareSlotFactState.NotApplicable => string.Empty,
         _ => string.Empty,
     };
 
     public string StateAutomationText => Note is { } note
         ? $"{Label}: {Value}. {note.AutomationText}"
-        : State is FirmwareSlotFactState.Ordinary or FirmwareSlotFactState.NotApplicable
-            ? $"{Label}: {Value}"
-            : string.Join(": ", Label, Value, StateLabel, StateDetail);
+        : HasStateIcon ? string.Join(": ", Label, Value, StateLabel, StateDetail) : $"{Label}: {Value}";
 
     /// <summary>
     /// Optional always-present value icon and tooltip (decisions 34 and 40). Only an Ordinary fact may carry
@@ -110,7 +112,7 @@ internal sealed record FirmwareSlotFactViewModel
 
     public bool HasNote => Note is not null;
 
-    public bool IsNoteWarning => Note?.Kind == FirmwareSlotFactNoteKind.Warning;
+    public bool IsNoteWarning => Note?.HasWarnings == true;
 
     public string NoteIconPathData => Note is null
         ? string.Empty
