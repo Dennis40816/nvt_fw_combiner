@@ -423,14 +423,6 @@ internal sealed partial class OutputLayoutPanelPresenter
         _ = _highlight?.Classes.Remove("active");
         _highlight = mapping;
         mapping?.Classes.Set("active", true);
-        var row = mapping?.DataContext as OutputLayoutPanelRow;
-        foreach (Border block in _bar.Children.Cast<Border>())
-        {
-            if (block.Child is Panel content)
-            {
-                content.Children[0].Classes.Set("activePaint", row?.Members.Contains((MemoryCoverageSegmentViewModel)block.DataContext!) == true);
-            }
-        }
     }
 
     private void Close()

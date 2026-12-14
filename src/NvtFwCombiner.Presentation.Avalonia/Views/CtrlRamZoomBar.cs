@@ -56,7 +56,7 @@ public sealed class CtrlRamZoomBar : UserControl
         addresses.Children.Add(start);
         addresses.Children.Add(end);
         root.Children.Add(position);
-        root.Children.Add(new Border { Child = new Panel { Children = { fills, rail } }, Classes = { "layoutPartTrack" } });
+        root.Children.Add(new Border { Child = new Panel { Children = { fills, rail } }, Classes = { "layoutPartTrack" }, ClipToBounds = true });
         root.Children.Add(addresses);
         root.Children.Add(tiny);
         _parts = new(root, position, fills, rail, tiny, start, end);
@@ -191,12 +191,6 @@ public sealed class CtrlRamZoomBar : UserControl
     private void RefreshTargets()
     {
         if (_parts is not { } parts) { return; }
-        int active = HoveredIndex >= 0 ? HoveredIndex : SelectedIndex;
-        IReadOnlyList<MemoryCoverageSegmentViewModel>? members = active >= 0 && Lane is { } lane && active < lane.Ranges.Count ? lane.Ranges[active].Parts : null;
-        foreach (Control fill in parts.Fills.Children)
-        {
-            fill.Classes.Set("activePaint", members?.Contains((MemoryCoverageSegmentViewModel)fill.DataContext!) == true);
-        }
         foreach (Button target in Targets(parts))
         {
             int index = (int)target.CommandParameter!;

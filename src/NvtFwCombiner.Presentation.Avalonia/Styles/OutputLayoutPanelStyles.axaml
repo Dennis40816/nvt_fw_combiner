@@ -69,9 +69,6 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
-  <Style Selector="views|OutputLayoutPanel:not(.reducedMotion) Border.activePaint">
-    <Setter Property="RenderTransform" Value="scale(1, 1.18)" />
-  </Style>
   <Style Selector="Button.hexChangedBlockRow">
     <Setter Property="Template">
       <ControlTemplate>

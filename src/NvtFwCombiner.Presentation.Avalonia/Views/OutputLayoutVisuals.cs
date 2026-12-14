@@ -97,7 +97,7 @@ internal static class OutputLayoutVisuals
         }
         block.Classes.Add("outputLayoutBlock");
         block.Child = content;
-        if (content.Children[^1] is TextBlock text) { text.ClipToBounds = true; }
+        block.ClipToBounds = true;
         return block;
     }
 

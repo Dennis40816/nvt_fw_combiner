@@ -57,7 +57,6 @@ public sealed class OutputLayoutPanelInteractionTests
         using var host = new OutputLayoutPanelTestHost(clock: clock);
         host.Panel.ReducedMotion = false;
         var block = (Border)host.Bar.Children[0];
-        Control paint = ((Panel)block.Child!).Children[0];
         Rect original = host.Bounds(block);
         Point entry = host.Bounds(host.Lines[0]).Center;
         host.Window.MouseMove(entry, RawInputModifiers.None);
@@ -77,8 +76,6 @@ public sealed class OutputLayoutPanelInteractionTests
         ContentPresenter background = Assert.Single(host.Lines[0].GetVisualDescendants().OfType<ContentPresenter>(),
             static item => item.Name == "PART_ContentPresenter");
         Assert.NotNull(background.Transitions);
-        Assert.Equal(1.18, paint.RenderTransform!.Value.M22, 3);
-        Assert.Equal(1, paint.RenderTransform.Value.M11);
         host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
         Advance(45);
         double partial = host.Inline.Opacity;
@@ -98,7 +95,6 @@ public sealed class OutputLayoutPanelInteractionTests
         Assert.Same(target, host.Find<Button>("CtrlRamZoom.Slice.0"));
         host.Panel.ReducedMotion = true;
         host.Layout();
-        Assert.Null(paint.RenderTransform);
         Assert.Null(host.Mapping(0).Transitions);
         Assert.Null(background.Transitions);
         Assert.Equal((1d, 0d), (host.Inline.Opacity, slide.Y));

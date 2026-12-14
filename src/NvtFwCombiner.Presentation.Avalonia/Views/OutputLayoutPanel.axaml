@@ -31,9 +31,9 @@
         <StackPanel Name="LayoutNotice" AutomationProperties.LiveSetting="Polite" Spacing="{DynamicResource NfcSpace8}" />
         <ContentControl Name="LayoutBank" />
         <StackPanel Name="LayoutMap" Background="Transparent">
-          <Border CornerRadius="{DynamicResource NfcCompactCornerRadius}">
+          <Border CornerRadius="{DynamicResource NfcCompactCornerRadius}" ClipToBounds="True">
             <Grid>
-              <Canvas Name="LayoutBar" Height="34" />
+              <Canvas Name="LayoutBar" Height="34" ClipToBounds="True" />
               <Canvas Name="LayoutIssueHighlights" IsHitTestVisible="False" ClipToBounds="True" />
             </Grid>
           </Border>
