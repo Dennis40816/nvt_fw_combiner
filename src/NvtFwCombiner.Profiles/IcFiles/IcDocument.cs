@@ -110,7 +110,7 @@ internal static class IcDocument
     internal static ImmutableDictionary<string, YamlNode> Index(IEnumerable<YamlNode> nodes)
     {
         YamlNode[] snapshot = [.. nodes];
-        _ = Value(IcFileIdIndex.Create(snapshot.Select(node => new IdDeclaration("local", Text(node, "id"), node.Mark))));
+        _ = Value(IcFileIdIndex.RequireUnique(snapshot.Select(node => new IdDeclaration("local", Text(node, "id"), node.Mark))));
         return snapshot.ToImmutableDictionary(node => Text(node, "id"), StringComparer.Ordinal);
     }
 
