@@ -66,18 +66,23 @@ internal sealed class OutputLayoutDetails
             bar.Lane = bands[i];
             bar.PropertyChanged += OnChildChanged;
         }
+        (CtrlRamZoomBar Bar, long Length, int Index) largest = (_bars[0], -1, 0);
         foreach (CtrlRamZoomBar bar in _bars)
         {
             for (int index = 0; index < bar.Lane!.Ranges.Count; index++)
             {
-                if (OutputLayoutRowIdentity.For(bar.Lane.Ranges[index]) == selected)
+                MemoryCoverageSegmentViewModel range = bar.Lane.Ranges[index];
+                if (OutputLayoutRowIdentity.For(range) == selected)
                 {
                     bar.SelectedIndex = index;
                     return;
                 }
+                long size = (range.RangeEndExclusive - range.RangeStart) ?? 0;
+                if (size > largest.Length) { largest = (bar, size, index); }
             }
         }
-        _bars[0].SelectedIndex = 0;
+        // Without a kept selection the largest part opens, so a small header does not stand for the whole area.
+        largest.Bar.SelectedIndex = largest.Index;
     }
 
     internal Control Root { get; }

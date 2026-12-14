@@ -31,6 +31,7 @@ internal sealed partial class OutputLayoutPanelPresenter
     private ITimer? _motion;
     private Entry? _recent;
     private bool _leaving;
+    private bool _seam;
     private OutputLayoutPanelModel? _displayedModel;
     private Entry? _active;
     private OutputLayoutDetails? _details;
@@ -71,7 +72,8 @@ internal sealed partial class OutputLayoutPanelPresenter
         };
         _map.PointerExited += (_, e) =>
         {
-            if (e.Pointer.Type == PointerType.Mouse && !_leaving && _active is not null && (!_keyboard || !_map.IsKeyboardFocusWithin))
+            // A seam pause does not animate, so leaving the map during it starts the real close.
+            if (e.Pointer.Type == PointerType.Mouse && (!_leaving || _seam) && _active is not null && (!_keyboard || !_map.IsKeyboardFocusWithin))
             {
                 Reveal(false);
             }
@@ -86,6 +88,8 @@ internal sealed partial class OutputLayoutPanelPresenter
         _map.GotFocus += (_, e) =>
         {
             if (e.NavigationMethod == NavigationMethod.Tab) { _keyboard = true; }
+            // Focus that returns into the details during a close keeps them open.
+            if (_leaving && e.Source is Visual target && _inline.IsVisualAncestorOf(target)) { Reveal(true); }
         };
         _map.PropertyChanged += (_, change) =>
         {
@@ -436,6 +440,7 @@ internal sealed partial class OutputLayoutPanelPresenter
     {
         _motion?.Dispose();
         _leaving = !open;
+        _seam = seam;
         _inline.IsVisible = true;
         if (_owner.ReducedMotion && open) { FinishMotion(); return; }
 
@@ -469,6 +474,7 @@ internal sealed partial class OutputLayoutPanelPresenter
     {
         _motion?.Dispose();
         _motion = null;
+        _seam = false;
         if (_leaving)
         {
             _active!.SetActive(false);
@@ -490,9 +496,10 @@ internal sealed partial class OutputLayoutPanelPresenter
         {
             _details?.ClearHover();
         }
-        else if (e.Key == Key.Escape && _active is { } active)
+        else if (e.Key == Key.Escape && _active is { } active && !_leaving)
         {
-            Close();
+            if (_owner.ReducedMotion) { Close(); }
+            else { Reveal(false); }
             _ = active.Button.Focus(NavigationMethod.Directional);
             e.Handled = true;
         }

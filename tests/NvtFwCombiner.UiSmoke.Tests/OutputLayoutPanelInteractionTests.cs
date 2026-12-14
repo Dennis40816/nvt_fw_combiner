@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
@@ -75,7 +76,8 @@ public sealed class OutputLayoutPanelInteractionTests
         Assert.Equal(original, host.Bounds(block));
         ContentPresenter background = Assert.Single(host.Lines[0].GetVisualDescendants().OfType<ContentPresenter>(),
             static item => item.Name == "PART_ContentPresenter");
-        Assert.NotNull(background.Transitions);
+        Assert.Equal(TimeSpan.FromMilliseconds(120), Assert.IsType<BrushTransition>(Assert.Single(background.Transitions!)).Duration);
+        Assert.Equal(TimeSpan.FromMilliseconds(120), Assert.IsType<BrushTransition>(Assert.Single(host.Mapping(0).Transitions!)).Duration);
         host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
         Advance(45);
         double partial = host.Inline.Opacity;
@@ -129,6 +131,58 @@ public sealed class OutputLayoutPanelInteractionTests
         clock.Advance(TimeSpan.FromMilliseconds(110));
         host.Layout();
         Assert.False(host.Inline.IsVisible);
+    }
+
+    /// <summary>Escape, focus that returns to the details and an exit after a seam pause all follow the motion.</summary>
+    [AvaloniaFact]
+    public void KeyboardAndSeamExitsFollowTheMotion()
+    {
+        var clock = new ManualTimeProvider();
+        using var host = new OutputLayoutPanelTestHost(clock: clock);
+        host.Panel.ReducedMotion = false;
+        Assert.True(host.Lines[0].Focus(NavigationMethod.Tab));
+        host.Key(Key.Enter, PhysicalKey.Enter);
+        Advance(120);
+        Assert.True(host.Technical.Focus(NavigationMethod.Tab));
+        host.Key(Key.Escape, PhysicalKey.Escape);
+        Assert.True(host.Lines[0].IsFocused);
+        Advance(45);
+        Assert.InRange(host.Inline.Opacity, 0.01, 0.99);
+        Advance(60);
+        Assert.False(host.Inline.IsVisible);
+
+        host.Key(Key.Enter, PhysicalKey.Enter);
+        Advance(120);
+        Assert.True(host.Technical.Focus(NavigationMethod.Tab));
+        host.Key(Key.Tab, PhysicalKey.Tab);
+        Assert.False(host.Inline.IsKeyboardFocusWithin);
+        Advance(45);
+        Assert.True(host.Technical.Focus(NavigationMethod.Tab));
+        Advance(120);
+        Assert.True(host.Inline.IsVisible);
+        Assert.Equal(1, host.Inline.Opacity);
+
+        Assert.True(host.Lines[0].Focus(NavigationMethod.Tab));
+        host.Key(Key.Escape, PhysicalKey.Escape);
+        Advance(105);
+        Canvas rail = host.Panel.FindControl<Canvas>("LayoutLines")!;
+        Border[] hits = [.. rail.Children.OfType<Border>().Where(static hit => hit.Child is Border)];
+        host.Window.MouseMove(host.Bounds(hits[0]).Center, RawInputModifiers.None);
+        Advance(60);
+        host.Window.MouseMove(new((host.Bounds(hits[0]).Right + host.Bounds(hits[1]).Left) / 2, host.Bounds(hits[0]).Center.Y),
+            RawInputModifiers.None);
+        host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
+        double exit = host.Inline.Opacity;
+        Advance(45);
+        Assert.InRange(host.Inline.Opacity, 0.01, exit - 0.01);
+        Advance(60);
+        Assert.False(host.Inline.IsVisible);
+
+        void Advance(int milliseconds)
+        {
+            clock.Advance(TimeSpan.FromMilliseconds(milliseconds));
+            host.Layout();
+        }
     }
 
     /// <summary>Both themes fade from the exact interaction surface hue.</summary>
