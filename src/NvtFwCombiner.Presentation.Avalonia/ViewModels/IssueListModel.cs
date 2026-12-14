@@ -9,7 +9,7 @@ internal sealed class IssueListModel
     public IssueListModel(IEnumerable<IssueListItem> issues)
     {
         ArgumentNullException.ThrowIfNull(issues);
-        IssueListItem[] snapshot = [.. issues];
+        IssueListItem[] snapshot = [.. issues.OrderBy(static issue => issue?.Severity)];
         var keys = new HashSet<string>(StringComparer.Ordinal);
         foreach (IssueListItem issue in snapshot)
         {
@@ -18,20 +18,16 @@ internal sealed class IssueListModel
             {
                 throw new ArgumentException("Issue keys must be unique.", nameof(issues));
             }
+            if (issue.IsError) { ErrorCount += issue.OccurrenceCount; }
+            else { WarningCount += issue.OccurrenceCount; }
         }
         Issues = Array.AsReadOnly(snapshot);
     }
 
     public IReadOnlyList<IssueListItem> Issues { get; }
 
-    public long ErrorCount => Count(IssueListSeverity.Error);
-
-    public long WarningCount => Count(IssueListSeverity.Warning);
-
-    private long Count(IssueListSeverity severity)
-    {
-        return Issues.Where(issue => issue.Severity == severity).Sum(issue => (long)issue.OccurrenceCount);
-    }
+    public long ErrorCount { get; }
+    public long WarningCount { get; }
 }
 
 /// <summary>Already worded by the host; chips and detail lines are opaque text.</summary>
@@ -57,9 +53,13 @@ internal sealed class IssueListItem
 
     public string Key { get; }
     public IssueListSeverity Severity { get; }
+    public bool IsError => Severity == IssueListSeverity.Error;
+    public string IconPath => IssueCardViewModel.SeverityIconPath(IsError);
     public string Sentence { get; }
     public IReadOnlyList<string> LocationChips { get; }
     public int OccurrenceCount { get; }
+    public bool IsRepeated => OccurrenceCount > 1;
+    public string Multiplicity => IssueListTextResources.Multiplicity(OccurrenceCount);
     public IReadOnlyList<string> DetailLines { get; }
     public IReadOnlyList<IssueListHexLocation> HexLocations { get; internal set; } = [];
 
@@ -67,10 +67,7 @@ internal sealed class IssueListItem
     {
         ArgumentNullException.ThrowIfNull(lines);
         string[] snapshot = [.. lines];
-        foreach (string line in snapshot)
-        {
-            ArgumentNullException.ThrowIfNull(line);
-        }
+        Array.ForEach(snapshot, static line => ArgumentNullException.ThrowIfNull(line));
         return Array.AsReadOnly(snapshot);
     }
 }
@@ -81,4 +78,7 @@ internal enum IssueListSeverity
     Warning,
 }
 
-internal sealed record IssueListHexLocation(string Label, string Tooltip, Action Open);
+internal sealed record IssueListHexLocation(string Label, string Tooltip, Action Open)
+{
+    public string AccessibleName => $"{Tooltip} · {Label}";
+}

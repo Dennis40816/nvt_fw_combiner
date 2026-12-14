@@ -168,7 +168,7 @@ public sealed partial class PresentationBoundaryTests
     private static partial Regex UiReportProtocolLogicRule();
 
     [GeneratedRegex(
-        @"\b(?<symbol>(?:File|Directory|JsonSerializer|LocalJsonDocument|Encoding\s*\.\s*UTF8|Convert)\s*\.\s*\w+|FileStream|FileInfo|DirectoryInfo|StreamWriter|StreamReader|Utf8JsonReader|Utf8JsonWriter|(?:\w+\s*\.\s*)?(?:ReadAsync|WriteAsync|RetainPayloadBudget|ExceedsReportHistoryStorageBudget))\s*(?:<[^;(){}]+>)?\s*\(",
+        @"\b(?<symbol>(?:File|Directory|JsonSerializer|LocalJsonDocument|Encoding\s*\.\s*UTF8|Convert)\s*\.\s*\w+|FileStream|FileInfo|DirectoryInfo|StreamWriter|StreamReader|Utf8JsonReader|Utf8JsonWriter|(?:\w+\s*\.\s*)?(?:ReadAsync|WriteAsync|RetainPayloadBudget|TryRetainHistoryBytes))\s*(?:<[^;(){}]+>)?\s*\(",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex UiStorageLogicRule();
 
