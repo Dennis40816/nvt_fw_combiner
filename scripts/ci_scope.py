@@ -70,8 +70,8 @@ COMPILED_RULES = tuple(
     for patterns, scope in RULES
 )
 # Owner decision C (2026-12-10): until the NFC 1.3.0 release on 2026-12-18, a
-# pull request runs the nvt-testdata mirror only when it changes the pinned test
-# data or the mirror's own check. Pushes still run the mirror every time.
+# pull request runs the mirror for pinned data and mirror checks, including
+# the NT51925 private Golden tests and recipes. Pushes still run it every time.
 # Restore per-PR mirror coverage after that release by setting this to True.
 MIRROR_ON_PULL_REQUESTS = False
 MIRROR_PULL_REQUEST_PATHS = tuple(
@@ -82,6 +82,9 @@ MIRROR_PULL_REQUEST_PATHS = tuple(
         ".gitmodules",
         "scripts/testdata_mirror_check.py",
         ".github/actions/checkout-testdata/**",
+        "docs/references/g0-output-baseline/recipes.json",
+        "tests/NvtFwCombiner.Bootstrap.Tests/Nt51925CanonicalGoldenTests.cs",
+        "tests/NvtFwCombiner.Bootstrap.Tests/IcFiles/IcRuleOutputBytesTests*.cs",
     )
 )
 
