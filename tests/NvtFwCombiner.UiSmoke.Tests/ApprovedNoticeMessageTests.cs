@@ -39,7 +39,11 @@ public sealed class ApprovedNoticeMessageTests
 
         ShowSaveToast(reports, saved);
 
-        Assert.Equal(expected + Environment.NewLine + "destination-or-exception", reports.ReportToastText);
+        string title = chinese ? "報告" : "Report";
+        string detail = expected + Environment.NewLine + "destination-or-exception";
+        Assert.Equal(detail, reports.ReportToastText);
+        Assert.Equal(new ToastModel(title, detail), reports.ReportToast);
+        Assert.Equal($"{title}. {detail}", reports.ReportToast.AccessibleName);
         Assert.Equal(json, reports.LoadedReportJson);
         Assert.Same(original, reports.LoadedReport);
         Assert.Equal(0, reports.LoadedReport.BlockingIssueCount);
@@ -64,7 +68,7 @@ public sealed class ApprovedNoticeMessageTests
     public void CopyToastKeepsReport(bool chinese, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
-        ShellTextResources text = ShellTextResources.For(language);
+        var text = ShellTextResources.For(language);
         var reports = new ReportPresentationViewModel(() => text, static () => { });
         reports.LoadReportJson(ReportJsonSamples.Succeeded(), "source.json");
         ReportReviewViewModel original = reports.LoadedReport;
@@ -72,6 +76,7 @@ public sealed class ApprovedNoticeMessageTests
         reports.SetShellToast(text.ReportCopyFailedTitle, text.ReportCopyFailedDetail);
 
         Assert.Equal(expected, reports.ReportToastText);
+        Assert.Equal(new ToastModel(chinese ? "複製失敗" : "Copy failed", expected), reports.ReportToast);
         Assert.Same(original, reports.LoadedReport);
         Assert.Equal(0, reports.LoadedReport.BlockingIssueCount);
     }
@@ -93,7 +98,7 @@ public sealed class ApprovedNoticeMessageTests
         var activity = new SystemActivityEntry(1, DateTimeOffset.UnixEpoch,
             new SystemActivityDraft(code, SystemActivityImportance.Important,
                 SystemActivityCategory.Composition, severity, "workflow", "NT51929"));
-        ShellTextResources text = ShellTextResources.For(language);
+        var text = ShellTextResources.For(language);
 
         Assert.Equal(expected, text.GetSystemActivityTitle(activity));
         Assert.Equal(severity, activity.Severity);
