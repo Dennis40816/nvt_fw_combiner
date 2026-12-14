@@ -206,7 +206,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         {
             if (_process is not null)
             {
-                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                using var timeout = new CancellationTokenSource(ManagedLauncherEntryCoordinator.StartupHangGuard);
                 await _process.WaitForExitAsync(timeout.Token);
             }
         }
@@ -234,7 +234,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
                 TestContext.Current.CancellationToken);
             if (result.IsStarted && behavior == "tree-grandchild")
             {
-                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                using var timeout = new CancellationTokenSource(ManagedLauncherEntryCoordinator.StartupHangGuard);
                 while (!File.Exists(marker))
                 {
                     await Task.Delay(25, timeout.Token);
@@ -357,7 +357,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
                    exactMatch: false))
         {
             ImmutableBootstrapAdmissionResult admission = await launch.WaitForAdmissionAsync(
-                AdmissionBudget,
+                StartupBudget,
                 TestContext.Current.CancellationToken);
             Assert.Equal(ImmutableBootstrapAdmissionOutcome.HealthUnavailable, admission.Outcome);
         }
@@ -436,7 +436,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             started.Launch,
             exactMatch: false);
         ImmutableBootstrapAdmissionResult admission = await launch.WaitForAdmissionAsync(
-            AdmissionBudget,
+            StartupBudget,
             TestContext.Current.CancellationToken);
         Assert.Equal(ImmutableBootstrapAdmissionOutcome.LaunchFailed, admission.Outcome);
         Assert.Null(admission.ExitCode);
@@ -579,7 +579,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             started.Launch,
             exactMatch: false);
         ImmutableBootstrapAdmissionResult admission = await launch.WaitForAdmissionAsync(
-            AdmissionBudget,
+            StartupBudget,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ImmutableBootstrapStartIssue.Damaged, rejected.Issue);
@@ -625,7 +625,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         Assert.Equal(ImmutableBootstrapStartIssue.Busy, second.Issue);
 
         _ = await launch.WaitForAdmissionAsync(
-            AdmissionBudget,
+            StartupBudget,
             TestContext.Current.CancellationToken);
     }
 
@@ -749,7 +749,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             await WaitForProcessExitAsync(processId);
             await client.DisposeAsync();
             ImmutableBootstrapAdmissionResult result = await launch.WaitForAdmissionAsync(
-                AdmissionBudget,
+                StartupBudget,
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(ImmutableBootstrapAdmissionOutcome.HealthUnavailable, result.Outcome);
@@ -778,7 +778,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             Assert.Equal(processId, await WaitForProcessMarkerAsync(marker));
             await client.DisposeAsync();
             Task<ImmutableBootstrapAdmissionResult> admission = launch.WaitForAdmissionAsync(
-                    AdmissionBudget,
+                    StartupBudget,
                     TestContext.Current.CancellationToken)
                 .AsTask();
             await Task.Delay(100, TestContext.Current.CancellationToken);
@@ -804,6 +804,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         using var workspace = TempWorkspace.Create();
         using Process process = StartSilentProbe(workspace.Root);
         int processId = process.Id;
+        Assert.Equal(processId, await WaitForProcessMarkerAsync(workspace.PathFor("silent-probe")));
         using var pipe = new AnonymousPipeServerStream(
             PipeDirection.In,
             HandleInheritability.Inheritable);
@@ -812,13 +813,13 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             pipe.GetClientHandleAsString());
         using StableLauncherHandoff.ImmutableBootstrapProcessLaunch launch =
             CreateBootstrapLaunch(process, pipe, workspace.Root);
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        using CancellationTokenSource cancellation = new();
 
-        ImmutableBootstrapAdmissionResult result = await launch.WaitForAdmissionAsync(
-            AdmissionBudget,
-            cancellation.Token);
+        Task<ImmutableBootstrapAdmissionResult> waiting = launch.WaitForAdmissionAsync(
+            StartupBudget, cancellation.Token).AsTask();
+        cancellation.Cancel();
 
-        Assert.Equal(ImmutableBootstrapAdmissionOutcome.HealthUnavailable, result.Outcome);
+        Assert.Equal(ImmutableBootstrapAdmissionOutcome.HealthUnavailable, (await waiting).Outcome);
         AssertProcessExited(processId);
     }
 
@@ -829,6 +830,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         using var workspace = TempWorkspace.Create();
         using Process process = StartSilentProbe(workspace.Root);
         int processId = process.Id;
+        Assert.Equal(processId, await WaitForProcessMarkerAsync(workspace.PathFor("silent-probe")));
         using var pipe = new AnonymousPipeServerStream(
             PipeDirection.In,
             HandleInheritability.Inheritable);
@@ -841,7 +843,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         cancellation.Cancel();
 
         ImmutableBootstrapAdmissionResult result = await launch.WaitForAdmissionAsync(
-            AdmissionBudget,
+            StartupBudget,
             cancellation.Token);
 
         Assert.Equal(ImmutableBootstrapAdmissionOutcome.HealthUnavailable, result.Outcome);
@@ -855,6 +857,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         using var workspace = TempWorkspace.Create();
         using Process process = StartSilentProbe(workspace.Root);
         int processId = process.Id;
+        Assert.Equal(processId, await WaitForProcessMarkerAsync(workspace.PathFor("silent-probe")));
         using var pipe = new AnonymousPipeServerStream(
             PipeDirection.In,
             HandleInheritability.Inheritable);
@@ -867,11 +870,13 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         await client.FlushAsync(TestContext.Current.CancellationToken);
 
         ImmutableBootstrapAdmissionResult admission = await launch.WaitForAdmissionAsync(
-            AdmissionBudget,
+            StartupBudget,
             TestContext.Current.CancellationToken);
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
-        ImmutableBootstrapCompletionResult completion =
-            await launch.WaitForCompletionAsync(CompletionBudget, cancellation.Token);
+        using CancellationTokenSource cancellation = new();
+        Task<ImmutableBootstrapCompletionResult> waiting = launch.WaitForCompletionAsync(
+            StartupBudget, cancellation.Token).AsTask();
+        cancellation.Cancel();
+        ImmutableBootstrapCompletionResult completion = await waiting;
 
         Assert.Equal(ImmutableBootstrapAdmissionOutcome.Admitted, admission.Outcome);
         Assert.Equal(ImmutableBootstrapCompletionOutcome.Unavailable, completion.Outcome);
@@ -946,7 +951,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         await client.WriteAsync("ADMITTED\n"u8.ToArray(), TestContext.Current.CancellationToken);
         await client.FlushAsync(TestContext.Current.CancellationToken);
         ImmutableBootstrapAdmissionResult admission = await launch.WaitForAdmissionAsync(
-            AdmissionBudget,
+            StartupBudget,
             TestContext.Current.CancellationToken);
         var completionBudget = new ImmutableBootstrapWaitBudget(
             TimeSpan.FromMilliseconds(100),
@@ -1006,10 +1011,10 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         await process.WaitForExitAsync(TestContext.Current.CancellationToken);
 
         ImmutableBootstrapAdmissionResult admission = await launch.WaitForAdmissionAsync(
-            AdmissionBudget,
+            StartupBudget,
             TestContext.Current.CancellationToken);
         ImmutableBootstrapCompletionResult completion = await launch.WaitForCompletionAsync(
-            CompletionBudget,
+            StartupBudget,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ImmutableBootstrapAdmissionOutcome.Admitted, admission.Outcome);
@@ -1048,10 +1053,10 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         await process.WaitForExitAsync(TestContext.Current.CancellationToken);
 
         ImmutableBootstrapAdmissionResult admission = await launch.WaitForAdmissionAsync(
-            AdmissionBudget,
+            StartupBudget,
             TestContext.Current.CancellationToken);
         ImmutableBootstrapCompletionResult completion = await launch.WaitForCompletionAsync(
-            CompletionBudget,
+            StartupBudget,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ImmutableBootstrapAdmissionOutcome.Admitted, admission.Outcome);

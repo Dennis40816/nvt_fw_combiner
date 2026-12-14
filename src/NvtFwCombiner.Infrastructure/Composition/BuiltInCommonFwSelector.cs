@@ -39,14 +39,35 @@ internal static class BuiltInCommonFwSelector
             return false;
         }
 
-        if (!BuiltInPostbuildProfileResolver.TryResolvePostbuildProfile(
-                icId,
-                BuiltInPostbuildProfileCatalog.GetProfiles(normalizedIcId),
-                hasCommonFwVersion,
+        IReadOnlyList<LegacyCombinerPostbuildProfile> profiles = BuiltInPostbuildProfileCatalog.GetProfiles(normalizedIcId);
+        if (profiles.Count == 0)
+        {
+            issue = new CompositionIssue(
+                CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildProfileMissing,
+                $"No legacy Combiner postbuild profile is registered for {icId}.",
+                "postbuild");
+            return false;
+        }
+
+        if (profiles.Count > 1 && !hasCommonFwVersion)
+        {
+            issue = new CompositionIssue(
+                CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnknown,
+                $"{icId} has multiple runtime postbuild profiles, but the base BIN FWConfig Common FW version could not be read.",
+                CompositionSlotIds.ReplaceBase);
+            return false;
+        }
+
+        if (!BuiltInPostbuildProfileCatalog.TrySelectProfileForCommonFwVersion(
+                normalizedIcId,
                 commonFwVersion,
                 out LegacyCombinerPostbuildProfile? postbuildProfile,
-                out issue))
+                out string? profileIssue))
         {
+            issue = new CompositionIssue(
+                CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnsupported,
+                profileIssue ?? $"No legacy Combiner postbuild profile is registered for {icId}.",
+                "postbuild");
             return false;
         }
 

@@ -4,8 +4,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class WorkflowSessionPresentationViewModel
 {
-    private readonly ConditionalWeakTable<object, PickerSelectionVersion> _pickerSelectionVersions =
-        CreatePickerSelectionVersions();
+    private readonly ConditionalWeakTable<object, PickerSelectionVersion> _pickerSelectionVersions = [];
     private long _pickerContextVersion;
     private PickerContextSnapshot? _observedPickerContext;
 
@@ -17,8 +16,14 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
     internal long GetPickerSelectionVersion(object target)
     {
-        return _pickerSelectionVersions.TryGetValue(target, out PickerSelectionVersion? version) && version is not null
-            ? version.Value : 0;
+        _ = _pickerSelectionVersions.TryGetValue(target, out PickerSelectionVersion? version);
+        return version?.Value ?? 0;
+    }
+
+    private static bool CanPickFile(object target)
+    {
+        return target is FirmwareSlotViewModel { CanSelectFile: true } or
+            GeneralMappingRowViewModel { CanSelectFile: true };
     }
 
     internal WorkflowPickerSelectionLease? BeginFirmwarePickerSelection(
@@ -38,16 +43,9 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         return IsWorkflowLoaded &&
             ActiveInspectionContext is { } context &&
             ReferenceEquals(FindPickerSelectionTarget(context, slotId), target) &&
-            target is not (FirmwareSlotViewModel { CanSelectFile: false } or
-                GeneralMappingRowViewModel { CanSelectFile: false })
-                ? new WorkflowPickerSelectionLease(
-                    slotId,
-                    context,
-                    _pickerContextVersion,
-                    SelectedIc,
-                    SelectedNumber,
-                    target,
-                    AdvancePickerSelectionVersion(target))
+            CanPickFile(target)
+                ? new WorkflowPickerSelectionLease(slotId, context, _pickerContextVersion,
+                    SelectedIc, SelectedNumber, target, AdvancePickerSelectionVersion(target))
                 : null;
     }
 
@@ -60,35 +58,24 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     private bool TryAcceptPickerSelection(
         WorkflowPickerSelectionLease? lease,
         WorkflowInspectionContext context,
-        object target)
+        object? target)
     {
+        if (target is null)
+        {
+            return lease is null;
+        }
+
         ObservePickerContextTransition();
         if (lease is not null &&
-            (target is FirmwareSlotViewModel { CanSelectFile: false } or
-                GeneralMappingRowViewModel { CanSelectFile: false }))
+            (!CanPickFile(target) || lease.Context != context || lease.ContextVersion != _pickerContextVersion ||
+             lease.IcId != SelectedIc || lease.Number != SelectedNumber ||
+             !ReferenceEquals(lease.Target, target) || lease.TargetVersion != GetPickerSelectionVersion(target)))
         {
             return false;
         }
 
-        if (lease is null)
-        {
-            _ = AdvancePickerSelectionVersion(target);
-            return true;
-        }
-
-        if (lease.Context != context ||
-            lease.ContextVersion != _pickerContextVersion ||
-            !StringComparer.Ordinal.Equals(lease.IcId, SelectedIc) ||
-            !StringComparer.Ordinal.Equals(lease.Number, SelectedNumber) ||
-            !ReferenceEquals(lease.Target, target) ||
-            !_pickerSelectionVersions.TryGetValue(target, out PickerSelectionVersion? currentVersion) ||
-            currentVersion is null ||
-            lease.TargetVersion != currentVersion.Value)
-        {
-            return false;
-        }
-
-        _ = AdvancePickerSelectionVersion(target);
+        // A drop or direct assignment also supersedes a still-open picker, even for the same path.
+        InvalidatePickerSelection(target);
         return true;
     }
 
@@ -96,16 +83,15 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         WorkflowInspectionContext context,
         string slotId)
     {
-        GeneralMappingRowViewModel? mapping = context switch
+        IEnumerable<GeneralMappingRowViewModel> mappings = context switch
         {
-            { IsGeneralMerge: true } => _merge.GeneralMergeMappings.FirstOrDefault(
-                row => StringComparer.Ordinal.Equals(row.MappingId, slotId)),
-            { IsGeneralReplace: true } => _replace.GeneralReplaceMappings.FirstOrDefault(
-                row => StringComparer.Ordinal.Equals(row.MappingId, slotId)),
-            _ => null,
+            { IsGeneralMerge: true } => _merge.GeneralMergeMappings,
+            { IsGeneralReplace: true } => _replace.GeneralReplaceMappings,
+            _ => [],
         };
 
-        return (object?)mapping ?? FindInspectionSlot(context, slotId);
+        return (object?)mappings.FirstOrDefault(row => row.MappingId == slotId) ??
+            FindInspectionSlot(context, slotId);
     }
 
     private long AdvancePickerSelectionVersion(object target)
@@ -115,11 +101,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             static _ => new PickerSelectionVersion());
         version.Value = checked(version.Value + 1);
         return version.Value;
-    }
-
-    private static ConditionalWeakTable<object, PickerSelectionVersion> CreatePickerSelectionVersions()
-    {
-        return [];
     }
 
     private void ObservePickerContextTransition()

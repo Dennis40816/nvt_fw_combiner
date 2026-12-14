@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Contracts.Configuration;
+using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Application.Configuration;
 
@@ -110,7 +111,7 @@ internal sealed class ToolchainRuntimeConfigurationSession(
         }
 
         if (selection.Source != ToolchainRuntimeSource.User || string.IsNullOrWhiteSpace(selection.Path) ||
-            !Path.IsPathFullyQualified(selection.Path) || !IsSha256(selection.Sha256))
+            !Path.IsPathFullyQualified(selection.Path) || !CanonicalSha256.IsValidIgnoringCase(selection.Sha256))
         {
             return [Issue("selection.invalid", "User runtime selection requires an absolute path and a SHA-256 pin.")];
         }
@@ -142,11 +143,6 @@ internal sealed class ToolchainRuntimeConfigurationSession(
             requested, selection, issues);
         Volatile.Write(ref _current, next);
         return new(next, selection is not null, issues);
-    }
-
-    private static bool IsSha256(string? value)
-    {
-        return value is { Length: 64 } && value.All(static character => char.IsAsciiHexDigit(character));
     }
 
     private static ToolchainRuntimeConfigurationIssue Issue(string suffix, string message)

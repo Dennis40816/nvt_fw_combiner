@@ -49,7 +49,6 @@ internal static class CtrlRamReplaceTestSupport
         return await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    slotPaths,
                     build,
                     outputPath: outputPath,
                     actionReadiness: readiness),
@@ -75,7 +74,6 @@ internal static class CtrlRamReplaceTestSupport
         return await ExecuteAcceptedWithProcessorAsync(
                 canonical,
                 accepted,
-                slotPaths,
                 build,
                 outputPath,
                 externalProcessor,
@@ -86,7 +84,6 @@ internal static class CtrlRamReplaceTestSupport
     internal static async ValueTask<CompositionRunResult> ExecuteAcceptedWithProcessorAsync(
         CanonicalTestContext canonical,
         ActiveSessionSnapshot accepted,
-        IReadOnlyDictionary<string, string> slotPaths,
         bool build,
         string? outputPath,
         IExternalProcessor? externalProcessor,
@@ -108,7 +105,6 @@ internal static class CtrlRamReplaceTestSupport
         return await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    slotPaths,
                     build,
                     outputPath: outputPath,
                     actionReadiness: readiness,
@@ -150,7 +146,6 @@ internal static class CtrlRamReplaceTestSupport
         return await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    slotPaths,
                     build,
                     outputPath: outputPath,
                     actionReadiness: readiness),

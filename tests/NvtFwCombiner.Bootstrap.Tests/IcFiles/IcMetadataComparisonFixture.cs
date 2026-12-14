@@ -53,6 +53,33 @@ public sealed partial class IcMetadataComparisonFixture
         return memory.ToArray();
     }
 
+    internal static void VerifyCertifiedFields(ResolvedMetadataPlan plan,
+        MetadataInspectionSnapshot expected, MetadataInspectionSnapshot actual,
+        IReadOnlyList<FirmwareArtifactPayload> inputs)
+    {
+        Assert.Equivalent(expected.Notices, actual.Notices, strict: true);
+        foreach ((MetadataInspectionResult baseline, MetadataInspectionResult candidate) in expected.Results.Zip(actual.Results))
+        {
+            if (baseline.Resolution?.Resolved is not { } source) { continue; }
+            FirmwareResolvedMetadataStructure projected = Assert.IsType<FirmwareResolvedMetadataStructure>(candidate.Resolution?.Resolved);
+            Assert.Equal(source.LocatorOutcome.UsesNvtEndFlagFallback, projected.LocatorOutcome.UsesNvtEndFlagFallback);
+            FirmwareArtifactPayload input = Assert.Single(inputs, item => item.Identity == source.ArtifactIdentity);
+            if (projected.StructureDefinition.Definition.DefinitionId == FirmwareConfigGeneralParametersContract.StructureId)
+            {
+                Assert.Same(projected, plan.ReadSource(candidate.PlanEntry.Definition, input.Bytes.ToArray(), actual));
+            }
+            Assert.Equal(source.StructureDefinition.Fields.Count, projected.DecodedStructure.Facts.Count);
+            foreach ((FirmwareMetadataField field, FirmwareDecodedMetadataFact fact) in
+                source.StructureDefinition.Fields.Zip(projected.DecodedStructure.Facts))
+            {
+                int start = checked((int)(source.LocatorOutcome.ResolvedRange.Range.Start + field.Range.Start));
+                Assert.Equal(field.FieldId, fact.FieldId);
+                Assert.True(field.TryDecode(input.Bytes.Slice(start, field.WidthBytes), out FirmwareMetadataValue? value));
+                Assert.Equal(value, fact.Value);
+            }
+        }
+    }
+
     internal static ResolvedMetadataPlan ConsumerPlan(FirmwareImageMap sourceMap, string memberId,
         IEnumerable<FirmwareMetadataStructure> structures, TopologySelection? topology = null,
         IEnumerable<IcMetadataBindingProjection>? references = null)

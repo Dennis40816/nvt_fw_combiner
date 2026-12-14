@@ -52,7 +52,8 @@ public sealed partial class GeneralWorkflowTests
         Assert.Equal(FileStamp.FromBytes(newerBytes), mapping.AcceptedFileStamp);
         Assert.True(host.Shell.Merge.CanBuildMerge, host.Shell.Merge.MergeReadinessStatus);
         string outputPath = workspace.PathFor("output.bin");
-        await host.Shell.Merge.BuildMergeAsync(outputPath);
+        await host.Shell.Merge.RequestBuildOutputDeliveryAsync();
+        await host.Shell.ConfirmLooseBuildAsync(outputPath);
         Assert.True(host.Shell.RunSession.LastRunResult.Succeeded, host.Shell.RunSession.LastRunResult.Detail);
         byte[] expected = [.. Enumerable.Repeat((byte)0xFF, 0x40000)];
         newerBytes.CopyTo(expected, 0x7000);

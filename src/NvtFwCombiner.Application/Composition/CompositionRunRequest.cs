@@ -112,7 +112,7 @@ public sealed class CompositionRunRequest
     internal OutputNameResolution? PreparedOutputName { get; set; }
 
     /// <summary>Exact prepared bundle source and receipt expectation.</summary>
-    internal CompositionExecutionBundleDelivery? BundleDelivery { get; set; }
+    internal CompositionOutputBundleIntent? BundleDelivery { get; set; }
 
     /// <summary>Mandatory immutable Dummy output prepared through the shared AB compiler and executor.</summary>
     internal CompositionOutputBundleCommitArtifact? PreparedIntermediate { get; set; }
@@ -145,18 +145,8 @@ public sealed class CompositionRunRequest
             return;
         }
 
-        if (resolvedCapability.Authoring.Value !=
-                CapabilityAuthoringAvailability.Available ||
-            !resolvedCapability.ExecutionAdmitted ||
-            !ReferenceEquals(
-                resolvedCapability.CompiledComposition,
-                compiledComposition) ||
-            !StringComparer.Ordinal.Equals(
-                resolvedCapability.CapabilityFingerprint,
-                compiledComposition.CapabilityFingerprint) ||
-            !StringComparer.Ordinal.Equals(
-                resolvedCapability.CompiledComposition.CompilationFingerprint,
-                compiledComposition.CompilationFingerprint))
+        if (resolvedCapability.Authoring.Value != CapabilityAuthoringAvailability.Available ||
+            !ReferenceEquals(resolvedCapability.CompiledComposition, compiledComposition))
         {
             throw new ArgumentException(
                 "Resolved report capability must own the exact executable compilation.",
@@ -198,9 +188,7 @@ public sealed class CompositionRunRequest
 
     internal static void ValidateOutputFileName(string outputFileName)
     {
-        if (outputFileName.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            outputFileName is "." or ".." ||
-            Path.GetFileName(outputFileName) != outputFileName)
+        if (FileNameRules.HasPathSyntax(outputFileName))
         {
             throw new ArgumentException("Output file name must be a plain filename without path syntax.", nameof(outputFileName));
         }
@@ -352,7 +340,8 @@ public sealed class CompositionRunRequest
 
             string originalFileName = binding.OriginalFileName ?? throw new InvalidOperationException(
                 "A contract-matching V2 binding must retain its original file name.");
-            if (!CompiledInputArtifactInspectionService.AcceptsOriginalFileName(
+            if (binding.InspectionFor(compiledComposition) is null &&
+                !CompiledInputArtifactInspectionService.AcceptsOriginalFileName(
                     compiledComposition,
                     expected.AddressSpaceId,
                     originalFileName))
@@ -452,7 +441,7 @@ public sealed class CompositionRunRequest
         }
     }
 
-    private static void ValidateAbMergeTopologySelection(
+    internal static void ValidateAbMergeTopologySelection(
         CompiledComposition compiledComposition,
         TopologySelection? selection)
     {

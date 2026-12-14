@@ -33,39 +33,33 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 _replace.ClearUnavailableContextState();
             }
             _stateBindings.RefreshCommandState();
-            PublishRefreshedSharedContext();
-            if (resetRunResult)
+        }
+        else
+        {
+            if ((owner ?? ActiveWorkflowOwner) == WorkflowInspectionOwner.Merge)
             {
-                ResetRunResults(owner);
+                PrepareGeneralMergeDefaults(GetWorkflowPageIc(WorkflowInspectionOwner.Merge));
             }
-            return;
+            if (owner is null or WorkflowInspectionOwner.Merge)
+            {
+                _merge.RefreshContextState();
+                _merge.ApplyFirmwareSlotText();
+            }
+            if (owner is null or WorkflowInspectionOwner.Replace)
+            {
+                if (acceptedReplaceMode)
+                {
+                    _replace.PrepareAcceptedModeContextState(preserveSlotFiles: preserveReplaceSlotFiles);
+                }
+                else
+                {
+                    _replace.RefreshContextState(preserveSlotFiles: preserveReplaceSlotFiles);
+                }
+                _replace.ApplyFirmwareSlotText();
+            }
+            _refreshCommandAvailability();
         }
 
-        if (owner == WorkflowInspectionOwner.Merge ||
-            (owner is null && ActiveWorkflowOwner == WorkflowInspectionOwner.Merge))
-        {
-            PrepareGeneralMergeDefaults(GetWorkflowPageIc(WorkflowInspectionOwner.Merge));
-        }
-
-        if (owner is null or WorkflowInspectionOwner.Merge)
-        {
-            _merge.RefreshContextState();
-            _merge.ApplyFirmwareSlotText();
-        }
-        if (owner is null or WorkflowInspectionOwner.Replace)
-        {
-            if (acceptedReplaceMode)
-            {
-                _replace.PrepareAcceptedModeContextState(
-                    preserveSlotFiles: preserveReplaceSlotFiles);
-            }
-            else
-            {
-                _replace.RefreshContextState(preserveSlotFiles: preserveReplaceSlotFiles);
-            }
-            _replace.ApplyFirmwareSlotText();
-        }
-        _refreshCommandAvailability();
         PublishRefreshedSharedContext();
         if (resetRunResult)
         {

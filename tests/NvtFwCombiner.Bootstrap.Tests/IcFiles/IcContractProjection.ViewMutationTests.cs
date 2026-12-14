@@ -55,6 +55,10 @@ public sealed partial class IcRuleRouteComparisonTests
             IcRuleInventorySelection inventory = route.Selections[0];
             IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
                 IcRuleSelector.Select(catalog, route.IcId, inventory.Binding, inventory.Facts)).Value;
+            FirmwareMapGeometry geometry = Assert.IsType<FirmwareMapGeometry>(selection.Layout.Geometry);
+            Assert.Same(geometry, Assert.IsType<IcFileResult<FirmwareMapGeometry?>.Success>(
+                IcContractProjector.ProjectMemory(selection)).Value);
+            Assert.Same(geometry, new IcProjectionIdentityMap([]).Memory(geometry));
             IcRegion root = selection.Layout.PhysicalRegions.First(static region => region.Parent is null);
             selection = selection with
             {

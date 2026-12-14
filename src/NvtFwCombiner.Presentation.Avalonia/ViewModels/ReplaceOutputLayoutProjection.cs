@@ -5,46 +5,33 @@ using NvtFwCombiner.Application.MemoryLayout;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-/// <summary>Typed display preparation; pending, available and unavailable geometry share one lifetime.</summary>
-internal sealed record ReplaceMemoryDisplayContext(
-    MemoryLayoutSnapshot? Layout = null, MemoryLayoutPendingDisplay? Pending = null, bool IsUnavailable = false,
-    MemoryLayoutBankLocator? Viewport = null);
-
 /// <summary>Copies one prepared Replace display into the same atomic panel publication used by Merge.</summary>
 internal static class ReplaceOutputLayoutProjection
 {
     internal static OutputLayoutPublication Create(
-        ReplaceMemoryDisplayContext context, ShellTextResources text, string rangeLabel,
+        OutputLayoutDisplayContext context, ShellTextResources text, string rangeLabel,
         IEnumerable<MemoryMapRowViewModel> rows,
-        IEnumerable<MemoryCoverageSegmentViewModel> coverage,
-        IEnumerable<MemoryCoverageSegmentViewModel> overview,
-        IEnumerable<MemoryFocusLaneViewModel> focusLanes,
+        IReadOnlyList<MemoryCoverageSegmentViewModel> segments,
+        IEnumerable<MemoryCoverageLogicalItemViewModel> items,
+        IReadOnlyList<MemoryCoverageSegmentViewModel> overview,
+        IReadOnlyList<MemoryFocusLaneViewModel> focusLanes,
         bool useFocusLayout, OutputLayoutBankDisplay? bank,
         IEnumerable<FirmwareSlotViewModel> slots,
         GeneralAuthoringAdmissionResult? admission,
         CapabilityActionAvailability availability, string summary, IssueListModel? issues = null)
     {
-        MemoryMapRowViewModel[] currentRows = [.. rows];
-        MemoryCoverageSegmentViewModel[] segments = [.. coverage];
-        MemoryCoverageSegmentViewModel[] rail = useFocusLayout
-            ? [.. MemoryCoverageBarProjection.CoalesceContent([.. overview], text)] : segments;
-        MemoryFocusLaneViewModel[] lanes = useFocusLayout ? [.. focusLanes] : [];
-        FirmwareSlotViewModel[] currentSlots = [.. slots];
+        IReadOnlyList<MemoryCoverageSegmentViewModel> rail = useFocusLayout
+            ? MemoryCoverageBarProjection.CoalesceContent(overview, text) : segments;
+        IReadOnlyList<MemoryFocusLaneViewModel> lanes = useFocusLayout ? focusLanes : [];
         IReadOnlyList<MemoryCoverageSegmentViewModel> coverageRows = Array.AsReadOnly([
-            .. ReplaceRegionGroupBuilder.CreateLogicalItems(segments, text).SelectMany(static item => item.Ranges),
+            .. items.SelectMany(static item => item.Ranges),
             .. segments.Where(static segment => !segment.IsPrimaryContent),
         ]);
-        OutputLayoutNotice? notice = Notice(context, text, rangeLabel, currentRows);
-        if (notice?.Kind != OutputLayoutNoticeKind.Unavailable && admission is { IsAdmitted: false } &&
-            !segments.Any(static segment => segment.FillRole == MemoryCoverageFillRole.Conflict))
+        IReadOnlyList<MemoryCoverageSegmentViewModel> visibleRows = useFocusLayout ? coverageRows : segments;
+        if (context.Viewport is { } viewport)
         {
-            var blocker = IssueCardViewModel.FromBuildAvailability(availability, currentSlots, text, false, string.Empty, admission);
-            notice = new(OutputLayoutNoticeKind.Blocked, blocker.Subject, blocker.AutomationText);
+            visibleRows = [.. visibleRows.Where(segment => segment.IsWithin(viewport))];
         }
-        IEnumerable<MemoryCoverageSegmentViewModel> rowSegments = useFocusLayout ? coverageRows : segments;
-        MemoryCoverageSegmentViewModel[] visibleRows = context.Viewport is not { } viewport ? [.. rowSegments] :
-            [.. rowSegments.Where(segment => segment.AddressSpaceId == viewport.AddressSpaceId &&
-                segment.RangeStart >= viewport.Range.Start && segment.RangeEndExclusive <= viewport.Range.EndExclusive)];
         if (useFocusLayout)
         {
             // Overview facts remain reachable even when differently attributed coverage overlaps them.
@@ -56,39 +43,12 @@ internal static class ReplaceOutputLayoutProjection
                     region.RangeEndExclusive <= row.RangeEndExclusive))];
         }
 
-        (string start, string end) = MemoryCoverageBarProjection.OuterAddresses(rail);
-        (int slotErrors, long listedErrors) =
-            MergeIssuePresentationViewModel.CountInputErrors(currentSlots, issues);
-        var panel = new OutputLayoutPanelModel(rail,
-            context.Layout is { } layout
-                ? FormattableString.Invariant($"{(context.Viewport?.Range.Length ?? layout.Capacity) / 1024d:0.###} KiB")
-                : string.Empty,
-            rangeLabel, start, end, coverageRows,
-            warningCount: currentSlots.Count(static slot => slot.IsInputInspectionWarning),
-            errorCount: admission is { Issues.Count: > 0 } ? admission.Issues.Count : slotErrors,
-            notice: notice, writeDisposition: MemoryWorkflowDisposition.WillReplace,
-            text: text, sharedInputHint: SharedInputHint(lanes, text),
-            rowOptions: visibleRows.Where(static segment => segment.FillRole == MemoryCoverageFillRole.Conflict)
-                .Select(static segment => new OutputLayoutRowOptions(OutputLayoutRowIdentity.For(segment), OutputLayoutGroupKind.Write)),
-            summaryText: summary, bank: notice is null ? bank : null,
+        return OutputLayoutPanelModel.CreatePublication(context, text, rangeLabel, rows, segments, coverageRows,
+            [.. slots], admission, availability, issues, summary, MemoryWorkflowDisposition.WillReplace,
+            context.Layout?.AuthoringRevision, bank: bank, sharedInputHint: SharedInputHint(lanes, text),
             laneLinks: lanes.SelectMany(static lane => lane.Ranges.Select(range =>
                 new OutputLayoutLaneLink(OutputLayoutRowIdentity.For(range), lane))),
-            rowSegments: visibleRows, contextRows: useFocusLayout ? rail : [],
-            blockingInputIssueCount: listedErrors,
-            blockedInputListed: MergeIssuePresentationViewModel.ListsBlockedInput(
-                context.Pending, currentSlots));
-        return new(rangeLabel, Array.AsReadOnly(currentRows), Array.AsReadOnly(segments), coverageRows,
-            context.Layout?.AuthoringRevision, panel);
-    }
-
-    private static OutputLayoutNotice? Notice(ReplaceMemoryDisplayContext context, ShellTextResources text,
-        string rangeLabel, MemoryMapRowViewModel[] rows)
-    {
-        return context.IsUnavailable
-            ? new(OutputLayoutNoticeKind.Unavailable, text.MemoryLayoutUnavailableTitle, text.MemoryLayoutUnavailableDetail)
-            : context.Pending is { } pending ? new(
-            pending.Readiness == MemoryLayoutReadiness.Blocked ? OutputLayoutNoticeKind.Blocked : OutputLayoutNoticeKind.Waiting,
-            rangeLabel, rows.Length > 0 ? rows[0].Detail : string.Empty) : null;
+            rowSegments: visibleRows, overview: useFocusLayout ? rail : null);
     }
 
     private static string? SharedInputHint(IEnumerable<MemoryFocusLaneViewModel> lanes, ShellTextResources text)

@@ -17,7 +17,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [Fact]
         public async Task StandardVersionTransitionPublicHostsMatchV2()
         {
-            using TempWorkspace workspace = TempWorkspace.Create("standard-version-transition");
+            using var workspace = TempWorkspace.Create("standard-version-transition");
             Dictionary<string, byte[]> inputs = CtrlRamHostInputs("nt51929-fw200-single-auto-prj-594-20260717", 0x40000);
 
             await Comparison.AssertVersionTransitionHostsEqualAsync("NT51929", inputs, null,
@@ -28,7 +28,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [Fact]
         public async Task AbVersionTransitionPublicHostsMatchV2()
         {
-            using TempWorkspace workspace = TempWorkspace.Create("ab-version-transition");
+            using var workspace = TempWorkspace.Create("ab-version-transition");
             Dictionary<string, byte[]> inputs = await Comparison.SyntheticAbCtrlRamHostInputsAsync("NT51929", 1, workspace);
             AbCtrlRamDraftState preserve = new();
             AbCtrlRamDraftState draft = new(AbCtrlRamBankSelection.Both,
@@ -59,7 +59,7 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Empty(actualReadiness.Build.Blockers);
 
         (CompositionRunResult preview, CompositionRunResult build) = await AssertMeasuredAcceptedRunsEqualAsync(
-            v2, expected, current, actual, paths, workspace, expectedReadiness, actualReadiness);
+            v2, expected, current, actual, workspace, expectedReadiness, actualReadiness);
 
         ResolvedCapability capability = Assert.IsType<ResolvedCapability>(actual.ExactCapability);
         Assert.Equal(expectedPatches, capability.CompiledComposition.Plan.OrderedOperations.Count(

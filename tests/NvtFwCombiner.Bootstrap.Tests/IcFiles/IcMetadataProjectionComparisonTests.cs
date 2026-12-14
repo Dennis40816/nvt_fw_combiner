@@ -56,7 +56,7 @@ public sealed partial class IcMetadataProjectionComparisonTests(ITestOutputHelpe
             .Where(static id => id != "logical-output").Select(id => (pair.Key, id)))];
         (string File, string Layout)[] paired = [.. IcMetadataComparisonInventory.Rows().Select(static row => (row.File, row.Layout)).Distinct()];
 
-        Assert.Equal(158, declared.Length);
+        Assert.Equal(155, declared.Length);
         Assert.Equal(declared.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal),
             paired.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal));
     }
@@ -85,7 +85,7 @@ public sealed partial class IcMetadataProjectionComparisonTests(ITestOutputHelpe
             fixture.Catalog.Ics[row.File].Layouts[row.Layout], fixture.Families[row.Family], row.Map)));
 
         // The 54 fixed end-flag rows and three LDC rows retain exact differences from the frozen JSON.
-        Assert.Equal(104, count);
+        Assert.Equal(101, count);
     }
 
     private static bool IsMetadataEqual(string[] differences)

@@ -21,7 +21,7 @@ internal static partial class IcRuleRouteComparisonFixture
         Assert.NotEmpty(sources);
         BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext context = new(
             IcNumberSelection.FromToken(command.TopologyCount.ToString(CultureInfo.InvariantCulture)), null, null, reference,
-            command.Profile, command, null, [.. sources.SelectMany(static source => source.Regions)], sources, sources,
+            command.Profile, command, null, null, [.. sources.SelectMany(static source => source.Regions)], sources, sources,
             sources.ToDictionary(static source => source.SourceId,
                 source => checked(source.RequiredLength + (source.ArtifactRole == TpCtrlRamPostbuildArtifactRole.DiffDlm ? extraSourceLength : 0)),
                 StringComparer.Ordinal), [], []);

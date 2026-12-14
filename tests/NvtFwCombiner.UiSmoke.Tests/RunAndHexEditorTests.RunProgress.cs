@@ -134,7 +134,8 @@ public sealed partial class RunAndHexEditorTests
             }
         };
 
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.Contains(CompositionRunDeliveryState.ArtifactCommitted, states);
         Assert.Equal(CompositionRunDeliveryState.ReportReady, states[^1]);
@@ -185,7 +186,8 @@ public sealed partial class RunAndHexEditorTests
             viewModel.RunSession.CancelActiveRun();
         };
 
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.Equal(1, interrupted);
         AssertCommittedOutputWithoutReport(viewModel, outputPath, title, sizeUnit, reportFailure, progressLabel);
@@ -267,7 +269,8 @@ public sealed partial class RunAndHexEditorTests
             throw CreateSyntheticFailure(exceptionName, "Synthetic post-commit failure.");
         };
 
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.Equal(1, injected);
         AssertCommittedOutputWithoutReport(viewModel, outputPath, title, sizeUnit, reportFailure, progressLabel);
@@ -320,7 +323,8 @@ public sealed partial class RunAndHexEditorTests
         viewModel.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
         Assert.False(viewModel.IsLatestOutputActionVisible);
 
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.Equal("Build output committed; report unavailable", viewModel.RunSession.LastRunResult.Title);
         Assert.False(BuildOutcomeTests.HasCompletionToast(viewModel));
@@ -434,7 +438,7 @@ public sealed partial class RunAndHexEditorTests
         string generatedJson = ReportJsonSamples.Succeeded(
             runId: "generated-report",
             startedAtUtc: "2026-07-02T00:00:00Z");
-        ReportReviewViewModel generated = ReportReviewViewModel.FromJson(generatedJson, "build report");
+        var generated = ReportReviewViewModel.FromJson(generatedJson, "build report");
         RecordReportNotifications(reports, notifications);
         failOpen = true;
 
@@ -514,7 +518,7 @@ public sealed partial class RunAndHexEditorTests
         string hookJson = ReportJsonSamples.Succeeded(
             runId: "hook-report",
             startedAtUtc: "2026-07-02T00:00:00Z");
-        ReportReviewViewModel hookReport = ReportReviewViewModel.FromJson(hookJson, "preview report");
+        var hookReport = ReportReviewViewModel.FromJson(hookJson, "preview report");
         bool publishFromHook = false;
         ReportPresentationViewModel? reports = null;
         reports = new ReportPresentationViewModel(
@@ -532,7 +536,7 @@ public sealed partial class RunAndHexEditorTests
         string openedJson = ReportJsonSamples.Succeeded(
             runId: "opened-report",
             startedAtUtc: "2026-07-03T00:00:00Z");
-        ReportReviewViewModel opened = ReportReviewViewModel.FromJson(openedJson, "build report");
+        var opened = ReportReviewViewModel.FromJson(openedJson, "build report");
         publishFromHook = true;
 
         reports.PublishGeneratedReport(opened, openedJson, "Build", show: true);
@@ -1093,7 +1097,6 @@ public sealed partial class RunAndHexEditorTests
                     (progress, cancellationToken) => TestHost.CompositionExecution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             acceptedSession,
-                            new Dictionary<string, string>(StringComparer.Ordinal),
                             build: false),
                         progress,
                         cancellationToken),
@@ -1210,7 +1213,8 @@ public sealed partial class RunAndHexEditorTests
         };
 
         await viewModel.Merge.PreviewMergeCommand.ExecuteAsync(null);
-        await viewModel.Merge.BuildMergeAsync(workspace.PathFor("output.bin"));
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(workspace.PathFor("output.bin"));
 
         Assert.Equal([previewLabel, buildLabel], activeLabels);
         Assert.Equal(2, labelNotifications);

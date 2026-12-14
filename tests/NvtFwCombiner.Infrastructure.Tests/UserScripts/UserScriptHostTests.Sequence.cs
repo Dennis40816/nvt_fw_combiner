@@ -31,9 +31,7 @@ public sealed partial class UserScriptHostTests
         UserScriptIdentity identity = Assert.IsType<UserScriptIdentity>(imported.Identity);
         UserScriptRequest template = CreateRequest([new("work", 0, 1)]);
         UserScriptSequenceStep global = new(identity, template.Language, template.Parameters);
-        StagedExternalProcessorHost host = new(workspace.PathFor("staging"), runner,
-            new UserScriptProcessorAdapter(new(), new(false, _ => workspace.PathFor("interpreter"),
-                supportsStagedFileCustody: true), TimeProvider.System));
+        UserScriptRunner host = CreateHost(workspace, runner);
         UserScriptSequence sequence = new(host, library);
         UserScriptSequenceRequest request = new(UserScriptRuleKind.User, template.WorkBytes, [], [], [global, global], [],
             (bytes, token) =>
@@ -83,7 +81,7 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-script-sequence");
         ScriptRunner runner = new();
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
         UserScriptLibrary library = new(workspace.PathFor("user"), TimeProvider.System);
         UserScriptRequest template = CreateRequest();
         UserScriptSequenceStep global = new(template.Script, template.Language, template.Parameters);

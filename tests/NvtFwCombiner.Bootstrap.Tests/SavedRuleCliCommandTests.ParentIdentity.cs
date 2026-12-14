@@ -22,7 +22,8 @@ public sealed partial class SavedRuleCliCommandTests
         // version. The locked source union H3 pins all three content hashes,
         // including both ADR 0076 end-flag and ADR 0089 overlay declarations.
         // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
-        const string treeDigest = "c5e6a2b099b52112d1e46b410259059f8cd1a5e5f53e1f215918173ddcadfffa";
+        // 2026-12-12: the source union includes catalog/customizations.yaml.
+        const string treeDigest = "2fc90c1bbed3764ab7a05a4b15c7711c287021a9af07964a142b1e0a8969b850";
         SavedRuleParentIdentity expected = new(bundleId, "1.0.0", treeDigest, profileId, "0.1.0", treeDigest,
             "nt51950-nt51951-dp-perspective", "1.0.0", treeDigest, "logical-output");
 

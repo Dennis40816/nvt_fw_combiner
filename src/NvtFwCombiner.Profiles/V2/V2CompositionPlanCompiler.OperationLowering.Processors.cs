@@ -1,4 +1,5 @@
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -9,7 +10,7 @@ internal static partial class V2CompositionPlanCompiler
         CompositionOperationDefinition operation,
         int sequence,
         IReadOnlyDictionary<string, AddressSpace> spaces,
-        IReadOnlyDictionary<string, ResolvedView> views,
+        Dictionary<string, ResolvedView> views,
         LoweredRegionAccess regionAccess,
         List<CompositionOperation> operations,
         List<CompositionIssue> issues,
@@ -41,13 +42,13 @@ internal static partial class V2CompositionPlanCompiler
         foreach (string writeViewId in legacy.AllowedWriteViewIds)
         {
             bool authorized = useProcessorWriteAuthority
-                ? TryAuthorizeProcessorWrite(
+                ? RegionWriteAuthority.TryAuthorizeProcessorWrite(
                     operation.OperationId,
                     writeViewId,
                     views[writeViewId],
                     regionAccess,
                     issues)
-                : TryAuthorizeTargetWrite(
+                : RegionWriteAuthority.TryAuthorizeTargetWrite(
                     operation.OperationId,
                     writeViewId,
                     views[writeViewId],

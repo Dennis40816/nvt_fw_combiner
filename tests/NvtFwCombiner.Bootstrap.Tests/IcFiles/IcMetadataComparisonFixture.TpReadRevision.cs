@@ -49,6 +49,31 @@ public sealed partial class IcMetadataComparisonFixture
         return revisions;
     }
 
+    internal static List<PlanDifference> CompareResolvedMetadata(string mapId, string scope,
+        FirmwareNvtEndFlagResolution expected, FirmwareNvtEndFlagResolution actual,
+        IReadOnlyList<FirmwareResolvedMetadataStructure> left, IReadOnlyList<FirmwareResolvedMetadataStructure> right)
+    {
+        List<PlanDifference> differences = CompareEndFlagReadRevision(mapId, expected, actual, scope + ".NvtEndFlagResolution");
+        bool acceptedRevision = expected != actual && differences.Count == 0;
+        string path = scope + ".ResolvedMetadataStructures";
+        differences.AddRange(IcContractStructuralComparer.AllDifferences(left, right, path));
+        if (acceptedRevision)
+        {
+            // Only the exact before/after declarations can repeat the map revision. Keep all observed locator facts.
+            for (int index = 0; index < Math.Min(left.Count, right.Count); index++)
+            {
+                if (left[index].MapId == mapId && right[index].MapId == mapId &&
+                    left[index].LocatorOutcome.EndFlag == expected.EndFlag && right[index].LocatorOutcome.EndFlag == actual.EndFlag)
+                {
+                    string flagPath = FormattableString.Invariant($"{path}[{index}].LocatorOutcome.EndFlag");
+                    PlanDifference copy = Assert.Single(IcContractStructuralComparer.AllDifferences(expected.EndFlag, actual.EndFlag, flagPath));
+                    Assert.True(differences.Remove(copy));
+                }
+            }
+        }
+        return differences;
+    }
+
     internal static List<PlanDifference> CompareEndFlagReadRevision(string mapId,
         FirmwareNvtEndFlagResolution expected, FirmwareNvtEndFlagResolution actual, string path)
     {

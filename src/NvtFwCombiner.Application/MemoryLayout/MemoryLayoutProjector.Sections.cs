@@ -67,7 +67,7 @@ public sealed record MemoryLayoutSectionLocator
 public static partial class MemoryLayoutProjector
 {
     private static IReadOnlyList<MemoryLayoutSectionLocator> ProjectSections(
-        ResolvedCapability capability, string addressSpaceId, long capacity)
+        ResolvedCapability capability, string addressSpaceId, long capacity, IReadOnlyList<MemoryLayoutBankLocator> banks)
     {
         if (capability.CompiledComposition.V2Details.ExperienceId != ExperienceIds.CtrlRamReplace)
         {
@@ -80,7 +80,7 @@ public static partial class MemoryLayoutProjector
         {
             IReadOnlyList<MemoryLayoutSectionLocator> localSections = ProjectMapSections(
                 companion.Map, addressSpaceId, companion.Map.CapacityBytes);
-            return [.. ProjectBankLocators(bankProjection, addressSpaceId, capacity).SelectMany(bank =>
+            return [.. banks.SelectMany(bank =>
                 localSections.Select(section => new MemoryLayoutSectionLocator(addressSpaceId,
                     new ByteRange(checked(bank.Range.Start + section.Range.Start), section.Range.Length),
                     companion.Map, section.CanonicalRegion, bank,

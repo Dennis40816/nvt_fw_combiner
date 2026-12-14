@@ -6,6 +6,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -75,7 +76,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 item.Identity.IcId == "NT51929" && item.Identity.WorkflowId == ExperienceIds.CtrlRamReplace &&
                 item.Identity.IcCountVariant == "1-ic" && item.Identity.MapVariant == route.Local.Map.MapId).Identity;
             (IcPublishedRoute publication, IcRuleSelection _, IcRuleCompileRequest _) = Comparison.PinnedReferenceRequest(Comparison.Products.DynamicSource, identity);
-            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.CompileRuntimeReferenceReplace(
+            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.Compilation.CompileRuntimeReferenceReplace(
                 identity, publication.Publication.Selections[0], [reference], replace,
                 prepared.AbLayout.V2Details.Provenance.ResolvedMap.TopologySelection);
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(actual).Refusal;
@@ -89,11 +90,11 @@ public sealed partial class IcRuleRouteComparisonTests
         V2RuntimeReferenceReplaceCompileRequest replace = new(request.Inputs.Select(static input =>
             new V2ExplicitMappingInputBinding(input.BindingId, input.SlotId, input.Length)), request.Mappings);
         List<CompositionIssue> issues = [];
-        Dictionary<string, V2ExplicitMappingInputBinding> bindings = V2CompositionPlanCompiler.ValidateRuntimeReferenceReplaceBindings(
+        Dictionary<string, V2ExplicitMappingInputBinding> bindings = RuntimeReferenceMappingAdmission.ValidateRuntimeReferenceReplaceBindings(
             rule.Plan.Initial.Input!, rule.Plan.UserMappings[0].Input, CompositionAddressSpaceIds.OutputImage, replace, issues);
-        V2CompositionPlanCompiler.LoweredRegionAccess access = IcContractProjector.ProjectReferenceAdmissionAccess(rule);
+        LoweredRegionAccess access = IcContractProjector.ProjectReferenceAdmissionAccess(rule);
         IcStep integrity = Assert.Single(rule.Plan.Steps, static step => step.Kind == IcStepKind.Integrity);
-        _ = V2CompositionPlanCompiler.ValidateRuntimeReferenceReplaceMappings(rule.Plan.UserMappings[0].Input,
+        _ = RuntimeReferenceMappingAdmission.ValidateRuntimeReferenceReplaceMappings(rule.Plan.UserMappings[0].Input,
             CompositionAddressSpaceIds.OutputImage, true, integrity.Id ?? integrity.Run, integrity.Sequence ?? int.MaxValue,
             rule.Layout.Size.Length!.Value, [.. access.RegionsById.Values], replace, bindings, access, issues);
         return issues.Count == 0 ? [] : V2CompositionPlanCompileResult.Failed(issues).Issues;

@@ -263,9 +263,11 @@ public sealed partial class CanonicalCatalogBoundaryTests
             "src",
             "NvtFwCombiner.Bootstrap",
             "CanonicalCapabilityCatalogMigrationSource.cs")));
-        Assert.Contains("resolveCompiledRoute", source, StringComparison.Ordinal);
+        Assert.Contains("bindings.ResolveCompiledRoute", source, StringComparison.Ordinal);
         Assert.Contains("resolveDynamicRoute", source, StringComparison.Ordinal);
-        Assert.Contains("BindCapabilityFingerprint", source, StringComparison.Ordinal);
+        Assert.Contains("new CanonicalCapabilityDefinition(", source, StringComparison.Ordinal);
+        Assert.Contains("BindCapabilityFingerprint", ReadText(
+            "src/NvtFwCombiner.Application/Capabilities/CanonicalCapabilityModels.cs"), StringComparison.Ordinal);
         Assert.DoesNotContain("BuiltInV2RegistrationRegistry", source, StringComparison.Ordinal);
         Assert.DoesNotContain("registration.TryCompile", source, StringComparison.Ordinal);
         Assert.Contains("identity => ReadCompiledRoute(identity).Require()", wiring, StringComparison.Ordinal);
@@ -308,7 +310,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
             "NvtFwCombiner.Bootstrap",
             "CompositionPlanningAdapter.Replace.Dp.Context.cs")));
         Assert.Contains("ExecuteAcceptedCompositionAsync(", execution, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(
+        Assert.Equal(1, CountOccurrences(
             sharedExecution,
             "AcceptedSessionExecutionInputs.CreateBindings("));
         Assert.DoesNotContain("TryCreateBuiltInV2DpReplaceRunContext", execution, StringComparison.Ordinal);

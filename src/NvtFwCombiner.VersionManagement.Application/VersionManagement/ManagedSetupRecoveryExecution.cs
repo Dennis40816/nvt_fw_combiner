@@ -206,6 +206,9 @@ public interface IManagedSetupRecoveryExecutionPort
 /// </summary>
 public sealed class ManagedSetupRecoveryExecutionCoordinator
 {
+    /// <summary>Writer wait for an explicit recovery action.</summary>
+    public static readonly TimeSpan WriterLeaseTimeout = TimeSpan.FromSeconds(5);
+
     private readonly IManagedSetupRecoveryStateStore _stateStore;
     private readonly IManagedInstallationRootProbe _rootProbe;
     private readonly IManagedSetupRecoveryProbe _markerProbe;

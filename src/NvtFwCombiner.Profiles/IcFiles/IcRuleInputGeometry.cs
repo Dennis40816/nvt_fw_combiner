@@ -21,7 +21,7 @@ internal static class IcRuleInputGeometry
 
     internal static long? WholeInputTemplateLength(IcRuleSelection selection, string source)
     {
-        return selection.Plan.Pre.Concat(selection.Plan.Steps).Concat(selection.Plan.Post)
+        return selection.Plan.AllSteps
             .SelectMany(static step => step.OverlaySources).OfType<IcEndpoint.WholeInput>()
             .Any(endpoint => endpoint.Space == source) && selection.Layout.Inputs.TryGetValue(source, out IcInput? declaration)
             ? CreateDeclaredRuleInputAddressSpace(declaration, selection.Plan.Mark).Length : null;

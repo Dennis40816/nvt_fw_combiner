@@ -11,7 +11,7 @@ internal static partial class BuiltInFirmwareComparisonTestSupport
     internal static CanonicalCapabilityPolicySnapshot RebindV2Policy(
         CanonicalCapabilityPolicySnapshot policy, FirmwareSources.V2BuiltInFirmwareSource source)
     {
-        FirmwareSources.BuiltInFirmwareCatalogBindings bindings = source.CreateCatalogBindings().Require();
+        BuiltInFirmwareCatalogBindings bindings = source.CreateCatalogBindings().Require();
         Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolveDynamic = bindings.CreateDynamicRouteResolver();
         return policy with
         {

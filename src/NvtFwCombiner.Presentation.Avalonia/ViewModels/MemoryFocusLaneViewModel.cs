@@ -7,7 +7,7 @@ internal sealed class MemoryFocusLaneViewModel
 {
     private MemoryFocusLaneViewModel(List<MemoryCoverageSegmentViewModel> ranges, ShellTextResources text, bool isSingleIc)
     {
-        Ranges = [.. ranges];
+        Ranges = ranges.AsReadOnly();
         Text = text;
         // This is a heading only: shared input groups and physical range identities stay intact.
         DisplayGroup = isSingleIc && ranges[0].RegionGroup == ReplaceRegionGroup.Common
@@ -15,7 +15,7 @@ internal sealed class MemoryFocusLaneViewModel
         Title = text.GetReplaceRegionGroupTitle(DisplayGroup);
         Start = ranges[0].RangeStart!.Value;
         EndExclusive = ranges[^1].RangeEndExclusive!.Value;
-        RangeLabel = FormattableString.Invariant($"0x{Start:X5}-0x{EndExclusive - 1:X5}");
+        RangeLabel = OutputLayoutPanelText.AddressRange(Start, EndExclusive);
     }
 
     public ShellTextResources Text { get; }
@@ -32,21 +32,12 @@ internal sealed class MemoryFocusLaneViewModel
     public static IReadOnlyList<MemoryFocusLaneViewModel> Create(
         IEnumerable<MemoryCoverageLogicalItemViewModel> items, ShellTextResources text, bool isSingleIc = false)
     {
-        var runs = new List<List<MemoryCoverageSegmentViewModel>>();
         // Single IC binds no Base-group CtrlRAM (the cascade-only DIFF region); its slice stays on the rail as context.
-        foreach (MemoryCoverageSegmentViewModel range in items.SelectMany(static item => item.Ranges)
+        IEnumerable<MemoryCoverageSegmentViewModel> ranges = items.SelectMany(static item => item.Ranges)
             .Where(range => range.ContentRole == MemoryContentRole.CtrlRam && range.RangeStart.HasValue &&
                 !(isSingleIc && range.RegionGroup == ReplaceRegionGroup.Base))
-            .OrderBy(static range => range.AddressSpaceId, StringComparer.Ordinal).ThenBy(static range => range.RangeStart))
-        {
-            List<MemoryCoverageSegmentViewModel>? run = runs.LastOrDefault();
-            if (run is null || run[^1].RegionGroup != range.RegionGroup || !range.ImmediatelyFollows(run[^1]))
-            {
-                run = [];
-                runs.Add(run);
-            }
-            run.Add(range);
-        }
-        return [.. runs.Select(run => new MemoryFocusLaneViewModel(run, text, isSingleIc))];
+            .OrderBy(static range => range.AddressSpaceId, StringComparer.Ordinal).ThenBy(static range => range.RangeStart);
+        return [.. MemoryCoverageBarProjection.AdjacentRuns(ranges, static (previous, next) => previous.RegionGroup == next.RegionGroup)
+            .Select(run => new MemoryFocusLaneViewModel(run, text, isSingleIc))];
     }
 }

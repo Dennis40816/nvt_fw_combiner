@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Security.Cryptography;
 
 namespace NvtFwCombiner.Domain.Composition;
 
@@ -146,14 +145,9 @@ public static partial class CompositionEngine
             operation.TargetSpaceId,
             operation.TargetRange,
             changedRanges,
-            FormatSha256(before),
-            FormatSha256(after),
+            CanonicalSha256.Compute(before),
+            CanonicalSha256.Compute(after),
             operation.Reason);
-    }
-
-    private static string FormatSha256(byte[] bytes)
-    {
-        return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
     }
 
     private static byte[] ReadSlice(byte[] buffer, ByteRange range)

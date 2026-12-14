@@ -23,7 +23,7 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
         CompositionHostServices host = await CanonicalCapabilityCatalogMigrationTests.CreateV2HostAsync(
             new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
             IsolatedLocalState.CreateDirectory("general-replace-v2-reselection"), TestContext.Current.CancellationToken);
-        using TempWorkspace workspace = TempWorkspace.Create("general-replace-reselection");
+        using var workspace = TempWorkspace.Create("general-replace-reselection");
         string reference = workspace.Write("base.bin", new byte[0x40000]);
         string first = workspace.Write("first.bin", [1, 2, 3, 4]);
         string second = differentPath ? workspace.PathFor("second.bin") : first;
@@ -108,7 +108,6 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession,
-                    new Dictionary<string, string>(StringComparer.Ordinal),
                     build: false),
                 new CompositionRunProgressFeed(),
                 TestContext.Current.CancellationToken);
@@ -131,7 +130,6 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession,
-                    new Dictionary<string, string>(StringComparer.Ordinal),
                     build: true,
                     outputPath: outputPath),
                 new CompositionRunProgressFeed(),
@@ -267,11 +265,6 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
         using var workspace = TempWorkspace.Create("nfc-general-replace-content-lifecycle");
         string basePath = workspace.Write("base.bin", new byte[0x40000]);
         string sourcePath = workspace.Write("source.bin", [0xA5, 0x5A]);
-        IReadOnlyDictionary<string, string> slotPaths =
-            new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                [CompositionSlotIds.ReplaceBase] = basePath,
-            };
         AuthoringMappingState[] inputs =
         [
             GeneralAuthoringMappingUseCase.CreateGeneralReplaceAuthoringState(
@@ -296,7 +289,6 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             await host.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession,
-                     slotPaths,
                      build: false,
                      actionReadiness: readiness),
                 new CompositionRunProgressFeed(),
@@ -326,8 +318,7 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             await host.CompositionExecution.ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
                         acceptedSession,
-                        slotPaths,
-                         build: true,
+                        build: true,
                          outputPath: outputPath,
                          actionReadiness: readiness),
                     new CompositionRunProgressFeed(),
@@ -494,7 +485,7 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
         string originalFileName,
         string expectedSha256)
     {
-        using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         JsonElement input = Assert.Single(
             report.RootElement.GetProperty("Inputs").EnumerateArray(),
             input => StringComparer.Ordinal.Equals(

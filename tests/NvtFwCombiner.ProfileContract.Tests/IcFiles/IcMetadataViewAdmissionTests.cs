@@ -7,6 +7,19 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Checks full-image declaration failures independently of runtime view admission.</summary>
 public sealed class IcMetadataViewAdmissionTests
 {
+    /// <summary>A blank read-view member reports the identifier list that needs correction.</summary>
+    [Fact]
+    public void BlankReadViewMemberIdentifiesTheMembersList()
+    {
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51917.yaml",
+            "members: [\"NT51917\"]", "members: [\" \"]");
+
+        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.InvalidField);
+
+        Assert.Equal("read-views", error.Subject);
+        Assert.Equal("Identifiers cannot be blank. (Parameter 'members')", error.RelatedSubject);
+    }
+
     /// <summary>A view cannot silently add a member not declared by its containing IC file.</summary>
     [Fact]
     public void FullImageViewRejectsUndeclaredMember()

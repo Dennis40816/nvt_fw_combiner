@@ -75,28 +75,20 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         string rangeLabel;
         IReadOnlyList<MemoryMapRowViewModel> rows;
         IReadOnlyList<MemoryCoverageSegmentViewModel> coverageSegments;
-        OutputLayoutNotice? notice = null;
-        string capacityLabel = string.Empty;
-        MemoryLayoutSnapshot? memoryLayout = null;
-        bool blockedInputListed = false;
+        OutputLayoutDisplayContext context;
         try
         {
             if (authoring?.ExactCapability is not null)
             {
                 (rangeLabel, rows, coverageSegments) = UiCompositionRunner.GetMemoryDisplay(
                     services, authoring, text, out _, out MemoryLayoutSnapshot layout, admission);
-                memoryLayout = layout;
-                capacityLabel = FormattableString.Invariant($"{layout.Capacity / 1024d:0.###} KiB");
+                context = new(Layout: layout);
             }
             else
             {
                 (rangeLabel, rows, coverageSegments) = UiCompositionRunner.GetPendingMemoryDisplay(
                     text, currentSlots, fallbackPrerequisite, out MemoryLayoutPendingDisplay pending, authoring, requiredAddressSpaces);
-                notice = new(pending.Readiness == MemoryLayoutReadiness.Blocked
-                    ? OutputLayoutNoticeKind.Blocked : OutputLayoutNoticeKind.Waiting,
-                    rangeLabel, rows[0].Detail);
-                blockedInputListed =
-                    MergeIssuePresentationViewModel.ListsBlockedInput(pending, currentSlots);
+                context = new(Pending: pending);
             }
         }
         catch (MemoryLayoutDisplayProjectionException)
@@ -105,57 +97,15 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             rangeLabel = string.Empty;
             rows = [];
             coverageSegments = [];
-            notice = new(OutputLayoutNoticeKind.Unavailable, text.MemoryLayoutUnavailableTitle, text.MemoryLayoutUnavailableDetail);
+            context = new(IsUnavailable: true);
         }
 
-        if (notice?.Kind != OutputLayoutNoticeKind.Unavailable && admission is { IsAdmitted: false } &&
-            availability is not null && !coverageSegments.Any(static segment => segment.FillRole == MemoryCoverageFillRole.Conflict))
-        {
-            // Rejected drafts can retain an accepted session whose availability has no blockers.
-            IssueCardViewModel blocker = IssueCardViewModel.FromBuildAvailability(availability, currentSlots, text, false, string.Empty, admission);
-            notice = new(OutputLayoutNoticeKind.Blocked, blocker.Subject,
-                string.Join(" ", new[] { blocker.Summary, blocker.DiagnosticCode }.Where(static value => !string.IsNullOrWhiteSpace(value))),
-                [.. admission.Issues.Select(static issue => new CompositionIssueGeneralDetail(issue))]);
-        }
-
-        // Logical items retain the supporting detail ranges for the same publication.
-        IReadOnlyList<MemoryCoverageLogicalItemViewModel> logicalItems =
-            ReplaceRegionGroupBuilder.CreateLogicalItems(coverageSegments, text);
-        IReadOnlyList<MemoryCoverageSegmentViewModel> coverageRows =
-            Array.AsReadOnly([.. logicalItems.SelectMany(static item => item.Ranges)]);
-        (string start, string end) = MemoryCoverageBarProjection.OuterAddresses(coverageSegments);
-        (int slotErrors, long listedErrors) =
-            MergeIssuePresentationViewModel.CountInputErrors(currentSlots, issues);
-        OutputLayoutPanelModel panel = new(coverageSegments, capacityLabel, rangeLabel, start, end,
-            coverageRows, currentSlots.Length > 0 ? currentSlots.Count(static slot => slot.IsInputInspectionWarning)
-                : CountDiagnostics(coverageSegments, MemoryDiagnosticSeverity.Warning),
-            admission is { Issues.Count: > 0 } ? admission.Issues.Count : slotErrors > 0 ? slotErrors
-                : CountDiagnostics(coverageSegments, MemoryDiagnosticSeverity.Error),
-            notice, text: text,
-            rowOptions: coverageSegments.Where(static segment => segment.FillRole == MemoryCoverageFillRole.Conflict)
-                .Select(static segment => new OutputLayoutRowOptions(OutputLayoutRowIdentity.For(segment),
-                    OutputLayoutGroupKind.Write)),
-            summaryText: summaryText,
-            inputErrors: currentSlots
-                .Where(static slot => slot.IsSemanticStateError && !slot.IsIssueListed)
-                .Select(static slot => slot.OutputLayoutErrorText),
+        IReadOnlyList<MemoryCoverageLogicalItemViewModel> items = ReplaceRegionGroupBuilder.CreateLogicalItems(coverageSegments, text);
+        Publish(OutputLayoutPanelModel.CreatePublication(context, text, rangeLabel, rows, coverageSegments,
+            items.SelectMany(static item => item.Ranges), currentSlots, admission, availability, issues, summaryText,
+            MemoryWorkflowDisposition.WillWrite, authoring?.AuthoringRevision,
             mappingNumbers: mappings?.ToDictionary(static mapping => mapping.MappingId, static mapping => mapping.Index,
-                StringComparer.Ordinal), blockingInputIssueCount: listedErrors,
-            blockedInputListed: blockedInputListed);
-        var publication = new OutputLayoutPublication(
-            rangeLabel,
-            Array.AsReadOnly([.. rows]),
-            Array.AsReadOnly([.. coverageSegments]),
-            coverageRows,
-            authoring?.AuthoringRevision,
-            panel, memoryLayout);
-        Publish(publication, text);
-    }
-
-    private static int CountDiagnostics(IEnumerable<MemoryCoverageSegmentViewModel> segments, MemoryDiagnosticSeverity severity)
-    {
-        return segments.Where(segment => segment.DiagnosticSeverity == severity)
-            .DistinctBy(static segment => segment.SourceSlotId ?? segment.LogicalCoverageGroupId, StringComparer.Ordinal).Count();
+                StringComparer.Ordinal)), text);
     }
 }
 

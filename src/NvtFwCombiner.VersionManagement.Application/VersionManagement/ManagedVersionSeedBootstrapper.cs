@@ -111,7 +111,10 @@ public sealed class ManagedVersionSeedBootstrapper
         TimeSpan writerLeaseTimeout,
         CancellationToken cancellationToken)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(writerLeaseTimeout, TimeSpan.Zero);
+        if (writerLeaseTimeout != Timeout.InfiniteTimeSpan)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(writerLeaseTimeout, TimeSpan.Zero);
+        }
         VersionManagerStateLoadResult preflight = await _destinationStateStore.LoadAsync(cancellationToken)
             .ConfigureAwait(false);
         if (preflight.IsSuccess)

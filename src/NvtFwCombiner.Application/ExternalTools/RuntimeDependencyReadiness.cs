@@ -1,8 +1,25 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Application.Ports;
 
 namespace NvtFwCombiner.Application.ExternalTools;
+
+/// <summary>Provides readiness checks bound to the current external tool environment.</summary>
+public interface IRuntimeDependencyReadinessLeaseProvider
+{
+    /// <summary>Captures the readiness provider and its generation together.</summary>
+    RuntimeDependencyReadinessLease AcquireCurrent();
+}
+
+/// <summary>Binds a readiness check to the environment generation that supplied it.</summary>
+/// <param name="ReadinessProvider">Checks the dependencies of a compiled composition.</param>
+/// <param name="Generation">The captured environment generation.</param>
+/// <param name="GenerationIsCurrent">Checks whether a generation is still current before publication.</param>
+public sealed record RuntimeDependencyReadinessLease(
+    IRuntimeDependencyReadinessProvider ReadinessProvider,
+    long Generation,
+    Func<long, bool> GenerationIsCurrent);
 
 /// <summary>One exact processor/tool binding referenced by a compiled composition.</summary>
 public sealed record ExternalProcessorDependencyReference

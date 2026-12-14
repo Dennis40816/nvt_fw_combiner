@@ -69,7 +69,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     public IReadOnlyList<OutputConfirmationCheck> EventBufferChecks => Confirmation?.Inputs
         .Where(input => input.EventBufferFormat is not null)
         .Select(input => new OutputConfirmationCheck(ShellTextResources.GetOutputInputLabel(input.BindingId),
-            $"{Text.OutputConfirmationEventLabel}: 0x{input.EventBufferFormat!.RawByte:X2} - {input.EventBufferFormat.DetectedDisplayName ?? input.EventBufferFormat.DisplayName}")).ToArray() ?? [];
+            $"{Text.OutputConfirmationEventLabel}: 0x{input.EventBufferFormat!.RawByte:X2} - {input.EventBufferFormat.PreferredDisplayName}")).ToArray() ?? [];
 
     public bool HasEventBufferChecks => EventBufferChecks.Count > 0;
     public bool HasSourceChecks => ExpectedInputChecks.Count > 0 || HasEventBufferChecks;
@@ -93,7 +93,6 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
 
     private void NotifySummary()
     {
-        RefreshIcFileState();
         OnPropertyChanged(nameof(HasVendorWarning));
         OnPropertyChanged(nameof(HasConfirmation));
         OnPropertyChanged(nameof(TargetSummary));

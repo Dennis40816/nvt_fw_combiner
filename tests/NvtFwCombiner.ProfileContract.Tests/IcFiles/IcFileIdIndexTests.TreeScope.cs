@@ -1,6 +1,5 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
-using NvtFwCombiner.ProfileContract.Tests.IcOverrides;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
@@ -12,8 +11,8 @@ public sealed partial class IcFileIdIndexTests
     [Fact]
     public void DuplicateDefinitionIdsAcrossTwoFilesAreRefusedByTheLoader()
     {
-        IcFileSource[] sources = [.. IcOverrideTestData.Sources(),
-            new IcFileSource("definitions/duplicate.yaml", IcOverrideTestData.Definition)];
+        IcFileSource[] sources = [.. IcLoaderTestData.Sources(),
+            new IcFileSource("definitions/duplicate.yaml", IcLoaderTestData.Definition)];
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.DuplicateId);
 
@@ -26,8 +25,8 @@ public sealed partial class IcFileIdIndexTests
     [Fact]
     public void DuplicateIcIdentityAcrossTwoIcFilesIsRefusedByTheLoader()
     {
-        IcFileSource[] sources = [.. IcOverrideTestData.Sources(),
-            new IcFileSource("ic/alias.yaml", IcOverrideTestData.Ic("A", true))];
+        IcFileSource[] sources = [.. IcLoaderTestData.Sources(),
+            new IcFileSource("ic/alias.yaml", IcLoaderTestData.Ic("A", true))];
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.DuplicateId);
 
@@ -40,7 +39,7 @@ public sealed partial class IcFileIdIndexTests
     [Fact]
     public void SameRootIdInPartAndDefinitionKindsIsAllowedByTheLoader()
     {
-        IcFileSource[] sources = [.. IcOverrideTestData.Sources().Select(static source => source.Path == "parts/common.yaml"
+        IcFileSource[] sources = [.. IcLoaderTestData.Sources().Select(static source => source.Path == "parts/common.yaml"
             ? source with { Text = source.Text.Replace("part: \"common\"", "part: \"word\"", StringComparison.Ordinal) }
             : source)];
 
@@ -54,7 +53,7 @@ public sealed partial class IcFileIdIndexTests
     [Fact]
     public void SameLocalIdsAcrossTwoIcsAreAllowedByTheLoader()
     {
-        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcOverrideTestData.Sources()));
+        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcLoaderTestData.Sources()));
 
         Assert.Equal(catalog.Ics["ic/a.yaml"].Layouts["main"].Id, catalog.Ics["ic/b.yaml"].Layouts["main"].Id);
         Assert.Equal(catalog.Ics["ic/a.yaml"].Bindings["merge"].Id, catalog.Ics["ic/b.yaml"].Bindings["merge"].Id);
