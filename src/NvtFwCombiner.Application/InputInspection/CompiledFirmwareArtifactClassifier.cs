@@ -596,11 +596,8 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
             {
                 foreach (string[] selection in selections)
                 {
-                    bool compiled = selectedCapacity is { } capacity
-                        ? _compiler.TryCompilePublishedClassificationCandidate(
-                            route, capacity, selection, out ResolvedCapability? exactCapability)
-                        : _compiler.TryCompilePublishedClassificationCandidate(
-                            route, selection, out exactCapability, explicitMapId);
+                    bool compiled = _compiler.TryCompilePublishedClassificationCandidate(
+                        route, selection, out ResolvedCapability? exactCapability, explicitMapId, selectedCapacity);
                     if (!compiled ||
                         exactCapability is null ||
                         !IsCurrentCapability(snapshot, icId, exactCapability))
@@ -647,16 +644,13 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
         string icId,
         ResolvedCapability capability)
     {
+        string routeId = capability.Identity.RouteId;
         return capability.ResolutionToken == snapshot.ResolutionToken &&
             StringComparer.Ordinal.Equals(capability.Identity.IcId, icId) &&
-            (snapshot.Capabilities.Any(current => ReferenceEquals(current, capability)) ||
-             snapshot.DynamicRoutes.Any(route =>
-                 StringComparer.Ordinal.Equals(
-                     route.Identity.RouteId,
-                     capability.Identity.RouteId) &&
-                 StringComparer.Ordinal.Equals(
-                     route.CapabilityFingerprint,
-                     capability.CapabilityFingerprint)));
+            (snapshot.TryGet(routeId, out ResolvedCapability? current)
+                ? ReferenceEquals(current, capability)
+                : snapshot.TryGetDynamic(routeId, out ResolvedCapabilityRoute? route) &&
+                    route!.CapabilityFingerprint == capability.CapabilityFingerprint);
     }
 
     private static bool TryClassifyExactCapacity(

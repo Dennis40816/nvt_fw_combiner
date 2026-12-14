@@ -85,7 +85,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 Inputs = [seed.Inputs[0], seed.Inputs[1] with { Length = 2147483648L }],
             };
 
-            BuiltInFirmwareSourceResult<IcCompiledRulePlan> diagnostic = source.CompileRuntimePlan(identity, row.Publication.Selections[0], request);
+            BuiltInFirmwareSourceResult<IcCompiledRulePlan> diagnostic = source.Compilation.CompileRuntimePlan(identity, row.Publication.Selections[0], request);
             BuiltInFirmwareSourceResult<IcPublishedPlanBinding> published = source.CompilePublishedPlanBinding(identity, row.Publication.Selections[0], request);
 
             Assert.False(expected.IsCompiled);
@@ -119,7 +119,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             V2CompositionPlanCompileResult expected = bundle.CompileRuntimeReferenceReplace(definition.Route.ProfileId,
                 definition.Route.ProfileVersion, identity.IcId, identity.WorkflowId, topology, captures, request);
-            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.CompileRuntimeReferenceReplace(
+            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.Compilation.CompileRuntimeReferenceReplace(
                 identity, row.Publication.Selections[0], captures, request, topology);
 
             BuiltInFirmwareSourceRefusal physicalRefusal = Assert.IsType<

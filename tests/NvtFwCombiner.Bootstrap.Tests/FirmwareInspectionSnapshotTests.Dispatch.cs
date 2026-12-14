@@ -575,7 +575,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             new FaultedStandardCapacityAdapter(CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require(), fault));
 
         Assert.False(compiler.TryCompileStandardMerge(
-            "NT51950", 0x40000, out CompiledComposition? composition, out _));
+            "NT51950", 0x40000, selectedInputSlotIds: null, out CompiledComposition? composition, out _, out _));
         Assert.Null(composition);
     }
 
@@ -593,7 +593,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         var compiler = new CanonicalCapabilityCompilerAdapter(catalog, adapter);
 
         Assert.False(compiler.TryCompileStandardMerge(
-            "NT51950", 0x40000, out CompiledComposition? composition,
+            "NT51950", 0x40000, selectedInputSlotIds: null, out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues));
         Assert.Null(composition);
         Assert.Equal("test.route-query-failed", Assert.Single(issues).Code);
@@ -618,7 +618,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         var compiler = new CanonicalCapabilityCompilerAdapter(catalog, adapter);
 
         Assert.False(compiler.TryCompileStandardMerge(
-            "NT51950", 0x40000, out CompiledComposition? composition,
+            "NT51950", 0x40000, selectedInputSlotIds: null, out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues));
         Assert.Null(composition);
         Assert.Equal(AuthoringSessionIssueCodes.StalePublication, Assert.Single(issues).Code);
@@ -663,7 +663,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 () => rolloverResult = catalog.Reload(TestContext.Current.CancellationToken)));
 
         Assert.False(compiler.TryCompileStandardMerge(
-            "NT51950", 0x40000, out CompiledComposition? composition,
+            "NT51950", 0x40000, selectedInputSlotIds: null, out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues));
         Assert.Null(composition);
         Assert.True(rolloverResult?.Succeeded);
@@ -748,7 +748,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
     private static byte[] CreateNonUniformArtifact(int length)
     {
-        var artifact = new byte[length];
+        byte[] artifact = new byte[length];
         for (int index = 0; index < artifact.Length; index++)
         {
             artifact[index] = checked((byte)(index % 251));
@@ -1040,11 +1040,6 @@ public sealed partial class FirmwareInspectionSnapshotTests
             return inner.TryGetCurrentSnapshot();
         }
 
-        public CapabilityResolutionResult Resolve(string routeId)
-        {
-            return inner.Resolve(routeId);
-        }
-
         public CapabilityRouteResolutionResult ResolveDynamicRoute(string routeId)
         {
             return inner.ResolveDynamicRoute(routeId);
@@ -1078,14 +1073,6 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 workflowId,
                 icCountVariant,
                 outputCapacity);
-        }
-
-        public CapabilityResolutionResult ResolveUniqueTopologyRoute(
-            string icId,
-            string workflowId,
-            TopologySelection? topology)
-        {
-            return inner.ResolveUniqueTopologyRoute(icId, workflowId, topology);
         }
 
         public bool HasAuthorableCapability(string icId, string workflowId)

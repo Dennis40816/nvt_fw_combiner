@@ -1,6 +1,5 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
@@ -9,40 +8,29 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class IcBuiltInFirmwareSource
 {
-    private BuiltInFirmwareSourceResult<CanonicalDynamicRoute> ReadDeclaredDynamicRoute(CapabilityRouteIdentity identity)
+    internal BuiltInFirmwareSourceResult<CanonicalDynamicRoute> ReadDynamicRoute(CapabilityRouteIdentity identity)
     {
         ArgumentNullException.ThrowIfNull(identity);
         if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
         {
             return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(refused.Refusal);
         }
-        IcPublishedRoute? row = FindDynamicPublication(identity);
-        if (row is null || row.Publication.Selections.IsEmpty)
+        if (Publication.FindDynamicPublication(identity) is not { } published)
         {
             return Missing<CanonicalDynamicRoute>("Dynamic.ExactPublishedRoute");
         }
-        if (ValidateDeclaredAssociation() is { } association)
+        if (Publication.ValidateDeclaredAssociation() is { } association)
         {
             return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(association);
         }
-        BuiltInFirmwareSourceResult<CanonicalDynamicRoute> read = identity.WorkflowId switch
+        IcPublishedRoute row = published.Route;
+        return identity.WorkflowId switch
         {
-            ExperienceIds.GeneralMerge => Publication.ReadLogicalDynamicPublication(identity, row),
-            ExperienceIds.CtrlRamReplace => ReadCtrlRamDynamicPublication(identity, row),
-            ExperienceIds.StandardMerge or ExperienceIds.AbMerge when _compilation.IsRuntimeDynamic(identity) =>
-                Publication.ReadMapBoundDynamicPublication(identity, row),
-            _ => Publication.ReadGeneralReplacePublication(identity, row),
+            ExperienceIds.GeneralMerge => Publication.ReadLogicalDynamicPublication(identity, published),
+            ExperienceIds.CtrlRamReplace => ReadCtrlRamDynamicPublication(identity, published),
+            ExperienceIds.StandardMerge or ExperienceIds.AbMerge when IcBuiltInFirmwareRouteCompilation.IsRuntimeDynamic(row, published.Facts) =>
+                Publication.ReadMapBoundDynamicPublication(identity, published),
+            _ => Publication.ReadGeneralReplacePublication(identity, published),
         };
-        return read;
-    }
-
-    internal IcPublishedRoute? FindDynamicPublication(CapabilityRouteIdentity identity)
-    {
-        return Publication.FindDynamicPublication(identity);
-    }
-
-    internal ImmutableArray<(string MapId, IcLayout Layout)> ReadDynamicLayouts(string icId, string workflowId)
-    {
-        return Publication.ReadDynamicLayouts(icId, workflowId);
     }
 }

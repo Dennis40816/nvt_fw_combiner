@@ -144,13 +144,14 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         ReloadCatalog();
         bool compiled = _host.Canonical.Compiler.TryCompileStandardMerge(
             "NT51929",
-            dpInputLength: null,
-            out CompiledComposition? composition,
+            dpInputLength: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out ResolvedCapability? resolved,
             out IReadOnlyList<CompositionIssue> issues);
         Assert.True(compiled, FormatIssues(issues));
 
         ResolvedCapability capability = _host.Canonical.Catalog
             .ResolveCurrentCompilation(composition!)!;
+        Assert.Same(resolved, capability);
         (CompiledInputSpaceBinding binding, _, AddressSpace space) =
             SelectSource(capability, static candidate =>
                 candidate.ArtifactClass != CompiledInputArtifactClass.ReferenceImage);

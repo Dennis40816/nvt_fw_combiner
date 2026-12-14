@@ -17,7 +17,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         foreach (CapabilityRouteIdentity identity in identities.Where(identity =>
             identity.IcId == icId && identity.WorkflowId == ExperienceIds.StandardMerge).Distinct())
         {
-            IcPublishedRoute? row = FindDynamicPublication(identity);
+            IcPublishedRoute? row = FindDynamicPublication(identity)?.Route;
             if (row is null)
             {
                 return Missing<IReadOnlyList<FirmwareFamilyResolutionDefinition>>("Disclosure.StandardRouteDeclaration");

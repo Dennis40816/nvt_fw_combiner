@@ -16,8 +16,8 @@ BASE = ROOT / "profiles/ic-files"
 
 @pytest.fixture(scope="module")
 def documents():
-    return {p.relative_to(BASE).as_posix(): checker.load_yaml(p)
-            for folder in ("ic", "catalog", "rules") for p in sorted((BASE / folder).glob("*.yaml"))}
+    return {path: doc for path, doc in sorted(checker.load_documents(BASE).items())
+            if path.startswith(("ic/", "catalog/", "rules/"))}
 
 
 def validate(documents):

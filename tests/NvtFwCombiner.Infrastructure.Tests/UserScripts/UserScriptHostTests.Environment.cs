@@ -27,7 +27,7 @@ public sealed partial class UserScriptHostTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-script-environment");
         using HostEnvironmentScope secret = new("NFC_TEST_SECRET_TOKEN", "synthetic-secret-do-not-inherit");
         ScriptRunner runner = new();
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(
             CreateRequest(phase: phase, language: language), TestContext.Current.CancellationToken);

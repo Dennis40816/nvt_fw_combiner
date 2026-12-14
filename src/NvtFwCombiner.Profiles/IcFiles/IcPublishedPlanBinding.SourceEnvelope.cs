@@ -13,7 +13,7 @@ internal sealed partial class IcPublishedPlanBinding
         // Verify the complete declared plan before binding its runtime extent.
         // The compiler owns that derivation; both fingerprints retain every
         // executable fact and no caller-supplied plan is rebound here.
-        bool mapBound = selection.Plan.Kind is ExperienceIds.AbMerge or ExperienceIds.StandardMerge;
+        bool mapBound = selection.Plan.Traits.IsMapBound;
         IcRuleCompileRequest templateRequest = !mapBound ? request : request with
         {
             Inputs = [.. request.Inputs.Select(input => input with

@@ -11,11 +11,6 @@ public sealed partial class CompositionRunService
             context.Banks.Any(bank => bank.Reference.ArtifactId == addressSpaceId);
     }
 
-    private static void AddBankReferenceInputs(CompiledComposition compilation, Dictionary<string, byte[]> inputs, List<CompositionIssue> issues)
-    {
-        VerifiedBankReferenceInputs.Add(compilation, inputs, issues);
-    }
-
     private static Dictionary<string, byte[]> BankValidationInputs(IReadOnlyDictionary<string, byte[]> inputs, CompiledReferenceBank bank)
     {
         var local = inputs.ToDictionary(static entry => entry.Key, static entry => entry.Value, StringComparer.Ordinal);
@@ -49,10 +44,10 @@ public sealed partial class CompositionRunService
     }
 
     private static InputLoadValidationEvaluationResult EvaluateBankInputLoad(IReadOnlyDictionary<string, byte[]> inputs,
-        CompiledBankScopedValidation requirement)
+        CompiledBankScopedValidation requirement, InputLoadValidationEvaluationResult? retained)
     {
         InputLoadValidationEvaluationResult result = requirement.Local is CompiledUniformInputRangeValidation uniform
-            ? CompiledInputLoadValidationEvaluator.Evaluate(BankValidationInputs(inputs, requirement.Bank), uniform)
+            ? retained ?? CompiledInputLoadValidationEvaluator.Evaluate(BankValidationInputs(inputs, requirement.Bank), uniform)
             : new InputLoadValidationEvaluationResult(new CompositionIssue(requirement.IssueCode,
                 "Unsupported bank input-load validation.", requirement.RuleId), DiagnosticEvidence: null);
         return new InputLoadValidationEvaluationResult(VerifiedBankReferenceInputs.ProjectIssue(requirement.Bank, result.Issue),

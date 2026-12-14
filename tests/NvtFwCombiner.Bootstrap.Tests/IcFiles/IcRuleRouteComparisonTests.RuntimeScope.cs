@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -50,7 +51,7 @@ public sealed partial class IcRuleRouteComparisonTests
             if (!bank)
             {
                 List<CompositionIssue> issues = [];
-                _ = V2CompositionPlanCompiler.ValidateRuntimeReferenceReplaceBindings(selection.Plan.Initial.Input!,
+                _ = RuntimeReferenceMappingAdmission.ValidateRuntimeReferenceReplaceBindings(selection.Plan.Initial.Input!,
                     selection.Plan.UserMappings[0].Input, CompositionAddressSpaceIds.OutputImage,
                     new V2RuntimeReferenceReplaceCompileRequest([], [], request.FirmwareVersionEdit), issues);
                 V2CompositionPlanCompileResult expected = V2CompositionPlanCompileResult.Failed(issues);
@@ -78,7 +79,7 @@ public sealed partial class IcRuleRouteComparisonTests
             (V2RuntimeReferenceBankReplacePlan prepared, IcBankReplaceCompileRequest request, ImmutableArray<PlanDifference> _) =
                 Comparison.PrepareCanonicalBankComparison(catalog, identity, selection, 0, false, out string blocker)
                     ?? throw new InvalidDataException(blocker);
-            BuiltInFirmwareSourceResult<CompiledComposition> result = source.CompileBankReplace(identity, declaration, request);
+            BuiltInFirmwareSourceResult<CompiledComposition> result = source.Compilation.CompileBankReplace(identity, declaration, request);
             if (mismatch)
             {
                 BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(result).Refusal;
@@ -109,7 +110,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             CapabilityRouteIdentity identity = new("NT51919", ExperienceIds.AbMerge, "selector-free", "nt51919-ab-merge-512k");
             CanonicalCapabilityCompilationContract baseline = Comparison.Products.DynamicSource.ReadDynamicRoute(identity).Require().CompilationContract;
-            CanonicalCompiledRoute product = new IcBuiltInFirmwareRouteCompilation(Comparison.Products.DynamicSource)
+            CanonicalCompiledRoute product = Comparison.Products.DynamicSource.Compilation
                 .CompileMapBoundPublication(identity, null, [], null, null, null, declarationOnly: true).Require();
             IcTreeSourceIdentity tree = product.Composition.V2Details.Provenance.IcIdentity!.Tree;
             CanonicalCapabilityCompilationContract right = baseline.WithRuntimeSourceTree(tree);

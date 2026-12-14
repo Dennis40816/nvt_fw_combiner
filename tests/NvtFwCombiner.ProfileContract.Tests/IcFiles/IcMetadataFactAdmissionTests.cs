@@ -8,6 +8,18 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Checks explicit metadata facts and fail-closed projection contracts.</summary>
 public sealed class IcMetadataFactAdmissionTests
 {
+    /// <summary>A missing hex digit in a marker is located at its byte declaration.</summary>
+    [Fact]
+    public void IncompleteBackupMarkerIdentifiesTheBytesField()
+    {
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("parts/nt51917.facts.yaml",
+            "bytes: \"004e5654\"", "bytes: \"004e565\"");
+
+        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.InvalidField);
+
+        Assert.Equal("bytes", error.Subject);
+    }
+
     /// <summary>An optional source name survives the source model and Domain field.</summary>
     [Fact]
     public void SourceNameSurvivesAsAnExplicitFieldFact()

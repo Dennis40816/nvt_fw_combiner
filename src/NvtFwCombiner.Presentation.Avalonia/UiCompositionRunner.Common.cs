@@ -239,7 +239,7 @@ internal static partial class UiCompositionRunner
             isPrimaryContent: segment.IsPrimaryContent,
             contentArtifactIdentity: segment.ContentSource?.ArtifactIdentity,
             addressRangeLabel: FormatMemoryAddressRange(segment.Range),
-            lengthLabel: FormatMemoryLength(segment.Range),
+            lengthLabel: ToLength(segment.Range.Length),
             compactDetail: MemoryCompactDetail(segment, sourceLabel, text),
             logicalCoverageGroupId: segment.LogicalCoverageGroupId,
             contentRole: segment.ContentRole,
@@ -271,7 +271,7 @@ internal static partial class UiCompositionRunner
             rangeEndExclusive: conflict.Range.EndExclusive,
             addressSpaceId: layout.AddressSpaceId,
             addressRangeLabel: FormatMemoryAddressRange(conflict.Range),
-            lengthLabel: FormatMemoryLength(conflict.Range),
+            lengthLabel: ToLength(conflict.Range.Length),
             compactDetail: detail,
             logicalCoverageGroupId: $"conflict:{conflict.ConflictId}");
     }
@@ -363,19 +363,12 @@ internal static partial class UiCompositionRunner
 
     private static string FormatMemoryRange(ByteRange range)
     {
-        return FormattableString.Invariant(
-            $"{FormatMemoryAddressRange(range)} ({FormatMemoryLength(range)})");
+        return $"{FormatMemoryAddressRange(range)} ({ToLength(range.Length)})";
     }
 
     private static string FormatMemoryAddressRange(ByteRange range)
     {
-        return FormattableString.Invariant(
-            $"0x{range.Start:X5}-0x{range.EndExclusive - 1:X5}");
-    }
-
-    private static string FormatMemoryLength(ByteRange range)
-    {
-        return FormattableString.Invariant($"len 0x{range.Length:X}");
+        return OutputLayoutPanelText.AddressRange(range.Start, range.EndExclusive);
     }
 
     private static MemoryCoverageFillRole ResolveCoverageFillRole(MemoryLayoutSegment segment)
@@ -438,11 +431,11 @@ internal static partial class UiCompositionRunner
 
     private static string ToRange(long start, long length)
     {
-        return FormattableString.Invariant($"0x{start:X5}-0x{start + length - 1:X5}");
+        return OutputLayoutPanelText.AddressRange(start, start + length);
     }
 
     private static string ToLength(long length)
     {
-        return FormattableString.Invariant($"len 0x{length:X}");
+        return OutputLayoutPanelText.Length(length);
     }
 }

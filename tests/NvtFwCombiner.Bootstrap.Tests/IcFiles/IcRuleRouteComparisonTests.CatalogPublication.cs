@@ -42,9 +42,9 @@ public sealed partial class IcRuleRouteComparisonTests
                 Comparison.MapBoundPublicationCase("NT51951", ExperienceIds.AbMerge);
             string hash = Comparison.Products.LoadIcUnitHash(identity.IcId);
 
-            CanonicalDynamicRoute original = Comparison.Products.DynamicSource.ProjectMapBoundPublication(
+            CanonicalDynamicRoute original = Comparison.Products.DynamicSource.Publication.ProjectMapBoundPublication(
                 identity, row.Profiles[0], selections, family, hash).Require();
-            CanonicalDynamicRoute reordered = Comparison.Products.DynamicSource.ProjectMapBoundPublication(
+            CanonicalDynamicRoute reordered = Comparison.Products.DynamicSource.Publication.ProjectMapBoundPublication(
                 identity, row.Profiles[0], [selections[1], selections[2], selections[0]], family, hash).Require();
 
             Assert.Equal(["dp-ab-input", "ldc-input"], original.CompilationContract.SemanticBindingIds);
@@ -99,7 +99,7 @@ public sealed partial class IcRuleRouteComparisonTests
             ];
 
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused>(
-                Comparison.Products.DynamicSource.ProjectMapBoundPublication(identity, row.Profiles[0], changed, family, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
+                Comparison.Products.DynamicSource.Publication.ProjectMapBoundPublication(identity, row.Profiles[0], changed, family, Comparison.Products.LoadIcUnitHash(identity.IcId))).Refusal;
 
             Assert.Equal("Dynamic.MapBound.SelectionBindings", refusal.Fact);
         }
@@ -112,7 +112,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 Comparison.MapBoundPublicationCase("NT51951", ExperienceIds.AbMerge);
             CapabilityRouteIdentity bank = new(identity.IcId, ExperienceIds.CtrlRamReplace, "1-ic", identity.MapVariant);
 
-            IcCatalogSelectionDeclaration declaration = Assert.Single(Comparison.Products.DynamicSource.FindDynamicBankLayoutDeclarations(bank, row));
+            IcCatalogSelectionDeclaration declaration = Assert.Single(Comparison.Products.DynamicSource.Publication.FindDynamicBankLayoutDeclarations(bank, row));
 
             Assert.Same(row.Publication.Selections[0], declaration);
             Assert.Equal(LdcAbLayout, declaration.LayoutId);

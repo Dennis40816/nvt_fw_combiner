@@ -197,8 +197,8 @@ internal sealed partial class ReplacePresentationViewModel
             return Task.FromResult<(bool, CtrlRamAuthoringDraftState?)>((false, null));
         }
 
-        if (!TryParseHexByte(CtrlRamFirmwareVersionText, out byte firmwareVersion) ||
-            !TryParseHexByte(CtrlRamFirmwareSubVersionText, out byte firmwareSubVersion))
+        if (!CtrlRamFirmwareVersionDraftState.TryParseHexByte(CtrlRamFirmwareVersionText, out byte firmwareVersion) ||
+            !CtrlRamFirmwareVersionDraftState.TryParseHexByte(CtrlRamFirmwareSubVersionText, out byte firmwareSubVersion))
         {
             CtrlRamFirmwareVersionValidationDetail = Text.CtrlRamFirmwareVersionInvalidByteDetail;
             OnPropertyChanged(nameof(CtrlRamFirmwareVersionValidationDetail));
@@ -292,11 +292,6 @@ internal sealed partial class ReplacePresentationViewModel
     private bool ValidateCtrlRamFirmwareVersionModalLease()
     {
         return IsCtrlRamFirmwareVersionModalLeaseContextCurrent();
-    }
-
-    private static bool TryParseHexByte(string? text, out byte value)
-    {
-        return CtrlRamFirmwareVersionEditorViewModel.TryParseHexByte(text, out value);
     }
 
     private void ClearCtrlRamFirmwareVersionValidation()

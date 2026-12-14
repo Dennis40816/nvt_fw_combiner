@@ -23,7 +23,7 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         IReadOnlyList<CanonicalFormalRouteRuntimeFixture> fixtures =
             CanonicalFormalRouteRuntimeFixtureCatalog.Create();
 
-        Assert.Equal(9, NvtFwCombiner.Infrastructure.Capabilities.BuiltInCanonicalCapabilityPolicy.Load().Routes
+        Assert.Equal(9, Infrastructure.Capabilities.BuiltInCanonicalCapabilityPolicy.Load().Routes
             .Count(static route => route.Identity.IcId == "NT51925" && route.Publication.Value == CapabilityPublicationStatus.Candidate));
         Assert.DoesNotContain(fixtures, static fixture => fixture.Policy.Identity.IcId == "NT51925");
         Assert.Equal(74, fixtures.Count);
@@ -129,7 +129,6 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         CompositionRunResult preview = await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
-                runtimeCase.SlotPaths,
                 build: false,
                 actionReadiness: readiness),
             new CompositionRunProgressFeed(),
@@ -139,7 +138,6 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         CompositionRunResult build = await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
-                runtimeCase.SlotPaths,
                 build: true,
                 outputPath: outputPath,
                 actionReadiness: readiness),

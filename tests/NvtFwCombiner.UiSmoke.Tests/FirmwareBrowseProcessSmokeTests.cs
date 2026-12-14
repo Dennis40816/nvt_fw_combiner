@@ -17,7 +17,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Exercises firmware Browse actions through the real Avalonia event boundary.</summary>
 [Collection(UiAvaloniaRuntimeCollection.Name)]
-public sealed class FirmwareBrowseProcessSmokeTests
+public sealed partial class FirmwareBrowseProcessSmokeTests
 {
     private const string ExpectedDiagnostic =
         "input.address-space.length-mismatch [replace-base]: Base firmware BIN length " +
@@ -41,7 +41,11 @@ public sealed class FirmwareBrowseProcessSmokeTests
         FilePickerOpenOptions options = Assert.IsType<FilePickerOpenOptions>(
             proxy.OpenOptions);
         Assert.False(options.AllowMultiple);
-        FilePickerFileType choice = Assert.Single(options.FileTypeFilter!);
+        AssertFirmwareBinChoice(Assert.Single(options.FileTypeFilter!));
+    }
+
+    private static void AssertFirmwareBinChoice(FilePickerFileType choice)
+    {
         Assert.Equal("Firmware BIN", choice.Name);
         Assert.Equal(["*.bin"], choice.Patterns);
         Assert.Equal(["application/octet-stream"], choice.MimeTypes);
@@ -659,9 +663,11 @@ public sealed class FirmwareBrowseProcessSmokeTests
         "Performance",
         "CA1852:Seal internal types",
         Justification = "DispatchProxy creates a runtime subclass of this proxy base.")]
-    private class StorageProviderProxy : DispatchProxy
+    internal class StorageProviderProxy : DispatchProxy
     {
         public FilePickerOpenOptions? OpenOptions { get; private set; }
+
+        public List<FilePickerSaveOptions> SaveRequests { get; } = [];
 
         public IReadOnlyList<IStorageFile> FileResults { get; set; } = [];
 
@@ -674,7 +680,8 @@ public sealed class FirmwareBrowseProcessSmokeTests
             {
                 "get_CanOpen" => true,
                 "get_CanPickFolder" => true,
-                "get_CanSave" => false,
+                "get_CanSave" => true,
+                nameof(IStorageProvider.SaveFilePickerAsync) => CaptureSaveOptions(args),
                 nameof(IStorageProvider.OpenFilePickerAsync) => CaptureOpenOptions(args),
                 nameof(IStorageProvider.OpenFolderPickerAsync) => CaptureFolderOptions(args),
                 _ => throw new NotSupportedException(targetMethod.Name),
@@ -685,6 +692,12 @@ public sealed class FirmwareBrowseProcessSmokeTests
         {
             OpenOptions = Assert.IsType<FilePickerOpenOptions>(Assert.Single(args!));
             return Task.FromResult(FileResults);
+        }
+
+        private Task<IStorageFile?> CaptureSaveOptions(object?[]? args)
+        {
+            SaveRequests.Add(Assert.IsType<FilePickerSaveOptions>(Assert.Single(args!)));
+            return Task.FromResult(FileResults.ElementAtOrDefault(SaveRequests.Count - 1));
         }
 
         private Task<IReadOnlyList<IStorageFolder>> CaptureFolderOptions(object?[]? args)
@@ -753,7 +766,7 @@ public sealed class FirmwareBrowseProcessSmokeTests
         };
     }
 
-    private static TStorageItem CreateStorageItem<TStorageItem>(Uri path)
+    internal static TStorageItem CreateStorageItem<TStorageItem>(Uri path)
         where TStorageItem : class, IStorageItem
     {
         TStorageItem item = DispatchProxy.Create<TStorageItem, StorageItemProxy>();

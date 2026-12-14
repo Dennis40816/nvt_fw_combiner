@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Application.Composition;
 internal static partial class CompiledOutputNameResolver
 {
     private static (CompositionIssue[] Issues, CompositionOutputNameIssueCause[] Causes) CreateIssueCauses(
-        CompositionRunRequest request,
+        CompiledComposition composition,
         OutputNameTokenValue dpA,
         IReadOnlyList<OutputNameTokenValue> tokens)
     {
@@ -25,7 +25,7 @@ internal static partial class CompiledOutputNameResolver
                 $"AB Code filename token '{token.TokenId}' could not be read from its accepted immutable input snapshot; '{token.Value}' was used.",
                 token.SourceAddressSpaceId, CompositionIssueSeverity.Warning);
             issues.Add(issue);
-            CompiledInputSpaceBinding? binding = request.CompiledComposition.V2Details.InputContract.SpaceBindings
+            CompiledInputSpaceBinding? binding = composition.V2Details.InputContract.SpaceBindings
                 .FirstOrDefault(candidate => StringComparer.Ordinal.Equals(candidate.AddressSpaceId, token.SourceAddressSpaceId));
             causes.Add(new CompositionOutputNameIssueCause(issue,
                 binding is null || !value.WasDecodedFromAcceptedSnapshot

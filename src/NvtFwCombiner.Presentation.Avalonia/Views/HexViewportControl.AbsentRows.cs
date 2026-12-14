@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Media;
 using NvtFwCombiner.Presentation.Avalonia.HexViewport;
+using static NvtFwCombiner.Presentation.Avalonia.ViewModels.HexRangeViewModel;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
@@ -27,9 +28,7 @@ public sealed partial class HexViewportControl
         DrawText(context, FormatAddress(row.Address), ReferenceTextBrush, StrongTypeface, AddressTextStart, y);
         for (int index = 0; index < row.MissingByteCount; index++)
         {
-            Rect rect = GetCellRect(index, y);
-            FormattedText text = CreateText("--", ReferenceTextBrush, NormalTypeface);
-            context.DrawText(text, new Point(rect.Center.X - (text.Width / 2), rect.Center.Y - (text.Height / 2)));
+            DrawCenteredText(context, GetCellRect(index, y), MissingByteText);
         }
         return true;
     }

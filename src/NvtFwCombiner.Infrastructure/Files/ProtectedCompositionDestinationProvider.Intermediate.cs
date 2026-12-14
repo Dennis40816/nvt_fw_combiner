@@ -20,39 +20,28 @@ internal sealed partial class ProtectedCompositionDestinationProvider
         return [.. artifacts];
     }
 
-    private static void EnsureIntermediateDestination(CompositionExecutionDestinationRequest request,
+    private static string? EnsureIntermediateDestination(CompositionExecutionDestinationRequest request,
         List<ProtectedPathGuard.ProtectedPath> protectedPaths)
     {
-        if (request.Intermediate is not { } intermediate) { return; }
+        if (request.Intermediate is not { } intermediate) { return null; }
         try
         {
             AtomicBundlePathRules.EnsureWindowsName(intermediate.SuggestedFileName, "Intermediate filename", nameof(request));
-            if (request.BundleDelivery is not null)
+            if (request.BundleDelivery is { } bundle)
             {
-                if (StringComparer.OrdinalIgnoreCase.Equals(request.OutputFileName, intermediate.SuggestedFileName) ||
-                    StringComparer.OrdinalIgnoreCase.Equals(request.BundleDelivery.AdditionalDelivery?.FileName, intermediate.SuggestedFileName))
-                {
-                    throw new ArgumentException("The intermediate must have a distinct output filename.");
-                }
-                return;
+                return AtomicBundlePathRules.IntermediateNameConflict(bundle, intermediate.SuggestedFileName) is { } conflict
+                    ? throw new ArgumentException(conflict.Message)
+                    : null;
             }
             string path = ProtectedPathGuard.CombineFullPath(request.OutputDirectory, intermediate.SuggestedFileName);
             ProtectedPathGuard.EnsureDoesNotAlias(path, "Intermediate output", protectedPaths, nameof(request));
+            return path;
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
         {
             throw AtomicFileCompositionOutputWriter.CreateIntermediateRefusal("ab-merge.intermediate.destination-refused",
                 "The mandatory intermediate destination failed protection checks", exception);
         }
-    }
-
-    private static ProtectedPathGuard.ProtectedPath[] GetDeliveryProtectedPaths(
-        CompositionExecutionDestinationRequest request, List<ProtectedPathGuard.ProtectedPath> protectedPaths)
-    {
-        return [.. protectedPaths, .. request.Intermediate is not { } intermediate || request.BundleDelivery is not null
-            ? Array.Empty<ProtectedPathGuard.ProtectedPath>()
-            : [new ProtectedPathGuard.ProtectedPath(
-                ProtectedPathGuard.CombineFullPath(request.OutputDirectory, intermediate.SuggestedFileName), "mandatory intermediate")]];
     }
 
     private sealed partial class ProtectedCompositionOutputWriter
@@ -68,9 +57,7 @@ internal sealed partial class ProtectedCompositionDestinationProvider
                 ProtectedPathGuard.EnsureDoesNotAlias(path, "Intermediate output",
                     [new ProtectedPathGuard.ProtectedPath(primary, "primary output")], nameof(additionalArtifacts));
             }
-            ICompositionOutputBundleWriter writer = _inner as ICompositionOutputBundleWriter ??
-                throw new InvalidOperationException("A mandatory intermediate requires the shared transactional output writer.");
-            return writer.CommitBundleAsync(fileName, outputBytes, additionalArtifacts, cancellationToken);
+            return _inner.CommitBundleAsync(fileName, outputBytes, additionalArtifacts, cancellationToken);
         }
     }
 }

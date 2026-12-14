@@ -6,29 +6,6 @@ namespace NvtFwCombiner.Application.Authoring;
 
 internal sealed partial class GeneralAuthoringExperience
 {
-    private static GeneralSelectedFileInspection AtRevision(
-        GeneralSelectedFileInspection inspection,
-        AuthoringRevision revision)
-    {
-        return new GeneralSelectedFileInspection(
-            inspection.DefinitionId,
-            revision,
-            inspection.SelectedPathHint,
-            inspection.FileStamp,
-            inspection.DisplayNameHint,
-            inspection.LastWriteTimeUtcHint,
-            inspection.AcceptedBytes);
-    }
-
-    private static GeneralMappingDraftRow[] FileRows(GeneralMappingDraftState draft)
-    {
-        return
-        [
-            .. draft.Rows.Where(static row =>
-                row.Source.Kind == GeneralMappingSourceKind.FileArtifact),
-        ];
-    }
-
     private static GeneralAuthoringSessionPreparation Failed(
         IReadOnlyList<GeneralSelectedFileInspectionIssue> issues)
     {

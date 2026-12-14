@@ -1,6 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Configuration;
-using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -18,14 +17,13 @@ public sealed partial class AbMergeFormatAdmissionTests
     public void ObservedByteNamesDoNotReplaceConfiguredFormatAuthority(
         byte rawA, byte rawB, string? nameA, string? nameB, bool customRecognition)
     {
-        MetadataPlanDefinition plan = Plan("NT51950", 1);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
+        FirmwareFamilyResolutionDefinition family = Family("NT51950", 1);
         byte[] a = Tp(rawA, count: 1);
         byte[] b = Tp(rawB, count: 1);
         EventBufferFormatConfigurationState configuration = Configuration(family,
             values: customRecognition ? [rawA, rawB] : null, alias: "My_vendor");
         AbMergeFormatAdmissionResult result = AssessFormat(family, "NT51950", configuration,
-            Inspect(plan, a, b), Topology(1), Artifacts(a, b));
+            Topology(1), Artifacts(a, b));
         Assert.True(result.Succeeded, string.Join(" | ", result.Issues.Select(issue => issue.Code)));
         AbMergeFormatSelection selection = Assert.IsType<AbMergeFormatSelection>(result.Selection);
         bool desay = customRecognition || rawA == 0x97;
@@ -42,6 +40,7 @@ public sealed partial class AbMergeFormatAdmissionTests
                 AbMergeAuthoringExperience.ProjectEventBufferFormat(space, selection));
             Assert.Equal(raw, observation.RawByte);
             Assert.Equal(name, observation.DetectedDisplayName);
+            Assert.Equal(name ?? selection.DisplayName, observation.PreferredDisplayName);
             Assert.Equal(selection.DisplayName, observation.DisplayName);
             Assert.Equal(configuration.Generation, observation.ConfigurationGeneration);
             Assert.Equal(ConfigHash, observation.ConfigurationSourceSha256);
