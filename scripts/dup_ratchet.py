@@ -142,17 +142,25 @@ def git(root, *args, data=None):
 
 
 def read_sources(root, ref):
+    return read_source_files(root, ref, lambda p: p.endswith('.cs') and not SKIP.search(p))
+
+
+def read_source_files(root, ref, include):
     folder = CONFIG['folder']
     listing = (git(root, 'ls-tree', '-r', '-z', '--name-only', ref, '--', folder) if ref
                else git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', folder))
-    paths = sorted(p for p in listing.decode('utf-8').split('\0') if p.endswith('.cs') and not SKIP.search(p))
+    paths = sorted(p for p in listing.decode('utf-8').split('\0') if include(p))
     if not ref:
         return [(p, (Path(root) / p).read_text(encoding='utf-8-sig')) for p in paths if (Path(root) / p).is_file()]
     out = git(root, 'cat-file', '--batch', data=''.join(f'{ref}:{p}\n' for p in paths).encode('utf-8'))
     sources, pos = [], 0
     for path in paths:
         eol = out.index(b'\n', pos)
-        size = int(out[pos:eol].split()[2])
+        header = out[pos:eol].split()
+        # A gitlink or another non-blob entry has no content to read.
+        if len(header) != 3 or header[1] != b'blob':
+            raise ValueError(f'{ref}:{path} is not a blob: {out[pos:eol].decode("utf-8", "replace")}')
+        size = int(header[2])
         sources.append((path, out[eol + 1:eol + 1 + size].decode('utf-8-sig')))
         pos = eol + size + 2
     return sources
