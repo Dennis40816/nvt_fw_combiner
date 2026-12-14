@@ -15,12 +15,15 @@ internal sealed class ManualTimeProvider : TimeProvider
 
     public override TimeZoneInfo LocalTimeZone { get; }
 
+    internal int UtcNowReads { get; private set; }
+
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
     public override DateTimeOffset GetUtcNow()
     {
         lock (_sync)
         {
+            UtcNowReads++;
             return _utcNow;
         }
     }

@@ -39,7 +39,7 @@ public sealed class BuiltInTpFlashMapCatalogLoaderTests
         Assert.False(string.IsNullOrWhiteSpace(profile.BaseShapeEvidence));
     }
 
-    /// <summary>Every direct owner-approved Standard Merge fixture shape must be declared by config.</summary>
+    /// <summary>Every public direct Standard Merge fixture shape must be declared by config.</summary>
     [Fact]
     public void DirectGoldenFixtureShapesMatchConfig()
     {
