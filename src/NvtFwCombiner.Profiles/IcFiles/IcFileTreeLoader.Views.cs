@@ -156,7 +156,6 @@ internal static partial class IcFileTreeLoader
             {
                 throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference, binding.Mark, id));
             }
-            CheckContractIds(contract, binding.Mark);
             foreach (IcPlanBinding link in binding.Plans)
             {
                 IcLayout layout = facts.Layouts[link.LayoutId];
