@@ -76,7 +76,12 @@ public sealed partial class IcRuleRouteComparisonTests
         string ic = identity.IcId;
         byte[] reference = count == 1
             ? IcRuleGoldenExecutionTests.ReadPath(CanonicalGoldenTestData.ArtifactPath(
-                ExperienceIds.StandardMerge, ic, "expected-output"))
+                ExperienceIds.StandardMerge, ic, "expected-output", caseId: ic switch
+                {
+                    "NT51929" => "nt51929-gen-flash",
+                    "NT51932" => "nt51932-gen-flash",
+                    _ => throw new InvalidDataException($"No single-chip Standard Merge witness is declared for '{ic}'."),
+                }))
             : CtrlRamHostInputs("nt51932-fw200-cascade3-auto-prj-525-20260718", 0x40000)
                 [CompositionSlotIds.ReplaceBase];
         V2BuiltInFirmwareSource source = new();

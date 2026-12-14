@@ -119,7 +119,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(ic);
             using TempWorkspace workspace = TempWorkspace.Create("g5-general-merge-bundle");
-            string[] options = RemainingDeliveryArguments(workspace, ExperienceIds.GeneralMerge, ic);
+            string[] options = RemainingDeliveryArguments(workspace, ExperienceIds.GeneralMerge, ic, "");
             Dictionary<string, byte[]> inputs = Directory.EnumerateFiles(workspace.Root, "*.bin", SearchOption.AllDirectories)
                 .ToDictionary(static path => path, IcRuleGoldenExecutionTests.ReadPath, StringComparer.Ordinal);
             Comparison.CapturedOutput.WriteLine($"synthetic mappings, not Golden | {ic} | automatic={automatic}");
