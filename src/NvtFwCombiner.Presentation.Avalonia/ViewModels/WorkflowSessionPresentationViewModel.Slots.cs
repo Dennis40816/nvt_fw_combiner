@@ -220,11 +220,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             _replace.ClearCtrlRamInspectionDisplay();
         }
-        else if (context.IsMerge)
-        {
-            _merge.RefreshMergeMemoryMapState();
-        }
-        else if (isBase || slot.RegionId is not null)
+        else if (context.IsReplace && (isBase || slot.RegionId is not null))
         {
             _replace.RefreshReplaceMemoryMapState();
         }

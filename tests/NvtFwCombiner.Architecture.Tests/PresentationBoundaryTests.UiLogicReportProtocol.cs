@@ -38,8 +38,6 @@ public sealed partial class PresentationBoundaryTests
             "CompositionRunReportJson.Serialize", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReportHexDiffViewModel.cs",
             "OutputDifferenceReplaySegment.CreateWithAlignedContext", 1),
-        (UiLogicSourceDirectory + "/ViewModels/ReportHistoryEntryViewModel.cs",
-            "JsonDocument.Parse", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReportPresentationViewModel.History.cs",
             "CompositionRunReportJson.AssessReadCompleteness", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReportPresentationViewModel.History.cs",

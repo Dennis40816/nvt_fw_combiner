@@ -16,34 +16,6 @@ internal static partial class UiCompositionRunner
         PresentationCompositionServices services,
         ActiveSessionSnapshot acceptedSession,
         ShellTextResources text,
-        GeneralAuthoringAdmissionResult? admission = null,
-        IReadOnlyList<CtrlRamRegion>? ctrlRamRegions = null)
-    {
-        return GetMemoryDisplay(services, acceptedSession, text, out _, admission, ctrlRamRegions);
-    }
-
-    internal static (
-        string RangeLabel,
-        IReadOnlyList<MemoryMapRowViewModel> Rows,
-        IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments) GetMemoryDisplay(
-        PresentationCompositionServices services,
-        ActiveSessionSnapshot acceptedSession,
-        ShellTextResources text,
-        out IReadOnlyList<MemoryCoverageSegmentViewModel> overview,
-        GeneralAuthoringAdmissionResult? admission = null,
-        IReadOnlyList<CtrlRamRegion>? ctrlRamRegions = null)
-    {
-        return GetMemoryDisplay(services, acceptedSession, text, out overview, out _, admission, ctrlRamRegions);
-    }
-
-    internal static (
-        string RangeLabel,
-        IReadOnlyList<MemoryMapRowViewModel> Rows,
-        IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments) GetMemoryDisplay(
-        PresentationCompositionServices services,
-        ActiveSessionSnapshot acceptedSession,
-        ShellTextResources text,
-        out IReadOnlyList<MemoryCoverageSegmentViewModel> overview,
         out MemoryLayoutSnapshot snapshot,
         GeneralAuthoringAdmissionResult? admission = null,
         IReadOnlyList<CtrlRamRegion>? ctrlRamRegions = null)
@@ -60,7 +32,6 @@ internal static partial class UiCompositionRunner
             capability.CompiledComposition,
             ctrlRamRegions);
         snapshot = layout;
-        overview = GetMemoryOverview(layout, text);
         Dictionary<string, MemoryDisplaySource> sources = MemoryDisplaySourceProjection.SelectedSources(layout, acceptedSession);
         // A rejected draft can overlap outside the output. The map cannot place that conflict,
         // so it draws none and the page reports the admission blocker instead.
@@ -70,7 +41,7 @@ internal static partial class UiCompositionRunner
             ? []
             : MemoryLayoutProjector.ProjectAdmissionConflicts(admission, layout.Capacity);
         return (
-            FormatMemoryRange(new ByteRange(0, layout.Capacity)),
+            FormatMemoryRange(output).Label,
             [
                 .. layout.AfterSegments.Where(static segment => segment.IsPrimaryContent).Select(segment => ToMemoryMapRow(layout, segment, text)),
                 .. conflicts.Select(conflict => ToMemoryMapRow(conflict, text)),
@@ -89,25 +60,29 @@ internal static partial class UiCompositionRunner
             throw new ArgumentException("The viewport must belong to the accepted memory snapshot.", nameof(bank));
         }
         ByteRange viewport = bank?.Range ?? new ByteRange(0, layout.Capacity);
-        return [.. layout.SectionLocators.Where(section =>
-            section.Range.Start < viewport.EndExclusive && viewport.Start < section.Range.EndExclusive).Select(section =>
+        List<MemoryCoverageSegmentViewModel> overview = [];
+        foreach (MemoryLayoutSectionLocator section in layout.SectionLocators)
         {
-            long start = Math.Max(section.Range.Start, viewport.Start);
-            var range = new ByteRange(start, Math.Min(section.Range.EndExclusive, viewport.EndExclusive) - start);
+            if (section.Range.Intersect(viewport) is not { } range)
+            {
+                continue;
+            }
+            (string Label, string Address, string Length) = FormatMemoryRange(range);
             string title = text.GetMemorySectionTitle(section.ContentRole);
-            return new MemoryCoverageSegmentViewModel(
-                FormatMemoryRange(range), title,
+            overview.Add(new(
+                Label, title,
                 section.IsImageContainer ? text.MemoryDpImageContextDetail :
                     section.IsImageOverlay ? text.MemoryTpOverlayContextDetail : text.MemorySectionContextDetail,
                 section.ContentRole == MemoryContentRole.Tp ? MemoryCoverageFillRole.Tp :
                 section.ContentRole == MemoryContentRole.Dp ? MemoryCoverageFillRole.Dp :
                 MemoryCoverageFillRole.Neutral, range.Length,
                 text: text, rangeStart: range.Start, rangeEndExclusive: range.EndExclusive,
-                addressRangeLabel: FormatMemoryAddressRange(range),
+                addressRangeLabel: Address,
                 contentRole: section.ContentRole, displayTitle: title, addressSpaceId: section.AddressSpaceId,
                 processingFacts: [.. section.Fields.Select(field => new MemoryRegionFact(field.CanonicalRegion.RegionId,
-                    FormattableString.Invariant($"{field.AddressSpaceId} [0x{field.Range.Start:X},0x{field.Range.EndExclusive:X})")))]);
-        })];
+                    FormattableString.Invariant($"{field.AddressSpaceId} [0x{field.Range.Start:X},0x{field.Range.EndExclusive:X})")))]));
+        }
+        return overview.AsReadOnly();
     }
 
     /// <summary>Projects a typed pending state when no exact authoring publication exists.</summary>
@@ -178,7 +153,7 @@ internal static partial class UiCompositionRunner
         MemoryLayoutSegment before = layout.BeforeSegments.Single(candidate =>
             candidate.Range.Contains(segment.Range));
         return new MemoryMapRowViewModel(
-            FormatMemoryRange(segment.Range),
+            FormatMemoryRange(segment.Range).Label,
             MemorySource(before, text),
             segment.Action,
             MemorySource(segment, text),
@@ -191,7 +166,7 @@ internal static partial class UiCompositionRunner
         ShellTextResources text)
     {
         return new MemoryMapRowViewModel(
-            FormatMemoryRange(conflict.Range),
+            FormatMemoryRange(conflict.Range).Label,
             new MemoryPlanSource(MemoryPlanSourceKind.Output),
             MemoryPlanActionKind.Blocked,
             new MemoryPlanSource(MemoryPlanSourceKind.OverlapError),
@@ -216,8 +191,9 @@ internal static partial class UiCompositionRunner
         string? sourceTitle = segment.SourceKind == MemoryArtifactKind.Other &&
             segment.SourceSpaceId is { } sourceSpace && sources.TryGetValue(sourceSpace, out MemoryDisplaySource? source)
                 ? source.FileName : null;
+        (string Label, string Address, string Length) = FormatMemoryRange(segment.Range);
         return new MemoryCoverageSegmentViewModel(
-            FormatMemoryRange(segment.Range),
+            Label,
             sourceLabel,
             MemoryDetail(layout, segment, text),
             ResolveCoverageFillRole(segment),
@@ -238,8 +214,8 @@ internal static partial class UiCompositionRunner
             addressSpaceId: segment.AddressSpaceId,
             isPrimaryContent: segment.IsPrimaryContent,
             contentArtifactIdentity: segment.ContentSource?.ArtifactIdentity,
-            addressRangeLabel: FormatMemoryAddressRange(segment.Range),
-            lengthLabel: ToLength(segment.Range.Length),
+            addressRangeLabel: Address,
+            lengthLabel: Length,
             compactDetail: MemoryCompactDetail(segment, sourceLabel, text),
             logicalCoverageGroupId: segment.LogicalCoverageGroupId,
             contentRole: segment.ContentRole,
@@ -259,8 +235,9 @@ internal static partial class UiCompositionRunner
         ShellTextResources text)
     {
         string detail = text.FormatMemoryLayoutConflictDetail(conflict.MappingIds);
+        (string Label, string Address, string Length) = FormatMemoryRange(conflict.Range);
         return new MemoryCoverageSegmentViewModel(
-            FormatMemoryRange(conflict.Range),
+            Label,
             text.GetMemoryPlanSourceLabel(new MemoryPlanSource(MemoryPlanSourceKind.OverlapError)),
             detail,
             MemoryCoverageFillRole.Conflict,
@@ -270,8 +247,8 @@ internal static partial class UiCompositionRunner
             rangeStart: conflict.Range.Start,
             rangeEndExclusive: conflict.Range.EndExclusive,
             addressSpaceId: layout.AddressSpaceId,
-            addressRangeLabel: FormatMemoryAddressRange(conflict.Range),
-            lengthLabel: ToLength(conflict.Range.Length),
+            addressRangeLabel: Address,
+            lengthLabel: Length,
             compactDetail: detail,
             logicalCoverageGroupId: $"conflict:{conflict.ConflictId}");
     }
@@ -361,14 +338,11 @@ internal static partial class UiCompositionRunner
         };
     }
 
-    private static string FormatMemoryRange(ByteRange range)
+    internal static (string Label, string Address, string Length) FormatMemoryRange(ByteRange range)
     {
-        return $"{FormatMemoryAddressRange(range)} ({ToLength(range.Length)})";
-    }
-
-    private static string FormatMemoryAddressRange(ByteRange range)
-    {
-        return OutputLayoutPanelText.AddressRange(range.Start, range.EndExclusive);
+        string address = OutputLayoutPanelText.AddressRange(range.Start, range.EndExclusive);
+        string length = OutputLayoutPanelText.Length(range.Length);
+        return ($"{address} ({length})", address, length);
     }
 
     private static MemoryCoverageFillRole ResolveCoverageFillRole(MemoryLayoutSegment segment)
@@ -427,15 +401,5 @@ internal static partial class UiCompositionRunner
             CtrlRamRegionRole.Other => MemoryCoverageFillRole.CtrlRam,
             _ => throw new ArgumentOutOfRangeException(nameof(role), role, null),
         };
-    }
-
-    private static string ToRange(long start, long length)
-    {
-        return OutputLayoutPanelText.AddressRange(start, start + length);
-    }
-
-    private static string ToLength(long length)
-    {
-        return OutputLayoutPanelText.Length(length);
     }
 }

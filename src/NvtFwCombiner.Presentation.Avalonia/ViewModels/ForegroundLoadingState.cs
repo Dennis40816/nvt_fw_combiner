@@ -22,8 +22,8 @@ internal sealed class ForegroundLoadingState : ObservableObject
     {
         RetryCommand = retry is null ? null : new AsyncRelayCommand(retry);
         CancelCommand = cancel is null ? null : new AsyncRelayCommand(cancel);
-        CollapseCommand = new RelayCommand(Collapse, () => CanCollapse);
-        ExpandCommand = new RelayCommand(Expand, () => IsCollapsed);
+        CollapseCommand = new RelayCommand(() => SetCollapsed(true), () => CanCollapse);
+        ExpandCommand = new RelayCommand(() => SetCollapsed(false), () => IsCollapsed);
     }
 
     public IAsyncRelayCommand? RetryCommand { get; }
@@ -63,17 +63,7 @@ internal sealed class ForegroundLoadingState : ObservableObject
         double? progress = null,
         string cancelLabel = "")
     {
-        Validate(title, detail, progress);
-        bool announce = !IsRunning || Title != title || Detail != detail || Progress != progress;
-        Title = title;
-        Detail = detail;
-        Progress = progress;
-        RetryLabel = string.Empty;
-        CancelLabel = cancelLabel ?? string.Empty;
-        IsCollapsed = false;
-        ShowsDetail = true;
-        _phase = ForegroundLoadingPhase.Running;
-        Publish(announce);
+        Show(ForegroundLoadingPhase.Running, title, detail, progress, string.Empty, cancelLabel, showsDetail: true);
     }
 
     public void ReportProgress(double progress, string detail, bool announce = true)
@@ -97,20 +87,24 @@ internal sealed class ForegroundLoadingState : ObservableObject
         string cancelLabel = "",
         bool showsDetail = true)
     {
-        Validate(title, detail, progress: null);
-        bool announce = _phase != ForegroundLoadingPhase.Failed ||
-            Title != title || Detail != detail || Progress is not null;
-        ShowsDetail = showsDetail;
+        Show(ForegroundLoadingPhase.Failed, title, detail, null, retryLabel, cancelLabel, showsDetail);
+    }
+
+    private void Show(ForegroundLoadingPhase phase, string title, string detail, double? progress,
+        string retryLabel, string cancelLabel, bool showsDetail)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(title);
+        ArgumentException.ThrowIfNullOrWhiteSpace(detail);
+        ValidateProgress(progress);
+        bool announce = _phase != phase || Title != title || Detail != detail || Progress != progress;
+        IsCollapsed = IsCollapsed && _phase == phase && phase == ForegroundLoadingPhase.Failed;
+        _phase = phase;
         Title = title;
         Detail = detail;
-        Progress = null;
+        ShowsDetail = showsDetail;
+        Progress = progress;
         RetryLabel = retryLabel ?? string.Empty;
         CancelLabel = cancelLabel ?? string.Empty;
-        if (_phase != ForegroundLoadingPhase.Failed)
-        {
-            IsCollapsed = false;
-        }
-        _phase = ForegroundLoadingPhase.Failed;
         Publish(announce);
     }
 
@@ -128,8 +122,8 @@ internal sealed class ForegroundLoadingState : ObservableObject
     internal void ApplyLanguage(ShellLanguage language)
     {
         _language = language;
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(InspectionStatusCollapseLabel)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(InspectionStatusOpenLabel)));
+        Notify(nameof(InspectionStatusCollapseLabel));
+        Notify(nameof(InspectionStatusOpenLabel));
     }
 
     public void SetReducedMotion(bool enabled)
@@ -141,29 +135,13 @@ internal sealed class ForegroundLoadingState : ObservableObject
         }
     }
 
-    private void Collapse()
+    private void SetCollapsed(bool collapsed)
     {
-        if (CanCollapse)
+        if (collapsed ? CanCollapse : IsCollapsed)
         {
-            IsCollapsed = true;
+            IsCollapsed = collapsed;
             Publish(announce: false);
         }
-    }
-
-    private void Expand()
-    {
-        if (IsCollapsed)
-        {
-            IsCollapsed = false;
-            Publish(announce: false);
-        }
-    }
-
-    private static void Validate(string title, string detail, double? progress)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(title);
-        ArgumentException.ThrowIfNullOrWhiteSpace(detail);
-        ValidateProgress(progress);
     }
 
     private static void ValidateProgress(double? progress)
@@ -183,14 +161,19 @@ internal sealed class ForegroundLoadingState : ObservableObject
         }
         foreach (string propertyName in PublishedPropertyNames)
         {
-            PresentationObserver.Invoke(() => OnPropertyChanged(propertyName));
+            Notify(propertyName);
         }
         PresentationObserver.Invoke(CollapseCommand.NotifyCanExecuteChanged);
         PresentationObserver.Invoke(ExpandCommand.NotifyCanExecuteChanged);
         if (announce)
         {
-            PresentationObserver.Invoke(() => OnPropertyChanged(nameof(AccessibleStatus)));
+            Notify(nameof(AccessibleStatus));
         }
+    }
+
+    private void Notify(string propertyName)
+    {
+        PresentationObserver.Invoke(() => OnPropertyChanged(propertyName));
     }
 
     private enum ForegroundLoadingPhase { Hidden, Running, Failed }

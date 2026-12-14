@@ -227,6 +227,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                     FindInspectionSlot(context, item.SlotId)?
                         .SetInputInspectionPending(Text.FirmwareInspectionLoadingStatus);
                 }
+                bool mergeLayoutPublished = false;
                 try
                 {
                     await Task.Yield();
@@ -273,7 +274,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                         {
                             return new(false, "input.artifact.read-failed");
                         }
-                        batchAdopted = ApplyFirmwareInspectionBatch(request, result);
+                        (batchAdopted, mergeLayoutPublished) = ApplyFirmwareInspectionBatch(request, result);
                         if (!batchAdopted)
                         {
                             return new(false, sourceFailed ? "input.artifact.read-failed" : "input.inspection.result-unavailable");
@@ -319,6 +320,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                                     Text.FirmwareInspectionFailedTitle, availabilityIssue: Application.MemoryLayout.MemoryInputAvailabilityIssue.InspectionFailed);
                             }
                         }
+                        if (context.IsMerge && !mergeLayoutPublished) { _merge.RefreshMergeMemoryMapState(); }
                         // Rejected content keeps its Blocked notice; only a pending, failed or outdated inspection withdraws.
                         FirmwareInspectionItemRequest[] rejected = [.. items.Where(item => FirmwareInspectionProjection.RequiresLayoutWithdrawal(FindInspectionSlot(context, item.SlotId)))];
                         if (context.IsCtrlRamReplace && rejected.Length > 0)
@@ -334,14 +336,14 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             cancellationToken);
     }
 
-    private bool ApplyFirmwareInspectionBatch(
+    private (bool Adopted, bool MergeLayoutPublished) ApplyFirmwareInspectionBatch(
         FirmwareInspectionBatchRequest request,
         FirmwareInspectionBatchResult result)
     {
         if (result.InspectionsById.Values.Any(inspection => inspection.CtrlRamBaseInspection is { } baseInspection &&
                 !_compositionServices.CtrlRamAuthoring.IsCurrentBaseInspection(baseInspection)))
         {
-            return false;
+            return (false, false);
         }
         bool standardMergeAccepted = _merge.TryCompleteStandardMergeInputBatch(request.Items, result.InspectionsById);
         bool abMergeAccepted = _merge.TryCompleteAbMergeInputBatch(request.Items, result.InspectionsById);
@@ -410,7 +412,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             {
                 if (ReconcileFirmwareIcMismatch(request.Context, slot, inspection))
                 {
-                    return standardMergeAccepted && abMergeAccepted && replaceAccepted;
+                    return (standardMergeAccepted && abMergeAccepted && replaceAccepted, false);
                 }
             }
 
@@ -443,7 +445,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         }
 
         _stateBindings.RefreshCommandState();
-        return standardMergeAccepted && abMergeAccepted && replaceAccepted;
+        return (standardMergeAccepted && abMergeAccepted && replaceAccepted, request.Context.IsMerge);
     }
 
     internal void ApplyCtrlRamDisplayFromInspection(FirmwareInspectionSnapshot inspection, bool prepareOnly = false)
@@ -485,12 +487,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         }
 
         NotifySlotFileOutputNames();
-        if (context.IsMerge && items.Any(item => item.SlotId == CompositionSlotIds.MergeDp ||
-                (context.IsAbMerge && item.AbMergeAddressSpaceId is not null)))
-        {
-            _merge.RefreshMergeMemoryMapState();
-        }
-
+        if (context.IsMerge && items.Count > 0) { _merge.RefreshMergeMemoryMapState(refreshAuthoring: false); }
         return RunFirmwareInspectionAsync(context, items, cancellationToken);
     }
 

@@ -225,7 +225,7 @@ public sealed class StaleOutputLayoutTests
         AssertSuccessful(shell.Replace.OutputLayout.Current);
     }
 
-    private sealed class ControlledInspection(
+    internal sealed class ControlledInspection(
         IFirmwareInspection inner) : IFirmwareInspection
     {
         internal Func<IReadOnlyList<FirmwareInspectionSnapshotInput>, FirmwareInspectionBatchResult,

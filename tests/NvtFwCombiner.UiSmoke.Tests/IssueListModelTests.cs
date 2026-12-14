@@ -6,9 +6,9 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Issue list model tests.</summary>
 public sealed class IssueListModelTests
 {
-    /// <summary>Snapshot owns every collection and keeps host order.</summary>
+    /// <summary>Snapshot owns every collection and lists errors before warnings.</summary>
     [Fact]
-    public void SnapshotOwnsEveryCollectionAndKeepsHostOrder()
+    public void SnapshotOwnsEveryCollectionAndListsErrorsBeforeWarnings()
     {
         var chips = new List<string> { "opaque host location" };
         var details = new List<string> { "opaque host detail" };
@@ -21,7 +21,7 @@ public sealed class IssueListModelTests
         details.Clear();
         items.Clear();
 
-        Assert.Equal([first, second], model.Issues);
+        Assert.Equal([second, first], model.Issues);
         Assert.Equal(["opaque host location"], first.LocationChips);
         Assert.Equal(["opaque host detail"], first.DetailLines);
         Assert.True(Assert.IsType<IList<IssueListItem>>(model.Issues, exactMatch: false).IsReadOnly);

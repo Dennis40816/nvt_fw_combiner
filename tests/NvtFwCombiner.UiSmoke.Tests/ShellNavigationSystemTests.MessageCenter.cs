@@ -80,9 +80,9 @@ public sealed partial class ShellNavigationSystemTests
     [AvaloniaFact]
     public async Task DiagnosticsExportCompletionRejectsReopenedContext()
     {
-        StubCatalog catalog = new();
+        var reload = new BlockingReloadCatalog();
         SystemInformationService diagnostics = new(
-            "0.10.3-test", catalog, catalog, CreateExternalEnvironmentLoader(),
+            "0.10.3-test", new StubCatalog(), reload, CreateExternalEnvironmentLoader(),
             new StubRuntimeProbe(), new StubClock());
         var exporter = new DelayedDiagnosticsExporter();
         MainWindowViewModel shell = new(
@@ -94,27 +94,51 @@ public sealed partial class ShellNavigationSystemTests
         MessageCenterViewModel viewModel = shell.MessageCenter;
         viewModel.OpenCommand.Execute(null);
 
-        Task exporting = viewModel.ExportAsync("diagnostics.json", TestContext.Current.CancellationToken);
-        await exporter.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        viewModel.CloseCommand.Execute(null);
-        viewModel.OpenCommand.Execute(null);
-        exporter.Release.SetResult();
-        await exporting;
+        Task refresh = viewModel.RefreshCommand.ExecuteAsync(null);
+        try
+        {
+            await reload.ReloadEntered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            MessageCenterActivityItem warning = Assert.Single(viewModel.ActivityItems);
+            viewModel.ShowWarningActivityCommand.Execute(null);
+            Assert.Equal(warning, Assert.Single(viewModel.ActivityItems));
+            viewModel.ShowErrorActivityCommand.Execute(null);
+            Assert.Empty(viewModel.ActivityItems);
 
-        Assert.True(exporter.Completed);
-        Assert.Equal(string.Empty, viewModel.ExportStatus);
+            Task exporting = viewModel.ExportAsync("diagnostics.json", TestContext.Current.CancellationToken);
+            SystemDiagnosticsBundle bundle = await exporter.Entered.Task.WaitAsync(
+                TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.Equal(["catalog.invalid"], bundle.Current.CatalogIssueCodes);
+            Assert.Equal(Assert.Single(bundle.Current.ActiveDiagnostics),
+                Assert.Single(bundle.Activities, entry => entry.Code == SystemActivityCodes.DiagnosticActivated).Diagnostic);
+            Assert.Contains(bundle.Activities, entry => entry.Code == SystemActivityCodes.DiagnosticsRefreshRequested);
+
+            viewModel.CloseCommand.Execute(null);
+            viewModel.OpenCommand.Execute(null);
+            viewModel.ShowImportantActivityCommand.Execute(null);
+            exporter.Release.SetResult();
+            await exporting;
+            Assert.True(exporter.Completed);
+            Assert.Equal(string.Empty, viewModel.ExportStatus);
+            Assert.DoesNotContain(diagnostics.Activity, entry => entry.Code == SystemActivityCodes.DiagnosticsExported);
+        }
+        finally
+        {
+            reload.ReleaseReload.SetResult();
+            await refresh;
+        }
+        _ = Assert.Single(viewModel.ActivityItems);
     }
 
-    private sealed class DelayedDiagnosticsExporter : NvtFwCombiner.Application.Ports.ISystemDiagnosticsExporter
+    private sealed class DelayedDiagnosticsExporter : Application.Ports.ISystemDiagnosticsExporter
     {
-        internal TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<SystemDiagnosticsBundle> Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal bool Completed { get; private set; }
 
         public async ValueTask ExportAsync(SystemDiagnosticsBundle bundle, string destinationPath,
             CancellationToken cancellationToken)
         {
-            Entered.SetResult();
+            Entered.SetResult(bundle);
             await Release.Task.WaitAsync(cancellationToken);
             Completed = true;
         }

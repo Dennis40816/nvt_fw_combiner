@@ -162,6 +162,8 @@ public sealed record FirmwareInspectionSnapshot(
     CtrlRamInspectionDisplay? CtrlRamDisplay,
     BaseFirmwareArtifactKind BaseFirmwareArtifactKind = BaseFirmwareArtifactKind.Unknown)
 {
+    private const int FirmwareIcHintHeaderProbeLength = 256 * 1024;
+
     /// <summary>Typed advisory-marker provenance; defaults to Unknown for existing producers.</summary>
     public FirmwareIcHintSource DetectedIcHintSource { get; init; }
 
@@ -223,6 +225,44 @@ public sealed record FirmwareInspectionSnapshot(
 
     /// <summary>Complete same-capture CtrlRAM reference classification and bank facts.</summary>
     public CtrlRamBaseInspection? CtrlRamBaseInspection { get; init; }
+
+    /// <summary>Returns the first advisory NT519xx hint in the first 256 KiB of the image, or null if absent.</summary>
+    public static string? DetectFirmwareIcHintFromHeader(ReadOnlySpan<byte> image)
+    {
+        int length = Math.Min(image.Length, FirmwareIcHintHeaderProbeLength);
+        ReadOnlySpan<byte> probe = image[..length];
+        for (int index = 0; index <= probe.Length - 5; index++)
+        {
+            if (probe[index] != (byte)'5' ||
+                probe[index + 1] != (byte)'1' ||
+                probe[index + 2] != (byte)'9' ||
+                !IsAsciiDigit(probe[index + 3]) ||
+                !IsAsciiDigit(probe[index + 4]))
+            {
+                continue;
+            }
+
+            if (index > 0 && IsAsciiDigit(probe[index - 1]))
+            {
+                continue;
+            }
+
+            int endExclusive = index + 5;
+            if (endExclusive < probe.Length && IsAsciiDigit(probe[endExclusive]))
+            {
+                continue;
+            }
+
+            return $"NT519{(char)probe[index + 3]}{(char)probe[index + 4]}";
+        }
+
+        return null;
+    }
+
+    private static bool IsAsciiDigit(byte value)
+    {
+        return value is >= (byte)'0' and <= (byte)'9';
+    }
 }
 
 /// <summary>Diagnostic bytes owned by the inspection and bound to their complete-file identity.</summary>
