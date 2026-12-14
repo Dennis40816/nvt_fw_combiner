@@ -76,8 +76,12 @@ public sealed class OutputLayoutPanelInteractionTests
         Assert.Equal(original, host.Bounds(block));
         ContentPresenter background = Assert.Single(host.Lines[0].GetVisualDescendants().OfType<ContentPresenter>(),
             static item => item.Name == "PART_ContentPresenter");
-        Assert.Equal(TimeSpan.FromMilliseconds(120), Assert.IsType<BrushTransition>(Assert.Single(background.Transitions!)).Duration);
-        Assert.Equal(TimeSpan.FromMilliseconds(120), Assert.IsType<BrushTransition>(Assert.Single(host.Mapping(0).Transitions!)).Duration);
+        BrushTransition lineFade = Assert.IsType<BrushTransition>(Assert.Single(background.Transitions!));
+        BrushTransition mappingFade = Assert.IsType<BrushTransition>(Assert.Single(host.Mapping(0).Transitions!));
+        Assert.Same(ContentPresenter.BackgroundProperty, lineFade.Property);
+        Assert.Same(Border.BackgroundProperty, mappingFade.Property);
+        Assert.Equal(TimeSpan.FromMilliseconds(120), lineFade.Duration);
+        Assert.Equal(TimeSpan.FromMilliseconds(120), mappingFade.Duration);
         host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
         Advance(45);
         double partial = host.Inline.Opacity;
