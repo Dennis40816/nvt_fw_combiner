@@ -12,6 +12,21 @@ namespace NvtFwCombiner.Application.Tests.MemoryLayout;
 [Collection(nameof(MemoryLayoutProjectorSerialGroup))]
 public sealed class MemoryLayoutFactTests
 {
+    /// <summary>Only selected writes, replacements and AB operations count as planned writes.</summary>
+    [Theory]
+    [InlineData(MemoryWorkflowDisposition.Resolved, false)]
+    [InlineData(MemoryWorkflowDisposition.Blank, false)]
+    [InlineData(MemoryWorkflowDisposition.WillWrite, true)]
+    [InlineData(MemoryWorkflowDisposition.Kept, false)]
+    [InlineData(MemoryWorkflowDisposition.WillReplace, true)]
+    [InlineData(MemoryWorkflowDisposition.DpAbBase, true)]
+    [InlineData(MemoryWorkflowDisposition.TpaOverlay, true)]
+    [InlineData(MemoryWorkflowDisposition.TpbOverlay, true)]
+    public void MemoryLayoutDisplayIdentifiesPlannedWrites(MemoryWorkflowDisposition disposition, bool expected)
+    {
+        Assert.Equal(expected, MemoryLayoutSegment.IsWriteDisposition(disposition));
+    }
+
     /// <summary>Logical output cannot invent physical access or a DP version declaration.</summary>
     [Fact]
     public void LogicalOutputReportsPhysicalAccessAndDpVersionUnavailable()

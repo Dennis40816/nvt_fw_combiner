@@ -26,7 +26,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData(2, 0, 0, true)]
         public async Task MeasurementCommonFwStandardMapHostsMatchV2(byte major, byte minor, byte additional, bool missing)
         {
-            using TempWorkspace workspace = TempWorkspace.Create("measure-standard-common-fw");
+            using var workspace = TempWorkspace.Create("measure-standard-common-fw");
             byte[] tp = Nt51925MapClassificationTests.CreateReference(major, 0x30000);
             tp[0x2F000 + FirmwareConfigLayout.CommonFwMinorVersionOffset] = minor;
             tp[0x2F000 + FirmwareConfigLayout.CommonFwAdditionalVersionOffset] = additional;
@@ -71,7 +71,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 actualCapability.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
             Assert.Empty(NeutralPlanComparison.Compare(expectedCapability.CompiledComposition.Plan,
                 actualCapability.CompiledComposition.Plan));
-            _ = await Comparison.AssertMeasuredAcceptedRunsEqualAsync(v2, expectedSession, current, actualSession, paths, workspace);
+            _ = await Comparison.AssertMeasuredAcceptedRunsEqualAsync(v2, expectedSession, current, actualSession, workspace);
         }
     }
 

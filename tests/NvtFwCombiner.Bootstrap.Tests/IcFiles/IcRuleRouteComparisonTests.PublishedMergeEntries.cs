@@ -37,7 +37,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task PublishedStandardRouteEntriesMatchV2Async(string routeId, int caseIndex)
         {
             ArgumentNullException.ThrowIfNull(routeId);
-            using TempWorkspace workspace = TempWorkspace.Create("published-standard-entries");
+            using var workspace = TempWorkspace.Create("published-standard-entries");
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
             CanonicalFormalRouteRuntimeCase witness = Comparison.PublishedFormalWitness(routeId, caseIndex, workspace, v2);
@@ -54,7 +54,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task PublishedNt51925StandardEntriesMatchV2Async(byte major, string mapId)
         {
             ArgumentNullException.ThrowIfNull(mapId);
-            using TempWorkspace workspace = TempWorkspace.Create("published-standard-synthetic");
+            using var workspace = TempWorkspace.Create("published-standard-synthetic");
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
             Dictionary<string, byte[]> bytes = new(StringComparer.Ordinal)
@@ -89,7 +89,7 @@ public sealed partial class IcRuleRouteComparisonTests
         string[] options = ["--profile", ic, "--dp", paths[CompositionAddressSpaceIds.DpInput],
             "--tp", paths[CompositionAddressSpaceIds.TpInput], .. ldc];
 
-        await AssertPublishedEntriesEqualAsync(v2, expectedSession, current, actualSession, paths, options, workspace);
+        await AssertPublishedEntriesEqualAsync(v2, expectedSession, current, actualSession, options, workspace);
     }
 
     /// <summary>Enumerates every AB route with Normal and Dummy DP, preserving the topology witness.</summary>
@@ -115,7 +115,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task PublishedAbRouteEntriesMatchV2Async(string routeId, AbMergeDpMode mode)
         {
             ArgumentNullException.ThrowIfNull(routeId);
-            using TempWorkspace workspace = TempWorkspace.Create("published-ab-entries");
+            using var workspace = TempWorkspace.Create("published-ab-entries");
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
             CanonicalFormalRouteRuntimeCase witness = Comparison.PublishedFormalWitness(routeId, 0, workspace, v2);
@@ -151,7 +151,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Comparison.CapturedOutput.WriteLine($"DP mode: {mode}; topology: {topology ?? "selector-free"}; Dummy DP is synthetic, not Golden");
 
             await Comparison.AssertPublishedEntriesEqualAsync(v2, expectedSession, current, actualSession,
-                paths, options, workspace, expectedReadiness, actualReadiness);
+                options, workspace, expectedReadiness, actualReadiness);
         }
     }
 }

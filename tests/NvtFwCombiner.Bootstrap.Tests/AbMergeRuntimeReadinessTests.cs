@@ -54,7 +54,6 @@ public sealed partial class AbMergeGoldenRegressionTests
             () => execution.ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
                         accepted,
-                        paths,
                         build: true,
                         outputPath: outputPath,
                         actionReadiness: readiness),
@@ -258,7 +257,7 @@ public sealed partial class AbMergeGoldenRegressionTests
                 accepted,
                 TestContext.Current.CancellationToken));
         Assert.Equal(30, readiness.RuntimeDependencyGeneration);
-        return new AcceptedAbRun(canonical.Catalog, canonical.AbMergeAuthoring, accepted, readiness, paths);
+        return new AcceptedAbRun(canonical.Catalog, canonical.AbMergeAuthoring, accepted, readiness);
     }
 
     private static CompositionExecutionExperience CreateAbExecution(
@@ -283,14 +282,12 @@ public sealed partial class AbMergeGoldenRegressionTests
         ICanonicalCapabilityQuery Catalog,
         AbMergeAuthoringExperience Authoring,
         ActiveSessionSnapshot Session,
-        CapabilityActionReadinessSnapshot Readiness,
-        IReadOnlyDictionary<string, string> Paths)
+        CapabilityActionReadinessSnapshot Readiness)
     {
         internal AcceptedCompositionExecutionRequest CreateBuildRequest(string outputPath)
         {
             return new AcceptedCompositionExecutionRequest(
                 Session,
-                Paths,
                 build: true,
                 outputPath: outputPath,
                 actionReadiness: Readiness);
@@ -439,7 +436,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
-                paths,
                 build: false,
                 actionReadiness: readiness),
             new CompositionRunProgressFeed(),
@@ -485,7 +481,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         CompositionRunResult result = await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
-                paths,
                 build: false),
             new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);

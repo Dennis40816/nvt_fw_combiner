@@ -1,3 +1,4 @@
+using System.Globalization;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 
@@ -34,6 +35,14 @@ public sealed record CtrlRamFirmwareVersionDraftState : CtrlRamAuthoringDraftSta
 
     /// <summary>Owner-confirmed firmware sub-version byte.</summary>
     public byte FirmwareSubVersion { get; }
+
+    /// <summary>Parses one two-digit hexadecimal firmware version byte.</summary>
+    public static bool TryParseHexByte(string? text, out byte value)
+    {
+        value = 0;
+        return text is { Length: 2 } &&
+            byte.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out value);
+    }
 
     internal override AuthoringDraftState CreateImmutableSnapshot()
     {

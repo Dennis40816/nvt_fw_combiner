@@ -4,6 +4,8 @@ namespace NvtFwCombiner.Domain.Composition;
 
 public sealed partial class CompositionOperation
 {
+    private System.Collections.ObjectModel.ReadOnlyCollection<ByteRange>? _exclusiveMergeWriteRanges;
+
     /// <summary>Ordered slots of an exclusive merge; empty for every other primitive.</summary>
     public IReadOnlyList<ExclusiveMergeSlot> ExclusiveMergeSlots { get; private init; } = [];
 
@@ -39,10 +41,8 @@ public sealed partial class CompositionOperation
 
     private System.Collections.ObjectModel.ReadOnlyCollection<ByteRange> GetExclusiveMergeWriteRanges()
     {
-        ByteRange[] ordered = [.. ExclusiveMergeSlots.Select(static slot => slot.DestinationRange)
-            .OrderBy(static range => range.Start)];
         List<ByteRange> union = [];
-        foreach (ByteRange range in ordered)
+        foreach (ByteRange range in ExclusiveMergeSlots.Select(static slot => slot.DestinationRange).OrderBy(static range => range.Start))
         {
             if (union.Count > 0 && range.Start <= union[^1].EndExclusive)
             {

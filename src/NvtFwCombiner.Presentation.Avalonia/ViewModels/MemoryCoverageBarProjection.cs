@@ -19,19 +19,11 @@ internal static class MemoryCoverageBarProjection
     {
         // Numbering is display state on shared slices; clear a previous rebuild's before runs copy any title.
         foreach (MemoryCoverageSegmentViewModel slice in slices) { slice.SetDisplayOrdinal(0); }
-        var result = new List<MemoryCoverageSegmentViewModel>();
-        for (int index = 0; index < slices.Count;)
-        {
-            var parts = new List<MemoryCoverageSegmentViewModel> { slices[index++] };
-            while (index < slices.Count && parts[^1].IsPrimaryContent && slices[index].IsPrimaryContent &&
-                !string.IsNullOrWhiteSpace(parts[^1].ContentArtifactIdentity) &&
-                StringComparer.Ordinal.Equals(parts[^1].ContentArtifactIdentity, slices[index].ContentArtifactIdentity) &&
-                slices[index].ImmediatelyFollows(parts[^1]))
-            {
-                parts.Add(slices[index++]);
-            }
-            result.Add(parts.Count == 1 ? parts[0] : ContentRun(parts, text));
-        }
+        var result = AdjacentRuns(slices, static (previous, next) =>
+            previous.IsPrimaryContent && next.IsPrimaryContent &&
+            !string.IsNullOrWhiteSpace(previous.ContentArtifactIdentity) &&
+            StringComparer.Ordinal.Equals(previous.ContentArtifactIdentity, next.ContentArtifactIdentity))
+            .Select(parts => parts.Count == 1 ? parts[0] : ContentRun(parts, text)).ToList();
         NumberRepeatedTitles(result);
         return result.AsReadOnly();
     }
@@ -55,14 +47,15 @@ internal static class MemoryCoverageBarProjection
         MemoryCoverageSegmentViewModel first = parts[0];
         long start = first.RangeStart!.Value;
         long end = parts[^1].RangeEndExclusive!.Value;
-        string address = FormattableString.Invariant($"0x{start:X5}-0x{end - 1:X5}");
-        string length = FormattableString.Invariant($"len 0x{end - start:X}");
+        string address = OutputLayoutPanelText.AddressRange(start, end);
+        string length = OutputLayoutPanelText.Length(end - start);
+        string source = Join(parts.Select(static part => part.SourceLabel));
         bool partial = IsPartialReplacement(parts);
         bool sameRole = parts.All(part => part.ContentRole == first.ContentRole && part.CtrlRamRegionRole == first.CtrlRamRegionRole);
         return new MemoryCoverageSegmentViewModel(
-            $"{address} ({length})", Join(parts.Select(static part => part.SourceLabel)),
+            $"{address} ({length})", source,
             Join(parts.Select(static part => part.Detail)), first.FillRole, parts.Sum(static part => part.BarWidth),
-            disposition: parts.FirstOrDefault(static part => part.IsSelectedForWrite)?.Disposition ?? first.Disposition,
+            disposition: Primary(parts).Disposition,
             observedChange: parts.Any(static part => part.IsChanged) ? MemoryObservedChange.Changed :
                 parts.All(static part => part.ObservedChange == MemoryObservedChange.Unchanged) ? MemoryObservedChange.Unchanged : MemoryObservedChange.NotObserved,
             diagnosticSeverity: parts.Max(static part => part.DiagnosticSeverity),
@@ -76,7 +69,7 @@ internal static class MemoryCoverageBarProjection
             contentRole: sameRole ? first.ContentRole : MemoryContentRole.General,
             ctrlRamRegionRole: sameRole ? first.CtrlRamRegionRole : CtrlRamRegionRole.Other,
             processingFacts: [.. parts.SelectMany(static part => part.ProcessingFacts).Distinct()],
-            displayTitle: parts.All(part => part.DisplayTitle == first.DisplayTitle) ? first.DisplayTitle : Join(parts.Select(static part => part.SourceLabel)),
+            displayTitle: parts.All(part => part.DisplayTitle == first.DisplayTitle) ? first.DisplayTitle : source,
             addressSpaceId: first.AddressSpaceId,
             contentArtifactIdentity: first.ContentArtifactIdentity, displayParts: parts.AsReadOnly());
     }
@@ -98,8 +91,8 @@ internal static class MemoryCoverageBarProjection
         MemoryCoverageSegmentViewModel[] ranged = [.. slices.Where(static slice => slice.RangeStart.HasValue && slice.RangeEndExclusive > slice.RangeStart)];
         return ranged.Length == 0 || ranged.Select(static slice => slice.AddressSpaceId).OfType<string>().Distinct(StringComparer.Ordinal).Skip(1).Any()
             ? (string.Empty, string.Empty)
-            : (FormattableString.Invariant($"0x{ranged.Min(static slice => slice.RangeStart!.Value):X5}"),
-                FormattableString.Invariant($"0x{ranged.Max(static slice => slice.RangeEndExclusive!.Value) - 1:X5}"));
+            : (OutputLayoutPanelText.Address(ranged.Min(static slice => slice.RangeStart!.Value)),
+                OutputLayoutPanelText.Address(ranged.Max(static slice => slice.RangeEndExclusive!.Value) - 1));
     }
 
     /// <summary><paramref name="scale"/> is the full width that "small" is measured against, when the
@@ -109,25 +102,35 @@ internal static class MemoryCoverageBarProjection
     {
         ArgumentNullException.ThrowIfNull(slices);
         double total = scale ?? slices.Sum(static slice => slice.BarWidth);
-        var result = new List<MemoryCoverageBarItem>();
-        for (int index = 0; index < slices.Count;)
+        return Array.AsReadOnly(AdjacentRuns(slices, (previous, next) => IsSmall(previous, total) && IsSmall(next, total))
+            .Select(static group => new MemoryCoverageBarItem(group.AsReadOnly())).ToArray());
+    }
+
+    internal static MemoryCoverageSegmentViewModel Primary(IReadOnlyList<MemoryCoverageSegmentViewModel> parts)
+    {
+        return parts.FirstOrDefault(static part => part.IsSelectedForWrite) ?? parts[0];
+    }
+
+    internal static IEnumerable<List<MemoryCoverageSegmentViewModel>> AdjacentRuns(
+        IEnumerable<MemoryCoverageSegmentViewModel> slices,
+        Func<MemoryCoverageSegmentViewModel, MemoryCoverageSegmentViewModel, bool> compatible)
+    {
+        List<MemoryCoverageSegmentViewModel> run = [];
+        foreach (MemoryCoverageSegmentViewModel slice in slices)
         {
-            var group = new List<MemoryCoverageSegmentViewModel> { slices[index++] };
-            while (index < slices.Count && IsSmall(group[^1], total) && IsSmall(slices[index], total) &&
-                slices[index].ImmediatelyFollows(group[^1]))
+            if (run.Count > 0 && (!slice.ImmediatelyFollows(run[^1]) || !compatible(run[^1], slice)))
             {
-                group.Add(slices[index++]);
+                yield return run;
+                run = [];
             }
-            result.Add(new MemoryCoverageBarItem(group.AsReadOnly()));
+            run.Add(slice);
         }
-        return result.AsReadOnly();
+        if (run.Count > 0) { yield return run; }
     }
 
     private static bool IsSmall(MemoryCoverageSegmentViewModel slice, double total)
     {
         return slice.IsPrimaryContent && double.IsFinite(total) && total > 0 && slice.BarWidth > 0 &&
-            slice.BarWidth / total < SmallSliceFraction &&
-            !string.IsNullOrWhiteSpace(slice.AddressSpaceId) && slice.RangeStart is >= 0 &&
-            slice.RangeEndExclusive > slice.RangeStart && !slice.HasAttentionDiagnostic;
+            slice.BarWidth / total < SmallSliceFraction && !slice.HasAttentionDiagnostic;
     }
 }

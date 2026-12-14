@@ -5,71 +5,25 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class BuiltInGeneralAuthoringPlanner
 {
-    internal static bool TryCreateGeneralMergeMappings(
-        GeneralAuthoringAdmissionResult admission,
-        out IReadOnlyList<ExplicitMapping> explicitMappings,
-        out IReadOnlyList<AddressSpace> requestAddressSpaces,
-        out IReadOnlyList<InputArtifactBinding> mappingBindings,
-        out IReadOnlyList<CompositionIssue> issues,
-        bool allowUnbound = false)
+    internal static (
+        IReadOnlyList<ExplicitMapping> Mappings,
+        IReadOnlyList<AddressSpace> Spaces,
+        IReadOnlyList<InputArtifactBinding> Bindings) CreateGeneralMergeMappings(
+        GeneralAuthoringAdmissionResult admission)
     {
         GeneralMappingDraftState mappingDraft = admission.RequireAdmittedDraft();
-        var resources =
-            admission.InputResources.ToDictionary(
-                static resource => resource.SlotId,
-                StringComparer.Ordinal);
+        Dictionary<string, GeneralInputResource> resources = admission.InputResources.ToDictionary(
+            static resource => resource.SlotId, StringComparer.Ordinal);
         List<ExplicitMapping> mappings = [];
         List<AddressSpace> spaces = [];
         List<InputArtifactBinding> bindings = [];
-        List<CompositionIssue> issueList = [];
         for (int index = 0; index < mappingDraft.Rows.Count; index++)
         {
             GeneralMappingDraftRow input = mappingDraft.Rows[index];
-
+            GeneralInputResource resource = resources[input.MappingId];
             string addressSpaceId = $"{input.MappingId}-input";
-            string fullPath = Path.GetFullPath(input.Source.Reference);
-            if (!resources.TryGetValue(
-                    input.MappingId,
-                    out GeneralInputResource? resource))
-            {
-                throw new InvalidOperationException(
-                    $"Admitted General Merge mapping '{input.MappingId}' has no observed input resource.");
-            }
-
-            FileStamp? acceptedStamp = input.Source.AcceptedFileStamp;
-            if (acceptedStamp is null && !allowUnbound)
-            {
-                issueList.Add(new CompositionIssue(
-                    GeneralSelectedFileInspectionIssueCodes.SnapshotRequired,
-                    $"General Merge mapping '{input.MappingId}' has no accepted selected-file content snapshot.",
-                    input.MappingId));
-                continue;
-            }
-
-            long declaredLength = acceptedStamp?.AcceptedLength ?? resource.LengthBytes;
-            if (resource.LengthBytes != declaredLength)
-            {
-                issueList.Add(new CompositionIssue(
-                    CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch,
-                    $"General Merge mapping '{input.MappingId}' no longer matches its accepted selected-file length.",
-                    input.MappingId));
-                continue;
-            }
-
-            if (declaredLength < input.SourceRange.EndExclusive)
-            {
-                issueList.Add(new CompositionIssue(
-                    CompositionPlanningIssueCodes.GeneralMergeSourceOutOfBounds,
-                    $"General Merge mapping '{input.MappingId}' source range exceeds the selected input file length.",
-                    input.MappingId));
-                continue;
-            }
-
-            spaces.Add(new AddressSpace(addressSpaceId, declaredLength, AddressSpaceMutability.Immutable));
-            bindings.Add(new InputArtifactBinding(
-                addressSpaceId,
-                input.MappingId,
-                fullPath));
+            spaces.Add(new AddressSpace(addressSpaceId, resource.LengthBytes, AddressSpaceMutability.Immutable));
+            bindings.Add(new InputArtifactBinding(addressSpaceId, input.MappingId, Path.GetFullPath(input.Source.Reference)));
             mappings.Add(new ExplicitMapping(
                 input.MappingId,
                 100 + (index * 10),
@@ -81,15 +35,10 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
                 input.OverlapPolicy,
                 input.Alignment,
                 input.Reason,
-                targetRegionId: input.TargetRegionId,
+                targetRegionId: null,
                 provenance: input.Provenance));
         }
 
-        explicitMappings = mappings;
-        requestAddressSpaces = spaces;
-        mappingBindings = bindings;
-        issues = issueList;
-        return issueList.Count == 0;
+        return (mappings, spaces, bindings);
     }
-
 }

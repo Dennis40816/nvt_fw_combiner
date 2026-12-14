@@ -876,11 +876,18 @@ public sealed class StandardMergeCliCommandTests
         Assert.All(inputs, input => Assert.Equal(dp, input.Bytes!.Value.ToArray()));
         _ = Assert.Single(limits);
 
-        CliFixedWorkflowInputReadException failure = await Assert.ThrowsAsync<CliFixedWorkflowInputReadException>(
-            () => CliFixedWorkflowInputReader.ReadAsync(files, selection, paths, null, token).AsTask());
-        Assert.Equal(CompositionAddressSpaceIds.DpInput, failure.AddressSpaceId);
-        Assert.Equal(alias, failure.Path);
-        _ = Assert.IsType<LocalFileTooLargeException>(failure.InnerException);
+        try
+        {
+            _ = await CliFixedWorkflowInputReader.ReadAsync(files, selection, paths, null, token);
+            Assert.Fail("The shared file exceeds the DP limit.");
+        }
+        catch (CliFixedWorkflowInputReadException failure)
+        {
+            CompositionIssue issue = failure.ToIssue();
+            Assert.Equal(CompositionPlanningIssueCodes.InputArtifactReadFailed, issue.Code);
+            Assert.Equal(CompositionAddressSpaceIds.DpInput, issue.OperationId);
+            Assert.Equal("File length 262145 exceeds the 262144-byte limit.", issue.Message);
+        }
     }
 
     /// <summary>The shared stable reader treats the decimal 100 MB resource ceiling as inclusive.</summary>

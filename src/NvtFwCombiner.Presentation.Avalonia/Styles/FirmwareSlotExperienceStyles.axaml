@@ -35,22 +35,12 @@
     <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcTextSecondaryBrush}" />
   </Style>
-  <Style Selector="ToggleButton.slotStateAction.checking">
+  <Style Selector="ToggleButton.slotStateAction.checking, ToggleButton.slotStateAction.inspected">
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
-  <Style Selector="ToggleButton.slotStateAction.checking /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
-  </Style>
-  <Style Selector="ToggleButton.slotStateAction.inspected">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
-  </Style>
-  <Style Selector="ToggleButton.slotStateAction.inspected /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="ToggleButton.slotStateAction.checking /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.slotStateAction.inspected /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />

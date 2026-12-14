@@ -72,6 +72,7 @@ Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot inst
 
 #### 6. AB Merge saves the TP file in the output folder
 
+- Normal AB bundle confirmation now reserves the required TPFW name before assigning suffixes to source copies. The CLI lists a loose TPFW beside the committed primary.
 - Before → After: Every normal AB Merge now also saves a TP file named `NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin`. It contains TP A and TP B in their AB positions, with the rest filled with `0xFF`. The FlashCode is unchanged.
 - Affected: Normal AB Merge for every available IC, in Desktop and the command line. Both now default to an output folder named after the FlashCode, containing the FlashCode, TP file and copies of the selected inputs. The optional A-only FlashCode is saved in that same folder.
 - Support status: Available ICs and Dummy DP availability are unchanged.

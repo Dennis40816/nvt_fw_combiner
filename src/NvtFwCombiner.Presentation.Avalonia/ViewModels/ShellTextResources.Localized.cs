@@ -83,8 +83,6 @@ internal sealed partial class ShellTextResources
             HideDebugActivityLabel = Pick("Hide Debug activity", "隱藏 Debug 活動"),
             NoActivityLabel = Pick("No events match this filter. Change the filter or show Debug activity.", "沒有符合此篩選條件的事件。請切換篩選條件，或顯示 Debug 活動。"),
             ExportActivityLabel = Pick("Export", "匯出"),
-            WorkspaceTitle = Pick("Merge / Replace workspace", "合併 / 取代工作區"),
-            WorkspaceSummary = Pick("Production-backed shell with built-in profiles, flash-map catalog, and report review.", "使用內建 profile、flash-map catalog 與 report review 的生產導向介面。"),
             BuildActionLabel = Pick("Build", "建立"),
             PreviewRunProgressAccessibleLabel = Pick("Preview in progress", "正在預覽"),
             BuildRunProgressAccessibleLabel = Pick("Build in progress", "正在建立"),
@@ -126,65 +124,15 @@ internal sealed partial class ShellTextResources
             IcLabel = "IC",
             NumberLabel = Pick("Number", "數量"),
             DeviceContextStatus = Pick("refresh profile, slots, validation", "刷新 profile、slot、validation"),
-            SettingsPreview = Pick(
-                new PlanningCardText(
-                    "Settings",
-                    "Review installed capabilities and working preferences.",
-                    [
-                        "Version and supported IC count",
-                        "Executable profile and tool coverage",
-                        "Theme and language preference",
-                    ],
-                    "Implemented settings only"),
-                new PlanningCardText(
-                    "設定",
-                    "查看已安裝功能與實際生效的偏好設定。",
-                    [
-                        "版本與支援 IC 數量",
-                        "可執行 profile 與 tool coverage",
-                        "主題與語言偏好",
-                    ],
-                    "只保留已實作設定")),
-            MergePreview = Pick(
-                new PlanningCardText(
-                    "Merge",
-                    "Standard, AB Code, and Customized workflows.",
-                    [
-                        "Profile: built-in Standard Merge",
-                        "Slots: DP, TP, optional LDC",
-                        "950/951 DP Perspective policy",
-                    ],
-                    "Build wired"),
-                new PlanningCardText(
-                    "合併",
-                    "Standard、AB Code 與自訂流程。",
-                    [
-                        "Profile：內建 Standard Merge",
-                        "Slots：DP、TP、選用 LDC",
-                        "950/951 DP Perspective policy",
-                    ],
-                    "Build 已串接")),
-            ReplacePreview = Pick(
-                new PlanningCardText(
-                    "Replace",
-                    "Choose a replacement workflow.",
-                    [
-                        "Device context: shared IC and Number",
-                        "DP Replace includes separate DP and LDC payloads",
-                        "CtrlRAM Replace uses approved CtrlRAM regions",
-                        "CRC/header: combiner.exe postbuild core",
-                    ],
-                    "Build wired; CtrlRAM postbuild enabled"),
-                new PlanningCardText(
-                    "取代",
-                    "選擇取代流程。",
-                    [
-                        "裝置條件：共用 IC 與數量",
-                        "DP Replace 包含分開的 DP 與 LDC payload",
-                        "CtrlRAM Replace 使用核准的 CtrlRAM regions",
-                        "CRC/header：combiner.exe postbuild core",
-                    ],
-                    "Build 已串接；CtrlRAM postbuild 已啟用")),
+            SettingsPreview = new(
+                Pick("Settings", "設定"),
+                Pick("Review installed capabilities and working preferences.", "查看已安裝功能與實際生效的偏好設定。")),
+            MergePreview = new(
+                Pick("Merge", "合併"),
+                Pick("Standard, AB Code, and Customized workflows.", "Standard、AB Code 與自訂流程。")),
+            ReplacePreview = new(
+                Pick("Replace", "取代"),
+                Pick("Choose a replacement workflow.", "選擇取代流程。")),
             InitialRunTitle = Pick("No run yet", "尚未執行"),
             InitialRunDetail = Pick("Drop required BIN files, then run Build.", "放入必要 BIN 檔後即可建立。"),
             NoOutputLabel = Pick("No output", "無輸出"),
