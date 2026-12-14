@@ -764,18 +764,6 @@ def test_shipped_contract_integer_bounds(checker, shipped, token, message):
         checker.read_contract(document)
 
 
-@pytest.mark.parametrize("steps, host, message", [
-    ("[new(1, UpgradeV1)]", "", "P866"),
-    ("[]", "SavedRuleIdHistory.Create([new(SavedRuleIdKind.Ic, oldId, id)], [], scope)", "P879.*P880"),
-    ("[]", "SavedRuleIdHistory.Create([], [new(SavedRuleIdKind.Rule, id, reason)], scope)", "P879.*P880"),
-])
-def test_shipped_saved_rule_declarations(checker, steps, host, message):
-    registry = REPOSITORY / "src/NvtFwCombiner.Profiles/SavedRules/SavedRuleMigrationRegistry.cs"
-    source = registry.read_text(encoding="utf-8").replace("CurrentVersion, []", "CurrentVersion, " + steps)
-    with pytest.raises(ValueError, match=message):
-        checker.check_saved_rule_declarations(source, [host])
-
-
 @pytest.mark.parametrize("fault, message", [
     ("counts", "topology"),
     ("membership", "membership"),
@@ -1153,7 +1141,6 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         "profiles/built-in/ctrlram-postbuild-v2/catalog.json",
         # The checker reads the V2 bank identity literals from this owner.
         "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs",
-        "src/NvtFwCombiner.Profiles/SavedRules/SavedRuleMigrationRegistry.cs",
         *refs["generalMergeProfiles"].values(),
         *(path.relative_to(REPOSITORY).as_posix()
           for path in (REPOSITORY / "profiles/built-in").rglob("*.json")),
