@@ -261,7 +261,7 @@ public sealed class MergeWorkspaceNarrowTests
     public async Task ShortDpIssueMovesFromBesideBuildToTheBottomBar(bool dark)
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        string dpPath = golden.ManifestPath(golden.CaseByIc("51929").GetProperty("inputs").GetProperty("dp-input"));
+        string dpPath = golden.ManifestPath(golden.CaseByIc("51929", "nt51929-gen-flash").GetProperty("inputs").GetProperty("dp-input"));
         using var workspace = TempWorkspace.Create("merge-workspace-narrow-short-dp");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1600, 900, dark);
         host.Window.WindowState = WindowState.Normal;

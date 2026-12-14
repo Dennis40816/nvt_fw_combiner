@@ -72,6 +72,40 @@ public enum LocalFileWriteMode
 /// <summary>Controls local-file publication and whether its parent must already exist.</summary>
 public readonly record struct LocalFileWriteOptions(LocalFileWriteMode Mode, bool RequireExistingParent);
 
+/// <summary>Classifies failures reported by atomic local-file writes.</summary>
+/// <remarks>
+/// Match the full HRESULT on the outer <see cref="IOException"/>. A generic I/O failure
+/// can carry a more specific native error in its inner exception for diagnostics.
+/// </remarks>
+public static class LocalFileWriteFailure
+{
+    private const int ErrorSharingViolation = unchecked((int)0x80070020);
+    private const int ErrorLockViolation = unchecked((int)0x80070021);
+    private const int ErrorHandleDiskFull = unchecked((int)0x80070027);
+    private const int ErrorDiskFull = unchecked((int)0x80070070);
+
+    /// <summary>HRESULT for ERROR_REPARSE_POINT_ENCOUNTERED (4395) reported by the atomic writer.</summary>
+    public const int RedirectedHResult = unchecked((int)0x8007112B);
+
+    /// <summary>Whether the writer detected a redirected destination directory.</summary>
+    public static bool IsRedirected(Exception failure)
+    {
+        return failure is IOException { HResult: RedirectedHResult };
+    }
+
+    /// <summary>Whether the write ran out of disk space.</summary>
+    public static bool IsStorageFull(Exception failure)
+    {
+        return failure is IOException { HResult: ErrorDiskFull or ErrorHandleDiskFull };
+    }
+
+    /// <summary>Whether a sharing or lock violation prevented the write.</summary>
+    public static bool IsFileInUse(Exception failure)
+    {
+        return failure is IOException { HResult: ErrorSharingViolation or ErrorLockViolation };
+    }
+}
+
 /// <summary>Snapshot of destination and parent admission; publication must recheck its own invariants.</summary>
 public readonly record struct LocalFileDestinationInfo(
     bool ParentExists,

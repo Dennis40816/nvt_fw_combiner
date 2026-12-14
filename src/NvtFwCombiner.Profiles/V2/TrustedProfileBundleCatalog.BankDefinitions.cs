@@ -1,5 +1,6 @@
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -91,7 +92,7 @@ internal sealed partial class TrustedProfileBundleCatalog
         ulong? count = resolution.Resolved?.DecodedStructure.Facts.SingleOrDefault(static fact =>
             fact.FieldId == "chip-count")?.Value.UnsignedIntegerValue;
         return resolution.Status == FirmwareMetadataStructureResolutionStatus.Resolved
-            ? V2BankReferenceAdmission.RequirePartialBankNativeCount(count)
+            ? BankReferenceAdmission.RequirePartialBankNativeCount(count)
             : throw new ArgumentException($"AB native IC count unreadable: {resolution.Failure}.");
     }
 
@@ -126,7 +127,7 @@ internal sealed partial class TrustedProfileBundleCatalog
             layoutMap.Regions.Any(static region => region.RegionId == "b-tp-code") &&
             localMap.Regions.Any(source => source.RegionId == "fw-config-source" &&
                 localMap.Regions.Any(backup => backup.RegionId == "fw-config-backup" &&
-                    V2BankReferenceAdmission.HasPartialBankFirmwareConfig(source.Range, backup.Range))) &&
+                    BankReferenceAdmission.HasPartialBankFirmwareConfig(source.Range, backup.Range))) &&
             localMap.Regions.Any(static region => region.RegionId == "nf-ctrlram") &&
             localMap.Regions.Any(static region => region.RegionId == "normal-ctrlram") &&
             localMap.Regions.Any(static region => region.RegionId == "vn-ctrlram") &&

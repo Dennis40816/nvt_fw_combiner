@@ -169,7 +169,6 @@ internal sealed partial class SettingsViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSourceStatusIconVisible))]
-    [NotifyPropertyChangedFor(nameof(IsSourceConnectedIndicator))]
     public partial bool IsSourceChecking { get; private set; }
 
     [ObservableProperty]
@@ -177,14 +176,11 @@ internal sealed partial class SettingsViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSourceDisconnected))]
-    [NotifyPropertyChangedFor(nameof(IsSourceConnectedIndicator))]
     public partial bool IsSourceConnected { get; private set; }
 
     public bool IsSourceStatusIconVisible => !IsSourceChecking;
 
     public bool IsSourceDisconnected => !IsSourceConnected;
-
-    public bool IsSourceConnectedIndicator => IsSourceConnected && !IsSourceChecking;
 
     [ObservableProperty]
     public partial string EditSourceLabel { get; private set; } = "Edit";
@@ -270,54 +266,64 @@ internal sealed partial class SettingsViewModel
     [ObservableProperty]
     public partial string KeepAllVersionsLabel { get; private set; } = "Keep all";
 
-    public bool CanManageVersions => _versionManagement is not null;
-
-    internal async Task RefreshVersionAsync(bool isAutomatic)
+    internal Task RefreshVersionAsync(bool isAutomatic)
     {
-        if (_versionManagement is null || IsVersionBusy)
-        {
-            return;
-        }
+        return CheckVersionsAsync(isAutomatic, initialize: true);
+    }
+
+    [RelayCommand]
+    private Task CheckNowAsync()
+    {
+        return CheckVersionsAsync(isAutomatic: false, initialize: false);
+    }
+
+    private async Task CheckVersionsAsync(bool isAutomatic, bool initialize)
+    {
+        if (_versionManagement is null || (initialize && IsVersionBusy)) { return; }
+
         using WindowOperationRegistration windowOperation = BeginWindowOperation();
         IsVersionBusy = true;
+        if (!initialize) { IsSourceChecking = true; }
         try
         {
-            VersionManagementSnapshot initialized;
+            VersionManagementSnapshot? recovered = null;
             if (PendingRecoveryStatus == PendingActivationRecoveryStatus.Unknown)
             {
                 using CancellationTokenSource deadline = RetryReadCancellationFactory(TimeSpan.FromSeconds(5));
-                if (await RecheckPendingActivationStatusAsync(deadline.Token) ==
-                    PendingActivationRecoveryStatus.Unknown)
+                if (await RecheckPendingActivationStatusAsync(deadline.Token) == PendingActivationRecoveryStatus.Unknown)
                 {
                     return;
                 }
-                initialized = _pendingDurableSnapshot!;
+                recovered = _pendingDurableSnapshot;
             }
-            else
+            if (initialize)
             {
-                initialized = await _versionManagement.InitializeAsync(CancellationToken.None);
-            }
-            if (!await WaitForWindowPublicationAsync())
-            {
-                return;
-            }
-            ApplyVersionSnapshot(initialized);
-            if (initialized.State?.UpdateSource is not null)
-            {
+                VersionManagementSnapshot initial = recovered ?? await _versionManagement.InitializeAsync(CancellationToken.None);
+                if (!await WaitForWindowPublicationAsync()) { return; }
+                ApplyVersionSnapshot(initial);
+                if (initial.State?.UpdateSource is null) { return; }
                 IsSourceChecking = true;
-                VersionManagementSnapshot checkedSnapshot = await _versionManagement.CheckAsync(
-                    isAutomatic, CancellationToken.None);
-                if (!await WaitForWindowPublicationAsync())
-                {
-                    return;
-                }
-                ApplyVersionSnapshot(checkedSnapshot);
             }
+            await PublishSourceAsync(_versionManagement.CheckAsync(isAutomatic, CancellationToken.None));
         }
         finally
         {
             CompleteSourceBusy();
         }
+    }
+
+    private async Task PublishSourceAsync(ValueTask<VersionManagementSnapshot> operation)
+    {
+        VersionManagementSnapshot snapshot = await operation;
+        if (await WaitForWindowPublicationAsync())
+        {
+            ApplyVersionSnapshot(snapshot);
+        }
+    }
+
+    internal static bool HasVersionInventory(VersionManagementSnapshot snapshot)
+    {
+        return snapshot.StateIssue == VersionManagerStateLoadIssue.None && snapshot.InventoryIssue == ManagedVersionInventoryReadIssue.None;
     }
 
     internal void ApplyVersionSnapshot(VersionManagementSnapshot snapshot)
@@ -331,8 +337,7 @@ internal sealed partial class SettingsViewModel
         }
         ManagedAppVersion? activeVersion = snapshot.State?.ActiveVersion;
         CurrentVersionLabel = $"NVT FW Combiner {activeVersion?.ToString() ?? _appVersion}";
-        bool inventoryAvailable = snapshot.StateIssue == VersionManagerStateLoadIssue.None &&
-            snapshot.InventoryIssue == ManagedVersionInventoryReadIssue.None;
+        bool inventoryAvailable = HasVersionInventory(snapshot);
         InstalledVersionSnapshot? activeInstallation = activeVersion is { } managedVersion
             ? snapshot.Inventory.Find(managedVersion)
             : null;
@@ -349,9 +354,7 @@ internal sealed partial class SettingsViewModel
                 ? Localize("Current · Unmanaged", "目前版本 · 非受管安裝")
                 : activeInstallation.AdmissionState != ManagedVersionAdmissionState.Admitted
                     ? Localize("Recovery required", "需要復原")
-                    : activeInstallation.Integrity == ManagedVersionIntegrity.Damaged
-                        ? Localize("Active · Damaged", "使用中 · 已損壞")
-                        : Localize("Active · Verified", "使用中 · 已驗證");
+                    : ActiveVersionStatus(activeInstallation.Integrity == ManagedVersionIntegrity.Damaged);
         SourceStatusText = snapshot.SourceStatus switch
         {
             VersionSourceStatus.Checking => Localize("Checking", "檢查中"),
@@ -389,22 +392,19 @@ internal sealed partial class SettingsViewModel
             VersionRows.Clear();
             CancelVersionConfirmation();
         }
-        HasVerifiedUpdate = inventoryAvailable && snapshot.VerifiedCandidate is not null;
-        VerifiedCandidateRow = inventoryAvailable && snapshot.VerifiedCandidate is { } verified
-            ? VersionRows.FirstOrDefault(row => row.Version == verified.Version)
-            : null;
+        VerifiedUpdateCandidate? candidate = inventoryAvailable ? snapshot.VerifiedCandidate : null;
+        HasVerifiedUpdate = candidate is not null;
+        VerifiedCandidateRow = candidate is null ? null : VersionRows.FirstOrDefault(row => row.Version == candidate.Version);
         if (VerifiedCandidateRow is null)
         {
             IsVerifiedReleaseNotesVisible = false;
         }
-        VerifiedUpdateMessage = HasVerifiedUpdate && snapshot.VerifiedCandidate is { } candidate
+        VerifiedUpdateMessage = candidate is not null
             ? Localize(
                 $"Version {candidate.Version} is verified and available.",
                 $"版本 {candidate.Version} 已驗證並可安裝。")
             : string.Empty;
-        if (!IsVersionConfirmationOpen &&
-            inventoryAvailable && snapshot.ShouldPromptForUpdate &&
-            VersionRows.FirstOrDefault(row => row.Version == snapshot.VerifiedCandidate?.Version) is { } row)
+        if (!IsVersionConfirmationOpen && snapshot.ShouldPromptForUpdate && VerifiedCandidateRow is { } row)
         {
             BeginConfirmation(row, VersionConfirmationAction.Install);
         }
@@ -446,7 +446,7 @@ internal sealed partial class SettingsViewModel
         ConfirmLabel = Localize("Confirm", "確認");
         CancelLabel = Localize("Cancel", "取消");
         AvailableVersionsHeading = Localize("Available versions", "可用版本");
-        VersionColumnLabel = Localize("Version", "版本");
+        VersionColumnLabel = VersionNavigationLabel;
         StatusColumnLabel = Localize("Status", "狀態");
         PublishedColumnLabel = Localize("Published", "發布日期");
         ActionColumnLabel = Localize("Action", "動作");
@@ -501,50 +501,7 @@ internal sealed partial class SettingsViewModel
         try
         {
             IsUpdateSourceEditing = false;
-            VersionManagementSnapshot committed = await _versionManagement.CommitUpdateSourceAsync(
-                UpdateSourceDraft,
-                CancellationToken.None);
-            if (!await WaitForWindowPublicationAsync())
-            {
-                return;
-            }
-            ApplyVersionSnapshot(committed);
-        }
-        finally
-        {
-            CompleteSourceBusy();
-        }
-    }
-
-    [RelayCommand]
-    private async Task CheckNowAsync()
-    {
-        if (_versionManagement is null)
-        {
-            return;
-        }
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
-        IsVersionBusy = true;
-        IsSourceChecking = true;
-        try
-        {
-            if (PendingRecoveryStatus == PendingActivationRecoveryStatus.Unknown)
-            {
-                using CancellationTokenSource deadline = RetryReadCancellationFactory(TimeSpan.FromSeconds(5));
-                if (await RecheckPendingActivationStatusAsync(deadline.Token) ==
-                    PendingActivationRecoveryStatus.Unknown)
-                {
-                    return;
-                }
-            }
-            VersionManagementSnapshot checkedSnapshot = await _versionManagement.CheckAsync(
-                isAutomatic: false,
-                CancellationToken.None);
-            if (!await WaitForWindowPublicationAsync())
-            {
-                return;
-            }
-            ApplyVersionSnapshot(checkedSnapshot);
+            await PublishSourceAsync(_versionManagement.CommitUpdateSourceAsync(UpdateSourceDraft, CancellationToken.None));
         }
         finally
         {
@@ -595,10 +552,7 @@ internal sealed partial class SettingsViewModel
         }
         finally
         {
-            if (MayPublishWindow)
-            {
-                IsVersionBusy = false;
-            }
+            if (MayPublishWindow) { IsVersionBusy = false; }
         }
     }
 
@@ -665,17 +619,13 @@ internal sealed partial class SettingsViewModel
                     row.Version,
                     rollbackLossConfirmed: action == VersionConfirmationAction.DeleteLastKnownGood,
                     CancellationToken.None);
-                if (!await WaitForWindowPublicationAsync())
-                {
-                    return;
-                }
+                if (!await WaitForWindowPublicationAsync()) { return; }
+                ApplyVersionSnapshot(deleted.Snapshot);
                 if (deleted.OperationIssue == VersionDeleteOperationIssue.RollbackConfirmationRequired)
                 {
-                    ApplyVersionSnapshot(deleted.Snapshot);
                     BeginConfirmation(row, VersionConfirmationAction.DeleteLastKnownGood);
                     return;
                 }
-                ApplyVersionSnapshot(deleted.Snapshot);
                 VersionOperationStatus = deleted.OperationIssue switch
                 {
                     VersionDeleteOperationIssue.None =>
@@ -696,10 +646,7 @@ internal sealed partial class SettingsViewModel
                 VersionInstallOperationResult installed = await _versionManagement.InstallAsync(
                     row.Version,
                     CancellationToken.None);
-                if (!await WaitForWindowPublicationAsync())
-                {
-                    return;
-                }
+                if (!await WaitForWindowPublicationAsync()) { return; }
                 ApplyVersionSnapshot(installed.Snapshot);
                 if (!installed.Install.IsSuccess)
                 {
@@ -732,10 +679,7 @@ internal sealed partial class SettingsViewModel
             }
             catch (InvalidOperationException)
             {
-                if (!await WaitForWindowPublicationAsync())
-                {
-                    return;
-                }
+                if (!await WaitForWindowPublicationAsync()) { return; }
                 VersionOperationStatus = Localize(
                     "Activation could not be prepared because version state is unavailable or changed.",
                     "版本狀態目前無法使用或已變更，因此無法準備啟用。");
@@ -754,10 +698,7 @@ internal sealed partial class SettingsViewModel
         }
         finally
         {
-            if (MayPublishWindow)
-            {
-                IsVersionBusy = false;
-            }
+            if (MayPublishWindow) { IsVersionBusy = false; }
         }
     }
 
@@ -815,40 +756,27 @@ internal sealed partial class SettingsViewModel
         _pendingConfirmation = action;
         IsVersionConfirmationDestructive = action is
             VersionConfirmationAction.Delete or VersionConfirmationAction.DeleteLastKnownGood;
-        VersionConfirmationTitle = action switch
+        (VersionConfirmationTitle, VersionConfirmationDetail, VersionConfirmationActionLabel) = action switch
         {
-            VersionConfirmationAction.Install => Localize($"Install {row.Version}?", $"安裝 {row.Version}？"),
-            VersionConfirmationAction.Switch => Localize($"Switch to {row.Version}?", $"切換到 {row.Version}？"),
-            VersionConfirmationAction.Delete => Localize($"Delete {row.Version}?", $"刪除 {row.Version}？"),
-            VersionConfirmationAction.DeleteLastKnownGood => Localize(
-                "Delete the rollback version?",
-                "刪除回復版本？"),
-            VersionConfirmationAction.None => string.Empty,
-            _ => string.Empty,
-        };
-        VersionConfirmationDetail = action switch
-        {
-            VersionConfirmationAction.Install => row.ReleaseNotes,
-            VersionConfirmationAction.Switch => Localize(
-                "The app will close and the stable launcher will verify this version before starting it.",
-                "應用程式將關閉，穩定啟動器會先驗證此版本再啟動。"),
-            VersionConfirmationAction.Delete => Localize(
-                $"Only the installed {row.Version} folder will be removed. This cannot be undone.",
-                $"只會移除已安裝的 {row.Version} 資料夾，且無法復原。"),
-            VersionConfirmationAction.DeleteLastKnownGood => Localize(
-                $"Version {row.Version} is the last-known-good rollback target. Deleting it removes automatic recovery for the next failed activation.",
-                $"版本 {row.Version} 是目前最後正常的回復目標。刪除後，下一次啟用失敗時將無法自動回復到此版本。"),
-            VersionConfirmationAction.None => string.Empty,
-            _ => string.Empty,
-        };
-        VersionConfirmationActionLabel = action switch
-        {
-            VersionConfirmationAction.Install => Localize("Install update", "安裝更新"),
-            VersionConfirmationAction.Switch => Localize("Switch", "切換"),
-            VersionConfirmationAction.Delete => Localize("Delete", "刪除"),
-            VersionConfirmationAction.DeleteLastKnownGood => Localize("Delete anyway", "仍要刪除"),
-            VersionConfirmationAction.None => string.Empty,
-            _ => string.Empty,
+            VersionConfirmationAction.Install => (
+                Localize($"Install {row.Version}?", $"安裝 {row.Version}？"), row.ReleaseNotes, Localize("Install update", "安裝更新")),
+            VersionConfirmationAction.Switch => (
+                Localize($"Switch to {row.Version}?", $"切換到 {row.Version}？"),
+                Localize("The app will close and the stable launcher will verify this version before starting it.",
+                    "應用程式將關閉，穩定啟動器會先驗證此版本再啟動。"),
+                Localize("Switch", "切換")),
+            VersionConfirmationAction.Delete => (
+                Localize($"Delete {row.Version}?", $"刪除 {row.Version}？"),
+                Localize($"Only the installed {row.Version} folder will be removed. This cannot be undone.",
+                    $"只會移除已安裝的 {row.Version} 資料夾，且無法復原。"),
+                Localize("Delete", "刪除")),
+            VersionConfirmationAction.DeleteLastKnownGood => (
+                Localize("Delete the rollback version?", "刪除回復版本？"),
+                Localize($"Version {row.Version} is the last-known-good rollback target. Deleting it removes automatic recovery for the next failed activation.",
+                    $"版本 {row.Version} 是目前最後正常的回復目標。刪除後，下一次啟用失敗時將無法自動回復到此版本。"),
+                Localize("Delete anyway", "仍要刪除")),
+            VersionConfirmationAction.None => (string.Empty, string.Empty, string.Empty),
+            _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
         };
         IsVersionConfirmationOpen = true;
     }
@@ -857,42 +785,27 @@ internal sealed partial class SettingsViewModel
     {
         Dictionary<ManagedAppVersion, UpdateCatalogVersionSnapshot> catalog =
             snapshot.Catalog?.Versions.ToDictionary(version => version.Version) ?? [];
-        var installed =
-            snapshot.Inventory.Versions.ToDictionary(version => version.Version);
-        ManagedAppVersion[] versions = [.. catalog.Keys.Concat(installed.Keys).Distinct().OrderDescending()];
-        VersionRows.ReplaceRows(versions.Select(version =>
+        var installed = snapshot.Inventory.Versions.ToDictionary(row => row.Version);
+        VersionRows.ReplaceRows(catalog.Keys.Union(installed.Keys).OrderDescending().Select(version =>
         {
             _ = catalog.TryGetValue(version, out UpdateCatalogVersionSnapshot? available);
             _ = installed.TryGetValue(version, out InstalledVersionSnapshot? local);
             bool admitted = local?.AdmissionState == ManagedVersionAdmissionState.Admitted;
-            bool recoveryCandidate = local?.AdmissionState == ManagedVersionAdmissionState.RecoveryCandidate;
-            bool unadmitted = local?.AdmissionState == ManagedVersionAdmissionState.Unadmitted;
             bool active = admitted && local?.IsActive == true;
             bool damaged = admitted && local?.Integrity == ManagedVersionIntegrity.Damaged;
-            bool verified = snapshot.VerifiedCandidate?.Version == version ||
-                            (admitted && local?.Integrity == ManagedVersionIntegrity.Healthy);
-            SettingsVersionPrimaryAction action = active
-                ? SettingsVersionPrimaryAction.None
-                : admitted && !damaged
-                    ? SettingsVersionPrimaryAction.Switch
-                : local is null && available is not null
-                        ? SettingsVersionPrimaryAction.Install
-                        : SettingsVersionPrimaryAction.None;
-            string status = recoveryCandidate
-                ? Localize("Recovery pending", "等待復原")
-                : unadmitted
-                    ? Localize("Unmanaged folder · Recovery required", "非受管資料夾 · 需要復原")
-                    : active
-                ? damaged
-                    ? Localize("Active · Damaged", "使用中 · 已損壞")
-                    : Localize("Active · Verified", "使用中 · 已驗證")
-                : damaged
-                    ? Localize("Damaged", "已損壞")
-                    : admitted
-                        ? Localize("Installed · Verified", "已安裝 · 已驗證")
-                        : verified
-                            ? Localize("Available · Verified", "可用 · 已驗證")
-                            : Localize("Available", "可用");
+            SettingsVersionPrimaryAction action = local is null ? SettingsVersionPrimaryAction.Install
+                : admitted && !active && !damaged ? SettingsVersionPrimaryAction.Switch
+                : SettingsVersionPrimaryAction.None;
+            string status = local?.AdmissionState switch
+            {
+                ManagedVersionAdmissionState.RecoveryCandidate => Localize("Recovery pending", "等待復原"),
+                ManagedVersionAdmissionState.Unadmitted => Localize("Unmanaged folder · Recovery required", "非受管資料夾 · 需要復原"),
+                ManagedVersionAdmissionState.Admitted when active => ActiveVersionStatus(damaged),
+                ManagedVersionAdmissionState.Admitted when damaged => Localize("Damaged", "已損壞"),
+                ManagedVersionAdmissionState.Admitted => Localize("Installed · Verified", "已安裝 · 已驗證"),
+                _ => snapshot.VerifiedCandidate?.Version == version
+                    ? Localize("Available · Verified", "可用 · 已驗證") : Localize("Available", "可用"),
+            };
             return new SettingsVersionRowViewModel(
                 version,
                 version.ToString(),
@@ -909,14 +822,19 @@ internal sealed partial class SettingsViewModel
                 active,
                 admitted,
                 damaged,
-                admitted && !active,
+                local is not null && VersionManagementPolicy.DecideDelete(snapshot.Inventory, version).IsAllowed,
                 admitted && local?.IsLastKnownGood == true);
         }));
     }
 
+    private string ActiveVersionStatus(bool damaged)
+    {
+        return damaged ? Localize("Active · Damaged", "使用中 · 已損壞") : Localize("Active · Verified", "使用中 · 已驗證");
+    }
+
     private string Localize(string english, string chinese)
     {
-        return _textProvider().Language == ShellLanguage.ChineseTraditional ? chinese : english;
+        return _textProvider().SelectLanguage(english, chinese);
     }
 
     private enum VersionConfirmationAction

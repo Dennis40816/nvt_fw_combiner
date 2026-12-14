@@ -10,6 +10,7 @@ namespace NvtFwCombiner.Application.Composition;
 /// <summary>Executes every accepted workflow through one Application-owned operation.</summary>
 internal sealed class CompositionExecutionExperience : ICompositionExecution
 {
+    private readonly Lazy<ICanonicalDynamicCompilationAdapter>? _compiler;
     private readonly ICanonicalCapabilityQuery _capabilities;
     private readonly ICompositionExecutionDestinationProvider _destinations;
     private readonly Func<CompositionExternalProcessorLease> _acquireExternalProcessor;
@@ -25,8 +26,10 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         Func<long, bool> externalProcessorGenerationIsCurrent,
         ISystemClock clock,
         AbMergeAuthoringExperience abMergeAuthoring,
-        ISelectedFileContentInspector contentInspector)
+        ISelectedFileContentInspector contentInspector,
+        Lazy<ICanonicalDynamicCompilationAdapter>? compiler = null)
     {
+        _compiler = compiler;
         _capabilities = capabilities ?? throw new ArgumentNullException(nameof(capabilities));
         _destinations = destinations ?? throw new ArgumentNullException(nameof(destinations));
         _acquireExternalProcessor = acquireExternalProcessor ??
@@ -46,43 +49,46 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(progress);
-        ValidateBundleRequestOptions(request);
-        return request.Route(this, request, progress, cancellationToken);
+        ValidateBundleOptionCombination(
+            request.OutputBundle is not null, request.Build, request.OutputPath is not null,
+            request.PreviewOutputFileName is not null, request.AutomaticOutputDirectory is not null,
+            request.OutputPathUsesAutomaticName, request.AdditionalDeliveryOutputPath is not null,
+            request.AdditionalDeliveryOutputPathUsesAutomaticName);
+        return request.AcceptedSession.WorkflowId switch
+        {
+            ExperienceIds.StandardMerge => ExecuteStandardMergeAsync(request, progress, cancellationToken),
+            ExperienceIds.AbMerge => ExecuteAbMergeAsync(request, progress, cancellationToken),
+            ExperienceIds.GeneralMerge => ExecuteGeneralMergeAsync(request, progress, cancellationToken),
+            ExperienceIds.CtrlRamReplace => ExecuteCtrlRamReplaceAsync(request, progress, cancellationToken),
+            ExperienceIds.GeneralReplace => ExecuteGeneralReplaceAsync(request, progress, cancellationToken),
+            var workflow => throw new InvalidOperationException($"Accepted workflow '{workflow}' has no execution path."),
+        };
     }
 
-    internal ValueTask<CompositionRunResult> ExecuteStandardMergeAsync(
+    private ValueTask<CompositionRunResult> ExecuteStandardMergeAsync(
         AcceptedCompositionExecutionRequest request,
         CompositionRunProgressFeed progress,
         CancellationToken cancellationToken)
     {
-        return ExecuteAcceptedCompositionAsync(
-                "ui",
-                request,
-                AcceptedSessionExecutionInputs.RequireCapability(request.AcceptedSession, ExperienceIds.StandardMerge, request.IcId, AuthoringDerivedResultKind.Inspection),
-                progress,
-                firstInputAddressSpaceId: null,
-                processorReadiness: null,
-                icNumberSelection: null,
-                abMergeTopologySelection: null,
-                additionalProtectedPaths: [],
-                additionalDelivery: null,
-                cancellationToken);
+        ResolvedCapability capability = AcceptedSessionExecutionInputs.RequireCapability(
+            request.AcceptedSession, ExperienceIds.StandardMerge, request.IcId, AuthoringDerivedResultKind.Inspection);
+        return ExecuteAcceptedCompositionAsync("ui", request, capability, progress, cancellationToken);
     }
 
-    internal async ValueTask<CompositionRunResult> ExecuteAbMergeAsync(
+    private async ValueTask<CompositionRunResult> ExecuteAbMergeAsync(
         AcceptedCompositionExecutionRequest request,
         CompositionRunProgressFeed progress,
         CancellationToken cancellationToken)
     {
         ResolvedCapability capability = AcceptedSessionExecutionInputs.RequireCapability(request.AcceptedSession, ExperienceIds.AbMerge, request.IcId, AuthoringDerivedResultKind.Inspection);
         (AbMergeFormatSelection? format, IReadOnlyList<CompositionIssue> formatIssues) =
-            await _abMergeAuthoring.AssessAcceptedFormatAsync(request.AcceptedSession, cancellationToken).ConfigureAwait(false);
+            await _abMergeAuthoring.AssessAcceptedFormatAsync(request.AcceptedSession, capability, cancellationToken).ConfigureAwait(false);
         if (formatIssues.Count != 0)
         {
             throw new CompositionPreRunRefusalException(formatIssues);
         }
         CapabilityActionReadinessSnapshot? processorReadiness = null;
-        RuntimeDependencyReadinessRequest runtimeRequest =
+        var runtimeRequest =
             RuntimeDependencyReadinessRequest.FromResolvedCapability(
                 capability,
                 request.AcceptedSession.AuthoringRevision);
@@ -125,21 +131,19 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             request,
             capability,
             progress,
+            cancellationToken,
             capability.CompiledComposition.V2Details.InputContract.SpaceBindings.Any(static binding =>
                 binding.AddressSpaceId == CompositionAddressSpaceIds.DpAbInput)
                 ? CompositionAddressSpaceIds.DpAbInput
                 : CompositionAddressSpaceIds.TpAInput,
             processorReadiness,
-            icNumberSelection: null,
-            abMergeTopologySelection:
-                CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(capability),
+            abMergeTopologySelection: CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(capability),
             additionalProtectedPaths: protectedPaths,
-            additionalDelivery,
-            cancellationToken,
-            format).ConfigureAwait(false);
+            additionalDelivery: additionalDelivery,
+            abMergeFormat: format).ConfigureAwait(false);
     }
 
-    internal async ValueTask<CompositionRunResult> ExecuteGeneralMergeAsync(
+    private async ValueTask<CompositionRunResult> ExecuteGeneralMergeAsync(
         AcceptedCompositionExecutionRequest request,
         CompositionRunProgressFeed progress,
         CancellationToken cancellationToken)
@@ -170,7 +174,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 _contentInspector, cancellationToken, warnChanges: true).ConfigureAwait(false)
             : [];
         return await RunCompiledCompositionAsync(
-            "ui-merge-general",
+                "ui-merge-general",
                 composition,
                 bindings,
                 bindings[0].ArtifactId,
@@ -188,7 +192,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             .ConfigureAwait(false);
     }
 
-    internal async ValueTask<CompositionRunResult> ExecuteGeneralReplaceAsync(
+    private async ValueTask<CompositionRunResult> ExecuteGeneralReplaceAsync(
         AcceptedCompositionExecutionRequest request,
         CompositionRunProgressFeed progress,
         CancellationToken cancellationToken)
@@ -207,7 +211,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 "The accepted General Replace draft does not match its retained execution plan.");
         }
 
-        RequireGeneralReplaceActionReadiness(request, capability);
+        RequireGeneralReplaceActionReadiness(request);
         CompiledComposition composition = capability.CompiledComposition;
         string referenceAddressSpaceId =
             AcceptedSessionExecutionInputs.ResolveReferenceImageAddressSpaceId(composition);
@@ -229,7 +233,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         }
 
         return await RunCompiledCompositionAsync(
-            "ui-replace-general",
+                "ui-replace-general",
                 composition,
                 bindings,
                 bindings[0].ArtifactId,
@@ -248,7 +252,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             .ConfigureAwait(false);
     }
 
-    internal async ValueTask<CompositionRunResult> ExecuteCtrlRamReplaceAsync(
+    private ValueTask<CompositionRunResult> ExecuteCtrlRamReplaceAsync(
         AcceptedCompositionExecutionRequest request,
         CompositionRunProgressFeed progress,
         CancellationToken cancellationToken)
@@ -258,40 +262,15 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         AcceptedCtrlRamExecutionPlan plan = capability.CtrlRamExecutionPlan ??
             throw new InvalidOperationException(
                 "The accepted CtrlRAM capability has no retained execution plan.");
-        if (!CtrlRamAuthoringExperience.HasSameCtrlRamVersionDraft(
+        return !CtrlRamAuthoringExperience.HasSameCtrlRamVersionDraft(
                 session.DraftState,
-                plan.Draft))
-        {
-            throw new InvalidOperationException(
-                "The accepted CtrlRAM firmware-version draft does not match its retained execution plan.");
-        }
-
-        CapabilityActionReadinessSnapshot processorReadiness =
-            RequireProcessorActionReadiness(request, capability);
-        CompiledComposition composition = capability.CompiledComposition;
-        (InputArtifactBinding[] bindings, IReadOnlyDictionary<string, byte[]> artifacts) =
-            AcceptedSessionExecutionInputs.CreateBindings(composition, session);
-        InputArtifactBinding reference = bindings.Single(static binding =>
-            StringComparer.Ordinal.Equals(
-                binding.AddressSpaceId,
-                CompositionAddressSpaceIds.ReferenceBase));
-        return await RunCompiledCompositionAsync(
-            "ui-replace-ctrlram",
-                composition,
-                bindings,
-                reference.ArtifactId,
-                request,
-                processorReadiness,
-                plan.IcNumberSelection,
-                artifacts,
-                progress,
-                additionalProtectedPaths: [],
-                additionalDelivery: null,
-                advisoryIssues: plan.AdvisoryIssues,
-                generalExecution: null,
-                capability,
-                cancellationToken)
-            .ConfigureAwait(false);
+                plan.Draft)
+            ? throw new InvalidOperationException(
+                "The accepted CtrlRAM firmware-version draft does not match its retained execution plan.")
+            : ExecuteAcceptedCompositionAsync(
+            "ui-replace-ctrlram", request, capability, progress, cancellationToken,
+            CompositionAddressSpaceIds.ReferenceBase, RequireProcessorActionReadiness(request, capability),
+            plan.IcNumberSelection, advisoryIssues: plan.AdvisoryIssues);
     }
 
     private ValueTask<CompositionRunResult> ExecuteAcceptedCompositionAsync(
@@ -299,14 +278,15 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         AcceptedCompositionExecutionRequest request,
         ResolvedCapability capability,
         CompositionRunProgressFeed progress,
-        string? firstInputAddressSpaceId,
-        CapabilityActionReadinessSnapshot? processorReadiness,
-        IcNumberSelection? icNumberSelection,
-        TopologySelection? abMergeTopologySelection,
-        IReadOnlyList<CompositionExecutionProtectedPath> additionalProtectedPaths,
-        CompositionExecutionDeliveryTarget? additionalDelivery,
         CancellationToken cancellationToken,
-        AbMergeFormatSelection? abMergeFormat = null)
+        string? firstInputAddressSpaceId = null,
+        CapabilityActionReadinessSnapshot? processorReadiness = null,
+        IcNumberSelection? icNumberSelection = null,
+        TopologySelection? abMergeTopologySelection = null,
+        IReadOnlyList<CompositionExecutionProtectedPath>? additionalProtectedPaths = null,
+        CompositionExecutionDeliveryTarget? additionalDelivery = null,
+        AbMergeFormatSelection? abMergeFormat = null,
+        IReadOnlyList<CompositionIssue>? advisoryIssues = null)
     {
         CompiledComposition composition = capability.CompiledComposition;
         (InputArtifactBinding[] bindings, IReadOnlyDictionary<string, byte[]> artifacts) =
@@ -328,9 +308,9 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             icNumberSelection,
             artifacts,
             progress,
-            additionalProtectedPaths,
+            additionalProtectedPaths ?? [],
             additionalDelivery,
-            advisoryIssues: null,
+            advisoryIssues,
             generalExecution: null,
             capability,
             cancellationToken,
@@ -357,7 +337,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         TopologySelection? abMergeTopologySelection = null,
         AbMergeFormatRunSummary? abMergeFormat = null)
     {
-        CompositionExecutionBundleDelivery? bundleDelivery = CreateBundleDelivery(request);
+        CompositionOutputBundleIntent? bundleDelivery = CreateBundleDelivery(request);
         if (request.OutputPathUsesAutomaticName &&
             (string.IsNullOrWhiteSpace(request.OutputPath) ||
              request.PreviewOutputFileName is not null))
@@ -414,7 +394,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             ? _abMergeAuthoring.CompileIntermediateCapability(request.AcceptedSession, out intermediateNaming)
             : null;
         // The single admission point, before destination preparation: a processor-backed run's lease is
-        // acquired here and Admit checks it together with the catalog, with no await in between. The
+        // acquired here and Create checks it together with the catalog, with no await in between. The
         // admitted run carries the inputs and the processor that execution then uses.
         ProcessorLeaseAdmission? processorLease = processorReadiness is null
             ? null
@@ -422,7 +402,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 processorReadiness.RuntimeDependencyGeneration,
                 _acquireExternalProcessor(),
                 _externalProcessorGenerationIsCurrent);
-        AcceptedSessionExecutionInputs admitted = AcceptedSessionCompositionExecution.Admit(
+        var admitted = AcceptedSessionExecutionInputs.Create(
             _capabilities,
             request.AcceptedSession,
             capability,
@@ -469,41 +449,22 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 cancellationToken,
                 abMergeFormat,
                 intermediate,
-                namingInstant)
+                namingInstant,
+                request.FooterIntent,
+                request.FooterIntent is null ? null : _compiler?.Value)
             .ConfigureAwait(false);
     }
 
-    private static CompositionExecutionBundleDelivery? CreateBundleDelivery(
+    private static CompositionOutputBundleIntent? CreateBundleDelivery(
         AcceptedCompositionExecutionRequest request)
     {
-        return request.OutputBundle is null
-            ? null
-            : request.Build
-                ? CreateAdmittedBundleDelivery(request)
-                : throw new ArgumentException(
-                    "Atomic bundle delivery is available only for Build.",
-                    nameof(request));
-    }
+        if (request.OutputBundle is not { } bundle)
+        {
+            return null;
+        }
 
-    private static CompositionExecutionBundleDelivery CreateAdmittedBundleDelivery(
-        AcceptedCompositionExecutionRequest request)
-    {
-        request.OutputBundle!.Admission.ValidateSession(request.AcceptedSession);
-        return new CompositionExecutionBundleDelivery(request.OutputBundle);
-    }
-
-    private static void ValidateBundleRequestOptions(
-        AcceptedCompositionExecutionRequest request)
-    {
-        ValidateBundleOptionCombination(
-            request.OutputBundle is not null,
-            request.Build,
-            request.OutputPath is not null,
-            request.PreviewOutputFileName is not null,
-            request.AutomaticOutputDirectory is not null,
-            request.OutputPathUsesAutomaticName,
-            request.AdditionalDeliveryOutputPath is not null,
-            request.AdditionalDeliveryOutputPathUsesAutomaticName);
+        bundle.Admission.ValidateSession(request.AcceptedSession);
+        return bundle;
     }
 
     internal static void ValidateBundleOptionCombination(
@@ -547,17 +508,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             throw new InvalidOperationException(
                 "Processor-backed execution requires its exact typed action readiness.");
         ActiveSessionSnapshot session = request.AcceptedSession;
-        if (readiness.ResolutionToken != session.ResolutionToken ||
-            readiness.AuthoringRevision != session.AuthoringRevision ||
-            !StringComparer.Ordinal.Equals(
-                readiness.RouteId,
-                capability.Identity.RouteId) ||
-            !StringComparer.Ordinal.Equals(
-                readiness.CapabilityFingerprint,
-                capability.CapabilityFingerprint) ||
-            !StringComparer.Ordinal.Equals(
-                readiness.CompilationFingerprint,
-                capability.CompiledComposition.CompilationFingerprint))
+        if (readiness.RouteId != capability.Identity.RouteId || !MatchesPublication(readiness, session))
         {
             throw new InvalidOperationException(
                 "Processor-backed action readiness does not belong to the accepted publication.");
@@ -570,22 +521,13 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 "Processor-backed available action readiness requires a positive runtime generation.");
     }
 
-    private static void RequireGeneralReplaceActionReadiness(
-        AcceptedCompositionExecutionRequest request,
-        ResolvedCapability capability)
+    private static void RequireGeneralReplaceActionReadiness(AcceptedCompositionExecutionRequest request)
     {
         CapabilityActionReadinessSnapshot readiness = request.ActionReadiness ??
             throw new InvalidOperationException(
                 "General Replace execution requires its exact typed action readiness.");
         ActiveSessionSnapshot session = request.AcceptedSession;
-        if (readiness.ResolutionToken != session.ResolutionToken ||
-            readiness.AuthoringRevision != session.AuthoringRevision ||
-            !StringComparer.Ordinal.Equals(
-                readiness.CapabilityFingerprint,
-                capability.CapabilityFingerprint) ||
-            !StringComparer.Ordinal.Equals(
-                readiness.CompilationFingerprint,
-                capability.CompiledComposition.CompilationFingerprint))
+        if (!MatchesPublication(readiness, session))
         {
             throw new InvalidOperationException(
                 "General Replace action readiness does not match the accepted publication.");
@@ -597,6 +539,14 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             throw new InvalidOperationException(
                 "Plan-only General Replace Preview must consume its typed diagnostic outcome without executing bytes.");
         }
+    }
+
+    private static bool MatchesPublication(CapabilityActionReadinessSnapshot readiness, ActiveSessionSnapshot session)
+    {
+        return readiness.ResolutionToken == session.ResolutionToken &&
+            readiness.AuthoringRevision == session.AuthoringRevision &&
+            readiness.CapabilityFingerprint == session.CapabilityFingerprint &&
+            readiness.CompilationFingerprint == session.CompilationFingerprint;
     }
 
     private static void RequireAvailableAction(

@@ -4,9 +4,10 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
@@ -35,7 +36,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         IcResolvedInput? source = request.Inputs.SingleOrDefault(input => input.SlotId == envelope.Binding.SourceSlotId);
         bool hasExactProfileMap = row.Publication.Selections.Any(declaration =>
             selection.Ic.Layouts[declaration.LayoutId].Size.Length == resolutionCapacity);
-        return V2CompositionPreparationService.HasNonstandardBoundSource(envelope.Binding, source?.Length,
+        return MapResolutionAdmission.HasNonstandardBoundSource(envelope.Binding, source?.Length,
             resolutionCapacity, hasExactProfileMap) ? request : request with
             {
                 Inputs = [.. request.Inputs.Select(input => input == source ? input with { Length = capacity } : input)],
@@ -66,7 +67,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                     item.Family.FamilyVersion == declaredSource.FamilyVersion && item.Declaration.SourceContentHash == declaredSource.ContentHash)))
             .Select(static item => item.Family)
             .DistinctBy(static family => (family.FamilyId, family.FamilyVersion, family.FamilyContentHash))];
-        if (owners is not [FirmwareFamilyResolutionDefinition owner] || selection.Layout.Size.Length is not { } capacity)
+        if (owners is not [FirmwareFamilyResolutionDefinition owner])
         {
             return _source.Missing<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>("Dynamic.Physical.DeclaredMapOwnerAndCapture");
         }
@@ -84,7 +85,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         {
             return DynamicFailure<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>(error);
         }
-        HashSet<string> required = declarationOnly ? [] : V2CompositionPreparationService.RequiredResolutionStructures(
+        HashSet<string> required = declarationOnly ? [] : MapResolutionAdmission.RequiredResolutionStructures(
             metadata.RequiredStructureIds, metadata.Bindings.Select(static binding => binding.StructureId));
         if (declarationOnly)
         {
@@ -92,12 +93,13 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             topology ??= HeadlessRouteSelection.CreateTopologySelection(map.Applicability.TopologyRequirement, map.MapId);
         }
         if (identity.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge &&
-            TrustedProfileBundleCatalog.MapTopologyAdmissionIssue(
+            MapResolutionAdmission.MapTopologyAdmissionIssue(
             [owner.ImageMaps.First(map => map.MapId == identity.MapVariant)], topology) is { } topologyIssue)
         {
             return DynamicFailure<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>([topologyIssue]);
         }
         ImmutableHashSet<string> candidates = ImmutableHashSet.Create(StringComparer.Ordinal, identity.MapVariant);
+        long capacity = selection.Layout.Size.Length!.Value;
         FirmwareMapResolutionInputs inputs = new(identity.IcId, identity.WorkflowId, capacity, topology, artifacts);
         FirmwareArtifactPayload[] envelopeSources = selection.Layout.SourceEnvelope is { } envelope
             ? [.. artifacts.Where(artifact => artifact.ArtifactId == envelope.Binding.SourceSlotId)] : [];

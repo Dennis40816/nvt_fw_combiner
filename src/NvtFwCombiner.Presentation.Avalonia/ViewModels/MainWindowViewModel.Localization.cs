@@ -5,9 +5,6 @@ internal sealed partial class MainWindowViewModel
     private void ApplyTextResources(ShellLanguage language, bool notify = true)
     {
         Text = ShellTextResources.For(language);
-        WorkspaceTitle = Text.WorkspaceTitle;
-        WorkspaceSummary = Text.WorkspaceSummary;
-        SettingsPreview = Text.SettingsPreview;
         if (WorkflowSession.IsCanonicalCatalogReady)
         {
             ApplyCatalogBackedTextResources();
@@ -23,18 +20,13 @@ internal sealed partial class MainWindowViewModel
         }
 
         OnPropertyChanged(nameof(Text));
-        OnPropertyChanged(nameof(WorkspaceTitle));
-        OnPropertyChanged(nameof(WorkspaceSummary));
         OnPropertyChanged(nameof(SettingsPreview));
-        OnPropertyChanged(nameof(Merge.StandardMergeSupportSummary));
-        OnPropertyChanged(nameof(Merge.MergeReadinessStatus));
         Navigation.UpdateState(textChanged: true);
         Reports.ApplyLanguageChanged();
         if (_deferredState.IsSettingsLoaded)
         {
             RefreshSettingsState();
         }
-
     }
 
     private void ApplyCatalogBackedTextResources()

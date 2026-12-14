@@ -13,7 +13,8 @@ internal sealed partial class AbMergeAuthoringExperience
     private sealed record FormatResolution(ResolvedCapabilityRoute DiscoveryRoute,
         CanonicalAbAuthoringDefinition Definition, ResolvedCapability? Capability,
         AbMergeFormatSelection? Format, IReadOnlyList<CompositionIssue> Issues,
-        IReadOnlyList<CompiledInputArtifactInspectionFinding>? Findings = null);
+        IReadOnlyList<CompiledInputArtifactInspectionFinding>? Findings = null,
+        AbMergeTopologyAdmissionResult? Topology = null);
 
     private (ResolvedCapabilityRoute Route, CanonicalAbAuthoringDefinition Definition) GetAbDeclarations(
         string icId, TopologySelection? topology)
@@ -67,18 +68,21 @@ internal sealed partial class AbMergeAuthoringExperience
     {
         cancellationToken.ThrowIfCancellationRequested();
         (ResolvedCapabilityRoute route, CanonicalAbAuthoringDefinition definition) = GetAbDeclarations(icId, topology);
-        EventBufferFormatConfigurationState? state = null;
-        if (definition.Family.AbFormatPolicy is not null)
-        {
-            if (_getConfiguration is not null)
-            {
-                IEventBufferFormatConfigurationSession configuration =
-                    await _getConfiguration(cancellationToken).ConfigureAwait(false);
-                state = (await configuration.ReloadAsync(cancellationToken).ConfigureAwait(false)).State;
-            }
-        }
-        cancellationToken.ThrowIfCancellationRequested();
+        EventBufferFormatConfigurationState? state = await LoadFormatConfigurationAsync(definition, cancellationToken).ConfigureAwait(false);
         return ResolveCapturedFormat(route, definition, topology, captured, dpMode, state);
+    }
+
+    private async ValueTask<EventBufferFormatConfigurationState?> LoadFormatConfigurationAsync(
+        CanonicalAbAuthoringDefinition definition, CancellationToken cancellationToken)
+    {
+        if (definition.Family.AbFormatPolicy is null || _getConfiguration is null)
+        {
+            return null;
+        }
+        IEventBufferFormatConfigurationSession configuration = await _getConfiguration(cancellationToken).ConfigureAwait(false);
+        EventBufferFormatConfigurationState state = (await configuration.ReloadAsync(cancellationToken).ConfigureAwait(false)).State;
+        cancellationToken.ThrowIfCancellationRequested();
+        return state;
     }
 
     private FormatResolution ResolveCapturedFormat(ResolvedCapabilityRoute declarationRoute,
@@ -191,7 +195,7 @@ internal sealed partial class AbMergeAuthoringExperience
             : format is not null && (capability.CompiledComposition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.MapId != format.MapId
             ? new(declarationRoute, definition, null, format,
                 [new CompositionIssue("AB_FORMAT_ROUTE_MISMATCH", "The compiled output differs from the admitted format.")])
-            : new(declarationRoute, definition, capability, format, []);
+            : new(declarationRoute, definition, capability, format, [], Topology: format?.Topology ?? topologyAdmission);
     }
 
     private static FormatResolution StaleAbPublication(ResolvedCapabilityRoute route, CanonicalAbAuthoringDefinition definition)
@@ -237,6 +241,13 @@ internal sealed partial class AbMergeAuthoringExperience
         TopologySelection? topology = _compiler.ResolveAbMergeTopologySelection(icId, topologyToken);
         FormatResolution resolved = await ResolveAbFormatAsync(icId, topology, captured, dpMode, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
+        return PrepareResolvedSession(session, icId, topology, captured, dpMode, resolved);
+    }
+
+    private CompiledAuthoringSessionPreparation PrepareResolvedSession(
+        AuthoringSessionState session, string icId, TopologySelection? topology,
+        CompiledAuthoringSelectedInput[] captured, AbMergeDpMode dpMode, FormatResolution resolved)
+    {
         if (resolved.Capability is null)
         {
             CompiledAuthoringSelectionSnapshot selection = DeclarationSelection(resolved.DiscoveryRoute, resolved.Definition,
@@ -244,8 +255,17 @@ internal sealed partial class AbMergeAuthoringExperience
             AuthoringSessionTransitionResult invalidated = session.Activate(selection.Catalog);
             return new(invalidated.Snapshot, selection, null, invalidated.Issue);
         }
-        return new CompiledAuthoringWorkflowService(new AbMergeAuthoringResolver(topology, _compiler, dpMode, resolved.Capability))
+        return CreateInspectionService(topology, dpMode, resolved.Capability, resolved)
             .PrepareExactSession(icId, session, captured);
+    }
+
+    private CompiledAuthoringWorkflowService CreateInspectionService(TopologySelection? topology, AbMergeDpMode mode,
+        ResolvedCapability capability, FormatResolution resolution)
+    {
+        return new CompiledAuthoringWorkflowService(new AbMergeAuthoringResolver(topology, _compiler, mode, capability))
+        {
+            TpPair = resolution.Topology is { } pair ? new TpPairInspection(pair, resolution.Format) : null,
+        };
     }
 
     /// <inheritdoc />
@@ -295,8 +315,7 @@ internal sealed partial class AbMergeAuthoringExperience
             }
             return new(expected, declaration with { Issues = resolution.Issues }, blocked, null);
         }
-        CompiledAuthoringInspectionBatch batch = new CompiledAuthoringWorkflowService(
-            new AbMergeAuthoringResolver(topology, _compiler, mode, capability))
+        CompiledAuthoringInspectionBatch batch = CreateInspectionService(topology, mode, capability, resolution)
             .InspectBatch(original.SelectedIc, expected.AuthoringRevision, inputs, capability);
         var selection = new CompiledAuthoringSelectionSnapshot(batch.Catalog,
             [.. batch.Statuses.Values.Select(static status => status.SelectionReadiness)], declaration.InputBindings, batch.Issues);

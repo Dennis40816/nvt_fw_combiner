@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using CommunityToolkit.Mvvm.Input;
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 
@@ -7,6 +9,11 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal enum OutputLayoutNoticeKind { Waiting, Blocked, Unavailable }
 internal enum OutputLayoutGroupKind { Write, Kept, NotWritten, Context }
+
+/// <summary>Typed display preparation; pending, available and unavailable geometry share one lifetime.</summary>
+internal sealed record OutputLayoutDisplayContext(
+    MemoryLayoutSnapshot? Layout = null, MemoryLayoutPendingDisplay? Pending = null, bool IsUnavailable = false,
+    MemoryLayoutBankLocator? Viewport = null);
 
 /// <summary>The host owns bank availability, labels and the viewed-bank command in one publication.</summary>
 internal sealed record OutputLayoutBankDisplay(bool IsViewingBankB, string BankALabel,
@@ -20,7 +27,11 @@ internal sealed record OutputLayoutNotice(OutputLayoutNoticeKind Kind, string Ti
     IReadOnlyList<CompositionIssueDetail>? Details = null);
 
 /// <summary>Optional host-owned display coordinates where the old segment has only formatted range text.</summary>
-internal sealed record OutputLayoutDisplayRange(string Space, long Start, long EndExclusive);
+internal sealed record OutputLayoutDisplayRange(string Space, long Start, long EndExclusive)
+{
+    internal long Length => EndExclusive - Start;
+    internal double Center => Start + (Length / 2d);
+}
 
 /// <summary>Explicit absent-by-default display facts; never inferred from diagnostics or localized labels.</summary>
 internal sealed record OutputLayoutRowOptions(OutputLayoutRowIdentity Identity,
@@ -38,9 +49,11 @@ internal sealed record OutputLayoutRowIdentity(string? Space, long? Start, long?
 }
 
 /// <summary>A numbered display run. Members retain their original details and physical geometry.</summary>
-internal sealed record OutputLayoutPanelRow(int FirstPin, IReadOnlyList<MemoryCoverageSegmentViewModel> Members, OutputLayoutGroupKind Group,
-    string? Label = null)
+internal sealed record OutputLayoutPanelRow(int FirstPin, IReadOnlyList<MemoryCoverageSegmentViewModel> Members,
+    OutputLayoutGroupKind Group, OutputLayoutDisplayRange Range, string? Label)
 {
+    internal string AddressLabel => Members.Count == 1 ? Members[0].AddressRangeLabel
+        : OutputLayoutPanelText.AddressRange(Range.Start, Range.EndExclusive);
     public int LastPin => FirstPin + Members.Count - 1;
     /// <summary>Position of the row in the layout. Automation ids use it.</summary>
     public string Id => FirstPin == LastPin ? FormattableString.Invariant($"{FirstPin}") :
@@ -68,6 +81,70 @@ internal sealed class OutputLayoutPanelModel
     private readonly IReadOnlyDictionary<OutputLayoutRowIdentity, OutputLayoutRowOptions> _rowOptions;
     private readonly IReadOnlyDictionary<string, int>? _mappingNumbers;
 
+    internal static OutputLayoutPublication CreatePublication(
+        OutputLayoutDisplayContext context, ShellTextResources text, string rangeLabel,
+        IEnumerable<MemoryMapRowViewModel> rows, IReadOnlyList<MemoryCoverageSegmentViewModel> segments,
+        IEnumerable<MemoryCoverageSegmentViewModel> coverageRows, FirmwareSlotViewModel[] slots,
+        GeneralAuthoringAdmissionResult? admission, CapabilityActionAvailability? availability,
+        IssueListModel? issues, string summary, MemoryWorkflowDisposition writeDisposition, AuthoringRevision? revision,
+        IReadOnlyDictionary<string, int>? mappingNumbers = null, OutputLayoutBankDisplay? bank = null,
+        string? sharedInputHint = null, IEnumerable<OutputLayoutLaneLink>? laneLinks = null,
+        IReadOnlyList<MemoryCoverageSegmentViewModel>? rowSegments = null,
+        IReadOnlyList<MemoryCoverageSegmentViewModel>? overview = null)
+    {
+        bool merge = writeDisposition == MemoryWorkflowDisposition.WillWrite;
+        MemoryMapRowViewModel[] currentRows = [.. rows];
+        OutputLayoutNotice? notice = context.IsUnavailable
+            ? new(OutputLayoutNoticeKind.Unavailable, text.MemoryLayoutUnavailableTitle, text.MemoryLayoutUnavailableDetail)
+            : context.Pending is { } pending ? new(
+                pending.Readiness == MemoryLayoutReadiness.Blocked ? OutputLayoutNoticeKind.Blocked : OutputLayoutNoticeKind.Waiting,
+                rangeLabel, currentRows.FirstOrDefault()?.Detail ?? string.Empty) : null;
+        if (!context.IsUnavailable && admission is { IsAdmitted: false } && availability is not null &&
+            !segments.Any(static segment => segment.FillRole == MemoryCoverageFillRole.Conflict))
+        {
+            // A rejected draft may still have an accepted session with no availability blockers.
+            var blocker = IssueCardViewModel.FromBuildAvailability(availability, slots, text, false, string.Empty, admission);
+            notice = merge
+                ? new(OutputLayoutNoticeKind.Blocked, blocker.Subject,
+                    string.Join(" ", new[] { blocker.Summary, blocker.DiagnosticCode }.Where(static value => !string.IsNullOrWhiteSpace(value))),
+                    [.. admission.Issues.Select(static issue => new CompositionIssueGeneralDetail(issue))])
+                : new(OutputLayoutNoticeKind.Blocked, blocker.Subject, blocker.AutomationText);
+        }
+
+        IReadOnlyList<MemoryCoverageSegmentViewModel> rail = overview ?? segments;
+        (string start, string end) = MemoryCoverageBarProjection.OuterAddresses(rail);
+        (int slotErrors, long listedErrors) = MergeIssuePresentationViewModel.CountInputErrors(slots, issues);
+        int warnings = merge && slots.Length == 0 ? CountDiagnostics(segments, MemoryDiagnosticSeverity.Warning)
+            : slots.Count(static slot => slot.IsInputInspectionWarning);
+        int errors = admission is { Issues.Count: > 0 } ? admission.Issues.Count
+            : merge && slotErrors == 0 ? CountDiagnostics(segments, MemoryDiagnosticSeverity.Error) : slotErrors;
+        string capacity = context.Layout is { } layout
+            ? OutputLayoutPanelText.KiB(context.Viewport?.Range.Length ?? layout.Capacity) : string.Empty;
+        var panel = new OutputLayoutPanelModel(rail, capacity, rangeLabel, start, end, coverageRows,
+            warnings, errors, notice, writeDisposition, text, sharedInputHint,
+            rowOptions: (rowSegments ?? segments).Where(static segment => segment.FillRole == MemoryCoverageFillRole.Conflict)
+                .Select(static segment => new OutputLayoutRowOptions(OutputLayoutRowIdentity.For(segment), OutputLayoutGroupKind.Write)),
+            summaryText: summary, bank: notice is null ? bank : null, laneLinks: laneLinks,
+            rowSegments: rowSegments, contextRows: overview, mappingNumbers: mappingNumbers,
+            inputErrors: merge ? slots.Where(static slot => slot.IsSemanticStateError && !slot.IsIssueListed)
+                .Select(static slot => slot.OutputLayoutErrorText) : null,
+            blockingInputIssueCount: listedErrors,
+            blockedInputListed: MergeIssuePresentationViewModel.ListsBlockedInput(context.Pending, slots))
+        {
+            // Only a file without its inspection result hides the map; a finished, statusless slot keeps it.
+            AwaitingInspection = merge && slots.Any(static slot => slot.HasFile && ((slot.CurrentInspectionProjection is null &&
+                !slot.HasInputInspectionStatus) || FirmwareInspectionProjection.RequiresLayoutWithdrawal(slot))),
+        };
+        return new(rangeLabel, Array.AsReadOnly(currentRows), overview is null ? panel.Segments : Array.AsReadOnly(segments.ToArray()),
+            panel.CoverageRows, revision, panel, merge ? context.Layout : null);
+    }
+
+    private static int CountDiagnostics(IEnumerable<MemoryCoverageSegmentViewModel> segments, MemoryDiagnosticSeverity severity)
+    {
+        return segments.Where(segment => segment.DiagnosticSeverity == severity)
+            .DistinctBy(static segment => segment.SourceSlotId ?? segment.LogicalCoverageGroupId, StringComparer.Ordinal).Count();
+    }
+
     internal OutputLayoutPanelModel(IEnumerable<MemoryCoverageSegmentViewModel> segments,
         string capacityLabel = "", string rangeLabel = "", string startAddress = "", string endAddress = "",
         IEnumerable<MemoryCoverageSegmentViewModel>? coverageRows = null,
@@ -93,9 +170,9 @@ internal sealed class OutputLayoutPanelModel
             throw new ArgumentOutOfRangeException(nameof(writeDisposition));
         }
         Segments = Array.AsReadOnly(segments.ToArray());
-        RowSegments = Array.AsReadOnly((rowSegments ?? Segments).ToArray());
+        RowSegments = rowSegments is null || ReferenceEquals(rowSegments, segments) ? Segments : Array.AsReadOnly(rowSegments.ToArray());
         CoverageRows = Array.AsReadOnly((coverageRows ?? []).ToArray());
-        ContextRows = Array.AsReadOnly((contextRows ?? []).ToArray());
+        ContextRows = ReferenceEquals(contextRows, segments) ? Segments : Array.AsReadOnly((contextRows ?? []).ToArray());
         CapacityLabel = capacityLabel;
         BlockingInputIssueCount = blockingInputIssueCount;
         // Issues already names the input that blocks this layout, so the notice is not repeated.
@@ -115,14 +192,8 @@ internal sealed class OutputLayoutPanelModel
         InputErrors = Array.AsReadOnly((inputErrors ?? []).ToArray());
         Text = text ?? ShellTextResources.For(ShellLanguage.English);
         OutputLayoutLaneLink[] links = [.. laneLinks ?? []];
-        var zoomByLane = new Dictionary<MemoryFocusLaneViewModel, CtrlRamZoomData?>(ReferenceEqualityComparer.Instance);
-        foreach (OutputLayoutLaneLink link in links)
-        {
-            if (!zoomByLane.ContainsKey(link.Lane))
-            {
-                zoomByLane.Add(link.Lane, CtrlRamZoomDisplay.FromLane(link.Lane));
-            }
-        }
+        var zoomByLane = links.Select(static link => link.Lane).Distinct()
+            .ToDictionary(static lane => lane, CtrlRamZoomDisplay.FromLane);
         LaneLinks = Array.AsReadOnly(links.Select(link => new OutputLayoutPreparedLaneLink(
             link.Row, link.Lane, zoomByLane[link.Lane])).ToArray());
         _rowOptions = (rowOptions ?? []).ToDictionary(static option => option.Identity);
@@ -140,43 +211,35 @@ internal sealed class OutputLayoutPanelModel
     private System.Collections.ObjectModel.ReadOnlyCollection<OutputLayoutPanelRow> CreateRows(ShellTextResources text)
     {
         // Reuse the old rail's content runs and tiny-range policy, including diagnostic exceptions.
-        MemoryCoverageSegmentViewModel[] ordered = [.. RowSegments.Where(segment => RangeFor(segment) is not null)
-            .OrderBy(segment => RangeFor(segment)?.Space, StringComparer.Ordinal).ThenBy(segment => RangeFor(segment)?.Start)];
+        (MemoryCoverageSegmentViewModel Segment, OutputLayoutDisplayRange? Range)[] ranged =
+            [.. RowSegments.Select(segment => (Segment: segment, Range: RangeFor(segment))).Where(static item => item.Range is not null)];
+        MemoryCoverageSegmentViewModel[] ordered = [.. ranged.OrderBy(static item => item.Range!.Space, StringComparer.Ordinal)
+            .ThenBy(static item => item.Range!.Start).Select(static item => item.Segment)];
         // CtrlRAM rows keep their unlisted neighbours here, so hiding those cannot fold named rows into one.
         IReadOnlyList<MemoryCoverageSegmentViewModel> display = LaneLinks.Count > 0
             ? ordered : MemoryCoverageBarProjection.CoalesceContent([.. ordered.Where(IsListed)], text);
+        // Unlisted base context still counts toward the scale, so listing less cannot change what is tiny.
+        double scale = ranged.Sum(static item => item.Segment.BarWidth);
+        // Number by physical centre only after sorting. An overview can contain a listed detail.
         var rows = new List<OutputLayoutPanelRow>();
         int pin = 1;
-        // Unlisted base context still counts toward the scale, so listing less cannot change what is tiny.
-        double scale = RowSegments.Where(segment => RangeFor(segment) is not null).Sum(static segment => segment.BarWidth);
-        foreach (MemoryCoverageBarItem item in MemoryCoverageBarProjection.Create(display, scale))
+        foreach ((List<MemoryCoverageSegmentViewModel> run, OutputLayoutDisplayRange range) in MemoryCoverageBarProjection.Create(display, scale)
+            .SelectMany(ListedRuns)
+            .Select(run => (Run: run, Range: RunRange(run)))
+            .OrderBy(static item => item.Range.Space, StringComparer.Ordinal)
+            .ThenBy(static item => item.Range.Center))
         {
-            MemoryCoverageSegmentViewModel[] primary = [.. item.Slices.Where(static slice => slice.IsPrimaryContent)];
-            if (primary.Length == 0 || GroupFor(primary[0]) is not { } commonGroup) { continue; }
-            bool uniform = primary.Length == item.Slices.Count && primary.All(slice => GroupFor(slice) == commonGroup);
-            foreach (MemoryCoverageSegmentViewModel[] run in ListedRuns(primary, uniform))
-            {
-                OutputLayoutGroupKind group = GroupFor(run[0]) ?? OutputLayoutGroupKind.Context;
-                rows.Add(new(pin, Array.AsReadOnly(run), group));
-                pin += run.Length;
-            }
+            rows.Add(new(pin, run.AsReadOnly(), GroupFor(run[0]), range, MappingLabel(run)));
+            pin += run.Count;
         }
-        // An overview can contain a listed detail. Number their markers by physical centre,
-        // so the bar still reads left to right without changing either range or its facts.
-        OutputLayoutPanelRow[] numbered = [.. rows.OrderBy(row => RangeFor(row.Members[0])!.Space, StringComparer.Ordinal)
-            .ThenBy(row => RangeFor(row.Members[0])!.Start +
-                ((RangeFor(row.Members[^1])!.EndExclusive - RangeFor(row.Members[0])!.Start) / 2d))];
-        pin = 1;
-        for (int index = 0; index < numbered.Length; index++)
-        {
-            numbered[index] = numbered[index] with
-            {
-                FirstPin = pin,
-                Label = MappingLabel(numbered[index].Members),
-            };
-            pin += numbered[index].Members.Count;
-        }
-        return Array.AsReadOnly(numbered);
+        return rows.AsReadOnly();
+    }
+
+    // Listed runs are continuous in one address space and all members have display coordinates.
+    private OutputLayoutDisplayRange RunRange(List<MemoryCoverageSegmentViewModel> run)
+    {
+        OutputLayoutDisplayRange first = RangeFor(run[0])!;
+        return run.Count == 1 ? first : first with { EndExclusive = RangeFor(run[^1])!.EndExclusive };
     }
 
     /// <summary>True when markers carry the host's mapping numbers instead of layout positions.</summary>
@@ -220,21 +283,12 @@ internal sealed class OutputLayoutPanelModel
     }
 
     /// <summary>Listed slices of one tiny-range item. A uniform item joins only slices that still touch.</summary>
-    private static List<MemoryCoverageSegmentViewModel[]> ListedRuns(MemoryCoverageSegmentViewModel[] slices, bool uniform)
+    private IEnumerable<List<MemoryCoverageSegmentViewModel>> ListedRuns(MemoryCoverageBarItem item)
     {
-        var runs = new List<MemoryCoverageSegmentViewModel[]>();
-        foreach (MemoryCoverageSegmentViewModel slice in slices.Where(IsListed))
-        {
-            if (uniform && runs.Count > 0 && slice.ImmediatelyFollows(runs[^1][^1]))
-            {
-                runs[^1] = [.. runs[^1], slice];
-            }
-            else
-            {
-                runs.Add([slice]);
-            }
-        }
-        return runs;
+        OutputLayoutGroupKind group = GroupFor(item.Slices[0]);
+        bool uniform = item.Slices.All(slice => slice.IsPrimaryContent && GroupFor(slice) == group);
+        return MemoryCoverageBarProjection.AdjacentRuns(
+            item.Slices.Where(static slice => slice.IsPrimaryContent && IsListed(slice)), (_, _) => uniform);
     }
 
     internal static bool IsListed(MemoryCoverageSegmentViewModel segment)
@@ -262,6 +316,8 @@ internal sealed class OutputLayoutPanelModel
     /// <summary>Issues error count of the same publication; zero without an Issues list.</summary>
     public long BlockingInputIssueCount { get; }
     public OutputLayoutNotice? Notice { get; }
+    internal bool AwaitingInspection { get; private init; }
+    internal bool CanShowMap => Notice is null && BlockingInputIssueCount == 0 && !AwaitingInspection;
     public MemoryWorkflowDisposition WriteDisposition { get; }
     public string? SharedInputHint { get; }
     public string SummaryText { get; }
@@ -272,7 +328,7 @@ internal sealed class OutputLayoutPanelModel
     public OutputLayoutBankDisplay? Bank { get; }
     public IReadOnlyList<OutputLayoutPreparedLaneLink> LaneLinks { get; }
 
-    private OutputLayoutGroupKind? GroupFor(MemoryCoverageSegmentViewModel segment)
+    private OutputLayoutGroupKind GroupFor(MemoryCoverageSegmentViewModel segment)
     {
         return _rowOptions.GetValueOrDefault(OutputLayoutRowIdentity.For(segment))?.Group ??
             OutputLayoutPanelRow.GroupFor(segment) ?? OutputLayoutGroupKind.Context;

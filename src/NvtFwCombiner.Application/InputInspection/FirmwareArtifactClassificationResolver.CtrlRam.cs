@@ -89,18 +89,20 @@ internal sealed partial class FirmwareArtifactClassificationResolver
             CompiledFirmwareArtifactKind.Unknown or null => CtrlRamBaseKind.Unknown,
             _ => throw new InvalidOperationException("Unknown compiled firmware artifact kind."),
         };
+        ResolvedMetadataPlan? standardPlan = exactStandard?.MetadataPlan.ResolutionToken == publication.ResolutionToken
+            ? exactStandard.MetadataPlan : null;
         byte? standardEventBufferFormat = null;
         CompositionIssue? fallbackNotice = null;
         if (kind is CtrlRamBaseKind.StandardTp or CtrlRamBaseKind.StandardFlash &&
             IsCurrentSnapshot(publication) &&
-            FirmwareConfigMetadataReader.TryReadBackup(candidate.Span,
-                ResolveStandardNvtEndFlag(exactStandard, consensusStandards),
-                out FirmwareConfigMetadata standardConfig, out _) && standardConfig.IsFirmwareVersionBarValid)
+            FirmwareConfigMetadataReader.TryReadBackup(candidate,
+                ResolveStandardNvtEndFlag(exactStandard, consensusStandards), standardPlan,
+                out FirmwareConfigMetadata standardConfig, out _, out FirmwareConfigGeneralParametersFacts? parameters) &&
+            standardConfig.IsFirmwareVersionBarValid)
         {
             fallbackNotice = FirmwareConfigMetadataReader.CreateFallbackNotice(standardConfig, "standard-base");
-            standardEventBufferFormat = exactStandard?.MetadataPlan.ResolutionToken == publication.ResolutionToken
-                ? FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(
-                    exactStandard.MetadataPlan, candidate, standardConfig.StructureStart)?.EventBufferFormatVersion
+            standardEventBufferFormat = standardPlan is not null
+                ? parameters?.EventBufferFormatVersion
                 : consensusStandards is not null
                     ? ReadConsensusEventBufferFormat(consensusStandards, publication.ResolutionToken,
                         candidate, standardConfig.StructureStart)
@@ -110,8 +112,8 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         // exact Standard plan, or only when every declared map candidate agrees; it never depends on FWConfig.
         TpSvnObservation? standardTpSvn = kind is CtrlRamBaseKind.StandardTp or CtrlRamBaseKind.StandardFlash &&
             IsCurrentSnapshot(publication)
-                ? exactStandard?.MetadataPlan.ResolutionToken == publication.ResolutionToken
-                    ? TpSvnMetadataProjector.Read(exactStandard.MetadataPlan, CompositionAddressSpaceIds.TpInput, candidate)
+                ? standardPlan is not null
+                    ? TpSvnMetadataProjector.Read(standardPlan, CompositionAddressSpaceIds.TpInput, candidate)
                     : consensusStandards is not null
                         ? ReadConsensusTpSvn(consensusStandards, publication.ResolutionToken, candidate)
                         : null
@@ -163,7 +165,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         {
             return null;
         }
-        bool hasStandard = _compiler.TryCompileStandardMerge(icId, banks[0].Range.Length,
+        bool hasStandard = _compiler.TryCompileStandardMerge(icId, banks[0].Range.Length, selectedInputSlotIds: null,
             out CompiledComposition? standard, out ResolvedCapability? standardCapability, out _) &&
             standardCapability is not null && IsCurrentCapability(publication, icId, standardCapability) &&
             ReferenceEquals(standardCapability.CompiledComposition, standard) &&
@@ -173,14 +175,16 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                 CompiledFirmwareArtifactKind.FlashCode) : 0;
         // Declared hits retain bank evidence even when Backup checks fail. Fallbacks count only with a valid Backup.
         FirmwareNvtEndFlagResolution bankEndFlag = layout.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution;
+        ResolvedMetadataPlan? bankPlan = BankMetadataPlan(icId, publication.ResolutionToken,
+            banks[0].Range.Length, hasStandard ? standardCapability : null);
         var facts = new List<CtrlRamBaseBankInspection>(2);
         var issues = new List<CompositionIssue>();
         bool oneNvtMarkerPerBank = true;
         foreach (FirmwareRegion bank in banks)
         {
             ReadOnlyMemory<byte> bytes = reference.Slice(checked((int)bank.Range.Start), checked((int)bank.Range.Length));
-            bool readable = FirmwareConfigMetadataReader.TryReadBackup(bytes.Span, bankEndFlag,
-                out FirmwareConfigMetadata config, out int markers);
+            bool readable = FirmwareConfigMetadataReader.TryReadBackup(bytes, bankEndFlag, bankPlan,
+                out FirmwareConfigMetadata config, out int markers, out FirmwareConfigGeneralParametersFacts? parameters);
             oneNvtMarkerPerBank &= markers == 1;
             bool valid = readable && config.IsFirmwareVersionBarValid && config.ChipNumber > 0;
             CompositionIssue[] bankIssues = valid ? [] :
@@ -203,10 +207,8 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                 CompiledInputArtifactObservationService.DecodeDpRegion(layout,
                     bank.RegionId == "a-bank" ? CompiledInputVersionKind.DpA : CompiledInputVersionKind.DpB,
                     bank.RegionId == "a-bank" ? "a-cmi-dp-version" : "b-cmi-dp-version", reference),
-                eventBufferFormatVersion: valid
-                    ? ReadBankEventBufferFormat(icId, publication.ResolutionToken,
-                        hasStandard ? standard : null, hasStandard ? standardCapability : null, bytes, config)
-                    : null, bankIssues,
+                eventBufferFormatVersion: valid ? parameters?.EventBufferFormatVersion : null,
+                issues: bankIssues,
                 // TP-SVN-MODEL-1113-01: each bank carries its own stamp, read bank-locally through the exact
                 // Standard plan of the bank length; A and B are never compared and FWConfig validity is not required.
                 tpSvn: hasStandard && bytes.Length == ((IPhysicalCompilationContext)standard!.V2Details.Provenance.Context).Geometry.CapacityBytes
@@ -323,29 +325,22 @@ internal sealed partial class FirmwareArtifactClassificationResolver
             : null;
     }
 
-    private byte? ReadBankEventBufferFormat(string icId, ResolutionToken resolutionToken,
-        CompiledComposition? standard, ResolvedCapability? standardCapability,
-        ReadOnlyMemory<byte> bankBytes, FirmwareConfigMetadata validatedConfig)
+    private ResolvedMetadataPlan? BankMetadataPlan(string icId, ResolutionToken resolutionToken,
+        long bankLength, ResolvedCapability? standard)
     {
-        // An accepted Standard compilation owns its exact metadata. Without one, the
-        // existing full-image query supplies display authority, never execution support.
-        ResolvedMetadataPlan? plan = standardCapability?.MetadataPlan ??
-            _catalog.ResolveFullImageMetadataPlan(icId, bankBytes.Length).MetadataPlan;
-        if (plan is null || plan.ResolutionToken != resolutionToken) { return null; }
-        if (standard is not null)
+        // Without an accepted Standard compilation, the full-image query supplies display authority only.
+        if (standard is null)
         {
-            MetadataPlanEntry[] matches = [.. plan.Entries.Select(static item => item.Definition)
-                .Where(static entry => entry.StructureDefinition.Definition.DefinitionId ==
-                    FirmwareConfigGeneralParametersContract.StructureId).Take(2)];
-            if (matches.Length != 1) { return null; }
-            MetadataPlanEntry entry = matches[0];
-            IPhysicalCompilationContext map = standard.V2Details.Provenance.PhysicalContext;
-            if (bankBytes.Length != map.CapacityBytes || !entry.MatchesClassificationContext(map))
-            {
-                return null;
-            }
+            ResolvedMetadataPlan? display = _catalog.ResolveFullImageMetadataPlan(icId, bankLength).MetadataPlan;
+            return display?.ResolutionToken == resolutionToken ? display : null;
         }
-        return FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(
-            plan, bankBytes, validatedConfig.StructureStart)?.EventBufferFormatVersion;
+
+        // The Standard capability and its plan already passed the publication check for this bank pair.
+        IPhysicalCompilationContext map = standard.CompiledComposition.V2Details.Provenance.PhysicalContext;
+        ResolvedMetadataPlan plan = standard.MetadataPlan;
+        return bankLength == map.CapacityBytes &&
+            plan.Entries.Any(entry => entry.Definition.StructureDefinition.Definition.DefinitionId ==
+                FirmwareConfigGeneralParametersContract.StructureId && entry.Definition.MatchesClassificationContext(map))
+            ? plan : null;
     }
 }

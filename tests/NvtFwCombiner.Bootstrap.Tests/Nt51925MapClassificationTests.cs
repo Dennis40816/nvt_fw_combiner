@@ -161,7 +161,7 @@ public sealed class Nt51925MapClassificationTests
     [InlineData(3, "nt51925-standard-merge-fw2-256k")]
     public async Task StandardAuthoringProducesUnverifiedOutputName(byte major, string expectedMap)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nt51925-standard-unverified");
+        using var workspace = TempWorkspace.Create("nt51925-standard-unverified");
         byte[] tp = CreateReference(major, 0x30000);
         byte[] dp = new byte[0x40000];
         dp[0x3E001] = 0x71;
@@ -177,7 +177,7 @@ public sealed class Nt51925MapClassificationTests
         Assert.Equal(expectedMap, accepted.ExactCapability!.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
         CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted,
-                new Dictionary<string, string> { ["tp-input"] = tpPath, ["dp-input"] = dpPath }, build: false),
+                build: false),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));

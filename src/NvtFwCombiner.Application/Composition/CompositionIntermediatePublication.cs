@@ -20,7 +20,7 @@ internal static class CompositionIntermediatePublication
         }
     }
 
-    internal static async ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+    internal static ValueTask<CompositionOutputCommitReceipt> CommitAsync(
         ICompositionOutputWriter? outputWriter,
         string fileName,
         ReadOnlyMemory<byte> outputBytes,
@@ -34,22 +34,16 @@ internal static class CompositionIntermediatePublication
                 new CompositionIssue(CompositionRunIssueCodes.OutputArtifactWriterUnavailable,
                     "The required output artifacts need a writer that stages their complete delivery."),
             ]);
-        return await writer.CommitBundleAsync(
-            fileName, outputBytes, CreateArtifacts(delivery, deliveryBytes, intermediate), cancellationToken)
-            .ConfigureAwait(false);
-    }
+        List<CompositionOutputBundleCommitArtifact> artifacts = [];
+        if (delivery is not null)
+        {
+            artifacts.Add(new("additional-delivery", delivery.DeliveryKind, delivery.FileName, deliveryBytes));
+        }
+        if (intermediate is not null)
+        {
+            artifacts.Add(intermediate);
+        }
 
-    private static CompositionOutputBundleCommitArtifact[] CreateArtifacts(
-        CompositionAdditionalDeliveryPlan? delivery,
-        ReadOnlyMemory<byte> deliveryBytes,
-        CompositionOutputBundleCommitArtifact? intermediate)
-    {
-        return [
-            .. delivery is null ? Array.Empty<CompositionOutputBundleCommitArtifact>() : [
-                new CompositionOutputBundleCommitArtifact("additional-delivery",
-                    delivery.DeliveryKind, delivery.FileName, deliveryBytes),
-            ],
-            .. intermediate is null ? Array.Empty<CompositionOutputBundleCommitArtifact>() : [intermediate],
-        ];
+        return writer.CommitBundleAsync(fileName, outputBytes, artifacts, cancellationToken);
     }
 }

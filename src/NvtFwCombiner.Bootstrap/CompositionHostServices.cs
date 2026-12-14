@@ -124,13 +124,14 @@ public sealed partial class CompositionHostServices
               externalEnvironment.IsCurrent,
               new SystemClock(),
               abMergeAuthoring,
-              contentInspector);
+              contentInspector,
+              compiler.DynamicCompiler);
         RawBinaryEditorFileSessions = new RawBinaryEditorFileSessionFactory();
         LocalFiles = localFiles ?? new LocalFileStore();
         string userScriptsDirectory = Path.Combine(localStateDirectory, "user-scripts");
         StagedExternalProcessorHost scriptProbeHost = new(new ExternalCombinerToolRegistry([]),
             AppContext.BaseDirectory, Path.Combine(userScriptsDirectory, "staging"),
-            new SystemExternalProcessRunner(), [], null);
+            new SystemExternalProcessRunner(), []);
         _userScripts = scriptProbeHost.CreateUserScriptCatalog(userScriptsDirectory, TimeProvider.System,
             static (_, _) => ValueTask.FromResult(ImmutableArray<UserScriptRule>.Empty));
     }

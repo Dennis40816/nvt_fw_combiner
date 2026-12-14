@@ -24,6 +24,7 @@ public sealed partial class BuildOutcomeTests
         FirmwareSlotViewModel tp = shell.Merge.MergeTpSlot;
         string dpPath = Assert.IsType<string>(dp.FilePath);
         string tpPath = Assert.IsType<string>(tp.FilePath);
+        long? tpLength = tp.InspectedFileLength;
         string oldJson = ReportJsonSamples.Succeeded(runId: "before-input-change");
         shell.Reports.LoadReportJson(oldJson, "previous.json");
         ReportReviewViewModel oldReport = shell.Reports.LoadedReport;
@@ -62,6 +63,7 @@ public sealed partial class BuildOutcomeTests
         Assert.False(dp.HasInputInspectionStatus);
         Assert.Empty(dp.FirmwareFacts);
         Assert.Equal(tpPath, tp.FilePath);
+        Assert.Equal(tpLength, tp.InspectedFileLength);
         Assert.False(tp.IsInputInspectionPending);
         Assert.False(shell.Merge.CanBuildMerge);
         Assert.NotEqual(oldName, shell.Merge.MergeOutputFileName);
@@ -88,7 +90,7 @@ public sealed partial class BuildOutcomeTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("r43-replace-delete");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel shell = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
         FirmwareSlotViewModel replacement = shell.Replace.ReplaceSlots.Single(slot =>
             slot.Title.Contains("VN CtrlRAM", StringComparison.Ordinal));
@@ -165,6 +167,8 @@ public sealed partial class BuildOutcomeTests
 
         Assert.False(a.HasFile);
         Assert.False(b.HasFile);
+        Assert.Null(a.CurrentInspectionProjection);
+        Assert.Null(b.CurrentInspectionProjection);
         Assert.Equal(dpPath, dp.FilePath);
         Assert.Equal(1, toasts);
         Assert.Equal($"Select these files again: {Path.GetFileName(aPath)}, {Path.GetFileName(bPath)}",
@@ -323,7 +327,7 @@ public sealed partial class BuildOutcomeTests
         TempWorkspace workspace, ShellLanguage language = ShellLanguage.English)
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel shell = await PresentationTestHost.CreateViewModelAsync(
             TestContext.Current.CancellationToken, language);
         shell.ShowMergeCommand.Execute(null);
@@ -352,7 +356,7 @@ public sealed partial class BuildOutcomeTests
         Assert.Equal("Build blocked", shell.RunSession.LastRunResult.Title);
         Assert.Equal("No output", shell.RunSession.LastRunResult.Output);
         Assert.False(File.Exists(output));
-        Assert.False(BuildOutcomeTests.HasCompletionToast(shell));
+        Assert.False(HasCompletionToast(shell));
         Assert.False(shell.Reports.IsReportModalOpen);
     }
 }

@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.V2;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
@@ -17,7 +18,15 @@ internal static partial class IcRuleCompiler
     internal static IcFileResult<IcCompiledRulePlan> Compile(
         IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request)
     {
-        return Capture(selection, new Compilation(catalog, selection, request).Compile);
+        return Capture(selection, () =>
+        {
+            IcFooterMethod? footerMethod = StepLowering.AdmitVendorFooter(catalog, selection, request);
+            if (footerMethod is not null)
+            {
+                selection = selection with { Facts = selection.Facts.SetItem("setting.vendor-footer", IcFactValue.Boolean(true)) };
+            }
+            return new Compilation(catalog, selection, request, footerMethod).Compile();
+        });
     }
 
     private static IcFileResult<T> Capture<T>(IcRuleSelection selection, Func<T> compile)
@@ -50,7 +59,8 @@ internal static partial class IcRuleCompiler
         });
     }
 
-    private sealed partial class Compilation(IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request)
+    private sealed partial class Compilation(IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request,
+        IcFooterMethod? footerMethod)
     {
         // Private scratch, confined to one synchronous compile call; published
         // state is copied into Domain's immutable plan in the outer boundary.
@@ -58,8 +68,8 @@ internal static partial class IcRuleCompiler
         private List<ImageInitialization> Initializations { get; } = [];
         private List<CompositionOperation> Operations { get; } = [];
         private List<CompiledValidationRequirement> Validations { get; } = [];
-        private V2CompositionPlanCompiler.RuntimeFirmwareVersionEditLowering FirmwareVersionEdit { get; set; } =
-            V2CompositionPlanCompiler.RuntimeFirmwareVersionEditLowering.Empty;
+        private FirmwareVersionLowering.RuntimeFirmwareVersionEditLowering FirmwareVersionEdit { get; set; } =
+            FirmwareVersionLowering.RuntimeFirmwareVersionEditLowering.Empty;
 
         private bool _sourceChecksLowered;
         private SourceEnvelopeExtent? Envelope { get; set; }
@@ -80,11 +90,13 @@ internal static partial class IcRuleCompiler
             List<CompositionIssue> issues = [];
             FirmwareVersionEdit = LowerFirmwareVersionEdit(issues);
             Operations.AddRange(FirmwareVersionEdit.Operations);
-            Validations.AddRange(V2CompositionPlanCompiler.CreateRuntimeFirmwareVersionValidations(request.FirmwareVersionEdit));
+            Validations.AddRange(FirmwareVersionLowering.CreateRuntimeFirmwareVersionValidations(request.FirmwareVersionEdit));
+            int? checkedOperationCount = null;
             // Report version edit and mapping overlap issues together before the processor.
             if (selection.Plan.UsesRuntimeMappings)
             {
                 CheckOverlaps(issues);
+                checkedOperationCount = Operations.Count;
             }
             if (issues.Count != 0)
             {
@@ -93,7 +105,11 @@ internal static partial class IcRuleCompiler
             Append(selection.Plan.Steps);
             Append(selection.Plan.Post);
             LowerSourceChecks();
-            CheckOverlaps(issues);
+            // Steps and postprocessors only append to the operation list.
+            if (Operations.Count != checkedOperationCount)
+            {
+                CheckOverlaps(issues);
+            }
             if (issues.Count != 0)
             {
                 throw selection.Error(IcFileErrorCode.InvalidCompilation, issues[0].Message);
@@ -110,7 +126,12 @@ internal static partial class IcRuleCompiler
         {
             if (selection.Plan.UsesRuntimeMappings)
             {
-                AdmitRuntimeReferenceInputs();
+                if (request.PreparedReference?.Matches(selection, request) != true)
+                {
+                    _ = Value(IcRuntimeReferenceInputs.Admit(selection, new(
+                        request.Inputs.Select(static input => input is null ? null! : new V2ExplicitMappingInputBinding(
+                            input.BindingId, input.SlotId, input.Length)), request.Mappings)));
+                }
             }
             else
             {
@@ -322,18 +343,18 @@ internal static partial class IcRuleCompiler
                     .. selection.Layout.MutableSpaceOrder.Select(id => Spaces[id])];
         }
 
-        private V2CompositionPlanCompiler.RuntimeFirmwareVersionEditLowering LowerFirmwareVersionEdit(List<CompositionIssue> issues)
+        private FirmwareVersionLowering.RuntimeFirmwareVersionEditLowering LowerFirmwareVersionEdit(List<CompositionIssue> issues)
         {
             if (request.FirmwareVersionEdit is null)
             {
-                return V2CompositionPlanCompiler.RuntimeFirmwareVersionEditLowering.Empty;
+                return FirmwareVersionLowering.RuntimeFirmwareVersionEditLowering.Empty;
             }
 
             string? referenceSlotId = selection.Plan.Initial.Input;
             return !selection.Plan.Traits.IsCtrlRam || !selection.Layout.Banks.IsEmpty ||
                 request.FirmwareVersionMap is not { } map || referenceSlotId is null
                 ? throw selection.Error(IcFileErrorCode.InvalidCompilation, InvalidVersionEdit)
-                : V2CompositionPlanCompiler.LowerRuntimeFirmwareVersionEdit(
+                : FirmwareVersionLowering.LowerRuntimeFirmwareVersionEdit(
                     CompositionAddressSpaceIds.OutputImage, referenceSlotId, map, TruncatesSources, selection.ActiveIntegritySteps.Any(),
                     request.FirmwareVersionEdit,
                     map.ImageMap.Regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal), issues);

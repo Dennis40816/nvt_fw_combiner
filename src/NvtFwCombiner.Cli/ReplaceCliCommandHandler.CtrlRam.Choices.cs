@@ -1,4 +1,3 @@
-using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
@@ -72,8 +71,8 @@ internal static partial class ReplaceCliCommandHandler
             return false;
         }
 
-        if (!TryParseFirmwareVersionByte(versionText, out byte version) ||
-            !TryParseFirmwareVersionByte(subVersionText, out byte subVersion))
+        if (!CtrlRamFirmwareVersionDraftState.TryParseHexByte(versionText, out byte version) ||
+            !CtrlRamFirmwareVersionDraftState.TryParseHexByte(subVersionText, out byte subVersion))
         {
             error.WriteLine($"error: {versionOption} and {subVersionOption} require two hexadecimal digits (00..FF)");
             return false;
@@ -81,13 +80,6 @@ internal static partial class ReplaceCliCommandHandler
 
         draft = new(version, subVersion);
         return true;
-    }
-
-    private static bool TryParseFirmwareVersionByte(string? text, out byte value)
-    {
-        value = 0;
-        return text is { Length: 2 } &&
-            byte.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out value);
     }
 
     private static CtrlRamAuthoringTransitionResult ApplyCtrlRamChoices(

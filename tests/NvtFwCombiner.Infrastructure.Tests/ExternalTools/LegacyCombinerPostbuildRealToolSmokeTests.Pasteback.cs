@@ -16,6 +16,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
     public async Task DirectRealToolPureCombinerPastebackMatchesPrePasteFlow(
         string icId,
         string manifestIc,
+        string caseId,
         IcNumberInputMode mode,
         string selectionToken)
     {
@@ -32,12 +33,13 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         Assert.Equal(manifest.Sha256, Sha256(executableSource));
 
         Assert.True(LegacyCombinerPostbuildCatalog.TryGetDefaultProfile(icId, out LegacyCombinerPostbuildProfile? profile));
+        Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? map));
         IcNumberSelection selection = new(mode, [selectionToken]);
-        TpFlashMapRegion selectedRegion = BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegions(icId, selection, profile)
+        TpFlashMapRegion selectedRegion = BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegionsOf(map!, profile!.ResolvePlan(selection))
             .OrderBy(region => region.Range.Start)
             .ThenBy(region => region.RegionId, StringComparer.Ordinal)
             .First();
-        byte[] baseBytes = File.ReadAllBytes(FindGoldenExpectedOutput(manifestIc));
+        byte[] baseBytes = File.ReadAllBytes(FindGoldenExpectedOutput(manifestIc, caseId));
         byte[] replacementBytes = baseBytes.AsSpan(
                 (int)selectedRegion.Range.Start,
                 (int)selectedRegion.Range.Length)
@@ -52,11 +54,13 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         try
         {
             var registry = new ExternalCombinerToolRegistry([manifest]);
-            var processor = new LegacyCombinerPostbuildProcessor(
+            var processor = new StagedExternalProcessorHost(
                 registry,
                 toolRoot,
                 stagingRoot,
-                new SystemExternalProcessRunner());
+                new SystemExternalProcessRunner(),
+                new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
+                runtimeDeployment: null);
             byte[] prePastedOutput = await RunPostbuildProcessorAsync(
                 processor,
                 profile!,

@@ -1,4 +1,5 @@
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -7,23 +8,6 @@ internal sealed record V2ExplicitMappingInputBinding(
     string BindingId,
     string SlotId,
     long ExactLengthBytes);
-
-internal abstract class V2ExplicitMappingCompileRequest
-{
-    protected V2ExplicitMappingCompileRequest(
-        IEnumerable<V2ExplicitMappingInputBinding> bindings,
-        IEnumerable<ExplicitMapping> mappings)
-    {
-        ArgumentNullException.ThrowIfNull(bindings);
-        ArgumentNullException.ThrowIfNull(mappings);
-        Bindings = Array.AsReadOnly([.. bindings]);
-        Mappings = Array.AsReadOnly([.. mappings]);
-    }
-
-    internal IReadOnlyList<V2ExplicitMappingInputBinding> Bindings { get; }
-
-    internal IReadOnlyList<ExplicitMapping> Mappings { get; }
-}
 
 /// <summary>Typed General Merge overlay containing one exact initializer and explicit mappings.</summary>
 internal sealed class V2LogicalOutputCompileRequest : V2ExplicitMappingCompileRequest

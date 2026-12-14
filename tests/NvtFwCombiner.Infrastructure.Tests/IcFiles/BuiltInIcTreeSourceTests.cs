@@ -43,7 +43,7 @@ public sealed partial class BuiltInIcTreeSourceTests
             IcTreeResourceFixture.EmbeddedResources()[BuiltInIcTreeSource.ResourcePrefix + "ic-files.lock.yaml"])
             .Replace("\r\n", "\n", StringComparison.Ordinal));
 
-        Assert.Equal(84, capture.Identity.FileCount);
+        Assert.Equal(86, capture.Identity.FileCount);
         Assert.InRange(sizes.Sum() + lockSize, 1, BuiltInIcTreeSource.MaximumTreeBytes);
         Assert.All(sizes, static size => Assert.InRange(size, 1, BuiltInIcTreeSource.MaximumFileBytes));
         Assert.InRange(capture.RawByteCount, 1, BuiltInIcTreeSource.MaximumTreeBytes);
@@ -115,7 +115,7 @@ public sealed partial class BuiltInIcTreeSourceTests
         Assert.All(results, result => Assert.Same(results[0], result));
         _ = IcTreeResourceFixture.Success(results[0]);
         Assert.Equal(1, fixture.EnumerationCount);
-        Assert.Equal(85, fixture.ReadCount);
+        Assert.Equal(fixture.Resources.Count, fixture.ReadCount);
         Assert.Equal(1, fixture.MaximumReadsPerResource);
         Assert.Same(BuiltInIcTreeSource.Instance.Capture(), BuiltInIcTreeSource.Instance.Capture());
     }

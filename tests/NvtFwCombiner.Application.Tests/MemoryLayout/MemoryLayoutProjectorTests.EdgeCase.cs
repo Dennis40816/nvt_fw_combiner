@@ -201,10 +201,11 @@ public sealed partial class MemoryLayoutProjectorTests
             "diffdlm-input",
             new ByteRange(0x0B90, 0x0870),
             new ByteRange(2, 2));
-        MemoryLayoutSegment segment = MemoryLayoutSegment.Create(
+        MemoryLayoutSegment segment = new(
             "dp-code:0-8",
             "flash",
             new ByteRange(0, 8),
+            fixture.DpRegion.RegionId,
             fixture.DpRegion,
             MemoryContentRole.Dp,
             MemoryWorkflowDisposition.WillReplace,
@@ -269,10 +270,11 @@ public sealed partial class MemoryLayoutProjectorTests
             new ByteRange(2, 2));
 
         _ = Assert.Throws<ArgumentException>(() =>
-            MemoryLayoutSegment.Create(
+            new MemoryLayoutSegment(
                 "dp-code:0-8",
                 "flash",
                 new ByteRange(0, 8),
+                fixture.DpRegion.RegionId,
                 fixture.DpRegion,
                 MemoryContentRole.Dp,
                 MemoryWorkflowDisposition.WillReplace,

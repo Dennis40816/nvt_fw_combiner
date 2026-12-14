@@ -67,6 +67,8 @@ public sealed partial class IcPublishedPlanBindingTests
         IcPublishedPlanBinding binding = Assert.IsType<IcPublishedPlanBinding>(actual.Binding);
         Assert.Same(route, binding.Route);
         Assert.Same(route.Publication.Selections[0], binding.Selection);
+        // Independently encoded v1 fields for a one-byte blank output with no operations.
+        Assert.Equal("ff7287527ac239ef617d4ce5b26bc55a85585c482642831dc63fc9e06728730f", binding.PlanFingerprint);
         Assert.Equal(CompiledComposition.FingerprintRulePlan(plan), binding.PlanFingerprint);
     }
 

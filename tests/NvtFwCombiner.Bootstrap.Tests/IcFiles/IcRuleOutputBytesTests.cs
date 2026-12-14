@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using System.Text.Json;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
@@ -15,17 +16,22 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
     // IcRuleCompiler for rule semantics; the comparison fixture for host facts;
     // CompositionRunService.PreviewOrBuildAsync for execution and the real staged host.
     // Extend only test orchestration and diagnostics; reject a second byte executor.
-    // The exact twelve routes whose frozen capture has no input set. A route that gains inputs must leave this list.
+    // These two routes must run whenever the private cases are configured.
+    private static readonly ImmutableArray<NotRunPin> RepositoryOnlyPins =
+    [
+        new("route-7-nt51925-14-standard-merge-13-selector-free-22-nt51925-common-fw-256k", NotRunReason.InputsUnavailable),
+        new("route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw200-cascade-tp-work-192k", NotRunReason.InputsUnavailable),
+    ];
+
     private static readonly ImmutableArray<NotRunPin> NotRunPins =
     [
+        .. RepositoryPaths.IsTestDataRootConfigured ? [] : RepositoryOnlyPins,
         new("route-7-nt51919-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash", NotRunReason.InputsUnavailable),
-        new("route-7-nt51925-14-standard-merge-13-selector-free-22-nt51925-common-fw-256k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-4-1-ic-41-nt51925-ctrlram-fw141-single-tp-work-192k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-4-1-ic-41-nt51925-ctrlram-fw200-single-tp-work-192k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw141-single-full-flash-256k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw200-single-full-flash-256k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw141-cascade-tp-work-192k", NotRunReason.InputsUnavailable),
-        new("route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw200-cascade-tp-work-192k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw141-cascade-full-flash-256k", NotRunReason.InputsUnavailable),
         new("route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw200-cascade-full-flash-256k", NotRunReason.InputsUnavailable),
         new("route-7-nt51929-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash", NotRunReason.InputsUnavailable),
@@ -63,9 +69,9 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             {
                 using TempWorkspace workspace = TempWorkspace.Create("ic-output-bytes");
                 JsonElement recipe = declarations[route.RouteId];
-                Assert.Equal(products.Policy.Routes.First(row => row.Identity.RouteId == route.RouteId).CapabilityFingerprint,
-                    Text(recipe, "capabilityFingerprint"));
-                result = await MeasureRouteAsync(route, recipe, captures[route.RouteId], workspace);
+                CanonicalCapabilityPolicyRoute policy = products.Policy.Routes.First(row => row.Identity.RouteId == route.RouteId);
+                Assert.Equal(policy.CapabilityFingerprint, Text(recipe, "capabilityFingerprint"));
+                result = await MeasureRouteAsync(route, policy.Identity.WorkflowId, recipe, captures[route.RouteId], workspace);
             }
             catch (OutputBytesUnavailableException error)
             {
@@ -87,7 +93,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             {
                 observedPins.Add(new NotRunPin(route.RouteId, reason));
             }
-            else if (result.Status != (ExpectsRefusal(route.RouteId) ? "EXPECTED-REFUSAL" : "BYTES-EQUAL"))
+            else if (result.Status != ExpectedStatus(route.RouteId))
             {
                 failures.Add(line);
             }
@@ -110,10 +116,29 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k";
     }
 
-    private async Task<ByteResult> MeasureRouteAsync(
-        IcRuleInventoryRoute route, JsonElement recipe, JsonElement capture, TempWorkspace workspace)
+    // The owner cases have no g.0 capture. MeasureRouteAsync checks their output
+    // against the owner case's expected output and reports OWNER-EQUAL.
+    private static string ExpectedStatus(string routeId)
     {
-        PreparedInputs inputs = await PrepareInputsAsync(route, recipe, capture, workspace);
+        return ExpectsRefusal(routeId) ? "EXPECTED-REFUSAL"
+            : RepositoryOnlyPins.Any(pin => pin.RouteId == routeId) ? "OWNER-EQUAL"
+            : "BYTES-EQUAL";
+    }
+
+    private async Task<ByteResult> MeasureRouteAsync(
+        IcRuleInventoryRoute route, string workflow, JsonElement recipe, JsonElement capture, TempWorkspace workspace)
+    {
+        PreparedInputs inputs;
+        if (RepositoryPaths.IsTestDataRootConfigured && recipe.TryGetProperty("mirrorCaseId", out JsonElement caseId))
+        {
+            JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase(
+                workflow, caseId.GetString()!, Nt51925CanonicalGoldenTests.CaseRoot);
+            inputs = new PreparedInputs(Nt51925CanonicalGoldenTests.CopyInputs(workspace, goldenCase), [], goldenCase);
+        }
+        else
+        {
+            inputs = await PrepareInputsAsync(route, recipe, capture, workspace);
+        }
         (PreparedProduct product, PreparedProduct ic) = await PrepareProductsAsync(route, recipe, inputs);
         List<ByteResult> measured = [];
         foreach (IcRuleInventorySelection seed in route.Selections)
@@ -148,6 +173,14 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
                     continue;
                 }
                 byte[] actual = await ExecuteAsync(ic, candidate.Plan);
+                if (inputs.MirrorCase is { } ownerCase)
+                {
+                    Nt51925CanonicalGoldenTests.AssertOwnerOutput(ownerCase, actual);
+                    ByteResult owner = new("OWNER-EQUAL", null, $"length={actual.Length}; sha256={Hash(actual)}");
+                    measured.Add(owner);
+                    output.WriteLine($"selection | {route.RouteId} | {seed.Binding} | {seed.Layout} | {seed.Plan} | {owner.Status} | {owner.Detail}");
+                    continue;
+                }
                 bool hasBaseline = Text(capture, "status") == "ok";
                 JsonElement expected = hasBaseline ? Assert.Single(capture.GetProperty("outputs").EnumerateArray()) : default;
                 ByteResult result;
@@ -160,26 +193,8 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
                     string expectedIdentity = hasBaseline
                         ? $"g0.length={expected.GetProperty("size").GetInt64()}; g0.sha256={Text(expected, "sha256")}; "
                         : "no recorded g0 output; ";
-                    try
-                    {
-                        byte[] referenceOutput = product.Output ?? await ExecuteAsync(product, product.Composition.Plan);
-                        product = product with { Output = referenceOutput };
-                        string differences = DescribeDifferences(referenceOutput, actual);
-                        bool productEqual = referenceOutput.AsSpan().SequenceEqual(actual);
-                        result = new ByteResult(!hasBaseline && productEqual ? "PRODUCT-EQUAL" : "BYTES-DIFF", null,
-                            $"{expectedIdentity}actual.length={actual.Length}; actual.sha256={Hash(actual)}; " +
-                            $"product.sha256={Hash(referenceOutput)}; {differences}");
-                    }
-                    catch (Exception error) when (hasBaseline && (error is OutputBytesUnavailableException or
-                        Xunit.Sdk.XunitException or IOException or InvalidDataException or InvalidOperationException or ArgumentException))
-                    {
-                        // A failed diagnostic rerun cannot erase the already measured baseline difference.
-                        NotRunReason reason = error is OutputBytesUnavailableException unavailable
-                            ? unavailable.Reason : NotRunReason.FixtureFailure;
-                        result = new ByteResult("BYTES-DIFF", null,
-                            $"{expectedIdentity}actual.length={actual.Length}; actual.sha256={Hash(actual)}; " +
-                            $"product diagnostic NOT-RUN {reason}: {error.Message}; offsets unavailable");
-                    }
+                    result = new ByteResult("BYTES-DIFF", null,
+                        $"{expectedIdentity}actual.length={actual.Length}; actual.sha256={Hash(actual)}");
                 }
                 measured.Add(result);
                 output.WriteLine($"selection | {route.RouteId} | {seed.Binding} | {seed.Layout} | {seed.Plan} | {result.Status} | {result.Detail}");
@@ -200,7 +215,8 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             measured.FirstOrDefault(static result => result.Status == "NOT-RUN") ??
             (measured.Count == 0 ? new ByteResult("NOT-RUN", NotRunReason.NoRecipeSelection, "No inventory selection admits these recipe inputs.")
                 : new ByteResult(measured.All(static result => result.Status == "EXPECTED-REFUSAL") ? "EXPECTED-REFUSAL"
-                    : measured.All(static result => result.Status == "BYTES-EQUAL") ? "BYTES-EQUAL" : "PRODUCT-EQUAL",
+                    : measured.All(static result => result.Status == "BYTES-EQUAL") ? "BYTES-EQUAL"
+                    : measured.All(static result => result.Status == "OWNER-EQUAL") ? "OWNER-EQUAL" : "MIXED",
                     null, $"selections={measured.Count}; inventory={route.Selections.Length}; input-kind={Text(recipe, "kind")}"));
     }
 

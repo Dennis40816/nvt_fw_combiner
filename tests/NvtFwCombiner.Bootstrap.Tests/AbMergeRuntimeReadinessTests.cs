@@ -1,7 +1,6 @@
 using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
@@ -20,7 +19,7 @@ public sealed partial class AbMergeGoldenRegressionTests
     public async Task ProcessorBackedAbMergeMissingDependencyBlocksBeforeExecutionAsync()
     {
         using var workspace = TempWorkspace.Create("nfc-ab-runtime-missing");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         var canonical = new CanonicalTestContext(host);
         IReadOnlyDictionary<string, string> paths = WriteGoldenInputs(
             workspace,
@@ -55,7 +54,6 @@ public sealed partial class AbMergeGoldenRegressionTests
             () => execution.ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
                         accepted,
-                        paths,
                         build: true,
                         outputPath: outputPath,
                         actionReadiness: readiness),
@@ -236,7 +234,7 @@ public sealed partial class AbMergeGoldenRegressionTests
 
     private static async Task<AcceptedAbRun> PrepareProcessorBackedAbRunAsync(TempWorkspace workspace)
     {
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         var canonical = new CanonicalTestContext(host);
         IReadOnlyDictionary<string, string> paths = WriteGoldenInputs(
             workspace,
@@ -259,7 +257,7 @@ public sealed partial class AbMergeGoldenRegressionTests
                 accepted,
                 TestContext.Current.CancellationToken));
         Assert.Equal(30, readiness.RuntimeDependencyGeneration);
-        return new AcceptedAbRun(canonical.Catalog, canonical.AbMergeAuthoring, accepted, readiness, paths);
+        return new AcceptedAbRun(canonical.Catalog, canonical.AbMergeAuthoring, accepted, readiness);
     }
 
     private static CompositionExecutionExperience CreateAbExecution(
@@ -267,7 +265,8 @@ public sealed partial class AbMergeGoldenRegressionTests
         ICompositionExecutionDestinationProvider destinations,
         Func<CompositionExternalProcessorLease> acquire,
         Func<long, bool> generationIsCurrent,
-        ICanonicalCapabilityQuery? capabilities = null)
+        ICanonicalCapabilityQuery? capabilities = null,
+        ISelectedFileContentInspector? contentInspector = null)
     {
         return new CompositionExecutionExperience(
             capabilities ?? run.Catalog,
@@ -276,21 +275,19 @@ public sealed partial class AbMergeGoldenRegressionTests
             generationIsCurrent,
             new SystemClock(),
             run.Authoring,
-            new FileContentSnapshotInspector());
+            contentInspector ?? new FileContentSnapshotInspector());
     }
 
     private sealed record AcceptedAbRun(
         ICanonicalCapabilityQuery Catalog,
         AbMergeAuthoringExperience Authoring,
         ActiveSessionSnapshot Session,
-        CapabilityActionReadinessSnapshot Readiness,
-        IReadOnlyDictionary<string, string> Paths)
+        CapabilityActionReadinessSnapshot Readiness)
     {
         internal AcceptedCompositionExecutionRequest CreateBuildRequest(string outputPath)
         {
             return new AcceptedCompositionExecutionRequest(
                 Session,
-                Paths,
                 build: true,
                 outputPath: outputPath,
                 actionReadiness: Readiness);
@@ -341,9 +338,12 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         internal int Calls { get; private set; }
 
+        internal IReadOnlyList<InputArtifactBinding> Bindings { get; private set; } = [];
+
         public CompositionExecutionDestination Prepare(CompositionExecutionDestinationRequest request)
         {
             Calls++;
+            Bindings = request.Bindings;
             onPrepare?.Invoke();
             return _inner.Prepare(request);
         }
@@ -365,11 +365,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         public CanonicalCapabilityCatalogSnapshot? TryGetCurrentSnapshot()
         {
             return inner.TryGetCurrentSnapshot();
-        }
-
-        public CapabilityResolutionResult Resolve(string routeId)
-        {
-            return inner.Resolve(routeId);
         }
 
         public CapabilityRouteResolutionResult ResolveDynamicRoute(string routeId)
@@ -400,14 +395,6 @@ public sealed partial class AbMergeGoldenRegressionTests
             return inner.ResolveFullImageMetadataPlan(icId, inputLength);
         }
 
-        public CapabilityResolutionResult ResolveUniqueTopologyRoute(
-            string icId,
-            string workflowId,
-            TopologySelection? topology)
-        {
-            return inner.ResolveUniqueTopologyRoute(icId, workflowId, topology);
-        }
-
         public bool HasAuthorableCapability(string icId, string workflowId)
         {
             return inner.HasAuthorableCapability(icId, workflowId);
@@ -432,7 +419,7 @@ public sealed partial class AbMergeGoldenRegressionTests
     public async Task ProcessorBackedAbMergeCurrentRuntimeGenerationExecutesAsync()
     {
         using var workspace = TempWorkspace.Create("nfc-ab-runtime-current");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         IReadOnlyDictionary<string, string> paths = WriteGoldenInputs(
             workspace,
             ReadGoldenCase("nt51950-ab-boe-d82t80"));
@@ -449,7 +436,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
-                paths,
                 build: false,
                 actionReadiness: readiness),
             new CompositionRunProgressFeed(),
@@ -495,7 +481,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         CompositionRunResult result = await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
-                paths,
                 build: false),
             new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
@@ -515,20 +500,6 @@ public sealed partial class AbMergeGoldenRegressionTests
             static pair => pair.Key,
             pair => workspace.Write($"{pair.Key}.bin", pair.Value),
             StringComparer.Ordinal);
-    }
-
-    internal static async Task<CompositionHostServices> CreateFormatGoldenHostAsync(TempWorkspace workspace)
-    {
-        CompositionHostServices host = CompositionHostServices.Create(
-            new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
-        Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
-            null, TestContext.Current.CancellationToken)).Succeeded);
-        IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(
-            TestContext.Current.CancellationToken);
-        Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(),
-            TestContext.Current.CancellationToken)).Succeeded);
-        return host;
     }
 
     private static async Task<ActiveSessionSnapshot> PrepareAcceptedSessionAsync(

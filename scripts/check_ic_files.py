@@ -23,6 +23,7 @@ if __package__:
     from . import ic_files_metadata_envelopes as metadata_checks
     from . import ic_files_disclosure as disclosure_checks
     from . import ic_files_version_info as version_checks
+    from . import ic_files_vendor_options as vendor_checks
     from .ic_files_version_info import hx
 else:
     import ic_files_integrity as integrity_checks
@@ -30,6 +31,7 @@ else:
     import ic_files_metadata_envelopes as metadata_checks
     import ic_files_disclosure as disclosure_checks
     import ic_files_version_info as version_checks
+    import ic_files_vendor_options as vendor_checks
     from ic_files_version_info import hx
 from pathlib import Path
 
@@ -3397,6 +3399,7 @@ def main(argv=None):
     check_families(families)
     print("PASS embedded family schemas, references and geometry:", len(families))
     links = tree.validate_links()
+    print("PASS vendor capabilities:", vendor_checks.validate(tree, require))
     for name, rule in tree.rules.items():
         for naming in rule["naming"]:
             check_naming(naming, name)

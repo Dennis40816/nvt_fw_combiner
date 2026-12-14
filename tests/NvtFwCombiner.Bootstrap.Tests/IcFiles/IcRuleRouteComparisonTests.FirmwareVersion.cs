@@ -5,6 +5,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
@@ -61,7 +62,7 @@ public sealed partial class IcRuleRouteComparisonTests
                     ? new V2ExplicitMappingInputBinding(binding.BindingId, binding.SlotId, request.Reference.LengthBytes) : binding)],
                 local.Mappings, VersionEdit(0x1F200));
 
-            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.CompileRuntimeReferenceReplace(
+            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.Compilation.CompileRuntimeReferenceReplace(
                 identity, Comparison.DynamicDeclaration(identity, rule), [request.Reference], aggregate, request.Topology);
 
             Assert.Equal(BuiltInFirmwareSourceRefusalKind.MissingFact,
@@ -90,7 +91,7 @@ public sealed partial class IcRuleRouteComparisonTests
             V2RuntimeReferenceReplaceFirmwareVersionEdit edit = VersionEdit(0x1F200);
             List<CompositionIssue> issues = [];
 
-            V2CompositionPlanCompiler.RuntimeFirmwareVersionEditLowering expected = V2CompositionPlanCompiler.LowerRuntimeFirmwareVersionEdit(
+            FirmwareVersionLowering.RuntimeFirmwareVersionEditLowering expected = FirmwareVersionLowering.LowerRuntimeFirmwareVersionEdit(
                 CompositionAddressSpaceIds.OutputImage, "reference-base", map, true, true, edit,
                 map.ImageMap.Regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal), issues);
             IcRegion target = rule.Layout.Regions.Values.First(static region =>

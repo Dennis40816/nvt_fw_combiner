@@ -19,7 +19,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     [InlineData("NT51932")]
     public async Task NormalBuildSavesByteIdenticalDummyIntermediateAsync(string icId)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-bytes");
+        using var workspace = TempWorkspace.Create("ab-intermediate-bytes");
         Dictionary<string, string> paths = WriteInputs(workspace);
         CompositionRunResult dummy = await PreviewDummyIntermediateAsync(icId, paths);
         CompositionRunResult normal = await AbMergeTestSupport.RunAsync(BootstrapTestHost.Services,
@@ -48,7 +48,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     [Fact]
     public async Task ExplicitDummyBuildCommitsOnlyOneFileAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-dummy-only");
+        using var workspace = TempWorkspace.Create("ab-intermediate-dummy-only");
         Dictionary<string, string> paths = WriteInputs(workspace);
         Dictionary<string, string> tpPaths = paths.Where(static pair => pair.Key != CompositionAddressSpaceIds.DpAbInput)
             .ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
@@ -56,7 +56,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             "NT51929", tpPaths, TestContext.Current.CancellationToken, dpMode: AbMergeDpMode.Dummy);
         Assert.True(prepared.Succeeded);
         CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, tpPaths, true, outputPath: workspace.PathFor("output/dummy.bin")),
+            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, true, outputPath: workspace.PathFor("output/dummy.bin")),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
@@ -68,7 +68,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     [Fact]
     public async Task ExistingIntermediateUsesThePrimaryOverwritePolicyAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-existing");
+        using var workspace = TempWorkspace.Create("ab-intermediate-existing");
         Dictionary<string, string> paths = WriteInputs(workspace);
         CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
         string primary = workspace.Write("output/normal.bin", [1, 2, 3]);
@@ -87,7 +87,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     [Fact]
     public async Task PrimaryOverrideCannotAliasIntermediateAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-name-alias");
+        using var workspace = TempWorkspace.Create("ab-intermediate-name-alias");
         Dictionary<string, string> paths = WriteInputs(workspace);
         CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
         string primary = workspace.PathFor("output/" + ExpectedTpFirmwareName("NT51929", dummy));
@@ -105,7 +105,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     [Fact]
     public async Task IntermediateCannotAliasReportPathAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-report-alias");
+        using var workspace = TempWorkspace.Create("ab-intermediate-report-alias");
         Dictionary<string, string> paths = WriteInputs(workspace);
         CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
         string primary = workspace.PathFor("output/normal.bin");
@@ -127,7 +127,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     [InlineData("NT51951", null, (byte)1, 0x100000)]
     public async Task ProcessorBackedBuildSavesByteIdenticalIntermediateAsync(string icId, string? token, byte count, int dpLength)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-processed");
+        using var workspace = TempWorkspace.Create("ab-intermediate-processed");
         CompositionHostServices host = await CreateFormatTestHostAsync(workspace);
         Dictionary<string, string> paths = WriteNt51950Inputs(workspace, count, count);
         paths[CompositionAddressSpaceIds.DpAbInput] = workspace.Write("inputs/dp-ab.bin",
@@ -152,7 +152,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     [Fact]
     public async Task IntermediateCannotOverwriteAcceptedTpInputAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-input-alias");
+        using var workspace = TempWorkspace.Create("ab-intermediate-input-alias");
         Dictionary<string, string> paths = WriteInputs(workspace);
         CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
         byte[] tp = CreateTpImage(0x81, 0);
@@ -173,7 +173,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     [Fact]
     public async Task PreparedBundleIncludesRequiredIntermediateAndAllSourcesAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-bundle");
+        using var workspace = TempWorkspace.Create("ab-intermediate-bundle");
         Dictionary<string, string> paths = WriteInputs(workspace);
         CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
         CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(BootstrapTestHost.Services,
@@ -181,7 +181,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.True(prepared.Succeeded);
         CompositionOutputBundleProposal proposal = BootstrapTestHost.Services.CompositionOutputNaming.ResolveAcceptedBundleProposal(prepared.Snapshot!);
         CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, paths, true,
+            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, true,
                 outputBundle: proposal.CreateIntent(workspace.Root, "bundle")),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
@@ -197,7 +197,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     [Fact]
     public async Task BundleIntermediateCannotAliasReportPathAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-intermediate-bundle-report");
+        using var workspace = TempWorkspace.Create("ab-intermediate-bundle-report");
         Dictionary<string, string> paths = WriteInputs(workspace);
         CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
         CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(BootstrapTestHost.Services,
@@ -208,7 +208,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
             BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, paths, true, reportPath: report,
+                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, true, reportPath: report,
                     outputBundle: proposal.CreateIntent(workspace.Root, "bundle")),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
 
@@ -232,10 +232,10 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(services,
             icId, tpPaths, TestContext.Current.CancellationToken, topology, AbMergeDpMode.Dummy);
         Assert.True(prepared.Succeeded);
-        NvtFwCombiner.Application.Capabilities.CapabilityActionReadinessSnapshot? readiness =
+        Application.Capabilities.CapabilityActionReadinessSnapshot? readiness =
             await services.AbMergeAuthoring.GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         CompositionRunResult result = await services.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, tpPaths, false, actionReadiness: readiness),
+            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, false, actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         return result;

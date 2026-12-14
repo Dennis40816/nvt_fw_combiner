@@ -12,23 +12,8 @@ public static partial class CliApplication
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(createVersionManagement);
-        IReadOnlyList<string> locators;
-        if (args.Length == 0)
-        {
-            locators = UpdateSourceRegistryLocator.ResolveAll(
-                explicitLocatorSupplied: false,
-                explicitLocator: null,
-                Environment.GetEnvironmentVariable);
-        }
-        else if (args is ["--registry", string explicitLocator] &&
-                 !string.IsNullOrWhiteSpace(explicitLocator))
-        {
-            locators = UpdateSourceRegistryLocator.ResolveAll(
-                explicitLocatorSupplied: true,
-                explicitLocator,
-                Environment.GetEnvironmentVariable);
-        }
-        else
+        string? locator = args is ["--registry", string value] ? value : null;
+        if (args.Length != 0 && string.IsNullOrWhiteSpace(locator))
         {
             await error.WriteLineAsync(
                 "usage: nvt_fw_combiner version-self-test [--registry <https-uri-or-absolute-path>]")
@@ -36,18 +21,12 @@ public static partial class CliApplication
             return UsageError;
         }
 
+        IReadOnlyList<string> locators = UpdateSourceRegistryLocator.ResolveAll(
+            locator is not null, locator, Environment.GetEnvironmentVariable);
         IVersionManagementExperience versionManagement = createVersionManagement(locators);
-        try
-        {
-            return await RunVersionEnvironmentSelfTestAsync(
-                versionManagement.RunEnvironmentSelfTestAsync,
-                output,
-                cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            (versionManagement as IDisposable)?.Dispose();
-        }
+        using var lifetime = versionManagement as IDisposable;
+        return await RunVersionEnvironmentSelfTestAsync(
+            versionManagement.RunEnvironmentSelfTestAsync, output, cancellationToken).ConfigureAwait(false);
     }
 
     internal static async Task<int> RunVersionEnvironmentSelfTestAsync(
@@ -73,7 +52,7 @@ public static partial class CliApplication
         }
         foreach (UpdateSourceRegistryReplicaObservation replica in result.Replicas)
         {
-            string role = replica.Position == 1 ? "Primary" : $"Backup {replica.Position - 1}";
+            string role = replica.BackupNumber is { } number ? $"Backup {number}" : "Primary";
             await output.WriteLineAsync(
                 $"Registry replica {replica.Position}: Role={role}; Issue={replica.Issue}; " +
                 $"Revision={replica.RegistryRevision}; Selected={replica.IsSelected}")

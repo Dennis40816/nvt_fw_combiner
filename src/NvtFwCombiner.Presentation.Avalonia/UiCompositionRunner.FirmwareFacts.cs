@@ -2,7 +2,6 @@ using NvtFwCombiner.Application.MemoryLayout;
 using System.Globalization;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
@@ -52,7 +51,7 @@ internal static partial class UiCompositionRunner
         ]);
         if (inspection.StandardEventBufferFormatVersion is byte raw)
         {
-            facts.Add(CreateEventBufferFact(raw, text));
+            facts.Add(CreateEventBufferFact(raw, inspection.StandardEventBufferDisplayName, text));
         }
         if (tpSvnFact is not null)
         {
@@ -94,7 +93,7 @@ internal static partial class UiCompositionRunner
     }
 
     internal static FirmwareSlotFactViewModel CreateEventBufferFact(
-        byte? raw, ShellTextResources text, string? label = null, string? fallbackDisplayName = null)
+        byte? raw, string? displayName, ShellTextResources text, string? label = null)
     {
         label ??= text.EventBufferVersionLabel;
         if (raw is not { } value)
@@ -103,8 +102,7 @@ internal static partial class UiCompositionRunner
                 stateDetail: text.FirmwareFactNotProvidedDetail, priority: FirmwareSlotFactPriority.Primary);
         }
 
-        string name = FirmwareEventBufferFormatDisplayNames.GetDisplayName(value) ??
-            fallbackDisplayName ?? text.FirmwareSlotUnknownValueLabel;
+        string name = displayName ?? text.FirmwareSlotUnknownValueLabel;
         name = name == "Common Event Buffer Format" ? "Common" : name.Replace('_', ' ');
         return new(label, FormattableString.Invariant($"{name} (0x{value:X2})"),
             priority: FirmwareSlotFactPriority.Primary);
@@ -116,7 +114,7 @@ internal static partial class UiCompositionRunner
         List<FirmwareSlotFactViewModel> facts = [];
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
-            string label = bank.BankId == "a-bank" ? "TPA Version" : "TPB Version";
+            string label = $"TP{BankLabel(bank)} Version";
             facts.Add(bank.TpVersion is { IsKnown: true } tp
                 ? new(label, FormattableString.Invariant($"T{tp.Major:X2}-{tp.Minor:X2}"))
                 : Unknown(label));
@@ -129,21 +127,20 @@ internal static partial class UiCompositionRunner
             static (a, b) => a.ChipNumber == b.ChipNumber, FirmwareSlotFactPriority.Details);
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
-            string bankLabel = bank.BankId == "a-bank" ? "A" : "B";
-            facts.Add(CreateEventBufferFact(bank.EventBufferFormatVersion, text,
-                $"{text.EventBufferVersionLabel} ({bankLabel})"));
+            facts.Add(CreateEventBufferFact(bank.EventBufferFormatVersion, bank.EventBufferDisplayName, text,
+                $"{text.EventBufferVersionLabel} ({BankLabel(bank)})"));
         }
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
             if (bank.TpSvn is { } tpSvn)
             {
                 // Decision 40: each bank code's stamp, on the row after Event Buffer Version (A)/(B).
-                facts.Add(CreateTpSvnFact(tpSvn, text, $"TP SVN ({(bank.BankId == "a-bank" ? "A" : "B")})"));
+                facts.Add(CreateTpSvnFact(tpSvn, text, $"TP SVN ({BankLabel(bank)})"));
             }
         }
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
-            string bankLabel = bank.BankId == "a-bank" ? "DPA" : "DPB";
+            string bankLabel = $"DP{BankLabel(bank)}";
             if (bank.DpVersion is { IsKnown: true } dp)
             {
                 facts.Add(new($"{bankLabel} Version", DpVersionMetadata.FormatDisplayValue(
@@ -158,13 +155,17 @@ internal static partial class UiCompositionRunner
         }
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
-            string bankLabel = bank.BankId == "a-bank" ? "A" : "B";
-            facts.Add(new(text.GetCtrlRamBaseBankRangeLabel(bankLabel),
+            facts.Add(new(text.GetCtrlRamBaseBankRangeLabel(BankLabel(bank)),
                 text.GetCtrlRamBaseReferenceRangeValue(FormattableString.Invariant(
                     $"[0x{bank.Range.Start:X5},0x{bank.Range.EndExclusive:X5})")),
                 priority: FirmwareSlotFactPriority.Details));
         }
         return facts;
+
+        static string BankLabel(CtrlRamBaseBankInspection bank)
+        {
+            return bank.BankId == "a-bank" ? "A" : "B";
+        }
 
         FirmwareSlotFactViewModel Unknown(string label, FirmwareSlotFactPriority priority = FirmwareSlotFactPriority.Primary)
         {
@@ -183,7 +184,7 @@ internal static partial class UiCompositionRunner
             }
             foreach (CtrlRamBaseBankInspection bank in banks)
             {
-                string bankLabel = $"{label} ({(bank.BankId == "a-bank" ? "A" : "B")})";
+                string bankLabel = $"{label} ({BankLabel(bank)})";
                 facts.Add(bank.FirmwareConfig is { } metadata ? new(bankLabel, value(metadata), priority: priority) : Unknown(bankLabel, priority));
             }
         }

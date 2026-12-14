@@ -9,7 +9,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
 {
     internal CanonicalMapSelectionPrerequisite? GetStandardMapSelectionPrerequisite(string icId)
     {
-        return _dynamicCompiler.Value.GetMapSelectionPrerequisite(IcIdentifier.Normalize(icId), ExperienceIds.StandardMerge);
+        return DynamicCompiler.Value.GetMapSelectionPrerequisite(IcIdentifier.Normalize(icId), ExperienceIds.StandardMerge);
     }
 
     internal bool TryGetPublishedStandardVersionRoute(string icId, out ResolvedCapabilityRoute? route,
@@ -32,15 +32,13 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         return true;
     }
 
-    private bool TryCompileStandardVersionSelection(string icId, ReadOnlyMemory<byte> captured,
+    private bool TryCompileStandardVersionSelection(ResolvedCapabilityRoute route, ReadOnlyMemory<byte> captured,
         CanonicalMapSelectionPrerequisite prerequisite, IReadOnlyCollection<string> slots,
         out CompiledComposition? composition, out ResolvedCapability? capability,
         out IReadOnlyList<CompositionIssue> issues)
     {
         composition = null;
         capability = null;
-        _ = TryGetPublishedStandardVersionRoute(icId, out ResolvedCapabilityRoute? route, out _, out issues);
-        if (route is null || issues.Count != 0) { return false; }
         if (route.Authoring.Value != CapabilityAuthoringAvailability.Available)
         {
             issues = [new CompositionIssue(CapabilityCatalogIssueCodes.AuthoringUnavailable,
@@ -48,14 +46,16 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
             return false;
         }
         CanonicalCapabilityCatalogSnapshot? snapshot = _catalog.TryGetCurrentSnapshot();
-        if (snapshot is null || !snapshot.DynamicRoutes.Any(candidate => ReferenceEquals(candidate, route)))
+        if (snapshot is null || !snapshot.TryGetDynamic(route.Identity.RouteId, out ResolvedCapabilityRoute? current) ||
+            !ReferenceEquals(current, route))
         {
             issues = [new CompositionIssue(AuthoringSessionIssueCodes.StalePublication,
                 "The canonical Standard publication changed during version selection.")];
             return false;
         }
-        return CompileAndBindCapturedDynamicRoute(snapshot, route,
-            prerequisite.MapCapacity, [new FirmwareArtifactPayload(prerequisite.SlotId, captured.Span)],
-            slots, out composition, out capability, out issues);
+        CompileAndBindDynamicRoute(route, prerequisite.MapCapacity, slots,
+            out composition, out capability, out issues,
+            captured: (snapshot, [new FirmwareArtifactPayload(prerequisite.SlotId, captured.Span)]));
+        return true;
     }
 }

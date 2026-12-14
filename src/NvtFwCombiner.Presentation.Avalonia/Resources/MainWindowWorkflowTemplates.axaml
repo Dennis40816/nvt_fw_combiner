@@ -2,6 +2,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:authoring="clr-namespace:NvtFwCombiner.Application.Authoring;assembly=NvtFwCombiner.Application"
+    xmlns:converters="clr-namespace:Avalonia.Data.Converters;assembly=Avalonia.Base"
     xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels">
@@ -46,11 +47,8 @@
           <TextBlock Classes="sectionTitle" Text="{Binding Text.InputFilesTitle}" />
           <TextBlock Classes="mutedText" Text="{Binding SelectedReplaceModeDescription}" TextWrapping="Wrap" />
         </StackPanel>
-        <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding ReplaceSlots}">
-          <ItemsControl.ItemTemplate>
-            <StaticResource ResourceKey="FirmwareSlotCardTemplate" />
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding ReplaceSlots}"
+                      ItemTemplate="{StaticResource FirmwareSlotCardTemplate}" />
       </StackPanel>
     </Border>
 
@@ -63,18 +61,15 @@
           <TextBlock Classes="mutedText" Text="{Binding Text.CtrlRamInputFilesDetail}" TextWrapping="Wrap" />
         </StackPanel>
 
-
         <ContentControl
             HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Stretch"
             Content="{Binding ReplaceBaseSlot}"
             ContentTemplate="{StaticResource FirmwareSlotCardTemplate}" />
 
-        <ItemsControl Classes="spaciousList firmwareSlotGroups" HorizontalAlignment="Stretch" ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding ReplaceSlotGroups}">
-          <ItemsControl.ItemTemplate>
-            <StaticResource ResourceKey="FirmwareSlotGroupTemplate" />
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <ItemsControl Classes="spaciousList firmwareSlotGroups" HorizontalAlignment="Stretch"
+                      ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding ReplaceSlotGroups}"
+                      ItemTemplate="{StaticResource FirmwareSlotGroupTemplate}" />
       </StackPanel>
     </Border>
 
@@ -82,12 +77,10 @@
         Classes="panelSurface roomyPanel"
         IsVisible="{Binding IsGeneralReplaceModeSelected}">
       <StackPanel Spacing="{DynamicResource NfcSpace16}">
-        <Grid ColumnDefinitions="*" ColumnSpacing="{DynamicResource NfcSpace16}">
-          <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
-            <TextBlock Classes="sectionTitle" Text="{Binding Text.GeneralReplaceMappingTitle}" />
-            <TextBlock Classes="mutedText" Text="{Binding SelectedReplaceModeDescription}" TextWrapping="Wrap" />
-          </StackPanel>
-        </Grid>
+        <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
+          <TextBlock Classes="sectionTitle" Text="{Binding Text.GeneralReplaceMappingTitle}" />
+          <TextBlock Classes="mutedText" Text="{Binding SelectedReplaceModeDescription}" TextWrapping="Wrap" />
+        </StackPanel>
 
         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource NfcSpace8}">
           <Border Classes="subtleSurface" Padding="10">
@@ -175,19 +168,45 @@
 
 <DataTemplate x:Key="MergeModeContentTemplate" DataType="vm:MergePresentationViewModel">
   <StackPanel Spacing="{DynamicResource NfcSpace16}">
-    <Border
-        Classes="panelSurface roomyPanel"
-        IsVisible="{Binding IsNormalMergeModeSelected}">
+    <Border Classes="panelSurface roomyPanel">
+      <Border.IsVisible>
+        <MultiBinding Converter="{x:Static converters:BoolConverters.Or}">
+          <Binding Path="IsNormalMergeModeSelected" />
+          <Binding Path="IsAbCodeMergeModeSelected" />
+        </MultiBinding>
+      </Border.IsVisible>
       <StackPanel Spacing="{DynamicResource NfcWorkflowGroupSpacing}">
-        <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
+        <StackPanel Spacing="{DynamicResource NfcFieldSpacing}" IsVisible="{Binding IsNormalMergeModeSelected}">
           <TextBlock Classes="sectionTitle" Text="{Binding Text.InputFilesTitle}" />
           <TextBlock Classes="mutedText" Text="{Binding StandardMergeSupportSummary}" TextWrapping="Wrap" />
         </StackPanel>
-        <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding MergeSlots}">
-          <ItemsControl.ItemTemplate>
-            <StaticResource ResourceKey="FirmwareSlotCardTemplate" />
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <StackPanel Spacing="{DynamicResource NfcWorkflowGroupSpacing}" IsVisible="{Binding IsAbCodeMergeModeSelected}">
+          <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
+            <TextBlock Classes="sectionTitle" Text="{Binding Text.AbCodeMergeTitle}" />
+            <TextBlock Classes="mutedText" Text="{Binding Text.AbCodeMergeDetail}" TextWrapping="Wrap" />
+          </StackPanel>
+          <WrapPanel Orientation="Horizontal" ItemSpacing="24" LineSpacing="{DynamicResource NfcSpace8}">
+            <CheckBox
+              AutomationProperties.Name="{Binding Text.AbSameTpOptionLabel}"
+              Command="{Binding ToggleAbSameTpCommand}"
+              Content="{Binding Text.AbSameTpOptionLabel}"
+              IsChecked="{Binding UseSameTpForAbMerge, Mode=OneWay}" />
+            <CheckBox x:Name="AbDummyDpCheckBox"
+              AutomationProperties.Name="{Binding Text.AbDummyDpOptionLabel}"
+              Command="{Binding ToggleAbDummyDpCommand}"
+              Content="{Binding Text.AbDummyDpOptionLabel}"
+              IsChecked="{Binding UseDummyDpForAbMerge, Mode=OneWay}" />
+          </WrapPanel>
+          <ContentControl x:Name="AbDummyDpDisplay"
+              Content="{Binding DummyDpDisplaySlot}" ContentTemplate="{StaticResource FirmwareSlotCardTemplate}"
+              IsEnabled="False" IsVisible="{Binding UseDummyDpForAbMerge}" />
+        </StackPanel>
+        <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}"
+                      ItemsSource="{Binding MergeSlots}" ItemTemplate="{StaticResource FirmwareSlotCardTemplate}" />
+        <Border Classes="subtleSurface" Padding="10,8" IsVisible="{Binding IsAbCodeMergeModeSelected}">
+          <TextBlock AutomationProperties.LiveSetting="Polite" Classes="readinessText"
+                     Text="{Binding MergeReadinessStatus}" TextWrapping="Wrap" />
+        </Border>
       </StackPanel>
     </Border>
 
@@ -229,47 +248,7 @@
             Text="{Binding MergeReadinessStatus}" TextWrapping="Wrap" />
       </Border>
     </StackPanel>
-
-    <Border
-        Classes="panelSurface roomyPanel"
-        IsVisible="{Binding IsAbCodeMergeModeSelected}">
-      <StackPanel Spacing="{DynamicResource NfcWorkflowGroupSpacing}">
-        <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
-          <TextBlock Classes="sectionTitle" Text="{Binding Text.AbCodeMergeTitle}" />
-          <TextBlock Classes="mutedText" Text="{Binding Text.AbCodeMergeDetail}" TextWrapping="Wrap" />
-        </StackPanel>
-        <WrapPanel Orientation="Horizontal" ItemSpacing="24" LineSpacing="{DynamicResource NfcSpace8}">
-          <CheckBox
-            AutomationProperties.Name="{Binding Text.AbSameTpOptionLabel}"
-            Command="{Binding ToggleAbSameTpCommand}"
-            Content="{Binding Text.AbSameTpOptionLabel}"
-            IsChecked="{Binding UseSameTpForAbMerge, Mode=OneWay}" />
-          <CheckBox x:Name="AbDummyDpCheckBox"
-            AutomationProperties.Name="{Binding Text.AbDummyDpOptionLabel}"
-            Command="{Binding ToggleAbDummyDpCommand}"
-            Content="{Binding Text.AbDummyDpOptionLabel}"
-            IsChecked="{Binding UseDummyDpForAbMerge, Mode=OneWay}" />
-        </WrapPanel>
-        <ContentControl x:Name="AbDummyDpDisplay"
-            Content="{Binding DummyDpDisplaySlot}" ContentTemplate="{StaticResource FirmwareSlotCardTemplate}"
-            IsEnabled="False" IsVisible="{Binding UseDummyDpForAbMerge}" />
-        <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding MergeSlots}">
-          <ItemsControl.ItemTemplate>
-            <StaticResource ResourceKey="FirmwareSlotCardTemplate" />
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <Border Classes="subtleSurface" Padding="10,8">
-          <TextBlock
-              AutomationProperties.LiveSetting="Polite"
-              Classes="readinessText"
-              Text="{Binding MergeReadinessStatus}"
-              TextWrapping="Wrap" />
-        </Border>
-      </StackPanel>
-    </Border>
   </StackPanel>
 </DataTemplate>
-
-
 
 </ResourceDictionary>

@@ -38,7 +38,6 @@ public static class RawBinaryEditorSearch
             ? 0
             : (int)startOffset;
         var retained = new List<long>(Math.Min(MaximumRetainedMatches, source.Length));
-        long firstAddress = -1;
         long selectedAddress = -1;
         int selectedIndex = -1;
         int totalMatchCount = 0;
@@ -58,7 +57,6 @@ public static class RawBinaryEditorSearch
             }
 
             int match = searchOffset + relative;
-            firstAddress = firstAddress < 0 ? match : firstAddress;
             if (retained.Count < MaximumRetainedMatches)
             {
                 retained.Add(match);
@@ -83,14 +81,13 @@ public static class RawBinaryEditorSearch
         bool wrapped = startsAfterDocument || selectedAddress < 0;
         if (wrapped)
         {
-            selectedAddress = firstAddress;
+            selectedAddress = retained[0];
             selectedIndex = 0;
         }
 
-        if (!retained.Contains(selectedAddress))
+        if (selectedIndex >= retained.Count)
         {
             retained[^1] = selectedAddress;
-            retained.Sort();
         }
 
         return new RawBinaryEditorSearchResult(
@@ -122,9 +119,7 @@ public static class RawBinaryEditorSearch
             return true;
         }
 
-        if (anchoredResult.MatchIndex != 0 ||
-            anchoredResult.Matches.Count == 0 ||
-            anchoredResult.Matches[0] != anchoredResult.SelectedAddress)
+        if (!anchoredResult.IsAnchored)
         {
             return false;
         }
@@ -153,8 +148,10 @@ public static class RawBinaryEditorSearch
         return true;
     }
 
-    private static int FindFirstMatchAtOrAfter(IReadOnlyList<long> matches, long address)
+    /// <summary>Returns the first retained match index at or beyond an address, or -1 if none remains.</summary>
+    public static int FindFirstMatchAtOrAfter(IReadOnlyList<long> matches, long address)
     {
+        ArgumentNullException.ThrowIfNull(matches);
         int low = 0;
         int high = matches.Count;
         while (low < high)

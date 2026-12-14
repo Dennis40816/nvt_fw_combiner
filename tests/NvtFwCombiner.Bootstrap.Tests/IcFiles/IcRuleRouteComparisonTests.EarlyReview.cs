@@ -156,7 +156,7 @@ public sealed partial class IcRuleRouteComparisonTests
             (CapabilityRouteIdentity identity, IcPublishedRoute _, IcRuleSelection[] selections,
                 FirmwareFamilyResolutionDefinition _) = Comparison.MapBoundPublicationCase(icId, workflowId);
             IcRuleSelection selection = selections.First(candidate => workflowId != ExperienceIds.AbMerge ||
-                IcBuiltInFirmwareSource.MatchesDeclaredCommonAbFormat(candidate,
+                IcBuiltInFirmwarePublication.MatchesDeclaredCommonAbFormat(candidate,
                     IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(identity, candidate)));
             string mapId = IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(identity, selection);
             string[] slots = [.. IcContractProjector.ProjectActiveInputSlotIds(selection, Assert.IsType<IcViewContract>(selection.Contract))];

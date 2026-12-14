@@ -21,7 +21,4 @@ public static class CompositionRunIssueCodes
 
     /// <summary>A failed delivery left an output path that could not be cleaned up.</summary>
     public const string AbIntermediateCleanupFailed = "ab-merge.intermediate.cleanup-failed";
-
-    /// <summary>A Saved Rule diagnostic accompanies the selected rule.</summary>
-    public const string SavedRuleNotice = "rule.saved.notice";
 }

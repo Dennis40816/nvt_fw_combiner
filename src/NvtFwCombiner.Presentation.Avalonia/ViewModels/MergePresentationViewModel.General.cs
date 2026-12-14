@@ -204,11 +204,7 @@ internal sealed partial class MergePresentationViewModel
                 }
                 GeneralAuthoringSessionPreparation prepared =
                     await _compositionServices.GeneralAuthoring.PrepareMergeSessionAsync(
-                        _generalMergeSession,
-                        icId,
-                        draft,
-                        cancellationToken,
-                        progress);
+                        _generalMergeSession, icId, draft, cancellationToken, progress);
                 if (WindowPublication is not null &&
                     !await WindowPublication.WaitToPublishAsync(
                         () => isCurrent() && ReferenceEquals(_generalMergeDraft, draft),
@@ -239,7 +235,11 @@ internal sealed partial class MergePresentationViewModel
                 {
                     _isApplyingGeneralMergePreparation = false;
                 }
-                RefreshMergeMemoryMapState(refreshAuthoring: false);
+                // The enclosing memory refresh publishes the result when preparation finishes inline.
+                if (!_memoryProjectionGate.IsHeldByCurrentThread)
+                {
+                    RefreshMergeMemoryMapState(refreshAuthoring: false);
+                }
                 RefreshCommandState();
                 return new(prepared.Succeeded, prepared.Issues is [var issue, ..] ? issue.Code : null);
             },

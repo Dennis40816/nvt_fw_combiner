@@ -135,11 +135,11 @@ public sealed partial class MemoryLayoutProjectorTests
         MemoryLayoutSegment[] mixed = [.. snapshot.AfterSegments.Where(static segment => segment.IsReferenceContent)];
         Assert.Contains(mixed, static segment => segment.RegionGroup == ReplaceRegionGroup.Master);
         Assert.Equal(ReplaceRegionGroup.Base, snapshot.AfterDisplayGroups["slot:reference-base"]);
-        MemoryLayoutSegment[] selected = [.. snapshot.AfterSegments.Select(segment => MemoryLayoutSegment.Create("mixed-" + segment.SegmentId, segment.AddressSpaceId,
-                segment.Range, segment.CanonicalRegion!, segment.ContentRole, MemoryWorkflowDisposition.WillReplace,
+        MemoryLayoutSegment[] selected = [.. snapshot.AfterSegments.Select(segment => new MemoryLayoutSegment("mixed-" + segment.SegmentId, segment.AddressSpaceId,
+                segment.Range, segment.RegionId, segment.CanonicalRegion, segment.ContentRole, MemoryWorkflowDisposition.WillReplace,
                 segment.Endpoint, segment.Bank, segment.ProcessorEffect, segment.DiagnosticSeverity, segment.ObservedChange,
                 segment.Selection, segment.Focus, "dp-replacement", "dp-replacement", [], [], "slot:dp-replacement", segment.RegionGroup))];
-        var grouped = new MemoryLayoutSnapshot(fixture.Capability, session, fixture.ResolvedMap.ImageMap,
+        var grouped = new MemoryLayoutSnapshot(fixture.Capability, session,
             Capacity, snapshot.BeforeSegments, selected, snapshot.PendingItems, [], []);
         Assert.Equal(ReplaceRegionGroup.Common, Assert.Single(grouped.AfterDisplayGroups).Value);
     }

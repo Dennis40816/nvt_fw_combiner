@@ -22,11 +22,13 @@ internal sealed partial class OutputLayoutPanelPresenter
     private readonly Canvas _pins;
     private readonly Dictionary<EntryKey, Entry> _entries = [];
     private readonly Dictionary<OutputLayoutGroupKind, OutputLayoutDisclosure> _groups = [];
+    private (Dictionary<EntryKey, (bool Expanded, bool Technical)> Rows,
+        Dictionary<OutputLayoutGroupKind, bool> Groups)? _pendingExpansion;
     private readonly Dictionary<OutputLayoutDisclosure, Border> _pinClusters = [];
-    private readonly RelayCommand<KeyEventArgs> _navigate;
     private EntryKey? _hovered;
     private readonly HashSet<EntryKey> _clusterEmphasis = [];
     private readonly Dictionary<CtrlRamZoomBar, IReadOnlyList<EntryKey>> _zoomEmphasis = [];
+    private OutputLayoutPanelModel? _displayedModel;
     private OutputLayoutPanelModel? _arrangedPinModel;
     private double _arrangedPinWidth = double.NaN;
     private FocusAnchor? _pendingFocus;
@@ -34,7 +36,6 @@ internal sealed partial class OutputLayoutPanelPresenter
     internal OutputLayoutPanelPresenter(OutputLayoutPanel owner)
     {
         _owner = owner;
-        _navigate = new(Navigate);
         _owner.Focusable = true;
         KeyboardNavigation.SetIsTabStop(_owner, false);
         _bar = Find<Canvas>("LayoutBar");
@@ -48,7 +49,7 @@ internal sealed partial class OutputLayoutPanelPresenter
         Rebuild();
     }
 
-    private OutputLayoutPanelText Text => new((_owner.Labels as ShellTextResources) ?? _owner.Model?.Text ?? ShellTextResources.For(ShellLanguage.English));
+    private OutputLayoutPanelText Text => OutputLayoutPanelText.From(_owner.Labels ?? _owner.Model?.Text);
     private T Find<T>(string name) where T : Control
     {
         return _owner.FindControl<T>(name)!;
@@ -61,16 +62,16 @@ internal sealed partial class OutputLayoutPanelPresenter
     {
         FocusAnchor? focus = Focused?.Tag as FocusAnchor ?? _pendingFocus;
         bool hadFocus = _owner.IsKeyboardFocusWithin || _pendingFocus is not null;
-        var previous = _entries.ToDictionary(static pair => pair.Key,
+        Dictionary<EntryKey, (bool Expanded, bool Technical)> previous = _pendingExpansion?.Rows ?? _entries.ToDictionary(static pair => pair.Key,
             static pair => (Expanded: pair.Value.Disclosure.IsExpanded, Technical: pair.Value.Technical?.IsExpanded == true));
-        var groups = _groups.ToDictionary(static pair => pair.Key, static pair => pair.Value.IsExpanded);
+        Dictionary<OutputLayoutGroupKind, bool> groups = _pendingExpansion?.Groups ?? _groups.ToDictionary(static pair => pair.Key, static pair => pair.Value.IsExpanded);
+        _pendingExpansion = _owner.Model is { AwaitingInspection: true } ? (previous, groups) : null;
         _entries.Clear();
         _groups.Clear();
         _pinClusters.Clear();
         _hovered = null;
         _clusterEmphasis.Clear();
         _zoomEmphasis.Clear();
-        _bar.Children.Clear();
         _pins.Children.Clear();
         _arrangedPinModel = null;
         _arrangedPinWidth = double.NaN;
@@ -124,9 +125,18 @@ internal sealed partial class OutputLayoutPanelPresenter
         context.Header = Text.Shell.MemoryProcessingDetailsLabel;
         context.IsVisible = summary.IsVisible || range.IsVisible;
         BuildNotice(model?.Notice);
-        Find<StackPanel>("LayoutMap").IsVisible = false;
-        Find<TextBlock>("LayoutScaleUnavailable").IsVisible = false;
-        if (model is { Notice: null, BlockingInputIssueCount: 0 }) { BuildGroups(model, previous, groups); BuildMap(model); }
+        if (model is { CanShowMap: true })
+        {
+            BuildGroups(model, previous, groups);
+            RefreshMap(model);
+        }
+        else
+        {
+            _bar.Children.Clear();
+            Find<StackPanel>("LayoutMap").IsVisible = false;
+            Find<TextBlock>("LayoutScaleUnavailable").IsVisible = false;
+        }
+        _displayedModel = model;
         ArrangeMap();
         RefreshMotion();
         if (hadFocus)
@@ -169,8 +179,7 @@ internal sealed partial class OutputLayoutPanelPresenter
             StackPanel body = OutputLayoutVisuals.Stack("NfcSpace4");
             foreach (OutputLayoutPanelRow row in rows) { body.Children.Add(BuildRow(row, previous).Disclosure.Root); }
             Grid header = OutputLayoutVisuals.Grid("Auto,*,Auto");
-            Control pattern = OutputLayoutVisuals.GroupSwatch(_owner, rows[0].Members[0], kind == OutputLayoutGroupKind.Kept);
-            header.Children.Add(pattern);
+            header.Children.Add(OutputLayoutVisuals.Swatch(_owner, rows[0].Members[0], neutral: kind != OutputLayoutGroupKind.Kept));
             string groupTitle = GroupTitle(kind, model);
             TextBlock title = OutputLayoutVisuals.Text(groupTitle, "bodyEmphasisText");
             Grid.SetColumn(title, 1);
@@ -206,26 +215,27 @@ internal sealed partial class OutputLayoutPanelPresenter
         MemoryCoverageSegmentViewModel segment = row.Members[0];
         StackPanel body = OutputLayoutVisuals.Stack();
         OutputLayoutDisclosure? technical = null;
+        OutputLayoutPanelModel model = _owner.Model!;
         OutputLayoutPreparedLaneLink? laneLink = row.Members.Count == 1
-            ? _owner.Model?.LaneLinks.FirstOrDefault(link => row.Members.Any(member =>
-                MatchesRowLink(member, link.Row)))
+            ? model.LaneLinks.FirstOrDefault(link => MatchesRowLink(segment, link.Row))
             : null;
         CtrlRamZoomBar? zoom = laneLink?.Zoom is { } zoomData
             ? new CtrlRamZoomBar
             {
                 Data = zoomData,
-                Labels = _owner.Labels ?? _owner.Model!.Text,
+                Labels = _owner.Labels ?? model.Text,
                 SelectedIndex = Array.FindIndex(laneLink.Lane.Ranges.ToArray(), range => MatchesRowLink(segment, OutputLayoutRowIdentity.For(range))),
             }
             : null;
         if (row.Members.Count > 1)
         {
-            Control? localBar = BuildSmallBlockBar(row);
-            if (localBar is not null) { body.Children.Add(localBar); }
+            body.Children.Add(BuildSmallBlockBar(row));
             for (int index = 0; index < row.Members.Count; index++)
             {
-                body.Children.Add(OutputLayoutVisuals.Indent(BuildRow(new(row.FirstPin + index, [row.Members[index]], row.Group,
-                    _owner.Model!.MappingLabel([row.Members[index]])), previous).Disclosure.Root));
+                MemoryCoverageSegmentViewModel member = row.Members[index];
+                var child = new OutputLayoutPanelRow(row.FirstPin + index, [member], row.Group,
+                    model.RangeFor(member)!, model.MappingLabel([member]));
+                body.Children.Add(OutputLayoutVisuals.Indent(BuildRow(child, previous).Disclosure.Root));
             }
         }
         else
@@ -248,12 +258,12 @@ internal sealed partial class OutputLayoutPanelPresenter
         Grid.SetColumn(swatch, 1);
         header.Children.Add(swatch);
         StackPanel labels = OutputLayoutVisuals.Stack("NfcSpace2");
-        string title = row.Members.Count == 1 ? (_owner.Model!.MappingTitle(segment) ?? segment.DisplayTitle)
-            : (_owner.Model!.MarksMappings && row.Group == OutputLayoutGroupKind.Write)
-                ? string.Join(" / ", row.Members.Select(member => _owner.Model!.MappingTitle(member) ?? member.DisplayTitle)
+        string title = row.Members.Count == 1 ? (model.MappingTitle(segment) ?? segment.DisplayTitle)
+            : (model.MarksMappings && row.Group == OutputLayoutGroupKind.Write)
+                ? string.Join(" / ", row.Members.Select(member => model.MappingTitle(member) ?? member.DisplayTitle)
                     .Distinct(StringComparer.Ordinal)) : Text.SmallBlocks(row.Members.Count);
         labels.Children.Add(OutputLayoutVisuals.Text(title, "bodyEmphasisText"));
-        labels.Children.Add(OutputLayoutVisuals.Text(Address(_owner.Model!, row), "technicalValue"));
+        labels.Children.Add(OutputLayoutVisuals.Text(row.AddressLabel, "technicalValue"));
         Grid.SetColumn(labels, 2);
         header.Children.Add(labels);
         string states = string.Join(" · ", row.Members.Select(Text.Badge).Where(static state => state.Length > 0).Distinct());
@@ -306,139 +316,107 @@ internal sealed partial class OutputLayoutPanelPresenter
         };
         zoom.AddHandler(InputElement.KeyDownEvent, (_, args) =>
         {
-            if (args.Key == Key.Escape && zoom.SelectedIndex >= 0 && zoom.SelectedIndex < laneLink.Lane.Ranges.Count)
+            if (args.Key == Key.Escape && zoom.ClearSelection())
             {
-                zoom.SelectedIndex = -1;
-                zoom.HoveredIndex = -1;
                 _ = _entries[ownerKey].Disclosure.Header.Focus(NavigationMethod.Directional);
                 args.Handled = true;
             }
         }, RoutingStrategies.Tunnel);
     }
 
-    private Border? BuildSmallBlockBar(OutputLayoutPanelRow row)
+    private Border BuildSmallBlockBar(OutputLayoutPanelRow row)
     {
-        OutputLayoutPanelModel model = _owner.Model!;
-        OutputLayoutDisplayRange?[] ranges = [.. row.Members.Select(model.RangeFor)];
-        if (ranges.Any(static range => range is null) ||
-            ranges.Select(static range => range!.Space).Distinct(StringComparer.Ordinal).Count() != 1)
-        {
-            return null;
-        }
-        long start = ranges.Min(static range => range!.Start);
-        long end = ranges.Max(static range => range!.EndExclusive);
-        if (end <= start) { return null; }
         var bar = new Canvas { Height = 10, ClipToBounds = true };
-        for (int index = 0; index < row.Members.Count; index++)
+        OutputLayoutDisplayRange[] ranges = [.. row.Members.Select(member => _owner.Model!.RangeFor(member)!)];
+        foreach (MemoryCoverageSegmentViewModel member in row.Members)
         {
-            var fill = new Border
-            {
-                Child = OutputLayoutVisuals.Fill(_owner, row.Members[index]),
-                IsHitTestVisible = false,
-                Height = 10
-            };
-            bar.Children.Add(fill);
+            bar.Children.Add(new Border { Child = OutputLayoutVisuals.Fill(_owner, member), IsHitTestVisible = false, Height = 10 });
         }
         bar.SizeChanged += (_, _) =>
         {
-            for (int index = 0; index < bar.Children.Count; index++)
+            for (int index = 0; index < ranges.Length; index++)
             {
-                var fill = (Border)bar.Children[index];
-                OutputLayoutDisplayRange range = ranges[index]!;
-                Canvas.SetLeft(fill, bar.Bounds.Width * (range.Start - start) / (end - start));
-                fill.Width = bar.Bounds.Width * (range.EndExclusive - range.Start) / (end - start);
+                OutputLayoutDisplayRange range = ranges[index];
+                OutputLayoutVisuals.Place(bar.Children[index], bar.Bounds.Width, row.Range.Length, range.Start - row.Range.Start, range.Length);
             }
         };
         return new Border { Child = bar, Classes = { "outputLayoutLocalBar" }, ClipToBounds = true };
     }
 
-    private static string Address(OutputLayoutPanelModel model, OutputLayoutPanelRow row)
-    {
-        MemoryCoverageSegmentViewModel head = row.Members[0];
-        MemoryCoverageSegmentViewModel tail = row.Members[^1];
-        OutputLayoutDisplayRange? first = model.RangeFor(head);
-        OutputLayoutDisplayRange? last = model.RangeFor(tail);
-        return row.Members.Count == 1 ? head.AddressRangeLabel
-            : first is not null && last is not null && string.Equals(first.Space, last.Space, StringComparison.Ordinal)
-                ? FormattableString.Invariant($"0x{first.Start:X5}-0x{last.EndExclusive - 1:X5}")
-                : $"{head.AddressRangeLabel} / {tail.AddressRangeLabel}";
-    }
-
-    private void BuildMap(OutputLayoutPanelModel model)
+    private void RefreshMap(OutputLayoutPanelModel model)
     {
         OutputLayoutVisuals.Name(_bar, $"{Text.Title}. {model.RangeLabel}", "OutputLayout.Bar");
         AutomationProperties.SetAccessibilityView(_bar, AccessibilityView.Content);
         MemoryCoverageSegmentViewModel[] railSegments = [.. model.Segments.Concat(
-            model.LaneLinks.SelectMany(static link => link.Lane.Ranges).SelectMany(Parts))
+            model.LaneLinks.SelectMany(static link => link.Lane.Ranges).SelectMany(static range => range.Parts))
             .DistinctBy(OutputLayoutRowIdentity.For)];
+        var blocks = new List<(MemoryCoverageSegmentViewModel Segment, EntryKey? Key)>(railSegments.Length);
+        bool reuse = _displayedModel?.MarksMappings == model.MarksMappings;
         foreach (MemoryCoverageSegmentViewModel segment in railSegments)
         {
-            if (model.RangeFor(segment) is null) { continue; }
-            // Supporting regions such as headers keep their place on the scale but stay blank, as on the old rail.
-            if (!segment.IsPrimaryContent)
+            if (model.RangeFor(segment) is not { } outer) { continue; }
+            Entry? entry = null;
+            if (segment.IsPrimaryContent)
             {
-                Border supporting = new()
+                entry = _entries.Values.FirstOrDefault(item => item.Row.Members.Any(member =>
+                    member.Parts.Contains(segment)));
+                // A listed row with no block of its own keeps the larger block that contains it.
+                entry ??= _entries.Values.FirstOrDefault(item => item.Row.Members.Any(member =>
+                    !member.Parts.Intersect(railSegments).Any() &&
+                    model.RangeFor(member) is { } row && row.Space == outer.Space &&
+                    row.Start >= outer.Start && row.EndExclusive <= outer.EndExclusive));
+            }
+            // A block's input handlers capture its original row key.
+            if (reuse)
+            {
+                reuse = blocks.Count < _bar.Children.Count &&
+                    CanReuseBlock(_bar.Children[blocks.Count], segment, entry?.Key, model);
+            }
+            blocks.Add((segment, entry?.Key));
+        }
+
+        reuse &= _bar.Children.Count == blocks.Count;
+        if (!reuse) { _bar.Children.Clear(); }
+        for (int index = 0; index < blocks.Count; index++)
+        {
+            (MemoryCoverageSegmentViewModel segment, EntryKey? key) = blocks[index];
+            Border block;
+            if (reuse)
+            {
+                block = (Border)_bar.Children[index];
+                block.DataContext = segment;
+                if (block.Child is Panel content)
                 {
-                    DataContext = segment,
-                    Height = 34,
-                    IsHitTestVisible = false,
-                };
-                OutputLayoutVisuals.Name(supporting, segment.AccessibleDetail, $"OutputLayout.Block.{_bar.Children.Count}");
-                AutomationProperties.SetAccessibilityView(supporting, AccessibilityView.Content);
-                _bar.Children.Add(supporting);
-                continue;
+                    content.Children[0].DataContext = segment;
+                    if (content.Children[^1] is TextBlock label) { label.Text = segment.DisplayTitle; }
+                }
             }
-            Panel content = new()
-            {
-                Children = { OutputLayoutVisuals.Fill(_owner, segment) },
-            };
-            if (OutputLayoutPanelRow.GroupFor(segment) != OutputLayoutGroupKind.NotWritten)
-            {
-                TextBlock label = OutputLayoutVisuals.Text(segment.DisplayTitle, "bodyEmphasisText");
-                label.TextWrapping = TextWrapping.NoWrap;
-                label.TextTrimming = TextTrimming.CharacterEllipsis;
-                label.HorizontalAlignment = HorizontalAlignment.Center;
-                label.VerticalAlignment = VerticalAlignment.Center;
-                OutputLayoutVisuals.Resource(label, TextBlock.ForegroundProperty, segment.FillLabelForegroundResourceKey);
-                content.Children.Add(label);
-            }
-            var block = new Border
-            {
-                Classes = { "outputLayoutBlock", "memoryCoverageLinkedRow" },
-                Child = content,
-                DataContext = segment,
-                ClipToBounds = true,
-                Focusable = true,
-                Height = 34,
-            };
-            Entry? entry = _entries.Values.FirstOrDefault(item => item.Row.Members.Any(member =>
-                Parts(member).Contains(segment)));
-            // A listed row with no block of its own keeps the larger block that contains it.
-            entry ??= _entries.Values.FirstOrDefault(item => item.Row.Members.Any(member =>
-                !Parts(member).Intersect(railSegments).Any() &&
-                model.RangeFor(member) is { } row && model.RangeFor(segment) is { } outer && row.Space == outer.Space &&
-                row.Start >= outer.Start && row.EndExclusive <= outer.EndExclusive));
-            if (entry is not null) { WireMapTarget(block, entry.Key, "block"); }
             else
             {
-                block.Focusable = false;
-                block.IsHitTestVisible = false;
+                block = OutputLayoutVisuals.Block(_owner, segment);
+                if (key is not null) { WireMapTarget(block, key, "block"); }
+                AutomationProperties.SetAccessibilityView(block, AccessibilityView.Content);
+                _bar.Children.Add(block);
             }
-            OutputLayoutVisuals.Name(block, segment.AccessibleDetail, $"OutputLayout.Block.{_bar.Children.Count}");
-            AutomationProperties.SetAccessibilityView(block, AccessibilityView.Content);
-            _bar.Children.Add(block);
+            OutputLayoutVisuals.Name(block, segment.AccessibleDetail, $"OutputLayout.Block.{index}");
         }
+        if (reuse) { RefreshHighlight(); }
     }
 
-    private static IEnumerable<MemoryCoverageSegmentViewModel> Parts(MemoryCoverageSegmentViewModel segment)
+    private bool CanReuseBlock(Control block, MemoryCoverageSegmentViewModel segment, EntryKey? key, OutputLayoutPanelModel model)
     {
-        return segment.DisplayParts.Count == 0 ? [segment] : segment.DisplayParts;
+        var old = (MemoryCoverageSegmentViewModel)block.DataContext!;
+        return (block.Tag as FocusAnchor)?.Key == key &&
+            (ReferenceEquals(old, segment) || OutputLayoutRowIdentity.For(old) == OutputLayoutRowIdentity.For(segment)) &&
+            old.IsPrimaryContent == segment.IsPrimaryContent && old.FillRole == segment.FillRole &&
+            OutputLayoutPanelRow.GroupFor(old) == OutputLayoutPanelRow.GroupFor(segment) &&
+            _displayedModel!.MappingFillBrushKey(old) == model.MappingFillBrushKey(segment);
     }
 
     private static bool MatchesRowLink(MemoryCoverageSegmentViewModel member, OutputLayoutRowIdentity link)
     {
         return OutputLayoutRowIdentity.For(member) == link ||
-            Parts(member).Any(part => OutputLayoutRowIdentity.For(part) == link) ||
+            member.Parts.Any(part => OutputLayoutRowIdentity.For(part) == link) ||
             (member.AddressSpaceId == link.Space && member.RangeStart is { } start &&
             member.RangeEndExclusive is { } end && link.Start is { } linkStart &&
             link.End is { } linkEnd && linkStart <= start && end <= linkEnd);
@@ -446,33 +424,34 @@ internal sealed partial class OutputLayoutPanelPresenter
 
     private Entry[] FindExactEntries(MemoryCoverageSegmentViewModel laneRange)
     {
-        OutputLayoutRowIdentity[] identities = [.. Parts(laneRange).Append(laneRange)
+        OutputLayoutRowIdentity[] identities = [.. laneRange.Parts.Append(laneRange)
             .Select(OutputLayoutRowIdentity.For).Distinct()];
         return [.. _entries.Values.Where(entry => entry.Row.Members.Any(member =>
             identities.Contains(OutputLayoutRowIdentity.For(member)) ||
-            Parts(member).Any(part => identities.Contains(OutputLayoutRowIdentity.For(part)))))];
+            member.Parts.Any(part => identities.Contains(OutputLayoutRowIdentity.For(part)))))];
     }
 
     private void WireMapTarget(Control target, EntryKey key, string role)
     {
+        target.Focusable = true;
+        target.IsHitTestVisible = true;
         target.Tag = new FocusAnchor(key, null, role);
         AutomationProperties.SetAccessibilityView(target, AccessibilityView.Content);
         AutomationProperties.SetControlTypeOverride(target, AutomationControlType.Button);
         WireHover(target, key);
-        var open = new RelayCommand(() => Open(key));
         target.PointerPressed += (_, e) =>
         {
-            if (e.GetCurrentPoint(target).Properties.IsLeftButtonPressed) { open.Execute(null); e.Handled = true; }
+            if (e.GetCurrentPoint(target).Properties.IsLeftButtonPressed) { Open(key); e.Handled = true; }
         };
         target.KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Enter) { open.Execute(null); }
+            if (e.Key == Key.Enter) { Open(key); }
             e.Handled |= e.Key is Key.Enter or Key.Space;
         };
         // A button toggles on Space release, so opening on press would move focus there and close the row again.
         target.KeyUp += (_, e) =>
         {
-            if (e.Key == Key.Space) { open.Execute(null); e.Handled = true; }
+            if (e.Key == Key.Space) { Open(key); e.Handled = true; }
         };
     }
 
@@ -509,28 +488,29 @@ internal sealed partial class OutputLayoutPanelPresenter
 
     private void RefreshHighlight()
     {
-        EntryKey? focus = (Focused?.Tag as FocusAnchor)?.Key;
+        var active = new HashSet<OutputLayoutRowIdentity>();
+        Include((Focused?.Tag as FocusAnchor)?.Key);
+        Include(_hovered);
+        foreach (EntryKey key in _clusterEmphasis) { Include(key); }
+        foreach (EntryKey key in _zoomEmphasis.Values.SelectMany(static keys => keys)) { Include(key); }
+
         foreach (Entry entry in _entries.Values)
         {
-            entry.Highlight.Classes.Set("active", Matches(entry.Key, _hovered) || Matches(entry.Key, focus) ||
-                _clusterEmphasis.Any(active => Matches(entry.Key, active)) ||
-                _zoomEmphasis.Values.SelectMany(static keys => keys).Any(active => Matches(entry.Key, active)));
+            entry.Highlight.Classes.Set("active", active.Overlaps(entry.Row.Members.Select(OutputLayoutRowIdentity.For)));
         }
         foreach (Control target in _bar.Children.Concat(_pins.Children))
         {
-            EntryKey? key = (target.Tag as FocusAnchor)?.Key;
-            target.Classes.Set("active", key is not null && (Matches(key, _hovered) || Matches(key, focus) ||
-                _clusterEmphasis.Any(active => Matches(key, active)) ||
-                _zoomEmphasis.Values.SelectMany(static keys => keys).Any(active => Matches(key, active))));
+            target.Classes.Set("active", target.Tag is FocusAnchor { Key: { } key } &&
+                _entries.TryGetValue(key, out Entry? entry) && entry.Highlight.Classes.Contains("active"));
         }
-    }
 
-    private bool Matches(EntryKey key, EntryKey? active)
-    {
-        return active is not null
-            && _entries.TryGetValue(key, out Entry? entry) && _entries.TryGetValue(active, out Entry? activeEntry)
-            && entry.Row.Members.Select(OutputLayoutRowIdentity.For)
-                .Intersect(activeEntry.Row.Members.Select(OutputLayoutRowIdentity.For)).Any();
+        void Include(EntryKey? key)
+        {
+            if (key is not null && _entries.TryGetValue(key, out Entry? entry))
+            {
+                active.UnionWith(entry.Row.Members.Select(OutputLayoutRowIdentity.For));
+            }
+        }
     }
 
     internal void RefreshMotion()
@@ -543,43 +523,41 @@ internal sealed partial class OutputLayoutPanelPresenter
 
     private const double MinimumMappedBlockWidth = 4;
 
-    internal static (OutputLayoutDisplayRange[] Ranges, string[] Spaces) GetDisplayRanges(
-        OutputLayoutPanelModel model)
+    internal static OutputLayoutDisplayRange? DisplayScale(OutputLayoutPanelModel model)
     {
         OutputLayoutDisplayRange[] ranges = [.. model.Segments.Select(model.RangeFor).OfType<OutputLayoutDisplayRange>()];
         string[] spaces = [.. model.Segments.Concat(model.RowSegments)
             .Concat(model.LaneLinks.SelectMany(static link => link.Lane.Ranges))
             .Select(model.RangeFor).OfType<OutputLayoutDisplayRange>()
             .Select(static range => range.Space).Distinct(StringComparer.Ordinal)];
-        return (ranges, spaces);
+        return ranges.Length > 0 && spaces.Length == 1
+            ? new(spaces[0], ranges.Min(static range => range.Start), ranges.Max(static range => range.EndExclusive))
+            : null;
     }
 
     private void ArrangeMap()
     {
-        if (_owner.Model is not { Notice: null, BlockingInputIssueCount: 0 } model) { return; }
-        (OutputLayoutDisplayRange[] ranges, string[] spaces) = GetDisplayRanges(model);
-        bool hasScale = ranges.Length > 0 && spaces.Length == 1;
+        if (_displayedModel is not { CanShowMap: true } model) { return; }
+        OutputLayoutDisplayRange? scale = DisplayScale(model);
+        bool hasScale = scale is not null;
         Find<StackPanel>("LayoutMap").IsVisible = hasScale;
         TextBlock unavailable = Find<TextBlock>("LayoutScaleUnavailable");
         unavailable.Text = Text.ScaleUnavailable;
         unavailable.IsVisible = !hasScale && model.Segments.Count > 0;
         _bar.IsVisible = hasScale;
         _pins.IsVisible = hasScale;
-        if (!hasScale) { return; }
-        double start = ranges.Min(static range => range.Start);
-        double length = ranges.Max(static range => range.EndExclusive) - start;
+        if (scale is null) { return; }
         foreach (Control block in _bar.Children)
         {
             var segment = (MemoryCoverageSegmentViewModel)block.DataContext!;
             OutputLayoutDisplayRange range = model.RangeFor(segment)!;
-            if (range.Space != ranges[0].Space)
+            if (range.Space != scale.Space)
             {
                 block.IsVisible = false;
                 continue;
             }
             block.IsVisible = true;
-            Canvas.SetLeft(block, _bar.Bounds.Width * (range.Start - start) / length);
-            block.Width = _bar.Bounds.Width * (range.EndExclusive - range.Start) / length;
+            OutputLayoutVisuals.Place(block, _bar.Bounds.Width, scale.Length, range.Start - scale.Start, range.Length);
             if (model.MarksMappings && segment.IsSelectedForWrite)
             {
                 // Keep a few mapped bytes visible in a large image.
@@ -592,10 +570,10 @@ internal sealed partial class OutputLayoutPanelPresenter
                 label.IsVisible = block.Width >= Math.Max(80, _bar.Bounds.Width * 0.12);
             }
         }
-        BuildPins(model, start, length, ranges[0].Space);
+        BuildPins(model, scale);
     }
 
-    private void BuildPins(OutputLayoutPanelModel model, double start, double length, string space)
+    private void BuildPins(OutputLayoutPanelModel model, OutputLayoutDisplayRange scale)
     {
         if (ReferenceEquals(_arrangedPinModel, model) && _arrangedPinWidth == _pins.Bounds.Width)
         {
@@ -611,13 +589,9 @@ internal sealed partial class OutputLayoutPanelPresenter
         for (int index = 0; index < model.Rows.Count; index++)
         {
             OutputLayoutPanelRow row = model.Rows[index];
-            if (row.PinLabel.Length == 0 || model.RangeFor(row.Members[0]) is not { } first ||
-                model.RangeFor(row.Members[^1]) is not { } last || first.Space != last.Space || first.Space != space)
-            {
-                continue;
-            }
+            if (row.PinLabel.Length == 0 || row.Range.Space != scale.Space) { continue; }
             double width = OutputLayoutVisuals.MeasurePinWidth(_pins, row.PinLabel);
-            double center = _pins.Bounds.Width * (first.Start + ((last.EndExclusive - first.Start) / 2d) - start) / length;
+            double center = OutputLayoutVisuals.Pixels(_pins.Bounds.Width, row.Range.Center - scale.Start, scale.Length);
             candidates.Add(new(index, center, width));
         }
         IReadOnlyList<OutputLayoutPanelPinLayout.Cluster> clusters = OutputLayoutPanelPinLayout.Arrange(
@@ -678,19 +652,19 @@ internal sealed partial class OutputLayoutPanelPresenter
         disclosure.Root.IsVisible = false;
         clusterRows.Children.Add(disclosure.Root);
         _pinClusters.Add(disclosure, pin);
-        var open = new RelayCommand(() =>
+        void OpenCluster()
         {
             disclosure.Root.IsVisible = true;
             disclosure.SetExpanded(true);
             disclosure.Focus();
-        });
+        }
         pin.PointerPressed += (_, e) =>
         {
-            if (e.GetCurrentPoint(pin).Properties.IsLeftButtonPressed) { open.Execute(null); e.Handled = true; }
+            if (e.GetCurrentPoint(pin).Properties.IsLeftButtonPressed) { OpenCluster(); e.Handled = true; }
         };
         pin.KeyDown += (_, e) =>
         {
-            if (e.Key is Key.Enter or Key.Space) { open.Execute(null); e.Handled = true; }
+            if (e.Key is Key.Enter or Key.Space) { OpenCluster(); e.Handled = true; }
         };
     }
 
@@ -706,12 +680,6 @@ internal sealed partial class OutputLayoutPanelPresenter
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled) { return; }
-        _navigate.Execute(e);
-    }
-
-    private void Navigate(KeyEventArgs? e)
-    {
-        if (e is null) { return; }
         Control? focused = Focused;
         if (e.Key == Key.Escape)
         {
@@ -769,9 +737,10 @@ internal sealed partial class OutputLayoutPanelPresenter
             Control[] targets = [.. _owner.GetVisualDescendants().OfType<Button>()
                 .Where(static target => target.IsEffectivelyVisible && target.Tag is FocusAnchor { Role: not "bank" })];
             int current = Array.IndexOf(targets, focused);
-            int next = e.Key == Key.Home ? 0 : e.Key == Key.End ? targets.Length - 1 :
-                Math.Clamp(current + (e.Key == Key.Down ? 1 : -1), 0, Math.Max(0, targets.Length - 1));
-            if (targets.Length > 0) { _ = targets[next].Focus(NavigationMethod.Directional); e.Handled = true; }
+            if (targets.Length == 0) { return; }
+            int next = OutputLayoutVisuals.NavigationIndex(e.Key, current, targets.Length);
+            _ = targets[next].Focus(NavigationMethod.Directional);
+            e.Handled = true;
         }
     }
 

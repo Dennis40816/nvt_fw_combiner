@@ -4,26 +4,20 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 internal static partial class RepositoryBoundaryTestSupport
 {
-    internal const string RuleCompilerAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Execution.cs";
-    internal const string SavedRuleAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.cs";
-    internal const string SavedRuleScriptAdapterPath = "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Scripts.cs";
-    internal const string SavedRuleCodecPath = "src/NvtFwCombiner.Infrastructure/Files/SavedRuleFileCodec.cs";
 
     internal static bool IsAllowedRuleCompilerCaller(string relativePath)
     {
         string path = relativePath.Replace('\\', '/');
-        return path.StartsWith("src/NvtFwCombiner.Profiles/IcFiles/", StringComparison.Ordinal) ||
-            string.Equals(path, RuleCompilerAdapterPath, StringComparison.Ordinal);
+        return path.StartsWith("src/NvtFwCombiner.Profiles/IcFiles/", StringComparison.Ordinal);
     }
 
     /// <summary>
-    /// The loader and selector also serve the run adapter, Saved Rule binder and embedded IC firmware source.
+    /// The wider loader and selector seam: the Saved Rule binder and the
+    /// unselected IC firmware source.
     /// </summary>
     internal static bool IsAllowedRuleSeamCaller(string relativePath)
     {
         return IsAllowedRuleCompilerCaller(relativePath) || relativePath.Replace('\\', '/') is
-            SavedRuleAdapterPath or
-            "src/NvtFwCombiner.Infrastructure/RuleRun/IcRuleRunAdapter.Selection.cs" or
             "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs" or
             "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.cs" or
             "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.Bank.cs" or
@@ -47,24 +41,7 @@ internal static partial class RepositoryBoundaryTestSupport
 
     internal static bool IsSavedRuleAdapter(string relativePath)
     {
-        return relativePath.Replace('\\', '/') is SavedRuleAdapterPath or SavedRuleScriptAdapterPath or SavedRuleCodecPath or
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.cs" or
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.Edit.cs" or
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.Scripts.cs" or
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleStepCodec.Validation.cs" or
+        return relativePath.Replace('\\', '/') is
             "src/NvtFwCombiner.Infrastructure/RuleRun/SavedRuleScriptProjection.cs";
-    }
-
-    internal static void AssertRuleAdapterExistsAndStaysUnregistered(string relativePath)
-    {
-        Assert.True(File.Exists(Path.Combine(Root.FullName, relativePath)));
-        string sourceRoot = Path.Combine(Root.FullName, "src");
-        string adapterRoot = Path.Combine(sourceRoot, "NvtFwCombiner.Infrastructure", "RuleRun") + Path.DirectorySeparatorChar;
-        string[] outsideAdapter = [.. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
-            .Where(static path => !HasPathSegment(path, "bin") && !HasPathSegment(path, "obj"))
-            .Where(path => !path.StartsWith(adapterRoot, StringComparison.OrdinalIgnoreCase))];
-        Assert.NotEmpty(outsideAdapter);
-        Assert.DoesNotContain(outsideAdapter, static path =>
-            File.ReadAllText(path).Contains("IcRuleRunAdapter", StringComparison.Ordinal));
     }
 }

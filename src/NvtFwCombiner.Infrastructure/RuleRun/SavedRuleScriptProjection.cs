@@ -7,7 +7,7 @@ using NvtFwCombiner.Profiles.SavedRules;
 
 namespace NvtFwCombiner.Infrastructure.RuleRun;
 
-// Pure adapter projection shared by execution and editing; no new admission policy.
+// Projects the saved script declaration for the step editor.
 internal static class SavedRuleScriptProjection
 {
     internal static UserScriptSequenceStep Project(SavedRuleStep.Script script)

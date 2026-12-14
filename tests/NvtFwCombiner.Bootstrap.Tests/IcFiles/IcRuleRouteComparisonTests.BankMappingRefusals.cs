@@ -68,7 +68,7 @@ public sealed partial class IcRuleRouteComparisonTests
         IcFileError error = Assert.IsType<IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>.Failure>(
             IcPublishedPlanBinding.Admit(row, declaration, catalog, source.Capture.Capture!.Identity,
                 source.ReadRuntimeAuthority(identity).Require(), request)).Error;
-        BuiltInFirmwareSourceResult<CompiledComposition> published = source.CompileBankReplace(identity, declaration, request);
+        BuiltInFirmwareSourceResult<CompiledComposition> published = source.Compilation.CompileBankReplace(identity, declaration, request);
 
         Assert.Empty(IcContractStructuralComparer.AllDifferences(issues, error.CompilationIssues, "Bank.Binding.Issues"));
         Assert.Empty(IcContractStructuralComparer.AllDifferences(issues, published.GetIssues(), "Bank.Public.Issues"));

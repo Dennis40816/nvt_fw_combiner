@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -13,7 +14,36 @@ internal sealed record IcRuleCatalog(
     ImmutableDictionary<string, IcRule> Rules,
     ImmutableDictionary<string, IcInvocation> Invocations)
 {
+    private readonly ImmutableDictionary<string, (IcPublishedRoute Route, IcCatalogRouteFacts Facts)> _published = [];
+
     internal ImmutableArray<IcPublishedRoute> PublishedRoutes { get; init; } = [];
+    internal ImmutableArray<IcVendorCapability> VendorCapabilities { get; init; } = [];
+
+    internal IcRuleCatalog(IcRuleCatalog source, List<(IcPublishedRoute Route, SourceMark Mark)> routes)
+        : this(source.Ics, source.Rules, source.Invocations)
+    {
+        VendorCapabilities = source.VendorCapabilities;
+        // Selection applies static traces from the complete declaration set. Proofs must bind to this instance.
+        PublishedRoutes = [.. routes.Select(static item => item.Route)];
+        IcCatalogProjectionResult result = IcCatalogProjector.Project(this, PublishedRoutes.Select(static row => row.Publication));
+        if (result.Projection is not { } projection)
+        {
+            IcCatalogIssue issue = result.Issues[0];
+            (IcPublishedRoute route, SourceMark mark) = routes.First(item => item.Route.Publication.Axes == issue.Axes);
+            throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, mark, route.RouteId)
+            {
+                ProjectionError = issue.SourceError,
+            });
+        }
+        Dictionary<IcCatalogRouteAxes, IcCatalogRouteFacts> facts = projection.Routes.ToDictionary(static row => row.Axes);
+        _published = PublishedRoutes.ToImmutableDictionary(static row => row.RouteId,
+            row => (row, facts[row.Publication.Axes]), StringComparer.Ordinal);
+    }
+
+    internal (IcPublishedRoute Route, IcCatalogRouteFacts Facts)? FindPublishedRoute(string routeId)
+    {
+        return _published.TryGetValue(routeId, out (IcPublishedRoute Route, IcCatalogRouteFacts Facts) published) ? published : null;
+    }
 }
 
 internal sealed partial record IcFacts(
@@ -58,7 +88,29 @@ internal sealed record IcLayout(
     internal string RegionContainment { get; init; } = "strict";
 
     internal ImmutableArray<string>? MetadataMembership { get; init; }
-    internal ImmutableArray<IcRegion> PhysicalRegions { get; init; } = [];
+
+    // A changed declaration must not inherit the previous layout's checked geometry.
+    public ImmutableDictionary<string, IcRegion> Regions
+    {
+        get;
+        init
+        {
+            field = value;
+            if (PhysicalRegions.IsEmpty) { Geometry = null; }
+        }
+    } = Regions;
+
+    internal ImmutableArray<IcRegion> PhysicalRegions
+    {
+        get;
+        init
+        {
+            field = value;
+            Geometry = null;
+        }
+    } = [];
+
+    internal FirmwareMapGeometry? Geometry { get; init; }
     internal string? ReadViewId { get; init; }
     internal ImmutableArray<string> AdditionalDeliveryKinds { get; init; }
 

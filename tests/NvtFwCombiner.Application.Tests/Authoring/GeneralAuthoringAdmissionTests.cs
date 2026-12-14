@@ -121,9 +121,9 @@ public sealed partial class GeneralAuthoringAdmissionTests
         Assert.Equal(["inner", "outer"], issue.MappingIds);
     }
 
-    /// <summary>The resolved ceiling is the strict intersection of technical, Parent, and Saved Rule limits.</summary>
+    /// <summary>The resolved ceiling is the strict intersection of technical and Parent limits.</summary>
     [Fact]
-    public void ResolvesTechnicalParentAndSavedRuleIntersection()
+    public void ResolvesTechnicalAndParentIntersection()
     {
         var technical = new GeneralResourceLimits(
             maximumMappingCount: 8,
@@ -141,112 +141,20 @@ public sealed partial class GeneralAuthoringAdmissionTests
             maximumFileBytes: 0x90,
             maximumSafeMaterializationBytes: 0x60,
             [new GeneralSlotLengthLimits("slot", 0x10, 0x80, [0x20, 0x40, 0x80])]);
-        var savedRule = new GeneralResourceLimits(
-            maximumMappingCount: 4,
-            maximumTotalWriteBytes: 0x40,
-            maximumFileBytes: 0x70,
-            maximumSafeMaterializationBytes: 0x50,
-            [new GeneralSlotLengthLimits("slot", 0x20, 0x40, [0x20, 0x40])]);
 
         GeneralResourceResolutionResult result = GeneralResourceLimitResolver.Resolve(
             technical,
-            Parent(parent),
-            Saved(savedRule));
+            Parent(parent));
 
         Assert.True(result.IsResolved);
-        Assert.Equal(4, result.EffectiveLimits!.MaximumMappingCount);
-        Assert.Equal(0x40, result.EffectiveLimits.MaximumTotalWriteBytes);
-        Assert.Equal(0x70, result.EffectiveLimits.MaximumFileBytes);
-        Assert.Equal(0x50, result.EffectiveLimits.MaximumSafeMaterializationBytes);
+        Assert.Equal(6, result.EffectiveLimits!.MaximumMappingCount);
+        Assert.Equal(0x80, result.EffectiveLimits.MaximumTotalWriteBytes);
+        Assert.Equal(0x90, result.EffectiveLimits.MaximumFileBytes);
+        Assert.Equal(0x60, result.EffectiveLimits.MaximumSafeMaterializationBytes);
         GeneralSlotLengthLimits slot = Assert.Single(result.EffectiveLimits.SlotLimits);
         Assert.Equal(0x20, slot.MinimumBytes);
-        Assert.Equal(0x40, slot.MaximumBytes);
+        Assert.Equal(0x60, slot.MaximumBytes);
         Assert.Equal([0x20, 0x40], slot.AllowedLengths);
-    }
-
-    /// <summary>A Saved Rule cannot broaden its exact Trusted Parent or create an empty slot intersection.</summary>
-    [Fact]
-    public void RejectsBroaderOrEmptySavedRuleLimits()
-    {
-        GeneralResourceLimits technical = CreateLimits();
-        GeneralResourceLimits parent = new(
-            8,
-            0x100,
-            0x100,
-            0x100,
-            [new GeneralSlotLengthLimits("slot", 0x10, 0x40, [0x20, 0x40])]);
-        GeneralResourceLimits broader = new(
-            9,
-            0x100,
-            0x100,
-            0x100,
-            [new GeneralSlotLengthLimits("slot", 0x08, 0x40, [0x20, 0x40])]);
-        GeneralResourceLimits empty = new(
-            8,
-            0x100,
-            0x100,
-            0x100,
-            [new GeneralSlotLengthLimits("slot", 0x10, 0x40, [0x30])]);
-
-        GeneralResourceResolutionResult broaderResult =
-            GeneralResourceLimitResolver.Resolve(
-                technical,
-                Parent(parent),
-                Saved(broader));
-        GeneralResourceResolutionResult emptyResult =
-            GeneralResourceLimitResolver.Resolve(
-                technical,
-                Parent(parent),
-                Saved(empty));
-
-        Assert.False(broaderResult.IsResolved);
-        Assert.Contains(
-            broaderResult.Issues,
-            issue => issue.Code == GeneralAuthoringIssueCodes.SavedRuleBroadensParent);
-        Assert.False(emptyResult.IsResolved);
-        Assert.Contains(
-            emptyResult.Issues,
-            issue => issue.Code == GeneralAuthoringIssueCodes.EffectiveLimitsEmpty);
-    }
-
-    /// <summary>A caller cannot attach Saved Rule provenance for a different exact Parent.</summary>
-    [Fact]
-    public void RejectsSavedRuleWhoseExactParentDoesNotMatchResolvedAuthority()
-    {
-        GeneralResourceLimits limits = CreateLimits();
-        SavedRuleParentIdentity trustedParent = ExactParent("map-a");
-        var savedRuleIdentity = new SavedRuleExecutionIdentity(
-            "rule",
-            "1.0.0",
-            new string('a', 64),
-            ExactParent("map-b"));
-        GeneralAuthoringAdmissionResult result = GeneralAuthoringAdmission.Evaluate(
-            new GeneralMappingDraftState(
-            [
-                CreateRow(
-                    "fill",
-                    GeneralMappingSource.HexFill("A5"),
-                    targetStart: 0,
-                    length: 1),
-            ]),
-            new Dictionary<string, long>(StringComparer.Ordinal)
-            {
-                [CompositionAddressSpaceIds.OutputImage] = 1,
-            },
-            [],
-            limits,
-            new GeneralTrustedParentResourcePolicy(trustedParent, limits),
-            new GeneralSavedRuleResourcePolicy(
-                TrustedPublication(savedRuleIdentity),
-                limits));
-
-        Assert.False(result.IsAdmitted);
-        Assert.Null(result.SavedRuleId);
-        Assert.Null(result.SavedRule);
-        Assert.Contains(
-            result.Issues,
-            issue => issue.Code ==
-                GeneralAuthoringIssueCodes.SavedRuleParentMismatch);
     }
 
     /// <summary>Count, total-write, whole-file, slot, and inline allocation ceilings block before execution.</summary>
@@ -273,8 +181,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
             },
             [new GeneralInputResource("file", 6)],
             technical,
-            Parent(technical),
-            savedRule: null);
+            Parent(technical));
 
         Assert.False(result.IsAdmitted);
         Assert.Contains(result.Issues, issue => issue.Code == GeneralAuthoringIssueCodes.MappingCountExceeded);
@@ -312,8 +219,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
             },
             [],
             limits,
-            Parent(limits),
-            savedRule: null);
+            Parent(limits));
 
         GeneralAuthoringAdmissionIssue issue = Assert.Single(result.Issues);
         Assert.Equal(GeneralAuthoringIssueCodes.InlineMaterializationExceeded, issue.Code);
@@ -337,8 +243,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
             },
             [new GeneralInputResource("file", 0x30)],
             limits,
-            Parent(limits),
-            savedRule: null);
+            Parent(limits));
 
         Assert.True(result.IsAdmitted);
     }
@@ -370,43 +275,6 @@ public sealed partial class GeneralAuthoringAdmissionTests
             result.RequireAdmittedDraft);
     }
 
-    /// <summary>Observed facts and Saved Rule narrowing are retained by the one admitted result.</summary>
-    [Fact]
-    public void UseCaseAppliesSavedRuleNarrowingToObservedLength()
-    {
-        GeneralMappingDraftRow row =
-            CreateRow("file", StampedFile("opaque.bin", 0x28), 0, 4);
-        GeneralResourceLimits parent = CreateLimits(
-            [new GeneralSlotLengthLimits("file", 1, 0x40)]);
-        GeneralResourceLimits savedRule = new(
-            maximumMappingCount: 1,
-            maximumTotalWriteBytes: 4,
-            maximumFileBytes: 0x20,
-            maximumSafeMaterializationBytes: 0x20,
-            [new GeneralSlotLengthLimits("file", 0x10, 0x20)]);
-        GeneralAuthoringAdmissionResult result = GeneralAuthoringAdmissionUseCase.Resolve(
-            new GeneralAuthoringAdmissionRequest(
-                new GeneralMappingDraftState([row]),
-                new Dictionary<string, long>(StringComparer.Ordinal)
-                {
-                    [CompositionAddressSpaceIds.OutputImage] = 4,
-                },
-                new GeneralTrustedParentResourcePolicy(ExactParent("map-a"), parent),
-                Saved(savedRule)));
-
-        Assert.False(result.IsAdmitted);
-        Assert.Equal("profile", result.TrustedParentId);
-        Assert.Equal("test-rule", result.SavedRuleId);
-        Assert.Equal(0x20, result.EffectiveLimits!.MaximumFileBytes);
-        Assert.Equal(0x28, Assert.Single(result.InputResources).LengthBytes);
-        Assert.Contains(
-            result.Issues,
-            issue => issue.Code == GeneralAuthoringIssueCodes.FileSizeExceeded);
-        Assert.Contains(
-            result.Issues,
-            issue => issue.Code == GeneralAuthoringIssueCodes.SlotLengthRejected);
-    }
-
     /// <summary>Total authored write arithmetic fails closed on Int64 overflow.</summary>
     [Fact]
     public void RejectsTotalWriteLengthOverflow()
@@ -435,8 +303,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
             },
             [],
             limits,
-            Parent(limits),
-            savedRule: null);
+            Parent(limits));
 
         Assert.False(result.IsAdmitted);
         Assert.Contains(
@@ -495,8 +362,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
             },
             inputs,
             limits,
-            Parent(parentLimits),
-            savedRule: null);
+            Parent(parentLimits));
     }
 
     private static GeneralResourceLimits CreateLimits(
@@ -514,46 +380,6 @@ public sealed partial class GeneralAuthoringAdmissionTests
         GeneralResourceLimits limits)
     {
         return new GeneralTrustedParentResourcePolicy("test-parent", limits);
-    }
-
-    private static GeneralSavedRuleResourcePolicy Saved(
-        GeneralResourceLimits limits)
-    {
-        var identity = new SavedRuleExecutionIdentity(
-            "test-rule",
-            "1.0.0",
-            new string('a', 64),
-            ExactParent("map-a"));
-        return new GeneralSavedRuleResourcePolicy(
-            TrustedPublication(identity),
-            limits);
-    }
-
-    private static SavedRuleParentIdentity ExactParent(string mapId)
-    {
-        return new SavedRuleParentIdentity(
-            "bundle",
-            "1.0.0",
-            new string('b', 64),
-            "profile",
-            "1.0.0",
-            new string('c', 64),
-            "family",
-            "1.0.0",
-            new string('d', 64),
-            mapId);
-    }
-
-    private static SavedRuleLifecycleSnapshot TrustedPublication(
-        SavedRuleExecutionIdentity identity)
-    {
-        return new SavedRuleLifecycleSnapshot(
-            identity,
-            SavedRuleStorageKind.TrustedCatalog,
-            SavedRuleLifecycleState.Published,
-            hasApproval: true,
-            hasEvidence: true,
-            isTrusted: true);
     }
 
     private static GeneralMappingDraftRow CreateRow(

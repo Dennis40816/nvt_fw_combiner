@@ -6,19 +6,29 @@ namespace NvtFwCombiner.GoldenRegression.Tests;
 /// <summary>Golden tests that exercise the workbench command path for Standard Merge.</summary>
 public sealed class StandardMergeWorkbenchGoldenTests
 {
+    /// <summary>Only the V2 IcRuleGoldenExecutionTests footer binding executes the private footer case, outside Workbench and UI.</summary>
+    [Fact]
+    public void WorkbenchCasesEnumeratePublicInventoryWithoutPrivateOnlyCases()
+    {
+        string[] caseIds = PublicCaseIds();
+
+        Assert.Equal(8, caseIds.Length);
+        Assert.Equal(caseIds.Length, StandardMergeCases().Count);
+        Assert.Equal(2, StandardMergeAliases().Count);
+        Assert.Empty(caseIds.Intersect(CanonicalGoldenTestData.PrivateOnlyCaseIds, StringComparer.Ordinal));
+    }
+
     /// <summary>Verifies each Standard Merge golden case through its own byte-for-byte execution.</summary>
     [Theory]
     [MemberData(nameof(StandardMergeCases))]
-    public async Task WorkbenchBuildStandardMergeMatchesGoldenBytes(string caseId)
+    public async Task WorkbenchBuildStandardMergeMatchesGoldenBytes(string ic, string caseId)
     {
         string goldenRoot = CanonicalGoldenTestData.Root;
         using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-golden");
 
-        JsonElement goldenCase = manifestDocument.RootElement.GetProperty("cases")
-            .EnumerateArray()
-            .Single(item => StringComparer.Ordinal.Equals(item.GetProperty("caseId").GetString(), caseId))
-            .Clone();
+        JsonElement goldenCase = CanonicalGoldenTestData.SelectCase(
+            manifestDocument.RootElement.GetProperty("cases"), ic, caseId);
         var admittedIcIds = GoldenTestHost.Services.CompositionCapabilityExperience.GetIcIds()
             .ToHashSet(StringComparer.Ordinal);
         Assert.Contains($"NT{goldenCase.GetProperty("ic").GetString()}", admittedIcIds);
@@ -27,13 +37,13 @@ public sealed class StandardMergeWorkbenchGoldenTests
     }
 
     /// <summary>Exposes each canonical case identity to discovery and execution evidence.</summary>
-    public static TheoryData<string> StandardMergeCases()
+    public static TheoryData<string, string> StandardMergeCases()
     {
         using JsonDocument manifest = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
-        TheoryData<string> cases = [];
+        TheoryData<string, string> cases = [];
         foreach (JsonElement goldenCase in manifest.RootElement.GetProperty("cases").EnumerateArray())
         {
-            cases.Add(goldenCase.GetProperty("caseId").GetString()!);
+            cases.Add(goldenCase.GetProperty("ic").GetString()!, goldenCase.GetProperty("caseId").GetString()!);
         }
 
         return cases;
@@ -42,14 +52,14 @@ public sealed class StandardMergeWorkbenchGoldenTests
     /// <summary>Verifies the workbench command path can build owner-confirmed Standard Merge aliases.</summary>
     [Theory]
     [MemberData(nameof(StandardMergeAliases))]
-    public async Task WorkbenchBuildStandardMergeAliasMatchesReferenceGoldenBytes(string aliasIc, string referenceIc)
+    public async Task WorkbenchBuildStandardMergeAliasMatchesReferenceGoldenBytes(
+        string aliasIc, string referenceIc, string sourceCaseId)
     {
+        ArgumentNullException.ThrowIfNull(aliasIc);
         string goldenRoot = CanonicalGoldenTestData.Root;
         using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
-        JsonElement goldenCase = manifestDocument.RootElement.GetProperty("cases")
-            .EnumerateArray()
-            .Single(item => item.GetProperty("ic").GetString() == referenceIc)
-            .Clone();
+        JsonElement goldenCase = CanonicalGoldenTestData.SelectCase(
+            manifestDocument.RootElement.GetProperty("cases"), referenceIc, sourceCaseId);
         using var workspace = TempWorkspace.Create($"nvt-fw-combiner-ui-alias-{aliasIc}");
 
         Dictionary<string, string> slotPaths = [];
@@ -76,15 +86,24 @@ public sealed class StandardMergeWorkbenchGoldenTests
     }
 
     /// <inheritdoc/>
-    public static TheoryData<string, string> StandardMergeAliases()
+    public static TheoryData<string, string, string> StandardMergeAliases()
     {
-        TheoryData<string, string> cases = [];
+        string[] publicCaseIds = PublicCaseIds();
+        TheoryData<string, string, string> cases = [];
         foreach (CanonicalGoldenAlias alias in CanonicalGoldenTestData.LoadWorkflowAliases("standard-merge"))
         {
-            cases.Add(alias.Ic[2..], alias.SourceIc[2..]);
+            Assert.Contains(alias.SourceCaseId, publicCaseIds);
+            cases.Add(alias.Ic[2..], alias.SourceIc[2..], alias.SourceCaseId);
         }
 
         return cases;
+    }
+
+    private static string[] PublicCaseIds()
+    {
+        using JsonDocument manifest = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
+        return [.. manifest.RootElement.GetProperty("cases").EnumerateArray()
+            .Select(static goldenCase => goldenCase.GetProperty("caseId").GetString()!)];
     }
 
     private static async ValueTask VerifyGoldenCaseAsync(
@@ -139,10 +158,13 @@ public sealed class StandardMergeWorkbenchGoldenTests
             $"NT51929_FlashCode_D2004T0100_{resolvedAtUtc.ToLocalTime():yyyyMMdd}.bin",
             result.OutputFileName);
         // Overlay rule-closure identity and end-flag tree/receipt custody both contribute.
+        // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
+        // 2026-12-11: the INX footer fingerprint binding and the locked vendor-options source.
         // 2026-12-11: optional AB LDC and LDC version metadata change embedded tree/receipt custody (ADR 0090).
         // 2026-12-12: retiring the Desay AB bindings changes the profile tree fingerprints in that custody.
+        // 2026-12-12: the Customization Features table adds one embedded file (v3 item 54A, ADR 0096).
         Assert.Equal(
-            "29c554773a083cac1f7c2141b0a029b6ef2487b01d9616a49f9b7b4f38efaddb",
+            "dc1460843b82320f8e794bae1576e0faf11c9423eed1d9652e8d0b1120dfe5d0",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],

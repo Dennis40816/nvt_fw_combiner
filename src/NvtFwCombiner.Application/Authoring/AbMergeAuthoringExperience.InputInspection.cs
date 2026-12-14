@@ -88,8 +88,7 @@ internal sealed partial class AbMergeAuthoringExperience
             {
                 capability = retained;
             }
-            return new CompiledAuthoringWorkflowService(new AbMergeAuthoringResolver(
-                context.Topology, _compiler, context.DpMode, capability))
+            return CreateInspectionService(context.Topology, context.DpMode, capability, resolution)
                 .InspectBatch(icId, context.Revision, context.Captured, capability);
         }
         CompiledAuthoringSelectedInput[] normalized = CompiledAuthoringWorkflowService.NormalizeSelectedInputs(

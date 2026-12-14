@@ -19,44 +19,42 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         bool[] written = new bool[stagedSourceBytes.Length];
         foreach (ExternalProcessorStagedSource source in stagedSources)
         {
-            if (source.FirmwareRange.EndExclusive > stagedSourceBytes.LongLength)
+            int conflict = WriteProjection(stagedSourceBytes, written, checked((int)source.FirmwareRange.Start), source.Bytes.Span);
+            if (conflict >= 0)
             {
                 return new CompositionIssue(
-                    ExternalToolIssueCodes.LegacyStagedSourceRangeOutsideInput,
-                    "Staged source bytes target a range outside the staged firmware image.");
-            }
-
-            ReadOnlySpan<byte> bytes = source.Bytes.Span;
-            int targetStart = checked((int)source.FirmwareRange.Start);
-            for (int index = 0; index < bytes.Length; index++)
-            {
-                int targetIndex = targetStart + index;
-                if (written[targetIndex] && stagedSourceBytes[targetIndex] != bytes[index])
-                {
-                    return new CompositionIssue(
-                        ExternalToolIssueCodes.LegacyStagedSourceConflict,
-                        $"Staged source bytes conflict at firmware offset 0x{targetIndex:X}.");
-                }
-
-                stagedSourceBytes[targetIndex] = bytes[index];
-                written[targetIndex] = true;
+                    ExternalToolIssueCodes.LegacyStagedSourceConflict,
+                    $"Staged source bytes conflict at firmware offset 0x{conflict:X}.");
             }
         }
 
         return null;
     }
 
+    // A second projection may repeat a byte but cannot change it.
+    private static int WriteProjection(byte[] target, bool[] written, int offset, ReadOnlySpan<byte> source)
+    {
+        for (int index = 0; index < source.Length; index++)
+        {
+            int position = checked(offset + index);
+            if (written[position] && target[position] != source[index])
+            {
+                return position;
+            }
+
+            target[position] = source[index];
+            written[position] = true;
+        }
+
+        return -1;
+    }
+
     private static CompositionIssue? MaterializeStagedBlockFiles(
         IReadOnlyList<ExternalProcessorProtocolBlock> blocks,
         byte[] firmwareBytes,
-        IReadOnlyList<ExternalProcessorStagedArtifact> stagedArtifacts,
+        Dictionary<string, ExternalProcessorStagedArtifact> artifactsById,
         string binDirectory)
     {
-        if (!TryCreateArtifactIndex(stagedArtifacts, out Dictionary<string, ExternalProcessorStagedArtifact>? artifactsById, out CompositionIssue? artifactIndexIssue))
-        {
-            return artifactIndexIssue;
-        }
-
         Dictionary<string, byte[]> files = new(StringComparer.OrdinalIgnoreCase);
         Dictionary<string, bool[]> written = new(StringComparer.OrdinalIgnoreCase);
         foreach (ExternalProcessorProtocolBlock block in blocks
@@ -68,7 +66,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         {
             if (block.SourceKind == ExternalProcessorProtocolBlockSourceKind.StagedFile &&
                 block.StagedArtifactId is not null &&
-                artifactsById!.TryGetValue(block.StagedArtifactId, out ExternalProcessorStagedArtifact? fileArtifact))
+                artifactsById.TryGetValue(block.StagedArtifactId, out ExternalProcessorStagedArtifact? fileArtifact))
             {
                 if (block.SourceOffset > 0 &&
                     checked(block.SourceOffset + block.FirmwareRange.Length) > fileArtifact.Bytes.Length)
@@ -104,14 +102,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             ReadOnlySpan<byte> sourceBytes;
             if (block.SourceKind == ExternalProcessorProtocolBlockSourceKind.StagedArtifact)
             {
-                if (!artifactsById!.TryGetValue(block.StagedArtifactId!, out ExternalProcessorStagedArtifact? artifact))
-                {
-                    return new CompositionIssue(
-                        ExternalToolIssueCodes.StagedArtifactUnknown,
-                        $"Postbuild block '{block.BlockId}' requires staged artifact '{block.StagedArtifactId}'.",
-                        block.BlockId);
-                }
-
+                ExternalProcessorStagedArtifact artifact = artifactsById[block.StagedArtifactId!];
                 if (checked(block.SourceOffset + block.FirmwareRange.Length) > artifact.Bytes.Length)
                 {
                     return new CompositionIssue(
@@ -142,20 +133,13 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             long requiredLength = checked(block.SourceOffset + block.FirmwareRange.Length);
             byte[] fileBytes = GetOrGrow(files, block.SourceFileName, requiredLength);
             bool[] writtenBytes = GetOrGrow(written, block.SourceFileName, requiredLength);
-            int targetStart = checked((int)block.SourceOffset);
-            for (int index = 0; index < sourceBytes.Length; index++)
+            int conflict = WriteProjection(fileBytes, writtenBytes, checked((int)block.SourceOffset), sourceBytes);
+            if (conflict >= 0)
             {
-                int targetIndex = targetStart + index;
-                if (writtenBytes[targetIndex] && fileBytes[targetIndex] != sourceBytes[index])
-                {
-                    return new CompositionIssue(
-                        ExternalToolIssueCodes.LegacyStagingProjectionConflict,
-                        $"Postbuild block '{block.BlockId}' writes conflicting bytes to staged file '{block.SourceFileName}' at offset 0x{targetIndex:X}.",
-                        block.BlockId);
-                }
-
-                fileBytes[targetIndex] = sourceBytes[index];
-                writtenBytes[targetIndex] = true;
+                return new CompositionIssue(
+                    ExternalToolIssueCodes.LegacyStagingProjectionConflict,
+                    $"Postbuild block '{block.BlockId}' writes conflicting bytes to staged file '{block.SourceFileName}' at offset 0x{conflict:X}.",
+                    block.BlockId);
             }
         }
 
@@ -169,47 +153,35 @@ internal sealed partial class LegacyCombinerProcessorAdapter
 
     private static CompositionIssue? ValidateStagedArtifacts(
         ExternalProcessorProtocolPlan commandPlan,
-        IReadOnlyList<ExternalProcessorStagedArtifact> stagedArtifacts)
+        Dictionary<string, ExternalProcessorStagedArtifact> artifactsById)
     {
-        if (!TryCreateArtifactIndex(stagedArtifacts, out Dictionary<string, ExternalProcessorStagedArtifact>? artifactsById, out CompositionIssue? artifactIndexIssue))
+        HashSet<string> accepted = new(StringComparer.Ordinal);
+        foreach (ExternalProcessorProtocolBlock block in commandPlan.Commands.SelectMany(static command => command.Blocks))
         {
-            return artifactIndexIssue;
-        }
-
-        HashSet<string> requiredArtifactIds = [
-            .. commandPlan.Commands
-                .SelectMany(command => command.Blocks)
-                .Where(block => block.SourceKind == ExternalProcessorProtocolBlockSourceKind.StagedArtifact)
-                .Select(block => block.StagedArtifactId!),
-        ];
-        foreach (string artifactId in requiredArtifactIds)
-        {
-            if (!artifactsById!.ContainsKey(artifactId))
+            if (block.StagedArtifactId is { } id)
             {
-                return new CompositionIssue(
-                    ExternalToolIssueCodes.StagedArtifactUnknown,
-                    $"Selected postbuild command requires staged artifact '{artifactId}'.");
+                if (block.SourceKind == ExternalProcessorProtocolBlockSourceKind.StagedArtifact && !artifactsById.ContainsKey(id))
+                {
+                    return new CompositionIssue(
+                        ExternalToolIssueCodes.StagedArtifactUnknown,
+                        $"Selected postbuild command requires staged artifact '{id}'.");
+                }
+
+                _ = accepted.Add(id);
             }
         }
 
-        HashSet<string> acceptedArtifactIds = [
-            .. commandPlan.Commands
-                .SelectMany(command => command.Blocks)
-                .Where(block => block.StagedArtifactId is not null)
-                .Select(block => block.StagedArtifactId!),
-        ];
-        ExternalProcessorStagedArtifact? unusedArtifact = stagedArtifacts.FirstOrDefault(
-            artifact => !acceptedArtifactIds.Contains(artifact.ArtifactId));
+        string? unusedArtifact = artifactsById.Keys.FirstOrDefault(id => !accepted.Contains(id));
         return unusedArtifact is null
             ? null
             : new CompositionIssue(
                 ExternalToolIssueCodes.StagedArtifactUnused,
-                $"Staged artifact '{unusedArtifact.ArtifactId}' is not consumed by the selected postbuild command plan.");
+                $"Staged artifact '{unusedArtifact}' is not consumed by the selected postbuild command plan.");
     }
 
     private static async ValueTask<CompositionIssue?> VerifyStagedArtifactsUnchangedAsync(
         IReadOnlyList<ExternalProcessorProtocolBlock> blocks,
-        IReadOnlyList<ExternalProcessorStagedArtifact> stagedArtifacts,
+        Dictionary<string, ExternalProcessorStagedArtifact> artifactsById,
         string binDirectory,
         CancellationToken cancellationToken)
     {
@@ -217,64 +189,18 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             .Where(block => block.StagedArtifactId is not null)
             .DistinctBy(block => block.StagedArtifactId, StringComparer.Ordinal))
         {
-            ExternalProcessorStagedArtifact? artifact = stagedArtifacts.FirstOrDefault(
-                candidate => string.Equals(candidate.ArtifactId, block.StagedArtifactId, StringComparison.Ordinal));
-            if (artifact is null)
+            if (artifactsById.TryGetValue(block.StagedArtifactId!, out ExternalProcessorStagedArtifact? artifact))
             {
-                if (block.SourceKind == ExternalProcessorProtocolBlockSourceKind.StagedArtifact)
+                CompositionIssue? issue = await VerifyArtifactAsync(
+                    Path.Combine(binDirectory, block.SourceFileName), artifact, block, cancellationToken).ConfigureAwait(false);
+                if (issue is not null)
                 {
-                    return new CompositionIssue(
-                        ExternalToolIssueCodes.StagedArtifactUnknown,
-                        $"Postbuild block '{block.BlockId}' requires staged artifact '{block.StagedArtifactId}'.",
-                        block.BlockId);
+                    return issue;
                 }
-
-                continue;
-            }
-
-            string artifactPath = Path.Combine(binDirectory, block.SourceFileName);
-            if (!File.Exists(artifactPath))
-            {
-                return new CompositionIssue(
-                    ExternalToolIssueCodes.StagedArtifactModified,
-                    $"External processor removed staged artifact file '{block.SourceFileName}'.",
-                    block.BlockId);
-            }
-
-            if (!await StagedArtifactFileVerifier
-                    .MatchesAsync(artifactPath, artifact.Bytes, cancellationToken)
-                    .ConfigureAwait(false))
-            {
-                return new CompositionIssue(
-                    ExternalToolIssueCodes.StagedArtifactModified,
-                    $"External processor modified immutable staged artifact '{block.StagedArtifactId}'.",
-                    block.BlockId);
             }
         }
 
         return null;
-    }
-
-    private static bool TryCreateArtifactIndex(
-        IReadOnlyList<ExternalProcessorStagedArtifact> stagedArtifacts,
-        out Dictionary<string, ExternalProcessorStagedArtifact>? artifactsById,
-        out CompositionIssue? issue)
-    {
-        artifactsById = new Dictionary<string, ExternalProcessorStagedArtifact>(StringComparer.Ordinal);
-        foreach (ExternalProcessorStagedArtifact artifact in stagedArtifacts)
-        {
-            if (!artifactsById.TryAdd(artifact.ArtifactId, artifact))
-            {
-                issue = new CompositionIssue(
-                    ExternalToolIssueCodes.StagedArtifactDuplicate,
-                    $"Staged artifact '{artifact.ArtifactId}' is supplied more than once.");
-                artifactsById = null;
-                return false;
-            }
-        }
-
-        issue = null;
-        return true;
     }
 
     private static void ResetDirectory(string directory)
@@ -296,7 +222,9 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             return null;
         }
 
-        long minimumLength = GetMinimumCommandOutputLength(command, expectedLength);
+        long minimumLength = command.Blocks.Count == 0
+            ? expectedLength
+            : command.Blocks.Max(block => block.FirmwareRange.EndExclusive);
         if (minimumLength >= expectedLength)
         {
             return null;
@@ -341,8 +269,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                 command.CommandId);
         }
 
-        long minimumLength = GetMinimumCommandOutputLength(command, expectedLength);
-        if (outputLength < minimumLength || tailSnapshot is null)
+        if (tailSnapshot is null || outputLength < tailSnapshot.Start)
         {
             return new CompositionIssue(
                 ExternalToolIssueCodes.OutputLengthChanged,
@@ -362,16 +289,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         return null;
     }
 
-    private static long GetMinimumCommandOutputLength(
-        ExternalProcessorProtocolCommand command,
-        long originalLength)
-    {
-        return command.Blocks.Count == 0
-            ? originalLength
-            : command.Blocks.Max(block => block.FirmwareRange.EndExclusive);
-    }
-
-    private static byte[] GetOrGrow(Dictionary<string, byte[]> files, string fileName, long requiredLength)
+    private static T[] GetOrGrow<T>(Dictionary<string, T[]> files, string fileName, long requiredLength)
     {
         if (requiredLength > int.MaxValue)
         {
@@ -379,51 +297,19 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         }
 
         int length = checked((int)requiredLength);
-        if (!files.TryGetValue(fileName, out byte[]? bytes))
+        if (!files.TryGetValue(fileName, out T[]? bytes) || bytes.Length < length)
         {
-            bytes = new byte[length];
-            files.Add(fileName, bytes);
-            return bytes;
+            Array.Resize(ref bytes, length);
+            files[fileName] = bytes;
         }
 
-        if (bytes.Length >= length)
-        {
-            return bytes;
-        }
-
-        Array.Resize(ref bytes, length);
-        files[fileName] = bytes;
-        return bytes;
-    }
-
-    private static bool[] GetOrGrow(Dictionary<string, bool[]> files, string fileName, long requiredLength)
-    {
-        if (requiredLength > int.MaxValue)
-        {
-            throw new IOException("Staged block file exceeds supported runtime length.");
-        }
-
-        int length = checked((int)requiredLength);
-        if (!files.TryGetValue(fileName, out bool[]? bytes))
-        {
-            bytes = new bool[length];
-            files.Add(fileName, bytes);
-            return bytes;
-        }
-
-        if (bytes.Length >= length)
-        {
-            return bytes;
-        }
-
-        Array.Resize(ref bytes, length);
-        files[fileName] = bytes;
         return bytes;
     }
 
     private static StagingTreePolicy CreateStagingTreePolicy(
         ExternalCombinerToolManifest manifest,
-        ExternalProcessorProtocolPlan commandPlan)
+        ExternalProcessorProtocolPlan commandPlan,
+        Dictionary<string, ExternalProcessorStagedArtifact> artifacts)
     {
         HashSet<string> allowedRelativePaths = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -435,8 +321,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             .Where(static block => block.SourceKind is
                 ExternalProcessorProtocolBlockSourceKind.StagedFile or
                 ExternalProcessorProtocolBlockSourceKind.StagedArtifact)
-            .Select(block => block.SourceFileName)
-            .Distinct(StringComparer.OrdinalIgnoreCase))
+            .Select(block => block.SourceFileName))
         {
             _ = allowedRelativePaths.Add(Path.Combine(BinDirectoryName, stagedFileName));
         }
@@ -446,12 +331,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             _ = allowedRelativePaths.Add(Path.Combine(OutputDirectoryName, extraFileName));
         }
 
-        HashSet<string> allowedRelativeDirectories = new(StringComparer.OrdinalIgnoreCase)
-        {
-            OutputDirectoryName,
-            BinDirectoryName,
-        };
-        return new StagingTreePolicy(allowedRelativePaths, allowedRelativeDirectories);
+        return new StagingTreePolicy(allowedRelativePaths, artifacts);
     }
 
     private static CompositionIssue? ValidateStagingTree(
@@ -461,7 +341,8 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         foreach (string directoryPath in Directory.EnumerateDirectories(runDirectory, "*", SearchOption.AllDirectories))
         {
             string relativePath = Path.GetRelativePath(runDirectory, directoryPath);
-            if (!policy.AllowsDirectory(relativePath))
+            if (!StringComparer.OrdinalIgnoreCase.Equals(relativePath, OutputDirectoryName) &&
+                !StringComparer.OrdinalIgnoreCase.Equals(relativePath, BinDirectoryName))
             {
                 return new CompositionIssue(
                     ExternalToolIssueCodes.StagingUnexpectedDirectory,
@@ -472,7 +353,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         foreach (string filePath in Directory.EnumerateFiles(runDirectory, "*", SearchOption.AllDirectories))
         {
             string relativePath = Path.GetRelativePath(runDirectory, filePath);
-            if (!policy.AllowsFile(relativePath))
+            if (!policy.Files.Contains(relativePath))
             {
                 return new CompositionIssue(
                     ExternalToolIssueCodes.StagingUnexpectedFile,
@@ -483,23 +364,8 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         return null;
     }
 
-    private sealed class StagingTreePolicy(
-        HashSet<string> allowedRelativePaths,
-        HashSet<string> allowedRelativeDirectories)
-    {
-        private readonly HashSet<string> _allowedRelativePaths = allowedRelativePaths;
-        private readonly HashSet<string> _allowedRelativeDirectories = allowedRelativeDirectories;
-
-        internal bool AllowsFile(string relativePath)
-        {
-            return _allowedRelativePaths.Contains(relativePath);
-        }
-
-        internal bool AllowsDirectory(string relativePath)
-        {
-            return _allowedRelativeDirectories.Contains(relativePath);
-        }
-    }
+    private sealed record StagingTreePolicy(
+        HashSet<string> Files, Dictionary<string, ExternalProcessorStagedArtifact> Artifacts);
 
     private sealed record ShortOutputTailSnapshot(long Start, byte[] Bytes);
 }

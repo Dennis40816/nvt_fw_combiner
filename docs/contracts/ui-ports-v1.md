@@ -11,7 +11,7 @@ No firmware bytes, profiles, support, checks, range rules or output behavior cha
 
 ## Shared messages and invariants
 
-`UiPortMessage` contains a localization code plus immutable `RuleValue` arguments.
+`UiPortMessage` contains a localization code plus immutable `Application.UiPorts.RuleValue` arguments.
 No message text is parsed. Collections are non-default
 immutable collections; snapshots are replaced whole. Adapters perform IO, preserve
 last-good state on failure, and translate existing owner results without revalidating
@@ -21,38 +21,17 @@ Members inherited from `IUserScriptLibrary` keep their
 existing behavior: an adapter throws `OperationCanceledException` there. A cancelled catalog call is
 Refused with `Unavailable`.
 
-## C3: one rule row and one file lifecycle
+## C3: rule row type
 
-Port: existing `ISavedRuleFileService`, extended in its Steps partial with ReadSteps
-and EditSteps. Both interface members are abstract. The lifecycle returns Unavailable
-when its format does not implement `ISavedRuleStepCodec`. The existing lifecycle,
-storage and codec remain the sole file owners.
-New projections: `RuleRunStepKind`, `RuleRunStepComparison`, `RuleRunStepCondition`,
-`RuleRunStep`; `SavedRuleStepProjection` and `SavedRuleStepEditResult` are receipts.
+The Saved Rule file lifecycle and step editing ports were removed in 1.3.0 (v3 item 18).
+The row projection types remain in `Application/RuleRun`: `RuleRunStepKind`,
+`RuleRunStepComparison`, `RuleRunStepCondition`, `RuleRunStep` and `RuleRunHandle`.
 General Merge and General Replace use this same row type. `RuleRunHandle` retains
 the original canonical declaration and kind-specific data; a row is neither a second
 Saved Rule declaration nor an executable operation. Input/output ranges reuse checked
 `FirmwareAddressedRange` / `ByteRange`: named spaces, half-open bounds. Length and
 output address are derived. Conditions are conjunctive; canonical intervals project
 as AtLeast plus Below. The canonical evaluator alone decides conditions.
-The Steps extension of `SavedRuleDocumentLifecycleUseCase` uses
-`SavedRuleStepCodec` to project `SavedRuleStep` / `IcStep`, edits through
-`SavedRuleReader` / `SavedRuleWriter`, then uses the existing Edit/Save lifecycle.
-Disposition: **reuse** lifecycle, revision, diagnostics and RuleRun; **extend-owner**
-for row projection; **reject-duplicate** step grammar, writer or Merge/Replace model.
-Legacy files return RebuildRequired; unknown fields return InvalidDocument with
-UnknownField diagnostics; changed raw bytes return ChangedOnDisk with observed revision.
-All other existing `SavedRuleFileStatus` refusals remain intact; no exception text parsing.
-Current v1 cannot persist enabled/notes, conditions or all canonical step kinds;
-unsupported edits return InvalidDocument plus `saved-rule.step.unsupported-edit`.
-A script row with an explicit phase cannot move to another list that disagrees with
-that phase. Reordering such a row inside `steps` does not change its run phase. A
-document with comments refuses step reads and step edits. A new row needs a retained
-built-in row as its template, and a row keeps its region. Other refusals include
-`saved-rule.step.stale-handle`, `saved-rule.step.region-reference-required`,
-`saved-rule.step.invalid-list`, `saved-rule.step.invalid-row`,
-`saved-rule.steps.invalid-session`, an invalid range or scalar, and a duplicate id.
-Opaque handles must be scoped to their opened declaration. Preserve all non-edited data.
 
 ## C4: script library and run data
 
@@ -85,11 +64,11 @@ and every known rule reference. The dormant adapter leaves `LastRun` null.
 Globals retain order. Skips are exact name/hash identities, scoped to the query/run;
 stale skips remain declared but cannot skip a changed hash or rewrite the previous run.
 Owner decision 2026-12-05: every run requires its exact hashes in
-`RuleRunRequest.AllowedScriptHashes`. Import and settings writes never approve.
+`UserScriptRunPreparationRequest.AllowedScriptHashes`. Import and settings writes never approve.
 The persisted approval ports and operations are removed. Legacy approval files
-are left untouched and cannot admit any run. RuleRun/sequence returns every
+are left untouched and cannot admit any run. Script preparation returns every
 missing name/hash together before execution.
-`RuleRunScriptAudit` retains all existing warning enums, regions/ranges, lengths,
+`Application.UserScripts.UserScriptRunAudit` retains all existing warning enums, regions/ranges, lengths,
 script-authored messages and skip/applicability dispositions. Translate host warnings
 from enum plus audit facts; render script-authored text as data, never parse host prose.
 
@@ -109,8 +88,8 @@ The request owns normalized `AllowedScriptHashes` for this attempt and nullable
 `UserScriptSequenceStep` values with empty parameters, existing timeout defaults and
 path-free interpreter descriptors. Interpreter selection remains the catalog's one known
 interpreter per language; an absent automatic interpreter returns `InterpreterNotFound`.
-`Confirmation` reuses `RuleRunResult.ConfirmationRequired`, containing every missing
-`RuleRunConfirmation("rule.script.approval-required", Subject) { Sha256 }` at once.
+`Confirmation` carries `Application.UserScripts.UserScriptConfirmations` with every missing
+`UserScriptConfirmation("rule.script.approval-required", Subject) { Sha256 }` at once.
 Consent is hash-based, so aliases of allowed bytes need no additional grant.
 
 The screen retries with the confirmed hashes and preparation revision. The accepted
@@ -205,8 +184,8 @@ removal with `InterpreterNotFound`, so Desktop wiring waits for a screen that ca
 from that refusal. The catalog lives under the explicitly supplied local state directory
 and uses the existing staged host and process runner for version probes only, without a
 configured script execution adapter. Construction does not read or create the store.
-Persistence and wiring tests use isolated local-state directories. Script execution, the
-sequence and the rule-run route remain dormant under ADR 0086.
+Persistence and wiring tests use isolated local-state directories. Composition owns
+the Customized Merge script sequence. Catalog registration alone does not enable it.
 
 ## C5: generic vendor options
 
@@ -308,16 +287,15 @@ observer dispatch and direct Presentation access to footer calculators/builders.
 ## Evidence and remaining work
 
 Use a fake when a test needs a controlled dependency. Reuse existing fixtures and
-contract tests. The existing C3 and C4 contract suites live in
+contract tests. The existing C4 contract suite lives in
 `tests/NvtFwCombiner.Application.Tests/UiPorts`, and C5's suite lives in
 `tests/NvtFwCombiner.Bootstrap.Tests/UiPorts`; fixture drivers arrange real sources
-and failures when an adapter runs the same suite. The existing C3 and C4 fakes
+and failures when an adapter runs the same suite. The existing C4 fakes
 include empty, normal, each refusal and 500-row data; C5 uses synthetic
 vendor/capability publications, including empty and missing-default cases.
 The existing fakes are not production implementations.
 The existing Presentation architecture guard is extended with forbidden owner symbols
 and negative controls; staging registration guards remain in force.
 Undecided/outside this contract: production adapter wiring beyond the C4 registration above,
-source-shadow scalar rewrite,
-typed new-step creation, persisted enabled/notes and wider Saved Rule step vocabulary.
-Those operations must remain unavailable/refused until their owners support them.
+source-shadow scalar rewrite.
+That operation must remain unavailable/refused until its owner supports it.
