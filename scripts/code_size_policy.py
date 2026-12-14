@@ -13,13 +13,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 if __package__:
-    from .authority_check import AuthorityError, Git
     from .ci_scope import event_revisions
-    from .dup_ratchet import read_source_files
+    from .dup_ratchet import git, read_source_files
 else:
-    from authority_check import AuthorityError, Git
     from ci_scope import event_revisions
-    from dup_ratchet import read_source_files
+    from dup_ratchet import git, read_source_files
 
 
 EXCLUDED_DIRECTORY_NAMES = frozenset(
@@ -213,7 +211,7 @@ def measure_code_size(root: Path, base: str | None = None, head: str = "HEAD") -
     """Count each tracked file once. Only the head needs type diagnostics."""
     base_total = None
     if base is not None:
-        merge_base = Git(root).merge_base(base, head)
+        merge_base = git(root, "merge-base", base, head).decode().strip()
         base_total = sum(_nonblank_line_count(text) for _, text in _product_sources(root, merge_base))
 
     counts: dict[str, int] = {}
@@ -262,7 +260,7 @@ def validate_code_size_policy(root: Path, base: str | None = None) -> list[str]:
         if base is None and os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
             _, base, head = event_revisions(os.environ)
         snapshot = measure_code_size(root, base, head)
-    except (AuthorityError, KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
         return [f"Cannot measure source size: {error}"]
 
     total = snapshot.production_nonblank
