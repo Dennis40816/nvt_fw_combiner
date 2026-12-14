@@ -63,8 +63,10 @@ internal static partial class IcPublishedRouteAdmission
                 DynamicPublication = IcContractProjector.ReadDynamicPublication(node),
             }, node.Mark));
         }
-        return IcFileTreeLoader.BindVendorOptions(new IcRuleCatalog(catalog with { Ics = IcFileTreeLoader.BindFeatures(catalog.Ics, documents) },
-            routes), documents);
+        IcRuleCatalog bound = catalog with { Ics = IcFileTreeLoader.BindFeatures(catalog.Ics, documents) };
+        ImmutableArray<IcVendorCapability> vendors = IcFileTreeLoader.BindVendorOptions(
+            bound with { PublishedRoutes = [.. routes.Select(static item => item.Route)] }, documents);
+        return new IcRuleCatalog(bound with { VendorCapabilities = vendors }, routes);
     }
 
     private static IcPublishedProfile ReadPublishedProfile(YamlNode node)

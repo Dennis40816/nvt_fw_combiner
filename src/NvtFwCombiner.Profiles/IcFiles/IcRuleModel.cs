@@ -22,6 +22,7 @@ internal sealed record IcRuleCatalog(
     internal IcRuleCatalog(IcRuleCatalog source, List<(IcPublishedRoute Route, SourceMark Mark)> routes)
         : this(source.Ics, source.Rules, source.Invocations)
     {
+        VendorCapabilities = source.VendorCapabilities;
         // Selection applies static traces from the complete declaration set. Proofs must bind to this instance.
         PublishedRoutes = [.. routes.Select(static item => item.Route)];
         IcCatalogProjectionResult result = IcCatalogProjector.Project(this, PublishedRoutes.Select(static row => row.Publication));

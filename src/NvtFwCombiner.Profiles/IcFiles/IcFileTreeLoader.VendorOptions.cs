@@ -14,7 +14,7 @@ internal sealed record IcVendorCapability(
 
 internal static partial class IcFileTreeLoader
 {
-    internal static IcRuleCatalog BindVendorOptions(
+    internal static ImmutableArray<IcVendorCapability> BindVendorOptions(
         IcRuleCatalog catalog, ImmutableDictionary<string, YamlMapping> documents)
     {
         YamlMapping[] declarations = [.. documents.Where(static pair => pair.Key.StartsWith("catalog/", StringComparison.Ordinal))
@@ -59,7 +59,7 @@ internal static partial class IcFileTreeLoader
             }
             capabilities.Add(new IcVendorCapability(Text(node, "id"), vendorId, run, routeIds, methods));
         }
-        return catalog with { VendorCapabilities = capabilities.ToImmutable() };
+        return capabilities.ToImmutable();
     }
 
     private static ImmutableArray<IcFooterMethod> ReadFooterMethods(
