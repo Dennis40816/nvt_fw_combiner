@@ -5,9 +5,6 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Localizes typed Application blockers without deciding readiness or blocker priority.</summary>
 internal static class CapabilityBlockerText
 {
-    // Presentation may not reference the external tool namespace; a test pins this to the Application code.
-    private const string ExternalEnvironmentUnavailable = "external-environment.unavailable";
-
     internal static string FormatCapabilityActionBlocker(this ShellTextResources text, CapabilityActionBlocker blocker)
     {
         ArgumentNullException.ThrowIfNull(blocker);
@@ -24,7 +21,7 @@ internal static class CapabilityBlockerText
             CapabilityActionReadinessIssueCodes.InputPending =>
                 text.SelectLanguage("Build prerequisites are not ready; check the workflow selection and required inputs.", "Build 所需條件尚未就緒，請確認工作流程選擇及必要輸入。"),
             CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked when
-                blocker.RuntimeDependencyIssueCode == ExternalEnvironmentUnavailable =>
+                blocker.HasUnavailableEnvironmentCause() =>
                 text.SelectLanguage("External tools are unavailable; select Refresh under System activity in Message Center.", "外部工具目前無法使用，請在訊息中心的「系統活動」按「重新整理」。"),
             CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked =>
                 text.SelectLanguage("A required external tool is not ready; select Refresh under System activity in Message Center.", "必要的外部工具尚未就緒，請在訊息中心的「系統活動」按「重新整理」。"),
