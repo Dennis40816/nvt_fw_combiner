@@ -34,7 +34,7 @@ internal sealed partial class AtomicBundleCompositionOutputWriter
         catch (Exception exception) when (StringComparer.Ordinal.Equals(role, "intermediate") &&
             (exception is IOException or UnauthorizedAccessException or ArgumentException))
         {
-            throw AtomicFileCompositionOutputWriter.CreateIntermediateRefusal("ab-merge.intermediate.commit-failed",
+            throw AtomicFileCompositionOutputWriter.CreateIntermediateRefusal(CompositionRunIssueCodes.AbIntermediateCommitFailed,
                 "The required output pair could not be published", exception);
         }
     }
