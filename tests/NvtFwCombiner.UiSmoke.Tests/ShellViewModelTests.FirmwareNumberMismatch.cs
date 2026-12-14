@@ -14,7 +14,7 @@ public sealed partial class CtrlRamWorkflowTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-context-preservation");
-        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926"));
+        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
         int reads = 0;
         MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
         {

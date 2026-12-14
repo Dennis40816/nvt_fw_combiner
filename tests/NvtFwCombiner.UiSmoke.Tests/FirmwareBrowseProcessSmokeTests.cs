@@ -103,7 +103,7 @@ public sealed partial class FirmwareBrowseProcessSmokeTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-picker-cancel");
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await Task.Run(() =>
         {
             MainWindowViewModel prepared = PresentationTestHost.CreateViewModel();

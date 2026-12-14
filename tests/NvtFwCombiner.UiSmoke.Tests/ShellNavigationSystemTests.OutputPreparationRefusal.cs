@@ -14,7 +14,7 @@ public sealed partial class ShellNavigationSystemTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("ui-replace-exact-session-refusal");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
         CompositionRunContext original = viewModel.Replace.CaptureRunContext(viewModel.Replace.SelectedReplaceMode, build: true);
         ActiveSessionSnapshot older = Assert.IsType<ActiveSessionSnapshot>(original.AcceptedSession);

@@ -5,6 +5,8 @@ namespace NvtFwCombiner.Domain.Firmware.Integrity;
 /// <summary>Builds a footer from supplied values without reading a clock, choosing method codes or appending output.</summary>
 internal static class VendorFooterBuilder
 {
+    internal const int Length = 16;
+
     /// <summary>Uses the supplied calendar fields to second precision, without time-zone conversion.</summary>
     internal static VendorFooterBuildResult Build(
         ReadOnlySpan<byte> coveredBytes,
@@ -44,7 +46,7 @@ internal static class VendorFooterBuilder
             return VendorFooterBuildResult.Failure(error);
         }
 
-        byte[] footer = new byte[16];
+        byte[] footer = new byte[Length];
         footer[0] = Bcd(localDateTime.Year / 100);
         footer[1] = Bcd(localDateTime.Year % 100);
         footer[2] = Bcd(localDateTime.Month);
