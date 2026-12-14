@@ -237,7 +237,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 bool mergeLayoutPublished = false;
                 try
                 {
-                    if (context.IsMerge) { _merge.RefreshMergeMemoryMapState(); }
                     await Task.Yield();
                     cancellationToken.ThrowIfCancellationRequested();
                     FirmwareInspectionSnapshotInput[] inputs =
@@ -495,6 +494,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         }
 
         NotifySlotFileOutputNames();
+        if (context.IsMerge) { _merge.RefreshMergeMemoryMapState(refreshAuthoring: false); }
         return RunFirmwareInspectionAsync(context, items, cancellationToken);
     }
 

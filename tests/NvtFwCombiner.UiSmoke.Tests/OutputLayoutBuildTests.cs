@@ -143,6 +143,45 @@ public sealed class OutputLayoutBuildTests
         Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
     }
 
+    /// <summary>A reselection withdraws at once, even while an earlier inspection has not stopped yet.</summary>
+    [AvaloniaTheory]
+    [InlineData(CompositionSlotIds.MergeDp)]
+    [InlineData(CompositionAddressSpaceIds.DpAbInput)]
+    public async Task MergeReselectionWithdrawsBeforeTheEarlierInspectionStops(string slotId)
+    {
+        using var workspace = TempWorkspace.CreateShort();
+        StaleOutputLayoutTests.ControlledInspection? controlled = null;
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
+            firmwareInspectionDecorator: inner => controlled = new(inner));
+        FirmwareSlotViewModel dp = await LoadDpAsync(host, slotId);
+        MergePresentationViewModel merge = host.Shell.Merge;
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int calls = 0;
+        controlled!.Intercept = async (_, result) =>
+        {
+            if (Interlocked.Increment(ref calls) == 1)
+            {
+                entered.SetResult();
+                await release.Task;
+            }
+            return result;
+        };
+        Task earlier = host.Shell.WorkflowSession.SetSlotFileAsync(slotId, dp.FilePath!, TestContext.Current.CancellationToken);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        List<OutputLayoutPublication> publications = Observe(merge.OutputLayout);
+
+        Task later = host.Shell.WorkflowSession.SetSlotFileAsync(slotId, dp.FilePath!, TestContext.Current.CancellationToken);
+
+        Assert.False(earlier.IsCompleted);
+        Assert.False(Assert.Single(publications).Panel!.CanShowMap);
+        release.SetResult();
+        await Task.WhenAll(earlier, later);
+        await host.SettleAsync();
+        Assert.True(publications[^1].Panel!.CanShowMap);
+        Assert.Same(publications[^1].Panel, host.Model);
+    }
+
     private static async Task<FirmwareSlotViewModel> LoadDpAsync(MergeOutputLayoutTestHost host, string slotId)
     {
         if (slotId == CompositionSlotIds.MergeDp) { await host.LoadStandardAsync(); }
