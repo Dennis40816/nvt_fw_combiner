@@ -40,6 +40,7 @@ public sealed partial class AbMergeFormatAdmissionTests
                 AbMergeAuthoringExperience.ProjectEventBufferFormat(space, selection));
             Assert.Equal(raw, observation.RawByte);
             Assert.Equal(name, observation.DetectedDisplayName);
+            Assert.Equal(name ?? selection.DisplayName, observation.PreferredDisplayName);
             Assert.Equal(selection.DisplayName, observation.DisplayName);
             Assert.Equal(configuration.Generation, observation.ConfigurationGeneration);
             Assert.Equal(ConfigHash, observation.ConfigurationSourceSha256);
