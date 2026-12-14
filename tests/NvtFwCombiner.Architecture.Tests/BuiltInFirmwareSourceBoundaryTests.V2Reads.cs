@@ -43,8 +43,6 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
             "V2 source envelope and firmware-version edit request."),
         ("BuiltInCtrlRamAuthoringAdapter.V2.cs", "CreateCompileRequest", "BuiltInV2BundleRegistry.All", 1,
             "V2 source envelope and firmware-version edit request."),
-        ("BuiltInFirmwareInspection.Metadata.cs", "TryResolveNumberTokenForFirmwareConfig", "CtrlRamV2RouteRegistry.TryResolve", 1,
-            "V2 CtrlRAM branch association for number suggestion."),
         ("BuiltInGeneralAuthoringPlanner.cs", "CanPlanGeneralReplace", "BuiltInV2RegistrationRegistry.GeneralReplaceByIc", 1,
             "V2 General Replace route availability."),
         ("BuiltInGeneralAuthoringPlanner.cs", "GetGeneralMergeAdmission", "BuiltInV2RegistrationRegistry.GeneralMergeByIc", 1,
@@ -333,7 +331,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         Assert.All(RemainingV2Reads, static point => Assert.False(string.IsNullOrWhiteSpace(point.Fact)));
         Assert.All(RemainingV2Reads, point => Assert.True(File.Exists(Path.Combine(root, CompositionPath, point.File)), point.File));
         Assert.Empty(unexpected);
-        Assert.True(RemainingV2Reads.Sum(static point => point.Count) <= 234, "Frozen total: 234 V2 reads; lower it as reads migrate.");
+        Assert.True(RemainingV2Reads.Sum(static point => point.Count) <= 233, "Frozen total: 233 V2 reads; lower it as reads migrate.");
     }
 
     /// <summary>The same listed consumer cannot add a read, move it to a new member or read a new symbol.</summary>

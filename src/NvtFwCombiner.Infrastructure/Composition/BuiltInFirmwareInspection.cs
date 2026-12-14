@@ -380,7 +380,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             ReadFirmwareConfigMetadata(firmwareConfig, postbuildProfile),
             dpMetadata.Version,
             dpMetadata.Cmi,
-            ReadFirmwareContextSuggestion(inspection._projection, icId, firmwareConfig),
+            inspection.ReadFirmwareContextSuggestion(postbuildProfile, icId, firmwareConfig),
             ctrlRamDisplay,
             artifactKind)
         {
@@ -464,20 +464,23 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             : null;
     }
 
-    private static FirmwareContextSuggestion? ReadFirmwareContextSuggestion(
-        ICompositionCapabilityExperience projection,
+    private FirmwareContextSuggestion? ReadFirmwareContextSuggestion(
+        LegacyCombinerPostbuildProfile? profile,
         string icId,
         FirmwareConfigMetadata? metadata)
     {
-        return metadata is { ChipNumber: not 0 } firmwareConfig &&
-            TryResolveNumberTokenForFirmwareConfig(
-                projection,
-                icId,
-                firmwareConfig,
-                out string? numberToken)
+        if (profile is null || metadata is not { ChipNumber: not 0 } firmwareConfig)
+        {
+            return null;
+        }
+
+        LegacyCombinerPostbuildPlanSelector[] matches = [.. profile.PlanSelectors.Where(selector =>
+            selector.MatchesReportedChipCount(firmwareConfig.ChipNumber))];
+        return matches is [LegacyCombinerPostbuildPlanSelector match] &&
+            _firmwareSource.HasCtrlRamBranch(profile.ResolvePlan(match))
                 ? new FirmwareContextSuggestion(
                     icId,
-                    numberToken!,
+                    match.Token,
                     firmwareConfig.ChipNumber,
                     firmwareConfig.CommonFwVersion,
                     firmwareConfig.ProjectId)
