@@ -22,7 +22,7 @@ public sealed class CanonicalSourceProjectionByteShapeTests
     [Fact]
     public async Task Nt51929DpAndTpAcceptStandaloneOrSameIcFlashCodeAsync()
     {
-        GoldenEvidence golden = ReadGoldenEvidence("51929");
+        GoldenEvidence golden = ReadGoldenEvidence("51929", "nt51929-gen-flash");
         CompiledComposition composition = V2StandardMergeGoldenTestSupport.CompileV2(
             V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
                 Nt51929BundleDirectory,
@@ -243,10 +243,10 @@ public sealed class CanonicalSourceProjectionByteShapeTests
                     operation.TargetSpaceId, operation.TargetRange)));
     }
 
-    private static GoldenEvidence ReadGoldenEvidence(string ic)
+    private static GoldenEvidence ReadGoldenEvidence(string ic, string caseId)
     {
         System.Text.Json.JsonElement goldenCase =
-            V2StandardMergeGoldenTestSupport.ReadGoldenCase(ic);
+            V2StandardMergeGoldenTestSupport.ReadGoldenCase(ic, caseId);
         return new GoldenEvidence(
             V2StandardMergeGoldenTestSupport.ReadInputs(goldenCase.GetProperty("inputs")),
             V2StandardMergeGoldenTestSupport.ReadManifestFile(

@@ -41,7 +41,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         else
         {
             Dictionary<string, byte[]> inputs = V2StandardMergeGoldenTestSupport.ReadInputs(
-                V2StandardMergeGoldenTestSupport.ReadGoldenCase("51923").GetProperty("inputs"));
+                V2StandardMergeGoldenTestSupport.ReadGoldenCase("51923", "nt51923-gen-flash").GetProperty("inputs"));
             session = await AcceptStandardSessionAsync(CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs), "NT51923");
         }
 

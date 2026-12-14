@@ -12,7 +12,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task MergeTpSelectionUsesOneBatchAndDpCannotApplyVerifiedContext()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement fixture = golden.CaseByIc("51926");
+        JsonElement fixture = golden.CaseByIc("51926", "nt51926-gen-flash");
         string dpPath = golden.ManifestPath(fixture.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(fixture.GetProperty("inputs").GetProperty("tp-input"));
         var batches = new List<FirmwareInspectionSnapshotInput[]>();

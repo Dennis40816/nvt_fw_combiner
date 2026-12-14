@@ -23,7 +23,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task OutputDeliveryModalOwnsLiveInertAndFocusLifecycle()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await Task.Run(
             () => CreateReadyStandardMergeAsync(golden, goldenCase));
         var build = new Button { Content = "Build" };
@@ -111,7 +111,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task OutputDeliveryModalRemainsEnabledInProductionHost()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await Task.Run(
             () => CreateReadyStandardMergeAsync(golden, goldenCase));
         PresentationHostServices services = PresentationTestHost.CreateServices("ui-smoke");
@@ -313,7 +313,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergeBuildCommandRequiresSharedOutputConfirmation()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, goldenCase);
 
         await viewModel.Merge.BuildMergeCommand.ExecuteAsync(null);
@@ -335,7 +335,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task OutputConfirmationEditsLooseNameWithoutMisreportingAutomaticIdentity()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, goldenCase);
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
 
@@ -361,7 +361,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task OutputConfirmationReviewStateUsesExplicitDisclosureAndBundleEditAdmission()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, goldenCase);
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
 
@@ -396,7 +396,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task OutputConfirmationCancelRetainsStateWithoutFilesystemMutation()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         using TempWorkspace destination = TempWorkspace.Create();
         MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, goldenCase);
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
@@ -418,7 +418,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task BundleConfirmationBuildsOnlyInsideAtomicFolder()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         using TempWorkspace destination = TempWorkspace.Create();
         MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, goldenCase);
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
@@ -446,7 +446,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task BundleDisabledBuildsOneLoosePrimaryOutput()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         using TempWorkspace destination = TempWorkspace.Create();
         MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, goldenCase);
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
@@ -467,7 +467,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task OutputConfirmationRejectsStaleAcceptedSessionWithoutWriting()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         using TempWorkspace destination = TempWorkspace.Create();
         MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, goldenCase);
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
@@ -488,7 +488,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task OutputConfirmationExcludesSettingsAndCompositionActions()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, goldenCase);
 
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
@@ -504,7 +504,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task OutputConfirmationPreservesAutomaticNameReportIdentity()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         using TempWorkspace automaticDestination = TempWorkspace.Create();
         MainWindowViewModel automatic = await CreateReadyStandardMergeAsync(golden, goldenCase);
         await automatic.Merge.RequestBuildOutputDeliveryAsync();
