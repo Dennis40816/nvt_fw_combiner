@@ -178,6 +178,7 @@ public sealed class OutputLayoutBuildTests
         release.SetResult();
         await Task.WhenAll(earlier, later);
         await host.SettleAsync();
+        Assert.Equal(2, publications.Count);
         Assert.True(publications[^1].Panel!.CanShowMap);
         Assert.Same(publications[^1].Panel, host.Model);
     }

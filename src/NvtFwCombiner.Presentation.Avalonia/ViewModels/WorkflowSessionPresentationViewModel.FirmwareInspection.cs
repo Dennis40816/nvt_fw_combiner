@@ -494,7 +494,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         }
 
         NotifySlotFileOutputNames();
-        if (context.IsMerge) { _merge.RefreshMergeMemoryMapState(refreshAuthoring: false); }
+        if (context.IsMerge && items.Count > 0) { _merge.RefreshMergeMemoryMapState(refreshAuthoring: false); }
         return RunFirmwareInspectionAsync(context, items, cancellationToken);
     }
 
