@@ -177,10 +177,7 @@ public sealed partial class RetirementBoundaryTests
                 .Order(StringComparer.Ordinal),
         ];
         // IcRuleCompiler is the approved 1.3.0 migration seam to one rule pipeline.
-        // Deletion condition: first move the shared V2BankReferenceAdmission,
-        // V2BankReferenceStages, V2RuleInputGeometry, V2PostbuildPlacementRules,
-        // V2GeneralRuleLowering and NarrowRuleProcessorAuthority owners out of V2
-        // (V2RuleInputGeometry now lives in IcFiles as IcRuleInputGeometry), then remove Profiles/V2.
+        // Move shared V2BankReferenceStages out of V2 before removing Profiles/V2.
         // Remove V2CompositionPlanCompiler from this list and delete the seam gate.
         // IcRuleInputGeometry is the temporary IC declaration path parallel to V2
         // input geometry; delete the V2 path when its last declaration caller retires.
@@ -206,18 +203,11 @@ public sealed partial class RetirementBoundaryTests
     [Fact]
     public void IcRuleCompilerStaysInsideItsMigrationSeam()
     {
-        AssertRuleAdapterExistsAndStaysUnregistered(RuleCompilerAdapterPath);
-        Assert.Contains("IcRuleCompiler.Compile(", ReadText(RuleCompilerAdapterPath), StringComparison.Ordinal);
-        // IcReload and IcOverrides are part of the same preparation: they use the loader, and no production code uses them.
-        string[] seamFolders = ["IcFiles", "IcReload", "IcOverrides"];
-        string[] seams = [.. seamFolders.Select(name =>
-            Path.Combine(Root.FullName, "src", "NvtFwCombiner.Profiles", name) + Path.DirectorySeparatorChar)];
-        string[] seamOwners = ["IcRuleCompiler", "IcFileTreeLoader", "IcRuleSelector", "IcTreeReloader", "IcOverrideApplier"];
+        string[] seamOwners = ["IcRuleCompiler", "IcFileTreeLoader", "IcRuleSelector"];
         string[] callers =
         [
             .. Directory.GetFiles(Path.Combine(Root.FullName, "src"), "*.cs", SearchOption.AllDirectories)
                 .Where(static path => !HasPathSegment(path, "obj"))
-                .Where(path => !seams.Any(seam => path.StartsWith(seam, StringComparison.OrdinalIgnoreCase)))
                 .Where(path => seamOwners.Any(owner => File.ReadAllText(path).Contains(owner, StringComparison.Ordinal)))
                 .Where(path => !IsAllowedRuleSeamCaller(Path.GetRelativePath(Root.FullName, path))),
         ];

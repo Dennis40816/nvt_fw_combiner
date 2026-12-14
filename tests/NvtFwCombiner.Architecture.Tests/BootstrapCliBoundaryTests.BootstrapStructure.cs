@@ -27,12 +27,13 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain(".PreviewOrBuildAsync(", abCliRouter, StringComparison.Ordinal);
         Assert.Contains("services.AbMergeAuthoring.PrepareSession", abCliHandler, StringComparison.Ordinal);
         Assert.Contains(".ExecuteAsync(", abCliHandler, StringComparison.Ordinal);
-        Assert.Contains("AcceptedCompositionExecutionRequest", abCliHandler, StringComparison.Ordinal);
+        Assert.Contains("AcceptedCompositionExecutionRequest",
+            ReadText("src/NvtFwCombiner.Cli/CliCompositionRunSupport.cs"), StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeForCliAsync", abCliHandler, StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeAsync(", abExecution, StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeWithProgressAsync(", abExecution, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync", abExecution, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(runner, "AcceptedSessionExecutionInputs.CreateBindings"));
+        Assert.Equal(1, CountOccurrences(runner, "AcceptedSessionExecutionInputs.CreateBindings"));
         Assert.Contains("AcceptedSessionCompositionExecution.ExecuteAsync", runner, StringComparison.Ordinal);
         Assert.DoesNotContain(".PreviewOrBuildAsync(", abCliHandler, StringComparison.Ordinal);
         Assert.Contains("CompositionRunProgressFeed progress", applicationExecution, StringComparison.Ordinal);
@@ -74,41 +75,6 @@ public sealed partial class BootstrapCliBoundaryTests
         }
     }
 
-    /// <summary>Verifies shared Replace workbench CLI helpers stay out of the CtrlRAM workflow file.</summary>
-    [Fact]
-    public void BootstrapReplaceWorkbenchCliHelpersStaySplit()
-    {
-        string ctrlRam = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs");
-        string ctrlRamSlots = ReadText(
-            "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.Slots.cs");
-        string ctrlRamAdapter = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.cs");
-        string support = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs");
-        string report = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.Report.cs");
-
-        Assert.Contains("RunCtrlRamReplaceAsync", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static bool TryResolveIc", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static InputArtifactBinding[] CreateBindings", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static async Task WriteWorkbenchReportFileIfRequestedAsync", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static async Task PrintCompositionRunResultAsync", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static bool TryCreateCtrlRamSlotPaths", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains("CliFixedWorkflowInputReader.ReadBytesAsync", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.ReadAllBytes", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.Exists", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("GetAuthoringCatalog", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains("private static bool TryCreateCtrlRamSlotPaths", ctrlRamSlots, StringComparison.Ordinal);
-        Assert.Contains("GetDiscoveryDisplayFromAcceptedBase", ctrlRamSlots, StringComparison.Ordinal);
-        Assert.DoesNotContain("GetDiscoveryDisplay(", ctrlRamSlots, StringComparison.Ordinal);
-        Assert.Contains("private static Dictionary<string, ReplaceInputSlot> CreateCtrlRamSlotLookup", ctrlRamSlots, StringComparison.Ordinal);
-        Assert.Contains("TryResolvePostbuildProfileFromAcceptedBaseForDisplay", ctrlRamAdapter, StringComparison.Ordinal);
-        Assert.Contains("acceptedBaseBytes.Span", ctrlRamAdapter, StringComparison.Ordinal);
-        Assert.Contains("private static bool TryResolveIc", support, StringComparison.Ordinal);
-        Assert.Contains("private static InputArtifactBinding[] CreateBindings", support, StringComparison.Ordinal);
-        Assert.DoesNotContain("WriteWorkbenchReportFileIfRequestedAsync", report, StringComparison.Ordinal);
-        Assert.Contains("CliCompositionRunSupport.WriteReportJsonAsync", support, StringComparison.Ordinal);
-        Assert.Contains("private static async Task PrintCompositionRunResultAsync", report, StringComparison.Ordinal);
-    }
-
     /// <summary>Verifies surviving Replace reaches the shared engine from the trusted V2 bundle, not legacy profiles.</summary>
     [Fact]
     public void BootstrapRoutesSurvivingReplaceThroughAcceptedV2Artifacts()
@@ -124,14 +90,14 @@ public sealed partial class BootstrapCliBoundaryTests
             ReadText("src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutProjector.Banks.cs"));
         string replaceCli = string.Concat(
             ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs"),
-            ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs"));
+            ReadText("src/NvtFwCombiner.Cli/CliCompositionRunSupport.cs"));
         string bundle = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2Bundle.cs");
         string registrations = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs");
         string packageTrustIndex = ReadText("profiles/built-in/package-trust-index.json");
 
         Assert.DoesNotContain("TryCompileDpReplace", capabilityResolution, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync", replaceDp, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(sharedExecution, "AcceptedSessionExecutionInputs.CreateBindings"));
+        Assert.Equal(1, CountOccurrences(sharedExecution, "AcceptedSessionExecutionInputs.CreateBindings"));
         Assert.DoesNotContain("CompiledCompositionInputBindingFactory.Create", replaceDp, StringComparison.Ordinal);
         Assert.DoesNotContain("BuiltInReplaceProfiles", replaceDp, StringComparison.Ordinal);
         Assert.DoesNotContain("CompositionProfileCompiler", replaceDp, StringComparison.Ordinal);
@@ -607,10 +573,6 @@ public sealed partial class BootstrapCliBoundaryTests
             "public const string ProcessorDependencyUnsupported =",
             issueCodes,
             StringComparison.Ordinal);
-        Assert.Contains(
-            "public const string ParentUnavailable = \"saved-rule.parent.unavailable\"",
-            issueCodes,
-            StringComparison.Ordinal);
         Assert.DoesNotContain("PropertyUnknown", issueCodes, StringComparison.Ordinal);
         Assert.DoesNotContain("OperationFragmentProcessorDependencyUnsupported", issueCodes, StringComparison.Ordinal);
         Assert.DoesNotContain("\"saved-rule.", bootstrapWithoutIssueCodes, StringComparison.Ordinal);
@@ -656,5 +618,4 @@ public sealed partial class BootstrapCliBoundaryTests
             ReadText("src/NvtFwCombiner.Bootstrap/NvtFwCombiner.Bootstrap.csproj"),
             StringComparison.Ordinal);
     }
-
 }

@@ -46,12 +46,12 @@ public sealed partial class IcRuleRouteComparisonTests
     private async Task AssertPublishedEntriesEqualAsync(
         CompositionHostServices v2, ActiveSessionSnapshot expectedSession,
         CompositionHostServices current, ActiveSessionSnapshot actualSession,
-        Dictionary<string, string> paths, string[] options, TempWorkspace workspace,
+        string[] options, TempWorkspace workspace,
         CapabilityActionReadinessSnapshot? expectedReadiness = null,
         CapabilityActionReadinessSnapshot? actualReadiness = null)
     {
         (CompositionRunResult preview, CompositionRunResult build) = await AssertMeasuredAcceptedRunsEqualAsync(
-            v2, expectedSession, current, actualSession, paths, workspace, expectedReadiness, actualReadiness);
+            v2, expectedSession, current, actualSession, workspace, expectedReadiness, actualReadiness);
         string workflow = Assert.IsType<ResolvedCapability>(expectedSession.ExactCapability).Identity.WorkflowId;
 
         (CliRunResult expectedPreview, JsonObject expectedPreviewReport, ResolvedCapability expectedPreviewPublication) = await RunPublishedCliAsync(
@@ -70,7 +70,7 @@ public sealed partial class IcRuleRouteComparisonTests
             current, workflow, options, workspace, "cli-ic", true);
         Assert.Equal(expectedBuild.Error, actualBuild.Error);
         AssertReportProjectionEqual(expectedBuildReport, actualBuildReport, expectedBuildPublication, actualBuildPublication);
-        AssertDeliveredBundlesEqual(expectedBuildReport, actualBuildReport);
+        DeliveredReportComparison.AssertDeliveredBundlesEqual(expectedBuildReport, actualBuildReport);
         AssertPublishedCliOutputMatchesService(build, actualBuildReport);
         string directory = actualBuildReport["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>();
         Assert.Equal(build.OutputBytes.ToArray(), IcRuleGoldenExecutionTests.ReadPath(

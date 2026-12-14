@@ -54,7 +54,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         var processor = new StagedExternalProcessorHost(new ExternalCombinerToolRegistry([manifest]),
             Path.Combine(repository, "external-tools"), workspace.PathFor("staging"),
             new SystemExternalProcessRunner(),
-            [new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All, LegacyCombinerInvocationMode.Manifest)],
+            new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All, LegacyCombinerInvocationMode.Manifest),
             runtimeDeployment: null);
         ExternalProcessorResult? postbuild = null;
         CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(composition.Plan,

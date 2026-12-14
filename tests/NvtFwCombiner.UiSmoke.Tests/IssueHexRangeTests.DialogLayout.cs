@@ -1,5 +1,7 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
@@ -71,6 +73,8 @@ public sealed partial class IssueHexRangeTests
             Assert.Equal(2, icon.StrokeThickness);
             HexViewportControl viewport = modal.FindControl<HexViewportControl>("Viewport")!;
             Assert.Equal(chinese ? "位址" : "Address", viewport.ColumnHeaderLabel);
+            ScrollBar scrollBar = Assert.Single(modal.GetVisualDescendants().OfType<ScrollBar>());
+            Assert.Equal(chinese ? "捲動已解析結構位元組" : "Scroll resolved structure bytes", AutomationProperties.GetName(scrollBar));
             Assert.True(viewport.TranslatePoint(new Point(0, viewport.Bounds.Height), modal)!.Value.Y <=
                 notice.TranslatePoint(default, modal)!.Value.Y);
             modal.DataContext = Range(new byte[4160], model.Range, language: model.Text.Language);

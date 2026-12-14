@@ -56,6 +56,27 @@ public sealed record CompositionOutputPreparation(
 /// <summary>Renders additional-delivery filenames only from a compiled declaration and accepted naming provenance.</summary>
 public static class CompositionAdditionalDeliveryPlanner
 {
+    /// <summary>Returns the requested prepared delivery, or null when no delivery was requested.</summary>
+    /// <exception cref="ArgumentException">The requested kind is blank or undeclared.</exception>
+    public static CompositionAdditionalDeliveryPlan? ResolveAdditionalDelivery(
+        IReadOnlyList<CompositionAdditionalDeliveryPlan> preparedDeliveries,
+        string? additionalDeliveryKind)
+    {
+        ArgumentNullException.ThrowIfNull(preparedDeliveries);
+        if (additionalDeliveryKind is null)
+        {
+            return null;
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(additionalDeliveryKind);
+        return preparedDeliveries.SingleOrDefault(delivery => StringComparer.Ordinal.Equals(
+                delivery.DeliveryKind,
+                additionalDeliveryKind)) ??
+            throw new ArgumentException(
+                $"Bundle additional delivery '{additionalDeliveryKind}' is not declared by the exact prepared output.",
+                nameof(additionalDeliveryKind));
+    }
+
     /// <summary>Creates the requested compiled delivery, or null when the profile does not declare it.</summary>
     public static CompositionAdditionalDeliveryPlan? TryCreate(
         CompiledComposition composition,
@@ -108,11 +129,9 @@ public static class CompositionAdditionalDeliveryPlanner
 
         // Only the required tokens are supplied, so any other token in the template fails as before.
         string? fileName = CompiledOutputNameResolver.ExpandTemplate(delivery.FileNameTemplate, required);
-        return fileName is null ||
-            Path.GetFileName(fileName) != fileName ||
-            fileName.IndexOfAny(['/', '\\', ':']) >= 0
-                ? throw new InvalidOperationException(
-                    $"Compiled delivery '{delivery.Kind}' did not render one plain filename.")
-                : fileName;
+        return fileName is null || FileNameRules.ContainsPathCharacter(fileName)
+            ? throw new InvalidOperationException(
+                $"Compiled delivery '{delivery.Kind}' did not render one plain filename.")
+            : fileName;
     }
 }

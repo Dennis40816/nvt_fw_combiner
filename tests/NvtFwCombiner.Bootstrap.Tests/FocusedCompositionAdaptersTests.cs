@@ -7,6 +7,7 @@ using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
+using Branch = NvtFwCombiner.Application.ExternalTools.LegacyCombinerPostbuildBranch;
 using static NvtFwCombiner.Application.Composition.CompositionPlanningIssueCodes;
 using static NvtFwCombiner.Bootstrap.Tests.BootstrapTestData;
 
@@ -204,6 +205,58 @@ public sealed class FocusedCompositionAdaptersTests
         Assert.Equal("2.0.0", nt51928Suggestion.CommonFwVersion);
     }
 
+    /// <summary>Unmodified Base images pin the UI suggestion and its effective postbuild selection.</summary>
+    [Theory]
+    [InlineData("NT51923", "nfc.nt51923.ctrlram-postbuild-v1", Branch.SingleChip, "nt51923-fw141-single-auto-prj-662-20260717", "tp-input", "single", 1, "1.4.1", 0x6005)]
+    [InlineData("NT51923", "nfc.nt51923.ctrlram-postbuild-v1", Branch.Cascade, "nt51923-fw141-cascade3-auto-prj-734-20260717", "tp-input", "cascade", 3, "1.4.1", 0x4C03)]
+    [InlineData("NT51926", "nfc.nt51926.ctrlram-postbuild-fw1.4.1", Branch.SingleChip, "nt51926-fw141-single-auto-prj-747-20260717", "tp-input", "single", 1, "1.4.1", 0x136E)]
+    [InlineData("NT51926", "nfc.nt51926.ctrlram-postbuild-fw1.4.1", Branch.Cascade, "nt51926-fw141-cascade2-auto-prj-597-20260717", "tp-input", "cascade", 2, "1.4.1", 0x5102)]
+    [InlineData("NT51926", "nfc.nt51926.ctrlram-postbuild-v1", Branch.SingleChip, "nt51926-fw200-single-auto-prj-597-20260718", "tp-input", "single", 1, "2.0.0", 0x1309)]
+    [InlineData("NT51926", "nfc.nt51926.ctrlram-postbuild-v1", Branch.Cascade, "nt51926-fw200-cascade3-auto-prj-597-20260718", "tp-input", "cascade", 3, "2.0.0", 0x1309)]
+    [InlineData("NT51917", "nfc.nt51917.ctrlram-postbuild-v1", Branch.SingleChip, "nt51927-fw141-single-auto-prj-529-20260717", "tp-input", "single", 1, "1.4.1", 0x5709)]
+    [InlineData("NT51917", "nfc.nt51917.ctrlram-postbuild-v1", Branch.TwoChip, "nt51927-2chip-self-20260705", "reference-base", "2", 2, "1.3.2", 0x1615)]
+    [InlineData("NT51917", "nfc.nt51917.ctrlram-postbuild-v1", Branch.ThreeChip, "nt51927-3chip-self-20260705", "reference-base", "3", 3, "1.4.0", 0x570A)]
+    [InlineData("NT51927", "nfc.nt51927.ctrlram-postbuild-v1", Branch.SingleChip, "nt51927-fw141-single-auto-prj-529-20260717", "tp-input", "single", 1, "1.4.1", 0x5709)]
+    [InlineData("NT51927", "nfc.nt51927.ctrlram-postbuild-v1", Branch.TwoChip, "nt51927-2chip-self-20260705", "reference-base", "2", 2, "1.3.2", 0x1615)]
+    [InlineData("NT51927", "nfc.nt51927.ctrlram-postbuild-v1", Branch.ThreeChip, "nt51927-3chip-self-20260705", "reference-base", "3", 3, "1.4.0", 0x570A)]
+    [InlineData("NT51928", "nfc.nt51928.ctrlram-postbuild-v1", Branch.TwoChip, "nt51928-gen-flash", "expected-output", "2", 2, "1.3.2", 0xF206)]
+    // NT51928 non-NB shares the 212 KiB TP input with NT51927. The full Flash containers differ.
+    [InlineData("NT51928", "nfc.nt51928.ctrlram-postbuild-v1", Branch.SingleChip, "nt51927-fw141-single-auto-prj-529-20260717", "tp-input", "single", 1, "1.4.1", 0x5709)]
+    [InlineData("NT51919", "nfc.nt51919.ctrlram-postbuild-v1", Branch.SingleChip, "nt51929-fw200-single-auto-prj-594-20260717", "tp-input", "single", 1, "2.0.0", 0x4703)]
+    [InlineData("NT51929", "nfc.nt51929.ctrlram-postbuild-v1", Branch.SingleChip, "nt51929-fw200-single-auto-prj-594-20260717", "tp-input", "single", 1, "2.0.0", 0x4703)]
+    [InlineData("NT51932", "nfc.nt51932.ctrlram-postbuild-v1", Branch.Cascade, "nt51932-fw200-cascade3-auto-prj-525-20260718", "tp-input", "cascade_2to8", 3, "2.0.0", 0x5601)]
+    [InlineData("NT51950", "nfc.nt51950.ctrlram-postbuild-v1", Branch.SingleChip, "nt51950-fw200-single-auto-prj-676-20260717", "tp-input", "single", 1, "2.0.0", 0x4A06)]
+    [InlineData("NT51950", "nfc.nt51950.ctrlram-postbuild-v1", Branch.Cascade, "nt51951-fw200-cascade2-auto-prj-599-20260731", "tp-firmware-input", "cascade", 2, "2.0.0", 0x1364)]
+    [InlineData("NT51951", "nfc.nt51951.ctrlram-postbuild-v1", Branch.SingleChip, "nt51951-fw200-single-auto-prj-695-20260718", "tp-input", "single", 1, "2.0.0", 0x5901)]
+    [InlineData("NT51951", "nfc.nt51951.ctrlram-postbuild-v1", Branch.Cascade, "nt51951-fw200-cascade2-auto-prj-599-20260731", "tp-firmware-input", "cascade", 2, "2.0.0", 0x1364)]
+    public async Task FirmwareContextSuggestionMatchesExistingCtrlRamBases(
+        string icId, string processorId, Branch branch, string caseId, string artifactId,
+        string token, byte chipCount, string version, ushort projectId)
+    {
+        JsonElement golden = caseId switch
+        {
+            "nt51928-gen-flash" => CanonicalGoldenTestData.LoadDirectCase(ExperienceIds.StandardMerge, caseId),
+            "nt51927-2chip-self-20260705" or "nt51927-3chip-self-20260705" =>
+                CanonicalGoldenTestData.LoadDirectEvidenceCase(ExperienceIds.CtrlRamReplace, caseId),
+            _ => CanonicalGoldenTestData.LoadDirectCase(ExperienceIds.CtrlRamReplace, caseId),
+        };
+        string path = CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(golden, artifactId));
+
+        FirmwareInspectionBatchResult batch = await BootstrapTestHost.Services.FirmwareInspectionExperience
+            .InspectFirmwareBatchAsync(icId,
+                [new FirmwareInspectionSnapshotInput(CompositionSlotIds.ReplaceBase, path,
+                    CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.SingleChip),
+                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                TestContext.Current.CancellationToken);
+        FirmwareInspectionSnapshot inspection = batch.InspectionsById[CompositionSlotIds.ReplaceBase];
+
+        Assert.Equal(new FirmwareContextSuggestion(icId, token, chipCount, version, projectId), inspection.ContextSuggestion);
+        LegacyCombinerPostbuildProfile profile = Assert.Single(PostbuildTestCatalog.GetProfiles(icId),
+            candidate => candidate.ProcessorId == processorId);
+        Assert.Equal(profile.DisplayCategory, inspection.FirmwareConfig?.PostbuildCategory);
+        Assert.Contains(profile.PlanSelectors, selector => selector.Branch == branch && selector.Token == token);
+    }
+
     /// <summary>Firmware display readers fail closed when the selected image disappears before reading.</summary>
     [Fact]
     public void FirmwareMetadataReadersRejectMissingImage()
@@ -261,7 +314,6 @@ public sealed class FocusedCompositionAdaptersTests
             GeneralTestDraftFactory.CreateReplaceDraft([
                 GeneralTestDraftFactory.ReplaceFile("general-map-1", replacementPath, "0x00100", "0x2"),
             ]),
-            savedRulePolicy: null,
             TestContext.Current.CancellationToken);
 
         Assert.False(prepared.Succeeded);
@@ -295,7 +347,6 @@ public sealed class FocusedCompositionAdaptersTests
             GeneralTestDraftFactory.CreateReplaceDraft([
                 GeneralTestDraftFactory.ReplaceFile("general-map-1", replacementPath, "0x22C00", "0x2"),
             ]),
-            savedRulePolicy: null,
             TestContext.Current.CancellationToken);
 
         Assert.False(prepared.Succeeded);
@@ -326,7 +377,6 @@ public sealed class FocusedCompositionAdaptersTests
             GeneralTestDraftFactory.CreateReplaceDraft([
                 GeneralTestDraftFactory.ReplaceFile("general-map-1", replacementPath, "0x36000", "0x1"),
             ]),
-            savedRulePolicy: null,
             TestContext.Current.CancellationToken);
 
         Assert.False(prepared.Succeeded);
@@ -543,7 +593,6 @@ public sealed class FocusedCompositionAdaptersTests
             "single",
             slotPaths,
             GeneralTestDraftFactory.CreateReplaceDraft([]),
-            savedRulePolicy: null,
             CancellationToken.None);
 
         Assert.False(prepared.Succeeded);

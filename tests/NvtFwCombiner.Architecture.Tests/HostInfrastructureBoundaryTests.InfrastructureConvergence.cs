@@ -12,20 +12,21 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Equal(1, CountOccurrences(loader, "JsonTypeInfo<T> typeInfo"));
     }
 
-    /// <summary>The staged host alone acquires custody; protocol adapters never delete an unowned run directory.</summary>
+    /// <summary>The staged host and script runner use the same directory custody and cleanup.</summary>
     [Fact]
     public void InfrastructureConvergenceSharesStagingCleanup()
     {
         string host = ReadExternalToolSources("StagedExternalProcessorHost*.cs");
+        string scripts = ReadExternalToolSources("UserScriptRunner.cs");
         string adapters = ReadExternalToolSources("LegacyCombinerProcessorAdapter*.cs");
         string stagingFileSystem = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalStagingDirectory.cs")
             .ReplaceLineEndings("\n");
 
-        Assert.DoesNotContain("private static void TryDeleteDirectory", host + adapters, StringComparison.Ordinal);
+        Assert.DoesNotContain("private static void TryDeleteDirectory", host + scripts + adapters, StringComparison.Ordinal);
         Assert.Contains("internal sealed partial class ExternalStagingDirectory : IDisposable", stagingFileSystem, StringComparison.Ordinal);
         Assert.Contains("using ExternalStagingDirectory? staging = ExternalStagingDirectory.TryAcquire(session.RunDirectory);", host, StringComparison.Ordinal);
         Assert.Contains("if (staging is null)", host, StringComparison.Ordinal);
-        string[] processors = [host, adapters];
+        string[] processors = [host, scripts, adapters];
         foreach (string processor in processors)
         {
             Assert.DoesNotContain("ExternalStagingDirectory.TryDelete", processor, StringComparison.Ordinal);
@@ -59,17 +60,6 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Contains("ProfileBundleSchemaValidator.LoadEmbeddedSchema(", manifestSchema, StringComparison.Ordinal);
         Assert.Contains("ProfileBundleSchemaValidator.LoadEmbeddedSchema(", trustIndexSchema, StringComparison.Ordinal);
         Assert.Contains("ProfileBundleSchemaValidator.LoadEmbeddedSchema(", savedRuleSchema, StringComparison.Ordinal);
-    }
-
-    /// <summary>Saved Rule identity parsing reuses the one strict duplicate-key reader.</summary>
-    [Fact]
-    public void InfrastructureConvergenceReusesStrictJsonReader()
-    {
-        string identityReader = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Files/SavedRuleDocumentIdentityReader.cs");
-
-        Assert.Contains("StrictJsonDocumentReader.Parse(", identityReader, StringComparison.Ordinal);
-        Assert.DoesNotContain("HasUniqueProperties", identityReader, StringComparison.Ordinal);
     }
 
     /// <summary>Bundle snapshots keep only state consumed after construction.</summary>

@@ -743,7 +743,7 @@ public sealed class ExternalCombinerProcessorTests
                 ToolRoot,
                 StagingRoot,
                 runner,
-                [new LegacyCombinerProcessorAdapter(invocationProfiles ?? [], LegacyCombinerInvocationMode.Manifest)],
+                new LegacyCombinerProcessorAdapter(invocationProfiles ?? [], LegacyCombinerInvocationMode.Manifest),
                 runtimeDeployment);
         }
 

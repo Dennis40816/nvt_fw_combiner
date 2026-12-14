@@ -32,8 +32,9 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         Assert.Equal(manifest.Sha256, Sha256(executableSource));
 
         Assert.True(LegacyCombinerPostbuildCatalog.TryGetDefaultProfile(icId, out LegacyCombinerPostbuildProfile? profile));
+        Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? map));
         IcNumberSelection selection = new(mode, [selectionToken]);
-        TpFlashMapRegion selectedRegion = BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegions(icId, selection, profile)
+        TpFlashMapRegion selectedRegion = BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegionsOf(map!, profile!.ResolvePlan(selection))
             .OrderBy(region => region.Range.Start)
             .ThenBy(region => region.RegionId, StringComparer.Ordinal)
             .First();
@@ -57,7 +58,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
                 toolRoot,
                 stagingRoot,
                 new SystemExternalProcessRunner(),
-                [new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild)],
+                new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
                 runtimeDeployment: null);
             byte[] prePastedOutput = await RunPostbuildProcessorAsync(
                 processor,

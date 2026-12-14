@@ -79,7 +79,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 ImmutableArray<PlanDifference> _) = Comparison.PrepareCanonicalBankComparison(Comparison.Products.Catalog, identity, rule, 0, false,
                     out string blocker) ?? throw new InvalidDataException(blocker);
 
-            CompiledComposition published = Comparison.Products.DynamicSource.CompileBankReplace(identity,
+            CompiledComposition published = Comparison.Products.DynamicSource.Compilation.CompileBankReplace(identity,
                 Comparison.DynamicDeclaration(identity, rule), request).Require();
             CompiledComposition original = Comparison.Products.AssembleBankProduct(existing);
             IPhysicalCompilationContext physical = Assert.IsType<IPhysicalCompilationContext>(
@@ -111,7 +111,7 @@ public sealed partial class IcRuleRouteComparisonTests
             (V2RuntimeReferenceBankReplacePlan existing, IcBankReplaceCompileRequest request,
                 ImmutableArray<PlanDifference> _) = Comparison.PrepareCanonicalBankComparison(Comparison.Products.Catalog, identity, rule, 0, false,
                     out string blocker) ?? throw new InvalidDataException(blocker);
-            CompiledComposition published = Comparison.Products.DynamicSource.CompileBankReplace(identity,
+            CompiledComposition published = Comparison.Products.DynamicSource.Compilation.CompileBankReplace(identity,
                 Comparison.DynamicDeclaration(identity, rule), request).Require();
             IPhysicalCompilationContext context = Assert.IsType<IPhysicalCompilationContext>(
                 published.V2Details.Provenance.Context, exactMatch: false);

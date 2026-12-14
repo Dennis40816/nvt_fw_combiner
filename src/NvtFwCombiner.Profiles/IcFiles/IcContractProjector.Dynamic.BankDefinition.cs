@@ -30,20 +30,13 @@ internal static partial class IcContractProjector
     }
 
     private static CompiledAdditionalDelivery[] ProjectDynamicDeliveries(IcRuleSelection selection,
-        IcPublishedProfile profile, V2CompilationContext context, CompiledOutputNamingRequirement naming)
+        V2CompilationContext context, CompiledOutputNamingRequirement naming)
     {
-        if (selection.Plan.Kind != ExperienceIds.AbMerge)
+        if (!selection.Plan.Traits.IsAb || !naming.IsAbFlashCode)
         {
             return [];
         }
-        if (profile.Ab is null || context is not IcPhysicalMapCompilationContext physical)
-        {
-            throw NamingError(selection.Plan.Mark, "Profile.Ab/AdditionalDeliveries");
-        }
-        if (!naming.IsAbFlashCode)
-        {
-            return [];
-        }
+        IcPhysicalMapCompilationContext physical = (IcPhysicalMapCompilationContext)context;
         CompiledAdditionalDelivery[] deliveries = AbAdditionalDeliveryCompiler.Create(physical.Geometry.Regions, physical.CapacityBytes);
         ImmutableArray<string> required = selection.Layout.AdditionalDeliveryKinds.IsDefault
             ? [CompiledAdditionalDelivery.AbAFlashCodeKind] : selection.Layout.AdditionalDeliveryKinds;

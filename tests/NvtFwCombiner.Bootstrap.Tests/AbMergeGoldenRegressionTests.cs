@@ -233,7 +233,7 @@ public sealed partial class AbMergeGoldenRegressionTests
                 Path.Combine(repositoryRoot, "external-tools"),
                 stagingRoot,
                 new SystemExternalProcessRunner(),
-                [new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All, LegacyCombinerInvocationMode.Manifest)],
+                new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All, LegacyCombinerInvocationMode.Manifest),
                 runtimeDeployment: null);
 
             CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
@@ -347,7 +347,7 @@ public sealed partial class AbMergeGoldenRegressionTests
                 Path.Combine(repositoryRoot, "external-tools"),
                 stagingRoot,
                 new SystemExternalProcessRunner(),
-                [new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All, LegacyCombinerInvocationMode.Manifest)],
+                new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All, LegacyCombinerInvocationMode.Manifest),
                 runtimeDeployment: null);
             CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
                 composition.Plan,

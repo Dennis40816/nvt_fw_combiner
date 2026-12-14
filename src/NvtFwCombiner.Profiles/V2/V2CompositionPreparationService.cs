@@ -1,20 +1,14 @@
 using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
 /// <summary>Profiles-owned coordinator for exact trusted selection, canonical map resolution, and map admission.</summary>
-internal static partial class V2CompositionPreparationService
+internal static class V2CompositionPreparationService
 {
     private const string SelectionStale = "profile.v2.selection.stale";
-
-    internal static bool HasNonstandardBoundSource(SourceEnvelopeProfileBinding? binding,
-        long? sourceLength, long resolutionCapacity, bool hasExactProfileMap)
-    {
-        return binding is not null && sourceLength is not null &&
-            sourceLength == resolutionCapacity && !hasExactProfileMap;
-    }
 
     /// <summary>Unforgeable exact catalog selection, resolved map, and capability admission.</summary>
     internal sealed class PreparedCompilation
@@ -72,7 +66,7 @@ internal static partial class V2CompositionPreparationService
             }
 
             var profileMapIds = selectedProfile.Profile.MapBinding.MapIds.ToHashSet(StringComparer.Ordinal);
-            HashSet<string> requiredMetadataStructureIds = RequiredResolutionStructures(
+            HashSet<string> requiredMetadataStructureIds = MapResolutionAdmission.RequiredResolutionStructures(
                 selectedProfile.Profile.MapBinding.RequiredMetadataStructureIds,
                 selectedProfile.Profile.MetadataBindings.Select(static binding => binding.StructureId));
             SourceEnvelopeExtent? envelope = null;
@@ -95,7 +89,7 @@ internal static partial class V2CompositionPreparationService
                 return false;
             }
 
-            bool hasNonstandardBoundSource = HasNonstandardBoundSource(binding,
+            bool hasNonstandardBoundSource = MapResolutionAdmission.HasNonstandardBoundSource(binding,
                 boundSource?.LengthBytes, resolutionInputs.CapacityBytes, hasExactProfileMap);
             if (explicitMapId is not null)
             {
@@ -149,7 +143,7 @@ internal static partial class V2CompositionPreparationService
             }
             if (mapResolution.Status != FirmwareMapResolutionStatus.Unique)
             {
-                issues = MapResolutionIssues(mapResolution.RejectionKind);
+                issues = MapResolutionAdmission.MapResolutionIssues(mapResolution.RejectionKind);
                 return false;
             }
 

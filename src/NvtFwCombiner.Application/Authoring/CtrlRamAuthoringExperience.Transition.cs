@@ -23,8 +23,7 @@ internal sealed partial class CtrlRamAuthoringExperience
         ArgumentNullException.ThrowIfNull(slotPaths);
 
         ActiveSessionSnapshot? current = session.CurrentSnapshot;
-        ResolvedCapability? accepted = current?.GetAcceptedCapability(
-            AuthoringDerivedResultKind.Inspection);
+        ResolvedCapability? accepted = current?.CurrentInputCapability;
         if (current is null ||
             accepted is null ||
             !StringComparer.Ordinal.Equals(
@@ -32,8 +31,7 @@ internal sealed partial class CtrlRamAuthoringExperience
                 ExperienceIds.CtrlRamReplace) ||
             !StringComparer.Ordinal.Equals(
                 accepted.Identity.IcId,
-                IcIdentifier.Normalize(icId)) ||
-            !current.HasCurrentInputInspection)
+                IcIdentifier.Normalize(icId)))
         {
             return Failed([new CompositionIssue(
                 AuthoringSessionIssueCodes.StaleInspection,
@@ -108,26 +106,15 @@ internal sealed partial class CtrlRamAuthoringExperience
 
         var catalog =
             AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(transitioned);
-        AuthoringSessionTransitionResult activated = session.Activate(catalog);
-        if (!activated.Succeeded)
+        AuthoringSlotInspectionBatchStartResult started =
+            session.BeginCtrlRamInspections(catalog, desiredDraft, selectedPaths);
+        if (!started.Succeeded || !ReferenceEquals(started.Snapshot!.ExactCapability, transitioned))
         {
-            return Failed(activated.Issue!);
-        }
-        AuthoringSessionTransitionResult drafted = session.SetDraft(desiredDraft);
-        if (!drafted.Succeeded ||
-            !ReferenceEquals(drafted.Snapshot!.ExactCapability, transitioned))
-        {
-            return Failed(drafted.Issue ?? new AuthoringSessionIssue(
+            return Failed(started.Issue ?? new AuthoringSessionIssue(
                 AuthoringSessionIssueCodes.InvalidPublication,
                 "The CtrlRAM version draft could not bind to its exact compilation."));
         }
 
-        AuthoringSlotInspectionBatchStartResult started =
-            session.BeginSlotFileInspections(selectedPaths);
-        if (!started.Succeeded)
-        {
-            return Failed(started.Issue!);
-        }
         IReadOnlyDictionary<string, AuthoringInputSlotStatus> statuses =
             AuthoringInputSlotInspectionService.InspectBatch(
                 transitioned,

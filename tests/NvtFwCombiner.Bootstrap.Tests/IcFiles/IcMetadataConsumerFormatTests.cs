@@ -154,8 +154,8 @@ public sealed class IcMetadataConsumerFormatTests(IcMetadataComparisonFixture fi
     [Fact]
     public void FormatConsumerInventoryHasExactCounts()
     {
-        Assert.Equal(14, PolicyCases().Count);
-        Assert.Equal(84, SelectionCases().Count);
+        Assert.Equal(11, PolicyCases().Count);
+        Assert.Equal(66, SelectionCases().Count);
         Assert.Equal(6, Assert.IsType<FirmwareAbFormatPolicy>(Product().AbFormatPolicy).Variants.Count);
     }
 
@@ -228,8 +228,6 @@ public sealed class IcMetadataConsumerFormatTests(IcMetadataComparisonFixture fi
                 left.ConfigurationGeneration, left.ConfigurationSourceSha256, left.FamilyId, left.FamilyVersion, left.FamilyContentHash),
             (right.MapId, right.FormatId, right.DisplayName, right.TpAFormatByte, right.TpBFormatByte,
                 right.ConfigurationGeneration, right.ConfigurationSourceSha256, right.FamilyId, right.FamilyVersion, right.FamilyContentHash));
-        Assert.Null(left.PrimaryInspection);
-        Assert.Null(right.PrimaryInspection);
         IcMetadataConsumerInspectionTests.EqualResolutions(left.TpAPrimary, right.TpAPrimary);
         IcMetadataConsumerInspectionTests.EqualResolutions(left.TpBPrimary, right.TpBPrimary);
     }

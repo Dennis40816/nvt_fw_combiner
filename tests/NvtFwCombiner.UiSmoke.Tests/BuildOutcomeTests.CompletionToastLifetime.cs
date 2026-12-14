@@ -71,7 +71,8 @@ public sealed partial class BuildOutcomeTests
         MainWindowViewModel shell = await CreateSelectedFileStandardMergeAsync(workspace);
         string output = workspace.PathFor("merged.bin");
 
-        await shell.Merge.BuildMergeAsync(output);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        await shell.ConfirmLooseBuildAsync(output);
 
         Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
         Assert.True(HasCompletionToast(shell));
@@ -93,7 +94,8 @@ public sealed partial class BuildOutcomeTests
         byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
         MainWindowViewModel shell = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
 
-        await shell.Replace.BuildReplaceAsync(workspace.PathFor("replaced.bin"));
+        Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
+        await shell.ConfirmLooseBuildAsync(workspace.PathFor("replaced.bin"));
 
         Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
         Assert.True(HasCompletionToast(shell));
@@ -109,7 +111,8 @@ public sealed partial class BuildOutcomeTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("build-toast-unreadable");
         MainWindowViewModel shell = await CreateSelectedFileStandardMergeAsync(workspace);
-        await shell.Merge.BuildMergeAsync(workspace.PathFor("merged.bin"));
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        await shell.ConfirmLooseBuildAsync(workspace.PathFor("merged.bin"));
         Assert.True(HasCompletionToast(shell));
         string unreadable = workspace.Write("unreadable-dp.bin",
             File.ReadAllBytes(shell.Merge.MergeDpSlot.FilePath!));

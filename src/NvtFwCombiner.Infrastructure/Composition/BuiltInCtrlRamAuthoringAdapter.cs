@@ -68,6 +68,11 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         var selection = IcNumberSelection.FromToken(number);
         LegacyCombinerPostbuildCommandPlan? commandPlan = postbuildProfile?.ResolvePlan(selection);
         TpFlashMapProfile? tpFlashMap = BuiltInCommonFwSelector.FindTpFlashMap(icId, commonFwVersion, out string? issue, catalog);
+        IReadOnlyList<TpCtrlRamPostbuildSource> sources = [];
+        if (commandPlan is not null)
+        {
+            sources = BuiltInTpFlashMapCatalog.GetPostbuildCtrlRamSourcesOf(tpFlashMap, commandPlan);
+        }
         return MemoryLayoutProjector.ProjectCtrlRamDiscovery(
             number,
             commandPlan,
@@ -76,10 +81,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
                 selection,
                 postbuildProfile,
                 TpFlashMapRegionKind.CtrlRam),
-            BuiltInTpFlashMapCatalog.GetPostbuildCtrlRamSourcesOf(
-                tpFlashMap,
-                selection,
-                postbuildProfile),
+            sources,
             hasReadableBase) with
         { Issue = issue };
     }

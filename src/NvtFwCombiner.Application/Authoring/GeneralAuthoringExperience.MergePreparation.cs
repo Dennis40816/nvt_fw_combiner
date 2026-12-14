@@ -44,15 +44,8 @@ internal sealed partial class GeneralAuthoringExperience
             return captureFailure;
         }
 
-        IReadOnlyDictionary<string, long> observedLengths = fileRows.ToDictionary(
-            static row => row.MappingId,
-            row => inspections[row.MappingId].FileStamp.AcceptedLength,
-            StringComparer.Ordinal);
-        ResolvedCapability? retained = TryRetainGeneralMappingCompilation(
-            session,
-            draft.Mappings,
-            fileRows,
-            inspections);
+        (Dictionary<string, long> observedLengths, ResolvedCapability? retained) =
+            ResolveMappingInputs(session, draft.Mappings, fileRows, inspections);
         ResolvedCapability? retainedCapability = retained is not null &&
             session.CurrentSnapshot?.DraftState is GeneralMergeDraftState current &&
             current.OutputInitializer == draft.OutputInitializer

@@ -39,7 +39,7 @@ public sealed partial class CompositionOutputNameResolverTests
     [InlineData(true)]
     public void AbUnknownTokenCauseDistinguishesSnapshotFailureFromDecodedUnknown(bool acceptedSnapshot)
     {
-        CompositionRunRequest request = CreateAbIssueCauseRequest();
+        CompiledComposition composition = CreateAbIssueCauseComposition();
         Dictionary<string, byte[]> bytes = new(StringComparer.Ordinal)
         {
             [CompositionAddressSpaceIds.DpAbInput] = [1, 2, 3, 4],
@@ -50,7 +50,8 @@ public sealed partial class CompositionOutputNameResolverTests
             ? [.. bytes.Select(pair => new InputArtifactSummary(pair.Key, pair.Key, pair.Value.LongLength, CapabilityFingerprint))]
             : [];
 
-        OutputNameResolution resolved = CompiledOutputNameResolver.Resolve(request, bytes, summaries, RunTime);
+        OutputNameResolution resolved = CompiledOutputNameResolver.Resolve(composition,
+            CompiledOutputNamingRequirement.AbCodeV1Template, false, null, null, bytes, summaries, RunTime);
         CompositionOutputNamePreview naming = new(resolved.FileName, resolved.Summary, resolved.Issues, resolved.IssueCauses);
         CompositionIssueSnapshotIdentity identity = new(ExperienceIds.AbMerge, "ab-cause-route", new AuthoringRevision(1),
             new ResolutionToken("ab-cause-publication"), CompositionIssueStage.Authoring);
@@ -71,7 +72,7 @@ public sealed partial class CompositionOutputNameResolverTests
         Assert.True(naming.CanUseAutomaticName);
     }
 
-    private static CompositionRunRequest CreateAbIssueCauseRequest()
+    private static CompiledComposition CreateAbIssueCauseComposition()
     {
         CompositionPlan plan = new(ImageInitialization.Blank("output-image", 12, 0xFF),
             [new(CompositionAddressSpaceIds.DpAbInput, 4, AddressSpaceMutability.Immutable),
@@ -84,7 +85,7 @@ public sealed partial class CompositionOutputNameResolverTests
                     "output-image", new ByteRange(4, 4), OverlapPolicy.Reject, "Synthetic TP A."),
                 CompositionOperation.CopyRange("tp-b", 3, CompositionAddressSpaceIds.TpBInput, new ByteRange(0, 4),
                     "output-image", new ByteRange(8, 4), OverlapPolicy.Reject, "Synthetic TP B.")]);
-        CompiledComposition composition = CompiledCompositionTestFactory.Create(plan,
+        return CompiledCompositionTestFactory.Create(plan,
             new TestCompiledCompositionIdentity("ab-issue-causes", "1.0.0", "NT51929", ExperienceIds.AbMerge,
                 ExperienceIds.AbMerge, CompositionKind.Merge),
             CompiledOutputNamingRequirement.AbCodeV1Template,
@@ -96,10 +97,6 @@ public sealed partial class CompositionOutputNameResolverTests
             },
             outputRequiredTokenIds: ["date", "dp-a", "dp-b", "ic", "tp-a", "tp-b"],
             nonReferenceArtifactClass: CompiledInputArtifactClass.Auxiliary);
-        return new CompositionRunRequest("ab-issue-causes", composition,
-            [.. composition.V2Details.InputContract.SpaceBindings.Select(static binding => new InputArtifactBinding(
-                binding.AddressSpaceId, binding.AddressSpaceId, binding.AddressSpaceId, "input.bin", CompiledInputArtifactClass.Auxiliary))],
-            CompiledOutputNamingRequirement.AbCodeV1Template);
     }
 
     /// <summary>Prepared bundle admission retains every naming cause through the actual transport.</summary>

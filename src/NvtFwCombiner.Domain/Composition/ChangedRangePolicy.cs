@@ -9,46 +9,19 @@ public sealed class ChangedRangePolicy
     public ChangedRangePolicy(IEnumerable<ByteRange> allowedWrites)
     {
         ArgumentNullException.ThrowIfNull(allowedWrites);
-        _allowedWrites =
-        [
-            .. allowedWrites
-                .OrderBy(static range => range.Start)
-                .ThenBy(static range => range.Length),
-        ];
+        _allowedWrites = [.. allowedWrites.OrderBy(static range => range.Start)];
     }
 
     /// <summary>Returns a deterministic verdict for observed changed ranges.</summary>
     public ChangedRangeVerdict Evaluate(IEnumerable<ByteRange> changedRanges)
     {
         ArgumentNullException.ThrowIfNull(changedRanges);
-        ByteRange[] observed = [.. changedRanges.OrderBy(range => range.Start).ThenBy(range => range.Length)];
-        ByteRange[] violations = [.. observed.Where(range => !Contains(_allowedWrites, range))];
+        ByteRange[] violations = [
+            .. changedRanges.Where(range => range.SubtractOrdered(_allowedWrites).Any())
+                .OrderBy(static range => range.Start)
+                .ThenBy(static range => range.Length),
+        ];
         return new ChangedRangeVerdict(violations.Length == 0, violations);
-    }
-
-    private static bool Contains(IReadOnlyList<ByteRange> ranges, ByteRange candidate)
-    {
-        long coveredUntil = candidate.Start;
-        foreach (ByteRange range in ranges)
-        {
-            if (range.EndExclusive <= coveredUntil)
-            {
-                continue;
-            }
-
-            if (range.Start > coveredUntil)
-            {
-                return false;
-            }
-
-            coveredUntil = Math.Max(coveredUntil, range.EndExclusive);
-            if (coveredUntil >= candidate.EndExclusive)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }
 

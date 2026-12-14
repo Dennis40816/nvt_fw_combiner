@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -9,11 +10,8 @@ internal sealed partial class TrustedProfileBundleCatalog
 {
     private const string SelectionUnresolved = "profile.v2.compile.selection-unresolved";
     private const string ProfileExperienceMismatch = "profile.v2.compile.profile-experience-mismatch";
-    private const string MapSelectionInvalid = "profile.v2.compile.map-selection-invalid";
     private const string MapCapacityRequired = "profile.v2.compile.map-capacity-required";
     private const string MapCapacityUnavailable = "profile.v2.compile.map-capacity-unavailable";
-    private const string TopologyNotDeclared = "profile.v2.compile.topology-not-declared";
-    private const string PreparationNotAdmitted = "profile.v2.compile.preparation-not-admitted";
     private const string RuntimeReferenceResolutionArtifactInvalid =
         "profile.v2.runtime-reference-replace.resolution-artifact-invalid";
 
@@ -131,7 +129,7 @@ internal sealed partial class TrustedProfileBundleCatalog
             (referenceLength <= mapCapacity ||
              mapCandidates.Any(map => map.CapacityBytes == referenceLength || map.CapacityBytes > mapCapacity)))
         {
-            return V2CompositionPlanCompileResult.Failed([CreateRuntimeReferenceEnvelopeMapSelectionIssue()]);
+            return V2CompositionPlanCompileResult.Failed([MapResolutionAdmission.CreateRuntimeReferenceEnvelopeMapSelectionIssue()]);
         }
 
         mapCandidates =
@@ -143,7 +141,7 @@ internal sealed partial class TrustedProfileBundleCatalog
         {
             return Failed(
                 [],
-                MapSelectionInvalid,
+                MapResolutionAdmission.MapSelectionInvalid,
                 "The selected trusted V2 profile must identify a canonical image map for the requested runtime reference-replace capacity and topology.");
         }
 
@@ -161,23 +159,7 @@ internal sealed partial class TrustedProfileBundleCatalog
             out IReadOnlyList<CompositionIssue> preparationIssues);
         return isPrepared
             ? V2CompositionPlanCompiler.CompileRuntimeReferenceReplacePrepared(preparation!, request)
-            : V2CompositionPlanCompileResult.Failed(PreparationFailureIssues(preparationIssues));
-    }
-
-    /// <summary>Preserves preparation issues, supplying the canonical compile fallback only for an empty report.</summary>
-    internal static IReadOnlyList<CompositionIssue> PreparationFailureIssues(IReadOnlyList<CompositionIssue> issues)
-    {
-        ArgumentNullException.ThrowIfNull(issues);
-        return issues.Count == 0
-            ? [new CompositionIssue(PreparationNotAdmitted,
-                "The selected trusted V2 profile was not admitted to its canonical image map.")]
-            : issues;
-    }
-
-    internal static CompositionIssue CreateRuntimeReferenceEnvelopeMapSelectionIssue()
-    {
-        return new CompositionIssue(MapSelectionInvalid,
-            "A runtime reference envelope must use the largest canonical map as the layout template of a longer reference.");
+            : V2CompositionPlanCompileResult.Failed(MapResolutionAdmission.PreparationFailureIssues(preparationIssues));
     }
 
     /// <summary>Compiles one trusted map-bound profile with an optional typed topology selection.</summary>
@@ -210,7 +192,7 @@ internal sealed partial class TrustedProfileBundleCatalog
             if (selectedProfile.Family.Family.CommonFirmwareVersionArtifactBindingId is null ||
                 !mapCandidates.Any(map => StringComparer.Ordinal.Equals(map.MapId, explicitMapId)))
             {
-                return Failed([], MapSelectionInvalid,
+                return Failed([], MapResolutionAdmission.MapSelectionInvalid,
                     "Explicit classification maps require a declared version-selection prerequisite and map.");
             }
             mapCandidates = [.. mapCandidates.Where(map => StringComparer.Ordinal.Equals(map.MapId, explicitMapId))];
@@ -247,7 +229,7 @@ internal sealed partial class TrustedProfileBundleCatalog
 
         if (requestedTopology is not null)
         {
-            if (MapTopologyAdmissionIssue(mapCandidates, requestedTopology) is { } topologyIssue)
+            if (MapResolutionAdmission.MapTopologyAdmissionIssue(mapCandidates, requestedTopology) is { } topologyIssue)
             {
                 return V2CompositionPlanCompileResult.Failed([topologyIssue]);
             }
@@ -285,7 +267,7 @@ internal sealed partial class TrustedProfileBundleCatalog
         {
             return Failed(
                 [],
-                requestedMapCapacity is null ? MapCapacityRequired : MapSelectionInvalid,
+                requestedMapCapacity is null ? MapCapacityRequired : MapResolutionAdmission.MapSelectionInvalid,
                 requestedMapCapacity is null
                     ? "The selected trusted V2 profile requires one exact map capacity."
                     : "The selected trusted V2 profile must identify exactly one canonical image map for the requested capacity.");
@@ -306,7 +288,7 @@ internal sealed partial class TrustedProfileBundleCatalog
             explicitMapId);
         return isPrepared
             ? V2CompositionPlanCompiler.CompilePrepared(preparation!, selectedInputSlotIds)
-            : V2CompositionPlanCompileResult.Failed(PreparationFailureIssues(preparationIssues));
+            : V2CompositionPlanCompileResult.Failed(MapResolutionAdmission.PreparationFailureIssues(preparationIssues));
     }
 
     /// <summary>Returns the trusted profile's eligible canonical map capacities without selecting one.</summary>
@@ -423,7 +405,7 @@ internal sealed partial class TrustedProfileBundleCatalog
             issues =
             [
                 new CompositionIssue(
-                    MapSelectionInvalid,
+                    MapResolutionAdmission.MapSelectionInvalid,
                     "The selected trusted V2 profile does not identify a canonical image map for the requested member and mode."),
             ];
             return false;
@@ -431,15 +413,6 @@ internal sealed partial class TrustedProfileBundleCatalog
 
         profileEntry = selected;
         return true;
-    }
-
-    internal static CompositionIssue? MapTopologyAdmissionIssue(IReadOnlyCollection<FirmwareImageMap> maps,
-        TopologySelection? requestedTopology)
-    {
-        return requestedTopology is not null && maps.All(static map =>
-            map.Applicability.TopologyRequirement.Kind == TopologyRequirementKind.None)
-            ? new CompositionIssue(TopologyNotDeclared, "The selected trusted V2 map does not declare a topology selection.")
-            : null;
     }
 
     private static V2CompositionPlanCompileResult Failed(

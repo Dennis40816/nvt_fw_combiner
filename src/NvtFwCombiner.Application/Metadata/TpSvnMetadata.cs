@@ -154,7 +154,8 @@ public sealed class TpSvnObservation
 public static class TpSvnMetadataProjector
 {
     /// <summary>Returns the stamp of <paramref name="spaceId"/>, or null when it is undeclared or unreadable.</summary>
-    public static TpSvnObservation? Read(ResolvedMetadataPlan plan, string spaceId, ReadOnlyMemory<byte> image)
+    public static TpSvnObservation? Read(ResolvedMetadataPlan plan, string spaceId, ReadOnlyMemory<byte> image,
+        MetadataInspectionSnapshot? inspection = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentException.ThrowIfNullOrWhiteSpace(spaceId);
@@ -187,11 +188,10 @@ public static class TpSvnMetadataProjector
             return null;
         }
 
-        FirmwareResolvedMetadataStructure? resolved =
-            entry.ResolveStructure(entry.CreateSourceInputs(image)).Resolved;
+        FirmwareResolvedMetadataStructure? resolved = plan.ReadSource(entry, image, inspection);
         return resolved is not null &&
-            TryReadBytes(resolved.DecodedStructure, TpSvnMetadataContract.FlagsFieldId, 1, out byte[] flags) &&
-            TryReadBytes(resolved.DecodedStructure, TpSvnMetadataContract.RevisionFieldId, 3, out byte[] revision)
+            resolved.DecodedStructure.TryReadBytes(TpSvnMetadataContract.FlagsFieldId, 1, out ReadOnlySpan<byte> flags) &&
+            resolved.DecodedStructure.TryReadBytes(TpSvnMetadataContract.RevisionFieldId, 3, out ReadOnlySpan<byte> revision)
                 ? new TpSvnObservation(entry.StructureDefinition.StructureId,
                     resolved.LocatorOutcome.ResolvedRange, [.. flags, .. revision])
                 : null;
@@ -218,21 +218,5 @@ public static class TpSvnMetadataProjector
         }
 
         return first;
-    }
-
-    private static bool TryReadBytes(
-        FirmwareDecodedMetadataStructure decoded, string fieldId, int length, out byte[] bytes)
-    {
-        bytes = [];
-        FirmwareDecodedMetadataFact? fact = decoded.Facts.SingleOrDefault(candidate =>
-            StringComparer.Ordinal.Equals(candidate.FieldId, fieldId));
-        if (fact?.Value is not { Kind: FirmwareMetadataValueKind.Bytes, BytesValue: { } value } ||
-            value.Length != length)
-        {
-            return false;
-        }
-
-        bytes = Convert.FromHexString(value.Hex);
-        return true;
     }
 }

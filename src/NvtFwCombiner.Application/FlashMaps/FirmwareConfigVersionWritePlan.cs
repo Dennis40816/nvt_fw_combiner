@@ -69,6 +69,7 @@ public sealed class FirmwareConfigVersionWritePlan
     /// </summary>
     public static FirmwareConfigVersionWritePlan CreateFromCanonicalBackup(
         FirmwareConfigMetadata backupMetadata,
+        long sourceStructureStart,
         byte firmwareVersion,
         byte firmwareSubVersion)
     {
@@ -79,22 +80,6 @@ public sealed class FirmwareConfigVersionWritePlan
                 "FWConfig Backup has an invalid FW version complement byte.",
                 nameof(backupMetadata))
             : new FirmwareConfigVersionWritePlan(
-            backupMetadata.StructureStart,
-            backupMetadata.StructureStart,
-            firmwareVersion,
-            firmwareSubVersion);
-    }
-
-    /// <summary>
-    /// Rebinds the same reviewed field writes to a legacy Combiner-declared FWConfig source block.
-    /// The caller must first prove that the processor block propagates to the canonical Backup start.
-    /// </summary>
-    public FirmwareConfigVersionWritePlan RebaseToSourceStructure(long sourceStructureStart)
-    {
-        return new FirmwareConfigVersionWritePlan(
-            sourceStructureStart,
-            CanonicalBackupStructureStart,
-            FirmwareVersion,
-            FirmwareSubVersion);
+                sourceStructureStart, backupMetadata.StructureStart, firmwareVersion, firmwareSubVersion);
     }
 }

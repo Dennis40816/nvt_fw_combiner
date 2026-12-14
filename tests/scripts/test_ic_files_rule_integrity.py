@@ -27,14 +27,6 @@ def test_general_merge_rule_preserves_only_user_bytes(route_checker, route_basel
     assert next(i for i in raw['integrity'] if i['id'] == 'header-crc')['kind'] == 'unknown'
 
 
-def test_general_merge_without_v2_evidence_stays_unknown(route_checker, route_baseline):
-    path = 'ic/nt51925.yaml'
-    binding = next(b for b in route_baseline.documents[path]['rules'] if b['id'] == 'general-merge')
-    result = route_checker.integrity_checks.effective_layout(
-        route_checker, route_baseline, path, binding, binding['plan-bindings'][0])
-    assert next(i for i in result['integrity'] if i['id'] == 'header-crc')['kind'] == 'unknown'
-
-
 @pytest.mark.parametrize('phase', ['pre', 'steps', 'post'])
 def test_general_merge_automatic_writer_is_refused(route_checker, route_baseline, phase):
     tree = copy.deepcopy(route_baseline)

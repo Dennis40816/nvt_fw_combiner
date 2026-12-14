@@ -586,7 +586,7 @@ public sealed class AbCtrlRamReferencePlanTests
             [.. m.GetProperty("allowedExtraOutputFiles").EnumerateArray().Select(static item => item.GetString()!)]);
         var processor = new StagedExternalProcessorHost(new ExternalCombinerToolRegistry([manifest]), toolRoot,
             workspace.PathFor("staging"), new SystemExternalProcessRunner(),
-            [new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild)],
+            new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
             runtimeDeployment: null);
         int calls = 0;
         async ValueTask<CompositionExternalProcessorResult> Run(CompositionOperation operation, ReadOnlyMemory<byte> input,

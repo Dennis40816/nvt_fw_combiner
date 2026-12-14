@@ -3,40 +3,15 @@
 from __future__ import annotations
 
 
-# ADR 0072 (2026-09-21) disables Desay specialization and retains closed
-# definitions for future explicit readmission, without runtime registration.
-CANDIDATE_PROFILE_IDS = frozenset({"nt51950-ab-merge-desay", "nt51951-ab-merge-desay"})
-
-
 def require(ok, message):
     if not ok:
         raise ValueError(message)
-
-
-def retained_profile_ics(profile, documents):
-    """Follow the profile's version-bound maps to their explicit IC applicability."""
-    binding = profile["mapBinding"]
-    families = [
-        d for d in documents if isinstance(d, dict)
-        and d.get("familyId") == binding["familyId"]
-        and d.get("familyVersion") == binding["familyVersion"]
-    ]
-    require(len(families) == 1, "Missing/ambiguous built-in family: " + profile["profileId"])
-    maps = [m for m in families[0]["imageMaps"] if m["mapId"] in binding["mapIds"]]
-    require(
-        {m["mapId"] for m in maps} == set(binding["mapIds"]),
-        "Retained profile map missing: " + profile["profileId"],
-    )
-    members = {ic for m in maps for ic in m["applicability"]["memberIds"]}
-    require(members, "Retained profile has no declared IC: " + profile["profileId"])
-    return members
 
 
 def registered_profile_checks(tree, documents, registered):
     """Compare profile references and IC scope with product registration/map data."""
     profiles = {p["profileId"]: p for p in documents if isinstance(p, dict) and "profileId" in p}
     unregistered = profiles.keys() - registered.keys()
-    used = set()
     for file, document in tree.documents.items():
         if not file.startswith("ic/"):
             continue
@@ -44,24 +19,19 @@ def registered_profile_checks(tree, documents, registered):
             identity = binding["id"].split("@", 1)[0]
             references = {identity}
             references |= {link["naming-ref"] for link in binding["plan-bindings"] if "naming-ref" in link}
-            used |= references
             context = file + ":" + binding["id"]
             require(
-                not references & (unregistered - CANDIDATE_PROFILE_IDS),
+                not references & unregistered,
                 "Binding uses an unregistered built-in profile: " + context,
             )
             # Naming references reuse templates; only the binding ID selects a profile.
             if identity in profiles:
                 scope = set(binding["ic-refs"])
-                is_registered = identity in registered
-                allowed = registered[identity] if is_registered else retained_profile_ics(profiles[identity], documents)
                 require(
-                    scope and scope <= allowed and scope <= set(document["ic"]),
-                    "Binding IC differs from "
-                    + ("built-in profile registration" if is_registered else "retained built-in profile maps")
+                    scope and scope <= registered[identity] and scope <= set(document["ic"]),
+                    "Binding IC differs from built-in profile registration"
                     + ": " + context + ":" + identity,
                 )
-    require(CANDIDATE_PROFILE_IDS <= used & unregistered, "Candidate profile list is stale")
 
 
 def reference_range(reference, regions, context):

@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Configuration;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -143,15 +144,7 @@ internal sealed partial class AbMergeAuthoringExperience :
         }
         CompiledAuthoringSelectedInput[] captured = CaptureAbInputs(inputs);
         FormatResolution resolved = ResolveCapturedFormat(route, definition, topology, captured, dpMode, null);
-        if (resolved.Capability is null)
-        {
-            CompiledAuthoringSelectionSnapshot declaration = DeclarationSelection(route, definition,
-                [.. captured.Select(static input => input.SlotId)], dpMode, resolved.Issues);
-            AuthoringSessionTransitionResult invalidated = session.Activate(declaration.Catalog);
-            return new(invalidated.Snapshot, declaration, null, invalidated.Issue);
-        }
-        return new CompiledAuthoringWorkflowService(new AbMergeAuthoringResolver(topology, _compiler, dpMode, resolved.Capability))
-            .PrepareExactSession(icId, session, captured);
+        return PrepareResolvedSession(session, icId, topology, captured, dpMode, resolved);
     }
 
     private static CompiledAuthoringWorkflowService CreateAbMergeAuthoringService(

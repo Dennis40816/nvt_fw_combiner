@@ -40,13 +40,12 @@ public sealed partial class StagedExternalProcessorHost
             throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.Unavailable);
         }
 
-        if (UserProcessFailure(result) is not null)
+        if (result.UserScriptFailure is not null)
         {
             throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.Unavailable);
         }
 
-        string version = string.IsNullOrWhiteSpace(result.StandardOutput)
-            ? result.StandardError.Trim() : result.StandardOutput.Trim();
+        string version = result.InterpreterVersion;
         return version.Length is > 0 and <= 256 ? version : null;
     }
 }

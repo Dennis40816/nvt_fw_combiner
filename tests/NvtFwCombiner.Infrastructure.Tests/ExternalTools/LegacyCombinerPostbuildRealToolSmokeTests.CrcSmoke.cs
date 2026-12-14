@@ -69,7 +69,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
                 toolRoot,
                 stagingRoot,
                 new SystemExternalProcessRunner(),
-                [new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild)],
+                new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
                 deployment);
             var request = new ExternalProcessorRequest(
                 "real-tool-nt51927-crc-smoke",

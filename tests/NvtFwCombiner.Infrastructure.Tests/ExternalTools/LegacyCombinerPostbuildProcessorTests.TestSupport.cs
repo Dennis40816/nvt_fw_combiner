@@ -355,7 +355,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
                 ToolRoot,
                 stagingRoot ?? StagingRoot,
                 runner,
-                [new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild)],
+                new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
                 runtimeDeployment);
         }
 

@@ -192,17 +192,19 @@ internal sealed partial class IcBuiltInFirmwareSource
         string icId, IcDisclosureSummaryReference reference, IReadOnlyList<CanonicalCapabilityDefinition> definitions,
         IReadOnlyList<CanonicalDynamicCapabilityDefinition> dynamicDefinitions)
     {
-        IcRuleCatalog catalog = _catalog.Value.Require();
-        IcPublishedRoute? route = catalog.PublishedRoutes.FirstOrDefault(candidate =>
-            candidate.RouteId == reference.RouteId && candidate.Publication.Axes.IcId == icId &&
-            candidate.Publication.Axes.WorkflowId == reference.WorkflowId &&
-            candidate.Profiles.Any(profile => profile.ProfileId == reference.ProfileId));
-        IcRuleSelection[] selections = route is null ? [] : [.. route.Publication.Selections
-            .Where(selection => selection.BindingId == reference.SelectionId)
-            .Select(selection => IcRuleSelector.Select(catalog, icId, selection.BindingId, selection.Facts))
-            .OfType<IcFileResult<IcRuleSelection>.Success>().Select(static candidate => candidate.Value)
+        if (_catalog.Value.Require().FindPublishedRoute(reference.RouteId) is not { } published ||
+            published.Facts.Axes.IcId != icId || published.Facts.Axes.WorkflowId != reference.WorkflowId ||
+            reference.WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge) ||
+            !published.Route.Profiles.Any(profile => profile.ProfileId == reference.ProfileId))
+        {
+            return Missing<CapabilityProfileSummary>("Disclosure.ProfileSummaryDeclarations");
+        }
+        IcPublishedRoute route = published.Route;
+        IcRuleSelection[] selections = [.. published.Facts.Selections
+            .Where(facts => facts.Identity.BindingId == reference.SelectionId)
+            .Select(static facts => facts.Selection)
             .Where(static candidate => IcContractProjector.MatchesMapInputSelection(candidate, null, out _))];
-        if (route is null || selections.Length != 1 || reference.WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge))
+        if (selections.Length != 1)
         {
             return Missing<CapabilityProfileSummary>("Disclosure.ProfileSummaryDeclarations");
         }

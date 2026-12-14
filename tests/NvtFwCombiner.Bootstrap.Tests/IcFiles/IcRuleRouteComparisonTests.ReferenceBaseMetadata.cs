@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.ProfileContract.Tests.IcFiles;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -30,10 +31,10 @@ public sealed partial class IcRuleRouteComparisonTests
                 Comparison.PrepareCanonicalBankComparison(Comparison.Products.Catalog, route.Identity, published, 0, false, out string blocker)
                     ?? throw new InvalidDataException(blocker);
             CompositionProfileDefinition profile = local.ProfileEntry.Profile;
-            HashSet<string> required = V2CompositionPreparationService.RequiredResolutionStructures(
+            HashSet<string> required = MapResolutionAdmission.RequiredResolutionStructures(
                 profile.MapBinding.RequiredMetadataStructureIds, profile.MetadataBindings.Select(static binding => binding.StructureId));
 
-            CompiledComposition actual = Comparison.Products.DynamicSource.CompileBankReplace(route.Identity, declaration, request).Require();
+            CompiledComposition actual = Comparison.Products.DynamicSource.Compilation.CompileBankReplace(route.Identity, declaration, request).Require();
 
             IcPhysicalMapCompilationContext physical = Assert.IsType<IcPhysicalMapCompilationContext>(actual.V2Details.Provenance.Context);
             Assert.Equal(mapId, physical.MapId);

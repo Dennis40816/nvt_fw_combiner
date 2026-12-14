@@ -7,6 +7,30 @@ namespace NvtFwCombiner.Application.Tests;
 
 public sealed partial class CompositionRunServiceTests
 {
+    /// <summary>An absent original name is optional, while a supplied blank name is invalid.</summary>
+    [Fact]
+    public void InputBindingDistinguishesMissingAndBlankOriginalNames()
+    {
+        Assert.Null(new InputArtifactBinding("dp-input", "dp-input", "dp-artifact").OriginalFileName);
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            new InputArtifactBinding("dp-input", "dp-input", "dp-artifact", " "));
+
+        Assert.Equal(new ArgumentException(
+            "Original file name must be a plain filename without path or control syntax.", "value").Message,
+            error.Message);
+    }
+
+    /// <summary>The runtime renderer rejects controls after the plain output name check.</summary>
+    [Fact]
+    public void OutputWithEmbeddedTabReachesRuntimeNameValidation()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => CreateRequest(outputFileName: "out\t1.bin"));
+
+        Assert.Equal(new ArgumentException(
+            "Runtime output file names must not contain path or control syntax.", "outputFileName").Message,
+            error.Message);
+    }
+
     private static CompositionRunRequest WithPolicyDisclosure(
         CompositionRunRequest request, CapabilityEvidenceStatus evidence)
     {
@@ -408,7 +432,9 @@ public sealed partial class CompositionRunServiceTests
         var plan = new CompositionPlan(
             ImageInitialization.Reference("output-image", "reference-base", 4),
             addressSpaces,
-            []);
+            [CompositionOperation.CopyRange(
+                "preserve-base", 10, "reference-base", new ByteRange(0, 2),
+                "output-image", new ByteRange(0, 2), OverlapPolicy.Reject, "Preserve the reference prefix.")]);
         return new CompositionRunRequest(
             "run-numeric-replace",
             CreateCompiledComposition(

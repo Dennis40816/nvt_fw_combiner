@@ -17,7 +17,6 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
     // Lazy ExecutionAndPublication owns one immutable load or refusal per source.
     private readonly Lazy<BuiltInFirmwareSourceResult<IcRuleCatalog>> _catalog;
     private readonly Lazy<BuiltInIcTreeCaptureResult> _capture;
-    private readonly IcBuiltInFirmwareRouteCompilation _compilation;
     private readonly Func<IcRuleCatalog, IcRuleSelection, IcRuleCompileRequest, IcFileResult<IcCompiledRulePlan>> _compileStaticPlan;
 
     // Publication policy is a separate immutable authority, read once for this source.
@@ -29,6 +28,7 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
     internal CanonicalCapabilityPolicySnapshot Policy => _policy.Value;
     /// <summary>Captured declaration projection shared by publication and runtime materialization.</summary>
     internal IcBuiltInFirmwarePublication Publication => _publication.Value;
+    internal IcBuiltInFirmwareRouteCompilation Compilation { get; }
 
     internal IcBuiltInFirmwareSource(BuiltInIcTreeSource source,
         IEnumerable<IcCatalogRoutePublication>? runtimePublications = null,
@@ -44,7 +44,7 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
         _catalog = new(() => LoadCatalog(_capture.Value), LazyThreadSafetyMode.ExecutionAndPublication);
         _publication = new(() => new IcBuiltInFirmwarePublication(
             _catalog.Value.Require(), _capture.Value.Capture!, _policy, declarations), LazyThreadSafetyMode.ExecutionAndPublication);
-        _compilation = new(this);
+        Compilation = new(this);
     }
 
     public BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents> ReadGeneralMergeContracts(
@@ -85,7 +85,7 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
         }
 
         IcRuleSelection selection = ((IcFileResult<IcRuleSelection>.Success)selected).Value;
-        if (selection.Plan.Kind != ExperienceIds.GeneralMerge || selection.Plan.UserMappings.Length != 1)
+        if (!selection.Plan.Traits.IsLogical || selection.Plan.UserMappings.Length != 1)
         {
             return Missing<BuiltInGeneralMergeContractComponents>("GeneralMerge.PlanAndSourceMapping");
         }
