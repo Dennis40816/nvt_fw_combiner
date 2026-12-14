@@ -172,8 +172,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void Nt51926StandardMergeInspectionProjectsCanonicalDpcmi()
     {
-        string dpPath = GoldenArtifactPath("51926", "dp-input");
-        string tpPath = GoldenArtifactPath("51926", "tp-input");
+        string dpPath = GoldenArtifactPath("51926", "dp-input", caseId: "nt51926-gen-flash");
+        string tpPath = GoldenArtifactPath("51926", "tp-input", caseId: "nt51926-gen-flash");
 
         BuiltInFirmwareInspection exactInspection = CreateInspection(
             new InterceptingMetadataPlanQuery(
@@ -228,8 +228,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void Nt51950StandardMergeDpPublishesTypedTpPrerequisite()
     {
-        string dpPath = GoldenArtifactPath("51950", "dp-input");
-        string tpPath = GoldenArtifactPath("51950", "tp-input");
+        string dpPath = GoldenArtifactPath("51950", "dp-input", caseId: "51950-dp-256k");
+        string tpPath = GoldenArtifactPath("51950", "tp-input", caseId: "51950-dp-256k");
 
         FirmwareInspectionSnapshot dpOnly = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(
@@ -268,7 +268,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void ProductPolicyFullFlashRetainsReadOnlyDpcmiMetadata()
     {
-        string basePath = GoldenArtifactPath("51926", "expected-output");
+        string basePath = GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash");
 
         List<(string IcId, string WorkflowId, string IcCountVariant, long? Capacity)> calls = [];
         ICanonicalCapabilityQuery inner = BootstrapTestHost.ProductCanonical.Catalog;
@@ -327,7 +327,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void InspectionMatchesExistingFirmwareAndCtrlRamDisplayReaders()
     {
-        string basePath = GoldenArtifactPath("51926", "expected-output");
+        string basePath = GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash");
         var ctrlRamRequest = new CtrlRamInspectionRequest(IcNumberSelectionTokens.Cascade);
 
         FirmwareInspectionSnapshot inspection = FirmwareInspectionTestSupport.InspectFirmware(
@@ -390,9 +390,9 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void InspectionReadsEachDistinctPathAtMostOnce()
     {
-        byte[] baseBytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output"));
-        byte[] dpBytes = File.ReadAllBytes(GoldenArtifactPath("51950", "dp-input", "dp-256k"));
-        byte[] tpBytes = File.ReadAllBytes(GoldenArtifactPath("51950", "tp-input", "dp-256k"));
+        byte[] baseBytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash"));
+        byte[] dpBytes = File.ReadAllBytes(GoldenArtifactPath("51950", "dp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k"));
+        byte[] tpBytes = File.ReadAllBytes(GoldenArtifactPath("51950", "tp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k"));
         var artifacts = new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {
             ["base.bin"] = baseBytes,
@@ -567,7 +567,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void InspectionKeepsMultiProfileSelectionIndependentFromFirmwareVersionBar()
     {
-        byte[] validBytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output"));
+        byte[] validBytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash"));
         FirmwareInspectionSnapshot validInspection = FirmwareInspectionTestSupport.InspectFirmware(
             "NT51926",
             "base.bin",
@@ -619,8 +619,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void GenericDistinctTpMetadataUsesOnlyTheSuppliedTpPrerequisite()
     {
-        byte[] dp = File.ReadAllBytes(GoldenArtifactPath("51950", "dp-input", "dp-256k"));
-        byte[] tp = File.ReadAllBytes(GoldenArtifactPath("51950", "tp-input", "dp-256k"));
+        byte[] dp = File.ReadAllBytes(GoldenArtifactPath("51950", "dp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k"));
+        byte[] tp = File.ReadAllBytes(GoldenArtifactPath("51950", "tp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k"));
         // The DP-only artifact has no IC Count authority. Place TP-like decoy bytes
         // at the same coordinates to catch accidental DP-as-TP substitution.
         StampTpLikeBytes(dp, 2);
@@ -667,8 +667,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void InspectionBatchReadsEveryDistinctPathOnce()
     {
-        byte[] dpBytes = File.ReadAllBytes(GoldenArtifactPath("51950", "dp-input", "dp-256k"));
-        byte[] tpBytes = File.ReadAllBytes(GoldenArtifactPath("51950", "tp-input", "dp-256k"));
+        byte[] dpBytes = File.ReadAllBytes(GoldenArtifactPath("51950", "dp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k"));
+        byte[] tpBytes = File.ReadAllBytes(GoldenArtifactPath("51950", "tp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k"));
         var artifacts = new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {
             ["dp.bin"] = dpBytes,

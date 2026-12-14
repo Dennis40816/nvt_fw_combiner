@@ -229,7 +229,7 @@ public sealed partial class ShellNavigationSystemTests
             workspace, version);
         (PresentationHostServices services, MainWindowViewModel viewModel, BlockingInspectionReader reader) =
             CreateCatalogInspectionViewModel(version, configuredServices);
-        await LoadVerifiedStandardMergeAsync(viewModel, "51950");
+        await LoadVerifiedStandardMergeAsync(viewModel, "51950", "51950-dp-256k");
         FirmwareSlotViewModel[] standardSlots = [.. viewModel.Merge.StandardMergeSlots];
         await LoadVerifiedAbMergeAsync(viewModel);
         int verifiedBatchCount = reader.BatchCount;
@@ -444,10 +444,10 @@ public sealed partial class ShellNavigationSystemTests
 
     private static async Task LoadVerifiedStandardMergeAsync(
         MainWindowViewModel viewModel,
-        string icDigits = "51926")
+        string icDigits = "51926", string caseId = "nt51926-gen-flash")
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc(icDigits);
+        JsonElement goldenCase = golden.CaseByIc(icDigits, caseId);
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = $"NT{icDigits}";
         await viewModel.WorkflowSession.SetSlotFileAsync(

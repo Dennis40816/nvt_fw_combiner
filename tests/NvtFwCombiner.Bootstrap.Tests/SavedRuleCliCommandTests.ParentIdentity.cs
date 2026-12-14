@@ -23,7 +23,7 @@ public sealed partial class SavedRuleCliCommandTests
         // including both ADR 0076 end-flag and ADR 0089 overlay declarations.
         // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
         // 2026-12-12: the source union includes catalog/customizations.yaml.
-        const string treeDigest = "2fc90c1bbed3764ab7a05a4b15c7711c287021a9af07964a142b1e0a8969b850";
+        const string treeDigest = "b0c76540cf4f79fb624e7c96209b60b9da6857d206e914239f28fbb069d57bdb";
         SavedRuleParentIdentity expected = new(bundleId, "1.0.0", treeDigest, profileId, "0.1.0", treeDigest,
             "nt51950-nt51951-dp-perspective", "1.0.0", treeDigest, "logical-output");
 

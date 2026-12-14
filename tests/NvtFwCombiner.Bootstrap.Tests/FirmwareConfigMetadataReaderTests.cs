@@ -55,7 +55,7 @@ public sealed class FirmwareConfigMetadataReaderTests
     [MemberData(nameof(GoldenFirmwareConfigCases))]
     public void GoldenFlashImagesExposeExpectedFirmwareFacts(
         string ic,
-        string _,
+        string caseId,
         string commonFwVersion,
         byte firmwareVersion,
         byte firmwareVersionBar,
@@ -63,8 +63,9 @@ public sealed class FirmwareConfigMetadataReaderTests
         byte chipNumber,
         ushort projectId)
     {
+        ArgumentNullException.ThrowIfNull(ic);
         byte[] image = File.ReadAllBytes(
-            CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output"));
+            CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: caseId));
 
         Assert.True(
             FirmwareConfigMetadataReader.TryReadBackup(image, out FirmwareConfigMetadata metadata),
@@ -134,10 +135,11 @@ public sealed class FirmwareConfigMetadataReaderTests
     /// <summary>Confirms every admitted IC golden copies all exposed FWConfig fields to the NVT T-minus-FFF Backup block.</summary>
     [Theory]
     [MemberData(nameof(GoldenFirmwareConfigCopyCases))]
-    public void GoldenFlashHardwareInfoMatchesNvtBackup(string ic, string _)
+    public void GoldenFlashHardwareInfoMatchesNvtBackup(string ic, string caseId)
     {
+        ArgumentNullException.ThrowIfNull(ic);
         byte[] image = File.ReadAllBytes(
-            CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output"));
+            CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: caseId));
 
         Assert.True(BuiltInTpFlashMapCatalog.TryFind($"NT{ic}", out TpFlashMapProfile? flashMap));
         long firmwareConfigStart = flashMap!.FirmwareConfigPrimaryStart;
@@ -203,12 +205,12 @@ public sealed class FirmwareConfigMetadataReaderTests
     /// exists elsewhere.
     /// </summary>
     [Theory]
-    [InlineData("51950", "nt51950-standard-merge-256k")]
-    [InlineData("51951", "nt51951-standard-merge-512k")]
-    public void DeclaredEndFlagReadCountsOnlyTheEndFlagMarker(string ic, string mapId)
+    [InlineData("51950", "nt51950-standard-merge-256k", "51950-dp-256k")]
+    [InlineData("51951", "nt51951-standard-merge-512k", "51951-dp-512k")]
+    public void DeclaredEndFlagReadCountsOnlyTheEndFlagMarker(string ic, string mapId, string caseId)
     {
         byte[] image = File.ReadAllBytes(
-            CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output"));
+            CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: caseId));
         FirmwareNvtEndFlagResolution endFlag = DpPerspectiveEndFlag(ic, mapId);
 
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, endFlag, out FirmwareConfigMetadata declared,
@@ -236,7 +238,7 @@ public sealed class FirmwareConfigMetadataReaderTests
     public void UnresolvedOrOutOfImageEndFlagIsUnreadable()
     {
         byte[] image = File.ReadAllBytes(
-            CanonicalGoldenTestData.ArtifactPath("standard-merge", "51950", "expected-output"));
+            CanonicalGoldenTestData.ArtifactPath("standard-merge", "51950", "expected-output", caseId: "51950-dp-256k"));
 
         Assert.False(FirmwareConfigMetadataReader.TryReadBackup(image, FirmwareNvtEndFlagResolution.Unresolved, out _,
             out int markerCount));
@@ -248,14 +250,14 @@ public sealed class FirmwareConfigMetadataReaderTests
 
     /// <summary>A migration-inventory layout keeps the existing compatibility read, ambiguity included.</summary>
     [Theory]
-    [InlineData("51923", false)]
-    [InlineData("51927", false)]
-    [InlineData("51929", true)]
-    public void MigratedAndPendingLayoutsKeepTheirDeclaredReadPolicy(string ic, bool usesCompatibility)
+    [InlineData("51923", false, "nt51923-gen-flash")]
+    [InlineData("51927", false, "nt51927-gen-flash")]
+    [InlineData("51929", true, "nt51929-gen-flash")]
+    public void MigratedAndPendingLayoutsKeepTheirDeclaredReadPolicy(string ic, bool usesCompatibility, string caseId)
     {
         ArgumentNullException.ThrowIfNull(ic);
         byte[] image = File.ReadAllBytes(
-            CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output"));
+            CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: caseId));
         FirmwareNvtEndFlagResolution legacy = BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), $"NT{ic}");
         Assert.Equal(usesCompatibility, legacy.UsesLegacyCompatibilityRead);
 
@@ -277,7 +279,7 @@ public sealed class FirmwareConfigMetadataReaderTests
     [Fact]
     public void Nt51926GoldenReadsAsCommonFw141()
     {
-        FirmwareConfigMetadata metadata = ReadGoldenMetadata("51926");
+        FirmwareConfigMetadata metadata = ReadGoldenMetadata("51926", "nt51926-gen-flash");
 
         Assert.Equal("1.4.1", metadata.CommonFwVersion);
     }
@@ -288,14 +290,14 @@ public sealed class FirmwareConfigMetadataReaderTests
     public static TheoryData<string, string, string, byte, byte, byte, byte, ushort> GoldenFirmwareConfigCases()
     {
         TheoryData<string, string, string, byte, byte, byte, byte, ushort> data = [];
-        data.Add("51923", "51923/flash.bin", "1.3.0", 0x06, 0xF9, 0x00, 0x01, 0x1606);
-        data.Add("51926", "51926/flash.bin", "1.4.1", 0x01, 0xFE, 0x00, 0x02, 0x5102);
-        data.Add("51927", "51927/flash.bin", "1.4.1", 0x02, 0xFD, 0x00, 0x01, 0x1348);
-        data.Add("51928", "51928/flash.bin", "1.3.2", 0x84, 0x7B, 0x00, 0x02, 0xF206);
-        data.Add("51929", "51929/flash.bin", "2.0.0", 0x01, 0xFE, 0x00, 0x01, 0x1707);
-        data.Add("51932", "51932/flash.bin", "2.0.0", 0x80, 0x7F, 0x00, 0x05, 0x4801);
-        data.Add("51950", "51950/dp-256k/flash.bin", "2.0.0", 0x04, 0xFB, 0x00, 0x01, 0x135E);
-        data.Add("51951", "51951/dp-512k/flash.bin", "2.0.0", 0x03, 0xFC, 0x00, 0x01, 0x5901);
+        data.Add("51923", "nt51923-gen-flash", "1.3.0", 0x06, 0xF9, 0x00, 0x01, 0x1606);
+        data.Add("51926", "nt51926-gen-flash", "1.4.1", 0x01, 0xFE, 0x00, 0x02, 0x5102);
+        data.Add("51927", "nt51927-gen-flash", "1.4.1", 0x02, 0xFD, 0x00, 0x01, 0x1348);
+        data.Add("51928", "nt51928-gen-flash", "1.3.2", 0x84, 0x7B, 0x00, 0x02, 0xF206);
+        data.Add("51929", "nt51929-gen-flash", "2.0.0", 0x01, 0xFE, 0x00, 0x01, 0x1707);
+        data.Add("51932", "nt51932-gen-flash", "2.0.0", 0x80, 0x7F, 0x00, 0x05, 0x4801);
+        data.Add("51950", "51950-dp-256k", "2.0.0", 0x04, 0xFB, 0x00, 0x01, 0x135E);
+        data.Add("51951", "51951-dp-512k", "2.0.0", 0x03, 0xFC, 0x00, 0x01, 0x5901);
         return data;
     }
 
@@ -303,21 +305,21 @@ public sealed class FirmwareConfigMetadataReaderTests
     public static TheoryData<string, string> GoldenFirmwareConfigCopyCases()
     {
         TheoryData<string, string> data = [];
-        data.Add("51923", "51923/flash.bin");
-        data.Add("51926", "51926/flash.bin");
-        data.Add("51927", "51927/flash.bin");
-        data.Add("51928", "51928/flash.bin");
-        data.Add("51929", "51929/flash.bin");
-        data.Add("51932", "51932/flash.bin");
-        data.Add("51950", "51950/dp-256k/flash.bin");
-        data.Add("51951", "51951/dp-512k/flash.bin");
+        data.Add("51923", "nt51923-gen-flash");
+        data.Add("51926", "nt51926-gen-flash");
+        data.Add("51927", "nt51927-gen-flash");
+        data.Add("51928", "nt51928-gen-flash");
+        data.Add("51929", "nt51929-gen-flash");
+        data.Add("51932", "nt51932-gen-flash");
+        data.Add("51950", "51950-dp-256k");
+        data.Add("51951", "51951-dp-512k");
         return data;
     }
 
-    private static FirmwareConfigMetadata ReadGoldenMetadata(string ic)
+    private static FirmwareConfigMetadata ReadGoldenMetadata(string ic, string caseId)
     {
         byte[] image = File.ReadAllBytes(
-            CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output"));
+            CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: caseId));
 
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, out FirmwareConfigMetadata metadata));
 

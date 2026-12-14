@@ -32,6 +32,14 @@ public sealed partial class IcRuleGoldenExecutionTests(ITestOutputHelper output,
         await VerifyCaseAsync(caseId);
     }
 
+    /// <summary>Executes the required private footer case against all 262160 owner output bytes.</summary>
+    [Theory]
+    [InlineData(VendorFooterSharedHostTests.CanonicalFooterCaseId)]
+    public async Task PrivateFooterCaseMatchesCompleteGoldenAsync(string caseId)
+    {
+        await VendorFooterSharedHostTests.VerifyCanonicalFooterCaseAsync(caseId);
+    }
+
     /// <summary>Uses the real staged host and package, with the existing Windows-only execution gate.</summary>
     [Theory(Skip = "Requires the packaged Windows legacy Combiner processor.", SkipUnless = nameof(IsWindows))]
     [MemberData(nameof(PackagedCases))]
