@@ -205,7 +205,6 @@ public sealed partial class XamlControlStyleContractTests
             string key = $"NfcMemory{role}FillBrush";
             Assert.Contains(key, themeKeys["Light"]);
             Assert.Contains(key, themeKeys["Dark"]);
-            _ = referencedKeys.Add(key);
         }
         Assert.Empty(referencedKeys.Except(definedKeys, StringComparer.Ordinal));
         Assert.Empty(definedKeys.Except(referencedKeys, StringComparer.Ordinal));
