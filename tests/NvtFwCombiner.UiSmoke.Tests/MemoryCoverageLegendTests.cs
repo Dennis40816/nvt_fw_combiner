@@ -103,7 +103,7 @@ public sealed class MemoryCoverageLegendTests
         {
             using var mergeWorkspace = TempWorkspace.Create("merge-numbered-rows");
             await using MergeOutputLayoutTestHost mergeHost = await MergeOutputLayoutTestHost.CreateAsync(mergeWorkspace, dark: darkChinese, chinese: darkChinese);
-            await mergeHost.LoadStandardAsync("NT51928");
+            await mergeHost.LoadStandardAsync("NT51928", "nt51928-gen-flash");
             OutputLayoutPanelModel originalModel = mergeHost.Model;
             Assert.Equal(originalModel.Segments.Where(static segment => segment.IsPrimaryContent).OrderBy(static segment => segment.RangeStart),
                 originalModel.Rows.SelectMany(static row => row.Members)

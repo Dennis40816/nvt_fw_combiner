@@ -206,7 +206,7 @@ public sealed partial class CompositionRunService
                         boundInputs,
                         executedCommandsByOperationId,
                         progressPublisher,
-                        cancellationToken)
+                        cancellationToken, runDateLocal)
                     .ConfigureAwait(false);
             }
         }

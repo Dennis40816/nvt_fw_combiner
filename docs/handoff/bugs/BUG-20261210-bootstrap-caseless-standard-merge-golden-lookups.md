@@ -1,0 +1,11 @@
+# BUG-20261210-bootstrap-caseless-standard-merge-golden-lookups: Bootstrap tests read Standard Merge Golden artifacts without a case id
+
+Status: fixed
+Severity: P1
+Found: 2026-12-10, Claude Code (Claude Opus 5.5), while running narrow gates after merging `1.3.0` into `feature/1.3.0/inx-footer-exec`, at `feature/1.3.0/inx-footer-exec@df84ee7ca258abf0d88c79cd66c06313b7c62ec6`
+Where: `tests/NvtFwCombiner.Bootstrap.Tests/BootstrapTestData.cs:9` (`GoldenArtifactPath`) and direct `CanonicalGoldenTestData.ArtifactPath("standard-merge", ...)` calls without `caseId`
+Observed: `CanonicalGoldenTestData.SelectCase` throws `InvalidDataException: Canonical IC '<ic>' requires a case id.` A static scan finds 44 case-less Standard Merge lookups in 11 Bootstrap files. Affected tests include `Nt51928CtrlRamFw132TwoChipEvidenceTests`, `CanonicalFormalRouteRuntimeClosureTests` (ctrlram-replace and standard-merge rows) and `FirmwareInspectionSnapshotTests`.
+Expected: every Standard Merge Golden lookup names its case, per the selection contract that commit `a2d9b236b` ("select the Standard Merge Golden case by IC and case id") added to `tests/NvtFwCombiner.TestSupport/CanonicalGoldenTestData.cs`.
+Evidence: narrow Bootstrap gate on the merge head, filter `Golden|Canonical|Combiner114|IcPublishedPlanFingerprint|GeneralMergeParentIdentity|VendorFooter`: 585 total, 580 passed, 4 failed, 1 skipped; all 4 failures throw this exception. A second run over the 10 test classes that hold the case-less calls: 6156 total, 5951 passed, 205 failed, all with this exception (174 in `IcRuleRouteComparisonTests`). No failing call site changed between the merge base `462211c5e` and either parent. Only the INX side changed `CanonicalGoldenTestData.cs`, so the defect exists at `4db4ddafb` before the merge. The trunk `db1a4792e` has no case-id requirement.
+Owner: unassigned
+Resolution: Fixed in `140a3fe338be3a1f85c3d71725d069fc94351a79`. All 44 affected lookup sites now carry the exact manifest case identity. BootstrapTestData requires the case id; the existing formal-route source identity is reused for DP/TP/LDC. The single-chip comparison witness explicitly names the NT51929 or NT51932 gen-flash case and rejects any undeclared source. Production lookup requirements, expected bytes and hashes are unchanged. Final-head gate results are reported in report-inxfix.md.

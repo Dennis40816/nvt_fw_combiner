@@ -197,7 +197,7 @@ public sealed class Nt51951StandardLdcPasteTests(IcRuleComparisonProducts produc
             capacity == 0x80000 ? "nt51951-standard-merge-512k" : "nt51951-standard-merge-1024k");
     }
 
-    private static Dictionary<string, byte[]> Inputs(int capacity, byte count)
+    internal static Dictionary<string, byte[]> Inputs(int capacity, byte count)
     {
         byte[] dp = new byte[capacity];
         Array.Fill(dp, (byte)0x11);

@@ -98,7 +98,7 @@ public sealed partial class RunAndHexEditorTests
         else if (workflow == ExperienceIds.CtrlRamReplace)
         {
             using var golden = StandardMergeGoldenManifest.Load();
-            viewModel = CreateCtrlRamVersionReadyViewModel(golden.ReadExpectedOutput(golden.CaseByIc("51926")), workspace);
+            viewModel = CreateCtrlRamVersionReadyViewModel(golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash")), workspace);
         }
         else
         {
@@ -1273,7 +1273,7 @@ public sealed partial class RunAndHexEditorTests
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel(language);
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
-        golden.CopyInputFilesToMergeSlots(viewModel, workspace, golden.CaseByIc("51926"));
+        golden.CopyInputFilesToMergeSlots(viewModel, workspace, golden.CaseByIc("51926", "nt51926-gen-flash"));
         return viewModel;
     }
 

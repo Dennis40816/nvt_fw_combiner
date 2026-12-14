@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Composition;
 
@@ -21,6 +22,9 @@ public sealed class AcceptedCompositionExecutionRequest(
     IEnumerable<string>? allowedScriptHashes = null,
     long? userScriptSettingsRevision = null)
 {
+    /// <summary>Run-local footer selection, absent for an unchanged output.</summary>
+    public VendorFooterIntent? FooterIntent { get; init; }
+
     /// <summary>Exact immutable authoring session admitted for this run.</summary>
     public ActiveSessionSnapshot AcceptedSession { get; } = CompositionSummaryValue.NotNull(
         acceptedSession,

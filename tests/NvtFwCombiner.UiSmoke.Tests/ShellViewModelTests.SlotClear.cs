@@ -21,7 +21,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergeSlotClearRetainsPeerAndNeverDeletesSource()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         string dpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input"));
         MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
@@ -71,7 +71,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergePrerequisiteClearInvalidatesRetainedDependentProjection()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51950");
+        JsonElement goldenCase = golden.CaseByIc("51950", "51950-dp-256k");
         string dpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input"));
         MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
@@ -250,7 +250,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-slot-clear");
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         string basePath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input"));
         MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
             TestContext.Current.CancellationToken);
@@ -310,7 +310,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task SelectedSlotCardClearActionUsesApprovedSharedControl()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         string dpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         MainWindowViewModel viewModel = await Task.Run(
             () => PresentationTestHost.CreateViewModel(),

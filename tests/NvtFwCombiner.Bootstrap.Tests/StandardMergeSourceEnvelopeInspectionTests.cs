@@ -15,10 +15,7 @@ public sealed class StandardMergeSourceEnvelopeInspectionTests
     [Fact]
     public void Nt51950GoldenTpBackupRemainsInsideAcceptedSourceView()
     {
-        using JsonDocument manifest = CanonicalGoldenTestData.LoadDirectWorkflowManifest(
-            ExperienceIds.StandardMerge);
-        JsonElement goldenCase = manifest.RootElement.GetProperty("cases")
-            .EnumerateArray().Single(static entry => entry.GetProperty("ic").GetString() == "51950");
+        JsonElement goldenCase = V2StandardMergeGoldenTestSupport.ReadGoldenCase("51950", "51950-dp-256k");
         JsonElement inputs = goldenCase.GetProperty("inputs");
         byte[] dp = File.ReadAllBytes(RepositoryPaths.ManifestPath(
             CanonicalGoldenTestData.Root, inputs.GetProperty("dp-input")));
