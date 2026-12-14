@@ -42,8 +42,8 @@ public sealed class CompositionReportPerformanceBaselineTests
         int runThroughReportThread = Environment.CurrentManagedThreadId;
         long runThroughReportAllocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         var runThroughReportTimer = Stopwatch.StartNew();
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateFragmentedReplaceRequest(referenceBytes.Length),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateFragmentedReplaceRequest(referenceBytes.Length), build: false,
             TestContext.Current.CancellationToken);
         runThroughReportTimer.Stop();
         long runThroughReportAllocated = Environment.CurrentManagedThreadId == runThroughReportThread
@@ -128,11 +128,11 @@ public sealed class CompositionReportPerformanceBaselineTests
             new FakeArtifactReader(artifacts),
             new FakeClock([StartedAtUtc, CompletedAtUtc]));
 
-        CompositionRunResult first = await firstService.PreviewAsync(
-            CreateFragmentedReplaceRequest(referenceBytes.Length),
+        CompositionRunResult first = await firstService.PreviewOrBuildAsync(
+            CreateFragmentedReplaceRequest(referenceBytes.Length), build: false,
             TestContext.Current.CancellationToken);
-        CompositionRunResult second = await secondService.PreviewAsync(
-            CreateFragmentedReplaceRequest(referenceBytes.Length),
+        CompositionRunResult second = await secondService.PreviewOrBuildAsync(
+            CreateFragmentedReplaceRequest(referenceBytes.Length), build: false,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(differenceCount, first.Report.OutputDifferences.Count);

@@ -219,28 +219,6 @@ internal static partial class RepositoryBoundaryTestSupport
         return count;
     }
 
-    internal static string[] ReadPlanningResourceRows(string title)
-    {
-        string resources = ReadShellTextResourcesPartials();
-        int titleIndex = resources.IndexOf($"\"{title}\",", StringComparison.Ordinal);
-        if (titleIndex < 0)
-        {
-            throw new InvalidOperationException($"Could not find planning card '{title}'.");
-        }
-
-        int rowsStart = resources.IndexOf('[', titleIndex);
-        int rowsEnd = rowsStart >= 0 ? resources.IndexOf(']', rowsStart) : -1;
-        return rowsStart < 0 || rowsEnd < 0
-            ? throw new InvalidOperationException($"Could not find rows for planning card '{title}'.")
-            :
-            [
-                .. resources[(rowsStart + 1)..rowsEnd]
-            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Where(line => line.StartsWith('"'))
-            .Select(line => line.TrimEnd(',').Trim('"'))
-            ];
-    }
-
     internal static string ReadShellTextResourcesPartials()
     {
         string directory = Path.Combine(

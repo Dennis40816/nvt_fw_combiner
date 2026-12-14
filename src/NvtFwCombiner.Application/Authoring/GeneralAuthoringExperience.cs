@@ -153,15 +153,8 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
             return captureFailure;
         }
 
-        IReadOnlyDictionary<string, long> observedLengths = fileRows.ToDictionary(
-            static row => row.MappingId,
-            row => inspections[row.MappingId].FileStamp.AcceptedLength,
-            StringComparer.Ordinal);
-        ResolvedCapability? retainedCapability = TryRetainGeneralMappingCompilation(
-            session,
-            draft,
-            fileRows,
-            inspections);
+        (Dictionary<string, long> observedLengths, ResolvedCapability? retainedCapability) =
+            ResolveMappingInputs(session, draft, fileRows, inspections);
         GeneralReplaceAuthoringPlanResult candidate = _planner.PlanGeneralReplace(
             icId,
             number,
@@ -264,38 +257,6 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
             plan.Admission,
             readiness,
             diagnosticReport);
-    }
-
-    private async ValueTask<GeneralAuthoringSessionPreparation?> CaptureSelectedFilesAsync(
-        IEnumerable<GeneralMappingDraftRow> rows,
-        Dictionary<string, GeneralSelectedFileInspection> inspections,
-        IProgress<AuthoringInspectionProgress>? progress,
-        int completedWork,
-        int totalWork,
-        CancellationToken cancellationToken)
-    {
-        List<GeneralSelectedFileInspectionIssue> issues = [];
-        foreach (GeneralMappingDraftRow row in rows)
-        {
-            GeneralSelectedFileInspectionResult inspected =
-                await _selectedFileInspector.InspectAsync(
-                        row.MappingId,
-                        row.Source.Reference,
-                        new AuthoringRevision(1),
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            completedWork++;
-            progress?.Report(new(completedWork, totalWork));
-            if (!inspected.Succeeded)
-            {
-                issues.Add(inspected.Issue!);
-                continue;
-            }
-
-            inspections.Add(row.MappingId, inspected.Inspection!);
-        }
-
-        return issues.Count == 0 ? null : Failed(issues);
     }
 
     private async ValueTask<(
@@ -425,118 +386,4 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
                     ? readiness
                     : null;
     }
-
-    private static GeneralAuthoringSessionPreparation? AcceptSelectedFiles(
-        AuthoringSessionState session,
-        IReadOnlyList<GeneralMappingDraftRow> rows,
-        Dictionary<string, GeneralSelectedFileInspection> inspections,
-        string workflowLabel)
-    {
-        foreach (GeneralMappingDraftRow row in rows)
-        {
-            AuthoringSlotInspectionStartResult started =
-                session.BeginSlotFileInspection(row.MappingId, row.Source.Reference);
-            if (!started.Succeeded)
-            {
-                return Failed(started.Issue!);
-            }
-
-            if (!session.TryAcceptSlotFileInspection(
-                    started.Lease!,
-                    AtRevision(
-                        inspections[row.MappingId],
-                        started.Snapshot!.AuthoringRevision)).Succeeded)
-            {
-                return Failed(
-                    $"The selected General {workflowLabel} input became stale.",
-                    row.MappingId);
-            }
-        }
-
-        return null;
-    }
-
-    private static AuthoringCapabilityCatalogSnapshot CreateExactCatalog(
-        ResolvedCapability capability,
-        IReadOnlyList<GeneralInputResource> inputResources,
-        GeneralMappingDraftState draft,
-        long? referenceCapacity = null)
-    {
-        var lengths = inputResources.ToDictionary(
-            static resource => resource.SlotId,
-            static resource => resource.LengthBytes,
-            StringComparer.Ordinal);
-        var slotLengths = draft.Rows
-            .Where(static row => row.Source.Kind == GeneralMappingSourceKind.FileArtifact)
-            .ToDictionary(
-                static row => row.MappingId,
-                row => lengths.GetValueOrDefault(
-                    row.MappingId,
-                    row.SourceRange.EndExclusive),
-                StringComparer.Ordinal);
-        if (referenceCapacity is { } capacity)
-        {
-            slotLengths.Add(GeneralReplaceReferenceAddressSpaceId, capacity);
-        }
-
-        return AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(
-            capability,
-            slotLengths);
-    }
-
-    private static ResolvedCapability? TryRetainGeneralMappingCompilation(
-        AuthoringSessionState session,
-        GeneralMappingDraftState draft,
-        IReadOnlyList<GeneralMappingDraftRow> fileRows,
-        Dictionary<string, GeneralSelectedFileInspection> inspections)
-    {
-        ResolvedCapability?[] retained =
-        [
-            .. fileRows.Select(row => TryRetainGeneralMappingCompilation(
-                session,
-                draft,
-                row.MappingId,
-                inspections[row.MappingId].FileStamp.AcceptedLength)),
-        ];
-        return retained.Length > 0 &&
-            retained[0] is { } first &&
-            retained.All(candidate => ReferenceEquals(candidate, first))
-                ? first
-                : null;
-    }
-
-    private static ResolvedCapability? TryRetainGeneralMappingCompilation(
-        AuthoringSessionState session,
-        GeneralMappingDraftState draft,
-        string mappingId,
-        long observedLength)
-    {
-        ActiveSessionSnapshot? current = session.CurrentSnapshot;
-        GeneralMappingDraftState? currentMappings = current?.DraftState switch
-        {
-            GeneralMergeDraftState merge => merge.Mappings,
-            GeneralMappingDraftState replace => replace,
-            _ => null,
-        };
-        ResolvedCapability? exact = current?.ExactCapability;
-        InputArtifactBinding? input = exact?.GeneralExecutionPlan?.InputBindings
-            .SingleOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(candidate.BindingId, mappingId));
-        AddressSpace? sourceSpace = input is null
-            ? null
-            : exact!.CompiledComposition.Plan.AddressSpaces.SingleOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(
-                    candidate.AddressSpaceId,
-                    input.AddressSpaceId));
-        bool sameCompiledLength = sourceSpace is not null &&
-            sourceSpace.Mutability == AddressSpaceMutability.Immutable &&
-            sourceSpace.Length == observedLength;
-        return current?.ExactCapability is { } capability &&
-            currentMappings is not null &&
-            sameCompiledLength &&
-            currentMappings.HasSameCompilationInputs(draft)
-                ? capability
-                : null;
-    }
-
 }

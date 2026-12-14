@@ -75,9 +75,10 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(rejectionKind, resolution.RejectionKind);
             Assert.Empty(preparationIssues);
             Assert.False(actual.IsCompiled);
-            _ = Assert.Single(actual.Issues);
+            CompositionIssue expected = new("profile.v2.compile.preparation-not-admitted",
+                "The selected trusted V2 profile was not admitted to its canonical image map.");
             Assert.Empty(IcContractStructuralComparer.AllDifferences(
-                TrustedProfileBundleCatalog.PreparationFailureIssues(preparationIssues), actual.Issues, "Preparation.Issues"));
+                expected, Assert.Single(actual.Issues), "Preparation.Issues[0]"));
         }
     }
 }

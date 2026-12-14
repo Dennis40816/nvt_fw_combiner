@@ -1,5 +1,6 @@
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -7,15 +8,12 @@ namespace NvtFwCombiner.Profiles.V2;
 internal static partial class V2CompositionPlanCompiler
 {
     private const string UnsupportedDeclaration = "profile.v2.plan.unsupported-declaration";
-    private const string InvalidView = "profile.v2.plan.invalid-view";
     private const string InvalidInputGeometry = "profile.v2.plan.invalid-input-geometry";
     private const string CopyLengthMismatch = "profile.v2.plan.copy-length-mismatch";
     private const string OperationLengthMismatch = "profile.v2.plan.operation-length-mismatch";
-    private const string OperationOverlap = "profile.v2.plan.operation-overlap";
     private const string ScalarWidthMismatch = "profile.v2.plan.scalar-width-mismatch";
     private const string InvalidScalarTransform = "profile.v2.plan.invalid-scalar-transform";
     private const string InvalidRegionAccess = "profile.v2.plan.invalid-region-access";
-    private const string RegionAccessDenied = "profile.v2.plan.region-access-denied";
 
     /// <summary>Lowers the closed V2 operation subset and grants runtime eligibility only for supported token-free profiles.</summary>
     private static V2CompositionPlanCompileResult CompileAdmittedCore(
@@ -112,7 +110,7 @@ internal static partial class V2CompositionPlanCompiler
             return true;
         }
 
-        AddAccessDenied(
+        RegionWriteAuthority.AddAccessDenied(
             issues,
             operation.OperationId,
             $"Replace payload class '{artifactClass}' cannot target physical owner '{targetOwner?.ToString() ?? "none"}'");
@@ -148,7 +146,7 @@ internal static partial class V2CompositionPlanCompiler
                 if (!space.Contains(fullRange))
                 {
                     issues.Add(new CompositionIssue(
-                        InvalidView,
+                        RegionWriteAuthority.InvalidView,
                         $"Full DP view '{view.ViewId}' escapes address space '{space.AddressSpaceId}'.",
                         view.ViewId));
                     continue;
@@ -164,7 +162,7 @@ internal static partial class V2CompositionPlanCompiler
 
             if (!TryResolveViewRange(view, resolvedMap, space, out ByteRange range, out string? error))
             {
-                issues.Add(new CompositionIssue(InvalidView, error!, view.ViewId));
+                issues.Add(new CompositionIssue(RegionWriteAuthority.InvalidView, error!, view.ViewId));
                 continue;
             }
 
@@ -175,7 +173,7 @@ internal static partial class V2CompositionPlanCompiler
                 if (view.Selector is not (SpaceRangeViewSelector or RegionTemplateRangeViewSelector))
                 {
                     issues.Add(new CompositionIssue(
-                        InvalidView,
+                        RegionWriteAuthority.InvalidView,
                         $"Work-buffer view '{view.ViewId}' must use a space-range or " +
                         "region-template-range selector.",
                         view.ViewId));
@@ -195,7 +193,7 @@ internal static partial class V2CompositionPlanCompiler
                 if (profileSpace.Kind != CompositionProfileSpaceKind.InputArtifact)
                 {
                     issues.Add(new CompositionIssue(
-                        InvalidView,
+                        RegionWriteAuthority.InvalidView,
                         $"Region-template-range view '{view.ViewId}' must select an immutable input " +
                         "or work-buffer source.",
                         view.ViewId));
@@ -209,7 +207,7 @@ internal static partial class V2CompositionPlanCompiler
             if (!CompiledRegionAccessContract.TryResolveGoverningRegionChain(range, regionsById, out FirmwareRegion[] governingRegionChain))
             {
                 issues.Add(new CompositionIssue(
-                    InvalidView,
+                    RegionWriteAuthority.InvalidView,
                     $"View '{view.ViewId}' does not resolve to one canonical physical region chain.",
                     view.ViewId));
                 continue;
@@ -316,139 +314,7 @@ internal static partial class V2CompositionPlanCompiler
 
     internal static CompositionIssue? ViewRangeIssue(string viewId, AddressSpace space, ByteRange range)
     {
-        return space.Contains(range) ? null : new CompositionIssue(InvalidView,
+        return space.Contains(range) ? null : new CompositionIssue(RegionWriteAuthority.InvalidView,
             $"View '{viewId}' escapes address space '{space.AddressSpaceId}'.", viewId);
     }
-
-    private static bool TryAuthorizeTargetWrite(
-        string operationId,
-        string targetViewId,
-        ResolvedView target,
-        LoweredRegionAccess regionAccess,
-        List<CompositionIssue> issues)
-    {
-        if (target.IsSourceOnly)
-        {
-            issues.Add(new CompositionIssue(
-                InvalidView,
-                $"Operation '{operationId}' cannot use source-only view '{targetViewId}' as a target.",
-                operationId));
-            return false;
-        }
-
-        if (target.GoverningRegionChain.Count == 0)
-        {
-            return true;
-        }
-
-        CompiledReadOnlyRange? restriction = regionAccess.Contract.GetTargetWriteRestriction(
-            target.Range, target.SpaceId, regionAccess.RegionsById);
-        if (restriction is null)
-        {
-            return true;
-        }
-        string detail = restriction.ReasonKind switch
-        {
-            CompiledReadOnlyReasonKind.NoAccessRule =>
-                $"target view '{targetViewId}' has no declared profile access rule",
-            CompiledReadOnlyReasonKind.ProfileAccess =>
-                $"profile access '{restriction.AccessRule!.Access}' for region '{restriction.GoverningRegion.RegionId}' does not authorize its target range",
-            CompiledReadOnlyReasonKind.PhysicalWriteConstraint =>
-                $"physical write constraint '{restriction.GoverningRegion.WriteConstraint}' for region '{restriction.GoverningRegion.RegionId}' does not authorize its target range",
-            _ => throw new InvalidOperationException("Unknown compiled authoring restriction."),
-        };
-        AddAccessDenied(issues, operationId, detail);
-        return false;
-    }
-
-    private static bool TryAuthorizeProcessorWrite(
-        string operationId,
-        string targetViewId,
-        ResolvedView target,
-        LoweredRegionAccess regionAccess,
-        List<CompositionIssue> issues)
-    {
-        if (target.IsSourceOnly)
-        {
-            issues.Add(new CompositionIssue(
-                InvalidView,
-                $"Operation '{operationId}' cannot use source-only view '{targetViewId}' as a processor target.",
-                operationId));
-            return false;
-        }
-
-        ResolvedRegionAccessRule[] applicableRules =
-        [
-            .. regionAccess.Rules.Values.Where(rule => rule.Region.Range.Contains(target.Range)),
-        ];
-        if (target.GoverningRegionChain.Count == 0 ||
-            applicableRules.Length == 0)
-        {
-            AddAccessDenied(
-                issues,
-                operationId,
-                $"processor target view '{targetViewId}' has no declared physical profile region");
-            return false;
-        }
-
-        bool isAuthorableTpCtrlRam = target.GoverningRegionChain[^1] is
-        {
-            Owner: FirmwareRegionOwner.Tp,
-            Kind: FirmwareRegionKind.CtrlRam,
-        };
-        RegionAccessKind mostSpecificAccess = applicableRules
-            .OrderBy(static rule => rule.Region.Range.Length)
-            .ThenBy(static rule => rule.Region.RegionId, StringComparer.Ordinal)
-            .First()
-            .Requirement.Access;
-        if (!isAuthorableTpCtrlRam &&
-            mostSpecificAccess is not (RegionAccessKind.Hidden or RegionAccessKind.ReadOnly))
-        {
-            AddAccessDenied(
-                issues,
-                operationId,
-                $"processor target view '{targetViewId}' is not isolated from General Replace authoring");
-            return false;
-        }
-
-        foreach (FirmwareRegion region in target.GoverningRegionChain)
-        {
-            if (!CompiledRegionAccessContract.AllowsPhysicalTarget(region, target.Range, regionAccess.RegionsById))
-            {
-                AddAccessDenied(
-                    issues,
-                    operationId,
-                    $"physical write constraint '{region.WriteConstraint}' for processor region '{region.RegionId}' does not authorize its target range");
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static void AddAccessDenied(
-        List<CompositionIssue> issues,
-        string operationId,
-        string detail)
-    {
-        issues.Add(new CompositionIssue(
-            RegionAccessDenied,
-            $"Operation '{operationId}' {detail}.",
-            operationId));
-    }
-
-    private sealed record ResolvedView(
-        string SpaceId,
-        ByteRange Range,
-        IReadOnlyList<FirmwareRegion> GoverningRegionChain,
-        bool IsSourceOnly);
-
-    internal sealed record ResolvedRegionAccessRule(
-        FirmwareRegion Region,
-        CompiledRegionAccessRequirement Requirement);
-
-    internal sealed record LoweredRegionAccess(
-        CompiledRegionAccessContract Contract,
-        IReadOnlyDictionary<string, ResolvedRegionAccessRule> Rules,
-        IReadOnlyDictionary<string, FirmwareRegion> RegionsById);
 }

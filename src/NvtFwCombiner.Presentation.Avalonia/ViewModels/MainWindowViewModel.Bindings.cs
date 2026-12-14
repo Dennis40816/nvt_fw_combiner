@@ -18,11 +18,7 @@ internal sealed partial class MainWindowViewModel
 
     internal HexEditorWorkspaceViewModel? LoadedHexEditorWorkspace => _deferredState.LoadedHexEditorWorkspace;
 
-    public string WorkspaceTitle { get; private set; } = string.Empty;
-
-    public string WorkspaceSummary { get; private set; } = string.Empty;
-
-    public PlanningCardText SettingsPreview { get; private set; } = ShellTextResources.For(ShellLanguage.English).SettingsPreview;
+    public PlanningCardText SettingsPreview => Text.SettingsPreview;
 
     public ShellPage SelectedPage { get; private set; } = ShellPage.Home;
 
@@ -44,12 +40,6 @@ internal sealed partial class MainWindowViewModel
 
     public IRelayCommand ShowReplaceCommand { get; }
 
-    /// <summary>Home entry command that collects Replace context before opening CtrlRAM Replace.</summary>
-    public IRelayCommand BeginCtrlRamReplaceFromHomeCommand { get; }
-
-    /// <summary>Home entry command that collects Replace context before opening General Replace.</summary>
-    public IRelayCommand BeginGeneralReplaceFromHomeCommand { get; }
-
     public IRelayCommand ShowHexEditorCommand { get; }
 
     public IRelayCommand RequestHexEditorSaveCommand { get; }
@@ -58,14 +48,11 @@ internal sealed partial class MainWindowViewModel
 
     public IRelayCommand RequestHexEditorRedoCommand { get; }
 
-    /// <summary>Home entry command that collects Merge context before opening Standard Merge.</summary>
+    public IRelayCommand BeginCtrlRamReplaceFromHomeCommand { get; }
+    public IRelayCommand BeginGeneralReplaceFromHomeCommand { get; }
     public IRelayCommand BeginNormalMergeFromHomeCommand { get; }
-
     public IRelayCommand BeginAbMergeFromHomeCommand { get; }
-
-    /// <summary>Home entry command that collects Merge context before opening General Merge.</summary>
     public IRelayCommand BeginGeneralMergeFromHomeCommand { get; }
 
     public IRelayCommand<string> RevealFileCommand { get; }
-
 }

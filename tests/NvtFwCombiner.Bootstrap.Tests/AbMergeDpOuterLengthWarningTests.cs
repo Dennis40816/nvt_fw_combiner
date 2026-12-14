@@ -29,7 +29,7 @@ public sealed class AbMergeDpOuterLengthWarningTests
     public async Task NonstandardNormalDpBuildsFromCompleteCapturedSourceAsync(
         string ic, string? topology, byte format, int length, int bankLength, byte count)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-nonstandard-dp");
+        using var workspace = TempWorkspace.Create("ab-nonstandard-dp");
         CompositionHostServices host = await CreateHostAsync(workspace);
         byte[] dp = [.. Enumerable.Repeat((byte)0x31, length)];
         dp[^1] = 0xA7;
@@ -48,7 +48,7 @@ public sealed class AbMergeDpOuterLengthWarningTests
     [Fact]
     public async Task EqualLengthDifferentDpPayloadsKeepTheirOwnTailAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-captured-dp-identity");
+        using var workspace = TempWorkspace.Create("ab-captured-dp-identity");
         CompositionHostServices host = await CreateHostAsync(workspace);
         byte[] first = [.. Enumerable.Repeat((byte)0x31, 0x80001)];
         byte[] second = [.. first];
@@ -74,7 +74,7 @@ public sealed class AbMergeDpOuterLengthWarningTests
     [InlineData("NT51951", null, 0x97, 0x100000)]
     public async Task BothFormatsBuildWithExactCommonDpCapacityAsync(string ic, string? topology, byte format, int capacity)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("common-dp-capacity");
+        using var workspace = TempWorkspace.Create("common-dp-capacity");
         CompositionHostServices host = await CreateHostAsync(workspace);
         byte[] exact = [.. Enumerable.Repeat((byte)0x31, capacity)];
         CompositionRunResult result = await BuildAsync(host, workspace, ic, topology, exact,
@@ -96,7 +96,7 @@ public sealed class AbMergeDpOuterLengthWarningTests
     [InlineData("NT51951", null, 0x97, 0x100000, -1)]
     public async Task ShortDpCapacityBlocksForBothFormatsAsync(string ic, string? topology, byte format, int capacity, int delta)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("common-dp-boundary");
+        using var workspace = TempWorkspace.Create("common-dp-boundary");
         CompositionHostServices host = await CreateHostAsync(workspace);
         var session = new AuthoringSessionState(ExperienceIds.AbMerge);
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(session, ic, topology,
@@ -119,7 +119,7 @@ public sealed class AbMergeDpOuterLengthWarningTests
     [InlineData("NT51951", null, true)]
     public async Task ExactDpAndDummyDoNotWarnAboutSizeAsync(string ic, string? topology, bool dummy)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("desay-dp-unaffected");
+        using var workspace = TempWorkspace.Create("desay-dp-unaffected");
         CompositionHostServices host = await CreateHostAsync(workspace);
         CompositionRunResult result = await BuildAsync(host, workspace, ic, topology,
             dummy ? null : new byte[Capacity], "unaffected", dummy ? (byte)0x97 : (byte)0x84, expectedWarning: false);
@@ -189,7 +189,7 @@ public sealed class AbMergeDpOuterLengthWarningTests
         Assert.True(readiness.Preview.IsAvailable);
         _ = Directory.CreateDirectory(workspace.PathFor(prefix));
         var request = new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-            inputs.ToDictionary(input => input.SlotId, input => input.SelectedPathHint), build: true,
+            build: true,
             outputPath: workspace.PathFor($"{prefix}/{prefix}-output.bin"), actionReadiness: readiness);
         CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(request,
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);

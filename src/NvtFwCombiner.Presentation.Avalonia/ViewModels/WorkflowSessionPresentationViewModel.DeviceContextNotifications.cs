@@ -16,12 +16,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         ObservePickerContextTransition();
         OnPropertyChanged(nameof(IcChoices));
         OnPropertyChanged(nameof(SelectedIc));
-        NotifySharedContextTextChanged();
-    }
-
-    internal void PublishRefreshedSharedContext()
-    {
-        NotifySharedContextTextChanged();
+        PublishRefreshedSharedContext();
     }
 
     internal void PublishAcceptedMergeSharedContext()
@@ -29,7 +24,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         RecordAcceptedModeSelection(_merge.SelectedMergeMode, "merge");
         DismissFirmwareIcMismatch();
         PublishCanonicalCatalogIcChoices();
-        NotifySharedContextTextChanged();
+        PublishRefreshedSharedContext();
     }
 
     private void RecordAcceptedModeSelection(string mode, string page)
@@ -44,7 +39,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             page));
     }
 
-    private void NotifySharedContextTextChanged()
+    internal void PublishRefreshedSharedContext()
     {
         OnPropertyChanged(nameof(SelectedIcFamilySummary));
         OnPropertyChanged(nameof(SelectedIcFamilyLabel));

@@ -68,8 +68,8 @@ internal sealed class CtrlRamFirmwareVersionEditorViewModel : ObservableObject
         {
             return true;
         }
-        if (!CanEdit || !TryParseHexByte(VersionText, out byte version) ||
-            !TryParseHexByte(SubVersionText, out byte subVersion))
+        if (!CanEdit || !CtrlRamFirmwareVersionDraftState.TryParseHexByte(VersionText, out byte version) ||
+            !CtrlRamFirmwareVersionDraftState.TryParseHexByte(SubVersionText, out byte subVersion))
         {
             Validation = CanEdit ? Text.CtrlRamFirmwareVersionInvalidByteDetail : Text.CtrlRamFirmwareVersionEditUnavailableDetail;
             OnPropertyChanged(nameof(Validation));
@@ -78,13 +78,6 @@ internal sealed class CtrlRamFirmwareVersionEditorViewModel : ObservableObject
         }
         edit = new CtrlRamFirmwareVersionDraftState(version, subVersion);
         return true;
-    }
-
-    private static bool TryParseHexByte(string? text, out byte value)
-    {
-        value = 0;
-        return text is { Length: 2 } &&
-            byte.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out value);
     }
 
     internal void ApplyText(ShellTextResources text)

@@ -2,7 +2,7 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
@@ -15,7 +15,7 @@ public sealed class V2BankReferenceAdmissionTests
     {
         FirmwareArtifactPayload reference = new("reference", new byte[8]);
 
-        ArgumentException error = Assert.Throws<ArgumentException>(() => V2BankReferenceAdmission.ValidateBankNativeInputs(
+        ArgumentException error = Assert.Throws<ArgumentException>(() => BankReferenceAdmission.ValidateBankNativeInputs(
             0, new Dictionary<string, ByteRange>(), reference, new ByteRange(0, 4), 4, 4, 1));
 
         Assert.Equal("Canonical FWConfig source envelope or selected topology is invalid.", error.Message);
@@ -28,7 +28,7 @@ public sealed class V2BankReferenceAdmissionTests
         FirmwareArtifactPayload reference = new("reference", new byte[8]);
 
         _ = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            V2BankReferenceAdmission.CaptureBankReference(reference, new ByteRange(4, 5), 5, "bank"));
+            BankReferenceAdmission.CaptureBankReference(reference, new ByteRange(4, 5), 5, "bank"));
     }
 
     /// <summary>Capturing a valid prefix retains its exact bytes and binding identity.</summary>
@@ -37,7 +37,7 @@ public sealed class V2BankReferenceAdmissionTests
     {
         FirmwareArtifactPayload reference = new("reference", [1, 2, 3, 4, 5, 6]);
 
-        FirmwareArtifactPayload bank = V2BankReferenceAdmission.CaptureBankReference(reference, new ByteRange(2, 4), 2, "bank");
+        FirmwareArtifactPayload bank = BankReferenceAdmission.CaptureBankReference(reference, new ByteRange(2, 4), 2, "bank");
 
         Assert.Equal("bank", bank.ArtifactId);
         Assert.Equal<byte>([3, 4], bank.Bytes.ToArray());

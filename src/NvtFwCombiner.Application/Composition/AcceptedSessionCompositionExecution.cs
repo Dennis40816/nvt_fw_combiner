@@ -37,7 +37,7 @@ internal static partial class AcceptedSessionCompositionExecution
         IReadOnlyList<CompositionIssue>? advisoryIssues,
         GeneralAuthoringAdmissionSummary? generalAdmission,
         GeneralMappingDraftState? acceptedGeneralMappingDraft,
-        CompositionExecutionBundleDelivery? bundleDelivery,
+        CompositionOutputBundleIntent? bundleDelivery,
         CompositionRunProgressFeed progress,
         CancellationToken cancellationToken,
         AbMergeFormatRunSummary? abMergeFormat = null,

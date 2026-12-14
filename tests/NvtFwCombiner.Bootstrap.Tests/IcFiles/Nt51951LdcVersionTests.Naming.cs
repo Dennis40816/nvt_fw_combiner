@@ -87,13 +87,8 @@ public sealed partial class Nt51951LdcVersionTests
             ? new("ab-ldc-name", composition.CompilationFingerprint, plan, snapshot) : null;
         OutputNamingAdmissionIdentity? admission = selected
             ? new("ab-ldc-name", composition.CompilationFingerprint, plan.ResolutionToken, snapshot.AuthoringRevision) : null;
-        CompositionRunRequest request = new("ab-ldc-name", composition,
-            [.. captures.Select(static capture => new InputArtifactBinding(capture.ArtifactId, capture.ArtifactId,
-                capture.ArtifactId, "input.bin", CompiledInputArtifactClass.Auxiliary))],
-            CompiledOutputNamingRequirement.AbCodeV1Template,
-            outputNamingInspection: accepted, outputNamingAdmission: admission);
-
-        OutputNameResolution result = CompiledOutputNameResolver.Resolve(request,
+        OutputNameResolution result = CompiledOutputNameResolver.Resolve(composition,
+            CompiledOutputNamingRequirement.AbCodeV1Template, false, accepted, admission,
             captures.ToDictionary(static capture => capture.ArtifactId, static capture => capture.Bytes.ToArray(), StringComparer.Ordinal),
             Summaries(captures), NamingDate);
 

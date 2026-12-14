@@ -33,11 +33,7 @@ public sealed partial class CompiledComposition
     {
         ArgumentNullException.ThrowIfNull(plan);
         StringBuilder builder = new("nfc.rule-plan.v1\n");
-        AppendField(builder, "plan.output-space", plan.OutputSpaceId);
-        ImageInitialization[] initializations = [.. plan.Initializations.OrderBy(static item => item.TargetSpaceId, StringComparer.Ordinal)];
-        AddressSpace[] spaces = [.. plan.AddressSpaces.OrderBy(static item => item.AddressSpaceId, StringComparer.Ordinal)];
-        AppendList(builder, "plan.initializer", initializations, AppendInitialization);
-        AppendList(builder, "plan.address-space", spaces, AppendAddressSpace);
+        AppendPlanSpaces(builder, plan);
         for (int index = 0; index < plan.OrderedOperations.Count; index++)
         {
             CompositionOperation operation = plan.OrderedOperations[index];
