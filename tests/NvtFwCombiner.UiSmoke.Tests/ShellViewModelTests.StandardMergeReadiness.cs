@@ -14,7 +14,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergeBuildRequiresCurrentTerminalSlotHealth()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
             TestContext.Current.CancellationToken);
         viewModel.ShowMergeCommand.Execute(null);
@@ -55,7 +55,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergeWithoutDpPrerequisiteAcceptsTpFirst()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
             TestContext.Current.CancellationToken);
         viewModel.ShowMergeCommand.Execute(null);
@@ -93,7 +93,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-selection-replacement");
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         byte[] dpBytes = File.ReadAllBytes(
             golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input")));
         string originalDpPath = workspace.Write("original-dp.bin", dpBytes);
@@ -164,7 +164,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergeExtensionErrorIsRetainedUntilAcceptedSelectionRecovers()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         string sourcePath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-extension-admission");
         byte[] source = File.ReadAllBytes(sourcePath);
@@ -228,7 +228,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task MultiMapStandardMergeDefersOtherInputsUntilDpResolves()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51950");
+        JsonElement goldenCase = golden.CaseByIc("51950", "51950-dp-256k");
         MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
             TestContext.Current.CancellationToken);
         viewModel.ShowMergeCommand.Execute(null);
@@ -280,7 +280,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergeDpInspectionStartsAfterVisitingCtrlRamReplace()
     {
         using var standard = StandardMergeGoldenManifest.Load();
-        JsonElement standardCase = standard.CaseByIc("51950");
+        JsonElement standardCase = standard.CaseByIc("51950", "51950-dp-256k");
         MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
@@ -319,7 +319,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task AcceptedStandardMergeDpDoesNotPoisonCtrlRamHomeNavigation()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51950");
+        JsonElement goldenCase = golden.CaseByIc("51950", "51950-dp-256k");
         MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
             TestContext.Current.CancellationToken);
         viewModel.ShowMergeCommand.Execute(null);
@@ -355,7 +355,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task MultiMapStandardMergeKeepsDependentsPendingWhileDpIsChecking()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51950");
+        JsonElement goldenCase = golden.CaseByIc("51950", "51950-dp-256k");
         var readerEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseReader = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         PresentationHostServices services = PresentationTestHost.CreateServices("test");
@@ -418,8 +418,8 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergeRouteChangeRejectsStaleLdcSelection()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement withLdc = golden.CaseByIc("51928");
-        JsonElement withoutLdc = golden.CaseByIc("51926");
+        JsonElement withLdc = golden.CaseByIc("51928", "nt51928-gen-flash");
+        JsonElement withoutLdc = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51928";

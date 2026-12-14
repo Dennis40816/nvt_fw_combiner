@@ -24,7 +24,8 @@ public sealed partial class SavedRuleCliCommandTests
         // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
         // 2026-12-12: the source union includes catalog/customizations.yaml.
         // 2026-12-13 item 44 (ADR 0099): the General Replace declarations leave the source union.
-        const string treeDigest = "4079469ec5bf29e08bf97e165635b80ed881b11ed2021a6526cb6239e875fd6c";
+        // 2026-12-14: merged with 1.3.0 #902 (INX vendor options). Measured on the merged tree.
+        const string treeDigest = "69eb8d333849c343893e3af687e9e411fc539d283bab03e4237b6255d29ac81b";
         SavedRuleParentIdentity expected = new(bundleId, "1.0.0", treeDigest, profileId, "0.1.0", treeDigest,
             "nt51950-nt51951-dp-perspective", "1.0.0", treeDigest, "logical-output");
 

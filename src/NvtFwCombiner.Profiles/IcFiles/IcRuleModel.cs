@@ -17,10 +17,12 @@ internal sealed record IcRuleCatalog(
     private readonly ImmutableDictionary<string, (IcPublishedRoute Route, IcCatalogRouteFacts Facts)> _published = [];
 
     internal ImmutableArray<IcPublishedRoute> PublishedRoutes { get; init; } = [];
+    internal ImmutableArray<IcVendorCapability> VendorCapabilities { get; init; } = [];
 
     internal IcRuleCatalog(IcRuleCatalog source, List<(IcPublishedRoute Route, SourceMark Mark)> routes)
         : this(source.Ics, source.Rules, source.Invocations)
     {
+        VendorCapabilities = source.VendorCapabilities;
         // Selection applies static traces from the complete declaration set. Proofs must bind to this instance.
         PublishedRoutes = [.. routes.Select(static item => item.Route)];
         IcCatalogProjectionResult result = IcCatalogProjector.Project(this, PublishedRoutes.Select(static row => row.Publication));

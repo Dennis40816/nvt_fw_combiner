@@ -85,7 +85,7 @@ public sealed partial class BuildOutcomeTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace workspace = TempWorkspace.Create("build-toast-ctrlram-input");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel shell = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
 
         Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());

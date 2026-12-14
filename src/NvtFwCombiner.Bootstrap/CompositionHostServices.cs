@@ -121,7 +121,8 @@ public sealed partial class CompositionHostServices
               externalEnvironment.IsCurrent,
               new SystemClock(),
               abMergeAuthoring,
-              contentInspector);
+              contentInspector,
+              compiler.DynamicCompiler);
         RawBinaryEditorFileSessions = new RawBinaryEditorFileSessionFactory();
         LocalFiles = localFiles ?? new LocalFileStore();
         string userScriptsDirectory = Path.Combine(localStateDirectory, "user-scripts");

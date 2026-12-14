@@ -30,18 +30,18 @@ public sealed partial class CtrlRamTwoNvtClassificationTests
     /// layout at that length is not AB evidence and every Number keeps the Standard result.
     /// </summary>
     [Theory]
-    [InlineData("NT51950", "standard-merge", 0xFF, IcNumberSelectionTokens.SingleChip)]
-    [InlineData("NT51950", "standard-merge", 0xFF, IcNumberSelectionTokens.Cascade)]
-    [InlineData("NT51950", "standard-merge", null, IcNumberSelectionTokens.SingleChip)]
+    [InlineData("NT51950", "51950-dp-256k", 0xFF, IcNumberSelectionTokens.SingleChip)]
+    [InlineData("NT51950", "51950-dp-256k", 0xFF, IcNumberSelectionTokens.Cascade)]
+    [InlineData("NT51950", "51950-dp-256k", null, IcNumberSelectionTokens.SingleChip)]
     [InlineData("NT51950", Nt51950Single, 0xFF, IcNumberSelectionTokens.SingleChip)]
-    [InlineData("NT51951", "standard-merge", 0xFF, IcNumberSelectionTokens.SingleChip)]
+    [InlineData("NT51951", "51951-dp-512k", 0xFF, IcNumberSelectionTokens.SingleChip)]
     [InlineData("NT51951", Nt51951Cascade, 0xFF, IcNumberSelectionTokens.SingleChip)]
     [InlineData("NT51951", Nt51951Cascade, null, IcNumberSelectionTokens.Cascade)]
     [InlineData("NT51951", Nt51951Single, 0xFF, IcNumberSelectionTokens.SingleChip)]
     public void StandardBaseWithOneNvtMarkerIsNotAb(string ic, string source, int? tailFill, string number)
     {
-        byte[] standard = source == "standard-merge"
-            ? File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output"))
+        byte[] standard = source is "51950-dp-256k" or "51951-dp-512k"
+            ? File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: source))
             : CtrlRamExpectedOutput(source);
         byte[] reference = [.. standard, .. NonNvtTail(standard.Length, tailFill)];
         Assert.Equal(1, TotalMarkers(reference));
@@ -162,7 +162,7 @@ public sealed partial class CtrlRamTwoNvtClassificationTests
     [InlineData(0x76FFC, CtrlRamBaseKind.AbFlash)]
     public void OsdHalfMarkerCountsOnlyAtTheBEndFlag(int offset, CtrlRamBaseKind expected)
     {
-        byte[] reference = WithMarker([.. StandardOutput("NT51950"), .. NonNvtTail(0x40000, 0xFF)], offset);
+        byte[] reference = WithMarker([.. StandardOutput("NT51950", "51950-dp-256k"), .. NonNvtTail(0x40000, 0xFF)], offset);
 
         CtrlRamBaseInspection inspected = Inspect("NT51950", reference, IcNumberSelectionTokens.SingleChip);
 
@@ -182,9 +182,9 @@ public sealed partial class CtrlRamTwoNvtClassificationTests
         byte[] reference = shape switch
         {
             "osd-under-nt51951-geometry" => RealAbReference(Nt51950Osd),
-            "nt51950-standard-extra-a-marker" => WithMarker([.. StandardOutput("NT51950"), .. NonNvtTail(0x40000, 0xFF)], 0x1000),
-            "nt51950-standard-in-b-extra-b-marker" => WithMarker([.. NonNvtTail(0x40000, 0xFF), .. StandardOutput("NT51950")], 0x41000),
-            "nt51929-standard-extra-a-marker" => WithMarker([.. StandardOutput("NT51929"), .. NonNvtTail(0x40000, 0xFF)], 0x1000),
+            "nt51950-standard-extra-a-marker" => WithMarker([.. StandardOutput("NT51950", "51950-dp-256k"), .. NonNvtTail(0x40000, 0xFF)], 0x1000),
+            "nt51950-standard-in-b-extra-b-marker" => WithMarker([.. NonNvtTail(0x40000, 0xFF), .. StandardOutput("NT51950", "51950-dp-256k")], 0x41000),
+            "nt51929-standard-extra-a-marker" => WithMarker([.. StandardOutput("NT51929", "nt51929-gen-flash"), .. NonNvtTail(0x40000, 0xFF)], 0x1000),
             _ => throw new ArgumentOutOfRangeException(nameof(shape)),
         };
         Assert.Equal(2, TotalMarkers(reference));
@@ -343,9 +343,9 @@ public sealed partial class CtrlRamTwoNvtClassificationTests
             CanonicalGoldenTestData.Artifact(golden, "expected-output")));
     }
 
-    private static byte[] StandardOutput(string ic)
+    private static byte[] StandardOutput(string ic, string caseId)
     {
-        return File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output"));
+        return File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: caseId));
     }
 
     private static byte[] NonNvtTail(int length, int? fill)

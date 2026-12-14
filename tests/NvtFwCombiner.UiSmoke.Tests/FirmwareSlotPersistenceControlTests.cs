@@ -39,7 +39,7 @@ public sealed class FirmwareSlotPersistenceControlTests
         }
         else
         {
-            JsonElement paths = standard.CaseByIc("51951").GetProperty("inputs");
+            JsonElement paths = standard.CaseByIc("51951", "51951-dp-512k").GetProperty("inputs");
             inputs = [(CompositionSlotIds.MergeDp, standard.ManifestPath(paths.GetProperty("dp-input"))),
                 (CompositionSlotIds.MergeTp, standard.ManifestPath(paths.GetProperty("tp-input")))];
         }

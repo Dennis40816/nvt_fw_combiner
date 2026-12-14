@@ -27,7 +27,7 @@ public sealed class FirmwareDropProcessSmokeTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-drop-cardinality");
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await Task.Run(() =>
         {
             MainWindowViewModel prepared = PresentationTestHost.CreateViewModel();
@@ -87,7 +87,7 @@ public sealed class FirmwareDropProcessSmokeTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-drop-single");
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         string sourcePath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         string droppedPath = workspace.PathFor(fileName);
         File.Copy(sourcePath, droppedPath);

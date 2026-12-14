@@ -34,7 +34,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             profile!.FirmwareConfigWriteRoute);
         Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? flashMap));
 
-        byte[] ownerGolden = File.ReadAllBytes(FindGoldenExpectedOutput("51929"));
+        byte[] ownerGolden = File.ReadAllBytes(FindGoldenExpectedOutput("51929", "nt51929-gen-flash"));
         byte[] stagedFirmware = [.. ownerGolden];
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(stagedFirmware, out FirmwareConfigMetadata backup));
         Assert.True(FirmwareConfigMetadataReader.TryReadAtAbsoluteAddress(
@@ -78,7 +78,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             Assert.Equal(firmwareVersion, updatedBackup.FirmwareVersion);
             Assert.Equal(unchecked((byte)~firmwareVersion), updatedBackup.FirmwareVersionBar);
             Assert.Equal(firmwareSubVersion, updatedBackup.FirmwareSubVersion);
-            Assert.Equal(ownerGolden, File.ReadAllBytes(FindGoldenExpectedOutput("51929")));
+            Assert.Equal(ownerGolden, File.ReadAllBytes(FindGoldenExpectedOutput("51929", "nt51929-gen-flash")));
         }
         finally
         {
