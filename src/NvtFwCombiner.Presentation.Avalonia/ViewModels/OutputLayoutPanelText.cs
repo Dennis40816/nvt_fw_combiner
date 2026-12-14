@@ -6,7 +6,35 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Component labels follow the shell language; supplied firmware descriptions stay opaque.</summary>
 internal sealed class OutputLayoutPanelText(ShellTextResources shell)
 {
+    internal static OutputLayoutPanelText From(object? labels)
+    {
+        return new(labels as ShellTextResources ?? ShellTextResources.For(ShellLanguage.English));
+    }
+
+    internal static string Address(long offset)
+    {
+        return FormattableString.Invariant($"0x{offset:X5}");
+    }
+
+    internal static string AddressRange(long start, long endExclusive)
+    {
+        return $"{Address(start)}-{Address(endExclusive - 1)}";
+    }
+
+    internal static string Length(long length)
+    {
+        return FormattableString.Invariant($"len 0x{length:X}");
+    }
+
+    internal static string KiB(long length)
+    {
+        return FormattableString.Invariant($"{length / 1024d:0.###} KiB");
+    }
+
     internal ShellTextResources Shell => shell;
+    internal string BankView => shell.SelectLanguage("Bank view", "Bank 檢視");
+    internal string SharedInput => shell.SelectLanguage("Shared inputs", "共用輸入");
+    internal string PositionHint => shell.SelectLanguage("Select a block to inspect its details.", "選取區塊以查看細節。");
     internal string Title => shell.SelectLanguage("Output layout", "輸出配置");
     internal string Kept => shell.SelectLanguage("Kept from base", "保留基底內容");
     internal string NotWritten => shell.SelectLanguage("Not written", "不寫入");
