@@ -116,12 +116,12 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k";
     }
 
-    // The owner cases have no g.0 capture. MeasureRouteAsync has already checked
-    // their output against the owner output, so they must equal the live product.
+    // The owner cases have no g.0 capture. MeasureRouteAsync checks their output
+    // against the owner case's expected output and reports OWNER-EQUAL.
     private static string ExpectedStatus(string routeId)
     {
         return ExpectsRefusal(routeId) ? "EXPECTED-REFUSAL"
-            : RepositoryOnlyPins.Any(pin => pin.RouteId == routeId) ? "PRODUCT-EQUAL"
+            : RepositoryOnlyPins.Any(pin => pin.RouteId == routeId) ? "OWNER-EQUAL"
             : "BYTES-EQUAL";
     }
 
@@ -176,6 +176,10 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
                 if (inputs.MirrorCase is { } ownerCase)
                 {
                     Nt51925CanonicalGoldenTests.AssertOwnerOutput(ownerCase, actual);
+                    ByteResult owner = new("OWNER-EQUAL", null, $"length={actual.Length}; sha256={Hash(actual)}");
+                    measured.Add(owner);
+                    output.WriteLine($"selection | {route.RouteId} | {seed.Binding} | {seed.Layout} | {seed.Plan} | {owner.Status} | {owner.Detail}");
+                    continue;
                 }
                 bool hasBaseline = Text(capture, "status") == "ok";
                 JsonElement expected = hasBaseline ? Assert.Single(capture.GetProperty("outputs").EnumerateArray()) : default;
@@ -211,7 +215,8 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             measured.FirstOrDefault(static result => result.Status == "NOT-RUN") ??
             (measured.Count == 0 ? new ByteResult("NOT-RUN", NotRunReason.NoRecipeSelection, "No inventory selection admits these recipe inputs.")
                 : new ByteResult(measured.All(static result => result.Status == "EXPECTED-REFUSAL") ? "EXPECTED-REFUSAL"
-                    : measured.All(static result => result.Status == "BYTES-EQUAL") ? "BYTES-EQUAL" : "MIXED",
+                    : measured.All(static result => result.Status == "BYTES-EQUAL") ? "BYTES-EQUAL"
+                    : measured.All(static result => result.Status == "OWNER-EQUAL") ? "OWNER-EQUAL" : "MIXED",
                     null, $"selections={measured.Count}; inventory={route.Selections.Length}; input-kind={Text(recipe, "kind")}"));
     }
 
