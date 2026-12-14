@@ -99,7 +99,7 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                 .Select(HexLocation)];
             items.Add(item);
         }
-        Model = items.Count == 0 ? null : new IssueListModel(items.OrderBy(static item => item.Severity));
+        Model = items.Count == 0 ? null : new(items);
         string? selection = _rows.FirstOrDefault(pair => pair.Value.Any(occurrence =>
             occurrence.OccurrenceId == _selectedOccurrence)).Key;
         if (selection is null) { _selectedOccurrence = null; }

@@ -17,7 +17,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            return new(null, new CapabilityCatalogIssue("profile.v2.builtin-bundle-load-failed",
+            return new(null, new CapabilityCatalogIssue(CapabilityCatalogIssueCodes.BuiltInBundleLoadFailed,
                 $"The declared Standard metadata could not be loaded: {exception.Message}", IcIdentifier.Normalize(icId)));
         }
     }
@@ -49,7 +49,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
                 return MetadataFailure(CapabilityCatalogIssueCodes.RouteUnavailable,
                     "Version selection requires one published Standard metadata route.");
             }
-            MetadataPlanDefinition? plan = _dynamicCompiler.Value.GetDeclaredMapMetadataPlan(normalizedIcId, ExperienceIds.StandardMerge);
+            MetadataPlanDefinition? plan = DynamicCompiler.Value.GetDeclaredMapMetadataPlan(normalizedIcId, ExperienceIds.StandardMerge);
             return !IsCurrentPublishedRoute(snapshot, versionRoute)
                 ? MetadataFailure(AuthoringSessionIssueCodes.StalePublication,
                     "The canonical Standard publication changed during metadata lookup.")
@@ -171,7 +171,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
             return false;
         }
 
-        bool declared = _dynamicCompiler.Value.TryGetSourceEnvelopeMapVariant(
+        bool declared = DynamicCompiler.Value.TryGetSourceEnvelopeMapVariant(
             normalizedIcId, ExperienceIds.StandardMerge, sourceLength: null,
             out string? templateMapId, out issues);
         if (issues.Count != 0)
@@ -195,7 +195,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
             return true;
         }
 
-        IReadOnlyList<long> capacities = _dynamicCompiler.Value.GetMapCapacities(
+        IReadOnlyList<long> capacities = DynamicCompiler.Value.GetMapCapacities(
             normalizedIcId, ExperienceIds.StandardMerge, out issues);
         if (issues.Count != 0)
         {
@@ -211,7 +211,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
                     "The trusted Standard exact capacities are invalid or ambiguous.")];
                 return true;
             }
-            bool exactDeclared = _dynamicCompiler.Value.TryGetSourceEnvelopeMapVariant(
+            bool exactDeclared = DynamicCompiler.Value.TryGetSourceEnvelopeMapVariant(
                 normalizedIcId, ExperienceIds.StandardMerge, capacity,
                 out string? mapId, out issues);
             if (issues.Count != 0)

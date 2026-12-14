@@ -64,7 +64,7 @@ internal static partial class V2CompositionPlanCompiler
                 targetView.GoverningRegionChain.Count == 0)
             {
                 issues.Add(new CompositionIssue(
-                    "profile.v2.source-envelope.non-tp-output-write",
+                    ProfileCompilationIssueCodes.SourceEnvelopeNonTpOutputWrite,
                     "Only the complete DP seed may write final output outside a canonical TP region.",
                     operation.OperationId));
                 continue;
@@ -111,7 +111,7 @@ internal static partial class V2CompositionPlanCompiler
                         issues,
                         useProcessorWriteAuthority);
                     break;
-                case CompositionOperationKind.ExclusiveMerge:
+                case CompositionOperationKind.ExclusiveMerge or CompositionOperationKind.AppendVendorFooter:
                 default:
                     throw new InvalidOperationException("Validated V2 lowering encountered an unsupported operation shape.");
             }
@@ -196,7 +196,7 @@ internal static partial class V2CompositionPlanCompiler
                 CompositionOperationKind.FillRange or CompositionOperationKind.PatchScalar or
                     CompositionOperationKind.TransformScalar =>
                     operation.OverlapPolicy == OverlapPolicy.Reject,
-                CompositionOperationKind.ReplaceRange or CompositionOperationKind.ExclusiveMerge => false,
+                CompositionOperationKind.ReplaceRange or CompositionOperationKind.ExclusiveMerge or CompositionOperationKind.AppendVendorFooter => false,
                 _ => throw new InvalidOperationException("Unknown canonical operation kind."),
             }
             : operation.Kind switch
@@ -214,7 +214,7 @@ internal static partial class V2CompositionPlanCompiler
                             view.ViewId,
                             operation.SourceViewId)).SpaceId),
                 CompositionOperationKind.FillRange or CompositionOperationKind.PatchScalar or
-                    CompositionOperationKind.TransformScalar or CompositionOperationKind.ExclusiveMerge => false,
+                    CompositionOperationKind.TransformScalar or CompositionOperationKind.ExclusiveMerge or CompositionOperationKind.AppendVendorFooter => false,
                 _ => throw new InvalidOperationException("Unknown canonical operation kind."),
             };
     }

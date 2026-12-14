@@ -166,7 +166,7 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
         if (outputBytes.LongLength != session.Request.InputBytes.Length)
         {
             return Fail(
-                "external-tool.output-length.changed",
+                ExternalToolIssueCodes.OutputLengthChanged,
                 "External processor changed the firmware image length.",
                 session.ExecutedCommands);
         }

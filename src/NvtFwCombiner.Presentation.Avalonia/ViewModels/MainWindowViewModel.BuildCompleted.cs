@@ -22,14 +22,6 @@ internal sealed partial class MainWindowViewModel
         Reports.SetShellToast(Text.FileRevealFailedTitle, Text.FileRevealFailedDetail);
     }
 
-    private void RevealFile(string? filePath)
-    {
-        if (!_fileRevealService.TryRevealFile(filePath))
-        {
-            NotifyFileRevealFailed();
-        }
-    }
-
     private void BuildResult_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(BuildResultViewModel.HasLatestCommittedOutput))

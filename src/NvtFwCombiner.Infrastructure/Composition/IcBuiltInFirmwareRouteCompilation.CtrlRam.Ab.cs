@@ -91,7 +91,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         }
         catch (ArgumentException exception)
         {
-            return DynamicFailure<CompiledComposition>(new CompositionIssue("input.bank-reference.invalid",
+            return DynamicFailure<CompiledComposition>(new CompositionIssue(CompositionIssueCodes.BankReferenceInvalid,
                 exception.Message, CompositionSlotIds.ReplaceBase));
         }
     }

@@ -77,12 +77,12 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
     }
 
     /// <summary>Loads the canonical Standard inputs through the workflow session.</summary>
-    internal async Task LoadStandardAsync(string ic = "NT51929")
+    internal async Task LoadStandardAsync(string ic = "NT51929", string caseId = "nt51929-gen-flash")
     {
         Shell.WorkflowSession.SelectedIc = ic;
         Shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement inputs = golden.CaseByIc(ic[2..]).GetProperty("inputs");
+        JsonElement inputs = golden.CaseByIc(ic[2..], caseId).GetProperty("inputs");
         FirmwareSlotViewModel[] slots = [.. Shell.Merge.MergeSlots];
         foreach (FirmwareSlotViewModel slot in slots)
         {

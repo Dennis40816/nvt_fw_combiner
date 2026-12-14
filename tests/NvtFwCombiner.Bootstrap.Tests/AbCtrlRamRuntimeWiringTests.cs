@@ -116,7 +116,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
     public void Nt51950StandardPrefixWithSyntheticTailIsNotAb()
     {
         byte[] standard = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
-            "standard-merge", "NT51950", "expected-output"));
+            "standard-merge", "NT51950", "expected-output", caseId: "51950-dp-256k"));
         Assert.Equal(0x40000, standard.Length);
         Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51950", 0x40000, selectedInputSlotIds: null,
             out CompiledComposition? standardPlan, out _, out _));
@@ -602,7 +602,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         return File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("ab-merge", "NT51929", "expected-output", "t05-d06"));
     }
 
-    private static LegacyCombinerPostbuildProcessor RealProcessor(TempWorkspace workspace)
+    private static StagedExternalProcessorHost RealProcessor(TempWorkspace workspace)
     {
         string root = Path.Combine(RepositoryPaths.FindRepositoryRoot(), "external-tools");
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "legacy-combiner", "1.14.0", "manifest.json")));
@@ -616,7 +616,10 @@ public sealed class AbCtrlRamRuntimeWiringTests
             [.. m.GetProperty("argumentTemplate").EnumerateArray().Select(static item => item.GetString()!)],
             S("workingDirectoryPolicy"), m.GetProperty("timeoutSeconds").GetInt32(),
             [.. m.GetProperty("allowedExtraOutputFiles").EnumerateArray().Select(static item => item.GetString()!)]);
-        return new LegacyCombinerPostbuildProcessor(new ExternalCombinerToolRegistry([manifest]), root, workspace.PathFor("staging"), new SystemExternalProcessRunner());
+        return new StagedExternalProcessorHost(new ExternalCombinerToolRegistry([manifest]), root,
+            workspace.PathFor("staging"), new SystemExternalProcessRunner(),
+            new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
+            runtimeDeployment: null);
     }
 
     private static void AssertSucceeded(CompositionRunResult result)

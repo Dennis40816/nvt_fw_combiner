@@ -37,7 +37,8 @@ public sealed partial class IcRuleOutputBytesTests
         CanonicalCapabilityPolicyRoute policy = Assert.Single(products.Policy.Routes, row => row.Identity.RouteId == route.RouteId);
         Assert.Equal(policy.CapabilityFingerprint, Text(recipe, "capabilityFingerprint"));
         CapabilityRouteIdentity identity = policy.Identity;
-        Dictionary<string, string> paths = BindPaths(route, recipe, inputs, identity.WorkflowId);
+        Dictionary<string, string> paths = inputs.MirrorCase.HasValue
+            ? inputs.Paths : BindPaths(route, recipe, inputs, identity.WorkflowId);
         if (identity.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
         {
             PreparedProduct general = PrepareGeneralProduct(identity, recipe, inputs, paths);
@@ -46,12 +47,13 @@ public sealed partial class IcRuleOutputBytesTests
         CanonicalCapabilityPolicySnapshot baselinePolicy = products.GetOrCompile("output-bytes-v2-policy", "v2",
             CanonicalCapabilityCatalogMigrationTests.LoadV2Policy);
         CanonicalCapabilityPolicyRoute baseline = Assert.Single(baselinePolicy.Routes, row => row.Identity == identity);
-        return (await PrepareSessionAsync(await BaselineHostAsync(), baseline, route, recipe, paths),
-            await PrepareSessionAsync(BootstrapTestHost.ProductServices, policy, route, recipe, paths));
+        return (await PrepareSessionAsync(await BaselineHostAsync(), baseline, route, recipe, paths, inputs.MirrorCase),
+            await PrepareSessionAsync(BootstrapTestHost.ProductServices, policy, route, recipe, paths, inputs.MirrorCase));
     }
 
     private static async Task<PreparedProduct> PrepareSessionAsync(CompositionHostServices host,
-        CanonicalCapabilityPolicyRoute policy, IcRuleInventoryRoute route, JsonElement recipe, Dictionary<string, string> paths)
+        CanonicalCapabilityPolicyRoute policy, IcRuleInventoryRoute route, JsonElement recipe, Dictionary<string, string> paths,
+        JsonElement? mirrorCase = null)
     {
         CapabilityRouteIdentity identity = policy.Identity;
         ActiveSessionSnapshot? snapshot;
@@ -61,8 +63,8 @@ public sealed partial class IcRuleOutputBytesTests
         string? format = null;
         if (identity.WorkflowId == ExperienceIds.CtrlRamReplace)
         {
-            int count = RecipeCount(route, recipe);
-            number = NumberToken(host, route.IcId, count);
+            number = mirrorCase is { } ownerCase
+                ? Text(ownerCase, "numberToken") : NumberToken(host, route.IcId, RecipeCount(route, recipe));
             CtrlRamAuthoringDraftState? draft = recipe.TryGetProperty("bank", out JsonElement bank)
                 ? new AbCtrlRamDraftState(bank.GetString() switch
                 {

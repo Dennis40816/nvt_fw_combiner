@@ -236,7 +236,7 @@ internal static partial class IcRuleCompiler
             int a = counts["a-bank"];
             int b = counts["b-bank"];
             string? mismatch = BankReferenceAdmission.PartialAbNativeCountMismatch(a, b);
-            return (mismatch is null ? null : new CompositionIssue("input.bank-reference.invalid", mismatch, "replace-base"),
+            return (mismatch is null ? null : new CompositionIssue(CompositionIssueCodes.BankReferenceInvalid, mismatch, "replace-base"),
                 a == expected && b == expected);
         }
         catch (Exception exception) when (exception is IcBindingException or ArgumentException or OverflowException)

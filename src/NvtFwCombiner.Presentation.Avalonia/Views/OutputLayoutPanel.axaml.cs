@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -29,6 +30,7 @@ public sealed partial class OutputLayoutPanel : UserControl
     }
 
     private readonly OutputLayoutPanelPresenter _presenter;
+    private bool _rebuildPending;
 
     /// <summary>Creates a panel without subscribing to a page, session or service.</summary>
     public OutputLayoutPanel()
@@ -57,7 +59,22 @@ public sealed partial class OutputLayoutPanel : UserControl
         ArgumentNullException.ThrowIfNull(change);
         base.OnPropertyChanged(change);
         if (_presenter is null) { return; }
-        if (change.Property == ModelProperty || change.Property == LabelsProperty) { _presenter.Rebuild(); }
+        if (change.Property == ModelProperty || change.Property == LabelsProperty)
+        {
+            if (Model is not { CanShowMap: true })
+            {
+                _presenter.Rebuild();
+            }
+            else if (!_rebuildPending)
+            {
+                _rebuildPending = true;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    _rebuildPending = false;
+                    if (Model is { CanShowMap: true }) { _presenter.Rebuild(); }
+                }, DispatcherPriority.Render);
+            }
+        }
         else if (change.Property == IssueSnapshotProperty) { _presenter.RefreshIssueText(); }
         if (change.Property == ModelProperty || change.Property == SelectedIssueRangesProperty) { RefreshIssueHighlights(); }
         if (change.Property == ReducedMotionProperty) { _presenter.RefreshMotion(); }

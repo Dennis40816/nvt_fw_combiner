@@ -8,7 +8,8 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Materializes only declared baseline inputs and verifies their frozen identities.</summary>
 public sealed partial class IcRuleOutputBytesTests
 {
-    private sealed record PreparedInputs(Dictionary<string, string> Paths, Dictionary<string, byte[]> Bytes);
+    private sealed record PreparedInputs(Dictionary<string, string> Paths, Dictionary<string, byte[]> Bytes,
+        JsonElement? MirrorCase = null);
 
     private static async Task<PreparedInputs> PrepareInputsAsync(
         IcRuleInventoryRoute route, JsonElement recipe, JsonElement capture, TempWorkspace workspace)

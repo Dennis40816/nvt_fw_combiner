@@ -250,6 +250,12 @@ public sealed record CapabilityActionBlocker(
     /// <summary>Original dependency issue code, or null when no dependency issue was supplied.</summary>
     public string? RuntimeDependencyIssueCode { get; init; }
 
+    /// <summary>Whether the dependency reported an unpublished external environment.</summary>
+    public bool HasUnavailableEnvironmentCause()
+    {
+        return RuntimeDependencyIssueCode == ExternalProcessorEnvironmentIssueCodes.EnvironmentUnavailable;
+    }
+
     /// <summary>Original typed cause when this blocker references another producer's finding.</summary>
     public CompositionIssueCauseRef? Cause { get; init; }
 

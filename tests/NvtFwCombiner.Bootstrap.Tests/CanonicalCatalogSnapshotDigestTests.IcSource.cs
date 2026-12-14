@@ -12,14 +12,14 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
     // Parent reconstruction preserves every non-identity field and section length.
     // 2026-12-12: the Customization Features table adds one embedded file (v3 item 54A, ADR 0096).
-    private const string IcPinnedSha256 = "c543708097920e36f20f3489eebde49bf9c3e4b86c05e9112cd43312a4e8c164";
+    private const string IcPinnedSha256 = "9a7178be9f79737f43093edf0984a086eeac2976a312adcabf7b9ae528219e2d";
     private const int IcPinnedLength = 662_698;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 341, "7e67fbf315d5661cbee707bb18192b064bb6a278e2e95b6033704c9c45531ac4"),
-        ("static-routes", 220_733, "29e458784f074048a04b49093bc846f3fcbdc65d87ae122586530b1a89996de8"),
-        ("dynamic-routes", 303_591, "bab1c2f7af07e0fc347ab3453d23a8d7336f8480d1984ce17d513ca2f1309b72"),
-        ("full-image-plans", 106_364, "a3fbf84aff2288a87a7c549863a5408ddc9d7ed6d459fa18c486959acbf74f87"),
+        ("catalog", 341, "2dfc361f402237a1927b1f88c353f7417f7680b01cf0263cc16f49d871e7a95b"),
+        ("static-routes", 220_733, "0eac7c0689229f4e676117b1852906c841b51e90f7fc069882d1babea7cbb84a"),
+        ("dynamic-routes", 303_591, "d27664766d06479622206bbef397337a470b0a9e82cc676dd3753f21d98ab0ca"),
+        ("full-image-plans", 106_364, "03e8a6a7eb8be58c9f7fd941675cbc202cb4946866dc406b9c913bdac208c221"),
         ("disclosure", 20_003, "d950b9463bd0fe11e96a8b2ca4a650448ff9aad0bdaa16beb1a5502c978d35be"),
         ("selector", 11_642, "5bdbc27ac9ba3b60337a34e6f204ac02ae7fbda9c82e5642ba8b6353168b0e14"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),
