@@ -112,7 +112,7 @@ public sealed partial class CompositionRunRequest
     internal OutputNameResolution? PreparedOutputName { get; set; }
 
     /// <summary>Exact prepared bundle source and receipt expectation.</summary>
-    internal CompositionExecutionBundleDelivery? BundleDelivery { get; set; }
+    internal CompositionOutputBundleIntent? BundleDelivery { get; set; }
 
     /// <summary>Mandatory immutable Dummy output prepared through the shared AB compiler and executor.</summary>
     internal CompositionOutputBundleCommitArtifact? PreparedIntermediate { get; set; }
@@ -441,7 +441,7 @@ public sealed partial class CompositionRunRequest
         }
     }
 
-    private static void ValidateAbMergeTopologySelection(
+    internal static void ValidateAbMergeTopologySelection(
         CompiledComposition compiledComposition,
         TopologySelection? selection)
     {

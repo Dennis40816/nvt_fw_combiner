@@ -1,5 +1,6 @@
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -86,7 +87,7 @@ internal static partial class V2CompositionPlanCompiler
                     profile, resolvedMap.ImageMap, envelopeSeed, operations, issues);
             }
 
-            ValidateOperationOverlaps(operations, issues);
+            CompositionOperationAdmission.ValidateOperationOverlaps(operations, issues);
             if (issues.Count != 0) { return V2CompositionPlanCompileResult.Failed(issues); }
 
             ImageInitialization[] initializations = LowerInitializations(profile, spaces, issues);

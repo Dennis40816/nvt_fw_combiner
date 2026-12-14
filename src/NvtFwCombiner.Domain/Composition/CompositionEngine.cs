@@ -22,15 +22,15 @@ public static partial class CompositionEngine
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(input);
 
-        List<CompositionIssue> issues = ValidateExecutionInputs(plan, input);
+        List<CompositionIssue> issues = [];
+        Dictionary<string, byte[]> inputBytes = ValidateExecutionInputs(plan, input, issues);
         if (issues.Count > 0)
         {
             return CompositionExecutionResult.Failed(issues);
         }
 
-        NormalizedExecutionInputs normalizedInputs = NormalizeExecutionInputs(plan, input);
-        issues.AddRange(normalizedInputs.Issues);
-        Dictionary<string, byte[]> mutableBuffers = InitializeMutableBuffers(plan, normalizedInputs.InputBytes);
+        NormalizeExecutionInputs(plan, inputBytes, issues);
+        Dictionary<string, byte[]> mutableBuffers = InitializeMutableBuffers(plan, inputBytes);
         List<MutationRecord> mutations = [];
 
         foreach (CompositionOperation operation in plan.OrderedOperations)
@@ -44,7 +44,7 @@ public static partial class CompositionEngine
                 CompositionExecutionResult? externalFailure = await ApplyExternalProcessorAsync(
                         operation,
                         targetBuffer,
-                        normalizedInputs.InputBytes,
+                        inputBytes,
                         mutableBuffers,
                         externalProcessor,
                         cancellationToken)
@@ -59,8 +59,8 @@ public static partial class CompositionEngine
                 CompositionIssue? hostIssue = operation.Kind == CompositionOperationKind.AppendVendorFooter
                     ? ApplyVendorFooter(operation, targetBuffer, input.StartedAtLocal, cancellationToken)
                     : operation.Kind == CompositionOperationKind.ExclusiveMerge
-                        ? ApplyExclusiveMerge(operation, normalizedInputs.InputBytes, mutableBuffers, cancellationToken)
-                        : ApplyHostOperation(operation, normalizedInputs.InputBytes, mutableBuffers);
+                        ? ApplyExclusiveMerge(operation, inputBytes, mutableBuffers, cancellationToken)
+                        : ApplyHostOperation(operation, inputBytes, mutableBuffers);
                 if (hostIssue is not null)
                 {
                     issues.Add(hostIssue);

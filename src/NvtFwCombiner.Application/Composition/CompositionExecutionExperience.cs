@@ -337,7 +337,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         TopologySelection? abMergeTopologySelection = null,
         AbMergeFormatRunSummary? abMergeFormat = null)
     {
-        CompositionExecutionBundleDelivery? bundleDelivery = CreateBundleDelivery(request);
+        CompositionOutputBundleIntent? bundleDelivery = CreateBundleDelivery(request);
         if (request.OutputPathUsesAutomaticName &&
             (string.IsNullOrWhiteSpace(request.OutputPath) ||
              request.PreviewOutputFileName is not null))
@@ -455,7 +455,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             .ConfigureAwait(false);
     }
 
-    private static CompositionExecutionBundleDelivery? CreateBundleDelivery(
+    private static CompositionOutputBundleIntent? CreateBundleDelivery(
         AcceptedCompositionExecutionRequest request)
     {
         if (request.OutputBundle is not { } bundle)
@@ -464,7 +464,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         }
 
         bundle.Admission.ValidateSession(request.AcceptedSession);
-        return new CompositionExecutionBundleDelivery(bundle);
+        return bundle;
     }
 
     internal static void ValidateBundleOptionCombination(

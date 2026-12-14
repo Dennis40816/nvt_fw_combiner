@@ -45,6 +45,23 @@ public sealed partial class CompiledCompositionTests
         CompiledComposition second = CreateMerge(reverseDeclarations: true);
 
         Assert.Equal(first.CompilationFingerprint, second.CompilationFingerprint);
+        Assert.Equal(CompiledComposition.FingerprintRulePlan(first.Plan), CompiledComposition.FingerprintRulePlan(second.Plan));
+    }
+
+    /// <summary>Only compilation identity includes authoring details when execution order is unchanged.</summary>
+    [Fact]
+    public void RulePlanFingerprintSeparatesExecutionFromAuthoringIdentity()
+    {
+        CompiledComposition original = CreateMerge();
+        CompiledComposition renamed = CreateMerge(copyOperationId: "mapped-copy", copySequence: 11,
+            copyReason: "selected input", copyProvenance: OperationProvenance.RuntimeGeneralMapping("mapping"));
+        string fingerprint = CompiledComposition.FingerprintRulePlan(original.Plan);
+
+        Assert.NotEqual(original.CompilationFingerprint, renamed.CompilationFingerprint);
+        Assert.Equal(fingerprint, CompiledComposition.FingerprintRulePlan(renamed.Plan));
+        Assert.NotEqual(fingerprint, CompiledComposition.FingerprintRulePlan(CreateMerge(initializationFillByte: 0xFF).Plan));
+        Assert.NotEqual(CompiledComposition.FingerprintRulePlan(CreateMultiOutput("output-image").Plan),
+            CompiledComposition.FingerprintRulePlan(CreateMultiOutput("scratch").Plan));
     }
 
     /// <summary>Verifies profile identity, output policy, and IC policy are part of compilation identity.</summary>

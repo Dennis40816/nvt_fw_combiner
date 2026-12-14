@@ -20,13 +20,15 @@ public sealed partial class RetirementBoundaryTests
         Assert.Equal(1, CountFirmwareVersionDefinitions(source, method));
     }
 
-    /// <summary>Bank materialization consumes the shared request instead of reconstructing a second local request.</summary>
+    /// <summary>Bank materialization consumes the compiled local plan instead of reconstructing a second local request.</summary>
     [Fact]
     public void BankMaterializationCannotReintroduceLocalRequestConstruction()
     {
         string source = ReadText("src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Banks.cs");
 
-        Assert.Contains("IcRuleCompiler.CreateBankLocalRequest(", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("IcRuleCompiler.CompileBankLocal(", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("IcRuleCompiler.Compile(", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("IcRuleCompiler.CreateBankLocalRequest(", source, StringComparison.Ordinal);
         Assert.DoesNotContain("new IcRuleCompileRequest(", source, StringComparison.Ordinal);
     }
 

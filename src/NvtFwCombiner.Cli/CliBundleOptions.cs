@@ -19,11 +19,9 @@ internal static class CliBundleOptions
         IReadOnlyDictionary<string, string> values,
         TextWriter error)
     {
-        ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(error);
-        bool hasParent = values.ContainsKey(ParentOption);
-        bool hasName = values.ContainsKey(NameOption);
-        if (!hasParent && !hasName)
+        bool hasParent = IsEnabled(values);
+        if (!hasParent && !values.ContainsKey(NameOption))
         {
             return true;
         }
@@ -112,17 +110,9 @@ internal static class CliBundleOptions
     }
 
     internal static async Task PrintReceiptAsync(
-        CompositionRunResult result,
+        CompositionOutputBundleDeliverySummary bundle,
         TextWriter output)
     {
-        ArgumentNullException.ThrowIfNull(result);
-        ArgumentNullException.ThrowIfNull(output);
-        CompositionOutputBundleDeliverySummary? bundle = result.Report.BundleDelivery;
-        if (bundle is null)
-        {
-            return;
-        }
-
         await output.WriteLineAsync($"Bundle: {bundle.ResolvedDirectory}").ConfigureAwait(false);
         await output.WriteLineAsync("Bundle artifacts:").ConfigureAwait(false);
         foreach (CompositionOutputBundleDeliveredArtifactSummary artifact in bundle.Artifacts)

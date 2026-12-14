@@ -2,9 +2,10 @@ namespace NvtFwCombiner.Domain.Composition;
 
 public static partial class CompositionEngine
 {
-    private static List<CompositionIssue> ValidateExecutionInputs(CompositionPlan plan, CompositionExecutionInput input)
+    private static Dictionary<string, byte[]> ValidateExecutionInputs(
+        CompositionPlan plan, CompositionExecutionInput input, List<CompositionIssue> issues)
     {
-        List<CompositionIssue> issues = [];
+        Dictionary<string, byte[]> inputBytes = new(StringComparer.Ordinal);
         foreach (string addressSpaceId in input.AddressSpaceIds)
         {
             if (!plan.TryGetAddressSpace(addressSpaceId, out AddressSpace? suppliedSpace) || suppliedSpace is null)
@@ -36,6 +37,7 @@ public static partial class CompositionEngine
                 continue;
             }
 
+            inputBytes.Add(addressSpace.AddressSpaceId, bytes);
             if (addressSpace.AllowedInputLengths.Count > 0 &&
                 !addressSpace.AllowedInputLengths.Contains(bytes.Length))
             {
@@ -78,7 +80,7 @@ public static partial class CompositionEngine
                 initialization.TargetSpaceId));
         }
 
-        return issues;
+        return inputBytes;
     }
 
     private static string FormatAllowedLengths(IReadOnlyList<long> lengths)
@@ -88,25 +90,15 @@ public static partial class CompositionEngine
             lengths.Select(length => FormattableString.Invariant($"0x{length:X}")));
     }
 
-    private static NormalizedExecutionInputs NormalizeExecutionInputs(CompositionPlan plan, CompositionExecutionInput input)
+    private static void NormalizeExecutionInputs(
+        CompositionPlan plan, Dictionary<string, byte[]> inputBytes, List<CompositionIssue> issues)
     {
-        Dictionary<string, byte[]> normalizedInputs = new(StringComparer.Ordinal);
-        List<CompositionIssue> issues = [];
         foreach (AddressSpace addressSpace in plan.AddressSpaces.Where(static space =>
                      space.Mutability == AddressSpaceMutability.Immutable))
         {
-            if (!input.TryGetImmutableBuffer(addressSpace.AddressSpaceId, out byte[] immutableBytes))
-            {
-                continue;
-            }
-
-            byte[] buffer;
-            if (immutableBytes.LongLength > addressSpace.Length &&
-                addressSpace.InputOversizePolicy == InputOversizePolicy.Reject)
-            {
-                buffer = immutableBytes;
-            }
-            else if (immutableBytes.LongLength > addressSpace.Length)
+            byte[] immutableBytes = inputBytes[addressSpace.AddressSpaceId];
+            byte[] buffer = immutableBytes;
+            if (immutableBytes.LongLength > addressSpace.Length)
             {
                 buffer = [.. immutableBytes.AsSpan(0, checked((int)addressSpace.Length))];
                 if (addressSpace.InputOversizePolicy == InputOversizePolicy.TruncateWithWarning)
@@ -129,10 +121,6 @@ public static partial class CompositionEngine
                     immutableBytes.Length,
                     buffer.Length - immutableBytes.Length);
             }
-            else
-            {
-                buffer = immutableBytes;
-            }
 
             if (addressSpace.ExpectedInputLengths.Count > 0 &&
                 !addressSpace.ExpectedInputLengths.Contains(immutableBytes.Length))
@@ -146,10 +134,8 @@ public static partial class CompositionEngine
                     CompositionIssueSeverity.Warning));
             }
 
-            normalizedInputs.Add(addressSpace.AddressSpaceId, buffer);
+            inputBytes[addressSpace.AddressSpaceId] = buffer;
         }
-
-        return new NormalizedExecutionInputs(normalizedInputs, issues);
     }
 
     private static Dictionary<string, byte[]> InitializeMutableBuffers(
@@ -178,8 +164,4 @@ public static partial class CompositionEngine
 
         return [.. input[initialization.ReferenceSpaceId!]];
     }
-
-    private sealed record NormalizedExecutionInputs(
-        Dictionary<string, byte[]> InputBytes,
-        IReadOnlyList<CompositionIssue> Issues);
 }

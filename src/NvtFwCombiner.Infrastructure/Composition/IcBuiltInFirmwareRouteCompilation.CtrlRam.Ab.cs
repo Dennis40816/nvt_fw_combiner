@@ -43,13 +43,14 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                         ? "Bank-local Reference binding must identify the captured AB Reference and its local prefix."
                         : "Bank-local Reference binding must identify the captured AB Reference and local capacity.");
                 sharedSources = BankReferenceAdmission.RequireSharedBankSources(bank, sharedSources);
-                IReadOnlyList<CompositionIssue> admissionIssues = IcContractProjector.ValidateRuntimeReferenceRequest(local, bank.Replace);
-                if (admissionIssues.Count != 0)
+                IcFileResult<IcRuntimeReferenceInputs> admission = IcRuntimeReferenceInputs.Admit(local, bank.Replace);
+                if (admission is IcFileResult<IcRuntimeReferenceInputs>.Failure failure)
                 {
-                    throw LocalBankRefusal(admissionIssues);
+                    throw LocalBankRefusal(failure.Error.CompilationIssues);
                 }
+                IcRuntimeReferenceInputs inputs = IcDocument.Value(admission);
                 BuiltInFirmwareSourceResult<ImmutableDictionary<string, IcResolvedProcessor>> processors =
-                    ResolveCtrlRamProcessors(local, bank.Replace);
+                    ResolveCtrlRamProcessors(local, inputs.Request);
                 if (processors is BuiltInFirmwareSourceResult<ImmutableDictionary<string, IcResolvedProcessor>>.Refused processorRefused)
                 {
                     return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(processorRefused.Refusal);
@@ -59,11 +60,11 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 {
                     return _source.Missing<CompiledComposition>("Dynamic.ReferenceBanks.LocalProcessor");
                 }
-                IcBankReplaceRequest localRequest = new(bank.BankInstanceId, [.. bank.Replace.Mappings],
-                    [.. bank.Replace.Bindings.Where(static input => input.SlotId == "ctrlram-source")
-                        .Select(static input => new IcResolvedInput(input.BindingId, input.SlotId, input.ExactLengthBytes))], processor)
+                IcBankReplaceRequest localRequest = new(bank.BankInstanceId, inputs.Mappings,
+                    [.. inputs.Inputs.Where(static input => input.SlotId == "ctrlram-source")], processor)
                 {
-                    FirmwareVersionEdit = bank.Replace.FirmwareVersionEdit,
+                    PreparedReference = inputs,
+                    FirmwareVersionEdit = inputs.Request.FirmwareVersionEdit,
                 };
                 BuiltInFirmwareSourceResult<IcBankReplaceRequest> staged = CompileCtrlRamBank(identity, outer, local,
                     new IcBankReplaceCompileRequest(new IcRuleCompileRequest([referenceBinding, .. localRequest.TpSources], [], []),
@@ -98,7 +99,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     private BuiltInFirmwareSourceResult<IcBankReplaceRequest> CompileCtrlRamBank(CapabilityRouteIdentity identity,
         IcRuleSelection outer, IcRuleSelection local, IcBankReplaceCompileRequest request)
     {
-        BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest> resolved = ResolveBankFirmwareVersionMaps(identity, outer, request);
+        BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest> resolved = ResolveBankFirmwareVersionMaps(identity, outer, request, local);
         if (resolved is BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest>.Refused refused)
         {
             return refused.Refusal.CompilationIssues.IsEmpty
@@ -108,10 +109,10 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         request = resolved.Require();
         IcBankReplaceRequest bank = request.Banks[0];
         // Complete the existing local compiler before admitting the next bank, as V2 does.
-        IcFileResult<IcCompiledRulePlan> compiled = IcRuleCompiler.Compile(_source.Catalog.Require(), local,
-            IcRuleCompiler.CreateBankLocalRequest(outer, local, request, bank, local.Layout.Size.Length!.Value));
-        return compiled is not IcFileResult<IcCompiledRulePlan>.Failure failure
-            ? new BuiltInFirmwareSourceResult<IcBankReplaceRequest>.Available(bank)
+        IcFileResult<IcCompiledBankLocal> compiled = IcRuleCompiler.CompileBankLocal(_source.Catalog.Require(),
+            outer, local, request, bank, local.Layout.Size.Length!.Value);
+        return compiled is not IcFileResult<IcCompiledBankLocal>.Failure failure
+            ? new BuiltInFirmwareSourceResult<IcBankReplaceRequest>.Available(bank with { PreparedLocal = IcDocument.Value(compiled) })
             : failure.Error.CompilationIssues.IsEmpty
                 ? DynamicFailure<IcBankReplaceRequest>(failure.Error)
                 : throw LocalBankRefusal(failure.Error.CompilationIssues);

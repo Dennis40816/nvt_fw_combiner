@@ -35,7 +35,6 @@ public sealed partial class RetirementBoundaryTests
                 "src/NvtFwCombiner.Infrastructure/Composition/CanonicalCapabilityDisclosureInventory.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/CanonicalDynamicRouteInventory.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Context.cs",
-                "src/NvtFwCombiner.Infrastructure/Composition/BuiltInPostbuildProfileResolver.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareInspection.Metadata.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareInspection.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/V2BuiltInFirmwareSource.Tools.cs",

@@ -34,12 +34,12 @@ HOTSPOT_LINES: dict[str, int] = {
     "NvtFwCombiner.Infrastructure.VersionManagement.WindowsStablePathCustody": 1_505,
     "NvtFwCombiner.Presentation.Avalonia.MainWindow": 1_926,
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.MergePresentationViewModel": 2_075,
-    "NvtFwCombiner.Presentation.Avalonia.ViewModels.ReplacePresentationViewModel": 2_208,
+    "NvtFwCombiner.Presentation.Avalonia.ViewModels.ReplacePresentationViewModel": 2_204,
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.ReportReviewViewModel": 2_536,
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.ShellTextResources": 2_971,
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.SettingsViewModel": 1_891,
     "NvtFwCombiner.Presentation.Avalonia.ViewModels.WorkflowSessionPresentationViewModel": 2_496,
-    "NvtFwCombiner.Profiles.V2.V2CompositionPlanCompiler": 3_193,
+    "NvtFwCombiner.Profiles.V2.V2CompositionPlanCompiler": 2_911,
 }
 HOTSPOT_ENTRY_LINES = 2_000
 HOTSPOT_EXIT_LINES = 1_500

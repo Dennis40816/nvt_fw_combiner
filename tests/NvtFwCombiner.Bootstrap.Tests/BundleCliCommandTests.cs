@@ -289,10 +289,9 @@ public sealed partial class BundleCliCommandTests
         string expected = string.Join(Environment.NewLine,
             "Status: Succeeded", "Profile: nt51929-ab-merge (NT51929)", "Experience: ab-merge",
             "Output: custom.bin", $"Size: {primaryBytes.Length} bytes", $"SHA256: {primaryHash}",
-            $"Committed: {primaryPath}", $"Bundle: {directory}{Path.DirectorySeparatorChar}", "Bundle artifacts:",
-            $"  output: custom.bin ({primaryHash})",
-            $"  intermediate: {intermediateName} ({intermediate.GetProperty("Sha256").GetString()})",
-            $"  additional-delivery: {additionalName} ({additional.GetProperty("Sha256").GetString()})",
+            $"Committed: {primaryPath}",
+            $"  intermediate: {Path.Combine(directory, intermediateName)} ({intermediate.GetProperty("Sha256").GetString()})",
+            $"  additional-delivery: {Path.Combine(directory, additionalName)} ({additional.GetProperty("Sha256").GetString()})",
             $"Report: {looseReport}", string.Empty);
         Assert.Equal(expected, loose.Output);
     }
@@ -463,6 +462,74 @@ public sealed partial class BundleCliCommandTests
         }
     }
 
+    /// <summary>Real AB29 inputs preserve the Golden primary and one copy per source identity, with or without A.</summary>
+    [Theory]
+    [InlineData(true, false, 4)]
+    [InlineData(true, true, 5)]
+    [InlineData(false, false, 5)]
+    [InlineData(false, true, 6)]
+    public async Task Ab29BundleReceiptsMatchDeliveredFilesAsync(bool sharedTp, bool includeA, int count)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab29-bundle");
+        JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ab-merge", "nt51929-ab-t05-d06");
+        string dp = CliGoldenByteEvidence.ArtifactPath(golden, "dp-ab-input");
+        string tp = CliGoldenByteEvidence.ArtifactPath(golden, "tp-a-input");
+        string tpB = sharedTp ? tp : workspace.Write("tp-b.bin", File.ReadAllBytes(tp));
+        string[] selection = includeA ? ["--include-a-flashcode"] : [];
+        CliGoldenByteEvidence.BuildEvidence build = await CliGoldenByteEvidence.BuildAsync(workspace, "bundle",
+            ["ab-merge", "build", "--profile", "NT51929", "--dp-ab", dp, "--tp-a", tp, "--tp-b", tpB, .. selection],
+            automaticName: true);
+
+        CliGoldenByteEvidence.EqualGolden(golden, build.Bytes);
+        string directory = Assert.Single(Directory.EnumerateDirectories(workspace.Root));
+        JsonElement manifest = build.Report.GetProperty("BundleDelivery");
+        Assert.Equal(workspace.PathFor("bundle"), directory);
+        Assert.Equal(directory, manifest.GetProperty("ResolvedDirectory").GetString());
+        Assert.Equal(count, Directory.EnumerateFiles(directory).Count());
+        JsonElement[] artifacts = [.. manifest.GetProperty("Artifacts").EnumerateArray()];
+        Assert.Equal(count, artifacts.Length);
+        Assert.Equal(includeA, build.Report.TryGetProperty("DeliveryArtifacts", out JsonElement deliveries));
+        Assert.Equal("output", artifacts[0].GetProperty("Role").GetString());
+        JsonElement intermediate = artifacts[includeA ? 2 : 1];
+        Assert.Equal("intermediate", intermediate.GetProperty("Role").GetString());
+        JsonElement date = Assert.Single(build.Report.GetProperty("OutputNaming").GetProperty("Tokens").EnumerateArray(),
+            static token => token.GetProperty("TokenId").GetString() == "date");
+        string intermediateName = intermediate.GetProperty("DeliveredFileName").GetString()!;
+        Assert.EndsWith($"_{date.GetProperty("Value").GetString()}.bin", intermediateName, StringComparison.Ordinal);
+        CliGoldenByteEvidence.BuildEvidence dummy = await CliGoldenByteEvidence.BuildAsync(workspace, "dummy",
+            ["ab-merge", "build", "--profile", "NT51929", "--dp-mode", "dummy", "--acknowledge-non-tp-ff",
+                "--tp-a", tp, "--tp-b", tpB]);
+        Assert.Equal(dummy.Bytes, File.ReadAllBytes(Path.Combine(directory, intermediateName)));
+        string[] sources = sharedTp ? [dp, tp] : [dp, tp, tpB];
+        int sourceIndex = 0;
+        foreach (JsonElement artifact in artifacts)
+        {
+            string name = artifact.GetProperty("DeliveredFileName").GetString()!;
+            byte[] bytes = await File.ReadAllBytesAsync(Path.Combine(directory, name), TestContext.Current.CancellationToken);
+            Assert.Equal(bytes.LongLength, artifact.GetProperty("Size").GetInt64());
+            Assert.Equal(CliGoldenByteEvidence.Hash(bytes), artifact.GetProperty("Sha256").GetString());
+            if (artifact.GetProperty("Role").GetString() == "source")
+            {
+                string source = sources[sourceIndex++];
+                Assert.Equal(Path.GetFileName(source), name);
+                Assert.Equal(File.ReadAllBytes(source), bytes);
+            }
+        }
+        Assert.Equal(sources.Length, sourceIndex);
+        if (includeA)
+        {
+            JsonElement delivery = Assert.Single(deliveries.EnumerateArray());
+            Assert.Equal("additional-delivery", artifacts[1].GetProperty("Role").GetString());
+            string name = artifacts[1].GetProperty("DeliveredFileName").GetString()!;
+            Assert.Equal(name, delivery.GetProperty("FileName").GetString());
+            Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivery.GetProperty("DeliveryKind").GetString());
+            Assert.Equal(0x40000, delivery.GetProperty("Size").GetInt64());
+            Assert.Equal(artifacts[1].GetProperty("Sha256").GetString(), delivery.GetProperty("Sha256").GetString());
+            Assert.True(delivery.GetProperty("Committed").GetBoolean());
+            Assert.Equal(build.Bytes[..0x40000], File.ReadAllBytes(Path.Combine(directory, name)));
+        }
+    }
+
     /// <summary>The AB-only bundle selection is never accepted by Preview.</summary>
     [Fact]
     public async Task AbAdditionalDeliveryIsRejectedForPreview()
@@ -480,10 +547,13 @@ public sealed partial class BundleCliCommandTests
 
     /// <summary>The CLI retains exact compiled authority when an AB profile has no A-only delivery.</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AbAdditionalDeliveryRequiresCompiledDeclaration(bool loose)
+    [InlineData("NT51950", 0x80000, false)]
+    [InlineData("NT51950", 0x80000, true)]
+    [InlineData("NT51951", 0x100000, false)]
+    [InlineData("NT51951", 0x100000, true)]
+    public async Task AbAdditionalDeliveryRequiresCompiledDeclaration(string icId, int dpLength, bool loose)
     {
+        ArgumentNullException.ThrowIfNull(icId);
         using var workspace = TempWorkspace.Create("nfc-cli-bundle-ab-additional-undeclared");
         var host = CompositionHostServices.Create(
             new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
@@ -504,7 +574,8 @@ public sealed partial class BundleCliCommandTests
         tp[0x36FFD] = (byte)'N';
         tp[0x36FFE] = (byte)'V';
         tp[0x36FFF] = (byte)'T';
-        string dpPath = workspace.Write("dp-ab.bin", new byte[0x80000]);
+        string[] topology = icId == "NT51950" ? ["--ab-topology", "single"] : [];
+        string dpPath = workspace.Write("dp-ab.bin", new byte[dpLength]);
         string tpAPath = workspace.Write("tp-a.bin", tp);
         string tpBPath = workspace.Write("tp-b.bin", tp);
 
@@ -515,9 +586,8 @@ public sealed partial class BundleCliCommandTests
             [
                 "build",
                 "--profile",
-                "NT51950",
-                "--ab-topology",
-                "single",
+                icId,
+                .. topology,
                 "--dp-ab",
                 dpPath,
                 "--tp-a",
