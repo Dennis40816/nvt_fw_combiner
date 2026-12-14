@@ -16,7 +16,7 @@ internal enum FirmwareApplicabilityResult
 /// <summary>Immutable applicability predicates for one canonical firmware-map shape.</summary>
 public sealed class FirmwareMapApplicability
 {
-    private readonly FirmwareApplicabilityScope _scope;
+    internal FirmwareApplicabilityScope Scope { get; }
 
     /// <summary>Creates a validated applicability shape.</summary>
     public FirmwareMapApplicability(
@@ -34,7 +34,7 @@ public sealed class FirmwareMapApplicability
             "At least one identifier is required.",
             "Identifiers cannot contain null or whitespace values.",
             "Identifiers must be ordinally unique."));
-        _scope = new FirmwareApplicabilityScope(
+        Scope = new FirmwareApplicabilityScope(
             modeIds,
             topologyRequirement,
             capacityBytes,
@@ -51,19 +51,19 @@ public sealed class FirmwareMapApplicability
     public IReadOnlyList<string> MemberIds { get; }
 
     /// <summary>Accepted mode ids in ordinal order.</summary>
-    public IReadOnlyList<string> ModeIds => _scope.ModeIds;
+    public IReadOnlyList<string> ModeIds => Scope.ModeIds;
 
     /// <summary>Required topology predicate.</summary>
-    public TopologyRequirement TopologyRequirement => _scope.TopologyRequirement;
+    public TopologyRequirement TopologyRequirement => Scope.TopologyRequirement;
 
     /// <summary>Exact image capacity for this map shape.</summary>
-    public long CapacityBytes => _scope.CapacityBytes;
+    public long CapacityBytes => Scope.CapacityBytes;
 
     /// <summary>Accepted Common FW categories; empty means category-independent.</summary>
-    public IReadOnlyList<string> CommonFirmwareCategoryIds => _scope.CommonFirmwareCategoryIds;
+    public IReadOnlyList<string> CommonFirmwareCategoryIds => Scope.CommonFirmwareCategoryIds;
 
     /// <summary>Required decoded metadata predicates.</summary>
-    public IReadOnlyList<FirmwareMetadataPredicate> MetadataPredicates => _scope.MetadataPredicates;
+    public IReadOnlyList<FirmwareMetadataPredicate> MetadataPredicates => Scope.MetadataPredicates;
 
     /// <summary>Inclusive interval start; absent starts at 1.0.0 when this group has version slots.</summary>
     public CommonFirmwareVersion? CommonFirmwareVersionFrom { get; }

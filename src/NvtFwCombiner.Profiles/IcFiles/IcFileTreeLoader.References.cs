@@ -34,7 +34,7 @@ internal static partial class IcFileTreeLoader
             {
                 IcLayout layout = Find(ic.Layouts, link.LayoutId, bindingNode);
                 _ = IcRuleBinder.IntegrityLayout(layout, link, binding.IcRefs.All(rule.IcRefs.Contains) ? rule : null, ic, invocations);
-                IcRulePlan plan = Find(rule.Plans, link.PlanId, bindingNode);
+                IcRulePlan plan = rule.Plans[link.PlanId];
                 IcNaming naming = Find(rule.Naming, link.NamingId, bindingNode);
                 YamlNode rawLayout = ExpandLayout(Find(layouts, link.LayoutId, bindingNode), documents, document);
                 CheckPlanLinks(ic, layout, plan, bindingNode, rules, invocations);

@@ -95,11 +95,8 @@ internal static partial class IcMetadataProjector
         {
             Reader item = new(entry);
             Reader when = new(item.Get("when"));
-            if (when.String("fact") != "ic-count" || when.String("kind") != "equals")
-            {
-                throw Error(when.Node, IcFileErrorCode.InvalidCondition, "series.ic-count");
-            }
-
+            _ = when.String("fact");
+            _ = when.String("kind");
             int count = checked((int)Integer(when.Get("equals")));
             when.Finish();
             int[] indices = [.. Items(item.Get("indices")).Select(value => checked((int)Integer(value)))];

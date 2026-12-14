@@ -127,6 +127,8 @@ public sealed partial class CompositionRunServiceTests
         Assert.Null(build.CommittedOutputId);
         Assert.False(writer.WasCalled);
         Assert.Equal(0x1100L, build.Report.Output.Size);
+        Assert.NotNull(build.InspectionSnapshot);
+        Assert.Equal(build.Report.Output.Sha256, build.InspectionSnapshot.OutputSha256);
         Assert.Equal("replace.ctrlram.fw-version-output-mismatch", Assert.Single(build.Report.Issues).Code);
         Assert.Equal(ValidationRunStatus.Failed, Assert.Single(build.Report.Validations).Status);
         OperationRunSummary operation = Assert.Single(build.Report.Operations);
