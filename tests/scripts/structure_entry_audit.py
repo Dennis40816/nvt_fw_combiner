@@ -257,7 +257,7 @@ def expected_calls(checkout):
         from scripts.ci_scope import event_revisions
 
         _, base, head = event_revisions(os.environ)
-        result.append(["--literal-pathspecs", "-c", "core.quotepath=off", "merge-base", base, head])
+        result.append(["merge-base", base, head])
         revisions = (base, head)
     for revision in revisions:
         result.append(["ls-tree", "-r", "-z", "--name-only", revision, "--", "src"])

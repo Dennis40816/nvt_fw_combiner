@@ -156,7 +156,11 @@ def read_source_files(root, ref, include):
     sources, pos = [], 0
     for path in paths:
         eol = out.index(b'\n', pos)
-        size = int(out[pos:eol].split()[2])
+        header = out[pos:eol].split()
+        # A gitlink or another non-blob entry has no content to read.
+        if len(header) != 3 or header[1] != b'blob':
+            raise ValueError(f'{ref}:{path} is not a blob: {out[pos:eol].decode("utf-8", "replace")}')
+        size = int(header[2])
         sources.append((path, out[eol + 1:eol + 1 + size].decode('utf-8-sig')))
         pos = eol + size + 2
     return sources

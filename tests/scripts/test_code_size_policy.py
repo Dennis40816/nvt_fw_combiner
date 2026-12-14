@@ -92,7 +92,28 @@ def test_large_partial_type_growth_is_diagnostic(root, capsys):
 def test_missing_comparison_base_is_an_error(root):
     sized_type(root, 3)
     commit(root)
-    assert policy.validate_code_size_policy(root, "unknown-base")
+    error, = policy.validate_code_size_policy(root, "unknown-base")
+    assert error.startswith("Cannot measure source size: ")
+    assert "merge-base" in error
+
+
+def test_pull_request_event_without_base_is_an_error(root, monkeypatch):
+    sized_type(root, 3)
+    head = commit(root)
+    event = root / "event.json"
+    event.write_text(json.dumps({"pull_request": {"head": {"sha": head}}}), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    assert policy.validate_code_size_policy(root) == ["Cannot measure source size: 'base'"]
+
+
+def test_gitlink_with_a_source_suffix_is_an_error(root):
+    sized_type(root, 3)
+    head = commit(root)
+    git(root, "update-index", "--add", "--cacheinfo", f"160000,{head},src/Linked.cs")
+    commit(root)
+    error, = policy.validate_code_size_policy(root)
+    assert error.startswith("Cannot measure source size: HEAD:src/Linked.cs is not a blob")
 
 
 @pytest.mark.parametrize("declaration", ["class", "partial class", "struct", "record", "record struct", "interface", "enum"])
