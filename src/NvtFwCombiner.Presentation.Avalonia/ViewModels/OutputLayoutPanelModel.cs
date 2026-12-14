@@ -129,7 +129,12 @@ internal sealed class OutputLayoutPanelModel
             inputErrors: merge ? slots.Where(static slot => slot.IsSemanticStateError && !slot.IsIssueListed)
                 .Select(static slot => slot.OutputLayoutErrorText) : null,
             blockingInputIssueCount: listedErrors,
-            blockedInputListed: MergeIssuePresentationViewModel.ListsBlockedInput(context.Pending, slots));
+            blockedInputListed: MergeIssuePresentationViewModel.ListsBlockedInput(context.Pending, slots))
+        {
+            // Fixed Merge keeps its planned ranges even between selection and inspection.
+            AwaitingInspection = merge && slots.Any(static slot => slot.HasFile &&
+                (!slot.HasInputInspectionStatus || FirmwareInspectionProjection.RequiresLayoutWithdrawal(slot))),
+        };
         return new(rangeLabel, Array.AsReadOnly(currentRows), overview is null ? panel.Segments : Array.AsReadOnly(segments.ToArray()),
             panel.CoverageRows, revision, panel, merge ? context.Layout : null);
     }
@@ -311,6 +316,8 @@ internal sealed class OutputLayoutPanelModel
     /// <summary>Issues error count of the same publication; zero without an Issues list.</summary>
     public long BlockingInputIssueCount { get; }
     public OutputLayoutNotice? Notice { get; }
+    internal bool AwaitingInspection { get; private init; }
+    internal bool CanShowMap => Notice is null && BlockingInputIssueCount == 0 && !AwaitingInspection;
     public MemoryWorkflowDisposition WriteDisposition { get; }
     public string? SharedInputHint { get; }
     public string SummaryText { get; }

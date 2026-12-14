@@ -36,7 +36,7 @@ public sealed partial class OutputLayoutPanel
     {
         Canvas highlights = this.FindControl<Canvas>("LayoutIssueHighlights")!;
         highlights.Children.Clear();
-        if (Model is not { Notice: null } model || SelectedIssueRanges is not { Count: > 0 } selected) { return; }
+        if (Model is not { CanShowMap: true } model || SelectedIssueRanges is not { Count: > 0 } selected) { return; }
         if (OutputLayoutPanelPresenter.DisplayScale(model) is not { Length: > 0 } scale) { return; }
         foreach (OutputLayoutDisplayRange range in selected.Where(range => range.Space == scale.Space))
         {

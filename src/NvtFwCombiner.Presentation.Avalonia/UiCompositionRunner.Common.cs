@@ -16,34 +16,6 @@ internal static partial class UiCompositionRunner
         PresentationCompositionServices services,
         ActiveSessionSnapshot acceptedSession,
         ShellTextResources text,
-        GeneralAuthoringAdmissionResult? admission = null,
-        IReadOnlyList<CtrlRamRegion>? ctrlRamRegions = null)
-    {
-        return GetMemoryDisplay(services, acceptedSession, text, out _, admission, ctrlRamRegions);
-    }
-
-    internal static (
-        string RangeLabel,
-        IReadOnlyList<MemoryMapRowViewModel> Rows,
-        IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments) GetMemoryDisplay(
-        PresentationCompositionServices services,
-        ActiveSessionSnapshot acceptedSession,
-        ShellTextResources text,
-        out IReadOnlyList<MemoryCoverageSegmentViewModel> overview,
-        GeneralAuthoringAdmissionResult? admission = null,
-        IReadOnlyList<CtrlRamRegion>? ctrlRamRegions = null)
-    {
-        return GetMemoryDisplay(services, acceptedSession, text, out overview, out _, admission, ctrlRamRegions);
-    }
-
-    internal static (
-        string RangeLabel,
-        IReadOnlyList<MemoryMapRowViewModel> Rows,
-        IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments) GetMemoryDisplay(
-        PresentationCompositionServices services,
-        ActiveSessionSnapshot acceptedSession,
-        ShellTextResources text,
-        out IReadOnlyList<MemoryCoverageSegmentViewModel> overview,
         out MemoryLayoutSnapshot snapshot,
         GeneralAuthoringAdmissionResult? admission = null,
         IReadOnlyList<CtrlRamRegion>? ctrlRamRegions = null)
@@ -60,7 +32,6 @@ internal static partial class UiCompositionRunner
             capability.CompiledComposition,
             ctrlRamRegions);
         snapshot = layout;
-        overview = GetMemoryOverview(layout, text);
         Dictionary<string, MemoryDisplaySource> sources = MemoryDisplaySourceProjection.SelectedSources(layout, acceptedSession);
         // A rejected draft can overlap outside the output. The map cannot place that conflict,
         // so it draws none and the page reports the admission blocker instead.
