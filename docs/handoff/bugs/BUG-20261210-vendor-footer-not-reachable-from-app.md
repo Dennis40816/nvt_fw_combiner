@@ -1,27 +1,42 @@
-# BUG-20261210-vendor-footer-not-reachable-from-app: The vendor footer is not reachable from the app or the CLI
+# BUG-20261210-vendor-footer-not-reachable-from-app: Users cannot turn on the vendor footer in the app or the CLI
 
 Status: open
 Severity: P2
 Found: 2026-12-10, independent review (Claude Opus, finding P2.2) of `feature/1.3.0/inx-footer-exec@36482bb8c`; confirmed by Claude Code (Claude Opus 5.5) at `feature/1.3.0/inx-footer-exec@abfe95e9e`
-Where: `src/NvtFwCombiner.Desktop/Program.cs` (`CreatePresentationHostServices`), `src/NvtFwCombiner.Application/RuleRun/RuleRunContracts.cs` (`RuleRunRequest.FooterIntent`)
-Observed: no production composition root constructs `RuleRunApplicationStages`, `IcRuleRunAdapter` or `VendorOptionsSession`. Only tests set `RuleRunRequest.FooterIntent`. The desktop host passes no vendor options session, so `PresentationHostServices.VendorOptionsSession` stays null. The CLI has no footer option. The app and the CLI therefore run Standard Merge without the footer step.
-Expected: a user can enable the INX footer on the NT51929 Standard Merge route through the app, as the branch goal describes. Until then, the pull request claims only declaration and test-host execution.
-Evidence: `rg "new RuleRunApplicationStages|new IcRuleRunAdapter|new VendorOptionsSession|FooterIntent =" src` finds no production construction or assignment. The footer runs only in `VendorFooterSharedHostTests` and `IcRuleGoldenExecutionTests.PrivateFooterCaseMatchesCompleteGoldenAsync`. These tests build the rule-run host with `CompiledCompositionTestFactory` and an injected built-in admission.
+Where: `src/NvtFwCombiner.Desktop/Program.cs` (`CreatePresentationHostServices`), `src/NvtFwCombiner.Cli`, `src/NvtFwCombiner.Profiles/IcFiles/IcFileTreeLoader.VendorOptions.cs`, `src/NvtFwCombiner.Profiles/IcFiles/StepLowering.VendorFooter.cs`
+Observed: the Standard Merge execution path carries the footer intent, but no production code creates a vendor options session. The desktop host passes no `IVendorOptionsSession`, so `VendorOptionsViewModel.FooterIntent` is always null. The CLI has no footer option. A user therefore cannot add the footer.
+Expected: the owner decisions of 2026-12-12 (listed below) are implemented. A user then chooses the footer for each FlashCode output, in the app and in the CLI.
+Evidence: `rg "new VendorOptionsSession" src` finds no production construction. `rg -i footer src/NvtFwCombiner.Cli src/NvtFwCombiner.Desktop` finds nothing. The footer runs only in tests: `VendorFooterSharedHostTests` and `IcRuleGoldenExecutionTests.PrivateFooterCaseMatchesCompleteGoldenAsync`.
 Owner: unassigned
-Resolution: not fixed. The task did not authorize new production wiring.
+Resolution: partly fixed. The execution path is wired (see "Current state"). The session, the user choice and the other flows are not done.
 
-## Assessment (2026-12-11)
+## Current state (2026-12-14, `feature/1.3.0/inx-footer-exec`)
 
-A later task asked to wire the footer into the app and the CLI with the smallest change and no second semantic path. Claude Code (Claude Opus 5.5) assessed it at `feature/1.3.0/inx-footer-exec@55954066f` and stopped before any production change. The wiring needs owner decisions first.
+Wired in production code:
 
-- The app and the CLI run Standard Merge through `ICompositionExecution`, in `CompositionExecutionExperience.ExecuteStandardMergeAsync`. The footer binding exists only in the staged RuleRun path, in `IcRuleRunAdapter.BindVendorFooter`.
-- No production root may register RuleRun before the switch pull request of ADR 0087. `RuleRunBoundaryTests.CompositionRootsDoNotRegisterRuleRun` enforces this.
-- RuleRun also has no production built-in admission. Only tests supply the `admitBuiltIn` delegate of `IcRuleRunAdapter`.
-- The Standard Merge capability is compiled during authoring from the accepted input lengths, in `IcBuiltInFirmwareRouteCompilation.CompilePublishedPlan`. A footer binding inside `ICompositionExecution` must rebuild that selection and compile request in a second place.
-- Root `AGENTS.md` allows a second semantic path only with an approved migration seam and a deletion milestone. ADR 0092 leaves the production adapter and the Standard Merge wiring to a later admission.
-- A reachable footer ships footer bytes under the unchanged capability fingerprint and publication status of the route. That is the open support-status question (independent review finding P2.4).
+1. `MergePresentationViewModel.Execution.cs` passes `VendorOptions.FooterIntent` into `AcceptedCompositionExecutionRequest.FooterIntent` for Standard Merge.
+2. `CompositionExecutionExperience` passes the intent to `AcceptedSessionCompositionExecution.BindVendorFooter`.
+3. `BindVendorFooter` calls `ICanonicalDynamicCompilationAdapter.CompileVendorFooter`. `CompositionHostServices` supplies the Infrastructure adapter in production. The adapter calls `IcContractProjector.CompileVendorFooterHost`.
+4. The engine runs the `AppendVendorFooter` operation with the run start time.
 
-Options for the owner:
+Not wired:
 
-1. Keep the footer unreachable until the RuleRun switch. The switch supplies the built-in admission and one `run` service for both entry points. The pull request then claims only the declarations and the test-host execution.
-2. Approve a temporary seam in `ICompositionExecution`, deleted at the RuleRun switch. It needs an Application port for the footer compilation and an Infrastructure adapter that reuses `IcContractProjector.CompileVendorFooterHost`. It also needs the run instant passed to the engine, a CLI footer option and the Desktop vendor session for each IC and mode. The P2.4 support decision comes first.
+- No production `VendorOptionsSession`. The intent is therefore always null, and no user output gets a footer.
+- No CLI footer option.
+
+## Owner decisions of 2026-12-12 that are not implemented
+
+The feature table `profiles/ic-files/catalog/customizations.yaml` (feature `NfcInxFooter`) already declares these rules. The code does not follow them yet.
+
+1. The footer applies to every customized flow that produces a FlashCode, not only Standard Merge. Two places still allow only Standard Merge:
+   - `IcFileTreeLoader.VendorOptions.cs:46` rejects a footer route whose workflow is not Standard Merge.
+   - `StepLowering.VendorFooter.cs:20` lowers the footer only when the plan kind is Standard Merge.
+2. Each FlashCode generation asks on the Gen page whether to add the footer. The choice is not remembered. An output with the footer gets the `INX` mark in its file name. The CLI needs an explicit option.
+3. AB computes the footer for the main file and the A-side FlashCode separately.
+4. The vendor switch stays behind the internal feature switch. Users cannot change the feature switch. The per-output question appears only when the IC has the feature.
+
+Planned owners: requirement N-10 (INX footer through the shared footer path) and v3 item 55 (INX footer reading and writing). N-10 still says that AB puts the footer after the B code (owner 2026-12-11). Decision 3 above replaces that.
+
+## History
+
+- 2026-12-11: an assessment at `@55954066f` stopped before production wiring. The footer binding then existed only in the staged RuleRun path, and ADR 0087 forbade a production RuleRun root. The later 1.3.0 merges moved the footer binding into the shared Standard Merge execution path above.
