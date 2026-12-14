@@ -88,20 +88,6 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.True(comparison.Compared, comparison.Detail);
         }
 
-        /// <summary>Compares the DP mapping authorized by the exact General Replace candidate.</summary>
-        [Fact]
-        public void GeneralReplaceReportsDeclaredDpMappingGap()
-        {
-            (IcRuleInventoryRoute route, IcRuleInventorySelection selection) =
-                InventorySelection("NT51926", "nt51926-general-replace-full-flash-256k");
-            IcRuleCatalog catalog = Comparison.Products.Catalog;
-
-            IcRuleRouteComparisonResult comparison = Comparison.CompareSelection(catalog, Comparison.RouteIdentity(route.RouteId), route, selection);
-
-            Assert.True(comparison.Compared, comparison.Detail);
-            Assert.True(comparison.Status == "PASS", comparison.Detail);
-        }
-
         /// <summary>Both General Merge paths reject ReplaceRange rather than silently lowering a different operation.</summary>
         [Fact]
         public void GeneralMergeCompilersRejectReplaceMapping()
@@ -119,29 +105,6 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Null(old.CompiledComposition);
             Assert.Contains(old.Issues, static issue => issue.Code == "profile.v2.logical.mapping-invalid");
             Assert.Equal("profile.v2.logical.mapping-invalid",
-                Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(candidate).Error.Subject);
-        }
-
-        /// <summary>Both General Replace paths retain the refusal to write TP without an approved refresh stage.</summary>
-        [Fact]
-        public void GeneralReplaceCompilersRejectTpMappingWithoutRefresh()
-        {
-            (IcRuleInventoryRoute route, IcRuleInventorySelection selection) =
-                InventorySelection("NT51926", "nt51926-general-replace-full-flash-256k");
-            IcRuleCatalog catalog = Comparison.Products.Catalog;
-            IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
-                IcRuleSelector.Select(catalog, route.IcId, selection.Binding, selection.Facts)).Value;
-            ExplicitMapping mapping = GeneralMapping(ExplicitMappingOperationKind.ReplaceRange,
-                new ByteRange(rule.Layout.Regions["normal-ctrlram"].Range.Start, 2));
-
-            V2CompositionPlanCompileResult old = Comparison.CompileGeneralReplaceProduct(route.IcId, 0x40000,
-                [new AddressSpace("source-1", 2, AddressSpaceMutability.Immutable)], [mapping]);
-            IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule,
-                new IcRuleCompileRequest([new IcResolvedInput("reference", "reference-base", 0x40000),
-                    new IcResolvedInput("source-1", "source", 2)], [mapping], []));
-
-            Assert.Null(old.CompiledComposition);
-            Assert.Equal(mapping.MappingId,
                 Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(candidate).Error.Subject);
         }
     }

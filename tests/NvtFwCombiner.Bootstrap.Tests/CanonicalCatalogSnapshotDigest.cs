@@ -28,7 +28,6 @@ internal sealed partial class CanonicalCatalogSnapshotDigest
         ExperienceIds.GeneralMerge,
         ExperienceIds.DpReplace,
         ExperienceIds.CtrlRamReplace,
-        ExperienceIds.GeneralReplace,
     ];
 
     private CanonicalCatalogSnapshotDigest(
@@ -187,7 +186,6 @@ internal sealed partial class CanonicalCatalogSnapshotDigest
             WriteDecision(writer, "evidence", route.Evidence);
             writer.Line("resolution-token", DescribeToken(snapshot, route.ResolutionToken));
             WriteContract(writer, "compilation-contract", route.CompilationContract);
-            WriteNumberChoice(writer, "number-choice", route.NumberChoice);
             WriteTopologyChoice(writer, "ab-merge-topology-choice", route.AbMergeTopologyChoice);
             WriteMemoryLayout(writer, "memory-layout", route.MemoryLayoutContext);
         }

@@ -21,7 +21,6 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Empty(viewModel.Merge.MergeSlots);
         Assert.Empty(viewModel.Replace.ReplaceSlots);
         Assert.Empty(viewModel.Merge.GeneralMergeMappings);
-        Assert.Empty(viewModel.Replace.GeneralReplaceMappings);
         Assert.Null(viewModel.LoadedHexEditorWorkspace);
 
         viewModel.ShowMergeCommand.Execute(null);
@@ -31,7 +30,6 @@ public sealed partial class ShellNavigationSystemTests
         Assert.NotEmpty(viewModel.Merge.GeneralMergeOutputFillByte);
         Assert.NotEmpty(viewModel.Merge.MergeSlots);
         _ = Assert.Single(viewModel.Merge.GeneralMergeMappings);
-        _ = Assert.Single(viewModel.Replace.GeneralReplaceMappings);
     }
 
     /// <summary>Verifies Settings opens as an application modal without becoming workflow navigation.</summary>

@@ -324,7 +324,6 @@ internal readonly record struct WorkflowInspectionContext(
     internal bool IsAbMerge => IsMerge && Mode == ExperienceIds.AbMerge;
     internal bool IsGeneralMerge => IsMerge && Mode == ExperienceIds.GeneralMerge;
     internal bool IsCtrlRamReplace => IsReplace && Mode == ExperienceIds.CtrlRamReplace;
-    internal bool IsGeneralReplace => IsReplace && Mode == ExperienceIds.GeneralReplace;
 }
 
 internal readonly record struct FirmwareInspectionBatchRequest(

@@ -970,9 +970,8 @@ class Tree:
                 for s in plan[phase]
                 if "when" not in s or matches(s["when"], active)
             ]
-        for k in ["bank-processing", "recompute"]:
-            if k in lay:
-                out[k] = expand(lay[k])
+        if "bank-processing" in lay:
+            out["bank-processing"] = expand(lay["bank-processing"])
 
         # Expand tool references in executable use positions to compare their complete contracts.
         def run_contract(v):
@@ -984,24 +983,12 @@ class Tree:
             for k, x in v.items():
                 if k in {"run", "finalize"} and isinstance(x, str):
                     require(x in self.invocations, "Dangling invocation " + x)
-                    if k == "run" and "rule" in v:
-                        parent, _, _, _, _ = self.select(file, v["rule"], facts)
-                        aliases = [
-                            s["id"] for s in parent["integrity"] if s.get("run") == x
-                        ]
-                        require(
-                            len(aliases) == 1,
-                            "Recompute must reference the selected existing local invocation",
-                        )
-                        local, _ = self.resolve(file, v["rule"], facts)
-                        result[k] = local["integrity"][aliases[0]]
-                    else:
-                        result[k] = expand(self.invocations[x])
+                    result[k] = expand(self.invocations[x])
                 else:
                     result[k] = run_contract(x)
             return result
 
-        for phase in ["pre", "steps", "post", "recompute", "bank-processing"]:
+        for phase in ["pre", "steps", "post", "bank-processing"]:
             if phase in out:
                 out[phase] = run_contract(out[phase])
         # Resolve explicit historical identities to the source vocabulary for the unchanged comparator.
@@ -1081,36 +1068,6 @@ class Tree:
                             surfaces.append(self.invocations[x["run"]])
                         else:
                             surfaces.append(x)
-                    if "recompute" in lay:
-                        r = lay["recompute"]
-                        require(
-                            r["rule"] in bindings,
-                            "Dangling recompute rule " + r["rule"],
-                        )
-                        require(
-                            r["run"] in self.invocations,
-                            "Dangling recompute invocation " + r["run"],
-                        )
-                        target = bindings[r["rule"]]
-                        require(
-                            all(
-                                p["kind"] == "ctrlram-replace"
-                                for p in self.rules[target["rule"]]["plans"]
-                            ),
-                            "Recompute target must be CtrlRAM",
-                        )
-                        require(
-                            any(
-                                any(
-                                    s.get("run") == r["run"]
-                                    for s in self.layout(file, link["layout"])[
-                                        "integrity"
-                                    ]
-                                )
-                                for link in target["plan-bindings"]
-                            ),
-                            "Recompute must reuse an existing local invocation",
-                        )
                     for bank in lay.get("bank-processing", []):
                         require(
                             bank["rule"] in bindings,
@@ -1455,15 +1412,15 @@ class Tree:
         canonical = [x["routeId"] for x in routes if "routeId" in x]
         require(len(canonical) == len(set(canonical)), "Duplicate route id")
         require(
-            set(canonical) == expected and len(canonical) == 94,
-            "routes.json must cover 94 exact routeId values once",
+            set(canonical) == expected and len(canonical) == 93,
+            "routes.json must cover 93 exact routeId values once",
         )
         expected_ids = set(reference_inventory()["expectedRouteIds"])
         require(
             {x["expected"] for x in routes if "expected" in x} == expected_ids,
             "Expected route IDs changed",
         )
-        require(len(routes) == 128, "Coverage matrix row count drift")
+        require(len(routes) == 116, "Coverage matrix row count drift")
         require(
             len({x["id"] for x in routes}) == len(routes),
             "Duplicate new route identity",
@@ -1757,7 +1714,7 @@ def builtin_documents():
 def layout_uses(tree, file, layout):
     """Collect consumers without counting declarations as their own uses."""
     document = tree.documents[file]
-    surfaces = [layout.get(k, []) for k in ("fields", "checks", "integrity", "bank-processing", "recompute")]
+    surfaces = [layout.get(k, []) for k in ("fields", "checks", "integrity", "bank-processing")]
     for binding in document["rules"]:
         for link in binding["plan-bindings"]:
             if link["layout"] == layout["id"]:
@@ -1976,11 +1933,6 @@ def processor_stage_checks(tree):
                     plan["kind"] == profile["experience"]["experienceId"],
                     "Plan kind differs from built-in experience: " + context + ":" + plan["id"],
                 )
-                if plan["kind"] == "general-replace":
-                    profile_checks.check_general_access(
-                        tree, binding, link, plan, layout, profile, context,
-                        builtin_regions(profile, layout),
-                    )
                 if plan["kind"] == "ctrlram-replace":
                     profile_checks.check_ctrlram_access(
                         plan, layout, profile, context, builtin_regions(profile, layout),
@@ -3235,7 +3187,7 @@ def check_publications(tree, rows, policy, envelopes):
             spaces = {b["space"]: b for b in contract["bindings"]}
             for space, b in spaces.items():
                 require(space not in slots or b["input"] == space, "Ambiguous input binding")
-            if workflow in ("ctrlram-replace", "general-replace"):
+            if workflow == "ctrlram-replace":
                 require(set(plan["uses-inputs"]) <= {b.get("source-input", b["input"]) for b in spaces.values()},
                         "Missing request input binding")
             if workflow in ("ab-merge", "standard-merge"):
@@ -3414,7 +3366,7 @@ def main(argv=None):
     check_publications(tree, rows, read(ROOT / "docs/contracts/canonical-capability-policy-v1.json")["routes"], families)
     print("PASS postbuild and publication contracts:", len(rows), "routes")
     print(
-        "PASS ID index, references, region use, metadata, bank/recompute bindings:",
+        "PASS ID index, references, region use, metadata, bank bindings:",
         links,
         "rule/layout pairs",
     )

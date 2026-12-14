@@ -129,7 +129,6 @@ internal static class IcCatalogCompatibilityComparison
         Add(facts, path + "/evidence", expected.Support.Evidence, CanonicalCapabilityCatalogMigrationTests.Rebind(actual.Policy.Evidence, expected.Support.Evidence.CapabilityFingerprint));
         Pin(facts, pins, path + "/execution-state", expected.Support.ExecutionState, "Application admission: fixed versus per-authoring compilation, never inferred from rule existence");
         Pin(facts, pins, path + "/support-blockers", expected.Support.Blockers, "Application support matrix: exact compiler/policy/certification blockers");
-        Pin(facts, pins, path + "/number-choice", expected.NumberChoice, "publication.route: exact workflow-scoped count token and label");
         Pin(facts, pins, path + "/ab-topology-choice", expected.AbTopologyChoice, "publication.route: explicit AB selector token and typed count selection");
         Pin(facts, pins, path + "/memory-context", expected.MemoryLayoutContext, "publication.context: same-IC exact Standard map, independently of report purposes");
         Pin(facts, pins, path + "/identity", expected.Identity, "publication.route: exact count/map axes and selected binding/layout/plan ids");
@@ -151,7 +150,6 @@ internal static class IcCatalogCompatibilityComparison
         Pin(facts, pins, path + "/profile-summary", ic.ProfileSummaries, "publication.profile-summary: id, workflow, compile/declaration readiness and issue codes");
         Pin(facts, pins, path + "/number-choices", ic.NumberChoices, "publication.selectors: ordered count tokens and display labels");
         Pin(facts, pins, path + "/ctrlram-number-choices", ic.CtrlRamNumberChoices, "publication.selectors.ctrlram-replace: ordered choices");
-        Pin(facts, pins, path + "/general-replace-number-choices", ic.GeneralReplaceNumberChoices, "publication.selectors.general-replace: ordered choices");
         Pin(facts, pins, path + "/ab-topology-choices", ic.AbTopologyChoices, "publication.selectors.ab-merge: token and typed topology selection");
         Pin(facts, pins, path + "/general-initial-value", ic.GeneralInitialValue, "publication.defaults.general-merge: Standard-derived capacity or explicit refusal");
         Pin(facts, pins, path + "/dp-perspective", ic.IsDpPerspectiveIc, "disclosure: complete-source DP perspective");
@@ -284,17 +282,7 @@ internal static class IcCatalogCompatibilityComparison
                 IcCatalogProductProfile profile = Assert.Single(expected.Profiles);
                 string[] inputIds = [.. profile.Inputs.Select(static input => input.SlotId)];
                 string[] icInputIds = [.. selection.Inputs.Select(static input => input.Id)];
-                if (expected.Identity.WorkflowId == ExperienceIds.GeneralReplace)
-                {
-                    // This declared representation difference is not silently normalized.
-                    Assert.Equal(["reference", "source"], inputIds);
-                    Assert.Equal(["reference-base", "source"], icInputIds);
-                    Pin(facts, pins, selectedPath + "/input-slots", inputIds, "publication.input-bindings: reference -> reference-base address-space/slot mapping");
-                }
-                else
-                {
-                    Add(facts, selectedPath + "/input-slots", inputIds, icInputIds);
-                }
+                Add(facts, selectedPath + "/input-slots", inputIds, icInputIds);
 
                 if (expected.Identity.WorkflowId == ExperienceIds.GeneralMerge)
                 {

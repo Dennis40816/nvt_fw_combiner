@@ -559,15 +559,6 @@ fact-sets:
         too-long: "truncate-warning"
         count:
           min: 1
-      -
-        id: "source"
-        kind: "source"
-        required: true
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 1
     integrity:
       -
         id: "header-crc"
@@ -825,60 +816,3 @@ fact-sets:
       -
         id: "nt51923-fw141-single-combiner"
         run: "nt51923-fw141-single-combiner-for-nt51923-ctrlram-fw141-single-tp-work-240k"
-  -
-    id: "shared-checks-header-crc-0018"
-    checks:
-      -
-        id: "header-crc-0018"
-        stored-at:
-          space: "output-image"
-          start: "0x18"
-          end: "0x1C"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
-      -
-        id: "header-crc-001c"
-        stored-at:
-          space: "output-image"
-          start: "0x1C"
-          end: "0x20"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
-      -
-        id: "header-crc-003c"
-        stored-at:
-          space: "output-image"
-          start: "0x3C"
-          end: "0x40"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
-      -
-        id: "header-crc-004c"
-        stored-at:
-          space: "output-image"
-          start: "0x4C"
-          end: "0x50"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
-      -
-        id: "header-crc-005c"
-        stored-at:
-          space: "output-image"
-          start: "0x5C"
-          end: "0x60"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
-      -
-        id: "header-crc-00fc"
-        stored-at:
-          space: "output-image"
-          start: "0xFC"
-          end: "0x100"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."

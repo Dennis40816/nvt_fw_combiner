@@ -17,7 +17,7 @@
       "references": {
         "definition": ["/layouts/*/fields/*/definition", "/version-info/dp/*/format"],
         "rule": ["/rules/*/rule"],
-        "invocation": ["/layouts/*/integrity/*/run", "/layouts/*/recompute/run", "/layouts/*/bank-processing/*/finalize"],
+        "invocation": ["/layouts/*/integrity/*/run", "/layouts/*/bank-processing/*/finalize"],
         "path:part": ["/layouts/*/include/*/file"]
       }
     },

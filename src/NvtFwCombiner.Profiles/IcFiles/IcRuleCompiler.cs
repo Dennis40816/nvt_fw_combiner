@@ -69,7 +69,7 @@ internal static partial class IcRuleCompiler
 
         internal IcCompiledRulePlan Compile()
         {
-            if (selection.Plan.Traits.IsGeneral)
+            if (selection.Plan.Traits.IsLogical)
             {
                 return new IcCompiledRulePlan(LowerGeneral(), selection.Naming);
             }

@@ -28,15 +28,6 @@ public static class GeneralAuthoringIssueCodes
     public const string InputResourceDuplicate = "general.admission.input-resource-duplicate";
     /// <summary>An observed input length violates its resolved slot contract.</summary>
     public const string SlotLengthRejected = "general.admission.slot-length-rejected";
-    /// <summary>An inline source would exceed safe pre-execution materialization.</summary>
-    public const string InlineMaterializationExceeded = "general.admission.inline-materialization-exceeded";
-    /// <summary>An inline source does not contain complete hexadecimal byte pairs.</summary>
-    public const string InlineHexInvalid = "general.admission.inline-hex-invalid";
-    /// <summary>An overwrite payload byte count differs from its target length.</summary>
-    public const string InlineOverwriteLengthMismatch =
-        "general.admission.inline-overwrite-length-mismatch";
-    /// <summary>A fill source does not contain exactly one byte.</summary>
-    public const string InlineFillByteInvalid = "general.admission.inline-fill-byte-invalid";
     /// <summary>Active resource layers accept no common value.</summary>
     public const string EffectiveLimitsEmpty = "general.admission.effective-limits-empty";
 }
@@ -184,7 +175,7 @@ public sealed record GeneralResourceLimits
     /// <summary>Maximum observed whole input file length.</summary>
     public long MaximumFileBytes { get; }
 
-    /// <summary>Maximum bytes an inline overwrite or fill may materialize.</summary>
+    /// <summary>Maximum bytes the trusted resource policy permits for materialization.</summary>
     public long MaximumSafeMaterializationBytes { get; }
 
     /// <summary>Named per-slot length limits in ordinal slot-id order.</summary>
@@ -226,7 +217,6 @@ public sealed record GeneralTrustedParentResourcePolicy
 /// <summary>One deterministic authored target occupancy segment.</summary>
 public sealed record GeneralOccupancySegment(
     string MappingId,
-    GeneralMappingSourceKind SourceKind,
     string TargetAddressSpaceId,
     ByteRange TargetRange);
 

@@ -177,7 +177,6 @@ public sealed partial class ShellNavigationSystemTests
             slot.SlotId == "replace-ctrlram-normal").HasFile);
         Assert.True(viewModel.Replace.Inspection.State is WorkflowInspectionAttemptState.Succeeded);
 
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
         viewModel.ShowHomeCommand.Execute(null);
 
         Assert.True(viewModel.Navigation.IsNavigationClearConfirmationOpen);

@@ -48,34 +48,6 @@ internal sealed partial class IcBuiltInFirmwarePublication
         };
     }
 
-    /// <summary>Projects the declared single-topology General Replace capability.</summary>
-    internal BuiltInFirmwareSourceResult<CanonicalDynamicRoute> ReadGeneralReplacePublication(
-        CapabilityRouteIdentity identity, (IcPublishedRoute Route, IcCatalogRouteFacts Facts) published)
-    {
-        (IcPublishedRoute row, IcCatalogRouteFacts facts) = published;
-        if (identity.WorkflowId != ExperienceIds.GeneralReplace || row.Profiles is not [IcPublishedProfile profile] ||
-            facts.Selections is not [IcCatalogSelectedFacts selected])
-        {
-            return Missing<CanonicalDynamicRoute>("Dynamic.Publication.CompilationContract");
-        }
-        if (profile.IcNumberInputMode is null)
-        {
-            return Missing<CanonicalDynamicRoute>("Dynamic.Publication.Profile.IcNumberInputMode");
-        }
-        if (!selected.SelectionFacts.TryGetValue("ic-count", out IcFactValue? count) || IcRuleSelector.ParseInteger(count) != 1)
-        {
-            return Missing<CanonicalDynamicRoute>("Dynamic.GeneralReplace.DeclaredSingleTopology");
-        }
-        BuiltInFirmwareSourceResult<IcCompilationIdentity> projected = ProjectDynamicPublicationIdentity(identity, selected.Selection);
-        if (projected is BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused refused)
-        {
-            return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(refused.Refusal);
-        }
-        CanonicalCapabilityCompilationContract contract = new(profile.ProfileId, profile.ProfileVersion, projected.Require().UnitH3,
-            [identity.MapVariant], CapabilityDefinitionFingerprint.RuntimeReferenceReplaceCompilerSemanticId);
-        return PublishDynamicContract(identity, contract, new CapabilityNumberChoice(IcNumberSelectionTokens.SingleChip, "1 IC"));
-    }
-
     /// <summary>Reads declared layouts in catalog and selection order.</summary>
     internal ImmutableArray<(string MapId, IcLayout Layout)> ReadDynamicLayouts(string icId, string workflowId)
     {
@@ -95,7 +67,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
 
     /// <summary>Publishes the declared contract with its exact tree and policy association.</summary>
     internal BuiltInFirmwareSourceResult<CanonicalDynamicRoute> PublishDynamicContract(CapabilityRouteIdentity identity,
-        CanonicalCapabilityCompilationContract contract, CapabilityNumberChoice? number = null, MemoryLayoutContextMap? memory = null,
+        CanonicalCapabilityCompilationContract contract, MemoryLayoutContextMap? memory = null,
         CapabilityTopologyChoice? topology = null)
     {
         IcTreeSourceIdentity tree = _capture.Identity;
@@ -110,7 +82,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
             : new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available(new(
                 CapabilityDefinitionFingerprint.Compute(identity, contract.ProfileId, contract.ProfileVersion,
                     contract.TrustedDefinitionSha256, contract.AllowedMapVariantIds, contract.CompilerSemanticId,
-                    contract.SemanticBindingIds), contract, number, topology,
+                    contract.SemanticBindingIds), contract, topology,
                 MemoryLayoutContext: memory));
     }
 }

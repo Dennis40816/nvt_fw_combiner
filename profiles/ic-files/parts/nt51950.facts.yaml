@@ -250,15 +250,6 @@ fact-sets:
         count:
           min: 1
           max: 1
-      -
-        id: "source"
-        kind: "source"
-        required: true
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 1
     integrity:
       -
         id: "vendor-footer"
@@ -1702,36 +1693,6 @@ fact-sets:
         count:
           min: 1
           max: 1
-  -
-    id: "shared-checks-header-crc-a11c"
-    checks:
-      -
-        id: "header-crc-a11c"
-        stored-at:
-          space: "output-image"
-          start: "0xA11C"
-          end: "0xA120"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
-      -
-        id: "header-crc-a130"
-        stored-at:
-          space: "output-image"
-          start: "0xA130"
-          end: "0xA134"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
-      -
-        id: "header-dlm-crc-a134-a180"
-        stored-at:
-          space: "output-image"
-          start: "0xA134"
-          end: "0xA180"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
   -
     id: "shared-integrity-header-crc"
     integrity:

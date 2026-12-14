@@ -31,7 +31,7 @@ public sealed partial class IcMetadataComparisonFixture
                 revisions.Add(map.MapId, (flag, retained.ResolveNvtEndFlag(map.MapId).UsesLegacyCompatibilityRead));
             }
         }
-        Assert.Equal(29, revisions.Count);
+        Assert.Equal(28, revisions.Count);
         // The owner confirmed that the same read policy applies to every IC. These Standard
         // maps already declare their complete TP code ranges; no new range is authorized here.
         foreach ((string ic, string mapId, long end) in
@@ -45,7 +45,7 @@ public sealed partial class IcMetadataComparisonFixture
             Assert.True(retained.ResolveNvtEndFlag(mapId).UsesLegacyCompatibilityRead);
             revisions.Add(mapId, (flag, true));
         }
-        Assert.Equal(34, revisions.Count);
+        Assert.Equal(33, revisions.Count);
         return revisions;
     }
 

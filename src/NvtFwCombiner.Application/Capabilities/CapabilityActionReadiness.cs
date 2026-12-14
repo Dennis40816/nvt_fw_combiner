@@ -284,10 +284,6 @@ public static class CapabilityActionReadinessIssueCodes
     /// <summary>The compiler did not admit the resolved composition for execution.</summary>
     public const string ExecutionNotAdmitted = "capability.readiness.execution-not-admitted";
 
-    /// <summary>Selected General Replace targets require a Parent stage that is absent.</summary>
-    public const string PostbuildStageAuthorityMissing =
-        "capability.readiness.postbuild-stage-authority-missing";
-
     /// <summary>A required user input or selection is absent.</summary>
     public const string InputPending = "capability.readiness.input-pending";
 

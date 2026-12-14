@@ -82,8 +82,7 @@ public sealed record GeneralMergeInitializerInput(
 }
 
 /// <summary>
-/// Complete immutable General Merge authoring draft. General Replace retains
-/// the shared mapping draft but cannot carry this blank-output initializer.
+/// Complete immutable General Merge authoring draft.
 /// </summary>
 public sealed record GeneralMergeDraftState : AuthoringDraftState
 {

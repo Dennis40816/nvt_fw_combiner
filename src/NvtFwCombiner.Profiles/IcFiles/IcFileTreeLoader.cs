@@ -305,7 +305,6 @@ internal static partial class IcFileTreeLoader
                     [.. Items(bank, "address-rebases").Select(rebase => new IcAddressRebase(
                         IcRuleBinder.Endpoint(Required(rebase, "stored-at")), Hex(Required(rebase, "image-base")),
                         Hex(Required(rebase, "local-base")), Boolean(Required(rebase, "restore"))))], OptionalText(bank, "finalize")))],
-                Optional(node, "recompute") is { } recompute ? new IcRecompute(Text(recompute, "rule"), Text(recompute, "run")) : null,
                 regionIssues, node.Mark)
             {
                 MetadataMembership = ReadMetadataMembership(node),

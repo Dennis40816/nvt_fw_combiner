@@ -386,61 +386,10 @@ def test_ab_reference_is_pinned_to_csharp_catalog_source(checker) -> None:
     assert actual == reference["invocations"]
 
 
-@pytest.mark.parametrize("fault", ["full-flash", "ctrlram", "empty", "duplicate", "range", "naming", "no-mappings", "root", "lock", "plan-kind", "missing-region", "region-space"])
-def test_general_replace_candidate_matches_builtin_access(checker, fault) -> None:
-    tree = checker.Tree(IC_FILES)
-    rule = tree.rules["general-replace"]
-    plan = next(p for p in rule["plans"] if p["id"] == "general-replace-nt51926-dp-single-candidate")
-    mapping = plan["user-mappings"][0]
-    region = "general-replace-full-flash-dp-code"
-    message = "General Replace regions differ from built-in access rules"
-    match fault:
-        case "full-flash":
-            mapping["allowed-regions"] = ["flash-image", region]
-        case "ctrlram":
-            mapping["allowed-regions"] = [region, "normal-ctrlram"]
-        case "empty":
-            mapping["allowed-regions"] = []
-        case "duplicate":
-            mapping["allowed-regions"] = [region, region]
-        case "range":
-            facts = tree.documents["parts/nt51926.facts.yaml"]
-            next(r for s in facts["fact-sets"] for r in s.get("regions", []) if r["id"] == region)["start"] = "0x3D000"
-            message = "General Replace region range differs from built-in map"
-        case "no-mappings":
-            plan["user-mappings"] = []
-            message = "General Replace requires a user mapping"
-        case "root":
-            mapping["root"] = "flash-image"
-            message = "General Replace mapping root differs from built-in profile"
-        case "lock":
-            next(n for n in rule["naming"] if n["id"] == "nt51926-general-replace-dp-single-candidate")["locked"] = True
-            message = "General Replace naming lock differs from built-in profile"
-        case "plan-kind":
-            plan["kind"] = "ctrlram-replace"
-            message = "Plan kind differs from built-in experience"
-        case "missing-region" | "region-space":
-            layout = tree.layout("ic/nt51926.yaml", "nt51926-general-replace-full-flash-256k")
-            if fault == "missing-region":
-                layout["regions"] = [r for r in layout["regions"] if r["id"] != region]
-                message = "General Replace allowed region missing from layout"
-            else:
-                next(r for r in layout["regions"] if r["id"] == region)["space"] = "other-space"
-                message = "General Replace region range differs from built-in map"
-        case _:
-            next(n for n in rule["naming"] if n["id"] == "nt51926-general-replace-dp-single-candidate")["template"] = "other.bin"
-            message = "General Replace naming differs from built-in profile"
-    context = "ic/nt51926.yaml:nt51926-general-replace-full-flash-256k"
-    suffix = ":" + region if fault in {"range", "region-space"} else ":" + plan["id"] if fault == "plan-kind" else ""
-    with pytest.raises(ValueError) as error:
-        checker.processor_stage_checks(tree)
-    assert str(error.value) == message + ": " + context + suffix
-
-
-def test_general_replace_plan_cannot_bind_a_ctrlram_profile(checker) -> None:
+def test_general_merge_plan_cannot_bind_a_ctrlram_profile(checker) -> None:
     tree = checker.Tree(IC_FILES)
     plan = tree.rules["ctrlram-replace.nt51925"]["plans"][0]
-    plan["kind"] = "general-replace"
+    plan["kind"] = "general-merge"
     with pytest.raises(ValueError, match="^Plan kind differs from built-in experience: ic/nt51925.yaml:") as error:
         checker.processor_stage_checks(tree)
     assert str(error.value).endswith(":" + plan["id"])
@@ -1064,13 +1013,13 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     before = snapshot(IC_FILES)
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "77 documents / 6 document types" in result.stdout
-    assert "166 rule/layout pairs" in result.stdout
-    assert "94 canonical routeId values once; 34 exact expected IDs" in result.stdout
-    assert "PASS built-in processor stages: 79 bindings; 97 rule/layout pairs" in result.stdout
+    assert "76 documents / 6 document types" in result.stdout
+    assert "118 rule/layout pairs" in result.stdout
+    assert "93 canonical routeId values once; 23 exact expected IDs" in result.stdout
+    assert "PASS built-in processor stages: 78 bindings; 96 rule/layout pairs" in result.stdout
     assert "PASS built-in stage coverage: 50 distinct invocations / 31 stage IDs" in result.stdout
-    assert "NOT COMPARED (no same-id built-in profile): 47 bindings" in result.stdout
-    assert result.stdout.count("  NOT COMPARED:") == 47
+    assert "NOT COMPARED (no same-id built-in profile): 18 bindings" in result.stdout
+    assert result.stdout.count("  NOT COMPARED:") == 18
     assert "PASS negative controls:" in result.stdout
     engine = (
         "jsonschema Draft 2020-12"

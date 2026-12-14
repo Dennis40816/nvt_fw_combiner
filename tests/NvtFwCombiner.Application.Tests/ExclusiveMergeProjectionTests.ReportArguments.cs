@@ -19,7 +19,7 @@ public sealed partial class ExclusiveMergeProjectionTests
         string[] arguments = withArguments ? ["row", "source.bin", "aaaaaaaaaaaa", "bbbbbbbbbbbb"] : [];
         CompositionIssue issue = new("warning", "Warning.", "row", CompositionIssueSeverity.Warning, arguments: arguments);
         GeneralReplaceDiagnosticPreviewSummary diagnostic = new(null,
-            new CapabilityActionBlocker(CapabilityActionReadinessIssueCodes.PostbuildStageAuthorityMissing,
+            new CapabilityActionBlocker("capability.readiness.postbuild-stage-authority-missing",
                 CapabilityReadinessDimension.Execution, "parent", "POSTBUILD unavailable.",
                 CapabilityReadinessNextAction.ReviewCompilation), []);
         CompositionRunReport report = new("run", "profile", "1.0.0", "NT-SYNTHETIC", "mode", "experience",

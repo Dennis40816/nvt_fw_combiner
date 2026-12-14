@@ -84,7 +84,6 @@ public sealed class StaleOutputLayoutTests
     [AvaloniaTheory]
     [InlineData("reselect")]
     [InlineData("clear")]
-    [InlineData("switch")]
     [InlineData("emptied")]
     public async Task UnreadableCtrlRamReplacementWithdrawsAndRecovers(string then)
     {
@@ -123,16 +122,6 @@ public sealed class StaleOutputLayoutTests
         shell.SelectedLanguage = "Traditional Chinese";
         await SettleAsync(shell.Replace.Inspection);
         AssertWithdrawn(successful, shell.Replace.OutputLayout.Current, blockingInputIssueCount: 1);
-
-        if (then == "switch")
-        {
-            shell.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-            await SettleAsync(shell.Replace.Inspection);
-            shell.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
-            await SettleAsync(shell.Replace.Inspection);
-            AssertNotResurrected(shell.Replace.OutputLayout.Current);
-            return;
-        }
 
         if (then == "emptied")
         {

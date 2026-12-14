@@ -10,14 +10,13 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Shares real V2 and IC host graphs while keeping diagnostic pins out of product policy.</summary>
 public sealed class SavedRuleSourceSwitchFixture : IAsyncLifetime
 {
-    /// <summary>Creates the old source host, the production host and a two-route IC diagnostic host.</summary>
+    /// <summary>Creates the old source host, the production host and a single-route IC diagnostic host.</summary>
     public SavedRuleSourceSwitchFixture()
     {
         IBuiltInFirmwareSource source = IcSource = CompositionHostServices.CreateBuiltInFirmwareSource();
         IcBuiltInFirmwareSource ic = Assert.IsType<IcBuiltInFirmwareSource>(source);
         CanonicalCapabilityPolicyRoute[] rows = [.. ic.Policy.Routes.Where(static row =>
-            (row.Identity.IcId == "NT51950" && row.Identity.WorkflowId == ExperienceIds.GeneralMerge) ||
-            (row.Identity.IcId == "NT51926" && row.Identity.WorkflowId == ExperienceIds.GeneralReplace))];
+            row.Identity.IcId == "NT51950" && row.Identity.WorkflowId == ExperienceIds.GeneralMerge)];
         V2BuiltInFirmwareSource v2 = new();
         Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolveV2 = v2.CreateCatalogBindings().Require().CreateDynamicRouteResolver();
         V2Policy = ic.Policy with

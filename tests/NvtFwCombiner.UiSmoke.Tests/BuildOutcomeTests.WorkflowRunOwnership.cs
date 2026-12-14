@@ -471,9 +471,9 @@ public sealed partial class BuildOutcomeTests
             Assert.Equal(shell.Text.InitialRunTitle, owner.LastRunResult.Title));
     }
 
-    /// <summary>Readiness and asynchronous diagnostic previews retain an explicit hidden-mode owner.</summary>
+    /// <summary>Readiness retains the captured hidden-mode owner.</summary>
     [Fact]
-    public async Task WorkflowRunReadinessAndDiagnosticUseCapturedOwner()
+    public void WorkflowRunReadinessUsesCapturedOwner()
     {
         MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
         shell.ShowMergeCommand.Execute(null);
@@ -493,21 +493,6 @@ public sealed partial class BuildOutcomeTests
         Assert.Equal("Build blocked", context.Owner.LastRunResult.Title);
         Assert.Same(visible, shell.RunSession.LastRunResult);
         Assert.False(shell.Reports.HasLoadedReport);
-
-        CompositionRunReport source = CreateRunResult(false, null).Report;
-        var diagnostic = new GeneralReplaceDiagnosticPreviewSummary(null, readiness.Build.PrimaryBlocker!, []);
-        var report = new CompositionRunReport(source.RunId, source.ProfileId, source.ProfileVersion,
-            source.IcId, ExperienceIds.GeneralReplace, ExperienceIds.GeneralReplace, CompositionKind.Replace,
-            source.StartedAtUtc, source.CompletedAtUtc, [], [], [], [], source.Output, diagnosticPreview: diagnostic);
-        Task projection = shell.RunSession.ShowDiagnosticPreviewAsync(context, report);
-        shell.RunSession.ResetRunResultForContextChange(context);
-        await projection;
-        Assert.Equal("Preview blocked", context.Owner.LastRunResult.Title);
-        Assert.Equal(diagnostic.Message, context.Owner.LastRunResult.Detail);
-        Assert.Same(context, context.Owner.CompletedContext);
-        Assert.Same(visible, shell.RunSession.LastRunResult);
-        Assert.True(shell.Reports.HasLoadedReport);
-        _ = Assert.Single(shell.Reports.ReportHistoryEntries);
     }
 }
 

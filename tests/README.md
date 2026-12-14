@@ -787,7 +787,7 @@ Further deferral assessment (not implementation authorization):
 | Settings version styles | All consumers are version page/row templates under SettingsModal | Safe small scope, but measured gain insufficient; leave unchanged |
 | Settings/Support Matrix/Hex Editor template declarations | Mixed with Home in MainWindowPageTemplates; declaration is not eager visual construction | Possible later resource split only after per-resource allocation/timing evidence |
 | MemoryCoverageStyles | Shared templates and multiple workflow consumers | Do not move into one workflow; identify a common owner first |
-| FirmwareSlotExperienceStyles | FirmwareSlotCard, GeneralMappingRow and shared fact templates | Do not move into FirmwareSlotCard alone; missing consumers would lose styles |
+| FirmwareSlotExperienceStyles | FirmwareSlotCard and shared fact templates | Do not move into FirmwareSlotCard alone; missing consumers would lose styles |
 | Merge/Replace/Settings/Hex Editor visual trees | Existing background dispatcher warm-up after required catalog | Already deferred; moving further will not improve the current first-window metric |
 | Home, shared controls/theme/text and shell preferences | Meaningful first screen and accepted preference contract | Keep; do not substitute an empty early window to pass timing |
 | Builder-to-App and first Measure | Framework/platform initialization and first layout are the larger measured intervals | Next diagnosis should subdivide these, not assume more style relocation is the answer |

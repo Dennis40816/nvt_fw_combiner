@@ -175,7 +175,7 @@ public interface IAbMergeAuthoring
         CancellationToken cancellationToken);
 }
 
-/// <summary>Focused General Merge and General Replace authoring owner.</summary>
+/// <summary>Focused General Merge authoring owner.</summary>
 public interface IGeneralAuthoring
 {
     /// <summary>Prepares General Merge text while retaining canonical initializer and mapping refusals.</summary>
@@ -189,12 +189,6 @@ public interface IGeneralAuthoring
         string icId,
         GeneralMergeDraftState draft);
 
-    /// <summary>Gets General Replace admission from the trusted parent.</summary>
-    GeneralAuthoringAdmissionResult? GetReplaceAdmission(
-        string icId,
-        long referenceCapacity,
-        GeneralMappingDraftState mappingDraft);
-
     /// <summary>Gets the profile-owned default output length text.</summary>
     string GetDefaultOutputLength(string icId);
 
@@ -206,16 +200,6 @@ public interface IGeneralAuthoring
         AuthoringSessionState session,
         string icId,
         GeneralMergeDraftState draft,
-        CancellationToken cancellationToken,
-        IProgress<AuthoringInspectionProgress>? progress = null);
-
-    /// <summary>Prepares one exact General Replace accepted session.</summary>
-    ValueTask<GeneralAuthoringSessionPreparation> PrepareReplaceSessionAsync(
-        AuthoringSessionState session,
-        string icId,
-        string number,
-        string referencePath,
-        GeneralMappingDraftState draft,
         CancellationToken cancellationToken,
         IProgress<AuthoringInspectionProgress>? progress = null);
 }
@@ -292,8 +276,7 @@ public sealed record GeneralAuthoringSessionPreparation(
     ActiveSessionSnapshot? AcceptedSession,
     IReadOnlyList<CompositionIssue> Issues,
     GeneralAuthoringAdmissionResult? Admission = null,
-    CapabilityActionReadinessSnapshot? Readiness = null,
-    CompositionRunReport? DiagnosticPreviewReport = null)
+    CapabilityActionReadinessSnapshot? Readiness = null)
 {
     /// <summary>True only when one exact accepted session is available.</summary>
     public bool Succeeded => AcceptedSession is not null && Issues.Count == 0;

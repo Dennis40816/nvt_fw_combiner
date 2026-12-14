@@ -275,7 +275,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
                      "\"general-merge\"",
                      "\"dp-replace\"",
                      "\"ctrlram-replace\"",
-                     "\"general-replace\"",
                  })
         {
             Assert.DoesNotContain(workflowLiteral, compilationSources, StringComparison.Ordinal);

@@ -26,7 +26,7 @@ Refused with `Unavailable`.
 The Saved Rule file lifecycle and step editing ports were removed in 1.3.0 (v3 item 18).
 The row projection types remain in `Application/RuleRun`: `RuleRunStepKind`,
 `RuleRunStepComparison`, `RuleRunStepCondition`, `RuleRunStep` and `RuleRunHandle`.
-General Merge and General Replace use this same row type. `RuleRunHandle` retains
+General Merge uses this same row type. `RuleRunHandle` retains
 the original canonical declaration and kind-specific data; a row is neither a second
 Saved Rule declaration nor an executable operation. Input/output ranges reuse checked
 `FirmwareAddressedRange` / `ByteRange`: named spaces, half-open bounds. Length and

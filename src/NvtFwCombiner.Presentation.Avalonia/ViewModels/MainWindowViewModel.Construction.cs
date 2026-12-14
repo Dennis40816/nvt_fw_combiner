@@ -10,7 +10,6 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed partial class MainWindowViewModel
 {
     private const string CtrlRamReplaceMode = ExperienceIds.CtrlRamReplace;
-    private const string GeneralReplaceMode = ExperienceIds.GeneralReplace;
     private const string NormalMergeMode = ExperienceIds.StandardMerge;
     private const string AbCodeMergeMode = ExperienceIds.AbMerge;
     private const string GeneralMergeMode = ExperienceIds.GeneralMerge;
@@ -109,11 +108,9 @@ internal sealed partial class MainWindowViewModel
                 IsCompositionRunInProgress,
                 IsGlobalBuildBlocked,
                 IsWorkflowLoaded,
-                static slot => slot.InspectedFileLength,
                 () => Replace!.ReplaceBaseSlot.CurrentInspectionProjection,
                  () => Reports!,
                  RunCompositionAsync,
-                 ShowDiagnosticPreviewAsync,
                  ShowActionReadiness,
                  () => WorkflowSession!.ApplyAcceptedReplaceModeContext(),
                 () => WorkflowSession!.RefreshSelectedReplaceFirmwareInspectionsAsync(),
@@ -202,8 +199,6 @@ internal sealed partial class MainWindowViewModel
             [.. WorkflowPageModeCatalog.ForPage(ShellPage.Replace)]);
         BeginCtrlRamReplaceFromHomeCommand = CreateCatalogCommand(
             () => WorkflowSession.BeginWorkflowContext(ShellPage.Replace, CtrlRamReplaceMode, showNumber: true), CtrlRamReplaceMode);
-        BeginGeneralReplaceFromHomeCommand = CreateCatalogCommand(
-            () => WorkflowSession.BeginWorkflowContext(ShellPage.Replace, GeneralReplaceMode, showNumber: true), GeneralReplaceMode);
         BeginNormalMergeFromHomeCommand = CreateCatalogCommand(
             () => WorkflowSession.BeginWorkflowContext(ShellPage.Merge, NormalMergeMode, showNumber: false), NormalMergeMode);
         BeginAbMergeFromHomeCommand = CreateCatalogCommand(

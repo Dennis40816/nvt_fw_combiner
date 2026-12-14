@@ -10,7 +10,7 @@ internal static class BuiltInCanonicalCapabilityPolicy
     internal const string RelativePath =
         "docs/contracts/canonical-capability-policy-v1.json";
     internal const string ExpectedSha256 =
-        "90e965eb188abf5486a31de3ef6a56eb75c2cf7c5855f904c597da2b2beb698d";
+        "5a42eca8f379750725d9ba7a52bbe2b1a0ad9ce8762d034581e633d95caefc7b";
 
     internal static CanonicalCapabilityPolicySnapshot Load()
     {
@@ -64,7 +64,7 @@ internal static class BuiltInCanonicalCapabilityPolicy
         CanonicalCapabilityRouteDocument source)
     {
         if (source.WorkflowId is not ("standard-merge" or "ab-merge" or
-            "ctrlram-replace" or "general-merge" or "general-replace"))
+            "ctrlram-replace" or "general-merge"))
         {
             throw Invalid("workflowId");
         }

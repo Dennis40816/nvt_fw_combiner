@@ -212,7 +212,6 @@ public sealed partial class CompositionIssueSnapshotTests
     [Theory]
     [InlineData(ExperienceIds.StandardMerge)]
     [InlineData(ExperienceIds.GeneralMerge)]
-    [InlineData(ExperienceIds.GeneralReplace)]
     public void TpSvnInputsRequireTheInspectionDerivedPublication(string workflowId)
     {
         ActiveSessionSnapshot session = TpSvnSession(publishInspection: false, workflowId: workflowId);
@@ -238,10 +237,6 @@ public sealed partial class CompositionIssueSnapshotTests
     [InlineData(ExperienceIds.GeneralMerge, 1)]
     [InlineData(ExperienceIds.GeneralMerge, 2)]
     [InlineData(ExperienceIds.GeneralMerge, 5)]
-    [InlineData(ExperienceIds.GeneralReplace, 0)]
-    [InlineData(ExperienceIds.GeneralReplace, 1)]
-    [InlineData(ExperienceIds.GeneralReplace, 2)]
-    [InlineData(ExperienceIds.GeneralReplace, 5)]
     public void EmptyGeneralTpSvnInputsRejectForeignSlotEvidence(string workflowId, int field)
     {
         ActiveSessionSnapshot original = TpSvnSession(workflowId: workflowId);
@@ -320,7 +315,6 @@ public sealed partial class CompositionIssueSnapshotTests
     /// <summary>The real General shape owns selected-file captures without fabricating TP SVN slot inspection publications.</summary>
     [Theory]
     [InlineData(ExperienceIds.GeneralMerge)]
-    [InlineData(ExperienceIds.GeneralReplace)]
     public void GeneralWithoutSlotInspectionStatusesHasNoTpSvnInputs(string workflowId)
     {
         ActiveSessionSnapshot session = TpSvnSession(publishInspection: false, workflowId: workflowId, includeStatuses: false);
@@ -335,7 +329,6 @@ public sealed partial class CompositionIssueSnapshotTests
     /// <summary>General's no-status shape still rejects a capability from a different catalog publication.</summary>
     [Theory]
     [InlineData(ExperienceIds.GeneralMerge)]
-    [InlineData(ExperienceIds.GeneralReplace)]
     public void GeneralWithoutSlotStatusesRejectsForeignExactCapability(string workflowId)
     {
         ActiveSessionSnapshot session = TpSvnSession(publishInspection: false, workflowId: workflowId, includeStatuses: false,

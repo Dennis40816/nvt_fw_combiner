@@ -86,7 +86,6 @@ internal sealed record IssueCardViewModel(
     private static string BlockerDetail(CapabilityActionBlocker blocker, ShellTextResources text)
     {
         bool specific = blocker.Code is CapabilityActionReadinessIssueCodes.InputBlocked or
-            CapabilityActionReadinessIssueCodes.PostbuildStageAuthorityMissing or
             CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked;
         return specific && text.Language != ShellLanguage.ChineseTraditional ? blocker.Message : string.Empty;
     }

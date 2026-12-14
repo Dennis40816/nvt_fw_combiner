@@ -9,8 +9,8 @@ public sealed partial class PresentationBoundaryTests
     {
         (string Path, string Symbol, int Count)[] allowed = UiWorkflowLogicAllowances;
 
-        Assert.InRange(allowed.Length, 0, 84);
-        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 107);
+        Assert.InRange(allowed.Length, 0, 79);
+        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 97);
         Assert.Empty(UiLogicMismatchMessages(allowed, ReadUiLogicReferences(UiWorkflowLogicRule())));
     }
 
@@ -63,11 +63,11 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ShellPreloadSession.cs",
             "RunCatalogCoreAsync", 2),
         (UiLogicSourceDirectory + "/ViewModels/CompositionRunPresentationViewModel.cs",
-            "BeginRun", 3),
+            "BeginRun", 2),
         (UiLogicSourceDirectory + "/ViewModels/CompositionRunPresentationViewModel.cs",
             "CancelRun", 1),
         (UiLogicSourceDirectory + "/ViewModels/CompositionRunPresentationViewModel.cs",
-            "CompleteRun", 4),
+            "CompleteRun", 3),
         (UiLogicSourceDirectory + "/ViewModels/CtrlRamFirmwareVersionEditorViewModel.cs",
             "CtrlRamFirmwareVersionDraftState", 1),
         (UiLogicSourceDirectory + "/ViewModels/FirmwareInspectionSession.cs",
@@ -116,14 +116,6 @@ public sealed partial class PresentationBoundaryTests
             "RefreshContextState", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.CtrlRamFirmwareVersion.cs",
             "CtrlRamFirmwareVersionDraftState", 1),
-        (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.General.cs",
-            "GeneralAuthoring.PrepareReplaceSessionAsync", 1),
-        (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.General.cs",
-            "GeneralAuthoringMappingUseCase.CreateGeneralReplaceAuthoringState", 2),
-        (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.General.cs",
-            "GeneralAuthoringMappingUseCase.TryCreateGeneralReplaceAuthoringDraft", 2),
-        (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.General.cs",
-            "PrepareGeneralReplaceSessionAsync", 2),
         (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.Memory.cs",
             "RefreshContextState", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.State.cs",
@@ -199,8 +191,6 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ViewModels/WorkflowSessionPresentationViewModel.WorkflowContext.cs",
             "WorkflowNavigationTransaction.RecordConfirmedSelection", 1),
         (UiLogicSourceDirectory + "/Views/FirmwareSlotCard.axaml.cs",
-            "WorkflowSession.SetSlotFileAsync", 1),
-        (UiLogicSourceDirectory + "/Views/GeneralMappingRow.axaml.cs",
             "WorkflowSession.SetSlotFileAsync", 1),
     ];
 }

@@ -15,7 +15,6 @@ internal sealed class SupportMatrixPresentationViewModel(
         ExperienceIds.AbMerge,
         ExperienceIds.CtrlRamReplace,
         ExperienceIds.GeneralMerge,
-        ExperienceIds.GeneralReplace,
     ];
 
     private readonly ICanonicalSupportMatrixQuery _query =

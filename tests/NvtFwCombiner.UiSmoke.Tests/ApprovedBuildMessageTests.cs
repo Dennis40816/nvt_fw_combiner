@@ -19,8 +19,6 @@ public sealed class ApprovedBuildMessageTests
     [InlineData(true, "capability.readiness.input-blocked", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.CorrectInput, "有輸入阻擋 Build，請查看輸入卡及其處理指示。")]
     [InlineData(false, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "Build prerequisites are not ready; check the workflow selection and required inputs.")]
     [InlineData(true, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "Build 所需條件尚未就緒，請確認工作流程選擇及必要輸入。")]
-    [InlineData(false, "capability.readiness.postbuild-stage-authority-missing", CapabilityReadinessDimension.Execution, CapabilityReadinessNextAction.ReviewCompilation, "Customized Replace cannot prepare the required postbuild step; review the selected IC, base BIN, and mappings.")]
-    [InlineData(true, "capability.readiness.postbuild-stage-authority-missing", CapabilityReadinessDimension.Execution, CapabilityReadinessNextAction.ReviewCompilation, "自訂取代無法準備必要的後處理步驟，請檢查所選 IC、基底 BIN 及對應。")]
     [InlineData(false, "capability.readiness.runtime-dependency-blocked", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "A required external tool is not ready; select Refresh under System activity in Message Center.")]
     [InlineData(true, "capability.readiness.runtime-dependency-blocked", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "必要的外部工具尚未就緒，請在訊息中心的「系統活動」按「重新整理」。")]
     [InlineData(false, "capability.readiness.runtime-snapshot-stale", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "External tool status is not current; select Refresh under System activity in Message Center.")]
@@ -43,7 +41,6 @@ public sealed class ApprovedBuildMessageTests
         Assert.Equal(expected, text.FormatCapabilityActionBlocker(blocker));
         Assert.Equal(expected, card.Summary);
         bool specific = code is "capability.readiness.input-blocked" or
-            "capability.readiness.postbuild-stage-authority-missing" or
             "capability.readiness.runtime-dependency-blocked";
         Assert.Equal(specific && !chinese ? blocker.Message : string.Empty, card.Action);
         Assert.Equal(code, card.DiagnosticCode);
@@ -120,8 +117,6 @@ public sealed class ApprovedBuildMessageTests
     [Theory]
     [InlineData(false, "ctrlram-replace", "CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.")]
     [InlineData(true, "ctrlram-replace", "CtrlRAM Replace 尚未就緒，請檢查基底 BIN、CtrlRAM 輸入及 Build 狀態。")]
-    [InlineData(false, "general-replace", "Customized Replace is not ready; check the base BIN, mappings, and Build status.")]
-    [InlineData(true, "general-replace", "自訂取代尚未就緒，請檢查基底 BIN、對應及 Build 狀態。")]
     public void ReplaceReadinessSentencePreservesReadyBranch(bool chinese, string mode, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;

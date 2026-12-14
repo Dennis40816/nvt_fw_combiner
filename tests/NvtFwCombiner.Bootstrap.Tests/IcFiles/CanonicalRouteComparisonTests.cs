@@ -8,7 +8,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Pins every canonical route to a neutral self-comparison or an explicit runtime-input requirement.</summary>
 public sealed class CanonicalRouteComparisonTests
 {
-    /// <summary>The existing compiler path accounts for all 94 policy routes without silently skipping any.</summary>
+    /// <summary>The existing compiler path accounts for all 93 policy routes without silently skipping any.</summary>
     [Fact]
     public void EveryCanonicalPolicyRouteIsComparedOrNamesItsRequiredRuntimeInput()
     {
@@ -16,10 +16,10 @@ public sealed class CanonicalRouteComparisonTests
 
         CanonicalRouteComparisonReport report = NeutralPlanComparison.CompareCanonicalRoutes(policy.Routes);
 
-        Assert.Equal(94, policy.Routes.Count);
+        Assert.Equal(93, policy.Routes.Count);
         Assert.Equal(7, report.ComparedRoutes.Length);
-        Assert.Equal(87, report.RequiresRuntimeInput.Length);
-        Assert.Equal(94, report.ComparedRoutes.Length + report.RequiresRuntimeInput.Length);
+        Assert.Equal(86, report.RequiresRuntimeInput.Length);
+        Assert.Equal(93, report.ComparedRoutes.Length + report.RequiresRuntimeInput.Length);
         Assert.Equal(ExpectedComparedRouteIds, report.ComparedRoutes.Select(static route => route.RouteId));
         Assert.Equal<RouteRuntimeInputRequirement>(ExpectedRuntimeInputRoutes, report.RequiresRuntimeInput);
         Assert.All(report.ComparedRoutes, static route => Assert.Empty(route.Differences));
@@ -77,7 +77,6 @@ public sealed class CanonicalRouteComparisonTests
         new("route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-37-nt51926-ctrlram-fw200-full-flash-256k", RouteRuntimeInputReason.ReferenceFile),
         new("route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-34-nt51926-ctrlram-fw200-tp-work-240k", RouteRuntimeInputReason.ReferenceFile),
         new("route-7-nt51926-13-general-merge-14-not-applicable-7-generic", RouteRuntimeInputReason.AuthoringRequest),
-        new("route-7-nt51926-15-general-replace-4-1-ic-39-nt51926-general-replace-full-flash-256k", RouteRuntimeInputReason.ReferenceFile),
         new("route-7-nt51927-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash", RouteRuntimeInputReason.ReferenceFile),
         new("route-7-nt51927-15-ctrlram-replace-4-1-ic-41-nt51927-ctrlram-fw141-single-tp-work-212k", RouteRuntimeInputReason.ReferenceFile),
         new("route-7-nt51927-15-ctrlram-replace-4-2-ic-40-nt51927-ctrlram-fw132-twochip-full-flash", RouteRuntimeInputReason.ReferenceFile),

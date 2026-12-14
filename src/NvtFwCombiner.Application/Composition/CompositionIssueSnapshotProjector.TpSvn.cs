@@ -25,7 +25,7 @@ public static partial class CompositionIssueSnapshotProjector
         {
             throw new ArgumentException("TP SVN inputs require the accepted session's complete authoring scope.", nameof(identity));
         }
-        bool general = session.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace;
+        bool general = session.WorkflowId == ExperienceIds.GeneralMerge;
         if (general && session.InputSlotStatuses.Count == 0)
         {
             // GeneralSelectedFileInspection owns General captures; there is no TP SVN producer or slot inspection publication.

@@ -228,84 +228,6 @@ layouts:
         fact-sets: ["shared-fields-and-inputs-and-integrity-source", "shared-inputs-ldc-input", "shared-inputs-reference-base-for-nt51928-standard-merge-256k", "shared-regions-and-fields-dpcmi"]
     read-view: "nt51928-standard-merge-512k-full-image-metadata"
   -
-    id: "nt51928-ctrlram-fw132-twochip-full-flash-general-replace"
-    size: "0x80000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: ["header-crc-023c", "header-crc-024c", "header-crc-026c", "header-crc-027c"]
-    integrity: []
-    recompute:
-      rule: "nt51928-ctrlram-replace-fw132-twochip@nt51928-ctrlram-fw132-twochip-full-flash"
-      run: "nt51928-fw132-twochip-combiner-for-nt51928-ctrlram-fw132-twochip-tp-work-212k"
-    include:
-      -
-        file: "parts/nt51928.facts.yaml"
-        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-gap-offset0280", "shared-regions-mp-slave-r", "shared-regions-gap-offset28000", "shared-fields-and-inputs-and-integrity-source", "shared-inputs-ldc-input", "shared-regions-preserved-non-tp-tail", "shared-inputs-reference-base-for-nt51928-standard-merge-256k", "shared-checks-header-crc-023c"]
-  -
-    id: "nt51928-ctrlram-fw140-threechip-full-flash-general-replace"
-    size: "0x80000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks:
-      -
-        id: "header-crc-022c"
-        stored-at:
-          space: "output-image"
-          start: "0x22C"
-          end: "0x230"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
-      -
-        id: "header-crc-029c"
-        stored-at:
-          space: "output-image"
-          start: "0x29C"
-          end: "0x2A0"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
-      -
-        id: "header-crc-02ac"
-        stored-at:
-          space: "output-image"
-          start: "0x2AC"
-          end: "0x2B0"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
-    check-order: ["header-crc-022c", "header-crc-023c", "header-crc-024c", "header-crc-026c", "header-crc-027c", "header-crc-029c", "header-crc-02ac"]
-    integrity: []
-    recompute:
-      rule: "nt51928-ctrlram-replace-fw140-threechip@nt51928-ctrlram-fw140-threechip-full-flash"
-      run: "nt51928-fw140-threechip-combiner-for-nt51928-ctrlram-fw140-threechip-tp-work-212k"
-    include:
-      -
-        file: "parts/nt51928.facts.yaml"
-        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-mp-slave-r", "shared-fields-and-inputs-and-integrity-source", "shared-inputs-ldc-input", "shared-regions-preserved-non-tp-tail", "shared-inputs-reference-base-for-nt51928-standard-merge-256k", "shared-regions-mp-slave-l", "shared-checks-header-crc-023c"]
-  -
-    id: "nt51928-ctrlram-fw141-single-full-flash-general-replace"
-    size: "0x80000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: ["header-crc-023c", "header-crc-024c", "header-crc-026c", "header-crc-027c"]
-    integrity: []
-    recompute:
-      rule: "nt51928-ctrlram-replace-fw141-single@nt51928-ctrlram-fw141-single-full-flash"
-      run: "nt51928-fw141-single-combiner-for-nt51928-ctrlram-fw141-single-tp-work-212k"
-    include:
-      -
-        file: "parts/nt51928.facts.yaml"
-        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-gap-offset0280", "shared-fields-and-inputs-and-integrity-source", "shared-inputs-ldc-input", "shared-regions-preserved-non-tp-tail", "shared-inputs-reference-base-for-nt51928-standard-merge-256k", "shared-regions-gap-offset1e3c0", "shared-checks-header-crc-023c"]
-  -
     copy-from: ["ic/nt51917.yaml", "logical-output"]
 rules:
   -
@@ -414,24 +336,6 @@ rules:
                 start: "0x0"
                 end: "0x460"
     contract: "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
-  -
-    copy-from: ["ic/nt51917.yaml", "general-replace@nt51927-ctrlram-fw132-twochip-full-flash"]
-    rename:
-      nt51927: "nt51928"
-      NT51917: "NT51928"
-      nt51917: "nt51928"
-  -
-    copy-from: ["ic/nt51917.yaml", "general-replace@nt51927-ctrlram-fw140-threechip-full-flash"]
-    rename:
-      nt51927: "nt51928"
-      NT51917: "NT51928"
-      nt51917: "nt51928"
-  -
-    copy-from: ["ic/nt51917.yaml", "general-replace@nt51927-ctrlram-fw141-single-full-flash"]
-    rename:
-      nt51927: "nt51928"
-      NT51917: "NT51928"
-      nt51917: "nt51928"
   -
     copy-from: ["ic/nt51917.yaml", "general-merge"]
     rename:

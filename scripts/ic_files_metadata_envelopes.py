@@ -48,13 +48,6 @@ def _expected_read_revision(retained: dict) -> dict:
             if "tpReadArea" in image_map:
                 raise AssertionError("Retained V2 map already declares a TP read area")
             image_map["tpReadArea"] = {"addressSpaceId": "flash", "start": start, "length": end - start}
-        # This General map selects the same declared Backup without granting writes.
-        if (retained["familyId"], image_map["mapId"]) == (
-            "nt51926-ctrlram-replace", "nt51926-general-replace-full-flash-256k"
-        ):
-            if image_map["metadataSetIds"] != []:
-                raise AssertionError("Retained V2 General map already selects metadata")
-            image_map["metadataSetIds"] = ["nt51926-fwconfig-backup-locator"]
     return expected
 
 
@@ -68,7 +61,7 @@ def validate(documents: dict, repository: Path) -> None:
     # has no provider role. Requiring that copy grants no new provider authority.
     required = {(binding["familyId"], binding["familyVersion"])
                 for bundle in trust["bundles"] for row in bundle.get("runtimeRegistrations", [])
-                if row["workflowId"] in ("ctrlram-replace", "general-replace", "ab-merge")
+                if row["workflowId"] in ("ctrlram-replace", "ab-merge")
                 for binding in [profiles[row["profileId"]]["mapBinding"]]}
     expected = {}
     configuration = "nt51950-ab-merge/families/nt51950-ab-merge.json"

@@ -25,7 +25,7 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(banks);
         if (modeId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge or
-            ExperienceIds.GeneralReplace or ExperienceIds.CtrlRamReplace))
+            ExperienceIds.CtrlRamReplace))
         {
             throw new ArgumentException("An IC physical context requires a physical workflow.", nameof(modeId));
         }

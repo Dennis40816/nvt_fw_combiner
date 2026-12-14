@@ -78,7 +78,6 @@ public sealed class CanonicalCapabilityExperience : ICompositionCapabilityExperi
         string? workflowId = replaceMode switch
         {
             ExperienceIds.CtrlRamReplace => ExperienceIds.CtrlRamReplace,
-            ExperienceIds.GeneralReplace => ExperienceIds.GeneralReplace,
             _ => null,
         };
         string unsupportedReason = workflowId is null

@@ -9,7 +9,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         bool removed = mapping switch
         {
             GeneralMergeMappingViewModel merge => _merge.RemoveGeneralMapping(merge),
-            GeneralReplaceMappingViewModel replace => _replace.RemoveGeneralMapping(replace),
             _ => false,
         };
         if (removed)
@@ -31,8 +30,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 _merge.GeneralMergeMappings.Any(static mapping => mapping.HasFile),
             ShellPage.Replace =>
                 _replace.ReplaceBaseSlot.HasFile ||
-                _replace.ReplaceSlots.Any(static slot => slot.HasFile) ||
-                _replace.GeneralReplaceMappings.Any(static mapping => mapping.HasFile),
+                _replace.ReplaceSlots.Any(static slot => slot.HasFile),
             ShellPage.Home or ShellPage.HexEditor => false,
             _ => false,
         };
@@ -105,11 +103,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 FirmwareSlotSelection.Clear(slot);
             }
 
-            foreach (GeneralReplaceMappingViewModel mapping in _replace.GeneralReplaceMappings)
-            {
-                InvalidatePickerSelection(mapping);
-            }
-            _replace.ClearGeneralReplaceMappingFilesWithoutRefresh();
             _replace.ClearCtrlRamInspectionDisplay();
             if (clearsActivePage)
             {

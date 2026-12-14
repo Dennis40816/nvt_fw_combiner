@@ -219,10 +219,8 @@ two replay-plane hashes, changed-range hashes, and observed changed-byte count
 must match the row; otherwise Diff preview fails closed without fabricating
 bytes.
 
-For an explicit General Replace Preview blocked by unavailable required
-POSTBUILD, that Application projection may instead carry `DiagnosticPreview`,
-but only after the exact canonical route has produced the one accepted
-`CompiledComposition` and its compilation-bound readiness snapshot.
+Readers continue to accept `DiagnosticPreview` from historical General Replace
+reports. Current workflows do not produce these plan-only previews.
 `Mode = diagnostic-plan-only`, `OutputProduced = false`, and
 `ClaimsFinalIntegrity = false` distinguish it from executable Preview. It
 retains the shared Build-readiness blocker, accepted mapping operations,
@@ -230,11 +228,6 @@ projected complete `Kept`/`Changed` coverage, and the compiled required stage
 id when one exists. Its `Output` projection is `null`, so no filename
 or empty-content SHA-256 can be mistaken for a produced artifact. The canonical
 report-v1 schema is unchanged.
-A disabled General Replace Build action returns only the shared typed readiness
-snapshot; it creates neither `CompositionRunReport` nor report JSON/file. Only
-an explicit coherent, exactly compiled Preview may create the diagnostic
-plan-only report. Route-unavailable targets fail admission before runtime
-inspection and create no report.
 
 `Validations[]` is another optional projection field. Each immutable row contains `RuleId`, `Stage`, `Status`, `Severity`, and the requirement's declared or emitted `IssueCode`. `Passed` and `Failed` mean the rule evaluated against the completed image; an `Error`-severity failure blocks publication. `Skipped` means an earlier stage produced no image suitable for that rule, so it neither passes nor fails. Older report JSON that lacks `Semantic` or `Validations` is interpreted as an empty collection for the absent field.
 

@@ -50,7 +50,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
         string[] policyIds = [.. products.Policy.Routes.Select(static route => route.Identity.RouteId).Order(StringComparer.Ordinal)];
         Assert.Equal(1, baseline.GetProperty("header").GetProperty("schema_version").GetInt32());
         Assert.Equal(2, recipes.GetProperty("schemaVersion").GetInt32());
-        Assert.Equal(94, policyIds.Length);
+        Assert.Equal(93, policyIds.Length);
         Assert.Equal(policyIds, captures.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(policyIds, declarations.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(policyIds, inventory.Select(static route => route.RouteId).Order(StringComparer.Ordinal));

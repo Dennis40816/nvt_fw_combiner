@@ -12,7 +12,7 @@ public sealed partial class CtrlRamV2PlanClosureProfileTests
 {
     private const string Nt51917BundleHash = "e285396f1014b1197bde1b528608af47f9e53a5d4cbe54cab66450b034c18942";
     private const string Nt51923BundleHash = "5db3dc502d4101b0a760405681aa1959156e83dd7d9ee142acd9c26b5fb214be";
-    private const string Nt51926BundleHash = "b23abd0b6d5e6a06c9632e76ee9c772a8c1e56426d71c88799dbca929933feb1";
+    private const string Nt51926BundleHash = "21d6dd43fc4a17918d35015d863e7461157c478f93b82398c81b73a426948db0";
     private const string Nt51929BundleHash = "27783ca3eb047c831675a0139a3bc624df20238e168debe46c1ab2a7c93fd4fa";
     private const string Nt51928BundleHash = "15dc32b15a69efb8b20b546cc0b61996988a77fa274f9860a567e6f847390889";
     private const string Nt51932BundleHash = "14180a0a769f50615c287e3765ca08e4235e0da2f7e7932a5acbde184719cb47";

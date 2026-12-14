@@ -12,16 +12,18 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
     // Parent reconstruction preserves every non-identity field and section length.
     // 2026-12-12: the Customization Features table adds one embedded file (v3 item 54A, ADR 0096).
-    private const string IcPinnedSha256 = "c543708097920e36f20f3489eebde49bf9c3e4b86c05e9112cd43312a4e8c164";
-    private const int IcPinnedLength = 662_698;
+    // 2026-12-13 item 44 (ADR 0099): General Replace retired. One dynamic route and its disclosure and
+    // selector rows leave; the other sections re-pin only through IC-tree capability fingerprints.
+    private const string IcPinnedSha256 = "04eeae8ac409e73aa789bda7ec1601559aaff58b9a6ae22f5c7536eaa2cc57de";
+    private const int IcPinnedLength = 655_007;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 341, "7e67fbf315d5661cbee707bb18192b064bb6a278e2e95b6033704c9c45531ac4"),
-        ("static-routes", 220_733, "29e458784f074048a04b49093bc846f3fcbdc65d87ae122586530b1a89996de8"),
-        ("dynamic-routes", 303_591, "bab1c2f7af07e0fc347ab3453d23a8d7336f8480d1984ce17d513ca2f1309b72"),
-        ("full-image-plans", 106_364, "a3fbf84aff2288a87a7c549863a5408ddc9d7ed6d459fa18c486959acbf74f87"),
-        ("disclosure", 20_003, "d950b9463bd0fe11e96a8b2ca4a650448ff9aad0bdaa16beb1a5502c978d35be"),
-        ("selector", 11_642, "5bdbc27ac9ba3b60337a34e6f204ac02ae7fbda9c82e5642ba8b6353168b0e14"),
+        ("catalog", 341, "322887736ba0c31af6e5e2dd158d08799fd7368e94f3fe79fdd4134cbb1aebe6"),
+        ("static-routes", 220_733, "b97d30facfa9186e502d5566c989ac6d720b044353444c4c020560ea011348a5"),
+        ("dynamic-routes", 296_206, "30f8a80dce8f688e12b2f80a899f639399a2b6b9d4d6840d3dbd3a2d0fc87cf6"),
+        ("full-image-plans", 106_364, "59c18b664b5dff0fea51901c494565afda801a9bf69ad1ba85550dbd5fc3c82e"),
+        ("disclosure", 19_960, "a91d036ce01c9a8f0603db1a97287f10fc74c7976073861bba09e52e65b11995"),
+        ("selector", 11_379, "eb45011409715238b33182248638e46ed59fe7a37dc2d0a2b9ff32785b798084"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),
     ];
 

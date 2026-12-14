@@ -24,7 +24,7 @@ public sealed partial class ApplicationBoundaryTests
             "AcceptedSessionExecutionInputs.Create(", "AcceptedSessionCompositionExecution.ExecuteAsync", "GetAcceptedAbMergeTopologySelection",
             "ICompositionExecutionDestinationProvider",
             "ExperienceIds.StandardMerge =>", "ExperienceIds.AbMerge =>", "ExperienceIds.GeneralMerge =>",
-            "ExperienceIds.CtrlRamReplace =>", "ExperienceIds.GeneralReplace =>");
+            "ExperienceIds.CtrlRamReplace =>");
         Assert.Equal(1, CountOccurrences(execution, ".WorkflowId switch"));
         Assert.Equal(1, CountOccurrences(execution, "AcceptedSessionExecutionInputs.Create("));
         AssertDoesNotContainAny(execution, "CanonicalCapabilityCompilerAdapter", "ResolveAbMergeTopologySelection");

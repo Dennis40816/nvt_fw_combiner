@@ -430,8 +430,7 @@
             "standard-merge",
             "ctrlram-replace",
             "ab-merge",
-            "general-merge",
-            "general-replace"
+            "general-merge"
           ]
         },
         "uses-inputs": {

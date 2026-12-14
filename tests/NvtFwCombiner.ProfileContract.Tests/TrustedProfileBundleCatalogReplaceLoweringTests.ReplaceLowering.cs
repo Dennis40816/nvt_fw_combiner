@@ -55,7 +55,7 @@ public sealed partial class TrustedProfileBundleCatalogReplaceLoweringTests
         V2CompositionPlanCompileResult actual = retired.Compile(
             "profile", "1.0.0", "NT00001", ExperienceIds.DpReplace, 16);
         V2CompositionPlanCompileResult expected = surviving.Compile(
-            "profile", "1.0.0", "NT00001", ExperienceIds.GeneralReplace, 16);
+            "profile", "1.0.0", "NT00001", "synthetic-replace", 16);
 
         Assert.Null(actual.CompiledComposition);
         Assert.Null(expected.CompiledComposition);
@@ -278,11 +278,11 @@ public sealed partial class TrustedProfileBundleCatalogReplaceLoweringTests
         {
             JsonObject dpSlot = Assert.IsType<JsonObject>(Assert.IsType<JsonArray>(profile["inputSlots"])[1]);
             Assert.IsType<JsonObject>(dpSlot["acceptance"])["normalization"] = new JsonObject { ["kind"] = "none" };
-        }, modeId: "general-replace"));
+        }, modeId: "synthetic-replace"));
 
         Assert.Empty(compilation.Issues);
         CompiledComposition composition = Assert.IsType<CompiledComposition>(compilation.CompiledComposition);
-        Assert.Equal("general-replace", composition.V2Details.ExperienceId);
+        Assert.Equal("synthetic-replace", composition.V2Details.ExperienceId);
         Assert.Equal(
             [CompositionOperationKind.ReplaceRange],
             composition.Plan.OrderedOperations.Select(static operation => operation.Kind));
@@ -411,7 +411,7 @@ public sealed partial class TrustedProfileBundleCatalogReplaceLoweringTests
 
     private static PreparedProfile PrepareSupportedReferenceReplace(
         Action<JsonObject>? configureProfile = null,
-        string modeId = "general-replace",
+        string modeId = "synthetic-replace",
         Action<JsonObject>? configureFamily = null)
     {
         TrustedProfileBundleCatalog catalog = CreateReferenceReplaceCatalog(configureProfile, modeId, configureFamily);
@@ -420,7 +420,7 @@ public sealed partial class TrustedProfileBundleCatalogReplaceLoweringTests
 
     private static TrustedProfileBundleCatalog CreateReferenceReplaceCatalog(
         Action<JsonObject>? configureProfile = null,
-        string modeId = "general-replace",
+        string modeId = "synthetic-replace",
         Action<JsonObject>? configureFamily = null)
     {
         JsonObject family = Assert.IsType<JsonObject>(JsonNode.Parse(FamilyJsonWithRootWriteConstraint("explicit-range")));

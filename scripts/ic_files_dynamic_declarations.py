@@ -31,7 +31,7 @@ def validate_documents(documents, repository):
     processors = {row["processorId"]: row for row in postbuild["profiles"]}
     rows = [row for path, document in documents.items() if path.startswith("catalog/")
             for row in document["routes"]
-            if row["workflow"] in ("ctrlram-replace", "general-replace")]
+            if row["workflow"] == "ctrlram-replace"]
     for path, document in documents.items():
         if not path.startswith("ic/"):
             continue
@@ -189,7 +189,7 @@ def bank_identity(local_id):
 def compare(row, expected, profiles, project_profile):
     require(row.get("dynamic-publication") == expected,
             "Dynamic publication differs from V2: " + row["route-id"])
-    dynamic = row["workflow"] in ("ctrlram-replace", "general-replace", "general-merge")
+    dynamic = row["workflow"] in ("ctrlram-replace", "general-merge")
     for profile in row["profiles"]:
         source = profiles[profile["profile-id"]]
         mode = source.get("icNumberInputMode") if dynamic else None
@@ -217,7 +217,7 @@ def rejection_cases(rows, registrations, profiles, project_profile):
                 paths.append(("dynamic-publication", key))
                 if isinstance(value, list) and value:
                     paths.extend(("dynamic-publication", key, 0, field) for field in ("route-id", "map-id"))
-        if row["workflow"] in ("ctrlram-replace", "general-replace", "general-merge"):
+        if row["workflow"] in ("ctrlram-replace", "general-merge"):
             paths.extend(("profiles", index, "ic-number-input-mode")
                          for index, profile in enumerate(row["profiles"])
                          if "icNumberInputMode" in profiles[profile["profile-id"]])
