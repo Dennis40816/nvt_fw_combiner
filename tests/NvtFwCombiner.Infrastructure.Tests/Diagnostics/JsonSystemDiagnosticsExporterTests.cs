@@ -41,13 +41,15 @@ public sealed class JsonSystemDiagnosticsExporterTests
             Assert.Equal(
                 SystemDiagnosticsBundle.CurrentSchemaVersion,
                 document.RootElement.GetProperty("schemaVersion").GetString());
-            Assert.Equal(
-                "ColdStartBlocked",
-                document.RootElement.GetProperty("current").GetProperty("catalogState").GetString());
+            JsonElement current = document.RootElement.GetProperty("current");
+            Assert.Equal("ColdStartBlocked", current.GetProperty("catalogState").GetString());
+            Assert.Equal("catalog.source.invalid", Assert.Single(current.GetProperty("catalogIssueCodes").EnumerateArray()).GetString());
+            JsonElement diagnostic = Assert.Single(current.GetProperty("activeDiagnostics").EnumerateArray());
+            Assert.Equal(SystemDiagnosticCodes.CapabilityCatalogUnavailable, diagnostic.GetProperty("code").GetString());
+            Assert.Equal("Blocking", diagnostic.GetProperty("severity").GetString());
+            Assert.Equal("ReviewCatalogAndReload", diagnostic.GetProperty("nextAction").GetString());
             Assert.DoesNotContain(destination, json, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("C:/private/catalog.json", json, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("catalog.source.invalid", json, StringComparison.Ordinal);
-            Assert.Contains("activities", json, StringComparison.Ordinal);
             Assert.DoesNotContain("transitions", json, StringComparison.OrdinalIgnoreCase);
             JsonElement activated = document.RootElement.GetProperty("activities").EnumerateArray()
                 .Single(entry => entry.GetProperty("code").GetString() == SystemActivityCodes.DiagnosticActivated);
@@ -56,14 +58,17 @@ public sealed class JsonSystemDiagnosticsExporterTests
             _ = service.Refresh(reloadCatalog: true, TestContext.Current.CancellationToken);
             await new JsonSystemDiagnosticsExporter().ExportAsync(service.CreateBundle(), destination,
                 TestContext.Current.CancellationToken);
-            using JsonDocument resolvedDocument = JsonDocument.Parse(await File.ReadAllTextAsync(
+            using var resolvedDocument = JsonDocument.Parse(await File.ReadAllTextAsync(
                 destination, TestContext.Current.CancellationToken));
             JsonElement resolved = resolvedDocument.RootElement.GetProperty("activities").EnumerateArray()
                 .Single(entry => entry.GetProperty("code").GetString() == SystemActivityCodes.DiagnosticResolved);
 
-            // The old export writes diagnostic: null for resolution; every original cause field must now survive.
-            Assert.True(JsonElement.DeepEquals(activated.GetProperty("diagnostic"), resolved.GetProperty("diagnostic")));
-            // These schema/activation guards already pass and prohibit new fields or a schema bump.
+            JsonElement refreshed = resolvedDocument.RootElement.GetProperty("current");
+            Assert.Equal("Current", refreshed.GetProperty("catalogState").GetString());
+            Assert.Empty(refreshed.GetProperty("catalogIssueCodes").EnumerateArray());
+            Assert.Empty(refreshed.GetProperty("activeDiagnostics").EnumerateArray());
+            Assert.True(JsonElement.DeepEquals(diagnostic, activated.GetProperty("diagnostic")));
+            Assert.True(JsonElement.DeepEquals(diagnostic, resolved.GetProperty("diagnostic")));
             Assert.Equal("system-diagnostics-v2", resolvedDocument.RootElement.GetProperty("schemaVersion").GetString());
             Assert.Equal(activated.EnumerateObject().Select(property => property.Name),
                 resolved.EnumerateObject().Select(property => property.Name));

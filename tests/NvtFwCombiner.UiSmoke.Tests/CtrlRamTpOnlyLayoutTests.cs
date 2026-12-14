@@ -12,14 +12,18 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>N-31: single CtrlRAM Replace keeps a clear output layout around a TP FW Base.</summary>
 public sealed class CtrlRamTpOnlyLayoutTests
 {
-    /// <summary>Inputs wait for the Base; Base plus two inputs shows the layout.</summary>
+    /// <summary>Both input orders resolve the same two targets in a fresh session.</summary>
     [AvaloniaTheory]
     [InlineData("NT51950", "nt51950-fw200-single-auto-prj-676-20260717",
-        "postbuild-normal-ctrlram", "postbuild-vn-ctrlram")]
+        "postbuild-normal-ctrlram", "postbuild-vn-ctrlram", false)]
+    [InlineData("NT51950", "nt51950-fw200-single-auto-prj-676-20260717",
+        "postbuild-normal-ctrlram", "postbuild-vn-ctrlram", true)]
     [InlineData("NT51951", "nt51951-fw200-single-auto-prj-695-20260718",
-        "normal-ctrlram-input", "vn-ctrlram-input")]
+        "normal-ctrlram-input", "vn-ctrlram-input", false)]
+    [InlineData("NT51951", "nt51951-fw200-single-auto-prj-695-20260718",
+        "normal-ctrlram-input", "vn-ctrlram-input", true)]
     public async Task TpFwBaseKeepsAClearOutputLayout(
-        string ic, string caseId, string normal, string vn)
+        string ic, string caseId, string normal, string vn, bool baseFirst)
     {
         using var workspace = TempWorkspace.CreateShort();
         await using ReplaceOutputLayoutTestHost host =
@@ -29,16 +33,26 @@ public sealed class CtrlRamTpOnlyLayoutTests
         host.Shell.WorkflowSession.SelectedNumber = "single";
         host.Shell.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
 
+        if (baseFirst)
+        {
+            await SelectAsync(CompositionSlotIds.ReplaceBase, "tp-input");
+            AssertNotice("0 / 3 targets selected", OutputLayoutNoticeKind.Waiting);
+        }
         await SelectAsync("replace-ctrlram-normal", normal);
         await SelectAsync("replace-ctrlram-vn", vn);
-        Assert.False(host.Shell.Replace.ReplaceBaseSlot.HasFile);
-        AssertNotice("2 / 3 targets selected", OutputLayoutNoticeKind.Waiting);
+        if (!baseFirst)
+        {
+            Assert.False(host.Shell.Replace.ReplaceBaseSlot.HasFile);
+            AssertNotice("2 / 3 targets selected", OutputLayoutNoticeKind.Waiting);
+            Assert.DoesNotContain(
+                host.Shell.Replace.ReplaceSlots, static slot => slot.IsSemanticStateError);
+            await SelectAsync(CompositionSlotIds.ReplaceBase, "tp-input");
+        }
         Assert.DoesNotContain(
             host.Shell.Replace.ReplaceSlots, static slot => slot.IsSemanticStateError);
-
-        await SelectAsync(CompositionSlotIds.ReplaceBase, "tp-input");
         AssertNotice("2 / 3 targets selected", null);
         Assert.NotEmpty(host.Shell.Replace.CtrlRamFocusLanes);
+        Assert.NotEmpty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
         TextBlock notice = host.Window.BuildPart<TextBlock>("Replace", "OutputVerificationNotice");
         Assert.True(notice.Parent is Border { Background: ISolidColorBrush { Color.A: byte.MaxValue, Opacity: 1 } });
 

@@ -34,43 +34,28 @@ public sealed partial class MessageCenterModal : UserControl
     public MessageCenterModal()
     {
         InitializeComponent();
-        AttachedToVisualTree += MessageCenterModal_OnAttachedToVisualTree;
-        PropertyChanged += MessageCenterModal_OnPropertyChanged;
-    }
-
-    private void MessageCenterModal_OnAttachedToVisualTree(
-        object? sender,
-        VisualTreeAttachmentEventArgs e)
-    {
-        FocusInitialControl();
-    }
-
-    private void MessageCenterModal_OnPropertyChanged(
-        object? sender,
-        AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property == IsVisibleProperty && IsVisible && VisualRoot is not null)
+        AttachedToVisualTree += (_, _) => FocusCloseButton();
+        PropertyChanged += (_, e) =>
         {
-            FocusInitialControl();
-        }
+            if (e.Property == IsVisibleProperty && IsVisible && VisualRoot is not null)
+            {
+                FocusCloseButton();
+            }
+        };
     }
 
-    private void FocusInitialControl()
+    private void FocusCloseButton()
     {
-        Dispatcher.UIThread.Post(
-            () => _ = CloseButton.Focus(),
-            DispatcherPriority.Input);
+        Dispatcher.UIThread.Post(() => _ = CloseButton.Focus(), DispatcherPriority.Input);
     }
 
     private void MessageCenterModal_OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Escape || DataContext is not MessageCenterViewModel viewModel)
+        if (e.Key == Key.Escape && DataContext is MessageCenterViewModel viewModel)
         {
-            return;
+            viewModel.CloseCommand.Execute(null);
+            e.Handled = true;
         }
-
-        viewModel.CloseCommand.Execute(null);
-        e.Handled = true;
     }
 
     private async void ExportDiagnosticsButton_OnClick(

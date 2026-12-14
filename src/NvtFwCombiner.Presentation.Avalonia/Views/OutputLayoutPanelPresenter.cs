@@ -22,10 +22,13 @@ internal sealed partial class OutputLayoutPanelPresenter
     private readonly Canvas _pins;
     private readonly Dictionary<EntryKey, Entry> _entries = [];
     private readonly Dictionary<OutputLayoutGroupKind, OutputLayoutDisclosure> _groups = [];
+    private (Dictionary<EntryKey, (bool Expanded, bool Technical)> Rows,
+        Dictionary<OutputLayoutGroupKind, bool> Groups)? _pendingExpansion;
     private readonly Dictionary<OutputLayoutDisclosure, Border> _pinClusters = [];
     private EntryKey? _hovered;
     private readonly HashSet<EntryKey> _clusterEmphasis = [];
     private readonly Dictionary<CtrlRamZoomBar, IReadOnlyList<EntryKey>> _zoomEmphasis = [];
+    private OutputLayoutPanelModel? _displayedModel;
     private OutputLayoutPanelModel? _arrangedPinModel;
     private double _arrangedPinWidth = double.NaN;
     private FocusAnchor? _pendingFocus;
@@ -59,16 +62,16 @@ internal sealed partial class OutputLayoutPanelPresenter
     {
         FocusAnchor? focus = Focused?.Tag as FocusAnchor ?? _pendingFocus;
         bool hadFocus = _owner.IsKeyboardFocusWithin || _pendingFocus is not null;
-        var previous = _entries.ToDictionary(static pair => pair.Key,
+        Dictionary<EntryKey, (bool Expanded, bool Technical)> previous = _pendingExpansion?.Rows ?? _entries.ToDictionary(static pair => pair.Key,
             static pair => (Expanded: pair.Value.Disclosure.IsExpanded, Technical: pair.Value.Technical?.IsExpanded == true));
-        var groups = _groups.ToDictionary(static pair => pair.Key, static pair => pair.Value.IsExpanded);
+        Dictionary<OutputLayoutGroupKind, bool> groups = _pendingExpansion?.Groups ?? _groups.ToDictionary(static pair => pair.Key, static pair => pair.Value.IsExpanded);
+        _pendingExpansion = _owner.Model is { AwaitingInspection: true } ? (previous, groups) : null;
         _entries.Clear();
         _groups.Clear();
         _pinClusters.Clear();
         _hovered = null;
         _clusterEmphasis.Clear();
         _zoomEmphasis.Clear();
-        _bar.Children.Clear();
         _pins.Children.Clear();
         _arrangedPinModel = null;
         _arrangedPinWidth = double.NaN;
@@ -122,9 +125,18 @@ internal sealed partial class OutputLayoutPanelPresenter
         context.Header = Text.Shell.MemoryProcessingDetailsLabel;
         context.IsVisible = summary.IsVisible || range.IsVisible;
         BuildNotice(model?.Notice);
-        Find<StackPanel>("LayoutMap").IsVisible = false;
-        Find<TextBlock>("LayoutScaleUnavailable").IsVisible = false;
-        if (model is { Notice: null, BlockingInputIssueCount: 0 }) { BuildGroups(model, previous, groups); BuildMap(model); }
+        if (model is { CanShowMap: true })
+        {
+            BuildGroups(model, previous, groups);
+            RefreshMap(model);
+        }
+        else
+        {
+            _bar.Children.Clear();
+            Find<StackPanel>("LayoutMap").IsVisible = false;
+            Find<TextBlock>("LayoutScaleUnavailable").IsVisible = false;
+        }
+        _displayedModel = model;
         ArrangeMap();
         RefreshMotion();
         if (hadFocus)
@@ -331,32 +343,74 @@ internal sealed partial class OutputLayoutPanelPresenter
         return new Border { Child = bar, Classes = { "outputLayoutLocalBar" }, ClipToBounds = true };
     }
 
-    private void BuildMap(OutputLayoutPanelModel model)
+    private void RefreshMap(OutputLayoutPanelModel model)
     {
         OutputLayoutVisuals.Name(_bar, $"{Text.Title}. {model.RangeLabel}", "OutputLayout.Bar");
         AutomationProperties.SetAccessibilityView(_bar, AccessibilityView.Content);
         MemoryCoverageSegmentViewModel[] railSegments = [.. model.Segments.Concat(
             model.LaneLinks.SelectMany(static link => link.Lane.Ranges).SelectMany(static range => range.Parts))
             .DistinctBy(OutputLayoutRowIdentity.For)];
+        var blocks = new List<(MemoryCoverageSegmentViewModel Segment, EntryKey? Key)>(railSegments.Length);
+        bool reuse = _displayedModel?.MarksMappings == model.MarksMappings;
         foreach (MemoryCoverageSegmentViewModel segment in railSegments)
         {
             if (model.RangeFor(segment) is not { } outer) { continue; }
-            Border block = OutputLayoutVisuals.Block(_owner, segment);
+            Entry? entry = null;
             if (segment.IsPrimaryContent)
             {
-                Entry? entry = _entries.Values.FirstOrDefault(item => item.Row.Members.Any(member =>
+                entry = _entries.Values.FirstOrDefault(item => item.Row.Members.Any(member =>
                     member.Parts.Contains(segment)));
                 // A listed row with no block of its own keeps the larger block that contains it.
                 entry ??= _entries.Values.FirstOrDefault(item => item.Row.Members.Any(member =>
                     !member.Parts.Intersect(railSegments).Any() &&
                     model.RangeFor(member) is { } row && row.Space == outer.Space &&
                     row.Start >= outer.Start && row.EndExclusive <= outer.EndExclusive));
-                if (entry is not null) { WireMapTarget(block, entry.Key, "block"); }
             }
-            OutputLayoutVisuals.Name(block, segment.AccessibleDetail, $"OutputLayout.Block.{_bar.Children.Count}");
-            AutomationProperties.SetAccessibilityView(block, AccessibilityView.Content);
-            _bar.Children.Add(block);
+            // A block's input handlers capture its original row key.
+            if (reuse)
+            {
+                reuse = blocks.Count < _bar.Children.Count &&
+                    CanReuseBlock(_bar.Children[blocks.Count], segment, entry?.Key, model);
+            }
+            blocks.Add((segment, entry?.Key));
         }
+
+        reuse &= _bar.Children.Count == blocks.Count;
+        if (!reuse) { _bar.Children.Clear(); }
+        for (int index = 0; index < blocks.Count; index++)
+        {
+            (MemoryCoverageSegmentViewModel segment, EntryKey? key) = blocks[index];
+            Border block;
+            if (reuse)
+            {
+                block = (Border)_bar.Children[index];
+                block.DataContext = segment;
+                if (block.Child is Panel content)
+                {
+                    content.Children[0].DataContext = segment;
+                    if (content.Children[^1] is TextBlock label) { label.Text = segment.DisplayTitle; }
+                }
+            }
+            else
+            {
+                block = OutputLayoutVisuals.Block(_owner, segment);
+                if (key is not null) { WireMapTarget(block, key, "block"); }
+                AutomationProperties.SetAccessibilityView(block, AccessibilityView.Content);
+                _bar.Children.Add(block);
+            }
+            OutputLayoutVisuals.Name(block, segment.AccessibleDetail, $"OutputLayout.Block.{index}");
+        }
+        if (reuse) { RefreshHighlight(); }
+    }
+
+    private bool CanReuseBlock(Control block, MemoryCoverageSegmentViewModel segment, EntryKey? key, OutputLayoutPanelModel model)
+    {
+        var old = (MemoryCoverageSegmentViewModel)block.DataContext!;
+        return (block.Tag as FocusAnchor)?.Key == key &&
+            (ReferenceEquals(old, segment) || OutputLayoutRowIdentity.For(old) == OutputLayoutRowIdentity.For(segment)) &&
+            old.IsPrimaryContent == segment.IsPrimaryContent && old.FillRole == segment.FillRole &&
+            OutputLayoutPanelRow.GroupFor(old) == OutputLayoutPanelRow.GroupFor(segment) &&
+            _displayedModel!.MappingFillBrushKey(old) == model.MappingFillBrushKey(segment);
     }
 
     private static bool MatchesRowLink(MemoryCoverageSegmentViewModel member, OutputLayoutRowIdentity link)
@@ -483,7 +537,7 @@ internal sealed partial class OutputLayoutPanelPresenter
 
     private void ArrangeMap()
     {
-        if (_owner.Model is not { Notice: null, BlockingInputIssueCount: 0 } model) { return; }
+        if (_displayedModel is not { CanShowMap: true } model) { return; }
         OutputLayoutDisplayRange? scale = DisplayScale(model);
         bool hasScale = scale is not null;
         Find<StackPanel>("LayoutMap").IsVisible = hasScale;
