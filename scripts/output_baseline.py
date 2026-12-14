@@ -23,8 +23,8 @@ Semantic owners / admission (G0-2, base 7cac3ff, local patch, R2):
   Existing parity contract supplies explicit CtrlRAM TP-base and slot bindings.
 * reuse: CLI build -> Application authoring/execution owns all firmware bytes.
   Verify its Capability report so a different selected map cannot pass silently.
-* reuse (round 2): CLI workflows list -> CapabilitySelectorPublication and
-  WorkflowIcNumberChoiceProjection own CtrlRAM IC-number tokens. Select only
+* reuse (round 2): CLI workflows list -> CapabilitySelectorPublication owns
+  CtrlRAM IC-number tokens. Select only
   from those choices using declared route variants and case icCount; cache
   each profile's listing, including errors, once per run.
 * extend-owner: this script owns deterministic capture and output comparison;
