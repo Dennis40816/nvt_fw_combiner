@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -50,6 +51,24 @@ public sealed class StandardMergeLaunchTests
         UiLaunchOptions options = UiLaunchOptions.Parse(Arguments[..^2]);
         Assert.NotEmpty(options.Issues);
         Assert.False(options.HasStartupInputs);
+    }
+
+    /// <summary>Standard startup stops before TP selection when DP inspection fails.</summary>
+    [Theory]
+    [InlineData(false, InputArtifactInspectionIssueCodes.SourceUnreadable)]
+    [InlineData(true, CompositionIssueCodes.InputSourceViewIncomplete)]
+    public async Task InvalidDpStopsBeforeTpAndDisablesBuild(bool truncated, string expectedCode)
+    {
+        using var workspace = TempWorkspace.Create("standard-merge-launch-bad-input");
+        MainWindowViewModel shell = PresentationTestHost.CreateProductViewModel();
+        string path = truncated ? workspace.Write("short.bin", new byte[8]) : workspace.PathFor("missing.bin");
+        StandardMergeLaunchRequest request = UiLaunchOptions.Parse(Arguments).StandardMerge! with { DpPath = path };
+        await MainWindow.ApplyStandardMergeLaunchAsync(shell, request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(path, shell.Merge.MergeDpSlot.FilePath);
+        Assert.Equal(expectedCode, shell.Merge.MergeDpSlot.CurrentInspectionProjection?.InputSlotStatus?.InspectionIssueCode);
+        Assert.False(shell.Merge.MergeTpSlot.HasFile);
+        Assert.False(shell.Merge.CanBuildMerge);
     }
 
     /// <summary>The real window loads and inspects both files before any run.</summary>

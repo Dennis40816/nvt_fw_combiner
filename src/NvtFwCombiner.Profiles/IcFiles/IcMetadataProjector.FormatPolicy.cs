@@ -15,11 +15,6 @@ internal static partial class IcMetadataProjector
             Reader source = new(declaration);
             string scopeId = source.String("id");
             string[] primaries = [.. source.List("primaries").Select(Text)];
-            if (primaries.Length != 2 || primaries[0] == primaries[1])
-            {
-                throw Error(declaration, IcFileErrorCode.InvalidField, "primaries");
-            }
-
             string field = source.String("field");
             string relation = source.String("complement");
             Reader common = new(source.Get("default-format"));

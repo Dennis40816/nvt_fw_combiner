@@ -61,8 +61,7 @@ internal sealed partial class MergePresentationViewModel
     {
         UseDummyDpForAbMerge = enabled;
         ApplyDummyDpDisplayText();
-        _hasPreparedAbMergeSnapshot = false;
-        _preparedAbMergeSnapshot = null;
+        _preparedAbMerge = null;
         ClearAbMergeActionReadiness();
         RefreshMergeSlotRequirements();
         OnPropertyChanged(nameof(UseDummyDpForAbMerge));

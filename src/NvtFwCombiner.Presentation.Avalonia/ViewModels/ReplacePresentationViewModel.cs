@@ -25,8 +25,8 @@ internal sealed partial class ReplacePresentationViewModel : ObservableObject
         BuildReplaceCommand = new AsyncRelayCommand(
             RequestBuildFromCommandAsync,
             () => CanBuildReplace);
-        SelectCtrlRamFirmwareVersionPreserveCommand = new RelayCommand(SelectCtrlRamFirmwareVersionPreserve);
-        SelectCtrlRamFirmwareVersionEditCommand = new RelayCommand(SelectCtrlRamFirmwareVersionEdit);
+        SelectCtrlRamFirmwareVersionPreserveCommand = new RelayCommand(() => SelectCtrlRamFirmwareVersion(edit: false));
+        SelectCtrlRamFirmwareVersionEditCommand = new RelayCommand(() => SelectCtrlRamFirmwareVersion(edit: true));
         CloseCtrlRamFirmwareVersionCommand = new RelayCommand(CloseCtrlRamFirmwareVersionModal);
     }
 
@@ -42,6 +42,7 @@ internal sealed partial class ReplacePresentationViewModel : ObservableObject
     internal void ApplyLanguageChanged()
     {
         ApplyFirmwareSlotText();
+        StandardVersionEditor?.ApplyText(Text);
         foreach (FirmwareSlotGroupViewModel group in ReplaceSlotGroups)
         {
             group.ApplyText(Text);

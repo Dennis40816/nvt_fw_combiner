@@ -363,7 +363,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalDelivery,
                 bundleDelivery,
                 intermediate));
-        string executionOutputFileName = bundleDelivery is null || bundleDelivery.OutputFileNameIsOverride
+        string executionOutputFileName = bundleDelivery is null
             ? outputFileName
             : composition.V2Details.OutputNamingRequirement.FileNameTemplate;
         return await AcceptedSessionCompositionExecution.ExecuteAsync(
@@ -377,8 +377,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 icNumberSelection,
                 (request.OutputPath is not null &&
                  !request.OutputPathUsesAutomaticName) ||
-                    request.PreviewOutputFileName is not null ||
-                    bundleDelivery?.OutputFileNameIsOverride == true,
+                    request.PreviewOutputFileName is not null,
                 abMergeTopologySelection,
                 advisoryIssues,
                 generalExecution?.Admission.ToSummary(),

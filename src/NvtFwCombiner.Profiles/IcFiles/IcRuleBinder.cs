@@ -541,10 +541,7 @@ internal static class IcRuleBinder
                 _ = Required(expanded, field);
             }
             IcViewContract contract = ViewContract(expanded);
-            if (!contracts.TryAdd(contract.Id, contract))
-            {
-                throw Error(declaration, IcFileErrorCode.DuplicateId, contract.Id);
-            }
+            contracts.Add(contract.Id, contract);
         }
         return contracts.ToImmutable();
     }

@@ -340,8 +340,15 @@ public sealed partial class HostInfrastructureBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/SerialTaskQueue.cs")));
         Assert.DoesNotContain("_ctrlRamFirmwareVersionMetadataGeneration", ctrlRamRunMetadata, StringComparison.Ordinal);
         Assert.DoesNotContain("ReadCtrlRamFirmwareVersionMetadataAsync", ctrlRamRunMetadata, StringComparison.Ordinal);
-        Assert.Contains("_ctrlRamFirmwareVersionAcceptedSession", ctrlRamRunMetadata, StringComparison.Ordinal);
-        Assert.Contains("_ctrlRamFirmwareVersionObservation", ctrlRamRunMetadata, StringComparison.Ordinal);
+        Assert.Contains(
+            "CtrlRamFirmwareVersionModalLease? _ctrlRamFirmwareVersionAcceptedSessionLease;",
+            ctrlRamRunMetadata,
+            StringComparison.Ordinal);
+        Assert.Contains("ActiveSessionSnapshot AcceptedSession);", ctrlRamRunMetadata, StringComparison.Ordinal);
+        Assert.Contains(
+            "IReadOnlyList<CtrlRamFirmwareVersionEditorViewModel> _ctrlRamFirmwareVersionObservationEditors",
+            ctrlRamRunMetadata,
+            StringComparison.Ordinal);
         Assert.Contains("ProjectFirmwareVersionConfirmationLease", ctrlRamRunMetadata, StringComparison.Ordinal);
         Assert.Contains("IsFirmwareVersionConfirmationLeaseCurrent", ctrlRamRunMetadata, StringComparison.Ordinal);
         Assert.Contains("TryOpenCtrlRamFirmwareVersionModalAsync", ctrlRamRunMetadata, StringComparison.Ordinal);

@@ -8,4 +8,10 @@ public static class GeneralMergeIds
 
     /// <summary>Saved Rule v2 binding token for the logical-output parent context.</summary>
     public const string LogicalOutputMapId = "logical-output";
+
+    /// <summary>Returns the stable ID for a one-based manual General Merge mapping ordinal.</summary>
+    public static string MappingId(int ordinal)
+    {
+        return FormattableString.Invariant($"general-merge-map-{ordinal}");
+    }
 }

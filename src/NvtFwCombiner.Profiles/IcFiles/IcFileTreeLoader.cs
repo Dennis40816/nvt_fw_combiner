@@ -169,7 +169,7 @@ internal static partial class IcFileTreeLoader
             }
         }
 
-        _ = Value(IcFileIdIndex.Create(declarations));
+        _ = Value(IcFileIdIndex.RequireUnique(declarations));
     }
 
     private static ImmutableArray<IdDeclaration> RootDeclarations(string path, YamlMapping document)
