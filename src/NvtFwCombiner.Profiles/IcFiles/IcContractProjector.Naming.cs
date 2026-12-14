@@ -37,7 +37,6 @@ internal static partial class IcContractProjector
     private static IcFileResult<CompiledOutputNamingRequirement> ProjectDeclaredNaming(IcRuleSelection selection, string? compiledMemberId)
     {
         IcNaming naming = selection.Naming;
-        IcNamingAdmission.Validate(naming);
         IcNamingAdmission.CheckMetadata(naming, selection.Layout);
         if (selection.Plan.Traits.IsLogical && compiledMemberId is not null)
         {

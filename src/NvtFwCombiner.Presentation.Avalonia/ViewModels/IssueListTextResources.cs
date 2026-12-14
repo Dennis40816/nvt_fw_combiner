@@ -34,7 +34,7 @@ internal sealed class IssueListTextResources(ShellLanguage language)
 
     internal string IssueName(IssueListItem issue, bool selected)
     {
-        string[] multiplicity = issue.OccurrenceCount > 1 ? [Multiplicity(issue.OccurrenceCount)] : [];
+        string[] multiplicity = issue.IsRepeated ? [issue.Multiplicity] : [];
         IReadOnlyList<string> details = selected ? issue.DetailLines : [];
         string[] lines = [Severity(issue.Severity), issue.Sentence, .. multiplicity, .. issue.LocationChips, .. details];
         return string.Join(" · ", lines);

@@ -31,7 +31,10 @@ public sealed partial class CompositionEngineTests
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal([0xFF, 0xFF, 20, 30, 0xFF, 0xFF], result.OutputBytes.ToArray());
         MutationRecord mutation = Assert.Single(result.Mutations);
+        Assert.Equal(CompositionOperationKind.CopyRange, mutation.OperationKind);
         Assert.Equal([new ByteRange(2, 2)], mutation.ChangedRanges);
+        Assert.Equal("ca2fd00fa001190744c15c317643ab092e7048ce086a243e2be9437c898de1bb", mutation.BeforeSha256);
+        Assert.Equal("080b7f877def42fe9073128915bafb704d3620139e2783c66457a582a0329b42", mutation.AfterSha256);
     }
 
     /// <summary>Verifies reference initialization clones the base image and leaves caller-owned input bytes unchanged.</summary>
@@ -62,6 +65,9 @@ public sealed partial class CompositionEngineTests
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal([1, 9, 8, 4], result.OutputBytes.ToArray());
         Assert.Equal([1, 2, 3, 4], reference);
+        MutationRecord mutation = Assert.Single(result.Mutations);
+        Assert.Equal(CompositionOperationKind.ReplaceRange, mutation.OperationKind);
+        Assert.Equal([new ByteRange(1, 2)], mutation.ChangedRanges);
     }
 
     /// <summary>Verifies profile-declared input padding extends shorter inputs before copy operations read them.</summary>
@@ -184,6 +190,29 @@ public sealed partial class CompositionEngineTests
         Assert.Contains("exceed declared length", issue.Message, StringComparison.Ordinal);
         Assert.Contains("actual 3 bytes", issue.Message, StringComparison.Ordinal);
         Assert.Contains("declared 2 bytes", issue.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>All input errors precede normalization, even when an earlier input would truncate.</summary>
+    [Fact]
+    public void InvalidInputsFailTogetherWithoutTruncationWarnings()
+    {
+        CompositionPlan plan = CreateBlankPlan(2,
+            new AddressSpace("prefix", 2, AddressSpaceMutability.Immutable, inputOversizePolicy: InputOversizePolicy.TruncateWithWarning),
+            new AddressSpace("exact", 2, AddressSpaceMutability.Immutable),
+            new AddressSpace("missing", 2, AddressSpaceMutability.Immutable));
+        CompositionExecutionInput input = new(new Dictionary<string, byte[]>
+        {
+            ["prefix"] = [1, 2, 3],
+            ["exact"] = [4, 5, 6],
+        });
+
+        CompositionExecutionResult result = CompositionEngine.Execute(plan, input);
+
+        Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
+        Assert.Equal([CompositionIssueCodes.InputAddressSpaceLengthMismatch, CompositionIssueCodes.InputAddressSpaceMissing],
+            result.Issues.Select(static issue => issue.Code));
+        Assert.Empty(result.Mutations);
+        Assert.Empty(result.OutputBytes.ToArray());
     }
 
     /// <summary>Verifies approved DP range extraction accepts a sufficient nonstandard artifact and reports a warning.</summary>

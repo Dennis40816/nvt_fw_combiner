@@ -28,7 +28,6 @@ internal static class GeneralWorkflowTestSupport
             .ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted.AcceptedSession!,
-                    new Dictionary<string, string>(StringComparer.Ordinal),
                     build,
                     outputPath: outputPath),
                 new CompositionRunProgressFeed(),
@@ -146,7 +145,6 @@ internal static class GeneralWorkflowTestSupport
         return await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 prepared.AcceptedSession!,
-                 slotPaths,
                  build,
                  outputPath: outputPath,
                  actionReadiness: prepared.Readiness),

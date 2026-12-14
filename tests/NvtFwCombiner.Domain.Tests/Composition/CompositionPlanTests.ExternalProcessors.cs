@@ -4,6 +4,35 @@ namespace NvtFwCombiner.Domain.Tests.Composition;
 
 public sealed partial class CompositionPlanTests
 {
+    /// <summary>Staged sources stay inside their input while firmware coordinates stay inside the processed prefix.</summary>
+    [Theory]
+    [InlineData(4, 2, true)]
+    [InlineData(5, 2, false)]
+    [InlineData(4, 3, false)]
+    public void StagedSourceAndFirmwareHaveIndependentBounds(int sourceStart, int firmwareStart, bool valid)
+    {
+        ByteRange prefix = new(0, 4);
+        ExternalProcessorInvocation invocation = new("processor", "tool", [prefix], [prefix],
+            [new ExternalProcessorStagedSourceBinding("input", new ByteRange(sourceStart, 2), new ByteRange(firmwareStart, 2))]);
+        CompositionOperation operation = CompositionOperation.RunExternalProcessor(
+            "stage", 1, "output", prefix, invocation, OverlapPolicy.Reject, "process prefix");
+        CompositionPlan CreatePrefixPlan()
+        {
+            return new CompositionPlan(ImageInitialization.Blank("output", 8, 0),
+                [new AddressSpace("output", 8, AddressSpaceMutability.Mutable), new AddressSpace("input", 6, AddressSpaceMutability.Immutable)],
+                [operation]);
+        }
+
+        if (valid)
+        {
+            Assert.Same(operation, Assert.Single(CreatePrefixPlan().OrderedOperations));
+        }
+        else
+        {
+            _ = Assert.Throws<ArgumentOutOfRangeException>(CreatePrefixPlan);
+        }
+    }
+
     /// <summary>Verifies external staged source bytes must come from immutable input address spaces.</summary>
     [Fact]
     public void ExternalProcessorStagedSourceRejectsMutableSourceSpace()

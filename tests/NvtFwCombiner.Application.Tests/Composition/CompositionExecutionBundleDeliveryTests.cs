@@ -59,14 +59,14 @@ public sealed class CompositionExecutionBundleDeliveryTests
 
         Assert.Same(
             prepared,
-            CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+            CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
                 [prepared],
                 CompiledAdditionalDelivery.AbAFlashCodeKind));
-        Assert.Null(CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+        Assert.Null(CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
             [prepared],
             additionalDeliveryKind: null));
         _ = Assert.Throws<ArgumentException>(() =>
-            CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+            CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
                 [prepared],
                 "not-declared"));
     }
@@ -106,8 +106,8 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 receipt,
                 [source],
                 additional,
-                "output.bin",
-                output);
+                new OutputArtifactSummary("output.bin", output.Length, Sha256(output), committed: true),
+                output.AsMemory(0, 2));
 
         Assert.Equal(
             ["output", "additional-delivery", "source"],
@@ -141,8 +141,8 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 receipt,
                 [],
                 additional,
-                "output.bin",
-                output));
+                new OutputArtifactSummary("output.bin", output.Length, Sha256(output), committed: true),
+                output.AsMemory(0, 1)));
     }
 
     private static CompositionOutputBundleArtifactReceipt Artifact(

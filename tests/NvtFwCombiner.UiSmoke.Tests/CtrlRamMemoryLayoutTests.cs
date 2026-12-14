@@ -134,6 +134,7 @@ public sealed class CtrlRamMemoryLayoutTests
         await host.LoadThreeChipAsync();
         Assert.Equal("NT51927", host.Shell.WorkflowSession.SelectedIc);
         Assert.Equal("3", host.Shell.WorkflowSession.SelectedNumber);
+        Assert.Equal("0x00000-0x3FFFF (len 0x40000)", host.Shell.Replace.ReplaceMemoryRangeLabel);
         Assert.Equal(8, host.Shell.Replace.ReplaceSlots.Count(static slot => slot.SlotKind == FirmwareSlotKind.CtrlRam && slot.HasFile));
         Assert.Empty(host.Shell.Reports.ReportHistoryEntries);
         OutputLayoutPanelModel model = host.Model;
@@ -152,6 +153,7 @@ public sealed class CtrlRamMemoryLayoutTests
         MemoryCoverageSegmentViewModel rightNf = model.RowSegments.First(static segment =>
             segment.CtrlRamRegionRole == CtrlRamRegionRole.Nf && segment.AddressRangeLabel == "0x1F800-0x207CF");
         Assert.Equal("NF CtrlRAM · Slave R", rightNf.DisplayTitle);
+        Assert.Equal("len 0xFD0", rightNf.LengthLabel);
         host.AssertDetails(rightNf);
         host.Capture("nt51927-threechip-inline");
         host.Window.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
@@ -175,7 +177,7 @@ public sealed class CtrlRamMemoryLayoutTests
         using var workspace = TempWorkspace.Create("memory-standard-928");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
             width: 1180, height: 1040);
-        await host.LoadStandardAsync("NT51928");
+        await host.LoadStandardAsync("NT51928", "nt51928-gen-flash");
         Assert.True(host.Shell.Merge.IsNormalMergeModeSelected);
         Assert.Equal(3, host.Shell.Merge.MergeSlots.Count(static slot => slot.HasFile));
         Assert.Empty(host.Shell.Reports.ReportHistoryEntries);

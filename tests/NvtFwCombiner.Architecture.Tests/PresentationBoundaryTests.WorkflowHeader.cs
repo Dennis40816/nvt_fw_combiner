@@ -59,8 +59,7 @@ public sealed partial class PresentationBoundaryTests
             .SelectMany(path => RevealCallPattern().Matches(File.ReadAllText(path))
                 .Select(match => Path.GetFileName(path) + ":" + match.Groups[1].Value.Trim()))
             .Order(StringComparer.Ordinal)];
-        string[] expected = ["BuildResultViewModel.cs:LatestCommittedOutputPath", "MainWindowViewModel.BuildCompleted.cs:filePath"];
-        Assert.Equal(expected, revealCalls);
+        Assert.Equal("BuildResultViewModel.cs:filePath", Assert.Single(revealCalls));
     }
 
     /// <summary>Ratchets the single shared toast and prevents a second surface or completion panel from returning.</summary>

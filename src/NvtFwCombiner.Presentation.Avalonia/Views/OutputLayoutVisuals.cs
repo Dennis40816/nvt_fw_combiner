@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
@@ -14,6 +15,23 @@ namespace NvtFwCombiner.Presentation.Avalonia.Views;
 /// <summary>Visual construction only; colors and patterns reuse the existing memory templates.</summary>
 internal static class OutputLayoutVisuals
 {
+    internal static int NavigationIndex(Key key, int current, int count)
+    {
+        return key == Key.Home ? 0 : key == Key.End ? count - 1 :
+            Math.Clamp(current + (key is Key.Left or Key.Up ? -1 : 1), 0, count - 1);
+    }
+
+    internal static double Pixels(double width, double distance, long length)
+    {
+        return width * distance / length;
+    }
+
+    internal static void Place(Control block, double width, long length, long offset, long size)
+    {
+        Canvas.SetLeft(block, Pixels(width, offset, length));
+        block.Width = Pixels(width, size, length);
+    }
+
     internal static void Resource(AvaloniaObject target, AvaloniaProperty property, string key)
     {
         _ = target.Bind(property, new DynamicResourceExtension(key));
@@ -84,6 +102,52 @@ internal static class OutputLayoutVisuals
         };
     }
 
+    internal static TextBlock FillLabel(string title, string role, string foreground)
+    {
+        var label = new TextBlock
+        {
+            Text = title,
+            Classes = { role },
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        Resource(label, TextBlock.ForegroundProperty, foreground);
+        return label;
+    }
+
+    internal static Border ZoomFill(CtrlRamZoomFill fill)
+    {
+        var block = new Border { DataContext = fill };
+        Resource(block, Border.BackgroundProperty, fill.ResourceKey);
+        if (fill.IsKept)
+        {
+            var hatch = new Border();
+            Resource(hatch, Border.BackgroundProperty, "LayoutPartKeptHatch");
+            block.Child = hatch;
+        }
+        return block;
+    }
+
+    internal static Border Block(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
+    {
+        // Supporting regions keep their place on the scale but stay blank.
+        var block = new Border { DataContext = segment, Height = 34, IsHitTestVisible = false };
+        if (!segment.IsPrimaryContent) { return block; }
+        var content = new Panel { Children = { Fill(owner, segment) } };
+        if (OutputLayoutPanelRow.GroupFor(segment) != OutputLayoutGroupKind.NotWritten)
+        {
+            TextBlock label = FillLabel(segment.DisplayTitle, "bodyEmphasisText", segment.FillLabelForegroundResourceKey);
+            label.TextWrapping = TextWrapping.NoWrap;
+            label.TextTrimming = TextTrimming.CharacterEllipsis;
+            content.Children.Add(label);
+        }
+        block.Classes.Add("outputLayoutBlock");
+        block.Classes.Add("memoryCoverageLinkedRow");
+        block.Child = content;
+        block.ClipToBounds = true;
+        return block;
+    }
+
     internal static Control Fill(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
     {
         if (OutputLayoutPanelRow.GroupFor(segment) == OutputLayoutGroupKind.NotWritten)
@@ -107,36 +171,25 @@ internal static class OutputLayoutVisuals
         return fill;
     }
 
-    internal static Control Swatch(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
+    internal static Border Swatch(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment, bool neutral = false)
     {
+        var swatch = new Border { Width = 10, Height = 10, VerticalAlignment = VerticalAlignment.Center };
+        if (neutral)
+        {
+            Resource(swatch, Border.BackgroundProperty, "NfcMemoryNeutralFillBrush");
+            return swatch;
+        }
+
         var parts = new ProportionalStackPanel { IsHitTestVisible = false };
-        foreach (MemoryCoverageSegmentViewModel part in segment.DisplayParts.Count > 0 ? segment.DisplayParts : [segment])
+        foreach (MemoryCoverageSegmentViewModel part in segment.Parts)
         {
             Control fill = Fill(owner, part);
             fill.Height = double.NaN;
             ProportionalStackPanel.SetWeight(fill, part.BarWidth);
             parts.Children.Add(fill);
         }
-        return new Border
-        {
-            Width = 10,
-            Height = 10,
-            ClipToBounds = true,
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = parts,
-        };
-    }
-
-    internal static Control GroupSwatch(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment, bool kept)
-    {
-        if (kept) { return Swatch(owner, segment); }
-        Border swatch = new()
-        {
-            Width = 10,
-            Height = 10,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Resource(swatch, Border.BackgroundProperty, "NfcMemoryNeutralFillBrush");
+        swatch.ClipToBounds = true;
+        swatch.Child = parts;
         return swatch;
     }
 

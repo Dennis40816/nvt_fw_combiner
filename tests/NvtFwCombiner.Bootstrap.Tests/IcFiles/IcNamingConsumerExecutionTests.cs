@@ -15,7 +15,7 @@ public sealed partial class IcNamingConsumerTests
 
     private sealed record NamingExecution(
         OutputNameResolution Resolution, CompositionOutputPreparation Preparation,
-        CompositionRunRequest Request);
+        CompiledComposition Composition, AcceptedOutputNamingPublication? Publication);
 
     private static NamingExecution ExecuteConsumer(IcNamingConsumerCase item,
         CompiledOutputNamingRequirement naming, DateTimeOffset instant)
@@ -39,27 +39,17 @@ public sealed partial class IcNamingConsumerTests
         AcceptedOutputNamingPublication? publication = AcceptedOutputNamingInspection.TryAcceptForCompiledRenderer(session);
         TopologySelection? topology = composition.IsV2AbMergeRuntimeRoute
             ? (composition.V2Details.Provenance.Context as MapBoundV2CompilationContext)?.ResolvedMap.TopologySelection : null;
-        InputArtifactBinding[] bindings = [.. composition.V2Details.InputContract.SpaceBindings.Select(binding =>
-        {
-            CompiledInputSlotRequirement slot = Assert.Single(composition.V2Details.InputContract.Slots,
-                candidate => candidate.SlotId == binding.SlotId);
-            return new InputArtifactBinding(binding.AddressSpaceId, binding.SlotId, binding.AddressSpaceId,
-                binding.AddressSpaceId + ".bin", slot.ArtifactClass, FileStamp.FromBytes(bytes[binding.AddressSpaceId]));
-        })];
-        InputArtifactSummary[] summaries = [.. bindings.Select(binding => new InputArtifactSummary(
-            binding.AddressSpaceId, binding.ArtifactId, bytes[binding.AddressSpaceId].LongLength,
-            FileStamp.FromBytes(bytes[binding.AddressSpaceId]).Sha256, binding.OriginalFileName))];
-        CompositionRunRequest request = new("naming-consumer", composition, bindings, naming.FileNameTemplate,
-            abMergeTopologySelection: topology, outputNamingInspection: publication?.Inspection,
-            outputNamingAdmission: publication?.Admission, resolvedCapability: capability);
-
-        OutputNameResolution resolution = CompiledOutputNameResolver.Resolve(request, bytes, summaries, instant);
+        InputArtifactSummary[] summaries = [.. session.InputSlotStatuses.Select(static status =>
+            new InputArtifactSummary(status.AddressSpaceId, status.AddressSpaceId, status.AcceptedBytes!.Value.Length,
+                status.FileStamp!.Value.Sha256, status.SelectedPathHint))];
+        OutputNameResolution resolution = CompiledOutputNameResolver.Resolve(composition, naming.FileNameTemplate,
+            false, publication?.Inspection, publication?.Admission, bytes, summaries, instant);
         CompositionOutputPreparation preparation = AcceptedSessionOutputNameResolver.Resolve(session, capability, instant, topology);
 
         Assert.Null(IcContractStructuralComparer.FirstDifference(resolution.FileName, preparation.OutputName.FileName, "AcceptedName"));
         Assert.Null(IcContractStructuralComparer.FirstDifference(resolution.Summary, preparation.OutputName.OutputNaming, "AcceptedTokens"));
         Assert.Null(IcContractStructuralComparer.FirstDifference(resolution.Issues, preparation.OutputName.Issues, "AcceptedIssues"));
-        return new NamingExecution(resolution, preparation, request);
+        return new NamingExecution(resolution, preparation, composition, publication);
     }
 
     private static CompiledComposition ConsumerComposition(IcNamingConsumerCase item, CompiledOutputNamingRequirement naming)
@@ -123,18 +113,18 @@ public sealed partial class IcNamingConsumerTests
         // even when the profile's allowOverride declaration is true.
         Exception? productError = Record.Exception(() =>
         {
-            _ = product.Resolution.WithExplicitOverride(product.Request.CompiledComposition, "custom.bin");
+            _ = product.Resolution.WithExplicitOverride(product.Composition, "custom.bin");
         });
         Exception? candidateError = Record.Exception(() =>
         {
-            _ = candidate.Resolution.WithExplicitOverride(candidate.Request.CompiledComposition, "custom.bin");
+            _ = candidate.Resolution.WithExplicitOverride(candidate.Composition, "custom.bin");
         });
         Assert.Equal(productError?.GetType(), candidateError?.GetType());
         Assert.Equal(productError?.Message, candidateError?.Message);
         if (productError is null)
         {
-            OutputNameResolution left = product.Resolution.WithExplicitOverride(product.Request.CompiledComposition, "custom.bin");
-            OutputNameResolution right = candidate.Resolution.WithExplicitOverride(candidate.Request.CompiledComposition, "custom.bin");
+            OutputNameResolution left = product.Resolution.WithExplicitOverride(product.Composition, "custom.bin");
+            OutputNameResolution right = candidate.Resolution.WithExplicitOverride(candidate.Composition, "custom.bin");
             Assert.Equal("custom.bin", left.FileName);
             Assert.Null(IcContractStructuralComparer.FirstDifference(left, right, "Override"));
         }

@@ -21,7 +21,7 @@ public sealed class CanonicalInputReadFailureRegressionTests
     [Fact]
     public async Task CanonicalNt51929RunReturnsInjectedArtifactReadFailureWithoutOutputAsync()
     {
-        System.Text.Json.JsonElement goldenCase = V2StandardMergeGoldenTestSupport.ReadGoldenCase("51929");
+        System.Text.Json.JsonElement goldenCase = V2StandardMergeGoldenTestSupport.ReadGoldenCase("51929", "nt51929-gen-flash");
         Dictionary<string, byte[]> inputs = V2StandardMergeGoldenTestSupport.ReadInputs(
             goldenCase.GetProperty("inputs"));
         byte[] dp = inputs[CompositionAddressSpaceIds.DpInput];
@@ -99,8 +99,8 @@ public sealed class CanonicalInputReadFailureRegressionTests
                 acceptedSession.AuthoringRevision.Value),
             resolvedCapability: acceptedCapability);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            request,
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            request, build: false,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);

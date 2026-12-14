@@ -39,7 +39,6 @@ internal static class GoldenTestHost
             .ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     prepared.Snapshot!,
-                    slotPaths,
                     build,
                     outputPath: outputPath),
                 new CompositionRunProgressFeed(),

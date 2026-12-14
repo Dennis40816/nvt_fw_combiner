@@ -1,4 +1,5 @@
 using System.Globalization;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
@@ -8,6 +9,44 @@ namespace NvtFwCombiner.Application.Tests;
 /// <summary>Verifies local calendar naming independently of the executing computer's time zone.</summary>
 public sealed partial class CompositionOutputNameResolverTests
 {
+    /// <summary>Footer compilation retains the capability pin and rebinds naming to the same captured local instant.</summary>
+    [Fact]
+    public void FooterCompilationRetainsNamingPublicationAndCapabilityPin()
+    {
+        InspectionFixture fixture = CreateInspectionFixture(includeDpcmi: true);
+        ResolvedCapability capability = CreateAdmissionCapability(fixture, CreateRuntimeComposition(fixture),
+            CapabilityFingerprint, fixture.Plan.ResolutionToken);
+        CompiledComposition composition = capability.CompiledComposition;
+        AcceptedOutputNamingInspection inspection = new(capability.Identity.RouteId, composition.CompilationFingerprint,
+            fixture.Plan, fixture.Snapshot);
+        OutputNamingAdmissionIdentity admission = OutputNamingAdmissionIdentity.Capture(capability, fixture.Snapshot.AuthoringRevision);
+        CompositionRunRequest original = new("footer-naming", composition, [CreateInputBinding()],
+            CompiledOutputNamingRequirement.NormalFlashCodeV1Template, outputNamingInspection: inspection,
+            outputNamingAdmission: admission, resolvedCapability: capability);
+        CompositionPlan prefix = composition.Plan;
+        CompositionPlan plan = new(ImageInitialization.Blank(prefix.OutputSpaceId, CapacityBytes + 16, 0),
+            [.. prefix.AddressSpaces.Where(static space => space.Mutability == AddressSpaceMutability.Immutable),
+                new AddressSpace(prefix.OutputSpaceId, CapacityBytes + 16, AddressSpaceMutability.Mutable)],
+            [.. prefix.OrderedOperations,
+                CompositionOperation.AppendVendorFooter("footer", 11, prefix.OutputSpaceId, CapacityBytes, 0, "checksum32", "synthetic footer")]);
+
+        CompositionRunRequest enabled = original.WithVendorFooterCompilation(CompiledComposition.CreateV2RuntimeExecutable(plan, composition.V2Details));
+        DateTimeOffset started = new(2026, 7, 28, 23, 59, 59, TimeSpan.FromHours(8));
+        Dictionary<string, byte[]> bytes = new(StringComparer.Ordinal) { [ArtifactBindingId] = fixture.Bytes };
+        OutputNameResolution name = CompiledOutputNameResolver.Resolve(enabled, bytes, [fixture.InputSummary], started.ToUniversalTime(), runDateLocal: started);
+        CompositionExecutionResult execution = CompositionEngine.Execute(enabled.CompiledComposition.Plan, new CompositionExecutionInput(bytes, started));
+
+        Assert.Equal(CompositionExecutionStatus.Succeeded, execution.Status);
+        Assert.Equal("NT51929_FlashCode_D8205T8004_20260728.bin", name.FileName);
+        Assert.Equal<byte>([0x20, 0x26, 0x07, 0x28, 0x23, 0x59, 0x59, 0], execution.OutputBytes.Slice(CapacityBytes, 8).ToArray());
+        Assert.Equal(CapabilityFingerprint, enabled.CompiledComposition.CapabilityFingerprint);
+        Assert.NotEqual(composition.CompilationFingerprint, enabled.CompiledComposition.CompilationFingerprint);
+        Assert.Same(fixture.Snapshot, enabled.OutputNamingInspection!.Snapshot);
+        Assert.Equal(enabled.CompiledComposition.CompilationFingerprint, enabled.OutputNamingInspection.CompilationFingerprint);
+        Assert.Equal(enabled.CompiledComposition.CompilationFingerprint, enabled.OutputNamingAdmission!.CompilationFingerprint);
+        Assert.Same(enabled.CompiledComposition, enabled.ResolvedCapability!.CompiledComposition);
+    }
+
     /// <summary>Each run renders the injected local date and retains the captured UTC instant in its report.</summary>
     [Theory]
     [InlineData(8, "2026-07-28T15:59:59Z", "20260728")]
@@ -19,8 +58,8 @@ public sealed partial class CompositionOutputNameResolverTests
     public async Task LocalCalendarNamesMatchBundleDates(int offsetHours, string timestamp, string expectedDate)
     {
         ArgumentNullException.ThrowIfNull(timestamp);
-        DateTimeOffset instant = DateTimeOffset.Parse(timestamp, CultureInfo.InvariantCulture);
-        TimeZoneInfo zone = TimeZoneInfo.CreateCustomTimeZone("naming-fixed", TimeSpan.FromHours(offsetHours), "Fixed", "Fixed");
+        var instant = DateTimeOffset.Parse(timestamp, CultureInfo.InvariantCulture);
+        var zone = TimeZoneInfo.CreateCustomTimeZone("naming-fixed", TimeSpan.FromHours(offsetHours), "Fixed", "Fixed");
         CompositionRunResult result = await BuildWithLocalCalendarAsync(instant, instant.AddSeconds(2), zone);
         OutputNamingSummary naming = Assert.IsType<OutputNamingSummary>(result.Report.OutputNaming);
         CompositionOutputPreparation preparation = new(new CompositionOutputNamePreview(result.OutputFileName, naming, []), []);
@@ -42,7 +81,7 @@ public sealed partial class CompositionOutputNameResolverTests
     public async Task CrossingLocalMidnightReadsOneNamingInstant()
     {
         DateTimeOffset started = new(2026, 7, 28, 15, 59, 59, TimeSpan.Zero);
-        TimeZoneInfo zone = TimeZoneInfo.CreateCustomTimeZone("naming-midnight", TimeSpan.FromHours(8), "Midnight", "Midnight");
+        var zone = TimeZoneInfo.CreateCustomTimeZone("naming-midnight", TimeSpan.FromHours(8), "Midnight", "Midnight");
         CompositionRunResult result = await BuildWithLocalCalendarAsync(started, started.AddSeconds(2), zone);
         OutputNamingSummary naming = Assert.IsType<OutputNamingSummary>(result.Report.OutputNaming);
         CompositionOutputPreparation preparation = new(new CompositionOutputNamePreview(result.OutputFileName, naming, []), []);
@@ -66,7 +105,7 @@ public sealed partial class CompositionOutputNameResolverTests
     public async Task LocalCalendarUsesDaylightRuleAtCapturedInstant(string timestamp, string expectedDate, int expectedHour, int expectedOffset)
     {
         ArgumentNullException.ThrowIfNull(timestamp);
-        DateTimeOffset instant = DateTimeOffset.Parse(timestamp, CultureInfo.InvariantCulture);
+        var instant = DateTimeOffset.Parse(timestamp, CultureInfo.InvariantCulture);
         TimeZoneInfo zone = DaylightNamingZone();
         FakeClock clock = new([], zone);
         DateTimeOffset local = clock.ToLocalTime(instant);
@@ -96,7 +135,7 @@ public sealed partial class CompositionOutputNameResolverTests
             CompiledOutputNamingRequirement.NormalFlashCodeV1Template, outputNamingInspection: accepted,
             outputNamingAdmission: CreateAdmission(composition, fixture));
 
-        CompositionRunResult result = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(fixture.Bytes, result.OutputBytes.ToArray());
@@ -106,9 +145,9 @@ public sealed partial class CompositionOutputNameResolverTests
 
     private static TimeZoneInfo DaylightNamingZone()
     {
-        TimeZoneInfo.TransitionTime spring = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 2, DayOfWeek.Sunday);
-        TimeZoneInfo.TransitionTime autumn = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 11, 1, DayOfWeek.Sunday);
-        TimeZoneInfo.AdjustmentRule rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+        var spring = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 2, DayOfWeek.Sunday);
+        var autumn = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 11, 1, DayOfWeek.Sunday);
+        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
             new DateTime(2020, 1, 1), new DateTime(2030, 12, 31), TimeSpan.FromHours(1), spring, autumn);
         return TimeZoneInfo.CreateCustomTimeZone("naming-daylight", TimeSpan.FromHours(-5), "Daylight test", "Standard", "Daylight", [rule]);
     }

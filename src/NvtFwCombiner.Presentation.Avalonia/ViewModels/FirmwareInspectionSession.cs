@@ -164,14 +164,9 @@ internal static class FirmwareInspectionProjection
         if (slotKind == FirmwareSlotKind.Tp)
         {
             facts.AddRange(UiCompositionRunner.GetFirmwareSlotFacts(inspection, text: text, includeTpVersion: false));
-            if (abInput.EventBufferFormat is { } format)
+            if (inspection.AbEventBufferDisplay is { } format)
             {
-                facts.Add(UiCompositionRunner.CreateEventBufferFact(format.RawByte, text,
-                    fallbackDisplayName: format.DisplayName));
-            }
-            else if (inspection.AbCommonEventBufferFormatVersion is { } commonRaw)
-            {
-                facts.Add(UiCompositionRunner.CreateEventBufferFact(commonRaw, text));
+                facts.Add(UiCompositionRunner.CreateEventBufferFact(format.RawByte, format.DisplayName, text));
             }
             if (abInput.TpSvn is { } tpSvn)
             {

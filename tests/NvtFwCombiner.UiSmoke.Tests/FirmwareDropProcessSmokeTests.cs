@@ -6,6 +6,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -17,16 +18,16 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiAvaloniaRuntimeCollection.Name)]
 public sealed class FirmwareDropProcessSmokeTests
 {
-    /// <summary>Zero or multiple dropped files preserve the accepted immutable slot session.</summary>
+    /// <summary>Empty drops, a single folder and multiple files preserve the accepted slot session.</summary>
     [AvaloniaTheory]
     [InlineData(0)]
+    [InlineData(1)]
     [InlineData(2)]
-    public async Task FirmwareDropRequiresExactlyOneLocalFileWithoutReplacingSelection(
-        int droppedFileCount)
+    public async Task FirmwareDropRejectsEmptyFolderOrMultipleFilesWithoutReplacingSelection(int itemCount)
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-drop-cardinality");
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await Task.Run(() =>
         {
             MainWindowViewModel prepared = PresentationTestHost.CreateViewModel();
@@ -50,20 +51,13 @@ public sealed class FirmwareDropProcessSmokeTests
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            Border dropZone = Assert.Single(
-                card.GetVisualDescendants().OfType<Border>(),
-                candidate => Equals(candidate.Tag, slot.SlotId));
-            string[] rejectedPaths = [.. Enumerable.Range(0, droppedFileCount)
-                .Select(index => workspace.Write($"rejected-{index}.bin", [0xA5]))
-            ];
-            using var transfer = new DataTransfer();
-            DragEventArgs drop = await CreateDropEventAsync(
-                window.StorageProvider,
-                dropZone,
-                rejectedPaths,
-                transfer);
-
-            dropZone.RaiseEvent(drop);
+            string[] rejectedPaths = itemCount switch
+            {
+                0 => [],
+                1 => [workspace.Root],
+                _ => [workspace.Write("first.bin", [0xA5]), workspace.Write("second.bin", [0xA5])],
+            };
+            await RaiseDropAsync(window, card, rejectedPaths);
             await Dispatcher.UIThread.InvokeAsync(static () => { });
 
             Assert.Equal(acceptedPath, slot.FilePath);
@@ -85,15 +79,17 @@ public sealed class FirmwareDropProcessSmokeTests
         }
     }
 
-    /// <summary>Exactly one local file continues through the existing slot-selection path.</summary>
-    [AvaloniaFact]
-    public async Task FirmwareDropAcceptsOneLocalFile()
+    /// <summary>One local file reaches inspection, which rejects a non-BIN extension.</summary>
+    [AvaloniaTheory]
+    [InlineData("dp-input.bin", null)]
+    [InlineData("dp-input.txt", InputArtifactInspectionIssueCodes.ExtensionNotAccepted)]
+    public async Task FirmwareDropInspectsOneLocalFile(string fileName, string? expectedError)
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-drop-single");
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         string sourcePath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
-        string droppedPath = workspace.PathFor("dp-input.bin");
+        string droppedPath = workspace.PathFor(fileName);
         File.Copy(sourcePath, droppedPath);
         MainWindowViewModel viewModel = await Task.Run(() =>
         {
@@ -111,28 +107,33 @@ public sealed class FirmwareDropProcessSmokeTests
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            Border dropZone = Assert.Single(
-                card.GetVisualDescendants().OfType<Border>(),
-                candidate => Equals(candidate.Tag, slot.SlotId));
-            using var transfer = new DataTransfer();
-            DragEventArgs drop = await CreateDropEventAsync(
-                window.StorageProvider,
-                dropZone,
-                [droppedPath],
-                transfer);
-
-            dropZone.RaiseEvent(drop);
+            await RaiseDropAsync(window, card, droppedPath);
             await viewModel.Merge.Inspection.ActiveTask.WaitAsync(
                 TimeSpan.FromSeconds(15),
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(droppedPath, slot.FilePath);
             Assert.False(viewModel.Reports.HasReportToast);
+            if (expectedError is not null)
+            {
+                Assert.Equal(expectedError, slot.CurrentInspectionProjection?.InputSlotStatus?.InspectionIssueCode);
+                Assert.True(slot.BlocksBuild);
+            }
         }
         finally
         {
             window.Close();
         }
+    }
+
+    internal static async Task RaiseDropAsync(Window window, FirmwareSlotCard card, params string[] paths)
+    {
+        Border zone = Assert.Single(card.GetVisualDescendants().OfType<Border>(),
+            candidate => Equals(candidate.Tag, card.Display.SelectionId));
+        using var transfer = new DataTransfer();
+        DragEventArgs drop = await CreateDropEventAsync(window.StorageProvider, zone, paths, transfer);
+        zone.RaiseEvent(drop);
+        Assert.True(drop.Handled);
     }
 
     internal static async Task<DragEventArgs> CreateDropEventAsync(
@@ -143,19 +144,15 @@ public sealed class FirmwareDropProcessSmokeTests
     {
         foreach (string path in paths)
         {
-            IStorageFile file = Assert.IsType<IStorageFile>(
-                await storageProvider.TryGetFileFromPathAsync(new Uri(path)),
-                exactMatch: false);
+            IStorageItem? file = Directory.Exists(path)
+                ? await storageProvider.TryGetFolderFromPathAsync(new Uri(path))
+                : await storageProvider.TryGetFileFromPathAsync(new Uri(path));
+            Assert.NotNull(file);
             var item = new DataTransferItem();
             item.SetFile(file);
             transfer.Add(item);
         }
 
-        return new DragEventArgs(
-            DragDrop.DropEvent,
-            transfer,
-            source,
-            default,
-            KeyModifiers.None);
+        return new DragEventArgs(DragDrop.DropEvent, transfer, source, default, KeyModifiers.None);
     }
 }

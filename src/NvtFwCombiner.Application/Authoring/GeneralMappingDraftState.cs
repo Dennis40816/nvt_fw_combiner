@@ -323,6 +323,27 @@ public sealed record GeneralMappingDraftRow
     /// </summary>
     public GeneralMappingFileRangePreset? FileRangePreset { get; }
 
+    /// <summary>
+    /// Returns the logical General Merge copy for this row at its zero-based
+    /// draft position, reading from the given source address space.
+    /// </summary>
+    public ExplicitMapping ToGeneralMergeMapping(int index, string addressSpaceId)
+    {
+        return new ExplicitMapping(
+            MappingId,
+            100 + (index * 10),
+            ExplicitMappingOperationKind.CopyRange,
+            addressSpaceId,
+            SourceRange,
+            TargetAddressSpaceId,
+            TargetRange,
+            OverlapPolicy,
+            Alignment,
+            Reason,
+            targetRegionId: null,
+            provenance: Provenance);
+    }
+
     /// <summary>Returns this row bound to one accepted complete-file stamp.</summary>
     public GeneralMappingDraftRow WithAcceptedFileStamp(FileStamp fileStamp)
     {

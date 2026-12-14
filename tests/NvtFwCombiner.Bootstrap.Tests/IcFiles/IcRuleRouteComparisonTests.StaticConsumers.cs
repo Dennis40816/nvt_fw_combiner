@@ -18,14 +18,14 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>Static classification, metadata, memory and preview retain V2 behavior without a resolver map.</summary>
         [Theory]
         [MemberData(nameof(StaticStandardMergeCases), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public async Task StaticIcConsumersWithoutResolverMap(string ic, string referenceIc)
+        public async Task StaticIcConsumersWithoutResolverMap(string ic, string referenceIc, string caseId)
         {
             ArgumentNullException.ThrowIfNull(ic);
             ArgumentNullException.ThrowIfNull(referenceIc);
-            using TempWorkspace workspace = TempWorkspace.Create("static-ic-consumers");
+            using var workspace = TempWorkspace.Create("static-ic-consumers");
             (CompositionHostServices v2, CompositionHostServices current, ActiveSessionSnapshot expectedSession,
                 ActiveSessionSnapshot actualSession, Dictionary<string, string> paths) =
-                await Comparison.PreparePublishedStandardMergeAsync(ic, referenceIc, workspace);
+                await Comparison.PreparePublishedStandardMergeAsync(ic, referenceIc, workspace, caseId);
             ResolvedCapability right = Assert.IsType<ResolvedCapability>(actualSession.ExactCapability);
             Assert.NotNull(right.CompiledComposition.V2Details.Provenance.IcIdentity);
             Assert.Null(right.CompiledComposition.V2Details.Provenance.RetainedResolvedMap);
@@ -33,10 +33,10 @@ public sealed partial class IcRuleRouteComparisonTests
             await Comparison.AssertStaticIcInspectionsEqualAsync(ic, paths, expectedSession, actualSession, v2, current);
             AssertStaticIcMemoryEqual(expectedSession, actualSession);
             CompositionRunResult expectedPreview = await v2.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(expectedSession, paths, false),
+                new AcceptedCompositionExecutionRequest(expectedSession, false),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             CompositionRunResult actualPreview = await current.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(actualSession, paths, false),
+                new AcceptedCompositionExecutionRequest(actualSession, false),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             AssertCtrlRamHostOutputsEqual(expectedPreview, actualPreview);
         }

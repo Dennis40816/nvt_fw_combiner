@@ -700,7 +700,7 @@ public sealed class StandardMergeCliCommandTests
     [Fact]
     public async Task StandardMergeBuildUsesDpLengthForDpPerspectiveGolden()
     {
-        GoldenCasePaths golden = LoadGoldenCase("51950-dp-256k");
+        GoldenCasePaths golden = LoadGoldenCase("51950", "51950-dp-256k");
         using var workspace = TempWorkspace.Create();
         string outputPath = workspace.PathFor("out.bin");
 
@@ -876,11 +876,18 @@ public sealed class StandardMergeCliCommandTests
         Assert.All(inputs, input => Assert.Equal(dp, input.Bytes!.Value.ToArray()));
         _ = Assert.Single(limits);
 
-        CliFixedWorkflowInputReadException failure = await Assert.ThrowsAsync<CliFixedWorkflowInputReadException>(
-            () => CliFixedWorkflowInputReader.ReadAsync(files, selection, paths, null, token).AsTask());
-        Assert.Equal(CompositionAddressSpaceIds.DpInput, failure.AddressSpaceId);
-        Assert.Equal(alias, failure.Path);
-        _ = Assert.IsType<LocalFileTooLargeException>(failure.InnerException);
+        try
+        {
+            _ = await CliFixedWorkflowInputReader.ReadAsync(files, selection, paths, null, token);
+            Assert.Fail("The shared file exceeds the DP limit.");
+        }
+        catch (CliFixedWorkflowInputReadException failure)
+        {
+            CompositionIssue issue = failure.ToIssue();
+            Assert.Equal(CompositionPlanningIssueCodes.InputArtifactReadFailed, issue.Code);
+            Assert.Equal(CompositionAddressSpaceIds.DpInput, issue.OperationId);
+            Assert.Equal("File length 262145 exceeds the 262144-byte limit.", issue.Message);
+        }
     }
 
     /// <summary>The shared stable reader treats the decimal 100 MB resource ceiling as inclusive.</summary>
@@ -928,15 +935,12 @@ public sealed class StandardMergeCliCommandTests
         await stream.FlushAsync(TestContext.Current.CancellationToken);
     }
 
-    private static GoldenCasePaths LoadGoldenCase(string caseId)
+    private static GoldenCasePaths LoadGoldenCase(string ic, string caseId)
     {
         string goldenRoot = CanonicalGoldenTestData.Root;
-        using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
-        JsonElement goldenCase = manifestDocument.RootElement.GetProperty("cases")
-            .EnumerateArray()
-            .Single(item =>
-                item.TryGetProperty("caseId", out JsonElement id) &&
-                string.Equals(id.GetString(), caseId, StringComparison.Ordinal));
+        using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge", caseIds: [caseId]);
+        JsonElement goldenCase = CanonicalGoldenTestData.SelectCase(
+            manifestDocument.RootElement.GetProperty("cases"), ic, caseId);
 
         JsonElement inputs = goldenCase.GetProperty("inputs");
         return new GoldenCasePaths(

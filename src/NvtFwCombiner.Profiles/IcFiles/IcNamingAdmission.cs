@@ -41,7 +41,7 @@ internal static class IcNamingAdmission
         };
     }
 
-    internal static void Validate(IcNaming naming)
+    private static void Validate(IcNaming naming)
     {
         HashSet<string> declared = new(StringComparer.Ordinal);
         foreach (IcNamingToken token in naming.Tokens)

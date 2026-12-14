@@ -36,20 +36,16 @@ public sealed partial class OutputLayoutPanel
     {
         Canvas highlights = this.FindControl<Canvas>("LayoutIssueHighlights")!;
         highlights.Children.Clear();
-        if (Model is not { Notice: null } model || SelectedIssueRanges is not { Count: > 0 } selected) { return; }
-        (OutputLayoutDisplayRange[] ranges, string[] spaces) = OutputLayoutPanelPresenter.GetDisplayRanges(model);
-        if (ranges.Length == 0 || spaces.Length != 1) { return; }
-        long start = ranges.Min(static range => range.Start);
-        long end = ranges.Max(static range => range.EndExclusive);
-        if (end <= start) { return; }
-        foreach (OutputLayoutDisplayRange range in selected.Where(range => range.Space == spaces[0]))
+        if (Model is not { CanShowMap: true } model || SelectedIssueRanges is not { Count: > 0 } selected) { return; }
+        if (OutputLayoutPanelPresenter.DisplayScale(model) is not { Length: > 0 } scale) { return; }
+        foreach (OutputLayoutDisplayRange range in selected.Where(range => range.Space == scale.Space))
         {
-            long left = Math.Max(start, range.Start);
-            long right = Math.Min(end, range.EndExclusive);
+            long left = Math.Max(scale.Start, range.Start);
+            long right = Math.Min(scale.EndExclusive, range.EndExclusive);
             if (right <= left) { continue; }
             // A few bytes in a large image would otherwise round to an invisible mark.
             double width = Math.Min(highlights.Bounds.Width,
-                Math.Max(MinimumHighlightWidth, highlights.Bounds.Width * (right - left) / (end - start)));
+                Math.Max(MinimumHighlightWidth, OutputLayoutVisuals.Pixels(highlights.Bounds.Width, right - left, scale.Length)));
             var marker = new Border
             {
                 Classes = { "outputLayoutBlock", "active" },
@@ -59,7 +55,7 @@ public sealed partial class OutputLayoutPanel
                 Width = width,
             };
             Canvas.SetLeft(marker,
-                Math.Min(highlights.Bounds.Width - width, highlights.Bounds.Width * (left - start) / (end - start)));
+                Math.Min(highlights.Bounds.Width - width, OutputLayoutVisuals.Pixels(highlights.Bounds.Width, left - scale.Start, scale.Length)));
             highlights.Children.Add(marker);
         }
     }

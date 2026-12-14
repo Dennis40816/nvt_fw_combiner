@@ -54,14 +54,14 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(routeId);
             ArgumentNullException.ThrowIfNull(issueCode);
-            using TempWorkspace workspace = TempWorkspace.Create("naming-proposal-refusal");
+            using var workspace = TempWorkspace.Create("naming-proposal-refusal");
             CompositionHostServices witnessHost = await Comparison.CtrlRamHostAsync(false);
             CanonicalFormalRouteRuntimeFixture fixture = Assert.Single(CanonicalFormalRouteRuntimeFixtureCatalog.Create(),
                 item => item.RouteId == routeId);
             // The log observed the first witness (count 1 or 2); do not infer a refusal for unexecuted counts.
             CanonicalFormalRouteRuntimeCase witness = CanonicalFormalRouteRuntimeFixtureCatalog.Materialize(fixture, workspace, witnessHost)[0];
             Dictionary<string, string> paths = MetadataNamingPaths(witness);
-            Dictionary<string, byte[]> inputs = paths.ToDictionary(static pair => pair.Key,
+            var inputs = paths.ToDictionary(static pair => pair.Key,
                 static pair => IcRuleGoldenExecutionTests.ReadPath(pair.Value), StringComparer.Ordinal);
             CompositionHostServices v2 = await Comparison.CreateCtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CreateCtrlRamHostAsync(true);
@@ -78,9 +78,9 @@ public sealed partial class IcRuleRouteComparisonTests
             FakeClock clock = new(Enumerable.Repeat(new DateTimeOffset(2026, 7, 28, 20, 0, 0, TimeSpan.Zero), 32));
 
             (CompositionOutputBundleProposal expected, CompositionRunResult expectedBuild, CompositionOutputBundleDestinationValidation[] expectedValidations) =
-                await PrepareAndExecuteNamingProposalHostAsync(v2, expectedSession, paths, expectedReadiness, clock, workspace, "v2");
+                await PrepareAndExecuteNamingProposalHostAsync(v2, expectedSession, expectedReadiness, clock, workspace, "v2");
             (CompositionOutputBundleProposal actual, CompositionRunResult actualBuild, CompositionOutputBundleDestinationValidation[] actualValidations) =
-                await PrepareAndExecuteNamingProposalHostAsync(current, actualSession, paths, actualReadiness, clock, workspace, "ic");
+                await PrepareAndExecuteNamingProposalHostAsync(current, actualSession, actualReadiness, clock, workspace, "ic");
 
             AssertNamingProposalFieldsEqual(expected, actual, expectedValidations, actualValidations);
             Assert.Empty(IcContractStructuralComparer.AllDifferences(

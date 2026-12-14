@@ -293,7 +293,7 @@ public sealed partial class BuildOutcomeTests
             : null;
         MainWindowViewModel viewModel = surface == "ctrlram-version"
             ? CreateCtrlRamVersionReadyViewModel(
-                golden!.ReadExpectedOutput(golden.CaseByIc("51926")),
+                golden!.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash")),
                 workspace!)
             : PresentationTestHost.CreateViewModel();
         if (surface != "ctrlram-version")

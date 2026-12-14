@@ -45,10 +45,10 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             ? null
             : _mode == LegacyCombinerInvocationMode.Automatic
             ? new CompositionIssue(
-                "external-processor.protocol.unsupported",
+                ExternalToolIssueCodes.ProcessorProtocolUnsupported,
                 $"No external-processor adapter is registered for compiled protocol '{plan!.ProtocolId}'.")
             : new CompositionIssue(
-                "legacy-combiner.compiled-plan.missing",
+                ExternalToolIssueCodes.LegacyCompiledPlanMissing,
                 "Legacy combiner execution requires the exact compiled protocol plan.");
     }
 
@@ -74,7 +74,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                     {
                         invocation = null;
                         issue = new CompositionIssue(
-                            "external-tool.argument-path.too-long",
+                            ExternalToolIssueCodes.ArgumentPathTooLong,
                             $"Legacy combiner command '{command.CommandId}' has an argument path of {argument.Length} characters; the maximum is {LegacyMaximumArgumentPathLength}.");
                         return false;
                     }
@@ -137,7 +137,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         string path, ExternalProcessorStagedArtifact artifact, ExternalProcessorProtocolBlock? block,
         CancellationToken cancellationToken)
     {
-        const string Code = "external-tool.staged-artifact.modified";
+        const string Code = ExternalToolIssueCodes.StagedArtifactModified;
         return !File.Exists(path)
             ? new CompositionIssue(Code, block is null
                 ? $"External processor removed staging artifact '{artifact.ArtifactId}'."

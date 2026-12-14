@@ -11,10 +11,8 @@
         VerticalAlignment="Center"
         Orientation="Horizontal"
         Spacing="{DynamicResource NfcSpace8}">
-      <Button
-          Classes="semanticAction secondary iconButton"
-          Command="{Binding GoBackCommand}"
-          ToolTip.Tip="{Binding Text.BackTooltip}">
+      <Button Classes="semanticAction secondary iconButton" Command="{Binding GoBackCommand}"
+              ToolTip.Tip="{Binding Text.BackTooltip}">
         <TextBlock Text="←" />
       </Button>
       <ItemsControl ItemsSource="{Binding NavigationTrail}">
@@ -25,7 +23,7 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:ShellNavigationEntryViewModel">
-            <Button Classes="breadcrumb" Command="{Binding NavigateCommand}">
+            <Button Classes="breadcrumb" Command="{Binding NavigateCommand}" CommandParameter="{Binding Page}">
               <Grid VerticalAlignment="Center" ColumnDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
                 <TextBlock VerticalAlignment="Center" FontSize="{DynamicResource NfcFontSize13}" FontWeight="SemiBold" Foreground="{DynamicResource NfcTextBrush}" Text="{Binding Label}" />
                 <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="{DynamicResource NfcFontSize13}" Foreground="{DynamicResource NfcTextDisabledBrush}" IsVisible="{Binding IsChevronVisible}" Text=">" />

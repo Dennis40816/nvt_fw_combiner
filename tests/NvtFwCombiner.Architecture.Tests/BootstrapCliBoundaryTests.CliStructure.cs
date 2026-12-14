@@ -2,51 +2,66 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class BootstrapCliBoundaryTests
 {
-    /// <summary>Commands share option parsing and report delivery. Capabilities supply profile summaries.</summary>
+    /// <summary>All four commands delegate accepted execution, report protection and delivery to one owner.</summary>
+    [Fact]
+    public void CommandsShareRunLifecycle()
+    {
+        string cli = ReadProjectCode("Cli");
+        foreach (string type in new[] { "CliApplication", "AbMergeCliCommandHandler", "MergeCliCommandHandler", "ReplaceCliCommandHandler" })
+        {
+            string command = ReadTypeBody(cli, type);
+            AssertContainsAll(command, "CliOptionParser.ParseCommandAsync(", "ParsedCliOptions", "options.RequireOption(");
+            Assert.Equal(1, CountOccurrences(command, "CliCompositionRunSupport.ExecuteAsync("));
+            AssertDoesNotContainAny(command, "TryParseOptions(", "record ParsedOptions", "private static bool RequireOption",
+                "private static bool TryResolveIc", "private static bool TryFindProfile", "new AcceptedCompositionExecutionRequest",
+                "services.Execution.ExecuteAsync", "WriteReportJsonAsync(", "await PrintRunResultAsync(", "CompleteReplaceRunAsync(");
+            Assert.DoesNotMatch(@"\bnew\s+ParsedCliOptions\b|\b(?:File|CompositionRunReportJson)\s*\.", command);
+        }
+
+        string support = ReadTypeBody(cli, "CliCompositionRunSupport");
+        Assert.Equal(1, CountOccurrences(support, "new AcceptedCompositionExecutionRequest("));
+        AssertContainsAll(support, "services.Execution.ExecuteAsync(", "EnsureOutputDoesNotAlias(",
+            "EnsureReportDoesNotAliasProtectedPaths(", "await WriteReportJsonAsync(", "await PrintRunResultAsync(",
+            "CompositionAddressSpaceIds.ReferenceBase");
+    }
+
+    /// <summary>Commands share option parsing and fixed input reads. Capabilities supply profile summaries.</summary>
     [Fact]
     public void CliCommandsUseSharedParsingAndDelivery()
     {
         string cli = ReadProjectCode("Cli");
         string root = ReadTypeBody(cli, "CliApplication");
+        string ab = ReadTypeBody(cli, "AbMergeCliCommandHandler");
         string merge = ReadTypeBody(cli, "MergeCliCommandHandler");
         string replace = ReadTypeBody(cli, "ReplaceCliCommandHandler");
-        foreach (string command in new[] { root, merge, replace })
-        {
-            AssertContainsAll(command, "CliOptionParser", "ParsedCliOptions");
-            Assert.Matches(@"\bCliCompositionRunSupport\s*\.\s*WriteReportJsonAsync\b", command);
-            Assert.DoesNotMatch(@"\bnew\s+ParsedCliOptions\b|\b(?:File|CompositionRunReportJson)\s*\.", command);
-        }
-        AssertContainsAll(root, "GetStandardMergeProfileSummaries", "IsMissing");
+        AssertContainsAll(ReadTypeBody(cli, "CliOptionParser"), "ParseCommandAsync(", "TryParse(", "TrySplitAssignment(", "WriteUsageAsync(");
+        Assert.Contains("bool RequireOption(", ReadTypeBody(cli, "ParsedCliOptions"), StringComparison.Ordinal);
+        AssertContainsAll(root, "GetStandardMergeProfileSummaries", "ResolveIc(", "FindProfile(");
         AssertDoesNotContainAny(root, "GetDpReplaceProfileSummaries", "BuiltInStandardMergeProfiles",
             "BuiltInReplaceProfiles", "CompositionProfileDefinition", "CompositionProfileCompiler");
-        Assert.Contains("AcceptedCompositionExecutionRequest", merge, StringComparison.Ordinal);
+        Assert.Contains("FindProfile(", ab, StringComparison.Ordinal);
+        foreach (string command in new[] { merge, replace })
+        {
+            AssertContainsAll(command, "ResolveIc(", "CliOptionParser.TrySplitAssignment(");
+        }
         AssertDoesNotContainAny(merge, "CompositionRunService", "CompositionRunRequest", "CompileLogicalOutput");
-        AssertContainsAll(replace, "CliFixedWorkflowInputReader", "GetDiscoveryDisplayFromAcceptedBase");
+
+        string reader = ReadTypeBody(cli, "CliFixedWorkflowInputReader");
+        Assert.Contains("ILocalFileStore.ReadSnapshotBytesAsync", reader, StringComparison.Ordinal);
+        Assert.DoesNotContain("File.Exists(", reader, StringComparison.Ordinal);
+        AssertContainsAll(ReadTypeBody(cli, "CliFixedWorkflowInputReadException"),
+            "LocalFileNotFoundException", "CompositionPlanningIssueCodes.InputArtifactReadFailed");
+        foreach (string command in new[] { root, ab, replace })
+        {
+            AssertContainsAll(command, "CliCompositionRunSupport.CheckFixedPaths(", "exception.ToIssue(");
+        }
+        AssertContainsAll(root, "CliFixedWorkflowInputReader.ReadSlotAsync(", "CliFixedWorkflowInputReader.ReadAsync(");
+        Assert.Contains("CliFixedWorkflowInputReader.ReadAsync(", ab, StringComparison.Ordinal);
+        AssertContainsAll(replace, "CliFixedWorkflowInputReader.ReadSlotAsync(", "GetDiscoveryDisplayFromAcceptedBase",
+            "slot.SlotId", "slot.RegionId", "ResolveAcceptedOutput");
         Assert.DoesNotMatch(@"\b(?:GetDiscoveryDisplay|GetAuthoringCatalog)\b", replace);
-    }
-
-    /// <summary>Verifies the Replace command uses the shared CLI run lifecycle.</summary>
-    [Fact]
-    public void ReplaceCommandsShareRunLifecycle()
-    {
-        string support = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs");
-        string ctrlRam = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs");
-
-        Assert.Contains("private static async Task<int> CompleteReplaceRunAsync", support, StringComparison.Ordinal);
-        Assert.Contains("EnsureOutputDoesNotAliasInputs", support, StringComparison.Ordinal);
-        Assert.Contains("EnsureReportDoesNotAliasProtectedPaths", support, StringComparison.Ordinal);
-        Assert.Contains("PrintCompositionRunResultAsync", support, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(ctrlRam, "CompleteReplaceRunAsync("));
-        Assert.DoesNotContain("EnsureOutputDoesNotAliasInputs", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("output file already exists", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("WriteWorkbenchReportFileIfRequestedAsync", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("PrintCompositionRunResultAsync", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("EnsureReportDoesNotAliasProtectedPaths", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains("services.CtrlRamAuthoring.PrepareSession", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains("services.Execution", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains(".ExecuteAsync(", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains("ResolveAcceptedOutput", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("GetReplaceDefaultOutputFileName", ctrlRam, StringComparison.Ordinal);
+        AssertDoesNotContainAny(replace, "GetReplaceDefaultOutputFileName", "EnsureOutputDoesNotAliasInputs",
+            "WriteWorkbenchReportFileIfRequestedAsync", "EnsureReportDoesNotAliasProtectedPaths");
     }
 
     /// <summary>Verifies v2 rule inspection admits the complete canonical contract before draft projection.</summary>
@@ -161,7 +176,7 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.Contains("services.StandardMergeAuthoring.PrepareSession(", cli, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCompileStandardMerge(", run, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync(", run, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(sharedRun, "AcceptedSessionExecutionInputs.CreateBindings("));
+        Assert.Equal(1, CountOccurrences(sharedRun, "AcceptedSessionExecutionInputs.CreateBindings("));
         Assert.Equal(1, CountOccurrences(generalMergeProfile, "TryCompileStandardMerge("));
         Assert.Contains("out CompiledComposition? composition", resolver, StringComparison.Ordinal);
         Assert.Contains("services.StandardMergeAuthoring.GetInputAddressSpaces", cli, StringComparison.Ordinal);

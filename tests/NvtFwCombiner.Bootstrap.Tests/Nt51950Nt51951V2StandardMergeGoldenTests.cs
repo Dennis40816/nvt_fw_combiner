@@ -57,15 +57,15 @@ public sealed class Nt51950Nt51951V2StandardMergeGoldenTests
 
     /// <summary>Runs the two owner-approved DP Perspective fixtures through the V2 compiler and shared engine.</summary>
     [Theory]
-    [InlineData("NT51950", "nt51950-standard-merge-dp-perspective", "51950", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin")]
-    [InlineData("NT51951", "nt51951-standard-merge-dp-perspective", "51951", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin")]
+    [InlineData("NT51950", "nt51950-standard-merge-dp-perspective", "51950", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", "51950-dp-256k")]
+    [InlineData("NT51951", "nt51951-standard-merge-dp-perspective", "51951", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", "51951-dp-512k")]
     public async Task TrustedV2BundleMatchesOwnerApprovedDpPerspectiveGolden(
         string icId,
         string profileId,
         string goldenIc,
-        string expectedOutputFileName)
+        string expectedOutputFileName, string caseId)
     {
-        System.Text.Json.JsonElement goldenCase = V2StandardMergeGoldenTestSupport.ReadGoldenCase(goldenIc);
+        System.Text.Json.JsonElement goldenCase = V2StandardMergeGoldenTestSupport.ReadGoldenCase(goldenIc, caseId);
         Dictionary<string, byte[]> inputs = V2StandardMergeGoldenTestSupport.ReadInputs(goldenCase.GetProperty("inputs"));
         byte[] expectedOutput = V2StandardMergeGoldenTestSupport.ReadManifestFile(goldenCase.GetProperty("expectedOutput"));
         long capacity = inputs["dp-input"].LongLength;

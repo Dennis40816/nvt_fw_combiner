@@ -34,8 +34,7 @@ internal sealed class OutputLayoutDetails
         if (inlineZoom is not null) { content.Children.Add(inlineZoom); }
         StackPanel technical = OutputLayoutVisuals.Stack();
         AddTechnical(technical, segment, text.Shell, model.RangeFor(segment)?.Space, includeSummary: false);
-        IEnumerable<MemoryCoverageSegmentViewModel> members = segment.DisplayParts.Count == 0 ? [segment] : segment.DisplayParts;
-        string[] logicalGroups = [.. members.Select(static part => part.LogicalCoverageGroupId).OfType<string>()];
+        string[] logicalGroups = [.. segment.Parts.Select(static part => part.LogicalCoverageGroupId).OfType<string>()];
         foreach (MemoryCoverageSegmentViewModel supporting in model.CoverageRows.Where(row =>
             !row.IsPrimaryContent && row.LogicalCoverageGroupId is { } identity && logicalGroups.Contains(identity, StringComparer.Ordinal)))
         {

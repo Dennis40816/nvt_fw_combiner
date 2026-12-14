@@ -51,6 +51,8 @@ public sealed class HomeWorkflowCardVerticalAlignmentDiagnosticTests
             Height = 760,
             RequestedThemeVariant = ThemeVariant.Light,
             FontFamily = uiFont,
+            // The kicker binds to $parent[Window].DataContext, as in the app window.
+            DataContext = viewModel,
             Content = page,
         };
         foreach (string stylePath in new[]

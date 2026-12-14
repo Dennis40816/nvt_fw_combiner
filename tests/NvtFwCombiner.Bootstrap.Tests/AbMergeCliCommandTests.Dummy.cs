@@ -44,7 +44,6 @@ public sealed partial class AbMergeCliCommandTests
         if (dummy)
         {
             Assert.Equal((byte)0xFF, request.AcceptedSession.ExactCapability!.CompiledComposition.Plan.OutputInitialization.FillByte);
-            Assert.DoesNotContain(CompositionAddressSpaceIds.DpAbInput, request.SlotPaths.Keys);
         }
 
         Assert.Equal(action == "build", File.Exists(outputPath));

@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Domain.Firmware;
 
 #pragma warning disable CS1591 // Infrastructure adapter contracts are not end-user API.
@@ -12,6 +13,14 @@ namespace NvtFwCombiner.Application.Capabilities;
 /// </summary>
 public interface ICanonicalDynamicCompilationAdapter
 {
+    /// <summary>Compiles a declared footer against the exact admitted IC plan.</summary>
+    (CompiledComposition? Composition, CompositionIssue? Issue) CompileVendorFooter(
+        string routeId, CompiledComposition admitted, VendorFooterIntent intent)
+    {
+        return (null, new CompositionIssue("rule.vendor-footer.host-admission-required",
+            "A vendor footer requires an admitted IC composition."));
+    }
+
     /// <summary>Returns a canonical fixed-capacity map-selection prerequisite, when declared.</summary>
     CanonicalMapSelectionPrerequisite? GetMapSelectionPrerequisite(string icId, string workflowId)
     {
@@ -76,7 +85,7 @@ public interface ICanonicalDynamicCompilationAdapter
         composition = null;
         metadataPlan = null;
         issues = [new CompositionIssue(
-            "capability.dynamic.captured-compilation-unsupported",
+            CapabilityCatalogIssueCodes.DynamicCapturedCompilationUnsupported,
             "This dynamic compiler does not support captured source artifacts.")];
     }
 
@@ -100,7 +109,7 @@ public interface ICanonicalDynamicCompilationAdapter
         }
         composition = null;
         metadataPlan = null;
-        issues = [new CompositionIssue("capability.dynamic.explicit-map-unsupported",
+        issues = [new CompositionIssue(CapabilityCatalogIssueCodes.DynamicExplicitMapUnsupported,
             "This dynamic compiler does not support explicit classification maps.")];
     }
 }

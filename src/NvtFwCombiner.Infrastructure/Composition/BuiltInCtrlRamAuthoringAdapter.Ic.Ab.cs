@@ -144,7 +144,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidDataException or InvalidOperationException or OverflowException)
         {
-            return Failed("input.bank-reference.invalid", exception.Message);
+            return Failed(CompositionIssueCodes.BankReferenceInvalid, exception.Message);
         }
 
         CtrlRamAuthoringCompilation Failed(string code, string message)

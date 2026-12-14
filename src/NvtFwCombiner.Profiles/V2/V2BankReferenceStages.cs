@@ -2,7 +2,8 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using static NvtFwCombiner.Profiles.V2.V2BankReferenceAdmission;
+using NvtFwCombiner.Profiles.Composition;
+using static NvtFwCombiner.Profiles.Composition.BankReferenceAdmission;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -93,7 +94,7 @@ internal static partial class V2BankReferenceStages
         }
 
         List<CompositionIssue> issues = [];
-        V2CompositionPlanCompiler.ValidateOperationOverlaps(operations, issues);
+        CompositionOperationAdmission.ValidateOperationOverlaps(operations, issues);
         RequireBankShape(issues.Count == 0, string.Join("; ", issues.Select(static issue => issue.Message)));
         return new CompositionPlan(initializations, output, spaces.Values, operations);
     }
@@ -163,7 +164,7 @@ internal static partial class V2BankReferenceStages
             operations.Add(PartialAbFinalization(finalizer, output, operations.Count));
         }
         List<CompositionIssue> issues = [];
-        V2CompositionPlanCompiler.ValidateOperationOverlaps(operations, issues);
+        CompositionOperationAdmission.ValidateOperationOverlaps(operations, issues);
         RequireBankShape(issues.Count == 0, string.Join("; ", issues.Select(static issue => issue.Message)));
         return new CompositionPlan(initializations, output, spaces.Values, operations);
     }
@@ -206,7 +207,7 @@ internal static partial class V2BankReferenceStages
                 Bind(operation.SourceSpaceId!), operation.SourceRange!.Value, Bind(operation.TargetSpaceId), operation.TargetRange,
                 operation.ScalarTransform!, operation.TargetSpaceId == bank.LocalPlan.OutputSpaceId ? overlap : operation.OverlapPolicy,
                 operation.Reason, operation.Provenance),
-            CompositionOperationKind.ExclusiveMerge => throw new ArgumentOutOfRangeException(nameof(operation)),
+            CompositionOperationKind.ExclusiveMerge or CompositionOperationKind.AppendVendorFooter => throw new ArgumentOutOfRangeException(nameof(operation)),
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 

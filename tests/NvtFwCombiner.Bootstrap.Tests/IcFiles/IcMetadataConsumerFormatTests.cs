@@ -228,8 +228,6 @@ public sealed class IcMetadataConsumerFormatTests(IcMetadataComparisonFixture fi
                 left.ConfigurationGeneration, left.ConfigurationSourceSha256, left.FamilyId, left.FamilyVersion, left.FamilyContentHash),
             (right.MapId, right.FormatId, right.DisplayName, right.TpAFormatByte, right.TpBFormatByte,
                 right.ConfigurationGeneration, right.ConfigurationSourceSha256, right.FamilyId, right.FamilyVersion, right.FamilyContentHash));
-        Assert.Null(left.PrimaryInspection);
-        Assert.Null(right.PrimaryInspection);
         IcMetadataConsumerInspectionTests.EqualResolutions(left.TpAPrimary, right.TpAPrimary);
         IcMetadataConsumerInspectionTests.EqualResolutions(left.TpBPrimary, right.TpBPrimary);
     }

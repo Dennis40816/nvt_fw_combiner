@@ -145,7 +145,7 @@ internal static class IcRuleSelector
             !DeclaresCtrlRamFact(catalog, route, declaration, pair.Key, pair.Value)))
         {
             return new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.InvalidCompilation,
-                new SourceMark(1, 1, declaration.SourcePath), "profile.v2.selection.stale"));
+                new SourceMark(1, 1, declaration.SourcePath), ProfileCompilationIssueCodes.SelectionStale));
         }
         IcFileResult<IcRuleSelection> result = Select(catalog, route.Publication.Axes.IcId, declaration.BindingId,
             declaration.Facts.SetItems(requestFacts));
@@ -203,27 +203,6 @@ internal static class IcRuleSelector
             .SelectMany(static variant => variant.Cases).SelectMany(static item => item.When.Conditions)
             .OfType<WhenCondition<IcFactValue>.EqualTo>().Where(static condition => condition.FactId == "ic-count")
             .Select(static condition => checked((int)ParseInteger(condition.Expected))).Distinct()];
-    }
-
-    // A projection of declared selectors, not another condition evaluator.
-    internal static ImmutableHashSet<string> DeclaredFacts(IcRuleBinding binding, IcRule rule)
-    {
-        IcRulePlan[] plans = [.. binding.Plans.Select(link => rule.Plans[link.PlanId])];
-        return binding.Variants.SelectMany(static variant => variant.Cases)
-            .SelectMany(static item => item.When.Conditions).SelectMany(FactIds)
-            .Concat(plans.SelectMany(static plan => plan.AllSteps)
-                .SelectMany(static step => step.When.Conditions).SelectMany(FactIds))
-            .Concat(plans.SelectMany(static plan => plan.UsesInputs))
-            .Concat(plans.SelectMany(static plan => plan.UsesInputs).Select(static id => id + ".length"))
-            .Concat(plans.SelectMany(static plan => plan.Settings).Select(static setting => "setting." + setting.Id))
-            .Concat(plans.SelectMany(static plan => plan.OptionDefaults).Select(static option => "option." + option.Id))
-            .ToImmutableHashSet(StringComparer.Ordinal);
-    }
-
-    private static IEnumerable<string> FactIds(WhenCondition<IcFactValue> condition)
-    {
-        return condition is WhenCondition<IcFactValue>.All all
-            ? all.Conditions.SelectMany(FactIds) : [condition.FactId];
     }
 }
 

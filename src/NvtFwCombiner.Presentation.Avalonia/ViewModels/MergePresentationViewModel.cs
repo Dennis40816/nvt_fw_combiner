@@ -21,23 +21,17 @@ internal sealed partial class MergePresentationViewModel : ObservableObject
         Issues = new MergeIssuePresentationViewModel(this, () => _generalMergeDraft);
         InspectionLifecycles = new(NotifyCommandStateChanged, NormalMergeMode, AbCodeMergeMode, GeneralMergeMode);
         ToggleAbSameTpCommand = new AsyncRelayCommand(ToggleAbSameTpAsync);
-        KeepTpAForAbSameTpCommand = new AsyncRelayCommand(() => KeepTpForAbSameTpAsync(
-            CompositionAddressSpaceIds.TpAInput));
-        KeepTpBForAbSameTpCommand = new AsyncRelayCommand(() => KeepTpForAbSameTpAsync(
-            CompositionAddressSpaceIds.TpBInput));
-        CancelAbSameTpConflictCommand = new RelayCommand(CancelAbSameTpConflict);
+        KeepTpAForAbSameTpCommand = CreateKeepTpCommand(CompositionAddressSpaceIds.TpAInput);
+        KeepTpBForAbSameTpCommand = CreateKeepTpCommand(CompositionAddressSpaceIds.TpBInput);
+        CancelAbSameTpConflictCommand = new RelayCommand(CloseAbSameTpConflict);
         ToggleAbDummyDpCommand = new AsyncRelayCommand(ToggleAbDummyDpAsync,
             () => CanChangeAbDummyDp && !IsAbDummyDpPromptOpen);
         ConfirmAbDummyDpCommand = new AsyncRelayCommand(ConfirmAbDummyDpAsync,
             () => CanChangeAbDummyDp && IsAbDummyDpPromptOpen);
         CancelAbDummyDpCommand = new RelayCommand(CancelAbDummyDp);
         AddGeneralMergeMappingCommand = new RelayCommand(AddGeneralMergeMapping);
-        PreviewMergeCommand = new AsyncRelayCommand(
-            () => RunMergeAsync(build: false, outputPath: null),
-            CanRunMerge);
-        BuildMergeCommand = new AsyncRelayCommand(
-            RequestBuildOutputDeliveryAsync,
-            CanRunMerge);
+        PreviewMergeCommand = new AsyncRelayCommand(() => RunMergeAsync(build: false, outputPath: null), CanRunMerge);
+        BuildMergeCommand = new AsyncRelayCommand(RequestBuildOutputDeliveryAsync, CanRunMerge);
     }
 
     public MergeIssuePresentationViewModel Issues { get; }

@@ -69,16 +69,10 @@ internal sealed class SupportMatrixCellViewModel : ObservableObject
             $"{text.SupportMatrixAuthoringLabel} · {text.SupportMatrixExecutionLabel} · " +
             $"{text.SupportMatrixPublicationLabel} · " +
             $"{text.SupportMatrixEvidenceLabel} · {text.SupportMatrixBlockerLabel}";
-        _developerAccessibleLabel = Routes.Count == 0
-            ? $"{IcId}, {WorkflowLabel}: {_developerStatusLabel}."
-            : $"{IcId}, {WorkflowLabel}: {_developerStatusLabel}; " +
-              RouteCountLabel + ".";
-        DeveloperAccessibleDetail = Routes.Count == 0
-            ? _developerAccessibleLabel
-            : _developerAccessibleLabel + " " + string.Join(
-                " ",
-                Routes.Select(static route =>
-                    route.AccessibleLabel + " " + route.ProvenanceDetail));
+        _developerAccessibleLabel = $"{IcId}, {WorkflowLabel}: {_developerStatusLabel}" +
+            (Routes.Count == 0 ? "." : $"; {RouteCountLabel}.");
+        DeveloperAccessibleDetail = _developerAccessibleLabel + string.Concat(
+            Routes.Select(static route => $" {route.AccessibleLabel} {route.ProvenanceDetail}"));
     }
 
     public string IcId { get; }
