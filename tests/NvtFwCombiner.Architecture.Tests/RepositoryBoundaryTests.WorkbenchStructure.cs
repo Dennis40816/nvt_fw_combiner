@@ -87,9 +87,8 @@ public sealed partial class RepositoryBoundaryTests
 
         Assert.Contains("MaximumContentReadBytes = 100_000_000", applicationOwner, StringComparison.Ordinal);
         Assert.Contains("CompiledTruncateCtrlRamInputNormalization", applicationOwner, StringComparison.Ordinal);
-        Assert.Contains("ResolveMaximumContentReadBytes", contentRead, StringComparison.Ordinal);
         Assert.Contains(
-            "CompiledInputArtifactInspectionService.MaximumContentReadBytes",
+            "CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(path, inputs)",
             contentRead,
             StringComparison.Ordinal);
         Assert.DoesNotContain("int.MaxValue", contentRead, StringComparison.Ordinal);
