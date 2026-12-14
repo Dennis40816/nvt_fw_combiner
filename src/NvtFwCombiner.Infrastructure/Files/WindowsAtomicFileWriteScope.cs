@@ -13,8 +13,6 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
 {
     private const int SharingViolation = 32;
     private const int StatusReparsePointEncountered = unchecked((int)0xC000050B);
-    // HRESULT_FROM_WIN32(ERROR_REPARSE_POINT_ENCOUNTERED, 4395).
-    private const int ErrorReparsePointEncountered = unchecked((int)0x8007112B);
     private const uint DirectoryAccess = 0x000000A3;
     private const uint DeleteAccess = 0x00010000;
     private const uint SynchronizeAccess = 0x00100000;
@@ -86,7 +84,7 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
             RequireExactDirectory(handle, directoryPath);
             return true;
         }
-        catch (IOException exception) when (exception.HResult == ErrorReparsePointEncountered)
+        catch (IOException exception) when (LocalFileWriteFailure.IsRedirected(exception))
         {
             return false;
         }
@@ -277,7 +275,7 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
     {
         string message = $"Could not anchor local file directory (NTSTATUS 0x{status:X8}).";
         return status == StatusReparsePointEncountered
-            ? new IOException(message, ErrorReparsePointEncountered)
+            ? new IOException(message, LocalFileWriteFailure.RedirectedHResult)
             : new IOException(message, new Win32Exception(status switch
             {
                 unchecked((int)0xC0000022) => 5,
@@ -307,7 +305,7 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
         {
             throw new IOException(
                 "Local file target directories cannot be reparse points.",
-                ErrorReparsePointEncountered);
+                LocalFileWriteFailure.RedirectedHResult);
         }
 
         const int maximumPathLength = 32_768;
@@ -330,7 +328,7 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
         {
             throw new IOException(
                 "Local file target directory changed during secure open.",
-                ErrorReparsePointEncountered);
+                LocalFileWriteFailure.RedirectedHResult);
         }
     }
 
