@@ -87,6 +87,20 @@ public interface IVendorOptionsSession
     /// </summary>
     IReadOnlyList<VendorCapability> Capabilities { get; }
 
+    /// <summary>Captures the selected, available footer method for one run.</summary>
+    Domain.Firmware.Integrity.VendorFooterIntent? FooterIntent
+    {
+        get
+        {
+            VendorCapability? footer = Capabilities.FirstOrDefault(static capability =>
+                capability is { IsAvailable: true, TypeId: VendorFooterOptionIds.TypeId } &&
+                capability.Settings.Any(static setting => setting is VendorToggleSetting { Id: VendorFooterOptionIds.Enabled, Value: true }));
+            return SelectedVendor is { } vendor && footer?.Settings.OfType<VendorChoiceSetting>()
+                .FirstOrDefault(static setting => setting.Id == VendorFooterOptionIds.Method)?.Value is { } method
+                ? new(vendor.Id, footer.Id, method) : null;
+        }
+    }
+
     /// <summary>
     /// Immediately assigns a published toggle on the selected vendor. Unknown, unavailable or read-only settings
     /// refuse without altering accepted values. A footer cannot enable without a selected published method.

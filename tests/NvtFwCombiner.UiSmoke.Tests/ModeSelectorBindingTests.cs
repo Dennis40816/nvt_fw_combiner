@@ -256,7 +256,7 @@ public sealed class ModeSelectorBindingTests
     public async Task CtrlRamModeSelectionWithRetainedBaseInspectionPublishesPageContextOnce()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        string basePath = golden.ManifestPath(golden.CaseByIc("51926").GetProperty("inputs").GetProperty("tp-input"));
+        string basePath = golden.ManifestPath(golden.CaseByIc("51926", "nt51926-gen-flash").GetProperty("inputs").GetProperty("tp-input"));
         MainWindowViewModel viewModel = await CreateViewModelAsync();
         viewModel.ShowReplaceCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";

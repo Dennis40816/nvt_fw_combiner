@@ -24,19 +24,7 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
             string addressSpaceId = $"{input.MappingId}-input";
             spaces.Add(new AddressSpace(addressSpaceId, resource.LengthBytes, AddressSpaceMutability.Immutable));
             bindings.Add(new InputArtifactBinding(addressSpaceId, input.MappingId, Path.GetFullPath(input.Source.Reference)));
-            mappings.Add(new ExplicitMapping(
-                input.MappingId,
-                100 + (index * 10),
-                ExplicitMappingOperationKind.CopyRange,
-                addressSpaceId,
-                input.SourceRange,
-                input.TargetAddressSpaceId,
-                input.TargetRange,
-                input.OverlapPolicy,
-                input.Alignment,
-                input.Reason,
-                targetRegionId: null,
-                provenance: input.Provenance));
+            mappings.Add(input.ToGeneralMergeMapping(index, addressSpaceId));
         }
 
         return (mappings, spaces, bindings);
