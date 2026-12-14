@@ -62,9 +62,9 @@ public sealed class MemoryLayoutInputAreaTests
         }
     }
 
-    /// <summary>The last declared window gets the display share without hiding the other contributors.</summary>
+    /// <summary>The narrowest covering window gets the display share, so a whole-file LDC keeps DP and TP visible.</summary>
     [Fact]
-    public void Nt51951Standard256kDisplaysWholeFileLdcOverTp()
+    public void Nt51951Standard256kKeepsDpAndTpUnderWholeFileLdc()
     {
         JsonElement standard = LoadDirectCase(ExperienceIds.StandardMerge, "51950-dp-256k");
         MemoryLayoutSnapshot layout = Project(new("NT51951", ExperienceIds.StandardMerge, "selector-free", "nt51951-standard-merge-256k"),
@@ -79,7 +79,29 @@ public sealed class MemoryLayoutInputAreaTests
         Assert.Null(shared.ContentSource);
         Assert.Equal(["dp-input", "tp-input", "ldc-input"], shared.ContributingOperations
             .SelectMany(static step => step.ExclusiveMergeSlots).Select(static slot => slot.SourceSpaceId));
-        AssertAreas(layout, ("ldc-input", MemoryArtifactKind.Ldc, [0, 0x80000]));
+        AssertAreas(layout,
+            ("dp-input", MemoryArtifactKind.Dp, [0, 0xA000, 0x37000, 0x40000]),
+            ("tp-input", MemoryArtifactKind.Tp, [0xA000, 0x37000]),
+            ("ldc-input", MemoryArtifactKind.Ldc, [0x40000, 0x80000]));
+    }
+
+    /// <summary>The 1024k map keeps the declared LDC windows; DP keeps the rest of the larger output.</summary>
+    [Fact]
+    public void Nt51951Standard1024kKeepsSelectedLdcWindows()
+    {
+        JsonElement standard = LoadDirectCase(ExperienceIds.StandardMerge, "51951-dp-512k");
+        MemoryLayoutSnapshot layout = Project(new("NT51951", ExperienceIds.StandardMerge, "selector-free", "nt51951-standard-merge-1024k"),
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["dp-input"] = PathOf(standard, "dp-input"),
+                ["tp-input"] = PathOf(standard, "tp-input"),
+                ["ldc-input"] = LdcPath(),
+            }, dpLength: 0x100000);
+
+        AssertAreas(layout,
+            ("dp-input", MemoryArtifactKind.Dp, [0, 0xA000, 0x37000, 0x41000, 0x42000, 0x43000, 0x5E000, 0x100000]),
+            ("tp-input", MemoryArtifactKind.Tp, [0xA000, 0x37000]),
+            ("ldc-input", MemoryArtifactKind.Ldc, [0x41000, 0x42000, 0x43000, 0x5E000]));
     }
 
     /// <summary>Two slots sharing a physical TP file stay separate across relocation and processor writes.</summary>
@@ -153,7 +175,8 @@ public sealed class MemoryLayoutInputAreaTests
         return new(catalog, source.Compiler);
     }
 
-    private static MemoryLayoutSnapshot Project(CapabilityRouteIdentity route, Dictionary<string, string> paths, int? count = null)
+    private static MemoryLayoutSnapshot Project(CapabilityRouteIdentity route, Dictionary<string, string> paths, int? count = null,
+        int? dpLength = null)
     {
         FirmwareArtifactPayload[] artifacts = [.. paths.Select(pair =>
         {
@@ -162,6 +185,11 @@ public sealed class MemoryLayoutInputAreaTests
             if (route.WorkflowId == ExperienceIds.AbMerge && pair.Key == "ldc-input")
             {
                 bytes = [.. bytes, .. bytes];
+            }
+            // No 1024k DP capture exists. Erased flash extends the 512k capture to the larger map.
+            if (dpLength.HasValue && pair.Key == "dp-input")
+            {
+                bytes = [.. bytes, .. Enumerable.Repeat((byte)0xFF, dpLength.Value - bytes.Length)];
             }
             return new FirmwareArtifactPayload(pair.Key, bytes);
         })];
