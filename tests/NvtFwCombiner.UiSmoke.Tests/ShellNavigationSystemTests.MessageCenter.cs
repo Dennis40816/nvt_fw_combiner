@@ -437,7 +437,7 @@ public sealed partial class ShellNavigationSystemTests
     public async Task SameTokenLkgReloadRetainsVerifiedStandardMergeSession()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         CanonicalSupportMatrixSnapshot current = Matrix("catalog:retained");
         var catalog = new SequencedCatalog(
             Result(CanonicalSupportMatrixCatalogState.Current, current),
