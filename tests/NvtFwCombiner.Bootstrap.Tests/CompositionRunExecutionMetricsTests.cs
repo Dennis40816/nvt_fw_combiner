@@ -192,8 +192,8 @@ public sealed partial class CompositionRunExecutionMetricsTests
     {
         CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
-        return await service.BuildAsync(
-            request,
+        return await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
     }
 
@@ -412,7 +412,7 @@ public sealed partial class CompositionRunExecutionMetricsTests
         }
     }
 
-    private sealed class CountingOutputWriter : ICompositionOutputWriter
+    internal sealed class CountingOutputWriter : ICompositionOutputWriter
     {
         internal int CallCount { get; private set; }
 

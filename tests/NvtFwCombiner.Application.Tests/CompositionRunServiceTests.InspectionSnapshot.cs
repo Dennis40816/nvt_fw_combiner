@@ -79,8 +79,8 @@ public sealed partial class CompositionRunServiceTests
             new FakeClock([FirstTimestamp, SecondTimestamp]),
             writer);
 
-        CompositionRunResult result = await service.BuildAsync(
-            CreateMultiReferenceReplaceRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateMultiReferenceReplaceRequest(), build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);

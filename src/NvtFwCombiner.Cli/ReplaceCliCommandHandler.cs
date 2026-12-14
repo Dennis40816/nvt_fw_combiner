@@ -1,12 +1,11 @@
 using NvtFwCombiner.Domain.Composition;
+using static NvtFwCombiner.Cli.CliApplication;
 
 namespace NvtFwCombiner.Cli;
 
 internal static partial class ReplaceCliCommandHandler
 {
-    private const int Success = 0;
-    private const int CompositionFailed = 1;
-    private const int UsageError = 64;
+    private const int UsageError = CliApplication.UsageError;
 
     internal static async Task<int> RunAsync(
         CliCompositionServices services,
@@ -18,66 +17,22 @@ internal static partial class ReplaceCliCommandHandler
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(localFiles);
-        if (args.Length == 0 || args[0] is "--help")
+        (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
+            ExperienceIds.CtrlRamReplace, args, ["--ic-num", "--base", .. CtrlRamChoiceOptions],
+            ["--ctrlram"], [], output, error).ConfigureAwait(false);
+        if (options is null)
         {
-            await WriteUsageAsync(output).ConfigureAwait(false);
-            return args.Length == 0 ? UsageError : Success;
+            return exitCode;
         }
-
-        string action = args[0];
-        if (action is not ("preview" or "build"))
-        {
-            await error.WriteLineAsync($"error: unknown {ExperienceIds.CtrlRamReplace} command '{action}'").ConfigureAwait(false);
-            return UsageError;
-        }
-
-        List<string> valueOptions =
-        [
-            "--profile",
-            "--ic-num",
-            "--base",
-            "--output",
-            "--report",
-            "--ctrlram",
-            CliBundleOptions.ParentOption,
-            CliBundleOptions.NameOption,
-            .. CtrlRamChoiceOptions,
-        ];
-        if (!CliOptionParser.TryParse(
-                args[1..],
-                valueOptions,
-                ["--ctrlram"],
-                [],
-                error,
-                out ParsedCliOptions options))
+        if (!options.RequireOption("--profile", error, out string? selector))
         {
             return UsageError;
         }
 
-        string? profileSelector = await CliCompositionRunSupport.GetProfileSelectorAsync(
-                action, options.Values, error)
-            .ConfigureAwait(false);
-        if (profileSelector is null)
-        {
-            return UsageError;
-        }
-
-        if (!TryResolveIc(services.Capabilities, profileSelector, out string? icId))
-        {
-            return await UnknownReplaceProfileAsync(ExperienceIds.CtrlRamReplace, profileSelector, error)
-                .ConfigureAwait(false);
-        }
-
-        int exitCode = await RunCtrlRamReplaceAsync(
-                services,
-                localFiles,
-                action,
-                icId,
-                options,
-                output,
-                error,
-                cancellationToken)
-            .ConfigureAwait(false);
-        return exitCode;
+        string? icId = ResolveIc(services.Capabilities.GetIcIds(), selector);
+        return icId is null
+            ? await UnknownReplaceProfileAsync(ExperienceIds.CtrlRamReplace, selector, error).ConfigureAwait(false)
+            : await RunCtrlRamReplaceAsync(services, localFiles, args[0] == "build", icId, options, output, error,
+                cancellationToken).ConfigureAwait(false);
     }
 }

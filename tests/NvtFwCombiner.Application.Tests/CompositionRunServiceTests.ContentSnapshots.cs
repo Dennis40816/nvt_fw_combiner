@@ -15,7 +15,7 @@ public sealed partial class CompositionRunServiceTests
     public async Task BuildValidatesEverySharedArtifactBindingStamp(bool sameLength)
     {
         byte[] sharedBytes = [0x11, 0x22, 0x33, 0x44];
-        FileStamp accepted = FileStamp.FromBytes(sharedBytes);
+        var accepted = FileStamp.FromBytes(sharedBytes);
         FileStamp conflicting = new(
             sameLength ? accepted.AcceptedLength : accepted.AcceptedLength - 1,
             sameLength ? new string('0', 64) : accepted.Sha256);
@@ -33,7 +33,7 @@ public sealed partial class CompositionRunServiceTests
                 CompiledInputArtifactClass.Auxiliary, acceptedContentStamp: conflicting),
         ]);
 
-        CompositionRunResult result = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.Equal(1, reader.ReadCount);
@@ -90,8 +90,8 @@ public sealed partial class CompositionRunServiceTests
             await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
         reader.Set("dp-artifact", [1, 2, 9, 4]);
 
-        CompositionRunResult build = await service.BuildAsync(
-            request,
+        CompositionRunResult build = await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, build.Status);

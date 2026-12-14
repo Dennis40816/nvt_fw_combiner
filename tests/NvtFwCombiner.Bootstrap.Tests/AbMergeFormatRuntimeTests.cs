@@ -24,10 +24,10 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData(true, 0x97, "desay")]
     public async Task MissingConfigurationBuildsAbInputsWithoutSavingAsync(bool deleteOverride, byte format, string expected)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-first-use-defaults");
+        using var workspace = TempWorkspace.Create("ab-first-use-defaults");
         string path = workspace.PathFor("format.json");
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
-        Assert.True((await ((NvtFwCombiner.Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
+        Assert.True((await ((Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
         CompositionHostServices host = CompositionHostServices.Create(environment,
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: path);
@@ -46,13 +46,12 @@ public sealed partial class AbMergeFormatRuntimeTests
             [new("tp-a-input", a, File.ReadAllBytes(a)), new("tp-b-input", b, File.ReadAllBytes(b))],
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(issue => issue.Message)));
-        NvtFwCombiner.Application.Composition.CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        Application.Composition.CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         Assert.Equal(expected, proposal.Confirmation!.Format!.FormatId);
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         string output = workspace.PathFor("output.bin");
         CompositionRunResult run = await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-                new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b },
                 build: true, outputPath: output, actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(run.Succeeded, CompositionRunReportJson.Serialize(run));
@@ -68,7 +67,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData(0x84, 2, TopologyRequirementKind.Cascade)]
     public async Task OutputConfirmationRetainsCompiledTopologyConstraintAsync(byte format, byte bCount, TopologyRequirementKind expectedKind)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("confirmation-topology");
+        using var workspace = TempWorkspace.Create("confirmation-topology");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -92,7 +91,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData(true)]
     public async Task OutputConfirmationKeepsPerBindingFactsAndExactOutputSizeAsync(bool sameFile)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("output-confirmation-facts");
+        using var workspace = TempWorkspace.Create("output-confirmation-facts");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -145,7 +144,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData("rules")]
     public async Task OutputConfirmationRejectsChangedConfigurationAsync(string change)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("output-confirmation-current");
+        using var workspace = TempWorkspace.Create("output-confirmation-current");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -174,8 +173,8 @@ public sealed partial class AbMergeFormatRuntimeTests
     [Fact]
     public async Task LegacyOutputConfirmationKeepsFormatAbsentAndAdditionalDeliverySeparateAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("legacy-confirmation");
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        using var workspace = TempWorkspace.Create("legacy-confirmation");
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         CompiledAuthoringSessionPreparation prepared = host.AbMergeAuthoring.PrepareSession(
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51932", null,
             [new("tp-a-input", workspace.PathFor("a.bin"), (byte[])[.. CreateTp(0x84, 1), .. new byte[0x9000]]), new("tp-b-input", workspace.PathFor("b.bin"), (byte[])[.. CreateTp(0x84, 1), .. new byte[0x9000]])], AbMergeDpMode.Dummy);
@@ -197,7 +196,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData(0x80001)]
     public async Task OutputConfirmationPreservesDpInspectionExpectationsAsync(int dpLength)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("confirmation-dp-expectation");
+        using var workspace = TempWorkspace.Create("confirmation-dp-expectation");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -235,7 +234,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData("mismatch")]
     public async Task InputFormatFactsRequireSuccessfulAdmissionAsync(string state)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-input-format-facts");
+        using var workspace = TempWorkspace.Create("ab-input-format-facts");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -283,7 +282,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData("unreadable")]
     public async Task FirstConfigurationSavePreservesInputRequirementsAsync(string inputState)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-source-retention");
+        using var workspace = TempWorkspace.Create("ab-format-source-retention");
         _ = workspace.Write("format.json", "invalid"u8.ToArray());
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
@@ -358,7 +357,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [Fact]
     public async Task PreCompilationSourceCaptureIsImmutableAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-source-copy");
+        using var workspace = TempWorkspace.Create("ab-format-source-copy");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         byte[] source = CreateTp(0x97, 1);
@@ -379,9 +378,9 @@ public sealed partial class AbMergeFormatRuntimeTests
     [Fact]
     public async Task ConfigurationSaveDuringExecutionKeepsCapturedOutputAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-running-capture");
+        using var workspace = TempWorkspace.Create("ab-format-running-capture");
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
-        Assert.True((await ((NvtFwCombiner.Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
+        Assert.True((await ((Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
         CompositionHostServices host = CompositionHostServices.Create(environment,
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
@@ -398,7 +397,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.True(prepared.Succeeded);
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         var request = new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-            new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b }, build: false,
+            build: false,
             previewOutputFileName: "captured.bin", actionReadiness: readiness);
         CompositionRunResult baseline = await host.CompositionExecution.ExecuteAsync(request,
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
@@ -462,7 +461,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             CapabilityActionReadinessSnapshot? nextReadiness = await host.AbMergeAuthoring.GetActionReadinessAsync(
                 updated.Snapshot, TestContext.Current.CancellationToken);
             var nextRequest = new AcceptedCompositionExecutionRequest(updated.Snapshot,
-                new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b }, build: false,
+                build: false,
                 previewOutputFileName: "next.bin", actionReadiness: nextReadiness);
             CompositionRunResult nextRun = await host.CompositionExecution.ExecuteAsync(nextRequest,
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
@@ -528,7 +527,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     public async Task FormatReportRequiresExactCompiledAndInputIdentityAsync(string scenario)
     {
         ArgumentNullException.ThrowIfNull(scenario);
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-report-identity");
+        using var workspace = TempWorkspace.Create("ab-format-report-identity");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -591,7 +590,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.Equal(captured.ConfigurationSourceSha256, summary.ConfigurationSourceSha256);
         string serialized = JsonSerializer.Serialize(summary, AbMergeFormatReportJsonContext.Default.AbMergeFormatRunSummary);
         Assert.DoesNotContain(path, serialized, StringComparison.OrdinalIgnoreCase);
-        using JsonDocument document = JsonDocument.Parse(serialized);
+        using var document = JsonDocument.Parse(serialized);
         Assert.Equal(
             ["ConfigurationGeneration", "ConfigurationSourceSha256", "DisplayName", "FamilyContentHash", "FamilyId",
                 "FamilyVersion", "FormatId", "TpA", "TpB"],
@@ -648,7 +647,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData("publication", true, true)]
     public async Task ReapplicationRetainsSnapshotOwnershipAcrossWaitAsync(string mutation, bool preCompilation, bool blockedResolution)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-reapply-race");
+        using var workspace = TempWorkspace.Create("ab-format-reapply-race");
         var environment = new ExternalProcessorEnvironmentLoader();
         CompositionHostServices host = CompositionHostServices.Create(environment,
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
@@ -688,7 +687,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             entered.SetResult();
             return resume.Task;
         });
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         Task<CompiledAuthoringSessionPreparation?> pending = owner.ReapplyAcceptedInputsAsync(session, cancellation.Token).AsTask();
         await WaitForEntryAsync(entered.Task, pending);
         if (mutation == "new-input") { Assert.True(session.BeginSlotFileInspection("tp-a-input", "new-a.bin").Succeeded); }
@@ -730,7 +729,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [Fact]
     public async Task ReapplicationRetriesRetainedInputsAfterInvalidConfigurationAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-reapply");
+        using var workspace = TempWorkspace.Create("ab-format-reapply");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -771,7 +770,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData(true)]
     public async Task EquivalentConfigurationReassessesAcceptedBytesWithoutReopeningPathsAsync(bool aliasChange)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-equivalent-run");
+        using var workspace = TempWorkspace.Create("ab-format-equivalent-run");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -824,7 +823,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [Fact]
     public async Task LegacyReadinessNeverAcquiresFormatConfigurationAsync()
     {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         var owner = new AbMergeAuthoringExperience(host.Compiler, host.Catalog, new ExternalProcessorEnvironmentLoader(),
             _ => throw new InvalidOperationException("Legacy policy must not request Config."));
         CompiledAuthoringSessionPreparation prepared = owner.PrepareSession(new AuthoringSessionState(ExperienceIds.AbMerge), "NT51929", null,
@@ -842,9 +841,9 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData(true)]
     public async Task EquivalentConfigurationKeepsAcceptedPlanAndBytesAsync(bool removeCustom)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-equivalent-plan");
+        using var workspace = TempWorkspace.Create("ab-format-equivalent-plan");
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
-        Assert.True((await ((NvtFwCombiner.Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
+        Assert.True((await ((Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
         CompositionHostServices host = CompositionHostServices.Create(environment,
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
@@ -862,7 +861,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(
             prepared.Snapshot!, TestContext.Current.CancellationToken);
         var request = new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-            new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b }, build: false,
+            build: false,
             previewOutputFileName: "equivalent.bin", actionReadiness: readiness);
         CompositionRunResult baseline = await host.CompositionExecution.ExecuteAsync(request,
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
@@ -900,7 +899,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData("mismatch", true)]
     public async Task ChangedConfigurationBlocksAcceptedAbRunAsync(string change, bool execution)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-fresh-run");
+        using var workspace = TempWorkspace.Create("ab-format-fresh-run");
         string configurationPath = workspace.PathFor("format.json");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: configurationPath);
@@ -933,8 +932,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             }, static _ => false, new FakeClock([]), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
             new FileContentSnapshotInspector());
             CompositionPreRunRefusalException failure = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() => executor.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b },
-                    build: true, outputPath: output), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
+                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, build: true, outputPath: output), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
             Assert.Contains(expectedCode, failure.Message, StringComparison.Ordinal);
             Assert.Contains(failure.Issues, issue => issue.Code == expectedCode);
             Assert.Equal(0, acquisitions);
@@ -964,7 +962,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData(true, true)]
     public async Task ConfigurationWaitCannotCrossPublicationOrCancellationAsync(bool inspection, bool cancel)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-capture-boundary");
+        using var workspace = TempWorkspace.Create("ab-format-capture-boundary");
         var environment = new ExternalProcessorEnvironmentLoader();
         CompositionHostServices host = CompositionHostServices.Create(environment,
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
@@ -977,7 +975,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             entered.SetResult();
             return resume.Task;
         });
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var session = new AuthoringSessionState(ExperienceIds.AbMerge);
         CompiledAuthoringSessionPreparation? prepared = null;
         AbMergeInspectionBatch? inspected = null;
@@ -1034,7 +1032,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [Fact]
     public async Task CancelledLegacyPreparationCannotMutateSessionAsync()
     {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         var session = new AuthoringSessionState(ExperienceIds.AbMerge);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
@@ -1064,8 +1062,8 @@ public sealed partial class AbMergeFormatRuntimeTests
     [Fact]
     public async Task LegacySingleSlotInspectionRetainsOriginalExactAuthorityAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-legacy-partial");
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        using var workspace = TempWorkspace.Create("ab-legacy-partial");
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         var session = new AuthoringSessionState(ExperienceIds.AbMerge);
         CompiledAuthoringSelectionSnapshot initial = host.AbMergeAuthoring.GetAuthoringSnapshot("NT51929", null,
             [], new Dictionary<string, FileStamp>(), new AuthoringRevision(1));
@@ -1095,7 +1093,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData("publication-rollover", 0x84)]
     public async Task FormatBatchAdoptionRetainsSourceLeaseOwnershipAsync(string mutation, byte format)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-adoption");
+        using var workspace = TempWorkspace.Create("ab-format-adoption");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -1147,7 +1145,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [Fact]
     public void FormatDiscoveryAndLegacyEntryPointCannotCompileAnAssumedFormat()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-discovery");
+        using var workspace = TempWorkspace.Create("ab-format-discovery");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         CompiledAuthoringSelectionSnapshot selection = host.AbMergeAuthoring.GetAuthoringSnapshot("NT51950", "cascade",
@@ -1167,7 +1165,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData(true)]
     public async Task AsyncFileInspectionUsesCapturedFormatAsync(bool invalidPrimary)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-file-inspection");
+        using var workspace = TempWorkspace.Create("ab-format-file-inspection");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(
@@ -1205,7 +1203,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     public async Task SavedFormatSelectsActualAbProfileAsync(
         string icId, string? topology, byte actualCount, byte format, string expectedProfile, string expectedMap)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-runtime");
+        using var workspace = TempWorkspace.Create("ab-format-runtime");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(
@@ -1244,7 +1242,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     [InlineData("invalid-primary", "AB_FORMAT_PRIMARY_INVALID")]
     public async Task InvalidCurrentFormatCannotPrepareLegacyOutputAsync(string failure, string expectedCode)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-runtime-invalid");
+        using var workspace = TempWorkspace.Create("ab-format-runtime-invalid");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         if (failure == "invalid-config") { _ = workspace.Write("format.json", "invalid"u8.ToArray()); }

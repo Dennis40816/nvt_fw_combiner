@@ -110,8 +110,8 @@ public sealed partial class CompositionRunServiceTests
         CompositionRunRequest request = CreateFirmwareConfigBackupValidationRequest();
 
         CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
-        CompositionRunResult build = await service.BuildAsync(
-            request,
+        CompositionRunResult build = await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
@@ -311,10 +311,9 @@ public sealed partial class CompositionRunServiceTests
     public void UnexpectedChangesKeepSeparateSemantics()
     {
         byte[] reference = new byte[4];
-        byte[] output = [0xAB, 0, 0xAB, 0];
         List<OutputDifferenceSummary> rows = CompositionRunService.CreateOutputDifferences(
-            CreateNumericReplaceRequest("2"), reference,
-            new Dictionary<string, byte[]> { ["reference-base"] = reference }, output);
+            CreateNumericReplaceRequest("2"), new Dictionary<string, byte[]> { ["reference-base"] = reference },
+            reference, new byte[] { 0xAB, 0, 0xAB, 0 });
 
         Assert.Equal([new ByteRange(0, 1), new ByteRange(2, 1)], rows.Select(row => row.Range));
         string hash = FileStamp.FromBytes([0xAB]).Sha256;

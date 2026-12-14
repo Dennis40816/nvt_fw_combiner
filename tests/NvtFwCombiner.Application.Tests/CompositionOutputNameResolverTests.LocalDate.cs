@@ -19,8 +19,8 @@ public sealed partial class CompositionOutputNameResolverTests
     public async Task LocalCalendarNamesMatchBundleDates(int offsetHours, string timestamp, string expectedDate)
     {
         ArgumentNullException.ThrowIfNull(timestamp);
-        DateTimeOffset instant = DateTimeOffset.Parse(timestamp, CultureInfo.InvariantCulture);
-        TimeZoneInfo zone = TimeZoneInfo.CreateCustomTimeZone("naming-fixed", TimeSpan.FromHours(offsetHours), "Fixed", "Fixed");
+        var instant = DateTimeOffset.Parse(timestamp, CultureInfo.InvariantCulture);
+        var zone = TimeZoneInfo.CreateCustomTimeZone("naming-fixed", TimeSpan.FromHours(offsetHours), "Fixed", "Fixed");
         CompositionRunResult result = await BuildWithLocalCalendarAsync(instant, instant.AddSeconds(2), zone);
         OutputNamingSummary naming = Assert.IsType<OutputNamingSummary>(result.Report.OutputNaming);
         CompositionOutputPreparation preparation = new(new CompositionOutputNamePreview(result.OutputFileName, naming, []), []);
@@ -42,7 +42,7 @@ public sealed partial class CompositionOutputNameResolverTests
     public async Task CrossingLocalMidnightReadsOneNamingInstant()
     {
         DateTimeOffset started = new(2026, 7, 28, 15, 59, 59, TimeSpan.Zero);
-        TimeZoneInfo zone = TimeZoneInfo.CreateCustomTimeZone("naming-midnight", TimeSpan.FromHours(8), "Midnight", "Midnight");
+        var zone = TimeZoneInfo.CreateCustomTimeZone("naming-midnight", TimeSpan.FromHours(8), "Midnight", "Midnight");
         CompositionRunResult result = await BuildWithLocalCalendarAsync(started, started.AddSeconds(2), zone);
         OutputNamingSummary naming = Assert.IsType<OutputNamingSummary>(result.Report.OutputNaming);
         CompositionOutputPreparation preparation = new(new CompositionOutputNamePreview(result.OutputFileName, naming, []), []);
@@ -66,7 +66,7 @@ public sealed partial class CompositionOutputNameResolverTests
     public async Task LocalCalendarUsesDaylightRuleAtCapturedInstant(string timestamp, string expectedDate, int expectedHour, int expectedOffset)
     {
         ArgumentNullException.ThrowIfNull(timestamp);
-        DateTimeOffset instant = DateTimeOffset.Parse(timestamp, CultureInfo.InvariantCulture);
+        var instant = DateTimeOffset.Parse(timestamp, CultureInfo.InvariantCulture);
         TimeZoneInfo zone = DaylightNamingZone();
         FakeClock clock = new([], zone);
         DateTimeOffset local = clock.ToLocalTime(instant);
@@ -96,7 +96,7 @@ public sealed partial class CompositionOutputNameResolverTests
             CompiledOutputNamingRequirement.NormalFlashCodeV1Template, outputNamingInspection: accepted,
             outputNamingAdmission: CreateAdmission(composition, fixture));
 
-        CompositionRunResult result = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(fixture.Bytes, result.OutputBytes.ToArray());
@@ -106,9 +106,9 @@ public sealed partial class CompositionOutputNameResolverTests
 
     private static TimeZoneInfo DaylightNamingZone()
     {
-        TimeZoneInfo.TransitionTime spring = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 2, DayOfWeek.Sunday);
-        TimeZoneInfo.TransitionTime autumn = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 11, 1, DayOfWeek.Sunday);
-        TimeZoneInfo.AdjustmentRule rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+        var spring = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 2, DayOfWeek.Sunday);
+        var autumn = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 11, 1, DayOfWeek.Sunday);
+        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
             new DateTime(2020, 1, 1), new DateTime(2030, 12, 31), TimeSpan.FromHours(1), spring, autumn);
         return TimeZoneInfo.CreateCustomTimeZone("naming-daylight", TimeSpan.FromHours(-5), "Daylight test", "Standard", "Daylight", [rule]);
     }

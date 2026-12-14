@@ -23,9 +23,6 @@ internal sealed record AbMergeFormatSelection(
     FirmwareMetadataStructureResolution TpBPrimary)
 {
     internal AbMergeTopologyAdmissionResult? Topology { get; init; }
-
-    // Migration evidence only; remove with the snapshot-based overload after its callers migrate.
-    internal MetadataInspectionSnapshot? PrimaryInspection { get; init; }
 }
 
 /// <summary>A terminal format selection or blocking issues, never a partial fallback.</summary>
@@ -42,43 +39,6 @@ internal sealed class AbMergeFormatAdmissionResult(
 /// <summary>Chooses a declared AB map from canonical primary facts and admitted configuration.</summary>
 internal static partial class AbMergeFormatAdmission
 {
-    // Transitional, provenance-checked adapter. Classification exists only in the discovery overload.
-    internal static AbMergeFormatAdmissionResult Assess(
-        FirmwareFamilyResolutionDefinition family,
-        string memberId,
-        EventBufferFormatConfigurationState? state,
-        MetadataInspectionSnapshot? primary,
-        TopologySelection? selectedTopology,
-        IReadOnlyCollection<FirmwareBinInspectionArtifact>? artifacts,
-        IReadOnlyList<CompiledComposition> inputCandidates)
-    {
-        ArgumentNullException.ThrowIfNull(family);
-        ArgumentException.ThrowIfNullOrWhiteSpace(memberId);
-        if (family.AbFormatPolicy is not { } policy)
-        {
-            return Blocked("AB_FORMAT_NOT_DECLARED", "The selected family declares no AB format policy.");
-        }
-
-        if (AdmitCurrentConfiguration(policy, state) is null)
-        {
-            return Blocked("AB_FORMAT_CONFIGURATION_INVALID", "Save a valid Event Buffer Format configuration for this scope.");
-        }
-
-        FirmwareBinInspectionArtifact[] payloads = artifacts is null ? [] : [.. artifacts];
-        if (primary is null || !HasUniqueArtifacts(payloads) ||
-            !TryGetPrimary(family, memberId, primary, policy.PrimaryBindings.TpAStructureId, policy.PrimaryBindings, out _, out FirmwareArtifactIdentity? identityA) ||
-            !TryGetPrimary(family, memberId, primary, policy.PrimaryBindings.TpBStructureId, policy.PrimaryBindings, out _, out FirmwareArtifactIdentity? identityB) ||
-            FindMatchingArtifact(payloads, identityA!) is null || FindMatchingArtifact(payloads, identityB!) is null)
-        {
-            return InvalidPrimary();
-        }
-
-        AbMergeFormatAdmissionResult result = Assess(family, memberId, state, selectedTopology, payloads, inputCandidates);
-        return result.Selection is { } selection
-            ? new(selection with { PrimaryInspection = primary }, result.Issues)
-            : result;
-    }
-
     internal static AbMergeFormatAdmissionResult Assess(
         FirmwareFamilyResolutionDefinition family,
         string memberId,
@@ -187,44 +147,6 @@ internal static partial class AbMergeFormatAdmission
             [.. policy.Formats.Select(format => new EventBufferFormatIdentity(format.UniqueId, format.DisplayName))],
             [.. configuration.Entries.Select(entry => new EventBufferFormatDraftEntry(entry.UniqueId, entry.AliasName,
                 [.. entry.RecognitionValues.Select(value => (int)value)]))]).Configuration;
-    }
-
-    private static bool TryGetPrimary(
-        FirmwareFamilyResolutionDefinition family, string memberId, MetadataInspectionSnapshot snapshot,
-        string structureId, FirmwareAbPrimaryBindings bindings, out byte value, out FirmwareArtifactIdentity? identity)
-    {
-        value = default;
-        identity = null;
-        MetadataInspectionResult[] results = [.. snapshot.Results.Where(result =>
-            result.PlanEntry.Definition.StructureDefinition.StructureId == structureId)];
-        if (results.Length != 1)
-        {
-            return false;
-        }
-
-        MetadataInspectionResult result = results[0];
-        MetadataPlanEntry entry = result.PlanEntry.Definition;
-        if (entry.FamilyDefinition.FamilyId != family.FamilyId ||
-            entry.FamilyDefinition.FamilyVersion != family.FamilyVersion ||
-            entry.FamilyDefinition.FamilyContentHash != family.FamilyContentHash ||
-            entry.ResolvedMap.MemberId != memberId ||
-            !family.TryResolveStructure(entry.ResolvedMap.ImageMap.MapId, structureId, out FirmwareMetadataStructure? canonical) ||
-            !ReferenceEquals(canonical, entry.StructureDefinition) ||
-            result.State != MetadataInspectionState.Value ||
-            result.Resolution?.Resolved is not { } resolved ||
-            !ReferenceEquals(resolved.StructureDefinition, canonical) ||
-            !snapshot.ArtifactIdentities.Contains(resolved.ArtifactIdentity))
-        {
-            return false;
-        }
-
-        if (!TryGetDecodedPrimary(result.Resolution, bindings, out value))
-        {
-            return false;
-        }
-
-        identity = resolved.ArtifactIdentity;
-        return true;
     }
 
     private static bool TryGetDecodedPrimary(

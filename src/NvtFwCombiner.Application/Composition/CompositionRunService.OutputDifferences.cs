@@ -6,12 +6,36 @@ namespace NvtFwCombiner.Application.Composition;
 
 public sealed partial class CompositionRunService
 {
+    private static (string? OutputSpaceId, string? ReferenceSpaceId, byte[]? ReferenceBytes) GetInspectionReference(
+        CompositionRunRequest request,
+        CompositionExecutionStatus executionStatus,
+        IReadOnlyDictionary<string, byte[]> inputBytes,
+        int outputLength)
+    {
+        if (executionStatus != CompositionExecutionStatus.Succeeded ||
+            request.CompiledComposition.V2Details.CompositionKind != CompositionKind.Replace ||
+            request.CompiledComposition.Plan.OutputInitialization.Kind != ImageInitializationKind.Reference ||
+            request.CompiledComposition.Plan.OutputInitialization.ReferenceSpaceId is not { } candidateSpaceId ||
+            !inputBytes.TryGetValue(candidateSpaceId, out byte[]? candidateBytes) ||
+            candidateBytes.Length != outputLength)
+        {
+            return (null, null, null);
+        }
+
+        return (request.CompiledComposition.Plan.OutputSpaceId, candidateSpaceId, candidateBytes);
+    }
+
     internal static List<OutputDifferenceSummary> CreateOutputDifferences(
         CompositionRunRequest request,
-        byte[] referenceBytes,
         IReadOnlyDictionary<string, byte[]> inputBytes,
+        byte[]? referenceBytes,
         ReadOnlyMemory<byte> outputBytes)
     {
+        if (referenceBytes is null)
+        {
+            return [];
+        }
+
         IReadOnlyList<ByteRange> changedRanges = ByteDiff.FindChangedRanges(referenceBytes, outputBytes.Span);
         if (changedRanges.Count == 0)
         {

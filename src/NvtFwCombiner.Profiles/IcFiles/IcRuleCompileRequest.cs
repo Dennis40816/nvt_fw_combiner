@@ -47,6 +47,7 @@ internal sealed record IcRuleCompileRequest(
     ImmutableArray<ExplicitMapping> Mappings,
     ImmutableDictionary<string, IcResolvedProcessor> Processors)
 {
+    internal IcRuntimeReferenceInputs? PreparedReference { get; init; }
     internal V2RuntimeReferenceReplaceFirmwareVersionEdit? FirmwareVersionEdit { get; init; }
     internal FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? FirmwareVersionMap { get; init; }
 }
@@ -59,6 +60,7 @@ internal sealed record IcCompiledRulePlan(CompositionPlan Plan, IcNaming Naming)
     internal ImmutableArray<CompiledValidationRequirement> Validations { get; init; } = [];
     internal ImmutableArray<FirmwareArtifactPayload> CapturedReferences { get; init; } = [];
     internal ImmutableDictionary<string, ImmutableArray<CompiledValidationRequirement>> BankValidations { get; init; } = [];
+    internal ImmutableArray<(BankReferencePlanBinding Binding, IcCompiledBankLocal Local)> BankLocals { get; init; } = [];
 }
 
 // The caller captures bytes once. Neither this request nor its local slices enter a catalog or cache.
@@ -71,6 +73,11 @@ internal sealed record IcBankReplaceRequest(
     string BankInstanceId, ImmutableArray<ExplicitMapping> Mappings,
     ImmutableArray<IcResolvedInput> TpSources, IcResolvedProcessor Processor)
 {
+    internal IcRuntimeReferenceInputs? PreparedReference { get; init; }
     internal V2RuntimeReferenceReplaceFirmwareVersionEdit? FirmwareVersionEdit { get; init; }
     internal FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? FirmwareVersionMap { get; init; }
+    internal IcCompiledBankLocal? PreparedLocal { get; init; }
 }
+
+internal sealed record IcCompiledBankLocal(
+    IcRuleSelection Selection, IcRuleCompileRequest Request, IcCompiledRulePlan Compiled);

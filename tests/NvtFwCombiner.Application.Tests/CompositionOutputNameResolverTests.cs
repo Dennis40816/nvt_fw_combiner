@@ -217,7 +217,7 @@ public sealed partial class CompositionOutputNameResolverTests
                 new ByteRange(AcceptedBytes, CapacityBytes - AcceptedBytes)) : null);
 
         OutputNameResolution resolved = CompiledOutputNameResolver.Resolve(request,
-            new Dictionary<string, byte[]> { [ArtifactBindingId] = fixture.Bytes }, [summary], RunTime);
+            new Dictionary<string, byte[]> { [ArtifactBindingId] = fixture.Bytes }, [summary], RunTime, RunTime);
 
         Assert.Null(resolved.Summary);
         CompositionIssue issue = Assert.Single(resolved.Issues);

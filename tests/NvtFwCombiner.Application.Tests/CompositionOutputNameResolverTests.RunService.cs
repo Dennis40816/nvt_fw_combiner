@@ -84,7 +84,7 @@ public sealed partial class CompositionOutputNameResolverTests
             outputNamingAdmission: CreateAdmission(composition, fixture));
 
         CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
-        CompositionRunResult build = await service.BuildAsync(request, CancellationToken.None);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(request, build: true, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
         Assert.Equal("NT51929_FlashCode_D8205T8004_20260728.bin", preview.Report.Output.FileName);

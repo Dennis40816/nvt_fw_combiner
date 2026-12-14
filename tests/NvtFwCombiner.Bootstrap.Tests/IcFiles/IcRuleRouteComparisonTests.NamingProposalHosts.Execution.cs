@@ -13,12 +13,11 @@ public sealed partial class IcRuleRouteComparisonTests
 {
     private static async Task<(CompositionOutputBundleProposal Proposal, CompositionRunResult Build,
         CompositionOutputBundleDestinationValidation[] Validations)> ExecuteNamingProposalHostAsync(
-        CompositionHostServices host, ActiveSessionSnapshot session, Dictionary<string, string> paths,
-        CapabilityActionReadinessSnapshot? readiness, FakeClock clock, TempWorkspace workspace, string side)
+        CompositionHostServices host, ActiveSessionSnapshot session, CapabilityActionReadinessSnapshot? readiness, FakeClock clock, TempWorkspace workspace, string side)
     {
         (CompositionOutputBundleProposal prepared, CompositionRunResult build,
             CompositionOutputBundleDestinationValidation[] validations) = await PrepareAndExecuteNamingProposalHostAsync(
-                host, session, paths, readiness, clock, workspace, side);
+                host, session, readiness, clock, workspace, side);
         CompositionOutputPreparation resolved = prepared.OutputPreparation;
         Assert.True(build.Succeeded, CompositionRunReportJson.Serialize(build));
         Assert.Same(session.ExactCapability, build.ResolvedCapability);
@@ -32,8 +31,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
     internal static async Task<(CompositionOutputBundleProposal Proposal, CompositionRunResult Build,
         CompositionOutputBundleDestinationValidation[] Validations)> PrepareAndExecuteNamingProposalHostAsync(
-        CompositionHostServices host, ActiveSessionSnapshot session, Dictionary<string, string> paths,
-        CapabilityActionReadinessSnapshot? readiness, FakeClock clock, TempWorkspace workspace, string side)
+        CompositionHostServices host, ActiveSessionSnapshot session, CapabilityActionReadinessSnapshot? readiness, FakeClock clock, TempWorkspace workspace, string side)
     {
         AbMergeAuthoringExperience ab = Assert.IsType<AbMergeAuthoringExperience>(host.AbMergeAuthoring);
         // Host factory fixes SystemClock. Bind the same production classes to this host's real publication,
@@ -69,8 +67,7 @@ public sealed partial class IcRuleRouteComparisonTests
         string directory = workspace.PathFor(side);
         _ = Directory.CreateDirectory(directory);
 
-        CompositionRunResult build = await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, paths,
-            build: true, actionReadiness: readiness, outputBundle: prepared.CreateIntent(directory, prepared.FolderName, additional)),
+        CompositionRunResult build = await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, build: true, actionReadiness: readiness, outputBundle: prepared.CreateIntent(directory, prepared.FolderName, additional)),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         return (prepared, build, [validation, invalid]);

@@ -54,23 +54,21 @@ public sealed partial class IcRuleRouteComparisonTests
             output.WriteLine($"{witness.CaseId} | formal/synthetic naming witness; runtime parity only, not Golden");
             using var outputs = TempWorkspace.Create("naming-proposal-output");
 
-            await CompareNamingProposalAndBuildAsync(v2, expectedSession, current, actualSession, paths,
-                outputs, expectedReadiness, actualReadiness);
+            await CompareNamingProposalAndBuildAsync(v2, expectedSession, current, actualSession, outputs, expectedReadiness, actualReadiness);
         }
     }
 
     private async Task CompareNamingProposalAndBuildAsync(CompositionHostServices v2, ActiveSessionSnapshot expectedSession,
-        CompositionHostServices current, ActiveSessionSnapshot actualSession, Dictionary<string, string> paths,
-        TempWorkspace workspace, CapabilityActionReadinessSnapshot? expectedReadiness, CapabilityActionReadinessSnapshot? actualReadiness)
+        CompositionHostServices current, ActiveSessionSnapshot actualSession, TempWorkspace workspace, CapabilityActionReadinessSnapshot? expectedReadiness, CapabilityActionReadinessSnapshot? actualReadiness)
     {
         // UTC is still July 28 while the injected local date is July 29. Both graphs consume this same clock.
         DateTimeOffset instant = new(2026, 7, 28, 20, 0, 0, TimeSpan.Zero);
         var zone = TimeZoneInfo.CreateCustomTimeZone("naming-test-plus-eight", TimeSpan.FromHours(8), "Test +08", "Test +08");
         FakeClock clock = new(Enumerable.Repeat(instant, 32), zone);
         (CompositionOutputBundleProposal expected, CompositionRunResult expectedBuild, CompositionOutputBundleDestinationValidation[] expectedValidations) =
-            await ExecuteNamingProposalHostAsync(v2, expectedSession, paths, expectedReadiness, clock, workspace, "v2");
+            await ExecuteNamingProposalHostAsync(v2, expectedSession, expectedReadiness, clock, workspace, "v2");
         (CompositionOutputBundleProposal actual, CompositionRunResult actualBuild, CompositionOutputBundleDestinationValidation[] actualValidations) =
-            await ExecuteNamingProposalHostAsync(current, actualSession, paths, actualReadiness, clock, workspace, "ic");
+            await ExecuteNamingProposalHostAsync(current, actualSession, actualReadiness, clock, workspace, "ic");
 
         AssertNamingProposalFieldsEqual(expected, actual, expectedValidations, actualValidations);
         // Each entire prepared naming summary was matched to its own Build below. The existing report owner

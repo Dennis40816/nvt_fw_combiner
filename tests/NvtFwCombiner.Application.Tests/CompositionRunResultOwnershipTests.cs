@@ -36,7 +36,7 @@ public sealed class CompositionRunResultOwnershipTests
     public void PublishedOutputSurvivesSourceBufferReuse()
     {
         byte[] buffer = [0xAB, 0xCD];
-        CompositionExecutionResult published = CompositionExecutionResult.Succeeded(buffer, []);
+        var published = CompositionExecutionResult.Succeeded(buffer, []);
         Array.Clear(buffer);
         Assert.Equal([0xAB, 0xCD], published.OutputBytes.ToArray());
     }

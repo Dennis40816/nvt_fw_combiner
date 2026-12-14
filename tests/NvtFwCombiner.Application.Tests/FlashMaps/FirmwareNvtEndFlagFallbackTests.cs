@@ -154,7 +154,7 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
         Assert.Contains("0x2FFC", notice.Message, StringComparison.Ordinal);
         FormattedMetadataInspectionSnapshot formatted = FirmwareMetadataInspectionFormatter.Format(result);
         Assert.Equivalent(result.Notices, formatted.Notices, strict: true);
-        FirmwareBinInspectionSnapshot bin = FirmwareBinInspectionSnapshot.Create(result,
+        var bin = FirmwareBinInspectionSnapshot.Create(result,
             [new FirmwareBinInspectionArtifact("reference-base", NvtEndFlagTestData.Image())]);
         Assert.Equivalent(formatted.Notices, bin.Notices, strict: true);
     }
@@ -190,14 +190,14 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
         });
         CompositionRunService control = new(controlReader,
             new FakeClock([DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddSeconds(1)]), controlWriter);
-        CompositionRunResult declared = await control.BuildAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult declared = await control.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
         Assert.True(declared.Succeeded);
         Assert.True(controlWriter.WasCalled);
         Assert.True(declared.Report.Output.Committed);
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, Resolution(), out FirmwareConfigMetadata metadata, out _));
         Assert.True(metadata.UsesNvtEndFlagFallback);
 
-        CompositionRunResult result = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
 
         Assert.False(result.Succeeded);
         Assert.False(writer.WasCalled);
@@ -241,7 +241,7 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
                 return ExternalProcessorResult.Success(output, ByteDiff.FindChangedRanges(input.InputBytes.Span, output), []);
             }));
 
-        CompositionRunResult result = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.Equal(OperationRunStatus.Succeeded, Assert.Single(result.Report.Operations).Status);

@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -24,7 +25,7 @@ public sealed class InspectionStatusDisclosureTests
     [InlineData(true, true, true)]
     [InlineData(false, false, true)]
     [InlineData(false, true, false)]
-    public async Task DisclosurePreservesPageFailureAndRetryWithMouseAndKeyboard(
+    public async Task MainWindowDisclosurePreservesPageFailureAndRetryWithMouseAndKeyboard(
         bool merge, bool chinese, bool keyboard)
     {
         using var workspace = TempWorkspace.Create("inspection-disclosure");
@@ -69,17 +70,27 @@ public sealed class InspectionStatusDisclosureTests
             (merge ? shell.ShowMergeCommand : shell.ShowReplaceCommand).Execute(null);
             Flush();
             string prefix = merge ? "Merge" : "Replace";
-            string otherPrefix = merge ? "Replace" : "Merge";
-            ContentControl card = Assert.IsType<ContentControl>(window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == $"{prefix}InspectionStatusCard"));
-            Button collapse = Assert.IsType<Button>(window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == $"{prefix}InspectionCollapseButton"));
-            Button reopen = Assert.IsType<Button>(window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == $"{prefix}InspectionReopenButton"));
+            ContentControl Card(ForegroundLoadingState loading)
+            {
+                return Assert.Single(window.GetVisualDescendants().OfType<ContentControl>(),
+                    control => control.Name == "InspectionStatusCard" && ReferenceEquals(control.DataContext, loading));
+            }
+
+            Button ActionButton(ICommand command)
+            {
+                return Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+                    button => ReferenceEquals(button.Command, command));
+            }
+
+            ContentControl card = Card(active.Loading);
+            Button collapse = ActionButton(active.Loading.CollapseCommand);
+            Button reopen = ActionButton(active.Loading.ExpandCommand);
             string diagnostic = active.Loading.Detail;
             string otherDiagnostic = other.Loading.Detail;
             Assert.Same(active.Loading, card.Content);
             Assert.True(card.IsEffectivelyVisible);
             Button retry = Assert.Single(card.GetVisualDescendants().OfType<Button>(),
                 button => ReferenceEquals(button.Command, active.Loading.RetryCommand));
-            Assert.True(card.IsEffectivelyVisible);
             Assert.True(retry.IsEffectivelyVisible);
             Assert.Equal(chinese ? "收合檢查狀態" : "Collapse inspection status", AutomationProperties.GetName(collapse));
             Assert.Equal(chinese ? "開啟檢查狀態" : "Open inspection status", AutomationProperties.GetName(reopen));
@@ -126,8 +137,8 @@ public sealed class InspectionStatusDisclosureTests
             (merge ? shell.ShowReplaceCommand : shell.ShowMergeCommand).Execute(null);
             Flush();
             Assert.False(reopen.IsEffectivelyVisible);
-            Assert.True(window.GetVisualDescendants().OfType<ContentControl>().Single(control => control.Name == $"{otherPrefix}InspectionStatusCard").IsEffectivelyVisible);
-            Assert.False(window.GetVisualDescendants().OfType<Button>().Single(control => control.Name == $"{otherPrefix}InspectionReopenButton").IsEffectivelyVisible);
+            Assert.True(Card(other.Loading).IsEffectivelyVisible);
+            Assert.False(ActionButton(other.Loading.ExpandCommand).IsEffectivelyVisible);
             (merge ? shell.ShowMergeCommand : shell.ShowReplaceCommand).Execute(null);
             Flush();
             Assert.True(reopen.IsEffectivelyVisible);

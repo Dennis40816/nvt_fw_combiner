@@ -35,7 +35,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData("NT51951", "cascade", "nt51951-fw200-cascade2-auto-prj-599-20260731", 0x37000)]
         public async Task CtrlRamPublicHostBuildsMatchV2(string ic, string number, string caseId, int referenceLength)
         {
-            using TempWorkspace workspace = TempWorkspace.Create("ctrlram-source-host");
+            using var workspace = TempWorkspace.Create("ctrlram-source-host");
             Dictionary<string, byte[]> inputs = CtrlRamHostInputs(caseId, referenceLength);
 
             await Comparison.AssertCtrlRamHostRunsEqualAsync(ic, number, inputs, null, workspace);
@@ -47,7 +47,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData("NT51951", "nt51951-fw200-single-auto-prj-695-20260718", 0x80001)]
         public async Task CtrlRamPublicHostRuntimeEnvelopeMatchesV2(string ic, string caseId, int length)
         {
-            using TempWorkspace workspace = TempWorkspace.Create("ctrlram-envelope-host");
+            using var workspace = TempWorkspace.Create("ctrlram-envelope-host");
             Dictionary<string, byte[]> inputs = CtrlRamHostInputs(caseId, length);
             await Comparison.AssertCtrlRamHostRunsEqualAsync(ic, "single", inputs, null, workspace);
         }
@@ -95,7 +95,7 @@ public sealed partial class IcRuleRouteComparisonTests
         CtrlRamAuthoringDraftState? draft, TempWorkspace workspace)
     {
         Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
-        Dictionary<string, string> hashes = inputs.ToDictionary(static pair => pair.Key,
+        var hashes = inputs.ToDictionary(static pair => pair.Key,
             static pair => IcRuleComparisonProducts.HashBytes(pair.Value), StringComparer.Ordinal);
         CompositionHostServices v2 = await CtrlRamHostAsync(false);
         CompositionHostServices current = await CtrlRamHostAsync(true);
@@ -180,7 +180,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             _ = Directory.CreateDirectory(directory);
         }
-        return await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, paths, build,
+        return await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, build,
             outputPath: build && !lockedName ? outputPath : null,
             automaticOutputDirectory: build && lockedName ? directory : null,
             actionReadiness: readiness), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);

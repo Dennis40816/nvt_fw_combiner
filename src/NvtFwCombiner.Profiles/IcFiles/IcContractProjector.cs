@@ -68,13 +68,7 @@ internal static partial class IcContractProjector
             return Missing<CompiledInputContract>(selection,
                 $"InputContract.Slots[{slot}].AcceptedExtensions", "accepted extensions and canonical role are not declared");
         }
-        if (selection.Plan.UsesInputs is not [string source] ||
-            !selection.Layout.Inputs.TryGetValue(source, out IcInput? declaration) ||
-            declaration.Kind != "source" || !declaration.Required || declaration.MinimumCount != 1 ||
-            declaration.MaximumCount is not null || declaration.MinimumLength != 1 ||
-            declaration.MaximumLength != int.MaxValue || !declaration.Sizes.IsEmpty ||
-            declaration.Padding is not null || declaration.TooShort != "reject" ||
-            declaration.TooLong is not ("coverage-warning" or "reject"))
+        if (selection.Plan.UsesInputs is not [string source] || !selection.Layout.Inputs.ContainsKey(source))
         {
             return Missing<CompiledInputContract>(selection, "InputContract.Slots", "unsupported General source declaration");
         }
@@ -92,10 +86,10 @@ internal static partial class IcContractProjector
     internal static IcFileResult<CompiledRegionAccessContract> ProjectAccess(
         IcRuleSelection selection, SourceEnvelopeExtent? sourceEnvelope = null)
     {
-        return selection.Contract is { } contract
-            ? ProjectDeclaredAccess(selection, contract, sourceEnvelope)
-            : selection.Plan.Traits.IsLogical
+        return selection.Plan.Traits.IsLogical
             ? new IcFileResult<CompiledRegionAccessContract>.Success(new CompiledRegionAccessContract([], []))
+            : selection.Contract is { } contract
+            ? ProjectDeclaredAccess(selection, contract, sourceEnvelope)
             : Missing<CompiledRegionAccessContract>(selection, "RegionAccessContract.Requirements",
                 "IC access declarations lack profile reasons, allowed subregions and logical view identities");
     }

@@ -204,9 +204,6 @@ public sealed class CompositionRunReport(
             .. execution.Issues,
             .. additionalIssues ?? [],
         ];
-        ReadOnlyCollection<InputDiagnosticSummary>? inputDiagnostics = CreateInputDiagnostics(
-            issues,
-            inputDiagnosticIssues);
 
         return new CompositionRunReport(
             request.RunId,
@@ -236,7 +233,7 @@ public sealed class CompositionRunReport(
                         request.CompiledComposition.Plan.OutputInitialization)
                     : null,
             bundleDelivery: bundleDelivery,
-            inputDiagnostics: inputDiagnostics,
+            inputDiagnostics: CreateInputDiagnostics(issues, inputDiagnosticIssues),
             abMergeFormat: request.AbMergeFormat,
             resolvedMapId: request.CompiledComposition.V2Details.Provenance.Context
                 is IPhysicalCompilationContext mapContext
@@ -248,7 +245,7 @@ public sealed class CompositionRunReport(
             userScripts: userScripts);
     }
 
-    private static ReadOnlyCollection<InputDiagnosticSummary>? CreateInputDiagnostics(
+    private static InputDiagnosticSummary[]? CreateInputDiagnostics(
         CompositionIssue[] issues,
         IReadOnlyList<InputDiagnosticIssue>? inputDiagnosticIssues)
     {
@@ -257,39 +254,31 @@ public sealed class CompositionRunReport(
             return null;
         }
 
-        HashSet<int> indexes = [];
-        List<InputDiagnosticSummary> summaries = new(inputDiagnosticIssues.Count);
-        foreach (InputDiagnosticIssue diagnostic in inputDiagnosticIssues)
+        // Associate diagnostics by issue identity, even when two issue values compare equal.
+        Dictionary<CompositionIssue, int> indexes = new(ReferenceEqualityComparer.Instance);
+        for (int index = 0; index < issues.Length; index++)
         {
-            int issueIndex = -1;
-            for (int index = 0; index < issues.Length; index++)
+            if (!indexes.TryAdd(issues[index], index))
             {
-                if (!ReferenceEquals(issues[index], diagnostic.Issue))
-                {
-                    continue;
-                }
-
-                if (issueIndex >= 0)
-                {
-                    throw new ArgumentException(
-                        "An input diagnostic issue must occur exactly once in the final report issues.",
-                        nameof(inputDiagnosticIssues));
-                }
-
-                issueIndex = index;
+                indexes[issues[index]] = -1;
             }
+        }
 
-            if (issueIndex < 0 || !indexes.Add(issueIndex))
+        var summaries = new InputDiagnosticSummary[inputDiagnosticIssues.Count];
+        for (int index = 0; index < summaries.Length; index++)
+        {
+            InputDiagnosticIssue diagnostic = inputDiagnosticIssues[index];
+            if (!indexes.TryGetValue(diagnostic.Issue, out int issueIndex) || issueIndex < 0)
             {
                 throw new ArgumentException(
-                    "Input diagnostic issue associations must be unique final report issue instances.",
+                    "An input diagnostic issue must occur exactly once in the final report issues.",
                     nameof(inputDiagnosticIssues));
             }
 
-            summaries.Add(new InputDiagnosticSummary(issueIndex, diagnostic.SlotId, diagnostic.Evidence));
+            summaries[index] = new InputDiagnosticSummary(issueIndex, diagnostic.SlotId, diagnostic.Evidence);
         }
 
-        return Array.AsReadOnly(summaries.ToArray());
+        return summaries;
     }
 
     private static MutationRunSummary ToMutationSummary(MutationRecord mutation)
@@ -326,9 +315,10 @@ public sealed class CompositionRunReport(
         }
 
         InputDiagnosticSummary[] snapshot = [.. inputDiagnostics];
+        HashSet<int> indexes = [];
         foreach (InputDiagnosticSummary diagnostic in snapshot)
         {
-            if (diagnostic is null || diagnostic.IssueIndex >= issues.Count)
+            if (diagnostic is null || diagnostic.IssueIndex >= issues.Count || !indexes.Add(diagnostic.IssueIndex))
             {
                 throw new ArgumentException(
                     "Input diagnostics must contain unique in-bounds issue indexes.",
@@ -336,11 +326,7 @@ public sealed class CompositionRunReport(
             }
         }
 
-        return snapshot.Select(static diagnostic => diagnostic.IssueIndex).Distinct().Count() == snapshot.Length
-            ? Array.AsReadOnly(snapshot)
-            : throw new ArgumentException(
-                "Input diagnostics must contain unique in-bounds issue indexes.",
-                nameof(inputDiagnostics));
+        return Array.AsReadOnly(snapshot);
     }
 }
 

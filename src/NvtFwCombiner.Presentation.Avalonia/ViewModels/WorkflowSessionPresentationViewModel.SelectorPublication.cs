@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 
@@ -23,52 +22,29 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             : [];
     }
 
-    private ReadOnlyCollection<string> GetPublishedPageIcChoices(ShellPage page)
-    {
-        return _selectorPublication is { } publication
-            ? WorkflowSelectorProjection.PageIcChoices(publication, page)
-            : Array.AsReadOnly(Array.Empty<string>());
-    }
-
     private void ApplySelectorPublication(CapabilitySelectorPublication publication)
     {
         ArgumentNullException.ThrowIfNull(publication);
-        string previousMergeIc = _mergeWorkflowContextIc;
-        string previousReplaceIc = _replaceWorkflowContextIc;
-        string previousMergeNumber = _mergeWorkflowContextNumber;
-        string previousReplaceNumber = _replaceWorkflowContextNumber;
         _selectorPublication = publication;
 
         if (publication.IcIds.Count == 0)
         {
+            _mergeWorkflowContextNeedsRefresh |= !string.IsNullOrEmpty(_mergeWorkflowContextIc);
+            _replaceWorkflowContextNeedsRefresh |= !string.IsNullOrEmpty(_replaceWorkflowContextIc);
             _mergeWorkflowContextIc = string.Empty;
             _replaceWorkflowContextIc = string.Empty;
             _mergeWorkflowContextNumber = string.Empty;
             _replaceWorkflowContextNumber = string.Empty;
-            _mergeWorkflowContextNeedsRefresh |= !string.IsNullOrEmpty(previousMergeIc);
-            _replaceWorkflowContextNeedsRefresh |= !string.IsNullOrEmpty(previousReplaceIc);
             InvalidateWorkflowContextDraft();
             PublishActiveSelectorState(string.Empty, string.Empty);
             PublishCurrentCatalogChoices();
             return;
         }
 
-        WorkflowPageCatalogReconciliation mergeReconciliation =
-            WorkflowNavigationTransaction.ReconcileCatalogPage(
-                publication,
-                ShellPage.Merge,
-                previousMergeIc,
-                previousMergeNumber,
-                _merge,
-                _replace);
-        WorkflowPageCatalogReconciliation replaceReconciliation =
-            WorkflowNavigationTransaction.ReconcileCatalogPage(
-                publication,
-                ShellPage.Replace,
-                previousReplaceIc,
-                previousReplaceNumber,
-                _merge,
-                _replace);
+        WorkflowPageCatalogReconciliation mergeReconciliation = WorkflowNavigationTransaction.ReconcileCatalogPage(
+            publication, ShellPage.Merge, _mergeWorkflowContextIc, _mergeWorkflowContextNumber, _merge, _replace);
+        WorkflowPageCatalogReconciliation replaceReconciliation = WorkflowNavigationTransaction.ReconcileCatalogPage(
+            publication, ShellPage.Replace, _replaceWorkflowContextIc, _replaceWorkflowContextNumber, _merge, _replace);
         if (replaceReconciliation.ModeChanged &&
             _replaceWorkflowNumbersByMode.TryGetValue(
                 _replace.SelectedReplaceMode,
@@ -87,33 +63,16 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         _mergeWorkflowContextIc = mergeReconciliation.IcId;
         _replaceWorkflowContextIc = replaceReconciliation.IcId;
         _mergeWorkflowContextNumber = mergeReconciliation.Number;
-        _replaceWorkflowContextNumber = replaceReconciliation.Number;
-        _replaceWorkflowContextMode = _replace.SelectedReplaceMode;
-        if (!string.IsNullOrWhiteSpace(_replaceWorkflowContextMode))
-        {
-            _replaceWorkflowNumbersByMode[_replaceWorkflowContextMode] =
-                _replaceWorkflowContextNumber;
-        }
+        StoreReplaceNumber(replaceReconciliation.Number);
         // Reconciled selector values cannot acknowledge an unmaterialized or
         // invalidated page. Its successful refresh owns clearing this flag.
         _mergeWorkflowContextNeedsRefresh |= mergeReconciliation.NeedsRefresh;
         _replaceWorkflowContextNeedsRefresh |= replaceReconciliation.NeedsRefresh;
 
         ReconcileOpenWorkflowContext(publication);
-        (string activeIc, string activeNumber) = ActiveWorkflowOwner switch
-        {
-            WorkflowInspectionOwner.Merge =>
-                (_mergeWorkflowContextIc, _mergeWorkflowContextNumber),
-            WorkflowInspectionOwner.Replace =>
-                (_replaceWorkflowContextIc, _replaceWorkflowContextNumber),
-            null => (
-                publication.DefaultIcId!,
-                ResolvePublishedNumber(
-                    publication.DefaultIcId!,
-                    SelectedNumber,
-                    workflowId: null)),
-            _ => throw new InvalidOperationException("Unknown workflow inspection owner."),
-        };
+        (string activeIc, string activeNumber) = ActiveWorkflowOwner is { } owner
+            ? GetWorkflowPageContext(WorkflowPage(owner))
+            : (publication.DefaultIcId!, ResolvePublishedNumber(publication.DefaultIcId!, SelectedNumber, workflowId: null));
         PublishActiveSelectorState(activeIc, activeNumber);
         PublishCurrentCatalogChoices();
     }
@@ -159,18 +118,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         CapabilitySelectorPublication publication,
         ShellPage page)
     {
-        string retainedIc = page == ShellPage.Merge
-            ? _mergeWorkflowContextIc
-            : _replaceWorkflowContextIc;
-        string retainedNumber = page == ShellPage.Merge
-            ? _mergeWorkflowContextNumber
-            : _replaceWorkflowContextNumber;
+        (string retainedIc, string retainedNumber) = GetWorkflowPageContext(page);
         WorkflowNavigationTransaction.PrepareContextRefresh(
-            publication,
-            page,
-            retainedIc,
-            retainedNumber,
-            _merge,
-            _replace);
+            publication, page, retainedIc, retainedNumber, _merge, _replace);
     }
 }

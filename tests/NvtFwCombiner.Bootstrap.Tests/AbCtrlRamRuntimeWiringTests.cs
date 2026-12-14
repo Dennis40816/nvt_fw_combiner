@@ -223,7 +223,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
                     CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 path => bytes[Path.GetFileNameWithoutExtension(path)]);
         Assert.Equal(CtrlRamBaseKind.AbFlash, inspected.CtrlRamBaseInspection?.Kind);
-        using TempWorkspace workspace = TempWorkspace.Create("ab-950-osd-envelope");
+        using var workspace = TempWorkspace.Create("ab-950-osd-envelope");
         paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51950", "single", paths, bytes,
@@ -258,7 +258,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         Assert.Equal(new ByteRange(0, 0x40000), layout.Banks[0].Range);
         Assert.Equal(new ByteRange(0x40000, 0x40000), layout.Banks[1].Range);
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            BootstrapTestHost.Canonical, session, paths, true, workspace.PathFor("result.bin"),
+            BootstrapTestHost.Canonical, session, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, built.Status);
         Assert.Equal(reference.AsSpan(0x80000).ToArray(), built.OutputBytes[0x80000..].ToArray());
@@ -294,7 +294,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         CompiledComposition compiled = Compile(original, a, b, editVersions: true);
         ResolvedCapability capability = Resolve(compiled);
         var writer = new Writer();
-        using TempWorkspace workspace = TempWorkspace.Create("ab-runtime-wiring");
+        using var workspace = TempWorkspace.Create("ab-runtime-wiring");
         var processor = new CountingProcessor(RealProcessor(workspace));
         CompositionRunService service = Service(original, processor, writer);
         CompositionRunRequest request = Request(capability);
@@ -303,7 +303,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         Assert.Equal(0, writer.Count);
         int banks = (a ? 1 : 0) + (b ? 1 : 0);
         Assert.Equal(banks, processor.Calls);
-        CompositionRunResult build = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
         AssertSucceeded(build);
         Assert.Equal(1, writer.Count);
         Assert.Equal(banks * 2, processor.Calls);
@@ -377,14 +377,14 @@ public sealed class AbCtrlRamRuntimeWiringTests
         }
 
         byte[] original = Reference();
-        using TempWorkspace workspace = TempWorkspace.Create("ab-runtime-failure");
+        using var workspace = TempWorkspace.Create("ab-runtime-failure");
         var processor = new CountingProcessor(RealProcessor(workspace)) { FailOnCall = 4, CorruptBackup = corruptBackup };
         var writer = new Writer();
         CompositionRunService service = Service(original, processor, writer);
         CompositionRunRequest request = Request(Resolve(Compile(original, true, true, editVersions: true)));
         CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
         AssertSucceeded(preview);
-        CompositionRunResult build = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
         Assert.NotEqual(CompositionExecutionStatus.Succeeded, build.Status);
         Assert.Contains(build.Report.Issues, issue => issue.Code == (corruptBackup ? "test.version-invalid" : "test.tool.failure"));
         Assert.Equal(4, processor.Calls);
@@ -605,7 +605,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
     private static LegacyCombinerPostbuildProcessor RealProcessor(TempWorkspace workspace)
     {
         string root = Path.Combine(RepositoryPaths.FindRepositoryRoot(), "external-tools");
-        using JsonDocument json = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "legacy-combiner", "1.14.0", "manifest.json")));
+        using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "legacy-combiner", "1.14.0", "manifest.json")));
         JsonElement m = json.RootElement;
         string S(string name)
         {

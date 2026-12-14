@@ -55,7 +55,7 @@ internal static class CliFixedWorkflowInputReader
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
             {
-                throw new CliFixedWorkflowInputReadException(slotId, path, new LocalFileReadException(exception.Message, exception));
+                throw new CliFixedWorkflowInputReadException(slotId, new LocalFileReadException(exception.Message, exception));
             }
 
             sources.Add(slotId, source);
@@ -77,32 +77,39 @@ internal static class CliFixedWorkflowInputReader
                 continue;
             }
 
-            (string limitingSlot, long maximum) = limits[source];
-            try
+            if (prerequisite is { } captured && slotId == captured.SlotId)
             {
-                if (prerequisite is { } captured && slotId == captured.SlotId)
+                (string limitingSlot, long maximum) = limits[source];
+                if (captured.Bytes.LongLength > maximum)
                 {
-                    if (captured.Bytes.LongLength > maximum)
-                    {
-                        throw new LocalFileTooLargeException(
-                            $"File length {captured.Bytes.LongLength} exceeds the {maximum}-byte limit.");
-                    }
-                    inputs.Add(slotId, captured.Bytes);
+                    throw new CliFixedWorkflowInputReadException(limitingSlot, new LocalFileTooLargeException(
+                        $"File length {captured.Bytes.LongLength} exceeds the {maximum}-byte limit."));
                 }
-                else
-                {
-                    inputs.Add(slotId, await ReadBytesAsync(localFiles, paths[source], maximum, cancellationToken)
-                        .ConfigureAwait(false));
-                }
+                inputs.Add(slotId, captured.Bytes);
             }
-            catch (LocalFileReadException exception)
+            else
             {
-                string failedSlot = exception is LocalFileTooLargeException ? limitingSlot : source;
-                throw new CliFixedWorkflowInputReadException(failedSlot, paths[failedSlot], exception);
+                inputs.Add(slotId, await ReadSlotAsync(localFiles, source, paths[source], cancellationToken, limits[source])
+                    .ConfigureAwait(false));
             }
         }
 
         return inputs;
+    }
+
+    internal static async ValueTask<byte[]> ReadSlotAsync(
+        ILocalFileStore localFiles, string slotId, string path, CancellationToken cancellationToken,
+        (string SlotId, long Maximum)? limit = null)
+    {
+        (string limitingSlot, long maximumBytes) = limit ?? (slotId, CompiledInputArtifactInspectionService.MaximumContentReadBytes);
+        try
+        {
+            return await ReadBytesAsync(localFiles, path, maximumBytes, cancellationToken).ConfigureAwait(false);
+        }
+        catch (LocalFileReadException exception)
+        {
+            throw new CliFixedWorkflowInputReadException(exception is LocalFileTooLargeException ? limitingSlot : slotId, exception);
+        }
     }
 
     internal static ValueTask<byte[]> ReadBytesAsync(
@@ -120,15 +127,18 @@ internal static class CliFixedWorkflowInputReader
     }
 }
 
-internal sealed class CliFixedWorkflowInputReadException(
-    string addressSpaceId,
-    string path,
-    LocalFileReadException innerException)
+internal sealed class CliFixedWorkflowInputReadException(string slotId, LocalFileReadException innerException)
     : IOException(innerException.Message, innerException)
 {
-    internal string AddressSpaceId { get; } = addressSpaceId;
-
-    internal string Path { get; } = path;
-
-    internal bool IsMissing { get; } = innerException is LocalFileNotFoundException;
+    internal CompositionIssue ToIssue(string? standardMergeIc = null)
+    {
+        string message = InnerException is LocalFileNotFoundException ? slotId switch
+        {
+            CompositionSlotIds.ReplaceBase => "Base firmware BIN path does not exist.",
+            CompositionAddressSpaceIds.DpInput when standardMergeIc is not null =>
+                $"Selected DP BIN path does not exist for {standardMergeIc} Standard Merge.",
+            _ => Message,
+        } : Message;
+        return new CompositionIssue(CompositionPlanningIssueCodes.InputArtifactReadFailed, message, slotId);
+    }
 }

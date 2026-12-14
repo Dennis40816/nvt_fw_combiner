@@ -57,7 +57,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [Fact]
         public async Task CtrlRamReplaceBuildMatchesPreview()
         {
-            using TempWorkspace workspace = TempWorkspace.Create();
+            using var workspace = TempWorkspace.Create();
             CompositionRunRequest request = Comparison.CtrlRamParityInputs(workspace);
             DateTimeOffset instant = new(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
             CompositionRunService service = new(new FileArtifactReader([workspace.Root]),
@@ -65,7 +65,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 new ParityIdentityProcessor());
 
             CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
-            CompositionRunResult build = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+            CompositionRunResult build = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
 
             Assert.True(preview.Succeeded);
             Assert.True(build.Succeeded);
@@ -80,14 +80,14 @@ public sealed partial class IcRuleRouteComparisonTests
         [Fact]
         public async Task CtrlRamBuildRejectsChangedInput()
         {
-            using TempWorkspace workspace = TempWorkspace.Create();
+            using var workspace = TempWorkspace.Create();
             CompositionRunRequest request = Comparison.CtrlRamParityInputs(workspace);
             _ = workspace.Write("ctrlram-source-1.bin", [0x13, 0x34]);
             CompositionRunService service = new(new FileArtifactReader([workspace.Root]),
                 new FakeClock([DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch]),
                 new AtomicFileCompositionOutputWriter(workspace.PathFor("output")), new ParityIdentityProcessor());
 
-            CompositionRunResult result = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+            CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
 
             Assert.False(result.Succeeded);
             Assert.Contains(result.Report.Issues, static issue => issue.Code == CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch);
@@ -116,13 +116,13 @@ public sealed partial class IcRuleRouteComparisonTests
             .First(item => item.ProcessorId == definition.Route.Key.PostbuildProcessorId);
         LegacyCombinerPostbuildCommandPlan command = postbuild.ResolvePlan(definition.Selector, 1);
         IcStep integrity = rule.Plan.Pre.Concat(rule.Plan.Steps).Concat(rule.Plan.Post).First(static step => step.Kind == IcStepKind.Integrity);
-        IcExternalInvocation declaration = (IcExternalInvocation)catalog.Invocations[integrity.Run!];
-        NvtFwCombiner.Profiles.V2.V2RuntimeReferenceReplacePostbuildPolicy? placement =
+        var declaration = (IcExternalInvocation)catalog.Invocations[integrity.Run!];
+        Profiles.V2.V2RuntimeReferenceReplacePostbuildPolicy? placement =
             IcRuleRouteComparisonFixture.CreatePlacementPolicy(declaration, postbuild, 1);
         ByteRange[] staged = [.. LegacyCombinerPostbuildPlanCompiler.GetStagedFileBlocks(command).Select(static block => block.FirmwareRange)];
         ExternalProcessorWriteRangeSection[] sections = [.. LegacyCombinerPostbuildPlanCompiler.GetAllowedWriteRangeSectionsForStagedSources(
             command, definition.Map.CapacityBytes, staged, staged)];
-        NvtFwCombiner.Profiles.V2.V2RuntimeReferenceReplaceCompileRequest request = new(
+        Profiles.V2.V2RuntimeReferenceReplaceCompileRequest request = new(
             [new("reference-base", "reference-base", reference.Length), new("ctrlram-source-1", "ctrlram-source", 2)], [mapping],
             postbuildPolicy: placement, postbuildWriteRangeSections: sections, processorProtocolPlan: command.ProtocolPlan);
         CompiledComposition current = bundle.CompileRuntimeReferenceReplace(definition.Route.ProfileId, definition.Route.ProfileVersion,
@@ -142,7 +142,7 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Equal(CompiledComposition.FingerprintRulePlan(current.Plan), CompiledComposition.FingerprintRulePlan(candidate.Plan));
         Dictionary<string, byte[]> bytes = new(StringComparer.Ordinal) { ["reference-base"] = reference, ["ctrlram-source-1"] = [0x12, 0x34] };
         MetadataPlanDefinition metadata = bundle.CreateMetadataPlan(definition.Route.ProfileId, definition.Route.ProfileVersion, current);
-        Dictionary<string, string> paths = bytes.ToDictionary(static pair => pair.Key,
+        var paths = bytes.ToDictionary(static pair => pair.Key,
             pair => workspace.Write(pair.Key + ".bin", pair.Value), StringComparer.Ordinal);
         Dictionary<string, CompiledInputArtifactClass> classes = current.V2Details.InputContract.SpaceBindings.ToDictionary(
             static space => space.AddressSpaceId, space => current.V2Details.InputContract.Slots.Single(slot => slot.SlotId == space.SlotId).ArtifactClass,

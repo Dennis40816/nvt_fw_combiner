@@ -438,7 +438,7 @@ public sealed partial class RunAndHexEditorTests
         string generatedJson = ReportJsonSamples.Succeeded(
             runId: "generated-report",
             startedAtUtc: "2026-07-02T00:00:00Z");
-        ReportReviewViewModel generated = ReportReviewViewModel.FromJson(generatedJson, "build report");
+        var generated = ReportReviewViewModel.FromJson(generatedJson, "build report");
         RecordReportNotifications(reports, notifications);
         failOpen = true;
 
@@ -518,7 +518,7 @@ public sealed partial class RunAndHexEditorTests
         string hookJson = ReportJsonSamples.Succeeded(
             runId: "hook-report",
             startedAtUtc: "2026-07-02T00:00:00Z");
-        ReportReviewViewModel hookReport = ReportReviewViewModel.FromJson(hookJson, "preview report");
+        var hookReport = ReportReviewViewModel.FromJson(hookJson, "preview report");
         bool publishFromHook = false;
         ReportPresentationViewModel? reports = null;
         reports = new ReportPresentationViewModel(
@@ -536,7 +536,7 @@ public sealed partial class RunAndHexEditorTests
         string openedJson = ReportJsonSamples.Succeeded(
             runId: "opened-report",
             startedAtUtc: "2026-07-03T00:00:00Z");
-        ReportReviewViewModel opened = ReportReviewViewModel.FromJson(openedJson, "build report");
+        var opened = ReportReviewViewModel.FromJson(openedJson, "build report");
         publishFromHook = true;
 
         reports.PublishGeneratedReport(opened, openedJson, "Build", show: true);
@@ -1097,7 +1097,6 @@ public sealed partial class RunAndHexEditorTests
                     (progress, cancellationToken) => TestHost.CompositionExecution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             acceptedSession,
-                            new Dictionary<string, string>(StringComparer.Ordinal),
                             build: false),
                         progress,
                         cancellationToken),

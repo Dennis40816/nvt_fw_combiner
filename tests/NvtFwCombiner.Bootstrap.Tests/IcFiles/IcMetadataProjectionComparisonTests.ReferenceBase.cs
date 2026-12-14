@@ -3,6 +3,7 @@
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -94,7 +95,7 @@ public sealed partial class IcMetadataProjectionComparisonTests
         (BankReplaceRouteBinding route, TrustedMapBoundProfileDeclaration local) =
             IcMetadataComparisonFixture.ReferenceBaseLocal(publication.RouteId);
         CompositionProfileDefinition profile = local.ProfileEntry.Profile;
-        HashSet<string> required = V2CompositionPreparationService.RequiredResolutionStructures(
+        HashSet<string> required = MapResolutionAdmission.RequiredResolutionStructures(
             profile.MapBinding.RequiredMetadataStructureIds,
             profile.MetadataBindings.Select(static metadata => metadata.StructureId));
         FirmwareMetadataStructure[] declared = [.. local.ProfileEntry.Family.Family.GetStructuresForMap(local.Map.MapId)];
@@ -186,9 +187,9 @@ public sealed partial class IcMetadataProjectionComparisonTests
         IcMetadataProjection outerProjection = IcMetadataProjector.Project(layout);
         IcMetadataProjection projection = IcMetadataProjector.Project(selected.Layout);
         CompositionProfileDefinition profile = local.ProfileEntry.Profile;
-        HashSet<string> expectedIds = V2CompositionPreparationService.RequiredResolutionStructures(
+        HashSet<string> expectedIds = MapResolutionAdmission.RequiredResolutionStructures(
             profile.MapBinding.RequiredMetadataStructureIds, profile.MetadataBindings.Select(static binding => binding.StructureId));
-        HashSet<string> actualIds = V2CompositionPreparationService.RequiredResolutionStructures(
+        HashSet<string> actualIds = MapResolutionAdmission.RequiredResolutionStructures(
             projection.RequiredStructureIds, projection.Bindings.Select(static binding => binding.StructureId));
         Assert.NotEmpty(expectedIds);
         Assert.Equal(expectedIds.Order(StringComparer.Ordinal), actualIds.Order(StringComparer.Ordinal));

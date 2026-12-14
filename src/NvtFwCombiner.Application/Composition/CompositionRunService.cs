@@ -89,68 +89,16 @@ public sealed partial class CompositionRunService
             boundInputs.IssueCauses);
     }
 
-    /// <summary>Executes Preview and publishes bounded typed lifecycle phases.</summary>
-    public ValueTask<CompositionRunResult> PreviewAsync(
-        CompositionRunRequest request,
-        CompositionRunProgressFeed progress,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(progress);
-        return RunWithProgressAsync(
-            request,
-            commitOutput: false,
-            progress,
-            cancellationToken);
-    }
-
-    /// <summary>Executes the request and commits output when execution succeeds.</summary>
-    public ValueTask<CompositionRunResult> BuildAsync(
-        CompositionRunRequest request,
-        CancellationToken cancellationToken)
-    {
-        _ = _outputWriter ?? throw new InvalidOperationException("Build requires an output writer.");
-
-        return RunAsync(
-            request,
-            commitOutput: true,
-            progress: null,
-            cancellationToken);
-    }
-
-    /// <summary>Executes Build and publishes bounded typed lifecycle phases.</summary>
-    public ValueTask<CompositionRunResult> BuildAsync(
-        CompositionRunRequest request,
-        CompositionRunProgressFeed progress,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(progress);
-        _ = _outputWriter ?? throw new InvalidOperationException("Build requires an output writer.");
-        return RunWithProgressAsync(
-            request,
-            commitOutput: true,
-            progress,
-            cancellationToken);
-    }
-
-    /// <summary>Executes once and commits that same validated output when automatic Build is requested.</summary>
+    /// <summary>Runs a Preview or commits the validated result for Build.</summary>
     public ValueTask<CompositionRunResult> PreviewOrBuildAsync(
         CompositionRunRequest request,
         bool build,
         CancellationToken cancellationToken)
     {
-        if (build)
-        {
-            _ = _outputWriter ?? throw new InvalidOperationException("Build requires an output writer.");
-        }
-
-        return RunAsync(
-            request,
-            commitOutput: build,
-            progress: null,
-            cancellationToken);
+        return RunAsync(request, build, null, cancellationToken);
     }
 
-    /// <summary>Executes once, optionally commits, and publishes bounded typed lifecycle phases.</summary>
+    /// <summary>Runs the same operation with a bounded lifecycle feed.</summary>
     public ValueTask<CompositionRunResult> PreviewOrBuildAsync(
         CompositionRunRequest request,
         bool build,
@@ -158,39 +106,7 @@ public sealed partial class CompositionRunService
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(progress);
-        if (build)
-        {
-            _ = _outputWriter ?? throw new InvalidOperationException("Build requires an output writer.");
-        }
-
-        return RunWithProgressAsync(
-            request,
-            commitOutput: build,
-            progress,
-            cancellationToken);
-    }
-
-    private async ValueTask<CompositionRunResult> RunWithProgressAsync(
-        CompositionRunRequest request,
-        bool commitOutput,
-        CompositionRunProgressFeed progress,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        progress.Start(request.RunId);
-        try
-        {
-            return await RunAsync(
-                    request,
-                    commitOutput,
-                    progress,
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
-        finally
-        {
-            progress.Complete();
-        }
+        return RunAsync(request, build, progress, cancellationToken);
     }
 
     private async ValueTask<CompositionRunResult> RunAsync(
@@ -199,10 +115,31 @@ public sealed partial class CompositionRunService
         CompositionRunProgressFeed? progress,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
+        if (commitOutput && _outputWriter is null)
+        {
+            throw new InvalidOperationException("Build requires an output writer.");
+        }
 
+        ArgumentNullException.ThrowIfNull(request);
+        progress?.Start(request.RunId);
+        try
+        {
+            var publisher = new CompositionRunProgressPublisher(request, commitOutput, progress);
+            return await ExecuteAsync(request, commitOutput, publisher, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            progress?.Complete();
+        }
+    }
+
+    private async ValueTask<CompositionRunResult> ExecuteAsync(
+        CompositionRunRequest request,
+        bool commitOutput,
+        CompositionRunProgressPublisher progressPublisher,
+        CancellationToken cancellationToken)
+    {
         (DateTimeOffset startedAtUtc, DateTimeOffset runDateLocal) = CompositionRunTime.Capture(_clock, request.NamingInstant);
-        var progressPublisher = new CompositionRunProgressPublisher(request, commitOutput, progress);
         progressPublisher.Report(CompositionRunPhase.Preparing);
 
         progressPublisher.Report(CompositionRunPhase.ReadingInputs);
@@ -297,9 +234,9 @@ public sealed partial class CompositionRunService
             execution.Status,
             boundInputs.InputBytes,
             execution.OutputBytes.Length);
-        OutputDifferenceSummary[] outputDifferences = inspectionReferenceBytes is null
-            ? []
-            : [.. CreateOutputDifferences(request, inspectionReferenceBytes, boundInputs.InputBytes, execution.OutputBytes)];
+        OutputDifferenceSummary[] outputDifferences = [
+            .. CreateOutputDifferences(request, boundInputs.InputBytes, inspectionReferenceBytes, execution.OutputBytes),
+        ];
         List<CompositionIssue> runIssues = [
             .. request.AdvisoryIssues,
             .. boundInputs.AdvisoryIssues,
@@ -432,7 +369,7 @@ public sealed partial class CompositionRunService
 
         DateTimeOffset completedAtUtc = _clock.UtcNow;
         progressPublisher.Report(CompositionRunPhase.PreparingReport, committedOutputId);
-        CompositionRunReport report = CompositionRunReport.CreateReport(
+        var report = CompositionRunReport.CreateReport(
             request,
             execution,
             boundInputs.InputSummaries,

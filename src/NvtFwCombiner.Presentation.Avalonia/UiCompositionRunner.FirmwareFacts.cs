@@ -2,7 +2,6 @@ using NvtFwCombiner.Application.MemoryLayout;
 using System.Globalization;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
@@ -52,7 +51,7 @@ internal static partial class UiCompositionRunner
         ]);
         if (inspection.StandardEventBufferFormatVersion is byte raw)
         {
-            facts.Add(CreateEventBufferFact(raw, text));
+            facts.Add(CreateEventBufferFact(raw, inspection.StandardEventBufferDisplayName, text));
         }
         if (tpSvnFact is not null)
         {
@@ -94,7 +93,7 @@ internal static partial class UiCompositionRunner
     }
 
     internal static FirmwareSlotFactViewModel CreateEventBufferFact(
-        byte? raw, ShellTextResources text, string? label = null, string? fallbackDisplayName = null)
+        byte? raw, string? displayName, ShellTextResources text, string? label = null)
     {
         label ??= text.EventBufferVersionLabel;
         if (raw is not { } value)
@@ -103,8 +102,7 @@ internal static partial class UiCompositionRunner
                 stateDetail: text.FirmwareFactNotProvidedDetail, priority: FirmwareSlotFactPriority.Primary);
         }
 
-        string name = FirmwareEventBufferFormatDisplayNames.GetDisplayName(value) ??
-            fallbackDisplayName ?? text.FirmwareSlotUnknownValueLabel;
+        string name = displayName ?? text.FirmwareSlotUnknownValueLabel;
         name = name == "Common Event Buffer Format" ? "Common" : name.Replace('_', ' ');
         return new(label, FormattableString.Invariant($"{name} (0x{value:X2})"),
             priority: FirmwareSlotFactPriority.Primary);
@@ -130,7 +128,7 @@ internal static partial class UiCompositionRunner
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
             string bankLabel = bank.BankId == "a-bank" ? "A" : "B";
-            facts.Add(CreateEventBufferFact(bank.EventBufferFormatVersion, text,
+            facts.Add(CreateEventBufferFact(bank.EventBufferFormatVersion, bank.EventBufferDisplayName, text,
                 $"{text.EventBufferVersionLabel} ({bankLabel})"));
         }
         foreach (CtrlRamBaseBankInspection bank in banks)
