@@ -7,6 +7,7 @@ using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
@@ -73,7 +74,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         if (!declarationOnly && identity.WorkflowId == ExperienceIds.StandardMerge && selection.Layout.SourceEnvelope is not null &&
             owner.CommonFirmwareVersionArtifactBindingId is not null)
         {
-            return DynamicFailure<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>("profile.v2.compile.version-source-envelope-not-admitted");
+            return DynamicFailure<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>(ProfileCompilationIssueCodes.VersionSourceEnvelopeNotAdmitted);
         }
         IcMetadataProjection metadata = IcMetadataProjector.Project(selection.Layout);
         // This reads declaration requirements only. Execution still needs its

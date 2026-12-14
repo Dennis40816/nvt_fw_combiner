@@ -8,7 +8,7 @@ namespace NvtFwCombiner.Profiles.V2;
 /// <summary>Profiles-owned coordinator for exact trusted selection, canonical map resolution, and map admission.</summary>
 internal static class V2CompositionPreparationService
 {
-    private const string SelectionStale = "profile.v2.selection.stale";
+    private const string SelectionStale = ProfileCompilationIssueCodes.SelectionStale;
 
     /// <summary>Unforgeable exact catalog selection, resolved map, and capability admission.</summary>
     internal sealed class PreparedCompilation
@@ -60,7 +60,7 @@ internal static class V2CompositionPreparationService
             if (selectedProfile.Profile.Header.SourceEnvelopeBinding is not null &&
                 selectedProfile.Family.Family.CommonFirmwareVersionArtifactBindingId is not null)
             {
-                issues = [new CompositionIssue("profile.v2.compile.version-source-envelope-not-admitted",
+                issues = [new CompositionIssue(ProfileCompilationIssueCodes.VersionSourceEnvelopeNotAdmitted,
                     "Version-conditioned map selection cannot be combined with source-envelope execution.")];
                 return false;
             }
@@ -84,7 +84,7 @@ internal static class V2CompositionPreparationService
                 !hasExactProfileMap)
             {
                 issues = [new CompositionIssue(
-                    "profile.v2.source-envelope.source-missing",
+                    ProfileCompilationIssueCodes.SourceEnvelopeSourceMissing,
                     "The profile requires one captured complete DP source before source-envelope compilation.")];
                 return false;
             }
@@ -96,7 +96,7 @@ internal static class V2CompositionPreparationService
                 if (selectedProfile.Family.Family.CommonFirmwareVersionArtifactBindingId is null ||
                     !profileMapIds.Contains(explicitMapId))
                 {
-                    issues = [new CompositionIssue("profile.v2.compile.map-selection-invalid",
+                    issues = [new CompositionIssue(CompositionIssueCodes.MapSelectionInvalid,
                         "Explicit classification maps require a declared version-selection prerequisite and map.")];
                     return false;
                 }
@@ -119,7 +119,7 @@ internal static class V2CompositionPreparationService
                         root.Range.Start != 0 || root.Range.EndExclusive != template.CapacityBytes)
                     {
                         issues = [new CompositionIssue(
-                            "profile.v2.source-envelope.root-invalid",
+                            ProfileCompilationIssueCodes.SourceEnvelopeRootInvalid,
                             "The declared layout template must contain the exact full-container root.")];
                         return false;
                     }

@@ -145,7 +145,7 @@ internal static class IcRuleSelector
             !DeclaresCtrlRamFact(catalog, route, declaration, pair.Key, pair.Value)))
         {
             return new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.InvalidCompilation,
-                new SourceMark(1, 1, declaration.SourcePath), "profile.v2.selection.stale"));
+                new SourceMark(1, 1, declaration.SourcePath), ProfileCompilationIssueCodes.SelectionStale));
         }
         IcFileResult<IcRuleSelection> result = Select(catalog, route.Publication.Axes.IcId, declaration.BindingId,
             declaration.Facts.SetItems(requestFacts));

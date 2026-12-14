@@ -30,22 +30,10 @@ internal sealed partial class ReplacePresentationViewModel
                 return;
             }
             _viewedCtrlRamBankId = id;
-            RefreshCtrlRamBankOverview();
-            RefreshReplaceCoverageGroups(ReplaceCoverageSegments);
+            RefreshCtrlRamViewport();
+            RefreshCtrlRamFocusLanes();
             PublishReplaceMemoryContext();
         }
-    }
-
-    private void RefreshCtrlRamBankOverview()
-    {
-        if (_memoryDisplayContext.Layout is not { CanViewIndividualBanks: true } layout)
-        {
-            return;
-        }
-        MemoryLayoutBankLocator? bank = layout.Banks.FirstOrDefault(item => item.BankId == _viewedCtrlRamBankId);
-        if (bank is null) { return; }
-        CtrlRamOverview.ReplaceAll(UiCompositionRunner.GetMemoryOverview(layout, Text, bank));
-        _memoryDisplayContext = _memoryDisplayContext with { Viewport = bank };
     }
 
     internal void ValidateContextRefresh(string icId, string number, string mode)
@@ -116,26 +104,26 @@ internal sealed partial class ReplacePresentationViewModel
             Text);
     }
 
-    // Callers pass ReplaceCoverageSegments after _coverageItems is assigned from the same publication.
-    private void RefreshReplaceCoverageGroups(IReadOnlyList<MemoryCoverageSegmentViewModel> segments)
+    private void RefreshCtrlRamViewport()
     {
-        ReplaceCoverageGroups.Clear();
-        CtrlRamFocusLanes.Clear();
-        if (!IsCtrlRamReplaceModeSelected || segments.Any(static segment => segment.RegionId is null))
+        MemoryLayoutSnapshot? layout = IsCtrlRamReplaceModeSelected ? _memoryDisplayContext.Layout : null;
+        MemoryLayoutBankLocator? bank = HasCtrlRamBankView
+            ? layout!.Banks.SingleOrDefault(item => item.BankId == _viewedCtrlRamBankId)
+            : null;
+        _memoryDisplayContext = _memoryDisplayContext with { Viewport = bank };
+        CtrlRamOverview.ReplaceAll(layout is null ? [] : UiCompositionRunner.GetMemoryOverview(layout, Text, bank));
+    }
+
+    private void RefreshCtrlRamFocusLanes()
+    {
+        if (ReplaceCoverageGroups.Count == 0)
         {
+            CtrlRamFocusLanes.Clear();
             return;
         }
-
-        foreach (MemoryCoverageGroupViewModel group in ReplaceRegionGroupBuilder.GroupLogicalItems(_coverageItems, Text))
-        {
-            ReplaceCoverageGroups.Add(group);
-        }
-        MemoryLayoutBankLocator? bank = HasCtrlRamBankView
-            ? _memoryDisplayContext.Layout!.Banks.SingleOrDefault(item => item.BankId == _viewedCtrlRamBankId)
-            : null;
-        IEnumerable<MemoryCoverageLogicalItemViewModel> items = bank is null
+        IEnumerable<MemoryCoverageLogicalItemViewModel> items = _memoryDisplayContext.Viewport is not { } bank
             ? ReplaceCoverageGroups.SelectMany(static group => group.Items)
-            : ReplaceRegionGroupBuilder.CreateLogicalItems(segments.Where(segment => segment.IsWithin(bank)), Text);
+            : ReplaceRegionGroupBuilder.CreateLogicalItems(ReplaceCoverageSegments.Where(segment => segment.IsWithin(bank)), Text);
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? localMap = _memoryDisplayContext.Layout?.AfterSegments
             .Select(static segment => segment.BankRegion?.LocalMap).Where(static map => map is not null)
             .DistinctBy(static map => map, ReferenceEqualityComparer.Instance).SingleOrDefault();
@@ -155,10 +143,6 @@ internal sealed partial class ReplacePresentationViewModel
     {
         _viewedCtrlRamBankId = null;
         CtrlRamRegions.Clear();
-        ReplaceCoverageSegments.Clear();
-        ReplaceCoverageGroups.Clear();
-        CtrlRamFocusLanes.Clear();
-        CtrlRamOverview.Clear();
         ApplyPendingMemoryDisplay(null, GetReplaceMemorySlots());
     }
 
@@ -248,15 +232,16 @@ internal sealed partial class ReplacePresentationViewModel
 
     private void ApplyReplaceMemoryDisplay(
         string rangeLabel, IReadOnlyList<MemoryMapRowViewModel> rows,
-        IReadOnlyList<MemoryCoverageSegmentViewModel> coverageSegments,
-        IReadOnlyList<MemoryCoverageSegmentViewModel>? overview = null)
+        IReadOnlyList<MemoryCoverageSegmentViewModel> coverageSegments)
     {
         ReplaceMemoryRangeLabel = rangeLabel;
         ReplaceMemoryRows.ReplaceRows(rows);
+        RefreshCtrlRamViewport();
         _coverageItems = ReplaceRegionGroupBuilder.CreateLogicalItems(coverageSegments, Text);
-        RefreshReplaceCoverageGroups(coverageSegments);
         ReplaceCoverageSegments.ReplaceAll(coverageSegments);
-        CtrlRamOverview.ReplaceAll(overview ?? []);
+        ReplaceCoverageGroups.ReplaceRows(IsCtrlRamReplaceModeSelected && coverageSegments.All(static segment => segment.RegionId is not null)
+            ? ReplaceRegionGroupBuilder.GroupLogicalItems(_coverageItems, Text) : []);
+        RefreshCtrlRamFocusLanes();
     }
 
     private void PublishReplaceMemoryContext()
@@ -297,11 +282,10 @@ internal sealed partial class ReplacePresentationViewModel
         }
 
         MemoryLayoutSnapshot layout;
-        IReadOnlyList<MemoryCoverageSegmentViewModel> overview;
         (string RangeLabel, IReadOnlyList<MemoryMapRowViewModel> Rows, IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments) display;
         try
         {
-            display = UiCompositionRunner.GetMemoryDisplay(_compositionServices, session, Text, out overview, out layout,
+            display = UiCompositionRunner.GetMemoryDisplay(_compositionServices, session, Text, out layout,
                 inspection is null && IsGeneralReplaceModeSelected ? _generalReplaceAdmission : null, inspection?.Regions);
         }
         catch (MemoryLayoutDisplayProjectionException)
@@ -319,8 +303,7 @@ internal sealed partial class ReplacePresentationViewModel
                 _viewedCtrlRamBankId = IsCtrlRamBankBSelected ? "b-bank" : "a-bank";
             }
         }
-        ApplyReplaceMemoryDisplay(display.RangeLabel, display.Rows, display.CoverageSegments, inspection is null ? null : overview);
-        if (inspection is not null) { RefreshCtrlRamBankOverview(); }
+        ApplyReplaceMemoryDisplay(display.RangeLabel, display.Rows, display.CoverageSegments);
     }
 
     private void ApplyUnavailableMemoryDisplay()

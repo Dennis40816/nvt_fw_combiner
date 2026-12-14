@@ -81,7 +81,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             if (authoring?.ExactCapability is not null)
             {
                 (rangeLabel, rows, coverageSegments) = UiCompositionRunner.GetMemoryDisplay(
-                    services, authoring, text, out _, out MemoryLayoutSnapshot layout, admission);
+                    services, authoring, text, out MemoryLayoutSnapshot layout, admission);
                 context = new(Layout: layout);
             }
             else
