@@ -16,12 +16,8 @@ internal sealed partial class MergePresentationViewModel
                 RefreshGeneralMergeAuthoringState();
             }
 
-            ActiveSessionSnapshot? acceptedSession = !HasSelectedIc ? null : SelectedMergeMode switch
-            {
-                GeneralMergeMode => _generalMergeSession.CurrentSnapshot,
-                AbCodeMergeMode => _abMergeSession.CurrentSnapshot,
-                _ => _standardMergeSession.CurrentSnapshot,
-            };
+            ActiveSessionSnapshot? acceptedSession = HasSelectedIc
+                ? (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot : null;
             Issues.Refresh();
             OutputLayout.Publish(
                 _compositionServices, acceptedSession, Text,

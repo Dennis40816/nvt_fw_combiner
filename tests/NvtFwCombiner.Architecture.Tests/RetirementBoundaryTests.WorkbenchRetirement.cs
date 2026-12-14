@@ -177,10 +177,7 @@ public sealed partial class RetirementBoundaryTests
                 .Order(StringComparer.Ordinal),
         ];
         // IcRuleCompiler is the approved 1.3.0 migration seam to one rule pipeline.
-        // Deletion condition: first move the shared V2BankReferenceAdmission,
-        // V2BankReferenceStages, V2RuleInputGeometry, V2PostbuildPlacementRules,
-        // V2GeneralRuleLowering and NarrowRuleProcessorAuthority owners out of V2
-        // (V2RuleInputGeometry now lives in IcFiles as IcRuleInputGeometry), then remove Profiles/V2.
+        // Move shared V2BankReferenceStages out of V2 before removing Profiles/V2.
         // Remove V2CompositionPlanCompiler from this list and delete the seam gate.
         // IcRuleInputGeometry is the temporary IC declaration path parallel to V2
         // input geometry; delete the V2 path when its last declaration caller retires.

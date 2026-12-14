@@ -94,7 +94,7 @@ public sealed partial class CtrlRamWorkflowTests
         }
         MemoryCoverageLogicalItemViewModel[] multiSourceRegionItems =
         [
-            .. ReplaceRegionGroupBuilder.CreateCoverageGroups(
+            .. MemoryCoverageGroupContractTests.CreateCoverageGroups(
                     [
                         new MemoryCoverageSegmentViewModel(
                             "0x600-0x60F",
@@ -130,8 +130,7 @@ public sealed partial class CtrlRamWorkflowTests
                             sourceSlotId: "slot-b",
                             rangeStart: 0x620,
                             rangeEndExclusive: 0x630, logicalCoverageGroupId: "slot:slot-b"),
-                    ],
-                    ShellTextResources.For(ShellLanguage.English))
+                    ])
                 .SelectMany(static group => group.Items),
         ];
         Assert.Equal(
@@ -141,7 +140,7 @@ public sealed partial class CtrlRamWorkflowTests
                 .Order(StringComparer.Ordinal));
         MemoryCoverageLogicalItemViewModel[] sourceAndOutputItems =
         [
-            .. ReplaceRegionGroupBuilder.CreateCoverageGroups(
+            .. MemoryCoverageGroupContractTests.CreateCoverageGroups(
                     [
                         new MemoryCoverageSegmentViewModel(
                             "0x700-0x70F",
@@ -176,8 +175,7 @@ public sealed partial class CtrlRamWorkflowTests
                             regionId: "single-source-region",
                             rangeStart: 0x720,
                             rangeEndExclusive: 0x730, logicalCoverageGroupId: "region:single-source-region"),
-                    ],
-                    ShellTextResources.For(ShellLanguage.English))
+                    ])
                 .SelectMany(static group => group.Items),
         ];
         Assert.Equal(
@@ -204,7 +202,7 @@ public sealed partial class CtrlRamWorkflowTests
         {
             string sourceSlotId = $"replace-ctrlram-{role}";
             MemoryCoverageGroupViewModel noncontiguous = Assert.Single(
-                ReplaceRegionGroupBuilder.CreateCoverageGroups(
+                MemoryCoverageGroupContractTests.CreateCoverageGroups(
                 [
                     new MemoryCoverageSegmentViewModel(
                         "0x100-0x10F",
@@ -228,11 +226,10 @@ public sealed partial class CtrlRamWorkflowTests
                         sourceSlotId: sourceSlotId,
                         rangeStart: 0x200,
                         rangeEndExclusive: 0x210, logicalCoverageGroupId: $"slot:{sourceSlotId}"),
-                ],
-                ShellTextResources.For(ShellLanguage.English)));
+                ]));
             Assert.Equal(2, Assert.Single(noncontiguous.Items).Ranges.Count);
             MemoryCoverageGroupViewModel contiguous = Assert.Single(
-                ReplaceRegionGroupBuilder.CreateCoverageGroups(
+                MemoryCoverageGroupContractTests.CreateCoverageGroups(
                 [
                     new MemoryCoverageSegmentViewModel(
                         "0x300-0x30F",
@@ -256,12 +253,11 @@ public sealed partial class CtrlRamWorkflowTests
                         sourceSlotId: sourceSlotId,
                         rangeStart: 0x310,
                         rangeEndExclusive: 0x320, logicalCoverageGroupId: $"slot:{sourceSlotId}", addressSpaceId: "flash"),
-                ],
-                ShellTextResources.For(ShellLanguage.English)));
+                ]));
             Assert.Equal("0x00300-0x0031F", Assert.Single(Assert.Single(contiguous.Items).Ranges).AddressRangeLabel);
             MemoryCoverageGroupViewModel[] crossGroup =
             [
-                .. ReplaceRegionGroupBuilder.CreateCoverageGroups(
+                .. MemoryCoverageGroupContractTests.CreateCoverageGroups(
                 [
                     new MemoryCoverageSegmentViewModel(
                         "0x400-0x40F",
@@ -289,8 +285,7 @@ public sealed partial class CtrlRamWorkflowTests
                         displayGroup: ReplaceRegionGroup.Common,
                         rangeStart: 0x500,
                         rangeEndExclusive: 0x510, logicalCoverageGroupId: $"slot:{sourceSlotId}"),
-                ],
-                ShellTextResources.For(ShellLanguage.English)),
+                ]),
             ];
             MemoryCoverageLogicalItemViewModel crossGroupItem = Assert.Single(
                 crossGroup.SelectMany(static group => group.Items),

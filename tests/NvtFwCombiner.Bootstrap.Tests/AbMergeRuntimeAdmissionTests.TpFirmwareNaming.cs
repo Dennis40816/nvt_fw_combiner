@@ -25,7 +25,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     {
         ArgumentNullException.ThrowIfNull(icId);
         ArgumentNullException.ThrowIfNull(tpBVersion);
-        using TempWorkspace workspace = TempWorkspace.Create("ab-tpfw-naming");
+        using var workspace = TempWorkspace.Create("ab-tpfw-naming");
         CompositionHostServices host = await CreateFormatTestHostAsync(workspace);
         Dictionary<string, string> paths = icId is "NT51950" or "NT51951"
             ? WriteNt51950Inputs(workspace, count, count) : WriteInputs(workspace);
@@ -38,12 +38,12 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(
             session, TestContext.Current.CancellationToken);
         DateTimeOffset instant = new(2026, 12, 8, 16, 0, 0, TimeSpan.Zero);
-        TimeZoneInfo zone = TimeZoneInfo.CreateCustomTimeZone("ab-naming", TimeSpan.FromHours(8), "AB", "AB");
+        var zone = TimeZoneInfo.CreateCustomTimeZone("ab-naming", TimeSpan.FromHours(8), "AB", "AB");
         FakeClock clock = new([instant, instant, instant, .. Enumerable.Repeat(instant.AddDays(1), 32)], zone);
 
         (CompositionOutputBundleProposal proposal, CompositionRunResult result, _) =
             await IcRuleRouteComparisonTests.PrepareAndExecuteNamingProposalHostAsync(
-                host, session, paths, readiness, clock, workspace, "output");
+                host, session, readiness, clock, workspace, "output");
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         OutputNamingSummary primary = Assert.IsType<OutputNamingSummary>(result.Report.OutputNaming);
@@ -64,12 +64,8 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         CompiledOutputNamingRequirement declaration = Assert.IsType<CompiledOutputNamingRequirement>(naming);
         Assert.Equal(CompiledOutputArtifactType.TpFirmware, declaration.OutputArtifactType);
         CompiledComposition composition = session.ExactCapability!.CompiledComposition;
-        InputArtifactBinding[] bindings = [.. paths.Select(pair =>
-            AcceptedSessionExecutionInputs.CreateCompiledBinding(composition, pair.Key, pair.Value))];
-        CompositionRunRequest unknownRequest = new("unknown-naming", composition,
-            bindings, CompiledOutputNamingRequirement.AbCodeV1Template, abMergeTopologySelection: topology,
-            resolvedCapability: session.ExactCapability);
-        OutputNameResolution unknown = CompiledOutputNameResolver.Resolve(unknownRequest,
+        OutputNameResolution unknown = CompiledOutputNameResolver.Resolve(composition,
+            composition.V2Details.OutputNamingRequirement.FileNameTemplate, false, null, null,
             new Dictionary<string, byte[]>(StringComparer.Ordinal), [], instant, runDateLocal: instant.ToOffset(TimeSpan.FromHours(8)));
         string unknownName = CompiledOutputNameResolver.ResolveAbTpFirmwareFileName(declaration, unknown.Summary!);
         Assert.Equal($"{icId}_TPFW_A_Txxxx_B_Txxxx_20261209.bin", unknownName);

@@ -310,7 +310,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
             "NvtFwCombiner.Bootstrap",
             "CompositionPlanningAdapter.Replace.Dp.Context.cs")));
         Assert.Contains("ExecuteAcceptedCompositionAsync(", execution, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(
+        Assert.Equal(1, CountOccurrences(
             sharedExecution,
             "AcceptedSessionExecutionInputs.CreateBindings("));
         Assert.DoesNotContain("TryCreateBuiltInV2DpReplaceRunContext", execution, StringComparison.Ordinal);

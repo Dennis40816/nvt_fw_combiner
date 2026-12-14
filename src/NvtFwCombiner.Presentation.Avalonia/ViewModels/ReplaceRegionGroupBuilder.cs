@@ -37,25 +37,12 @@ internal static class ReplaceRegionGroupBuilder
         }
     }
 
-    public static IEnumerable<MemoryCoverageGroupViewModel> CreateCoverageGroups(
-        IEnumerable<MemoryCoverageSegmentViewModel> segments,
-        ShellTextResources text)
+    internal static IEnumerable<MemoryCoverageGroupViewModel> GroupLogicalItems(
+        IEnumerable<MemoryCoverageLogicalItemViewModel> items, ShellTextResources text)
     {
-        IReadOnlyList<MemoryCoverageLogicalItemViewModel> logicalItems =
-            CreateLogicalItems(segments, text);
-
-        return logicalItems
-            .GroupBy(static item => GetPublishedGroup(item))
-            .OrderBy(static group => group.Key)
-            .Select(group =>
-            {
-                MemoryCoverageLogicalItemViewModel[] groupItems =
-                    [.. group.OrderBy(item => item.SourceLabel, StringComparer.Ordinal)];
-                return new MemoryCoverageGroupViewModel(
-                    text.GetReplaceRegionGroupTitle(group.Key),
-                    groupItems,
-                    group.Key);
-            });
+        return items.GroupBy(GetPublishedGroup).OrderBy(static group => group.Key)
+            .Select(group => new MemoryCoverageGroupViewModel(text.GetReplaceRegionGroupTitle(group.Key),
+                group.OrderBy(static item => item.SourceLabel, StringComparer.Ordinal), group.Key));
     }
 
     private static ReplaceRegionGroup GetPublishedGroup(MemoryCoverageLogicalItemViewModel item)
@@ -86,10 +73,7 @@ internal static class ReplaceRegionGroupBuilder
                             "Application memory projection must publish one logical coverage group id."),
                     Segment: segment))
                 .GroupBy(static entry => entry.Key, StringComparer.Ordinal)
-                .Select(group => new MemoryCoverageLogicalItemViewModel(
-                    group.Key,
-                    group.Select(static entry => entry.Segment),
-                    text)),
+                .Select(group => new MemoryCoverageLogicalItemViewModel(group.Key, group.Select(static entry => entry.Segment), text)),
         ]);
     }
 

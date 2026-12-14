@@ -24,7 +24,7 @@ public sealed class CompositionOutputBundleIntent
                 admission.AcceptedCapability.CompiledComposition, outputFileNameOverride);
         ParentDirectory = parentDirectory;
         FolderName = folderName;
-        AdditionalDelivery = CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+        AdditionalDelivery = CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
             admission.OutputPreparation.AdditionalDeliveries,
             additionalDeliveryKind);
         if (additionalOutputFileNameOverride is not null)
@@ -49,6 +49,9 @@ public sealed class CompositionOutputBundleIntent
 
     /// <summary>Effective primary output filename used by destination preflight and execution.</summary>
     public string OutputFileName => PreparedOutputName.FileName;
+
+    /// <summary>Locked Normal AB intermediate name from the same accepted preparation as the primary.</summary>
+    public string? TpFirmwareFileName => Admission.OutputPreparation.TpFirmwareFileName;
 
     /// <summary>Accepted immutable sources used by destination preflight.</summary>
     public IReadOnlyList<CompositionExecutionBundleSource> Sources => Admission.Sources;

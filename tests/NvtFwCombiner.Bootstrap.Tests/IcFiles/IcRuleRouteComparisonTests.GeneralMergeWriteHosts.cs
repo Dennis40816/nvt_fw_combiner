@@ -13,7 +13,7 @@ public sealed partial class IcRuleRouteComparisonTests
     private async Task AssertGeneralMergeWriteHostsEqualAsync(BuiltInGeneralMergeContractRequest request,
         byte[] source, ReadOnlyMemory<byte> expectedBytes)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("general-merge-header-writes");
+        using var workspace = TempWorkspace.Create("general-merge-header-writes");
         string sourcePath = workspace.Write("source.bin", source);
         GeneralMergeDraftState draft = new(request.Initializer, new GeneralMappingDraftState(
             [.. request.Mappings.Select(mapping => new GeneralMappingDraftRow(mapping.MappingId,
@@ -28,7 +28,7 @@ public sealed partial class IcRuleRouteComparisonTests
         ActiveSessionSnapshot actualSession = Assert.IsType<ActiveSessionSnapshot>(actual.AcceptedSession);
 
         (CompositionRunResult preview, CompositionRunResult build) = await AssertMeasuredAcceptedRunsEqualAsync(
-            v2, expectedSession, current, actualSession, new Dictionary<string, string>(StringComparer.Ordinal), workspace,
+            v2, expectedSession, current, actualSession, workspace,
             Assert.IsType<CapabilityActionReadinessSnapshot>(expected.Readiness),
             Assert.IsType<CapabilityActionReadinessSnapshot>(actual.Readiness));
 

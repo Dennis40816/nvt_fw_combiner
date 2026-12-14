@@ -96,11 +96,7 @@ public sealed partial class FirmwareSlotCard : UserControl
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(browseLabel);
         ArgumentException.ThrowIfNullOrWhiteSpace(slotTitle);
-        return string.Format(
-            CultureInfo.CurrentCulture,
-            BrowseActionCompositeFormat,
-            browseLabel,
-            slotTitle);
+        return string.Format(CultureInfo.CurrentCulture, BrowseActionCompositeFormat, browseLabel, slotTitle);
     }
 
     private void SlotDragOver_OnDragOver(object? sender, DragEventArgs e)
@@ -125,48 +121,24 @@ public sealed partial class FirmwareSlotCard : UserControl
     {
         DropZoneDragState.SetActive(sender, isActive: false);
 
-        if (!Display.CanSelectFile || SelectionId is not { } slotId ||
+        if (!Display.CanSelectFile || Display.SelectionId is not { } slotId ||
             ShellViewModel is not MainWindowViewModel viewModel)
         {
             return;
         }
 
-        SingleLocalFileDropSelection selection = DropZoneDragState.GetSingleLocalFile(e);
-        e.Handled = true;
-        if (!selection.IsAccepted)
+        if (DropZoneDragState.GetSingleLocalFile(e, viewModel) is { } path)
         {
-            viewModel.Reports.SetShellToast(
-                viewModel.Text.FileDropRejectedTitle,
-                viewModel.Text.FileDropRejectedDetail);
-            return;
+            await viewModel.WorkflowSession.SetSlotFileAsync(slotId, path);
         }
-
-        await viewModel.WorkflowSession.SetSlotFileAsync(slotId, selection.Path!);
     }
 
     private async void BrowseButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (!Display.CanSelectFile || SelectionId is not { } slotId ||
-            ShellViewModel is not MainWindowViewModel viewModel ||
-            TopLevel.GetTopLevel(this) is not { } topLevel)
+        if (Display.CanSelectFile && Display.SelectionId is { } slotId)
         {
-            return;
-        }
-
-        WorkflowPickerSelectionLease? selection =
-            viewModel.WorkflowSession.BeginFirmwarePickerSelection(slotId, DataContext!);
-        if (selection is null)
-        {
-            return;
-        }
-
-        string? path = await PickFirmwareFileAsync(
-            topLevel.StorageProvider,
-            FormatBrowseActionLabel(BrowseLabel, Display.Title));
-        if (!string.IsNullOrWhiteSpace(path))
-        {
-            await viewModel.WorkflowSession.SetSlotFileFromPickerAsync(selection, path);
+            await FirmwareFilePickerDialogs.BrowseSlotAsync(
+                this, slotId, () => FormatBrowseActionLabel(BrowseLabel, Display.Title), PickFirmwareFileAsync);
         }
     }
-
 }

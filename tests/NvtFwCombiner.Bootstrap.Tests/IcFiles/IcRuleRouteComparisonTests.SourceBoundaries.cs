@@ -1,6 +1,7 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -30,7 +31,7 @@ public sealed partial class IcRuleRouteComparisonTests
             V2RuntimeReferenceReplaceCompileRequest replace = new(
                 request.Inputs.Select(static input => new V2ExplicitMappingInputBinding(input.BindingId, input.SlotId, input.Length)), []);
             List<CompositionIssue> issues = [];
-            _ = V2CompositionPlanCompiler.ValidateRuntimeReferenceReplaceBindings(rule.Plan.Initial.Input!,
+            _ = RuntimeReferenceMappingAdmission.ValidateRuntimeReferenceReplaceBindings(rule.Plan.Initial.Input!,
                 rule.Plan.UserMappings[0].Input, CompositionAddressSpaceIds.OutputImage, replace, issues);
             IReadOnlyList<CompositionIssue> expected = V2CompositionPlanCompileResult.Failed(issues).Issues;
             IcFileError candidate = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(IcRuleCompiler.Compile(catalog, rule, request)).Error;

@@ -6,6 +6,7 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
@@ -19,21 +20,21 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         ArgumentNullException.ThrowIfNull(declaration);
         ArgumentNullException.ThrowIfNull(request);
         BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, declaration.Facts, out (IcPublishedRoute Route, IcCatalogSelectionDeclaration Declaration) published);
-        return selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused
-            ? new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(refused.Refusal)
-            : CompileSelectedBanks(identity, published.Route, published.Declaration, selected.Require(), request, declaredLayout, null);
+        if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
+        {
+            return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(refused.Refusal);
+        }
+        IcRuleSelection selection = selected.Require();
+        BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest> resolved = ResolveBankFirmwareVersionMaps(identity, selection, request, null);
+        return resolved is BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest>.Refused versionRefused
+            ? new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(versionRefused.Refusal)
+            : CompileSelectedBanks(identity, published.Route, published.Declaration, selection, resolved.Require(), declaredLayout, null);
     }
 
     private BuiltInFirmwareSourceResult<CompiledComposition> CompileSelectedBanks(
         CapabilityRouteIdentity identity, IcPublishedRoute row, IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
         IcBankReplaceCompileRequest request, CompiledComposition? declaredLayout, ImmutableDictionary<string, IcFactValue>? runtimeFacts)
     {
-        BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest> versionRequest = ResolveBankFirmwareVersionMaps(identity, selection, request);
-        if (versionRequest is BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest>.Refused versionRefused)
-        {
-            return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(versionRefused.Refusal);
-        }
-        request = versionRequest.Require();
         if (row.DynamicPublication is not { CompositeProfileId: { Length: > 0 } profileId, CompositeProfileVersion: { Length: > 0 } profileVersion })
         {
             return _source.Missing<CompiledComposition>("Dynamic.Publication.CompositeProfile");
@@ -66,18 +67,15 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             return _source.Missing<CompiledComposition>("Dynamic.ReferenceBanks.ExactIcLayout");
         }
         List<CompiledReferenceBank> banks = [];
-        foreach (IcBankReplaceRequest bank in request.Banks.OrderBy(static bank => bank.BankInstanceId, StringComparer.Ordinal))
+        foreach ((BankReferencePlanBinding binding, IcCompiledBankLocal local) in compiled.BankLocals)
         {
-            BuiltInFirmwareSourceResult<CompiledComposition> localResult = MaterializeDynamicBankLocal(identity, selection, compiled, request, bank);
+            BuiltInFirmwareSourceResult<CompiledComposition> localResult = MaterializeDynamicBankLocal(identity, request, binding.Reference, local);
             if (localResult is BuiltInFirmwareSourceResult<CompiledComposition>.Refused localRefused)
             {
                 return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(localRefused.Refusal);
             }
-            FirmwareArtifactPayload slice = compiled.CapturedReferences.First(artifact => artifact.ArtifactId ==
-                "ab-replace/" + bank.BankInstanceId + "/reference");
-            IcRegion region = selection.Layout.Regions[bank.BankInstanceId];
-            banks.Add(new CompiledReferenceBank(bank.BankInstanceId, "ab-replace/" + bank.BankInstanceId + "/work",
-                new ByteRange(region.Range.Start, slice.LengthBytes), slice.Identity, localResult.Require()));
+            banks.Add(new CompiledReferenceBank(binding.BankInstanceId, binding.WorkspaceId,
+                binding.OutputRange, binding.Reference.Identity, localResult.Require()));
         }
         BuiltInIcTreeCapture capture = _source.Capture.Capture ?? throw new InvalidOperationException("An admitted catalog requires its capture.");
         IcFileResult<IcCompilationIdentity> projected = IcContractProjector.ProjectIdentity(selection, identity.IcId,
@@ -90,30 +88,20 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     }
 
     private BuiltInFirmwareSourceResult<CompiledComposition> MaterializeDynamicBankLocal(CapabilityRouteIdentity identity,
-        IcRuleSelection outer, IcCompiledRulePlan outerCompiled, IcBankReplaceCompileRequest request, IcBankReplaceRequest bank)
+        IcBankReplaceCompileRequest request, FirmwareArtifactPayload slice, IcCompiledBankLocal bank)
     {
         IcRuleCatalog catalog = _source.Catalog.Require();
         // A bank-local compilation takes its topology from the selected chip count, not from the caller's outer selection.
         TopologySelection topology = IcNumberSelectionTokens.NumberSelectorTopology(request.Topology.ChipCount);
-        IcRuleSelection local = IcRuleCompiler.SelectBankLocal(catalog, outer, bank.BankInstanceId, topology);
+        IcRuleSelection local = bank.Selection;
         IcPublishedRoute[] parents = _source.Publication.FindDynamicBankLocals(identity, local);
         if (parents is not [IcPublishedRoute parent])
         {
             return _source.Missing<CompiledComposition>("Dynamic.ReferenceBanks.DeclaredLocalAssociation");
         }
-        FirmwareArtifactPayload slice = outerCompiled.CapturedReferences.First(artifact => artifact.ArtifactId ==
-            "ab-replace/" + bank.BankInstanceId + "/reference");
-        IcRuleCompileRequest localRequest = IcRuleCompiler.CreateBankLocalRequest(outer, local, request, bank, slice.LengthBytes);
-        // Reuse the same local compiler and request as the checked outer bank
-        // compilation; this is materialization, not a second planner/model.
-        IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(catalog, local, localRequest);
-        if (result is IcFileResult<IcCompiledRulePlan>.Failure failure)
-        {
-            return DynamicFailure<CompiledComposition>(failure.Error);
-        }
         CapabilityRouteIdentity localIdentity = new(identity.IcId, ExperienceIds.CtrlRamReplace,
             parent.Publication.Axes.IcCountVariant, parent.Publication.Axes.MapVariant);
-        BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap> factsResult = bank.FirmwareVersionMap is { } versionMap
+        BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap> factsResult = bank.Request.FirmwareVersionMap is { } versionMap
             ? new BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>.Available(versionMap)
             : ReadDynamicPhysicalFacts(localIdentity, local, [new FirmwareArtifactPayload(request.ReferenceBinding.BindingId, slice.Bytes)], topology);
         if (factsResult is BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>.Refused factsRefused)
@@ -126,8 +114,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         return projected is IcFileResult<IcCompilationIdentity>.Failure identityFailure
             ? DynamicFailure<CompiledComposition>(identityFailure.Error)
             : DynamicCompositionResult(IcContractProjector.ProjectDynamicComposition(catalog, local,
-                ((IcFileResult<IcCompiledRulePlan>.Success)result).Value, ((IcFileResult<IcCompilationIdentity>.Success)projected).Value,
-                parent.Profiles[0], parent.Publication.Axes.MapVariant, localRequest.Inputs, topology,
+                bank.Compiled, ((IcFileResult<IcCompilationIdentity>.Success)projected).Value,
+                parent.Profiles[0], parent.Publication.Axes.MapVariant, bank.Request.Inputs, topology,
                 [new FirmwareArtifactIdentity(request.ReferenceBinding.BindingId, slice.Identity.Sha256, slice.LengthBytes)], factsResult.Require()));
     }
 

@@ -112,7 +112,7 @@ public sealed class CompositionRunRequest
     internal OutputNameResolution? PreparedOutputName { get; set; }
 
     /// <summary>Exact prepared bundle source and receipt expectation.</summary>
-    internal CompositionExecutionBundleDelivery? BundleDelivery { get; set; }
+    internal CompositionOutputBundleIntent? BundleDelivery { get; set; }
 
     /// <summary>Mandatory immutable Dummy output prepared through the shared AB compiler and executor.</summary>
     internal CompositionOutputBundleCommitArtifact? PreparedIntermediate { get; set; }
@@ -145,15 +145,8 @@ public sealed class CompositionRunRequest
             return;
         }
 
-        if (resolvedCapability.Authoring.Value !=
-                CapabilityAuthoringAvailability.Available ||
-            !resolvedCapability.ExecutionAdmitted ||
-            !ReferenceEquals(
-                resolvedCapability.CompiledComposition,
-                compiledComposition) ||
-            !StringComparer.Ordinal.Equals(
-                resolvedCapability.CapabilityFingerprint,
-                compiledComposition.CapabilityFingerprint))
+        if (resolvedCapability.Authoring.Value != CapabilityAuthoringAvailability.Available ||
+            !ReferenceEquals(resolvedCapability.CompiledComposition, compiledComposition))
         {
             throw new ArgumentException(
                 "Resolved report capability must own the exact executable compilation.",
@@ -448,7 +441,7 @@ public sealed class CompositionRunRequest
         }
     }
 
-    private static void ValidateAbMergeTopologySelection(
+    internal static void ValidateAbMergeTopologySelection(
         CompiledComposition compiledComposition,
         TopologySelection? selection)
     {

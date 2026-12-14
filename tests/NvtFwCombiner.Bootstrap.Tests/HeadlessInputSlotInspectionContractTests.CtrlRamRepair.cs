@@ -209,7 +209,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
     public async Task CtrlRamRepairedSourceMatchesCleanCompilationAndBuild(bool ab, int length, int copiedLength)
     {
         ReloadCatalog();
-        using TempWorkspace selected = TempWorkspace.Create("ctrlram-repaired-selection");
+        using var selected = TempWorkspace.Create("ctrlram-repaired-selection");
         byte[] reference = ReadCtrlRamInspectionReference(ab);
         Dictionary<string, string> paths = CtrlRamRepairPaths(selected);
         FirmwareInspectionSnapshotInput[] inputs = CtrlRamRepairInputs(selected);
@@ -276,7 +276,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         AssertCtrlRamExecutableMatches(cleanPrepared.ExactCapability!, prepared.ExactCapability!, ab, copiedLength);
         _ = selected.Write("base.bin", reference);
         _ = selected.Write("nf.bin", nf);
-        await AssertCtrlRamRepairBuildsAsync(adopted, prepared, cleanPrepared, paths, reference, nf, ab, copiedLength);
+        await AssertCtrlRamRepairBuildsAsync(adopted, prepared, cleanPrepared, reference, nf, ab, copiedLength);
     }
 
     /// <summary>Even healthy bytes under an inspection shape cannot authorize any execution or naming entry.</summary>
@@ -351,13 +351,13 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             _ = await executor.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(healthyShape, paths, build: false, actionReadiness: readiness),
+                new AcceptedCompositionExecutionRequest(healthyShape, build: false, actionReadiness: readiness),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         });
         _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             _ = await executor.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(healthyShape, paths, build: true, actionReadiness: readiness),
+                new AcceptedCompositionExecutionRequest(healthyShape, build: true, actionReadiness: readiness),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         });
     }
@@ -485,16 +485,16 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
 
     private async Task AssertCtrlRamRepairBuildsAsync(
         ActiveSessionSnapshot adopted, ActiveSessionSnapshot prepared, ActiveSessionSnapshot clean,
-        Dictionary<string, string> paths, byte[] reference, byte[] nf, bool ab, int copiedLength)
+        byte[] reference, byte[] nf, bool ab, int copiedLength)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ctrlram-repaired-source");
+        using var workspace = TempWorkspace.Create("ctrlram-repaired-source");
         CanonicalFormalRuntimePassThroughProcessor processor = new();
         CompositionRunResult adoptedBuild = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            _host.Canonical, adopted, paths, true, workspace.PathFor("adopted.bin"), processor, TestContext.Current.CancellationToken);
+            _host.Canonical, adopted, true, workspace.PathFor("adopted.bin"), processor, TestContext.Current.CancellationToken);
         CompositionRunResult repairedBuild = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            _host.Canonical, prepared, paths, true, workspace.PathFor("repaired.bin"), processor, TestContext.Current.CancellationToken);
+            _host.Canonical, prepared, true, workspace.PathFor("repaired.bin"), processor, TestContext.Current.CancellationToken);
         CompositionRunResult cleanBuild = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            _host.Canonical, clean, paths, true, workspace.PathFor("clean.bin"), processor, TestContext.Current.CancellationToken);
+            _host.Canonical, clean, true, workspace.PathFor("clean.bin"), processor, TestContext.Current.CancellationToken);
         byte[] expected = (byte[])reference.Clone();
         nf.AsSpan(0, copiedLength).CopyTo(expected.AsSpan(0x1FC00));
         if (ab)
