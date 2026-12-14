@@ -133,7 +133,7 @@ internal static partial class IcFileTreeLoader
                 throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference,
                     new SourceMark(1, 1, facts.SourcePath), "metadata-views.structures"));
             }
-            _ = Value(IcFileIdIndex.Create(view.MetadataBindings.Select(binding => new IdDeclaration("metadata", binding.Id,
+            _ = Value(IcFileIdIndex.RequireUnique(view.MetadataBindings.Select(binding => new IdDeclaration("metadata", binding.Id,
                 new SourceMark(1, 1, facts.SourcePath)))));
             foreach (IcReadMetadataBinding binding in view.MetadataBindings)
             {
@@ -194,7 +194,7 @@ internal static partial class IcFileTreeLoader
 
     private static void CheckContractIds(IcViewContract contract, SourceMark mark)
     {
-        _ = Value(IcFileIdIndex.Create(contract.Inputs.Select(input => new IdDeclaration("input", input.SlotId, mark))
+        _ = Value(IcFileIdIndex.RequireUnique(contract.Inputs.Select(input => new IdDeclaration("input", input.SlotId, mark))
             .Concat(contract.Bindings.Select(binding => new IdDeclaration("space", binding.Definition.AddressSpaceId, mark)))
             .Concat(contract.Groups.Select(group => new IdDeclaration("group", group.Definition.GroupId, mark)))
             .Concat(contract.Access.Select(access => new IdDeclaration("access", access.RegionId, mark)))
