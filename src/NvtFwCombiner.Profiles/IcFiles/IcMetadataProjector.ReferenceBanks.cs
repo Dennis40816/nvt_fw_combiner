@@ -64,11 +64,6 @@ internal static partial class IcMetadataProjector
         ByteRange local = new(checked(physical.Range.Start - owner.Start), physical.Range.Length);
         string region = banks[0].TpCodeRegion!;
         FirmwareAddressedRange range = new(layout.Regions[region].Space, local);
-        if (!layout.Regions[region].Range.Contains(local))
-        {
-            throw Error(field.Resolved.Declaration, IcFileErrorCode.RegionOutsideParent, "metadata.bank-local-range");
-        }
-
         FirmwareMetadataLocator locator = structure.Locator switch
         {
             FirmwareAbsoluteRangeLocator => new FirmwareAbsoluteRangeLocator(range, region),

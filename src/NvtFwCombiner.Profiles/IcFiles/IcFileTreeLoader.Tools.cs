@@ -13,7 +13,7 @@ internal static partial class IcFileTreeLoader
             .ToImmutableDictionary(pair => Text(pair.Value, "tool"), static pair => pair.Value, StringComparer.Ordinal);
         foreach (YamlMapping tool in tools.Values)
         {
-            _ = Value(IcFileIdIndex.Create(Items(tool, "methods").Select(method =>
+            _ = Value(IcFileIdIndex.RequireUnique(Items(tool, "methods").Select(method =>
                 new IdDeclaration("method", Text(method, "method"), method.Mark))));
         }
         YamlNode[] nodes = [.. tools.Values.SelectMany(static tool => Items(tool, "invocations"))];

@@ -58,7 +58,7 @@ internal static class HexRangeParser
         // ByteRange represents positive ranges only; an empty slice has no ByteRange value.
         return length == 0
             ? Failure(IcFileErrorCode.EmptyRange, mark, spaceId)
-            : start > long.MaxValue || length > long.MaxValue || length > long.MaxValue - start
+            : start > long.MaxValue || length > long.MaxValue - start
                 ? Failure(IcFileErrorCode.RangeOverflow, mark, spaceId)
                 : new IcFileResult<ByteRange>.Success(new ByteRange((long)start, (long)length));
     }

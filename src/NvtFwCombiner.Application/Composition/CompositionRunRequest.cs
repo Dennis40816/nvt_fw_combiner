@@ -111,6 +111,9 @@ public sealed partial class CompositionRunRequest
     /// <summary>Prepared canonical bundle name captured from the exact accepted naming publication.</summary>
     internal OutputNameResolution? PreparedOutputName { get; set; }
 
+    /// <summary>The output name user scripts see: the prepared bundle name, including an override, else the run's name.</summary>
+    internal string ScriptOutputFileName => PreparedOutputName?.FileName ?? OutputFileName;
+
     /// <summary>Exact prepared bundle source and receipt expectation.</summary>
     internal CompositionOutputBundleIntent? BundleDelivery { get; set; }
 
