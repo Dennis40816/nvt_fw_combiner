@@ -92,7 +92,7 @@ internal static partial class IcContractProjector
             CompiledProfilePromotion promotion = ProjectDynamicPromotion(profile);
             V2CompilationProvenance provenance = new(identity, context, promotion, profile.EvidenceRefs,
                 compiled.Validations, []);
-            CompiledAdditionalDelivery[] deliveries = ProjectDynamicDeliveries(selection, profile, context,
+            CompiledAdditionalDelivery[] deliveries = ProjectDynamicDeliveries(selection, context,
                 ((IcFileResult<CompiledOutputNamingRequirement>.Success)projection.OutputNamingRequirement).Value);
             V2CompiledCompositionDetails details = new(profile.ProfileId, profile.ProfileVersion, selection.Plan.Kind,
                 selection.Plan.Initial.Kind == IcInitialKind.Clone ? CompositionKind.Replace : CompositionKind.Merge,

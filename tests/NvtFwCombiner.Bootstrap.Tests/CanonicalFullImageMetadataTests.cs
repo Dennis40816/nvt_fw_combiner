@@ -243,7 +243,7 @@ public sealed class CanonicalFullImageMetadataTests
     {
         BuiltInFirmwareCatalogBindings bindings = CompositionHostServices.CreateBuiltInFirmwareSource()
             .CreateCatalogBindings().Require();
-        return new(() =>
+        return new(new BuiltInFirmwareCatalogBindings(() =>
             {
                 CanonicalCapabilityPolicySnapshot policy = BuiltInCanonicalCapabilityPolicy.Load();
                 return policy with
@@ -255,6 +255,7 @@ public sealed class CanonicalFullImageMetadataTests
             },
             static _ => false, bindings.ResolveCompiledRoute,
             static () => static _ => throw new InvalidOperationException("No dynamic route is declared."),
-            static (_, _) => CanonicalCapabilityDisclosure.Empty, loadMetadata);
+            static (_, _) => CanonicalCapabilityDisclosure.Empty, loadMetadata,
+            static _ => { }));
     }
 }

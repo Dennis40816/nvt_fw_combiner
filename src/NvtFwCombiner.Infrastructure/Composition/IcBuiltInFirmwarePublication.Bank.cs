@@ -22,14 +22,13 @@ internal sealed partial class IcBuiltInFirmwarePublication
             TopologySelectionSource.Requested, "ic-count");
         IcRuleSelection local = IcRuleCompiler.SelectBankLocal(_catalog, outer, "a-bank", topology);
         IcPublishedRoute[] locals = FindDynamicBankLocals(identity, local);
-        if (locals is not [IcPublishedRoute localRow] || localRow.Profiles is not [IcPublishedProfile localProfile] || localProfile.IcNumberInputMode is null ||
-            local.Layout.Size.Length is not { } capacity)
+        if (locals is not [IcPublishedRoute localRow] || localRow.Profiles is not [IcPublishedProfile localProfile] || localProfile.IcNumberInputMode is null)
         {
             return Missing<(string DefinitionHash, List<string> Bindings)>("Dynamic.Publication.DeclaredBankLocal");
         }
         BuiltInFirmwareSourceResult<IcRuleSelection> layoutResult = SelectDynamicDeclaration(
             new CapabilityRouteIdentity(identity.IcId, ExperienceIds.AbMerge, layoutRow.Publication.Axes.IcCountVariant,
-                layoutRow.Publication.Axes.MapVariant), layoutDeclaration, layoutDeclaration.Facts);
+                layoutRow.Publication.Axes.MapVariant), layoutDeclaration, layoutDeclaration.Facts, out _);
         if (layoutResult is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused layoutRefused)
         {
             return new BuiltInFirmwareSourceResult<(string DefinitionHash, List<string> Bindings)>.Refused(layoutRefused.Refusal);
@@ -42,7 +41,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         IcPhysicalMapCompilationContext localContext = RequirePublicationContext(local, localIdentity, localRow.Publication.Axes.MapVariant);
         BankReferenceFinalizationKind finalization = outer.Layout.BankFinalization;
         string hash = IcContractProjector.ProjectBankDefinitionFingerprint(sourceIdentity, layoutRow.Profiles[0], layoutContext,
-            localProfile, localContext, new ByteRange(0, capacity), finalization);
+            localProfile, localContext, new ByteRange(0, localContext.CapacityBytes), finalization);
         BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan> postbuild = ReadDynamicPostbuild(local, identity.IcId);
         if (postbuild is BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan>.Refused postbuildRefused)
         {
@@ -50,7 +49,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         }
         LegacyCombinerPostbuildCommandPlan plan = postbuild.Require();
         List<string> bindings = ["bank-definition:" + hash, "postbuild-selector:" + plan.Selector.Token,
-            "postbuild-plan:" + LegacyCombinerPostbuildPlanCompiler.CalculateIntegrityFingerprint(plan, capacity)];
+            "postbuild-plan:" + LegacyCombinerPostbuildPlanCompiler.CalculateIntegrityFingerprint(plan, localContext.CapacityBytes)];
         return new BuiltInFirmwareSourceResult<(string DefinitionHash, List<string> Bindings)>.Available((hash, bindings));
     }
 
@@ -82,7 +81,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
             row.Publication.Axes.IcCountVariant, row.Publication.Axes.MapVariant);
         return [.. row.Publication.Selections.Where(declaration =>
         {
-            BuiltInFirmwareSourceResult<IcRuleSelection> result = SelectDynamicDeclaration(layoutIdentity, declaration, declaration.Facts);
+            BuiltInFirmwareSourceResult<IcRuleSelection> result = SelectDynamicDeclaration(layoutIdentity, declaration, declaration.Facts, out _);
             return result is BuiltInFirmwareSourceResult<IcRuleSelection>.Available selected &&
                 IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(layoutIdentity, selected.Value) == identity.MapVariant &&
                 MatchesDeclaredCommonAbFormat(selected.Value, identity.MapVariant) &&

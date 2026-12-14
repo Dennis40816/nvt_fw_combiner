@@ -24,8 +24,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
 
         ActiveSessionSnapshot sharedSession = await AcceptAbSessionAsync(sharedPaths);
         ActiveSessionSnapshot distinctSession = await AcceptAbSessionAsync(distinctPaths);
-        CompositionRunResult shared = await ExecuteAsync(sharedSession, sharedPaths);
-        CompositionRunResult distinct = await ExecuteAsync(distinctSession, distinctPaths);
+        CompositionRunResult shared = await ExecuteAsync(sharedSession);
+        CompositionRunResult distinct = await ExecuteAsync(distinctSession);
 
         Assert.True(shared.Succeeded, CompositionRunReportJson.Serialize(shared));
         Assert.True(distinct.Succeeded, CompositionRunReportJson.Serialize(distinct));

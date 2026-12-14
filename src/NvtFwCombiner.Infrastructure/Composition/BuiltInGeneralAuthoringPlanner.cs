@@ -66,9 +66,7 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
                 referenceCapacity,
                 GeneralAuthoringAdmissionUseCase.CreateTrustedParentPolicy(
                     registration.ExactParent.Admission.ParentBinding.ProfileId,
-                    mappingDraft,
-                    registration.ExactParent.Admission.ParentBinding)
-                    .WithParentTrust(registration.ExactParent.Admission.ParentTrust));
+                    mappingDraft));
     }
 
     public GeneralMergeOutputInitializer GetGeneralMergeDefaultOutputInitializer(
@@ -104,35 +102,17 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
         ResolvedCapability? retainedCapability)
     {
         GeneralMergeV2CandidateRegistration? registration = null;
-        if (_firmwareSource is not IcBuiltInFirmwareSource && !BuiltInV2RegistrationRegistry.GeneralMergeByIc.TryGetValue(
-                icId,
-                out registration))
-        {
-            return new GeneralMergeAuthoringPlanResult(
-                null,
-                null,
-                [GeneralMergeMemberNotAdmitted(icId)]);
-        }
-
-        GeneralMergePlanningResult candidate =
-            PlanGeneralMergeDraft(
+        return _firmwareSource is not IcBuiltInFirmwareSource &&
+            !BuiltInV2RegistrationRegistry.GeneralMergeByIc.TryGetValue(icId, out registration)
+            ? new GeneralMergeAuthoringPlanResult(null, null, [GeneralMergeMemberNotAdmitted(icId)])
+            : PlanGeneralMergeDraft(
                 _catalog,
                 icId,
                 registration,
                 draft,
-                draft.Mappings.SavedRuleResourcePolicy,
                 observedFileLengths,
                 retainedCapability,
                 _firmwareSource);
-        return new GeneralMergeAuthoringPlanResult(
-            candidate.Plan is null
-                ? null
-                : new GeneralMergeAuthoringPlan(
-                    candidate.Plan.MappingDraft,
-                    candidate.Plan.Capability,
-                    candidate.Plan.InputResources),
-            candidate.Admission,
-            candidate.Issues);
     }
 
     public GeneralReplaceAuthoringPlanResult PlanGeneralReplace(
@@ -159,11 +139,8 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
                 referenceBytes.Length,
                 GeneralAuthoringAdmissionUseCase.CreateTrustedParentPolicy(
                     registration.ExactParent.Admission.ParentBinding.ProfileId,
-                    draft,
-                    registration.ExactParent.Admission.ParentBinding)
-                    .WithParentTrust(registration.ExactParent.Admission.ParentTrust),
-                observedFileLengths,
-                draft.SavedRuleResourcePolicy);
+                    draft),
+                observedFileLengths);
         if (!admission.IsAdmitted)
         {
             return new GeneralReplaceAuthoringPlanResult(

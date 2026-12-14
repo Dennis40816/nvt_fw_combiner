@@ -40,7 +40,7 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionIssueSnapshotIdentity identity = new(route.WorkflowId, route.RouteId, revision,
             capability.ResolutionToken, CompositionIssueStage.Authoring);
 
-        CapabilityActionAvailability availability = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(session, route.WorkflowId);
+        CapabilityActionAvailability availability = CapabilityActionReadinessResolver.ResolveBuildAvailability(session, route.WorkflowId);
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new(identity, availability), [blocked]);
 
         CapabilityActionBlocker blocker = Assert.Single(availability.Blockers);

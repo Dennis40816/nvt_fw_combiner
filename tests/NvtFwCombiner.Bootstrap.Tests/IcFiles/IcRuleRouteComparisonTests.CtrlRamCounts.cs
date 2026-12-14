@@ -43,8 +43,8 @@ public sealed partial class IcRuleRouteComparisonTests
             IcPublishedRoute row = CtrlRamCascadePublication(catalog, ic);
             IcCatalogSelectionDeclaration declaration = Assert.Single(row.Publication.Selections);
             ImmutableDictionary<string, IcFactValue> facts = declaration.Facts.SetItem("ic-count", IcFactValue.Integer(count));
-            IcRuleSelection selection = new IcBuiltInFirmwareRouteCompilation(source)
-                .SelectDynamicDeclaration(identity, declaration, facts).Require();
+            IcRuleSelection selection = source.Compilation
+                .SelectDynamicDeclaration(identity, declaration, facts, out _).Require();
             CanonicalCtrlRamDefinition definition = Assert.IsType<CanonicalCtrlRamDefinition>(Comparison.Products.FindCtrlRamDefinition(identity));
             LegacyCombinerPostbuildCommandPlan command = source.ReadPostbuildProfile(definition.Route.Key.PostbuildProcessorId)
                 .Require().ResolvePlan(definition.Selector, count);
@@ -65,7 +65,7 @@ public sealed partial class IcRuleRouteComparisonTests
                         .GetFirmwareFamily(definition.Route.ProfileId, definition.Route.ProfileVersion);
                     Assert.True(TryBuildReference(family, definition.Map, checked((int)request.Inputs[0].Length), selection.Facts,
                         out byte[] bytes, out string blocker), blocker);
-                    CompiledComposition actual = source.CompileDynamicRequest(identity, declaration, request,
+                    CompiledComposition actual = source.Compilation.CompileDynamicRequest(identity, declaration, request,
                         IcNumberSelectionTokens.NumberSelectorTopology(count), facts,
                         capturedArtifacts: [new FirmwareArtifactPayload("reference-base", bytes)]).Require();
                     Assert.Equal(IcPublishedPlanBindingKind.Runtime, binding.Kind);
@@ -96,7 +96,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 IcRuleSelector.Select(catalog, ic, declaration.BindingId, facts)).Error;
 
             BuiltInFirmwareSourceRefusal actual = Assert.IsType<BuiltInFirmwareSourceResult<IcRuleSelection>.Refused>(
-                new IcBuiltInFirmwareRouteCompilation(source).SelectDynamicDeclaration(identity, declaration, facts)).Refusal;
+                source.Compilation.SelectDynamicDeclaration(identity, declaration, facts, out _)).Refusal;
 
             Assert.Equal(IcFileErrorCode.NoVariant, expected.Code);
             Assert.Equal(new BuiltInFirmwareSourceRefusal(BuiltInFirmwareSourceRefusalKind.CompilationRejected,

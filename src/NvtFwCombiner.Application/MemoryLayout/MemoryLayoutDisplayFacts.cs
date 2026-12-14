@@ -129,8 +129,14 @@ public sealed partial class MemoryLayoutSegment
     /// <summary>Preserved or explicitly restored reference content; does not imply no write.</summary>
     public bool IsReferenceContent => Disposition == MemoryWorkflowDisposition.Kept || SourceKind == MemoryArtifactKind.Reference;
     /// <summary>Whether the compiled plan declares a write, independent of input admission.</summary>
-    public bool IsPlannedWrite => Disposition is MemoryWorkflowDisposition.WillWrite or MemoryWorkflowDisposition.WillReplace or
-        MemoryWorkflowDisposition.DpAbBase or MemoryWorkflowDisposition.TpaOverlay or MemoryWorkflowDisposition.TpbOverlay;
+    public bool IsPlannedWrite => IsWriteDisposition(Disposition);
+    /// <summary>Whether a workflow disposition declares a planned write.</summary>
+    public static bool IsWriteDisposition(MemoryWorkflowDisposition disposition)
+    {
+        return disposition is MemoryWorkflowDisposition.WillWrite or MemoryWorkflowDisposition.WillReplace or
+            MemoryWorkflowDisposition.DpAbBase or MemoryWorkflowDisposition.TpaOverlay or MemoryWorkflowDisposition.TpbOverlay;
+    }
+
     /// <summary>Explicit untouched initializer byte; null for unassigned, reference or source-less writes.</summary>
     public byte? InitializationFillByte { get; private init; }
     /// <summary>Typed action projected from the existing disposition and processor facts.</summary>

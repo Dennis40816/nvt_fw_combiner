@@ -1,115 +1,53 @@
 using System.Text.Json;
-using NvtFwCombiner.Presentation.Avalonia.HexViewport;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ReportReviewViewModel
 {
     private static ReportHexDiffRangeViewModel ParseHexDiffRange(
-        string reportJson,
-        JsonValueSlice slice,
-        ReportHexDiffRangeDescriptor descriptor,
-        string outputSpaceId,
-        long outputSize,
-        ShellLanguage language)
+        string reportJson, JsonValueSlice slice, ReportHexDiffRangeDescriptor descriptor,
+        string outputSpaceId, long outputSize, ShellLanguage language)
     {
         using var document = JsonDocument.Parse(reportJson.AsMemory(slice.CharStart, slice.CharLength));
         JsonElement difference = document.RootElement;
-        ReportLineViewModel detail = ParseOutputDifference(difference, language);
-        OutputDifferenceReplaySegment? replay = ParseHexDiffReplay(
-            difference,
-            descriptor,
-            outputSize);
-        return new ReportHexDiffRangeViewModel(
-            descriptor,
-            detail,
-            outputSpaceId,
-            language,
-            replay);
+        return new(descriptor, ParseOutputDifference(difference, language), outputSpaceId, language,
+            ParseHexDiffReplay(difference, descriptor, outputSize));
     }
 
     private static ReportHexDiffRangeViewModel ProjectHexDiffRange(
-        OutputDifferenceSummary difference,
-        ReportHexDiffRangeDescriptor descriptor,
-        string outputSpaceId,
-        long outputSize,
-        ShellLanguage language)
+        OutputDifferenceSummary difference, ReportHexDiffRangeDescriptor descriptor,
+        string outputSpaceId, long outputSize, ShellLanguage language)
     {
         OutputDifferenceReplaySegment? replay = difference.Replay is { } candidate &&
             candidate.MatchesPersistableAlignedContext(outputSize, difference.Range) &&
-            candidate.MatchesDifferenceEvidence(
-                difference.Range,
-                difference.ChangedByteCount,
-                difference.BeforeSha256,
-                difference.AfterSha256)
-                ? candidate
-                : null;
-        return new ReportHexDiffRangeViewModel(
-            descriptor,
-            ProjectOutputDifference(difference, language),
-            outputSpaceId,
-            language,
-            replay);
+            candidate.MatchesDifferenceEvidence(difference.Range, difference.ChangedByteCount,
+                difference.BeforeSha256, difference.AfterSha256) ? candidate : null;
+        return new(descriptor, ProjectOutputDifference(difference, language), outputSpaceId, language, replay);
     }
 
     private static OutputDifferenceReplaySegment? ParseHexDiffReplay(
-        JsonElement difference,
-        ReportHexDiffRangeDescriptor descriptor,
-        long outputSize)
+        JsonElement difference, ReportHexDiffRangeDescriptor descriptor, long outputSize)
     {
         if (!difference.TryGetProperty("Replay", out JsonElement replay) ||
             replay.ValueKind != JsonValueKind.Object ||
-            !TryGetHexDiffRange(replay, out long start, out long length, out long endExclusive) ||
-            start < 0 || length <= 0 || start > long.MaxValue - length ||
-            endExclusive != start + length ||
-            start % HexViewportSnapshot.BytesPerRow != 0)
-        {
-            return null;
-        }
-
-        string? beforeBase64 = GetStringOrNull(replay, "BeforeBytes");
-        string? afterBase64 = GetStringOrNull(replay, "AfterBytes");
-        string? replayBeforeSha256 = GetStringOrNull(replay, "BeforeSha256");
-        string? replayAfterSha256 = GetStringOrNull(replay, "AfterSha256");
-        string? differenceBeforeSha256 = GetStringOrNull(difference, "BeforeSha256");
-        string? differenceAfterSha256 = GetStringOrNull(difference, "AfterSha256");
-        if (string.IsNullOrWhiteSpace(beforeBase64) ||
-            string.IsNullOrWhiteSpace(afterBase64) ||
-            string.IsNullOrWhiteSpace(replayBeforeSha256) ||
-            string.IsNullOrWhiteSpace(replayAfterSha256) ||
-            string.IsNullOrWhiteSpace(differenceBeforeSha256) ||
-            string.IsNullOrWhiteSpace(differenceAfterSha256))
+            !TryGetHexDiffRange(replay, out long start, out long length, out long endExclusive))
         {
             return null;
         }
 
         try
         {
-            if (descriptor.Start < start ||
-                descriptor.Length > length ||
-                descriptor.Start > endExclusive - descriptor.Length)
-            {
-                return null;
-            }
-
-            var segment = new OutputDifferenceReplaySegment(
-                start,
-                Convert.FromBase64String(beforeBase64),
-                Convert.FromBase64String(afterBase64));
-            return string.Equals(segment.BeforeSha256, replayBeforeSha256, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(segment.AfterSha256, replayAfterSha256, StringComparison.OrdinalIgnoreCase) &&
-                segment.MatchesPersistableAlignedContext(
-                    outputSize,
-                    descriptor.Start,
-                    descriptor.Length) &&
-                segment.MatchesDifferenceEvidence(
-                    descriptor.Start,
-                    descriptor.Length,
-                    descriptor.ChangedByteCount,
-                    differenceBeforeSha256,
-                    differenceAfterSha256)
-                ? segment
-                : null;
+            var segment = new OutputDifferenceReplaySegment(new ByteRange(start, length),
+                Convert.FromBase64String(GetString(replay, "BeforeBytes")),
+                Convert.FromBase64String(GetString(replay, "AfterBytes")));
+            var range = new ByteRange(descriptor.Start, descriptor.Length);
+            return segment.Range.EndExclusive == endExclusive &&
+                segment.BeforeSha256.Equals(GetString(replay, "BeforeSha256"), StringComparison.OrdinalIgnoreCase) &&
+                segment.AfterSha256.Equals(GetString(replay, "AfterSha256"), StringComparison.OrdinalIgnoreCase) &&
+                segment.MatchesPersistableAlignedContext(outputSize, range) &&
+                segment.MatchesDifferenceEvidence(range, descriptor.ChangedByteCount,
+                    GetString(difference, "BeforeSha256"), GetString(difference, "AfterSha256")) ? segment : null;
         }
         catch (Exception exception) when (exception is ArgumentException or FormatException or OverflowException)
         {

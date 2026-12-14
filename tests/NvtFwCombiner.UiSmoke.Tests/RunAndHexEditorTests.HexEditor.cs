@@ -111,8 +111,8 @@ public sealed partial class RunAndHexEditorTests
 
         Assert.False(editor.IsSaveConfirmationOpen);
         Assert.Equal(source, File.ReadAllBytes(sourcePath));
-        Assert.Equal((byte)0xFF, File.ReadAllBytes(outputPath)[0]);
-        Assert.Equal(source.Length + 1, new FileInfo(outputPath).Length);
+        byte[] expected = [0xFF, source[1], 0x00, .. source[2..]];
+        Assert.Equal(expected, File.ReadAllBytes(outputPath));
     }
 
     /// <summary>Keeps an invalid inline byte active so the user can correct or cancel it.</summary>
@@ -175,6 +175,11 @@ public sealed partial class RunAndHexEditorTests
         await editor.FindAsciiCommand.ExecuteAsync(null);
         Assert.Equal("0x000012", editor.SelectedByteAddress);
         Assert.Equal("2/2", editor.AsciiSearchResultLabel);
+
+        editor.SelectByte(0x14);
+        await editor.FindAsciiCommand.ExecuteAsync(null);
+        Assert.Equal("0x000007", editor.SelectedByteAddress);
+        Assert.Contains(shell.Text.HexEditorAsciiSearchWrappedLabel, editor.EditorStatus, StringComparison.Ordinal);
     }
 
     /// <summary>Labels a structural-edit reference row as mapped source data instead of a false same-address comparison.</summary>
@@ -214,7 +219,7 @@ public sealed partial class RunAndHexEditorTests
         editor.RangeStartAddress = "0x000002";
         editor.RangeEndAddress = "0x000004";
         editor.RangeValue = "AA BB CC";
-        editor.ApplyOverwriteRangeCommand.Execute(null);
+        editor.ApplyRangeEditCommand.Execute(null);
 
         Assert.Equal(1, editor.ChangedBlockCount);
         Assert.True(editor.HasChangedBlocks);
@@ -259,7 +264,7 @@ public sealed partial class RunAndHexEditorTests
             Enumerable.Range(0, documentLength).Select(static index => index % 2 == 0 ? "FF" : "00"));
         long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         var stopwatch = Stopwatch.StartNew();
-        editor.ApplyOverwriteRangeCommand.Execute(null);
+        editor.ApplyRangeEditCommand.Execute(null);
         stopwatch.Stop();
         long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
 
@@ -478,7 +483,7 @@ public sealed partial class RunAndHexEditorTests
         editor.RangeStartAddress = "0x000000";
         editor.RangeEndAddress = "0x000000";
         editor.RangeValue = "FF";
-        editor.ApplyOverwriteRangeCommand.Execute(null);
+        editor.ApplyRangeEditCommand.Execute(null);
 
         Assert.Equal(19, editor.VisibleRowCount);
         Assert.Equal(60, editor.DocumentScrollMaximum);

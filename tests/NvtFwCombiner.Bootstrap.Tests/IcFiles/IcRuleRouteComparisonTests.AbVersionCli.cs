@@ -20,7 +20,7 @@ public sealed partial class IcRuleRouteComparisonTests
             ArgumentNullException.ThrowIfNull(routeId);
             ArgumentNullException.ThrowIfNull(banks);
             ArgumentNullException.ThrowIfNull(edits);
-            using TempWorkspace workspace = TempWorkspace.Create("ab-version-cli-build");
+            using var workspace = TempWorkspace.Create("ab-version-cli-build");
             CapabilityRouteIdentity identity = Comparison.RouteIdentity(routeId);
             Dictionary<string, byte[]> inputs = await Comparison.SyntheticAbCtrlRamHostInputsAsync(identity.IcId, count, workspace);
             Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, inputs);
@@ -38,7 +38,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(expected with { Output = expected.Output.Replace(expectedDirectory, "<delivery>", StringComparison.Ordinal) },
                 actual with { Output = actual.Output.Replace(actualDirectory, "<delivery>", StringComparison.Ordinal) });
             Comparison.AssertReportProjectionEqual(expectedReport, actualReport, expectedPublication, actualPublication);
-            AssertDeliveredBundlesEqual(expectedReport, actualReport);
+            DeliveredReportComparison.AssertDeliveredBundlesEqual(expectedReport, actualReport);
             string[] editedBanks = edits == "both" ? ["a-bank", "b-bank"] : [edits];
             Assert.All(editedBanks, bank =>
             {
@@ -58,7 +58,7 @@ public sealed partial class IcRuleRouteComparisonTests
             ArgumentNullException.ThrowIfNull(routeId);
             ArgumentNullException.ThrowIfNull(banks);
             ArgumentNullException.ThrowIfNull(edits);
-            using TempWorkspace workspace = TempWorkspace.Create("ab-version-cli-preview");
+            using var workspace = TempWorkspace.Create("ab-version-cli-preview");
             string ic = Comparison.RouteIdentity(routeId).IcId;
 
             await Comparison.AssertAbVersionCliRefusalAsync(workspace,
@@ -99,7 +99,7 @@ public sealed partial class IcRuleRouteComparisonTests
             ArgumentNullException.ThrowIfNull(bank);
             ArgumentNullException.ThrowIfNull(version);
             ArgumentNullException.ThrowIfNull(subVersion);
-            using TempWorkspace workspace = TempWorkspace.Create("ab-version-cli-text");
+            using var workspace = TempWorkspace.Create("ab-version-cli-text");
 
             await Comparison.AssertAbVersionCliRefusalAsync(workspace,
                 ["build", "--profile", "NT51929", "--ic-num", "single", "--base", workspace.PathFor("missing.bin"),
@@ -122,7 +122,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(message);
             ArgumentNullException.ThrowIfNull(options);
-            using TempWorkspace workspace = TempWorkspace.Create("ab-version-cli-precedence");
+            using var workspace = TempWorkspace.Create("ab-version-cli-precedence");
 
             await Comparison.AssertAbVersionCliRefusalAsync(workspace,
                 ["build", "--profile", "NT51929", "--ic-num", "single", "--base", workspace.PathFor("missing.bin"), .. options],
@@ -148,7 +148,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(issueCode);
             ArgumentNullException.ThrowIfNull(options);
-            using TempWorkspace workspace = TempWorkspace.Create("ab-version-cli-unsupported");
+            using var workspace = TempWorkspace.Create("ab-version-cli-unsupported");
             Dictionary<string, byte[]> inputs = ab
                 ? await Comparison.SyntheticAbCtrlRamHostInputsAsync("NT51929", 1, workspace)
                 : CtrlRamHostInputs("nt51929-fw200-single-auto-prj-594-20260717", 0x40000);

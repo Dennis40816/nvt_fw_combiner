@@ -116,14 +116,15 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
                 CapabilityEvidenceStatus.SyntheticOracle, "b1-synthetic"));
         var policy = new CanonicalCapabilityPolicySnapshot(
             "b1-synthetic", "1.0.0", new string('a', 64), [routePolicy]);
-        var source = new CanonicalCapabilityCatalogSource(
+        var source = new CanonicalCapabilityCatalogSource(new BuiltInFirmwareCatalogBindings(
             () => policy,
             candidate => CanonicalDynamicRouteInventory.IsDynamic(candidate, Find),
             static _ => throw new InvalidOperationException(
                 "Source-envelope declaration must not enter the static compiler."),
             () => CanonicalDynamicRouteInventory.CreateResolver(static () => [], Find),
             static (_, _) => CanonicalCapabilityDisclosure.Empty,
-            static () => []);
+            static () => [],
+            static _ => { }));
         var catalog = new CanonicalCapabilityCatalog(source);
 
         CapabilityCatalogReloadResult first = catalog.Reload(

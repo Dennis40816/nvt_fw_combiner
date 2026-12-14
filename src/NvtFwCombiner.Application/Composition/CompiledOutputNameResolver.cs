@@ -12,45 +12,42 @@ internal static partial class CompiledOutputNameResolver
         IReadOnlyDictionary<string, byte[]> inputBytes,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
         DateTimeOffset startedAtUtc,
+        DateTimeOffset runDateLocal)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Resolve(request.CompiledComposition, request.OutputFileName, request.IsOutputFileNameOverride,
+            request.OutputNamingInspection, request.OutputNamingAdmission, inputBytes, inputSummaries,
+            startedAtUtc, runDateLocal: runDateLocal);
+    }
+
+    internal static OutputNameResolution Resolve(
+        CompiledComposition composition,
+        string requestedFileName,
+        bool isExplicitOverride,
+        AcceptedOutputNamingInspection? acceptedInspection,
+        OutputNamingAdmissionIdentity? admission,
+        IReadOnlyDictionary<string, byte[]> inputBytes,
+        IReadOnlyList<InputArtifactSummary> inputSummaries,
+        DateTimeOffset startedAtUtc,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null,
         DateTimeOffset? runDateLocal = null)
     {
-        ArgumentNullException.ThrowIfNull(request);
-        CompiledOutputNamingRequirement output =
-            request.CompiledComposition.V2Details.OutputNamingRequirement;
-        return output?.RendererKind switch
+        CompiledOutputNamingRequirement output = composition.V2Details.OutputNamingRequirement;
+        return output.RendererKind switch
         {
-            null or CompiledOutputNameRendererKind.Static =>
-                OutputNameResolution.Static(request.OutputFileName),
+            CompiledOutputNameRendererKind.Static => OutputNameResolution.Static(requestedFileName),
             CompiledOutputNameRendererKind.AbCodeV1 when output.IsAbFlashCode =>
-                ResolveBankFields(
-                    request,
-                    inputBytes,
-                    inputSummaries,
-                    startedAtUtc,
-                    runDateLocal ?? startedAtUtc),
-            CompiledOutputNameRendererKind.NormalFlashCodeV1 or
-                CompiledOutputNameRendererKind.TpFirmwareV1 =>
-                    ResolveNormal(
-                        request.CompiledComposition.V2Details.Provenance.Context.MemberId,
-                        output,
-                        request.OutputFileName,
-                        request.IsOutputFileNameOverride,
-                        request.OutputNamingInspection,
-                        inputSummaries,
-                        startedAtUtc,
-                        request.OutputNamingAdmission,
-                        ctrlRamVersionEdit,
-                        UnverifiedCandidateOutputName.Applies(request.CompiledComposition),
-                        runDateLocal),
-            CompiledOutputNameRendererKind.AbCodeV1 or
-                CompiledOutputNameRendererKind.DeferredTokenTemplate =>
+                ResolveBankFields(composition, requestedFileName, isExplicitOverride, acceptedInspection,
+                    inputBytes, inputSummaries, startedAtUtc, runDateLocal ?? startedAtUtc),
+            CompiledOutputNameRendererKind.NormalFlashCodeV1 or CompiledOutputNameRendererKind.TpFirmwareV1 =>
+                ResolveNormal(composition.V2Details.Provenance.Context.MemberId, output, requestedFileName,
+                    isExplicitOverride, acceptedInspection, inputSummaries, startedAtUtc, admission,
+                    ctrlRamVersionEdit, UnverifiedCandidateOutputName.Applies(composition), runDateLocal),
+            CompiledOutputNameRendererKind.AbCodeV1 or CompiledOutputNameRendererKind.DeferredTokenTemplate =>
                 throw new InvalidOperationException(
                     "A delivery-only or deferred output-name template cannot execute."),
             _ => throw new ArgumentOutOfRangeException(
-                nameof(request),
-                output.RendererKind,
-                "Unknown compiled output-name renderer."),
+                nameof(composition), output.RendererKind, "Unknown compiled output-name renderer."),
         };
     }
 
@@ -105,42 +102,35 @@ internal static partial class CompiledOutputNameResolver
                 ]);
         }
 
-        OutputNameTokenValue ic = OutputNameTokenValue.ForIc(compiledIcId);
         List<CompositionIssue> issues = [];
         List<CompositionOutputNameIssueCause> causes = [];
-        List<OutputNameTokenValue> tokenValues =
-        [
-            ic,
-        ];
-
+        List<OutputNameTokenValue> tokenValues = [OutputNameTokenValue.ForIc(compiledIcId)];
         if (output.RendererKind == CompiledOutputNameRendererKind.NormalFlashCodeV1)
         {
-            OutputNameTokenValue dpVersion = ResolveDpVersion(
-                output,
-                acceptedInspection,
-                inputSummaries,
-                issues,
-                causes);
-            tokenValues.Add(dpVersion);
+            tokenValues.Add(ResolveDpVersion(output, acceptedInspection, inputSummaries, issues, causes));
         }
 
-        OutputNameTokenValue tpVersion =
-            ResolveTpVersion(
-                output,
-                acceptedInspection,
-                inputSummaries,
-                issues,
-                causes,
-                ctrlRamVersionEdit);
-        tokenValues.Add(tpVersion);
+        tokenValues.Add(ResolveTpVersion(output, acceptedInspection, inputSummaries, issues, causes, ctrlRamVersionEdit));
         tokenValues.Add(OutputNameTokenValue.ForDate(runDateLocal ?? startedAtUtc));
         string template = AddLdcVersionToken(output.FileNameTemplate, "tp-version", tokenValues,
             acceptedInspection, inputSummaries);
+        string rendererId = output.RendererKind == CompiledOutputNameRendererKind.NormalFlashCodeV1
+            ? "normal-flashcode-v1" : "tp-firmware-v1";
+        OutputNamingSummary summary = CreateSummary(rendererId, template, tokenValues, startedAtUtc,
+            isExplicitOverride ? requestedFileName : null, admission, markUnverified);
+        return new OutputNameResolution(summary.ActualFileName, summary, issues, causes);
+    }
+
+    private static OutputNamingSummary CreateSummary(
+        string rendererId, string template, IReadOnlyList<OutputNameTokenValue> tokenValues,
+        DateTimeOffset startedAtUtc, string? overrideName, OutputNamingAdmissionIdentity? admission, bool markUnverified)
+    {
         string automaticFileName = ResolveTemplate(template, tokenValues);
         List<OutputNamingTokenSummary> tokens = [.. tokenValues.Select(static token => token.Summary)];
         if (markUnverified)
         {
             automaticFileName = UnverifiedCandidateOutputName.Apply(automaticFileName);
+            CompiledOutputNamingRequirement.ValidateRuntimeLiteralFileName(automaticFileName, nameof(automaticFileName));
             tokens.Add(new OutputNamingTokenSummary(
                 "verification",
                 "unverified",
@@ -150,40 +140,17 @@ internal static partial class CompiledOutputNameResolver
                 "compiled-promotion-stage"));
         }
 
-        CompiledOutputNamingRequirement.ValidateRuntimeLiteralFileName(
-            automaticFileName,
-            nameof(automaticFileName));
-        if (isExplicitOverride)
+        if (overrideName is not null)
         {
-            CompiledOutputNamingRequirement.ValidateRuntimeLiteralFileName(
-                requestedFileName,
-                nameof(requestedFileName));
+            CompiledOutputNamingRequirement.ValidateRuntimeLiteralFileName(overrideName, nameof(overrideName));
         }
 
-        string actualFileName =
-            isExplicitOverride ? requestedFileName : automaticFileName;
-        string rendererId = output.RendererKind switch
-        {
-            CompiledOutputNameRendererKind.NormalFlashCodeV1 =>
-                "normal-flashcode-v1",
-            CompiledOutputNameRendererKind.TpFirmwareV1 =>
-                "tp-firmware-v1",
-            CompiledOutputNameRendererKind.Static or
-                CompiledOutputNameRendererKind.DeferredTokenTemplate or
-                CompiledOutputNameRendererKind.AbCodeV1 =>
-                    throw new InvalidOperationException(
-                        "Normal renderer changed during summary creation."),
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(output),
-                output.RendererKind,
-                "Unknown compiled output-name renderer."),
-        };
-        OutputNamingSummary summary = new(
+        return new OutputNamingSummary(
             rendererId,
             template,
             automaticFileName,
-            actualFileName,
-            isExplicitOverride,
+            overrideName ?? automaticFileName,
+            overrideName is not null,
             "run-date-local",
             startedAtUtc.ToUniversalTime(),
             tokens,
@@ -194,7 +161,6 @@ internal static partial class CompiledOutputNameResolver
                     admission.CompilationFingerprint,
                     admission.ResolutionToken.Value,
                     admission.AuthoringRevision));
-        return new OutputNameResolution(actualFileName, summary, issues, causes);
     }
 
     private static OutputNameTokenValue ResolveDpVersion(

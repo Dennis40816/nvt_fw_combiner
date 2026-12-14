@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -20,7 +21,7 @@ internal static class V2RuntimeReferenceAdmission
     {
         if (mappingCount == 0 || referencedSourceCount != sourceBindingCount)
         {
-            issues.Add(new CompositionIssue(V2CompositionPlanCompiler.RuntimeReferenceMappingInvalid,
+            issues.Add(new CompositionIssue(RuntimeReferenceMappingAdmission.RuntimeReferenceMappingInvalid,
                 "Runtime reference-replace compilation requires mappings for every concrete auxiliary source binding.", "mappings"));
         }
     }

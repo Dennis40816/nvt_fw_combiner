@@ -26,7 +26,7 @@ internal static class MemoryLayoutFactProjection
         MemoryLayoutFactSet<MemoryLayoutOutputWrite>? outputWrites = null)
     {
         return new(
-            ProjectPhysicalReadOnlyRanges(capability.CompiledComposition,
+            ProjectReadOnlyRanges(capability.CompiledComposition,
                 map, addressSpaceId, capacity),
             ProjectDpVersionLocations(capability, authoring, addressSpaceId, capacity, findOutputLocations),
             compiledOverlay is null
@@ -38,12 +38,6 @@ internal static class MemoryLayoutFactProjection
     }
 
     internal static MemoryLayoutFactSet<MemoryLayoutReadOnlyRange> ProjectReadOnlyRanges(
-        CompiledComposition composition, FirmwareImageMap? map, string addressSpaceId, long capacity)
-    {
-        return ProjectPhysicalReadOnlyRanges(composition, map?.Geometry, addressSpaceId, capacity);
-    }
-
-    private static MemoryLayoutFactSet<MemoryLayoutReadOnlyRange> ProjectPhysicalReadOnlyRanges(
         CompiledComposition composition, FirmwareMapGeometry? map, string addressSpaceId, long capacity)
     {
         // This context retains AB Merge access for layout authority, not active Replace authoring.

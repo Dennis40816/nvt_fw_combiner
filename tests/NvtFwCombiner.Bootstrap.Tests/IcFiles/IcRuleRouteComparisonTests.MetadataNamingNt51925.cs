@@ -38,7 +38,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(workflow);
             ArgumentNullException.ThrowIfNull(number);
-            using TempWorkspace workspace = TempWorkspace.Create("metadata-batch-nt51925");
+            using var workspace = TempWorkspace.Create("metadata-batch-nt51925");
             Dictionary<string, string> paths = Nt51925MetadataNamingPaths(workspace, workflow, major, capacity, number, count);
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
@@ -65,7 +65,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(workflow);
             ArgumentNullException.ThrowIfNull(number);
-            using TempWorkspace workspace = TempWorkspace.Create("naming-proposal-nt51925");
+            using var workspace = TempWorkspace.Create("naming-proposal-nt51925");
             Dictionary<string, string> paths = Nt51925MetadataNamingPaths(workspace, workflow, major, capacity, number, count);
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
@@ -75,7 +75,7 @@ public sealed partial class IcRuleRouteComparisonTests
             CapabilityActionReadinessSnapshot? actualReadiness = await MetadataNamingReadinessAsync(current, actual, number, paths);
             Comparison.CapturedOutput.WriteLine($"synthetic, not Golden | NT51925/{workflow}/{major}/{capacity}/{number}/{count}");
 
-            await Comparison.CompareNamingProposalAndBuildAsync(v2, expected, current, actual, paths, workspace, expectedReadiness, actualReadiness);
+            await Comparison.CompareNamingProposalAndBuildAsync(v2, expected, current, actual, workspace, expectedReadiness, actualReadiness);
         }
     }
 

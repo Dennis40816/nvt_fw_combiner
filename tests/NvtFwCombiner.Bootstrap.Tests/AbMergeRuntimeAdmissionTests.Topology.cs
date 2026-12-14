@@ -44,7 +44,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         var effects = new ForbiddenCountExecutionEffects();
         var service = new CompositionRunService(new FakeArtifactReader(artifacts),
             new FakeClock(Enumerable.Repeat(DateTimeOffset.UnixEpoch, 20)), effects, effects);
-        CompositionRunResult preview = await service.PreviewAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
         CompositionRunResult build = await service.PreviewOrBuildAsync(request, true, TestContext.Current.CancellationToken);
         foreach (CompositionRunResult result in new[] { preview, build })
         {

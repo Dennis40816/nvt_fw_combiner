@@ -92,7 +92,7 @@ public sealed class RuntimeReferenceReplaceCompilerIntegrationTests
             "runtime-ctrlram-replace.bin",
             icNumberSelection: new IcNumberSelection(IcNumberInputMode.CascadeSelector, ["cascade"]));
 
-        CompositionRunResult preview = await service.PreviewAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
         byte[] expected = [.. originalReference];

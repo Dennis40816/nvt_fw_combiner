@@ -21,8 +21,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         {
             return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(refused.Refusal);
         }
-        IcPublishedRoute? row = _source.FindDynamicPublication(identity);
-        if (row is null || identity.WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge))
+        if (_source.Publication.FindDynamicPublication(identity) is not { } published ||
+            identity.WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge))
         {
             return DynamicFailure<CanonicalCompiledRoute>(CapabilityCatalogIssueCodes.RouteUnavailable);
         }
@@ -42,11 +42,17 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 return DynamicFailure<CanonicalCompiledRoute>(CapabilityCatalogIssueCodes.RouteUnavailable);
             }
         }
+        if (_source.Publication.ValidateDeclaredAssociation() is { } association)
+        {
+            return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(association);
+        }
+        IcPublishedRoute row = published.Route;
+        CanonicalCapabilityPolicyRoute? policy = _source.Publication.FindPolicy(identity);
         CanonicalDynamicRoute? dynamicPublication = null;
         // An unpinned route is refused by the publication pin gate below, which returns a typed refusal.
-        if (_source.Policy.Routes.Any(route => route.Identity == identity) && IsRuntimeDynamic(identity))
+        if (policy is not null && IsRuntimeDynamic(row, published.Facts))
         {
-            BuiltInFirmwareSourceResult<CanonicalDynamicRoute> publication = _source.ReadDynamicRoute(identity);
+            BuiltInFirmwareSourceResult<CanonicalDynamicRoute> publication = _source.Publication.ReadMapBoundDynamicPublication(identity, published);
             if (publication is BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused publicationRefused)
             {
                 return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(publicationRefused.Refusal);
@@ -57,18 +63,15 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         {
             List<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
                 FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap Physical)> candidates = SelectMapBoundCandidates(
-                    identity, row, requestedCapacity, artifacts, slots, explicitMapId, topology, declarationOnly, dynamicPublication,
+                    identity, published, requestedCapacity, artifacts, slots, explicitMapId, topology, declarationOnly, dynamicPublication,
                     out BuiltInFirmwareSourceRefusal? firstRefusal);
-            if (candidates.Count != 1)
-            {
-                return candidates.Count == 0 && firstRefusal is not null
+            return candidates.Count != 1
+                ? candidates.Count == 0 && firstRefusal is not null
                     ? new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(firstRefusal)
                     : DynamicFailure<CanonicalCompiledRoute>(candidates.Count == 0
-                        ? CompositionPlanningIssueCodes.StandardMergeDpLengthUnsupported : CapabilityCatalogIssueCodes.RouteAmbiguous);
-            }
-            BuiltInFirmwareSourceResult<CanonicalCompiledRoute> publication =
-                MaterializeMapBoundPublication(identity, row, candidates[0], artifacts, declarationOnly, dynamicPublication, requestedCapacity);
-            return publication;
+                        ? CompositionPlanningIssueCodes.StandardMergeDpLengthUnsupported : CapabilityCatalogIssueCodes.RouteAmbiguous)
+                : MaterializeMapBoundPublication(identity, row, candidates[0], artifacts, declarationOnly,
+                dynamicPublication, requestedCapacity, policy);
         }
         catch (IcBindingException exception)
         {
@@ -86,7 +89,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
 
     private List<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap Physical)> SelectMapBoundCandidates(CapabilityRouteIdentity identity,
-        IcPublishedRoute row, long? requestedCapacity, IReadOnlyList<FirmwareArtifactPayload> artifacts,
+        (IcPublishedRoute Route, IcCatalogRouteFacts Facts) published, long? requestedCapacity, IReadOnlyList<FirmwareArtifactPayload> artifacts,
         IReadOnlyCollection<string>? slots, string? explicitMapId, TopologySelection? topology, bool declarationOnly,
         CanonicalDynamicRoute? dynamicPublication,
         out BuiltInFirmwareSourceRefusal? firstRefusal)
@@ -96,15 +99,11 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         firstRefusal = null;
         BuiltInFirmwareSourceRefusal? requestRefusal = null;
         bool capacityExcluded = false;
-        foreach (IcCatalogSelectionDeclaration declaration in row.Publication.Selections)
+        IcPublishedRoute row = published.Route;
+        foreach (IcCatalogSelectedFacts facts in published.Facts.Selections)
         {
-            BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, declaration.Facts);
-            if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused selectionRefused)
-            {
-                firstRefusal ??= selectionRefused.Refusal;
-                continue;
-            }
-            IcRuleSelection selection = selected.Require();
+            IcCatalogSelectionDeclaration declaration = facts.Declaration;
+            IcRuleSelection selection = facts.Selection;
             string mapId = DeclaredLayoutMapId(identity, selection);
             if ((identity.WorkflowId == ExperienceIds.AbMerge && !IcBuiltInFirmwarePublication.MatchesDeclaredCommonAbFormat(selection, mapId)) ||
                 (explicitMapId is not null && explicitMapId != mapId))
@@ -120,8 +119,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             IReadOnlyCollection<string>? selectedSlots = declarationOnly && explicitMapId is not null && slots is null &&
                 row.Publication.Selections.Count(candidate => candidate.BindingId == declaration.BindingId &&
                     candidate.LayoutId == declaration.LayoutId) == 1 &&
-                identity.WorkflowId == ExperienceIds.StandardMerge && selection.Contract is { } contract
-                ? IcContractProjector.ProjectActiveInputSlotIds(selection, contract) : slots;
+                identity.WorkflowId == ExperienceIds.StandardMerge
+                ? IcContractProjector.ProjectActiveInputSlotIds(selection, selection.Contract!) : slots;
             IcMetadataViewSource[] sources = [.. row.Profiles.Where(static profile => !profile.MetadataPlan.IsDefault)
                 .SelectMany(static profile => profile.MetadataPlan).Where(entry => entry.MapId == mapId)
                 .Select(static entry => entry.Source).OfType<IcMetadataViewSource>().Distinct()];
@@ -192,7 +191,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     private BuiltInFirmwareSourceResult<CanonicalCompiledRoute> MaterializeMapBoundPublication(CapabilityRouteIdentity identity,
         IcPublishedRoute row, (IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap Physical) candidate, IReadOnlyList<FirmwareArtifactPayload> artifacts,
-        bool declarationOnly, CanonicalDynamicRoute? dynamicPublication, long? requestedCapacity)
+        bool declarationOnly, CanonicalDynamicRoute? dynamicPublication, long? requestedCapacity, CanonicalCapabilityPolicyRoute? policy)
     {
         (IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap physical) = candidate;
@@ -255,10 +254,9 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         CompiledComposition composition = ((IcFileResult<CompiledComposition>.Success)projected).Value;
         IcPhysicalMapCompilationContext context = (IcPhysicalMapCompilationContext)composition.V2Details.Provenance.Context;
         CapabilityRouteIdentity mapIdentity = new(identity.IcId, identity.WorkflowId, identity.IcCountVariant, physical.ImageMap.MapId);
-        BuiltInFirmwareSourceResult<MetadataPlanDefinition> metadata = _source.CreateStaticMetadata(mapIdentity, selection,
+        BuiltInFirmwareSourceResult<MetadataPlanDefinition> metadata = _source.Publication.CreateStaticMetadata(mapIdentity, selection,
             profile with { MetadataPlan = [.. profile.MetadataPlan.Where(entry => entry.MapId == physical.ImageMap.MapId)] },
             context, composition.V2Details.InputContract, binding);
-        CanonicalCapabilityPolicyRoute? policy = _source.Policy.Routes.FirstOrDefault(route => route.Identity == identity);
         string fingerprint = dynamicPublication?.CapabilityFingerprint ?? IcBuiltInFirmwarePublication.ComputeMapBoundFingerprint(identity, composition);
         return metadata is BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Refused metadataRefused
             ? new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(metadataRefused.Refusal)
@@ -270,7 +268,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
 
     private IcRuleCompileRequest CreateMapBoundRequest(IcRuleSelection selection, IReadOnlyList<FirmwareArtifactPayload> artifacts, bool declarationOnly)
     {
-        IcViewContract contract = selection.Contract ?? throw IcBuiltInFirmwarePublication.StaticMissing(selection, "InputContract.Declaration");
+        IcViewContract contract = selection.Contract!;
         IcRuleCompileRequest declared = IcBuiltInFirmwarePublication.StaticCompileRequest(selection);
         HashSet<string> active = IcContractProjector.ProjectActiveInputSlotIds(selection, contract);
         return declared with
@@ -284,8 +282,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                     artifact.ArtifactId == binding.Definition.SlotId || artifact.ArtifactId == input.BindingId)];
                 return captures.Length > 1 ? throw IcBuiltInFirmwarePublication.StaticMissing(selection, "InputContract.DuplicateCapture")
                     : captures is [FirmwareArtifactPayload capture] ? input with { Length = capture.LengthBytes }
-                    : declarationOnly && selection.Layout.SourceEnvelope is { } envelope && envelope.Binding.SourceSlotId == input.SlotId &&
-                        selection.Layout.Size.Length is { } capacity ? input with { Length = capacity } : input;
+                    : declarationOnly && selection.Layout.SourceEnvelope is { } envelope && envelope.Binding.SourceSlotId == input.SlotId
+                    ? input with { Length = selection.Layout.Size.Length!.Value } : input;
             })],
         };
     }
@@ -363,8 +361,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             IcPublishedRoute row = SourceOwner._source.Catalog.Require().PublishedRoutes.First(route =>
                 route.Publication.Axes.IcId == icId && route.Publication.Axes.WorkflowId == workflowId);
             CapabilityRouteIdentity identity = new(icId, workflowId, row.Publication.Axes.IcCountVariant, row.Publication.Axes.MapVariant);
-            IcRuleSelection selected = SourceOwner.SelectDynamicDeclaration(identity, row.Publication.Selections[0],
-                row.Publication.Selections[0].Facts).Require();
+            IcRuleSelection selected = SourceOwner._source.Publication.FindDynamicPublication(identity)!.Value.Facts.Selections[0].Selection;
             return SourceOwner.CompileMapBoundPublication(identity, prerequisite.MapCapacity, [], null,
                 DeclaredLayoutMapId(identity, selected), null, declarationOnly: true).Require().MetadataPlan;
         }
