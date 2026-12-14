@@ -25,13 +25,6 @@ internal static partial class CompiledOutputNameResolver
         DateTimeOffset startedAtUtc,
         DateTimeOffset runDateLocal)
     {
-        if (acceptedInspection is { } inspection && !inspection.IsCurrent(inputSummaries))
-        {
-            return new OutputNameResolution(requestedFileName, null,
-                [new CompositionIssue("output-naming.inspection-stale",
-                    "The accepted metadata inspection does not match the immutable execution input.",
-                    severity: CompositionIssueSeverity.Error)]);
-        }
         CompiledOutputNamingRequirement output = composition.V2Details.OutputNamingRequirement;
         OutputNameTokenValue dpA = ReadDpToken(composition, output, inputBytes, inputSummaries, "a-cmi-dp-version", "a");
         OutputNameTokenValue dpB = ReadDpToken(composition, output, inputBytes, inputSummaries, "b-cmi-dp-version", "b");

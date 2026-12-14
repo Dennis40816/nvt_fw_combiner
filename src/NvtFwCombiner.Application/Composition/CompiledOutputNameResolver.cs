@@ -36,6 +36,13 @@ internal static partial class CompiledOutputNameResolver
         return output.RendererKind switch
         {
             CompiledOutputNameRendererKind.Static => OutputNameResolution.Static(requestedFileName),
+            _ when acceptedInspection is { } inspection && !inspection.IsCurrent(inputSummaries) =>
+                new OutputNameResolution(requestedFileName, null,
+                    [new CompositionIssue("output-naming.inspection-stale",
+                        output.RendererKind == CompiledOutputNameRendererKind.AbCodeV1
+                            ? "The accepted metadata inspection does not match the immutable execution input."
+                            : "The accepted metadata inspection does not match the immutable execution input; no inspected value was used for output naming.",
+                        severity: CompositionIssueSeverity.Error)]),
             CompiledOutputNameRendererKind.AbCodeV1 when output.IsAbFlashCode =>
                 ResolveBankFields(composition, requestedFileName, isExplicitOverride, acceptedInspection,
                     inputBytes, inputSummaries, startedAtUtc, runDateLocal ?? startedAtUtc),
@@ -73,20 +80,6 @@ internal static partial class CompiledOutputNameResolver
             throw new ArgumentException(
                 "Normal output resolution requires a compiled normal FlashCode or TP-firmware renderer.",
                 nameof(output));
-        }
-
-        if (acceptedInspection is not null &&
-            !acceptedInspection.IsCurrent(inputSummaries))
-        {
-            return new OutputNameResolution(
-                requestedFileName,
-                Summary: null,
-                [
-                    new CompositionIssue(
-                        "output-naming.inspection-stale",
-                        "The accepted metadata inspection does not match the immutable execution input; no inspected value was used for output naming.",
-                        severity: CompositionIssueSeverity.Error),
-                ]);
         }
 
         if (markUnverified && isExplicitOverride)
@@ -138,11 +131,6 @@ internal static partial class CompiledOutputNameResolver
                 null,
                 null,
                 "compiled-promotion-stage"));
-        }
-
-        if (overrideName is not null)
-        {
-            CompiledOutputNamingRequirement.ValidateRuntimeLiteralFileName(overrideName, nameof(overrideName));
         }
 
         return new OutputNamingSummary(
