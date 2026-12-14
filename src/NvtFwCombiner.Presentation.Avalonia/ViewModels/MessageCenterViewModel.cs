@@ -173,9 +173,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public bool IsGlobalBuildBlocked => IsRefreshInProgress || GlobalBuildBlocker is not null;
 
     public string GlobalBuildBlockerText => IsRefreshInProgress
-        ? Text.Language == ShellLanguage.ChineseTraditional
-            ? "診斷重新整理期間暫停 Build。"
-            : "Build is paused while diagnostics refresh."
+        ? Text.Get("BuildPausedDuringRefresh")
         : GlobalBuildBlocker is { } blocker
             ? $"{Text.GetSystemDiagnosticMessage(blocker)} {ShellTextResources.GetSystemDiagnosticAction(blocker)}".TrimEnd()
             : string.Empty;
@@ -578,7 +576,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(SystemStatusAnnouncement)));
         PresentationObserver.Invoke(NotifyActivityChanged);
     }
-
 }
 
 internal enum SystemActivityFilter

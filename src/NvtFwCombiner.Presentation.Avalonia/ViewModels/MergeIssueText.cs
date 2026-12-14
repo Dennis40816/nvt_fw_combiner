@@ -74,9 +74,9 @@ internal static class MergeIssueText
                     ? UnnamedInputSentence(occurrence.Severity, text) : InputAction(input.NextAction, text)),
             CompositionIssueBlockerDetail blocker => text.FormatCapabilityActionBlocker(blocker.Blocker),
             CompositionIssueGeneralDetail general => GeneralSentence(general.Issue.Code, text),
-            CompositionIssueNamingDetail => Pick(text, "Review the output file name.", "請確認輸出檔名。"),
-            CompositionIssueSystemDetail => Pick(text, "Review the system diagnostic.", "請確認系統診斷。"),
-            CompositionIssueTpSvnDetail => Pick(text, "Review the TP SVN metadata.", "請確認 TP SVN 中繼資料。"),
+            CompositionIssueNamingDetail => text.Get("MergeIssueOutputName"),
+            CompositionIssueSystemDetail => text.Get("MergeIssueSystemDiagnostic"),
+            CompositionIssueTpSvnDetail => text.Get("MergeIssueTpSvn"),
             _ => throw new ArgumentOutOfRangeException(nameof(occurrence)),
         };
     }
@@ -84,9 +84,8 @@ internal static class MergeIssueText
     private static string UnnamedInputSentence(string severity, ShellTextResources text)
     {
         return severity == CompositionIssueSeverity.Error
-            ? Pick(text, "The selected input does not meet the requirements. Select a compatible BIN.",
-                "所選輸入不符合要求，請選擇相容的 BIN。")
-            : Pick(text, "Review the selected input.", "請確認所選輸入。");
+            ? text.Get("MergeIssueInputError")
+            : text.Get("MergeIssueInputWarning");
     }
 
     private static string Detail(CompositionIssueDetail detail, CompositionIssueOccurrence occurrence, ShellTextResources text)
@@ -122,16 +121,14 @@ internal static class MergeIssueText
             string.Concat(occurrence.References.Where(reference => reference.Detail == input)
                 .SelectMany(static reference => reference.Locations).Select(static location => location.OutputWriteKey)
                 .OfType<MemoryLayoutOutputWriteKey>().Distinct().Select(write =>
-                    Pick(text, "Operation: ", "作業：") + write.OperationId + " · " +
-                    Pick(text, "Planned output range: ", "預定輸出範圍：") + write.OutputRange.AddressSpaceId + " " +
+                    text.Get("MergeIssueOperation") + write.OperationId + " · " +
+                    text.Get("MergeIssuePlannedOutput") + write.OutputRange.AddressSpaceId + " " +
                     Range(write.OutputRange.Range) + Environment.NewLine));
     }
 
     private static string InputFacts(CompiledInputArtifactInspectionResult? inspection, ShellTextResources text)
     {
-        return inspection is null ? string.Empty : Pick(text,
-            FormattableString.Invariant($"Input: {inspection.ActualLength:N0} bytes · Required end: 0x{inspection.RequiredEndExclusive:X}"),
-            FormattableString.Invariant($"輸入：{inspection.ActualLength:N0} bytes · 必要結尾：0x{inspection.RequiredEndExclusive:X}"));
+        return inspection is null ? string.Empty : text.FormatInvariant("MergeIssueInputFacts", inspection.ActualLength, inspection.RequiredEndExclusive);
     }
 
     private static string InputAction(CompiledInputArtifactInspectionNextAction action, ShellTextResources text)
@@ -139,10 +136,10 @@ internal static class MergeIssueText
         return action switch
         {
             CompiledInputArtifactInspectionNextAction.None => string.Empty,
-            CompiledInputArtifactInspectionNextAction.SelectReadableInput => Pick(text, "Select a readable local BIN.", "請選擇可讀取的本機 BIN。"),
-            CompiledInputArtifactInspectionNextAction.SelectCompatibleInput => Pick(text, "Select a complete, compatible BIN.", "請選擇完整且相容的 BIN。"),
-            CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes => Pick(text, "Review the ignored trailing bytes.", "請確認將忽略的尾端位元組。"),
-            CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength => Pick(text, "Review the input size.", "請確認輸入大小。"),
+            CompiledInputArtifactInspectionNextAction.SelectReadableInput => text.Get("InputActionSelectReadableInput"),
+            CompiledInputArtifactInspectionNextAction.SelectCompatibleInput => text.Get("InputActionSelectCompatibleInput"),
+            CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes => text.Get("InputActionReviewIgnoredTrailingBytes"),
+            CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength => text.Get("InputActionReviewUnexpectedOuterLength"),
             CompiledInputArtifactInspectionNextAction.ReviewUnknownVersion => text.AbUnknownVersionWarning,
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
@@ -152,11 +149,11 @@ internal static class MergeIssueText
     {
         return code switch
         {
-            GeneralAuthoringIssueCodes.TargetIntersection => Pick(text, "Mappings write to overlapping output ranges.", "映射寫入的輸出範圍重疊。"),
-            GeneralAuthoringIssueCodes.TargetOutOfBounds => Pick(text, "A mapping writes past the output end.", "映射寫入範圍超出輸出結尾。"),
-            GeneralAuthoringIssueCodes.SourceOutOfBounds => Pick(text, "A mapping reads past the input end.", "映射讀取範圍超出輸入結尾。"),
-            GeneralAuthoringIssueCodes.InputResourceMissing => Pick(text, "A mapping requires an inspected input.", "映射需要已檢查的輸入。"),
-            _ => Pick(text, "The mapping cannot be admitted; review its diagnostic code.", "此映射無法通過檢查，請確認其診斷代碼。"),
+            GeneralAuthoringIssueCodes.TargetIntersection => text.Get("MappingTargetIntersection"),
+            GeneralAuthoringIssueCodes.TargetOutOfBounds => text.Get("MappingTargetOutOfBounds"),
+            GeneralAuthoringIssueCodes.SourceOutOfBounds => text.Get("MappingSourceOutOfBounds"),
+            GeneralAuthoringIssueCodes.InputResourceMissing => text.Get("MappingInputResourceMissing"),
+            _ => text.Get("MergeIssueMappingRefused"),
         };
     }
 
@@ -175,22 +172,17 @@ internal static class MergeIssueText
         if (ids.Length == 0 && location.AddressSpaceId is { } space) { ids = [space]; }
         List<string> parts = [.. ids.Select(id => locationName?.Invoke(id) ?? id).Distinct(StringComparer.Ordinal)];
         if (location.SourceRange is { } source) { parts.Add(SourceRange(source, text)); }
-        if (location.OutputRange is { } output) { parts.Add(Pick(text, "Output", "輸出") + " " + Range(output)); }
+        if (location.OutputRange is { } output) { parts.Add(text.Get("OutputLabel") + " " + Range(output)); }
         return string.Join(" · ", parts);
     }
 
     internal static string SourceRange(ByteRange range, ShellTextResources text)
     {
-        return Pick(text, "Source", "來源") + " " + Range(range);
+        return text.Get("MemorySourceLabel") + " " + Range(range);
     }
 
     internal static string Range(ByteRange range)
     {
         return FormattableString.Invariant($"[0x{range.Start:X}, 0x{range.EndExclusive:X})");
-    }
-
-    private static string Pick(ShellTextResources text, string english, string chinese)
-    {
-        return text.Language == ShellLanguage.ChineseTraditional ? chinese : english;
     }
 }

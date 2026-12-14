@@ -1,10 +1,10 @@
-using NvtFwCombiner.Application.MemoryLayout;
 // Resource bags intentionally expose many concise bindable labels; XML comments on each label add noise.
 #pragma warning disable CS1591
 
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
@@ -12,87 +12,76 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ShellTextResources
 {
+    // Still used by the output layout and report Hex Diff range views.
     internal string SelectLanguage(string english, string traditionalChinese)
     {
-        return Language == ShellLanguage.ChineseTraditional ? traditionalChinese : english;
+        return UseOriginalEnglishText ? english : traditionalChinese;
     }
 
     public string GetCtrlRamBaseBankRangeLabel(string bank)
     {
-        return SelectLanguage($"{bank} bank range", $"{bank} Bank 範圍");
+        return Format("CtrlRamBaseBankRangeLabel", bank);
     }
 
     public string GetCtrlRamBaseReferenceRangeValue(string range)
     {
-        return SelectLanguage($"Reference {range}", $"參考映像 {range}");
+        return Format("CtrlRamBaseReferenceRangeValue", range);
     }
 
     public string FormatDiffDlmPreservationSummary(int count)
     {
-        return SelectLanguage(
-            $"Kept {count} active Diff NF segments",
-            $"保留 {count} 個有效 Diff NF 區段");
+        return Format("DiffDlmPreservationSummary", count);
     }
 
     public string FormatEntireDiffDlmSummary()
     {
-        return SelectLanguage("Entire DiffDLM", "完整 DiffDLM");
+        return Get("EntireDiffDlmSummary");
     }
 
     public string FormatDiffDlmDetailsLabel()
     {
-        return SelectLanguage("Details", "詳細資料");
+        return Get("DiffDlmDetailsLabel");
     }
 
     public string FormatDiffDlmIcLabel(int zeroBasedBlock)
     {
-        return SelectLanguage($"IC {zeroBasedBlock + 1}", $"IC {zeroBasedBlock + 1}");
+        return Format("DiffDlmIcLabel", zeroBasedBlock + 1);
     }
 
     public string FormatDiffDlmBlockLabel(int zeroBasedBlock)
     {
-        return SelectLanguage(
-            $"Block {zeroBasedBlock}",
-            $"區塊 {zeroBasedBlock}");
+        return Format("DiffDlmBlockLabel", zeroBasedBlock);
     }
 
     public string FormatDiffDlmArtifactRangeLabel(string sourceSpaceId, string range)
     {
-        return SelectLanguage(
-            $"Artifact {sourceSpaceId}: {range}",
-            $"Artifact {sourceSpaceId}：{range}");
+        return Format("DiffDlmArtifactRangeLabel", sourceSpaceId, range);
     }
 
     public string FormatDiffDlmFlashRangeLabel(string range)
     {
-        return SelectLanguage($"Flash: {range}", $"Flash：{range}");
+        return Format("DiffDlmFlashRangeLabel", range);
     }
 
     public string FormatDiffDlmKeptDisposition()
     {
-        return SelectLanguage("Kept from Reference", "從 Reference 保留");
+        return Get("DiffDlmKeptDisposition");
     }
 
     public string GetReplaceModeDescription(string mode)
     {
         return mode switch
         {
-            ExperienceIds.CtrlRamReplace => SelectLanguage(
-                "Replace CtrlRAM payloads, then run combiner.exe postbuild for CRC/header refresh.",
-                "取代 CtrlRAM payload 後執行 combiner.exe postbuild 更新 CRC/header。"),
-            _ => SelectLanguage("Select a replace mode.", "選擇一個 Replace 模式。"),
+            ExperienceIds.CtrlRamReplace => Get("CtrlRamReplaceDescription"),
+            _ => Get("SelectReplaceMode"),
         };
     }
 
     public string GetReplaceBaseTitle(string mode)
     {
-        return mode switch
-        {
-            ExperienceIds.CtrlRamReplace => SelectLanguage(
-                "Base firmware",
-                "基底韌體"),
-            _ => SelectLanguage("Base firmware", "基底韌體"),
-        };
+        // Every replace mode shares one base title; callers still pass the mode.
+        _ = mode;
+        return Get("ReplaceBaseTitle");
     }
 
     public static string GetReplaceBaseSubtitle(string mode)
@@ -104,10 +93,8 @@ internal sealed partial class ShellTextResources
     {
         return mode switch
         {
-            ExperienceIds.CtrlRamReplace => SelectLanguage(
-                "Complete FlashCode or TP FW recognized for this IC. Other regions remain unchanged.",
-                "此 IC 可辨識的完整 FlashCode 或 TP FW；其他區域保持不變。"),
-            _ => SelectLanguage("Complete source image cloned before replacement.", "Replace 前完整複製的來源映像。"),
+            ExperienceIds.CtrlRamReplace => Get("CtrlRamBaseDescription"),
+            _ => Get("ReplaceBaseDescription"),
         };
     }
 
@@ -126,20 +113,14 @@ internal sealed partial class ShellTextResources
             ReplaceInputRole.Dp => addressSpaceId switch
             {
                 CompositionAddressSpaceIds.InitialCodeReplacement => (
-                    SelectLanguage("Initial Code replacement BIN", "Initial Code 取代 BIN 檔案"),
-                    SelectLanguage(
-                        "Initial Code payload declared by the compiled DP Replace profile.",
-                        "由編譯後的 DP Replace 設定檔宣告之 Initial Code 資料。")),
+                    Get("InitialCodeReplacementTitle"),
+                    Get("InitialCodeReplacementDetail")),
                 CompositionAddressSpaceIds.LdcReplacement => (
-                    SelectLanguage("LDC replacement BIN", "LDC 取代 BIN 檔案"),
-                    SelectLanguage(
-                        "LDC payload declared by the compiled DP Replace profile.",
-                        "由編譯後的 DP Replace 設定檔宣告之 LDC 資料。")),
+                    Get("LdcReplacementTitle"),
+                    Get("LdcReplacementDetail")),
                 CompositionAddressSpaceIds.DpReplacement => (
                     DpReplacementBinTitle,
-                    SelectLanguage(
-                        "Replacement DP payload declared by the compiled DP Replace profile.",
-                        "由編譯後的 DP Replace 設定檔宣告之 DP 取代資料。")),
+                    Get("DpReplacementDetail")),
                 _ => (declaredTitle, declaredDescription),
             },
             ReplaceInputRole.CtrlRam => (
@@ -154,26 +135,24 @@ internal sealed partial class ShellTextResources
     {
         ArgumentNullException.ThrowIfNull(readiness);
         return !readiness.IsAvailable
-            ? SelectLanguage("Not available", "尚未開放")
+            ? Get("WorkflowUnavailable")
             : readiness.HasReviewedEvidence
-            ? SelectLanguage("Golden verified", "Golden 已驗證")
+            ? Get("WorkflowGoldenVerified")
             : VerificationText.Unverified(this);
     }
 
     public string GetWorkflowEvidenceTooltip(CapabilityWorkflowReadiness readiness)
     {
         ArgumentNullException.ThrowIfNull(readiness);
-        return SelectLanguage(
-            $"Evidence: {readiness.Reason}\nOpen condition: {readiness.OpenCondition}\nThis reports verification only; it is not a product-support promise.",
-            $"Evidence：{readiness.Reason}\n開放條件：{readiness.OpenCondition}\n此狀態只表示驗證程度，不代表產品支援承諾。");
+        return Format("WorkflowEvidenceTooltip", readiness.Reason, readiness.OpenCondition);
     }
 
     public string GetIcFamilyLabel(CapabilityFamilyRelationship relationship)
     {
         return relationship switch
         {
-            CapabilityFamilyRelationship.PerfectAlias => SelectLanguage("Perfect IC Family", "完整 IC Family"),
-            CapabilityFamilyRelationship.PartialAlias => SelectLanguage("Partial IC Family", "部分 IC Family"),
+            CapabilityFamilyRelationship.PerfectAlias => Get("PerfectIcFamily"),
+            CapabilityFamilyRelationship.PartialAlias => Get("PartialIcFamily"),
             CapabilityFamilyRelationship.Standalone => string.Empty,
             _ => throw new ArgumentOutOfRangeException(nameof(relationship), relationship, null),
         };
@@ -184,9 +163,7 @@ internal sealed partial class ShellTextResources
         ArgumentNullException.ThrowIfNull(family);
         return family.FamilyId is null
             ? string.Empty
-            : SelectLanguage(
-                $"Family: {family.FamilyId}\nReusable scope: {family.Scope}\nFamily reuse never expands executable ranges by itself.",
-                $"Family：{family.FamilyId}\n可沿用範圍：{family.Scope}\nFamily 關係本身不會擴張可執行的 firmware range。");
+            : Format("IcFamilyTooltip", family.FamilyId, family.Scope);
     }
 
     public static string GetAbSlotTitle(string role)
@@ -209,20 +186,14 @@ internal sealed partial class ShellTextResources
         {
             "ldc" => MergeLdcSlotDescription,
             "dp-ab" => input.RequiredEndExclusive is null
-                ? SelectLanguage("Complete two-bank DP container. Size requirements are available after format detection.",
-                    "完整雙 bank DP container。 偵測格式後顯示尺寸需求。")
-                : SelectLanguage($"Complete two-bank DP container. Required prefix: {size}.",
-                    $"完整雙 bank DP container；必要 prefix：{size}。"),
+                ? Get("AbDpSlot")
+                : Format("AbDpSlotSize", size),
             "tp-a" => input.RequiredEndExclusive is null
-                ? SelectLanguage("Touch payload for bank A. Size requirements are available after format detection.",
-                    "Bank A 的 Touch payload。 偵測格式後顯示尺寸需求。")
-                : SelectLanguage($"Touch payload for bank A. Required prefix: {size}.",
-                    $"Bank A 的 Touch payload；必要 prefix：{size}。"),
+                ? Get("AbTpASlot")
+                : Format("AbTpASlotSize", size),
             "tp-b" => input.RequiredEndExclusive is null
-                ? SelectLanguage("Touch payload for bank B. Size requirements are available after format detection.",
-                    "Bank B 的 Touch payload。 偵測格式後顯示尺寸需求。")
-                : SelectLanguage($"Touch payload for bank B; relocation uses the compiled plan. Required prefix: {size}.",
-                    $"Bank B 的 Touch payload；relocation 由 compiled plan 定義。必要 prefix：{size}。"),
+                ? Get("AbTpBSlot")
+                : Format("AbTpBSlotSize", size),
             _ => throw new InvalidOperationException($"Unknown AB input role '{input.Role}'."),
         };
     }
@@ -233,17 +204,15 @@ internal sealed partial class ShellTextResources
         {
             CompiledInputVersionKind.DpA => "DP1",
             CompiledInputVersionKind.DpB => "DP2",
-            CompiledInputVersionKind.TpA => "TPA Version",
-            CompiledInputVersionKind.TpB => "TPB Version",
+            CompiledInputVersionKind.TpA => Neutral.Get("AbVersionTpA"),
+            CompiledInputVersionKind.TpB => Neutral.Get("AbVersionTpB"),
             CompiledInputVersionKind.TpReferenceFirmwareConfig =>
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
     }
 
-    internal string AbUnknownVersionWarning => SelectLanguage(
-        "Warning: version metadata is Unknown; Build remains available.",
-        "警告：版本資訊為 Unknown；仍可執行 Build。");
+    internal string AbUnknownVersionWarning => Get(nameof(AbUnknownVersionWarning));
 
     public string GetInputSlotInspectionStatus(AuthoringInputSlotStatus status)
     {
@@ -254,24 +223,16 @@ internal sealed partial class ShellTextResources
                 InputArtifactInspectionIssueCodes.TpChipCountRequired or InputArtifactInspectionIssueCodes.TpChipCountUnreadable or
                 InputArtifactInspectionIssueCodes.ExtensionNotAccepted or InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable =>
                 GetInputIssueHelp(status.InspectionIssueCode, "error")!.Value.Title,
-            AuthoringSlotLifecycle.Error when status.FileStamp is null => SelectLanguage(
-                "The selected BIN could not be read; select a readable local BIN.",
-                "無法讀取所選 BIN，請選擇可讀取的本機 BIN。"),
-            AuthoringSlotLifecycle.Error => SelectLanguage(
-                "The selected BIN does not meet the input requirements; select a compatible BIN.",
-                "所選 BIN 不符合輸入要求，請選擇相容的 BIN。"),
+            AuthoringSlotLifecycle.Error when status.FileStamp is null => Get("InputUnreadable"),
+            AuthoringSlotLifecycle.Error => Get("InputIncompatible"),
             AuthoringSlotLifecycle.Warning when StringComparer.Ordinal.Equals(
                 status.InspectionIssueCode,
                 InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown) => AbUnknownVersionWarning,
             AuthoringSlotLifecycle.Warning when GetInputIssueHelp(status.InspectionIssueCode ?? string.Empty,
                 "warning", status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help =>
-                $"{help.Detail}\n{SelectLanguage("Diagnostic code", "診斷代碼")}: {status.InspectionIssueCode}",
-            AuthoringSlotLifecycle.Warning => SelectLanguage(
-                "The selected BIN has a warning; review its input status before Build.",
-                "所選 BIN 有警告，請在 Build 前查看其輸入狀態。"),
-            AuthoringSlotLifecycle.Verified => SelectLanguage(
-                "Ready: the selected BIN has passed the input checks.",
-                "Ready：所選 BIN 已通過輸入檢查。"),
+                $"{help.Detail}\n{Get("DiagnosticCodeLabel")}: {status.InspectionIssueCode}",
+            AuthoringSlotLifecycle.Warning => Get("InputHasWarning"),
+            AuthoringSlotLifecycle.Verified => Get("InputReady"),
             AuthoringSlotLifecycle.Empty or AuthoringSlotLifecycle.Selected or
             AuthoringSlotLifecycle.Checking or null => throw new ArgumentException(
                 "Only terminal slot health can be displayed.", nameof(status)),
@@ -284,32 +245,22 @@ internal sealed partial class ShellTextResources
         int requiredCount, long blockingCount, int warningCount,
         bool requiresDp = true)
     {
-        string selected = SelectLanguage($"{selectedCount}/{requiredCount} selected", $"已選 {selectedCount}/{requiredCount}");
-        return !supported ? SelectLanguage(
-            "AB Code is unavailable for this IC; select another IC or workflow.",
-            "此 IC 無法使用 AB Code，請選擇其他 IC 或工作流程。") + Environment.NewLine + ic
-            : blockingCount > 0 ? SelectLanguage(
-                "An input is blocking Build; review Issues and select compatible BINs.",
-                "有輸入阻擋 Build，請查看「問題」並選擇相容的 BIN。") + Environment.NewLine +
-                SelectLanguage($"{blockingCount} input error(s) · ", $"{blockingCount} 個輸入錯誤 · ") + selected
-            : selectedCount < requiredCount ? SelectLanguage(
-                "Required inputs are missing; select the BINs for the empty input cards.",
-                "缺少必要輸入，請為空白輸入卡選擇所需 BIN。") + Environment.NewLine +
+        string selected = Format("AbSelectionCount", selectedCount, requiredCount);
+        return !supported ? Get("AbUnavailable") + Environment.NewLine + ic
+            : blockingCount > 0 ? Get("AbInputBlocked") + Environment.NewLine +
+                Format("AbErrorCount", blockingCount) + selected
+            : selectedCount < requiredCount ? Get("AbInputsMissing") + Environment.NewLine +
                 selected + " · " + (requiresDp ? "DP_AB, TPA, TPB" : "TPA, TPB")
-            : warningCount > 0 ? SelectLanguage(
-                "Inputs have warnings; review the highlighted files before Build.",
-                "輸入有警告，請在 Build 前確認標示的檔案。") + Environment.NewLine +
-                SelectLanguage($"{warningCount} warning(s)", $"{warningCount} 個警告")
-            : SelectLanguage(
-                "Ready: Build will validate the current AB inputs and produce one report.",
-                "Ready：Build 會驗證目前 AB inputs 並產生一份 report。");
+            : warningCount > 0 ? Get("AbInputWarnings") + Environment.NewLine +
+                Format("WarningCount", warningCount)
+            : Get("AbReady");
     }
 
     public string GetIcDetailFamilyValue(CapabilityFamilySummary family)
     {
         ArgumentNullException.ThrowIfNull(family);
         return family.FamilyId is null
-            ? SelectLanguage("Standalone IC", "獨立 IC")
+            ? Get("StandaloneIc")
             : $"{family.FamilyId} · {GetIcFamilyLabel(family.Relationship)}";
     }
 
@@ -317,7 +268,7 @@ internal sealed partial class ShellTextResources
     {
         ArgumentNullException.ThrowIfNull(family);
         return string.IsNullOrWhiteSpace(family.Scope)
-            ? SelectLanguage("No cross-IC reuse declared", "未宣告跨 IC 沿用範圍")
+            ? Get("NoIcReuse")
             : family.Scope;
     }
 
@@ -331,7 +282,7 @@ internal sealed partial class ShellTextResources
         Add("AB", abMerge);
         Add("CtrlRAM", ctrlRamReplace);
         return workflows.Count == 0
-            ? SelectLanguage("No executable workflow", "目前沒有可執行流程")
+            ? Get("NoExecutableWorkflow")
             : string.Join(" · ", workflows);
 
         void Add(string label, bool available)
@@ -348,21 +299,17 @@ internal sealed partial class ShellTextResources
     {
         ArgumentNullException.ThrowIfNull(ctrlRam);
         return !ctrlRam.IsAvailable
-            ? SelectLanguage("— Unavailable: CtrlRAM", "— 未開放：CtrlRAM")
+            ? Get("CtrlRamUnavailable")
             : ctrlRam.HasReviewedEvidence
-                ? SelectLanguage("✓ Verified: CtrlRAM", "✓ 已驗證：CtrlRAM")
-                : SelectLanguage($"! {VerificationText.Unverified(this)}: CtrlRAM", $"! {VerificationText.Unverified(this)}：CtrlRAM");
+                ? Get("CtrlRamVerified")
+                : Format("CtrlRamUnverified", VerificationText.Unverified(this));
     }
 
     public string GetIcDetailSupportValue(bool abMerge)
     {
         return abMerge
-            ? SelectLanguage(
-                "AB runtime follows compiled profile contracts; function-open routes can still have direct golden closure pending. Metadata never selects support.",
-                "AB runtime 依 compiled profile contract 決定；功能開放的路徑仍可能等待直接 golden 結案；metadata 絕不選擇支援範圍。")
-            : SelectLanguage(
-                "Availability follows compiled profiles and safety contracts; family labels do not expand support.",
-                "可用性以 compiled profile 與 safety contract 為準；family 標示不會擴張支援範圍。");
+            ? Get("AbSupportDetail")
+            : Get("IcSupportDetail");
     }
 
     private static string FormatInputLength(long bytes)
@@ -376,12 +323,8 @@ internal sealed partial class ShellTextResources
     {
         return mode switch
         {
-            ExperienceIds.CtrlRamReplace => SelectLanguage(
-                "Solid colors identify selected CtrlRAM regions; diagonal hatching means bytes remain from the base firmware.",
-                "實色標示已選取的 CtrlRAM 區域；斜線表示資料仍保留自基礎韌體。"),
-            _ => SelectLanguage(
-                "Select a replace mode to inspect its target ranges.",
-                "選擇 Replace 模式後查看目標範圍。"),
+            ExperienceIds.CtrlRamReplace => Get("CtrlRamMemorySummary"),
+            _ => Get("SelectReplaceModeForMemory"),
         };
     }
 
@@ -389,13 +332,9 @@ internal sealed partial class ShellTextResources
     {
         return mode switch
         {
-            ExperienceIds.CtrlRamReplace when canRun => SelectLanguage(
-                "Ready: Build will replace selected CtrlRAM regions and run postbuild.",
-                "已就緒：Build 會取代選定的 CtrlRAM 區域並執行 postbuild。"),
-            ExperienceIds.CtrlRamReplace => SelectLanguage(
-                "CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.",
-                "CtrlRAM Replace 尚未就緒，請檢查基底 BIN、CtrlRAM 輸入及 Build 狀態。"),
-            _ => SelectLanguage("Build blocked: select a Replace mode.", "無法 Build：請選擇 Replace 模式。"),
+            ExperienceIds.CtrlRamReplace when canRun => Get("CtrlRamReady"),
+            ExperienceIds.CtrlRamReplace => Get("CtrlRamNotReady"),
+            _ => Get("ReplaceModeMissing"),
         };
     }
 
@@ -404,20 +343,14 @@ internal sealed partial class ShellTextResources
     {
         return member.Readiness switch
         {
-            ResolvedChildReadiness.Ready =>
-                SelectLanguage("Applicable", "適用"),
+            ResolvedChildReadiness.Ready => Get("InputApplicable"),
             ResolvedChildReadiness.PendingInput when member.NextAction is
             { Kind: InputSelectionNextActionKind.LoadArtifactFirst } nextAction =>
                 PrerequisiteReasonText.ForSelection(this, nextAction.PrerequisiteReason,
-                    GetInputArtifactRoleLabel(nextAction.SubjectId))?.Label ?? SelectLanguage(
-                    $"Waiting for {GetInputArtifactRoleLabel(nextAction.SubjectId)}",
-                    $"等待 {GetInputArtifactRoleLabel(nextAction.SubjectId)}"),
-            ResolvedChildReadiness.PendingInput =>
-                SelectLanguage("Waiting for required input", "等待必要輸入"),
-            ResolvedChildReadiness.NotApplicable =>
-                SelectLanguage("Not applicable", "不適用"),
-            ResolvedChildReadiness.Blocked =>
-                SelectLanguage("Blocked", "已封鎖"),
+                    GetInputArtifactRoleLabel(nextAction.SubjectId))?.Label ?? Format("WaitingForInput", GetInputArtifactRoleLabel(nextAction.SubjectId)),
+            ResolvedChildReadiness.PendingInput => Get("WaitingForRequiredInput"),
+            ResolvedChildReadiness.NotApplicable => Get("NotApplicableLabel"),
+            ResolvedChildReadiness.Blocked => Get("InputBlocked"),
             _ => throw new ArgumentOutOfRangeException(nameof(member), member.Readiness, null),
         };
     }
@@ -428,28 +361,18 @@ internal sealed partial class ShellTextResources
         ArgumentNullException.ThrowIfNull(member);
         string reason = EnsureSentence(
             member.Reason,
-            "The current capability has not resolved this input");
+            Get("InputUnresolved"));
         return member.Readiness switch
         {
-            ResolvedChildReadiness.Ready => SelectLanguage(
-                "Available for the resolved Reference length.",
-                "可用於已解析的 Reference 長度。"),
+            ResolvedChildReadiness.Ready => Get("InputReferenceReady"),
             ResolvedChildReadiness.PendingInput
                 when member.NextAction?.Kind ==
                     InputSelectionNextActionKind.LoadArtifactFirst =>
                 PrerequisiteReasonText.ForSelection(this, member.NextAction.PrerequisiteReason,
-                    GetInputArtifactRoleLabel(member.NextAction.SubjectId))?.Detail ?? SelectLanguage(
-                    $"Load {GetInputArtifactRoleLabel(member.NextAction.SubjectId)} first. {reason}",
-                    $"請先載入 {GetInputArtifactRoleLabel(member.NextAction.SubjectId)}。{reason}"),
-            ResolvedChildReadiness.PendingInput => SelectLanguage(
-                reason,
-                $"請完成必要的輸入選擇。{reason}"),
-            ResolvedChildReadiness.NotApplicable => SelectLanguage(
-                reason,
-                $"此輸入不適用。{reason}"),
-            ResolvedChildReadiness.Blocked => SelectLanguage(
-                $"{reason} Correct the selected input before Build.",
-                $"請先修正所選輸入，再執行 Build。{reason}"),
+                    GetInputArtifactRoleLabel(member.NextAction.SubjectId))?.Detail ?? Format("LoadPrerequisiteFirst", GetInputArtifactRoleLabel(member.NextAction.SubjectId), reason),
+            ResolvedChildReadiness.PendingInput => Format("InputPendingDetail", reason),
+            ResolvedChildReadiness.NotApplicable => Format("InputNotApplicableDetail", reason),
+            ResolvedChildReadiness.Blocked => Format("InputBlockedReason", reason),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(member),
                 member.Readiness,
@@ -462,9 +385,7 @@ internal sealed partial class ShellTextResources
     {
         ArgumentNullException.ThrowIfNull(member);
         return member.Readiness == ResolvedChildReadiness.Ready
-            ? SelectLanguage(
-                "Available for the resolved Standard Merge map.",
-                "可用於已解析的 Standard Merge 配置。")
+            ? Get("StandardMergeInputReady")
             : GetDpInputSelectionReadinessDetail(member);
     }
 
@@ -498,131 +419,99 @@ internal sealed partial class ShellTextResources
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
         ArgumentException.ThrowIfNullOrWhiteSpace(detail);
-        return SelectLanguage($"{label}. {detail}", $"{label}。{detail}");
+        return Format("InputReadinessAccessible", label, detail);
     }
 
     public string GetMergeMemorySummary(string mode, bool isStandardMergeSupported, bool hasGeneralMapping)
     {
         return mode switch
         {
-            ExperienceIds.StandardMerge when isStandardMergeSupported => SelectLanguage(
-                "The bar shows which input file occupies each final flash position.",
-                "此圖顯示每個最終 Flash 位置由哪個輸入檔案寫入。"),
-            ExperienceIds.StandardMerge => SelectLanguage(
-                "No merge profile is available for the selected IC.",
-                "所選 IC 尚未有 Merge profile。"),
-            ExperienceIds.GeneralMerge when hasGeneralMapping => SelectLanguage(
-                "The bar starts reserved and marks each explicit source mapping written into the output.",
-                "輸出映像先以保留值初始化，再標出每筆明確來源對應寫入的位置。"),
-            ExperienceIds.GeneralMerge => SelectLanguage(
-                "The bar starts reserved and marks each explicit source mapping written into the output.",
-                "輸出映像先以保留值初始化；新增對應後會標出寫入位置。"),
-            ExperienceIds.AbMerge => SelectLanguage(
-                "The bar shows final DP_AB ownership after the compiled TPA and relocated TPB overlays.",
-                "此圖顯示編譯後的 TPA 與重新定位的 TPB 覆寫完成後，最終 DP_AB 的資料歸屬。"),
-            _ => SelectLanguage("This merge mode is reserved.", "此 Merge 模式保留中。"),
+            ExperienceIds.StandardMerge when isStandardMergeSupported => Get("StandardMergeMemorySummary"),
+            ExperienceIds.StandardMerge => Get("MergeProfileMissing"),
+            ExperienceIds.GeneralMerge when hasGeneralMapping => Get("GeneralMergeMemoryMapped"),
+            ExperienceIds.GeneralMerge => Get("GeneralMergeMemoryEmpty"),
+            ExperienceIds.AbMerge => Get("AbMergeMemorySummary"),
+            _ => Get("MergeModeReserved"),
         };
     }
 
     public string GetStandardMergeSupportSummary(string ic, bool supported, string requiredSlots)
     {
         return supported
-            ? SelectLanguage(
-                $"{ic}: Standard Merge profile found. Required slots: {requiredSlots}.",
-                $"{ic}：找到 Standard Merge profile。必要輸入：{requiredSlots}。")
-            : SelectLanguage($"{ic}: no Standard Merge profile yet.", $"{ic}：尚未提供 Standard Merge profile。");
+            ? Format("StandardMergeSupported", ic, requiredSlots)
+            : Format("StandardMergeUnsupported", ic);
     }
 
     public string GetMergeReadinessStatus(string mode, string ic, string requiredSlots, bool isStandardMergeSupported, int generalMappingFileCount)
     {
         return mode switch
         {
-            ExperienceIds.StandardMerge when isStandardMergeSupported => SelectLanguage(
-                $"{ic}: drop {requiredSlots} BIN files.",
-                $"{ic}：放入 {requiredSlots} BIN 檔案。"),
-            ExperienceIds.StandardMerge => SelectLanguage(
-                $"{ic}: Standard Merge is not available yet.",
-                $"{ic}：Standard Merge 尚未可用。"),
-            ExperienceIds.GeneralMerge when generalMappingFileCount > 0 => SelectLanguage(
-                $"{ic}: Customized Merge maps {generalMappingFileCount} source BIN file(s) into a blank output.",
-                $"{ic}：自訂 Merge 會將 {generalMappingFileCount} 筆來源 BIN 檔案對應寫入空白輸出映像。"),
-            ExperienceIds.GeneralMerge => SelectLanguage(
-                $"{ic}: add at least one source BIN mapping.",
-                $"{ic}：至少新增一筆來源 BIN 檔案對應。"),
-            _ => SelectLanguage(
-                "AB Code Merge is reserved for a later workflow.",
-                "AB Code Merge 保留給後續流程。"),
+            ExperienceIds.StandardMerge when isStandardMergeSupported => Format("StandardMergeDropFiles", ic, requiredSlots),
+            ExperienceIds.StandardMerge => Format("StandardMergeUnavailable", ic),
+            ExperienceIds.GeneralMerge when generalMappingFileCount > 0 => Format("GeneralMergeMapped", ic, generalMappingFileCount),
+            ExperienceIds.GeneralMerge => Format("GeneralMergeNeedsMapping", ic),
+            _ => Get("AbMergeReserved"),
         };
     }
 
     public string GetReportHistoryStorageSummary(string byteCount)
     {
-        return SelectLanguage($"{byteCount} stored locally", $"{byteCount} 儲存在本機");
+        return Format("ReportHistoryStorageSummary", byteCount);
     }
 
     public string GetReportHistoryStorageWarning(string total, string limit)
     {
-        return SelectLanguage(
-            $"Run reports use {total}, above the {limit} limit. Select Clear all to free space.",
-            $"執行報告使用 {total}，已超過 {limit} 限制。請按「清除全部」釋放空間。");
+        return Format("ReportHistoryStorageWarning", total, limit);
     }
 
     public string GetReportActionLabel(bool hasLoadedReport)
     {
         return hasLoadedReport
-            ? SelectLanguage("Open report", "開啟 report")
-            : SelectLanguage("No report", "尚無 report");
+            ? Get("OpenReport")
+            : Get("NoReport");
     }
 
     public string GetReportActionStatus(bool hasLoadedReport, string loadedStatus)
     {
         return hasLoadedReport
             ? loadedStatus == "Load failed" ? ReportLoadFailedStatus : loadedStatus
-            : SelectLanguage("Build creates one", "Build 後產生");
+            : Get("BuildCreatesReport");
     }
 
-    public string ReportLoadFailedToast => SelectLanguage("The report could not load. Select Load report to try another file.", "無法載入報告。請按「載入報告」嘗試其他檔案。");
-    public string ReportLoadFailedStatus => SelectLanguage("Report loading failed. Retry.", "報告載入失敗。請重試。");
-    public string ReportLoadFailedLabel => SelectLanguage("Load failed", "載入失敗");
+    public string ReportLoadFailedToast => Get(nameof(ReportLoadFailedToast));
+    public string ReportLoadFailedStatus => Get(nameof(ReportLoadFailedStatus));
+    public string ReportLoadFailedLabel => Get(nameof(ReportLoadFailedLabel));
 
     public string FormatReportLoadedToast(string sourceName)
     {
-        return SelectLanguage($"Report loaded: {sourceName}", $"已載入報告：{sourceName}");
+        return Format("ReportLoadedToast", sourceName);
     }
 
     public string FormatReportIssueToast(string sourceName)
     {
-        return SelectLanguage(
-            "An error report was created. Open it in Run reports.",
-            "已建立錯誤報告。請在「執行報告」中開啟。") + Environment.NewLine + sourceName;
+        return Get("ReportIssueToast") + Environment.NewLine + sourceName;
     }
 
     public string FormatReportSavedToast(string destinationName, bool bestEffortProviderWrite = false)
     {
         return bestEffortProviderWrite
-            ? SelectLanguage(
-                "The report was saved, but interrupted replacement may leave it incomplete; save a local copy.",
-                "報告已儲存，但取代過程若中斷可能導致檔案不完整，請另存本機副本。") + Environment.NewLine + destinationName
-            : SelectLanguage($"Report saved: {destinationName}", $"報告已儲存：{destinationName}");
+            ? Get("ReportSavedWithCleanupWarning") + Environment.NewLine + destinationName
+            : Format("ReportSavedToast", destinationName);
     }
 
     public string FormatReportGeneratedToast(string action)
     {
-        return SelectLanguage($"{action} report ready in Run reports", $"{action} 報告已備妥，請到「執行報告」查看");
+        return Format("ReportGeneratedToast", action);
     }
 
     public string FormatReportSaveFailedToast(string reason)
     {
-        return SelectLanguage(
-            "Report save failed. The file may be incomplete. Save it again.",
-            "報告儲存失敗。檔案可能不完整。請重新儲存。") + Environment.NewLine + reason;
+        return Get("ReportSaveFailedToast") + Environment.NewLine + reason;
     }
 
     public string FormatVerifiedFirmwareContextToast(string selectionLabel, byte chipNumber)
     {
-        return SelectLanguage(
-            $"IC number set to {selectionLabel} from the unique, verified NVT FWConfig (Chip Num 0x{chipNumber:X2}).",
-            $"已依唯一且驗證一致的 NVT FWConfig 將 IC 數量設為 {selectionLabel}（Chip Num 0x{chipNumber:X2}）。");
+        return Format("VerifiedFirmwareContextToast", selectionLabel, chipNumber);
     }
 }
 

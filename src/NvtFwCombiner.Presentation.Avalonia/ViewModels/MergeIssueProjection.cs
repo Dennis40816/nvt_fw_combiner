@@ -163,7 +163,7 @@ internal sealed partial class MergeIssueProjection : ObservableObject
 
     private IssueListHexLocation HexLocation(IssueHexRangeViewModel range)
     {
-        return new($"{range.FileName} · {range.RangeLabel}", range.Text.SelectLanguage("View in Hex", "以 Hex 檢視"),
+        return new($"{range.FileName} · {range.RangeLabel}", range.Text.Get("ViewInHex"),
             () => HexDialog = range);
     }
 
