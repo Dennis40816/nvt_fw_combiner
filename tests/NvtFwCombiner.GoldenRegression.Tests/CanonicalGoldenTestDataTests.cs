@@ -8,6 +8,38 @@ namespace NvtFwCombiner.GoldenRegression.Tests;
 /// <summary>Contract tests for canonical direct-input evidence and fact-scoped aliases.</summary>
 public sealed class CanonicalGoldenTestDataTests
 {
+    /// <summary>Selection rejects missing case ids even when multiple cases share the requested IC.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void StandardMergeSelectionRequiresCaseIdForTwoCasesOfOneIc(string? caseId)
+    {
+        using JsonDocument manifest = JsonDocument.Parse(
+            """[{"ic":"51929","caseId":"nt51929-gen-flash"},{"ic":"51929","caseId":"nt51929-standard-merge-footer-20261001"}]""");
+
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+            CanonicalGoldenTestData.SelectCase(manifest.RootElement, "NT51929", caseId));
+
+        Assert.Equal("Canonical IC 'NT51929' requires a case id.", error.Message);
+    }
+
+    /// <summary>A case id does not allow a mismatched IC or an ambiguous duplicate pair.</summary>
+    [Theory]
+    [InlineData("51923", 0)]
+    [InlineData("51929", 2)]
+    public void StandardMergeSelectionRequiresExactlyOneMatchingPair(string ic, int matches)
+    {
+        ArgumentNullException.ThrowIfNull(ic);
+        using JsonDocument manifest = JsonDocument.Parse(
+            """[{"ic":"51929","caseId":"same-case"},{"ic":"51929","caseId":"same-case"}]""");
+
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+            CanonicalGoldenTestData.SelectCase(manifest.RootElement, ic, "same-case"));
+
+        Assert.Equal($"Canonical IC '{ic}' case 'same-case' requires exactly one match, found {matches}.", error.Message);
+    }
+
     private static readonly string[] LegacyPaths = ["testdata/golden/ctrlram-replace/fixtures/base.bin"];
     private static readonly string[] AliasFactScope = ["exact catalog and process facts"];
     private static readonly string[] AliasEvidenceRefs = ["focused test"];
@@ -180,12 +212,17 @@ public sealed class CanonicalGoldenTestDataTests
             Path.Combine(root, "manifest.json"),
             new
             {
-                cases = new[] { new { caseId, manifestPath } },
+                cases = new[]
+                {
+                    new { caseId, manifestPath },
+                    new { caseId = "unselected-case", manifestPath = "unselected-case.json" },
+                },
             });
 
         using JsonDocument projection = CanonicalGoldenTestData.LoadDirectWorkflowManifest(
             "standard-merge",
-            root);
+            root,
+            caseIds: [caseId]);
         JsonElement goldenCase = Assert.Single(
             projection.RootElement.GetProperty("cases").EnumerateArray());
         JsonElement rawCase = CanonicalGoldenTestData.LoadDirectCase(
@@ -200,6 +237,8 @@ public sealed class CanonicalGoldenTestDataTests
         Assert.Equal(
             CanonicalGoldenTestDispositionKind.DirectFullOutput,
             CanonicalGoldenTestData.TestDisposition(rawCase).Kind);
+        _ = Assert.Throws<FileNotFoundException>(() =>
+            CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge", root));
     }
 
     /// <summary>Allowed-difference runners consume the case-local ranges and reject every outside byte.</summary>

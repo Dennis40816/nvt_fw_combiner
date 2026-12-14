@@ -72,7 +72,7 @@ internal sealed class ReplaceOutputLayoutTestHost(MainWindow window) : IAsyncDis
         Shell.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
         using var golden = StandardMergeGoldenManifest.Load();
         await Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
-            golden.ExpectedOutputPath(golden.CaseByIc("51926")), TestContext.Current.CancellationToken);
+            golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash")), TestContext.Current.CancellationToken);
         GeneralReplaceMappingViewModel mapping = Assert.Single(Shell.Replace.GeneralReplaceMappings);
         mapping.TargetStartAddress = "0x3E020";
         mapping.Length = "0x4";

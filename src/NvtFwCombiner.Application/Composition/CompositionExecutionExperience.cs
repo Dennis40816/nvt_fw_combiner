@@ -10,6 +10,7 @@ namespace NvtFwCombiner.Application.Composition;
 /// <summary>Executes every accepted workflow through one Application-owned operation.</summary>
 internal sealed class CompositionExecutionExperience : ICompositionExecution
 {
+    private readonly Lazy<ICanonicalDynamicCompilationAdapter>? _compiler;
     private readonly ICanonicalCapabilityQuery _capabilities;
     private readonly ICompositionExecutionDestinationProvider _destinations;
     private readonly Func<CompositionExternalProcessorLease> _acquireExternalProcessor;
@@ -25,8 +26,10 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         Func<long, bool> externalProcessorGenerationIsCurrent,
         ISystemClock clock,
         AbMergeAuthoringExperience abMergeAuthoring,
-        ISelectedFileContentInspector contentInspector)
+        ISelectedFileContentInspector contentInspector,
+        Lazy<ICanonicalDynamicCompilationAdapter>? compiler = null)
     {
+        _compiler = compiler;
         _capabilities = capabilities ?? throw new ArgumentNullException(nameof(capabilities));
         _destinations = destinations ?? throw new ArgumentNullException(nameof(destinations));
         _acquireExternalProcessor = acquireExternalProcessor ??
@@ -445,7 +448,9 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 cancellationToken,
                 abMergeFormat,
                 intermediate,
-                namingInstant)
+                namingInstant,
+                request.FooterIntent,
+                request.FooterIntent is null ? null : _compiler?.Value)
             .ConfigureAwait(false);
     }
 

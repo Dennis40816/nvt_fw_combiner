@@ -31,7 +31,7 @@ public sealed class MemoryCoveragePublicationTests
 
         await viewModel.WorkflowSession.SetSlotFileAsync(
             "replace-base",
-            golden.ExpectedOutputPath(golden.CaseByIc("51923")),
+            golden.ExpectedOutputPath(golden.CaseByIc("51923", "nt51923-gen-flash")),
             TestContext.Current.CancellationToken);
 
         FirmwareSlotViewModel normalSlot = Assert.Single(
@@ -75,7 +75,7 @@ public sealed class MemoryCoveragePublicationTests
     public async Task MergePublicationReplacesCompleteDisplayPerLifecycleTransition()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement inputs = golden.CaseByIc("51928").GetProperty("inputs");
+        JsonElement inputs = golden.CaseByIc("51928", "nt51928-gen-flash").GetProperty("inputs");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51928";
