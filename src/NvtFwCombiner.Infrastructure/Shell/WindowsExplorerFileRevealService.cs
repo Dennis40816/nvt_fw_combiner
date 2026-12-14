@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Security;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Platform.Processes;
 
 namespace NvtFwCombiner.Infrastructure.Shell;
 

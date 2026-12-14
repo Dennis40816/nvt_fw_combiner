@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.UserScripts;
@@ -31,7 +32,7 @@ public sealed partial class UserScriptHostTests
         ScriptRunner runner = new();
         string interpreterPath = workspace.PathFor("interpreter");
         UserScriptInterpreterSettings settings = configured ? new(interpreterPath, interpreterPath) : new();
-        UserScriptRunner host = new(workspace.PathFor("staging"), runner,
+        UserScriptRunner host = new(workspace.PathFor("staging"), _ => runner,
             new UserScriptProcessorAdapter(settings, new(false, _ => interpreterPath), TimeProvider.System));
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(
@@ -52,10 +53,11 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-script-detached");
         using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        IDisposable? detached = null;
-        ScriptRunner runner = new(async (command, token) =>
+        StagedArtifactFileLease? detached = null;
+        ScriptRunner? runner = null;
+        runner = new ScriptRunner(async (_, token) =>
         {
-            detached = command.TakeLaunchCustody();
+            detached = runner!.Artifacts?.Transfer();
             Assert.NotNull(detached);
             await cancellation.CancelAsync();
             token.ThrowIfCancellationRequested();

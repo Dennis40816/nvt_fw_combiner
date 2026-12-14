@@ -1,3 +1,4 @@
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;

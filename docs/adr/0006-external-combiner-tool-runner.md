@@ -59,6 +59,17 @@ Some owner-provided Combiner `MERGE_MODE` postbuild commands rewrite the staging
 
 The temporary firmware file is an implementation detail of the host. Profiles should name address spaces and ranges, not host filesystem paths.
 
+### 2026-12-13 Core process execution
+
+The owner approved Nvt.Core.Processes.SystemExternalProcessRunner as the sole OS
+runner. The Infrastructure host supplies the approved executable, working
+directory, ordered arguments, timeout and optional complete environment through
+ExternalProcessStartInfo. Legacy commands inherit the environment. NFC keeps the
+interpreter allowlist, command audit and product error codes. Core applies the
+snapshot and owns launch, output limits and termination under
+[ADR 0081](0081-external-process-cleanup.md). NFC still verifies staged bytes
+and write ranges before import.
+
 ### One adapter per tool protocol family
 
 Infrastructure owns one staged execution host and at most one adapter for each
@@ -70,7 +81,7 @@ Canonical processor-plan data owns processor id/protocol kind, tokenized
 command-plan reference, staging bindings, declared read/write authority, and
 required tool identity/version/hash. The compiled plan carries one typed stage.
 The common host owns staging-copy creation, manifest resolution, tokenized argv,
-timeout/cancellation, process-tree cleanup, before/after diff, and mutation
+timeout selection, cancellation propagation, cleanup classification, before/after diff, and mutation
 enforcement.
 
 Infrastructure cannot branch on IC, family, workflow, topology, or processor

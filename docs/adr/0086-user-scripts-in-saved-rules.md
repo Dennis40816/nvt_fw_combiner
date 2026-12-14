@@ -128,12 +128,11 @@ four-argument callers retain the null default; only `RunUserProcessAsync` suppli
 the whitelist. Process launch remains in `SystemExternalProcessRunner` and
 `StagedExternalProcessorHost` retains process orchestration and typed failures.
 
-The architecture guard permits environment access in exactly this repository
-path: `src/NvtFwCombiner.Infrastructure/UserScripts/UserScriptEnvironment.cs`.
-There is no filename, folder or wildcard exception. The guard scans production
-Infrastructure sources and has negative controls for a second file, the same
-filename elsewhere, nested directories and case/suffix variations. The runner
-delegates environment application to this file without moving process launch.
+The architecture guard requires the single allowlist owner at
+`src/NvtFwCombiner.Infrastructure/UserScripts/UserScriptEnvironment.cs`.
+Under the 2026-12-13 [ADR 0006 amendment](0006-external-combiner-tool-runner.md),
+the script host and interpreter catalog supply this snapshot to Core. No NFC
+Infrastructure file may manipulate the process environment collection directly.
 
 Implementation admission for `feature/1.3.0/script-env` (R2):
 

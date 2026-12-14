@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Contracts.ExternalTools;

@@ -100,11 +100,12 @@ public sealed partial class RepositoryBoundaryTests
         Assert.DoesNotContain("100_000_000", contentRead, StringComparison.Ordinal);
         Assert.DoesNotContain("MaximumContentReadBytes", presentation, StringComparison.Ordinal);
         Assert.DoesNotContain("MaximumContentReadBytes", generalLimits, StringComparison.Ordinal);
-        Assert.Contains("observedLength > maximumBytes", filesystemAdapter, StringComparison.Ordinal);
-        Assert.Contains("new byte[checked((int)observedLength)]", filesystemAdapter, StringComparison.Ordinal);
-        Assert.True(
-            filesystemAdapter.IndexOf("observedLength > maximumBytes", StringComparison.Ordinal) <
-            filesystemAdapter.IndexOf("new byte[checked((int)observedLength)]", StringComparison.Ordinal));
+        AssertContainsAll(filesystemAdapter, "using Nvt.Core.Files;",
+            "BoundedFileReader.ReadFileAsync(",
+            "selectedPath, _allowedRoots, maximumBytes, (FileCaptureMode)mode, cancellationToken)",
+            "BoundedFileReader.ReadAndHashAsync(", "error.ObservedBytes, error.MaximumBytes, error.IsCaptureStorageLimit");
+        AssertDoesNotContainAny(filesystemAdapter, "new byte[", "File.ReadAllBytes", "FileStream(", ".ReadAsync(");
+        Assert.DoesNotContain("class BoundedFileReader", ReadProductionSources(), StringComparison.Ordinal);
     }
 
     /// <summary>Slot and context refreshes cannot synchronously inspect firmware from Presentation.</summary>

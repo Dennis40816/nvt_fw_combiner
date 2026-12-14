@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
@@ -19,7 +20,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
     private static readonly TimeSpan Watchdog = TimeSpan.FromSeconds(40);
     private static readonly TimeSpan SchedulingMargin = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan CancelReturnBound = TimeSpan.FromSeconds(1);
-    private static readonly ExternalProcessCleanupTiming Fast = new(
+    private static readonly CoreProcessHooks.TimingProbe Fast = new(
         TimeSpan.FromMilliseconds(1500),
         TimeSpan.FromMilliseconds(300),
         TimeSpan.FromMilliseconds(500));
@@ -43,7 +44,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         try
         {
             Task<ExternalProcessResult> run = runner.RunAsync(LongPing(workspace.Root, "127.0.0.81", TimeSpan.FromSeconds(60)), cancellation.Token).AsTask();
-            _ = await phases.Reached(ExternalProcessRunnerPhase.Started).WaitAsync(Watchdog, TestToken);
+            _ = await phases.Reached("Started").WaitAsync(Watchdog, TestToken);
 
             var clock = Stopwatch.StartNew();
             TimeSpan cancelReturned = await CancelWithinAsync(cancellation, CancelReturnBound);
@@ -53,10 +54,10 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             Assert.True(cancelReturned < CancelReturnBound, $"Cancel() took {cancelReturned}.");
             Assert.True(runEnded < Fast.Deadline + SchedulingMargin, $"The run took {runEnded} after Cancel().");
             Assert.Equal(1, termination.Calls);
-            Assert.False(phases.HasReached(ExternalProcessRunnerPhase.ResourcesReleased), "The custody released the process while its termination still ran.");
+            Assert.False(phases.HasReached("ResourcesReleased"), "The custody released the process while its termination still ran.");
 
             termination.Open();
-            _ = await phases.Reached(ExternalProcessRunnerPhase.ResourcesReleased).WaitAsync(Watchdog, TestToken);
+            _ = await phases.Reached("ResourcesReleased").WaitAsync(Watchdog, TestToken);
             Assert.Equal(1, termination.Calls);
         }
         finally
@@ -90,7 +91,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             Assert.True(result.TimedOut);
             Assert.Equal(-1, result.ExitCode);
             Assert.Equal(ExternalProcessCleanup.TerminationUnconfirmed, result.Cleanup);
-            TimeSpan cleanup = phases.Between(ExternalProcessRunnerPhase.TimeoutSignaled, ExternalProcessRunnerPhase.Returning);
+            TimeSpan cleanup = phases.Between("TimeoutSignaled", "Returning");
             Assert.True(cleanup < Fast.Deadline + SchedulingMargin, $"Cleanup took {cleanup}.");
         }
         finally
@@ -150,7 +151,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         try
         {
             Task<ExternalProcessResult> run = runner.RunAsync(LongPing(workspace.Root, "127.0.0.84", TimeSpan.FromSeconds(60)), cancellation.Token).AsTask();
-            _ = await phases.Reached(ExternalProcessRunnerPhase.Started).WaitAsync(Watchdog, TestToken);
+            _ = await phases.Reached("Started").WaitAsync(Watchdog, TestToken);
 
             // CancelWithinAsync throws if Cancel() blocks or faults; a refused termination must do neither.
             _ = await CancelWithinAsync(cancellation, CancelReturnBound);
@@ -185,7 +186,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
 
             Assert.True(result.TimedOut);
             Assert.Equal(ExternalProcessCleanup.TerminationUnconfirmed, result.Cleanup);
-            TimeSpan cleanup = phases.Between(ExternalProcessRunnerPhase.TimeoutSignaled, ExternalProcessRunnerPhase.Returning);
+            TimeSpan cleanup = phases.Between("TimeoutSignaled", "Returning");
             Assert.True(cleanup < Fast.Deadline + SchedulingMargin, $"Cleanup took {cleanup}.");
         }
         finally
@@ -207,7 +208,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         using var cancellation = new CancellationTokenSource();
         var phases = new PhaseRecorder();
         Exception? cancelFailure = null;
-        phases.When(ExternalProcessRunnerPhase.TimeoutSignaled, () => cancelFailure = Record.Exception(cancellation.Cancel));
+        phases.When("TimeoutSignaled", () => cancelFailure = Record.Exception(cancellation.Cancel));
         SystemExternalProcessRunner runner = CreateRunner(Fast, KillTree, phases);
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.RunAsync(
@@ -230,7 +231,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         using var cancellation = new CancellationTokenSource();
         var phases = new PhaseRecorder();
-        phases.When(ExternalProcessRunnerPhase.ExitSignaled, cancellation.Cancel);
+        phases.When("ExitSignaled", cancellation.Cancel);
         SystemExternalProcessRunner runner = CreateRunner(Fast, KillTree, phases);
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.RunAsync(
@@ -253,7 +254,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         using var cancellation = new CancellationTokenSource();
         var phases = new PhaseRecorder();
         Exception? cancelFailure = null;
-        phases.When(ExternalProcessRunnerPhase.Returning, () => cancelFailure = Record.Exception(cancellation.Cancel));
+        phases.When("Returning", () => cancelFailure = Record.Exception(cancellation.Cancel));
         SystemExternalProcessRunner runner = CreateRunner(Fast, KillTree, phases);
 
         ExternalProcessResult result = await runner.RunAsync(QuickExit(workspace.Root), cancellation.Token)
@@ -276,7 +277,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
 
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         var phases = new PhaseRecorder();
-        var stuck = new TaskCompletionSource<BoundedProcessOutput>(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<object> stuck = new(TaskCreationOptions.RunContinuationsAsynchronously);
         SystemExternalProcessRunner runner = CreateRunner(Fast, KillTree, phases, FirstReader(_ => stuck.Task));
 
         ExternalProcessResult result = await runner.RunAsync(QuickExit(workspace.Root), TestToken)
@@ -285,13 +286,13 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
 
         Assert.Equal(0, result.ExitCode);
         Assert.Equal(ExternalProcessCleanup.OutputStreamHeldOpen, result.Cleanup);
-        TimeSpan cleanup = phases.Between(ExternalProcessRunnerPhase.ExitSignaled, ExternalProcessRunnerPhase.Returning);
+        TimeSpan cleanup = phases.Between("ExitSignaled", "Returning");
         Assert.True(cleanup < Fast.Deadline + SchedulingMargin, $"Cleanup took {cleanup}.");
-        Assert.True(phases.HasReached(ExternalProcessRunnerPhase.ReaderStopRequested));
-        Assert.False(phases.HasReached(ExternalProcessRunnerPhase.ResourcesReleased), "Handles were released while a reader still ran.");
+        Assert.True(phases.HasReached("ReaderStopRequested"));
+        Assert.False(phases.HasReached("ResourcesReleased"), "Handles were released while a reader still ran.");
 
         stuck.SetException(new IOException("late reader fault"));
-        _ = await phases.Reached(ExternalProcessRunnerPhase.ResourcesReleased).WaitAsync(Watchdog, TestToken);
+        _ = await phases.Reached("ResourcesReleased").WaitAsync(Watchdog, TestToken);
     }
 
     /// <summary>F-3: a reader fault without cancellation is a typed cleanup outcome, not an exception.</summary>
@@ -304,7 +305,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         }
 
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
-        SystemExternalProcessRunner runner = CreateRunner(Fast, KillTree, new PhaseRecorder(), FirstReader(_ => Task.FromException<BoundedProcessOutput>(new IOException("read failed"))));
+        SystemExternalProcessRunner runner = CreateRunner(Fast, KillTree, new PhaseRecorder(), FirstReader(_ => Task.FromException<object>(new IOException("read failed"))));
 
         ExternalProcessResult result = await runner.RunAsync(QuickExit(workspace.Root), TestToken)
             .AsTask()
@@ -324,11 +325,11 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         }
 
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
-        var capacity = new ExternalProcessCapacity(1);
+        CoreProcessHooks.CapacityProbe capacity = new(1);
         var phases = new PhaseRecorder();
         SystemExternalProcessRunner runner = CreateRunner(
             Fast, KillTree, phases,
-            FirstReader(stop => ExternalProcessRunnerSeams.Production.Drain(null!, stop)), capacity);
+            FirstReader(stop => CoreProcessHooks.DrainPipe(null!, stop)), capacity);
 
         ExternalProcessResult result = await runner.RunAsync(QuickExit(workspace.Root), TestToken)
             .AsTask().WaitAsync(Watchdog, TestToken);
@@ -336,7 +337,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         Assert.Equal(0, result.ExitCode);
         Assert.False(result.TimedOut);
         Assert.Equal(ExternalProcessCleanup.OutputReadFailed, result.Cleanup);
-        Assert.False(phases.HasReached(ExternalProcessRunnerPhase.Detached));
+        Assert.False(phases.HasReached("Detached"));
         Assert.Equal(0, capacity.InUse);
     }
 
@@ -352,8 +353,8 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         using var cancellation = new CancellationTokenSource();
         var phases = new PhaseRecorder();
-        phases.When(ExternalProcessRunnerPhase.Started, cancellation.Cancel);
-        SystemExternalProcessRunner runner = CreateRunner(Fast, KillTree, phases, FirstReader(_ => Task.FromException<BoundedProcessOutput>(new IOException("read failed"))));
+        phases.When("Started", cancellation.Cancel);
+        SystemExternalProcessRunner runner = CreateRunner(Fast, KillTree, phases, FirstReader(_ => Task.FromException<object>(new IOException("read failed"))));
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.RunAsync(
                 LongPing(workspace.Root, "127.0.0.87", TimeSpan.FromSeconds(60)),
@@ -379,16 +380,16 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         var phases = new PhaseRecorder();
         if (cancel)
         {
-            phases.When(ExternalProcessRunnerPhase.Started, cancellation.Cancel);
+            phases.When("Started", cancellation.Cancel);
         }
 
-        var runner = new SystemExternalProcessRunner(ExternalProcessRunnerSeams.Production with
+        SystemExternalProcessRunner runner = new CoreProcessHooks()
         {
             Timing = Fast,
             TerminateTree = termination.KillAndCapture,
             ObserveExit = static (_, _) => Task.FromException(new InvalidOperationException("exit observation failed")),
             Observe = phases.Record,
-        });
+        }.Create();
         try
         {
             Task<ExternalProcessResult> run = runner.RunAsync(
@@ -425,7 +426,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         string script = WriteScript(workspace, "held.cmd", $"@start \"\" /b ping -n {HelperLifetimeSeconds + 1} 127.0.0.89");
         var phases = new PhaseRecorder();
-        SystemExternalProcessRunner runner = CreateRunner(ExternalProcessCleanupTiming.Default, KillTree, phases);
+        SystemExternalProcessRunner runner = CreateRunner(CoreProcessHooks.TimingProbe.Default, KillTree, phases);
 
         ExternalProcessResult result = await runner.RunAsync(
                 CmdScript(workspace.Root, script, TimeSpan.FromSeconds(HelperLifetimeSeconds * 2)),
@@ -436,9 +437,9 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         Assert.False(result.TimedOut);
         Assert.Equal(0, result.ExitCode);
         Assert.Equal(ExternalProcessCleanup.OutputStreamHeldOpen, result.Cleanup);
-        Assert.True(phases.HasReached(ExternalProcessRunnerPhase.OutputHeldAfterExit));
-        TimeSpan cleanup = phases.Between(ExternalProcessRunnerPhase.ExitSignaled, ExternalProcessRunnerPhase.Returning);
-        Assert.True(cleanup < ExternalProcessCleanupTiming.Default.Deadline + SchedulingMargin, $"Cleanup took {cleanup}.");
+        Assert.True(phases.HasReached("OutputHeldAfterExit"));
+        TimeSpan cleanup = phases.Between("ExitSignaled", "Returning");
+        Assert.True(cleanup < CoreProcessHooks.TimingProbe.Default.Deadline + SchedulingMargin, $"Cleanup took {cleanup}.");
     }
 
     /// <summary>F06 (real OS): cancellation after the direct child exited, while its output is held, ends canceled in time.</summary>
@@ -455,13 +456,13 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         using var cancellation = new CancellationTokenSource();
         var phases = new PhaseRecorder();
         TimeSpan cancelReturned = TimeSpan.MaxValue;
-        phases.When(ExternalProcessRunnerPhase.ExitSignaled, () =>
+        phases.When("ExitSignaled", () =>
         {
             var clock = Stopwatch.StartNew();
             cancellation.Cancel();
             cancelReturned = clock.Elapsed;
         });
-        SystemExternalProcessRunner runner = CreateRunner(ExternalProcessCleanupTiming.Default, KillTree, phases);
+        SystemExternalProcessRunner runner = CreateRunner(CoreProcessHooks.TimingProbe.Default, KillTree, phases);
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.RunAsync(
                 CmdScript(workspace.Root, script, TimeSpan.FromSeconds(HelperLifetimeSeconds * 2)),
@@ -470,8 +471,8 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             .WaitAsync(Watchdog, TestToken));
 
         Assert.True(cancelReturned < CancelReturnBound, $"Cancel() took {cancelReturned}.");
-        TimeSpan cleanup = phases.Between(ExternalProcessRunnerPhase.ExitSignaled, ExternalProcessRunnerPhase.Returning);
-        Assert.True(cleanup < ExternalProcessCleanupTiming.Default.Deadline + SchedulingMargin, $"Cleanup took {cleanup}.");
+        TimeSpan cleanup = phases.Between("ExitSignaled", "Returning");
+        Assert.True(cleanup < CoreProcessHooks.TimingProbe.Default.Deadline + SchedulingMargin, $"Cleanup took {cleanup}.");
     }
 
     /// <summary>F06 (real OS): an orphan outside the tree walk holding stdout after a timeout is bounded and reported.</summary>
@@ -507,8 +508,8 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             $"@ping -n {HelperLifetimeSeconds + 1} 127.0.0.92 >nul");
         var phases = new PhaseRecorder();
         TimeSpan timeout = TimeSpan.FromSeconds(3);
-        ExternalProcessCapacity capacity = new(1);
-        SystemExternalProcessRunner runner = CreateRunner(ExternalProcessCleanupTiming.Default, KillTree, phases, budget: capacity);
+        CoreProcessHooks.CapacityProbe capacity = new(1);
+        SystemExternalProcessRunner runner = CreateRunner(CoreProcessHooks.TimingProbe.Default, KillTree, phases, budget: capacity);
         int pingPid = 0;
         var clock = Stopwatch.StartNew();
         // The orphan and outer outlive the run by design, so they must not keep the disposable workspace open.
@@ -530,10 +531,10 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             Assert.True(result.TimedOut);
             Assert.Equal(ExternalProcessCleanup.OutputStreamHeldOpen, result.Cleanup);
             Assert.Contains("before-reader-stop\r\n", result.StandardOutput, StringComparison.Ordinal);
-            Assert.False(phases.HasReached(ExternalProcessRunnerPhase.Detached));
+            Assert.False(phases.HasReached("Detached"));
             Assert.Equal(0, capacity.InUse);
-            TimeSpan cleanup = phases.Between(ExternalProcessRunnerPhase.TimeoutSignaled, ExternalProcessRunnerPhase.Returning);
-            Assert.True(cleanup < ExternalProcessCleanupTiming.Default.Deadline + SchedulingMargin, $"Cleanup took {cleanup}.");
+            TimeSpan cleanup = phases.Between("TimeoutSignaled", "Returning");
+            Assert.True(cleanup < CoreProcessHooks.TimingProbe.Default.Deadline + SchedulingMargin, $"Cleanup took {cleanup}.");
         }
         finally
         {
@@ -565,8 +566,8 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             "stopped-outer.cmd",
             $"@\"{PowerShellPath()}\" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{inner}\"");
         var phases = new PhaseRecorder();
-        var capacity = new ExternalProcessCapacity(1);
-        SystemExternalProcessRunner runner = CreateRunner(ExternalProcessCleanupTiming.Default, KillTree, phases, budget: capacity);
+        CoreProcessHooks.CapacityProbe capacity = new(1);
+        SystemExternalProcessRunner runner = CreateRunner(CoreProcessHooks.TimingProbe.Default, KillTree, phases, budget: capacity);
         int pingPid = 0;
         Task<ExternalProcessResult> run = runner.RunAsync(
             CmdScript(Path.GetTempPath(), outer, TimeSpan.FromSeconds(60)), TestToken).AsTask();
@@ -581,17 +582,17 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             Assert.False(result.TimedOut);
             Assert.Equal(0, result.ExitCode);
             Assert.Equal(ExternalProcessCleanup.OutputStreamHeldOpen, result.Cleanup);
-            Assert.True(phases.HasReached(ExternalProcessRunnerPhase.ReaderStopRequested));
+            Assert.True(phases.HasReached("ReaderStopRequested"));
             Assert.Contains("before-reader-stop\r\n", result.StandardOutput, StringComparison.Ordinal);
-            Assert.False(phases.HasReached(ExternalProcessRunnerPhase.Detached));
-            Assert.True(phases.HasReached(ExternalProcessRunnerPhase.ResourcesReleased));
+            Assert.False(phases.HasReached("Detached"));
+            Assert.True(phases.HasReached("ResourcesReleased"));
             Assert.Equal(0, capacity.InUse);
         }
         finally
         {
             KillById(pingPid);
             _ = await run.WaitAsync(Watchdog, TestToken);
-            _ = await phases.Reached(ExternalProcessRunnerPhase.ResourcesReleased).WaitAsync(Watchdog, TestToken);
+            _ = await phases.Reached("ResourcesReleased").WaitAsync(Watchdog, TestToken);
         }
     }
 
@@ -656,24 +657,24 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
     [Fact]
     public void CleanupScheduleKeepsReaderStopWithinTheSingleDeadline()
     {
-        var timing = new ExternalProcessCleanupTiming(
+        CoreProcessHooks.TimingProbe timing = new(
             TimeSpan.FromSeconds(5),
             TimeSpan.FromSeconds(2),
             TimeSpan.FromSeconds(1));
         const long signaledAt = 1_000_000L;
-        long deadlineTicks = ExternalProcessCleanupTiming.Ticks(TimeSpan.FromSeconds(5));
-        long reserveTicks = ExternalProcessCleanupTiming.Ticks(TimeSpan.FromSeconds(1));
-        long graceTicks = ExternalProcessCleanupTiming.Ticks(TimeSpan.FromSeconds(2));
+        long deadlineTicks = CoreProcessHooks.TimingProbe.Ticks(TimeSpan.FromSeconds(5));
+        long reserveTicks = CoreProcessHooks.TimingProbe.Ticks(TimeSpan.FromSeconds(1));
+        long graceTicks = CoreProcessHooks.TimingProbe.Ticks(TimeSpan.FromSeconds(2));
 
-        CleanupSchedule schedule = timing.Schedule(signaledAt);
+        (long heldOutputGraceAt, long readerStopAt, long deadlineAt) = timing.Schedule(signaledAt);
 
-        Assert.Equal(signaledAt + deadlineTicks, schedule.DeadlineAt);
-        Assert.Equal(signaledAt + deadlineTicks - reserveTicks, schedule.ReaderStopAt);
-        Assert.Equal(signaledAt + graceTicks, schedule.HeldOutputGraceAt);
-        Assert.True(schedule.ReaderStopAt < schedule.DeadlineAt, "The reader stop must fall before the deadline.");
+        Assert.Equal(signaledAt + deadlineTicks, deadlineAt);
+        Assert.Equal(signaledAt + deadlineTicks - reserveTicks, readerStopAt);
+        Assert.Equal(signaledAt + graceTicks, heldOutputGraceAt);
+        Assert.True(readerStopAt < deadlineAt, "The reader stop must fall before the deadline.");
         // The reserve is carved out of the deadline, not appended to it (owner decision 86).
-        Assert.Equal(schedule.DeadlineAt, schedule.ReaderStopAt + reserveTicks);
-        Assert.True(schedule.HeldOutputGraceAt <= schedule.ReaderStopAt, "The held-output grace must fall within the deadline.");
+        Assert.Equal(deadlineAt, readerStopAt + reserveTicks);
+        Assert.True(heldOutputGraceAt <= readerStopAt, "The held-output grace must fall within the deadline.");
     }
 
     /// <summary>F-8: the incomplete-cleanup diagnostics describe only what was observed, not an unproven cause.</summary>
@@ -723,7 +724,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         }
 
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
-        var budget = new ExternalProcessCapacity(1);
+        CoreProcessHooks.CapacityProbe budget = new(1);
         var termination = new TerminationSeam();
         var phases = new PhaseRecorder();
         SystemExternalProcessRunner runner = CreateRunner(Fast, termination.Block, phases, budget: budget);
@@ -731,10 +732,10 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         try
         {
             Task<ExternalProcessResult> first = runner.RunAsync(LongPing(workspace.Root, "127.0.0.94", TimeSpan.FromSeconds(60)), cancellation.Token).AsTask();
-            _ = await phases.Reached(ExternalProcessRunnerPhase.Started).WaitAsync(Watchdog, TestToken);
+            _ = await phases.Reached("Started").WaitAsync(Watchdog, TestToken);
             _ = await CancelWithinAsync(cancellation, CancelReturnBound);
             _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first.WaitAsync(Watchdog, TestToken));
-            _ = await phases.Reached(ExternalProcessRunnerPhase.Detached).WaitAsync(Watchdog, TestToken);
+            _ = await phases.Reached("Detached").WaitAsync(Watchdog, TestToken);
             Assert.Equal(1, budget.InUse);
 
             // The budget is full, so a new run is refused before any process starts.
@@ -746,7 +747,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             // Settling the detached work frees the slot; the completion signal fires only after the release, so
             // the count is already zero when the test observes it (F-10). A new run is then accepted again.
             termination.Open();
-            _ = await phases.Reached(ExternalProcessRunnerPhase.ResourcesReleased).WaitAsync(Watchdog, TestToken);
+            _ = await phases.Reached("ResourcesReleased").WaitAsync(Watchdog, TestToken);
             Assert.Equal(0, budget.InUse);
             ExternalProcessResult result = await runner.RunAsync(QuickExit(workspace.Root), TestToken)
                 .AsTask()
@@ -781,7 +782,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         for (int iteration = 0; iteration < 10; iteration++)
         {
-            var capacity = new ExternalProcessCapacity(limit);
+            CoreProcessHooks.CapacityProbe capacity = new(limit);
             var releaseExit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             using var startLine = new Barrier(total + 1);
             int started = 0;
@@ -798,15 +799,15 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
                 await process.WaitForExitAsync(observationToken).ConfigureAwait(false);
             }
 
-            void Observe(ExternalProcessRunnerPhase phase)
+            void Observe(string phase)
             {
-                if (phase == ExternalProcessRunnerPhase.ResourcesReleased)
+                if (phase == "ResourcesReleased")
                 {
                     _ = Interlocked.Increment(ref released);
                 }
             }
 
-            ExternalProcessRunnerSeams seams = ExternalProcessRunnerSeams.Production with
+            CoreProcessHooks seams = new()
             {
                 Timing = Fast,
                 TerminateTree = KillTree,
@@ -823,7 +824,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
                         () =>
                         {
                             startLine.SignalAndWait(TestToken);
-                            return new SystemExternalProcessRunner(seams)
+                            return seams.Create()
                                 .RunAsync(QuickExit(workspace.Root), TestToken)
                                 .AsTask();
                         },
@@ -896,7 +897,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         const int contenders = 32;
         for (int round = 0; round < 200; round++)
         {
-            var capacity = new ExternalProcessCapacity(limit);
+            CoreProcessHooks.CapacityProbe capacity = new(limit);
             using var startLine = new Barrier(contenders);
             int succeeded = 0;
             int refusedBelowLimit = 0;
@@ -945,25 +946,25 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         }
 
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
-        var capacity = new ExternalProcessCapacity(1);
+        CoreProcessHooks.CapacityProbe capacity = new(1);
         var phases = new PhaseRecorder();
         var disposal = new ThrowingDisposal();
-        var runner = new SystemExternalProcessRunner(ExternalProcessRunnerSeams.Production with
+        SystemExternalProcessRunner runner = new CoreProcessHooks()
         {
             Timing = Fast,
             TerminateTree = KillTree,
             Observe = phases.Record,
             Capacity = capacity,
             DisposeResource = disposal.Dispose,
-        });
+        }.Create();
 
         ExternalProcessResult result = await runner.RunAsync(QuickExit(workspace.Root), TestToken)
             .AsTask()
             .WaitAsync(Watchdog, TestToken);
 
         Assert.Equal(0, result.ExitCode);
-        _ = await phases.Reached(ExternalProcessRunnerPhase.ResourcesReleaseFailed).WaitAsync(Watchdog, TestToken);
-        Assert.False(phases.HasReached(ExternalProcessRunnerPhase.ResourcesReleased), "A failed disposal published the success signal.");
+        _ = await phases.Reached("ResourcesReleaseFailed").WaitAsync(Watchdog, TestToken);
+        Assert.False(phases.HasReached("ResourcesReleased"), "A failed disposal published the success signal.");
         Assert.Equal(5, disposal.Attempts);
         Assert.Equal(0, capacity.InUse);
 
@@ -987,32 +988,32 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         }
 
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
-        var capacity = new ExternalProcessCapacity(1);
+        CoreProcessHooks.CapacityProbe capacity = new(1);
         var phases = new PhaseRecorder();
         var termination = new TerminationSeam();
         var disposal = new ThrowingDisposal();
-        var runner = new SystemExternalProcessRunner(ExternalProcessRunnerSeams.Production with
+        SystemExternalProcessRunner runner = new CoreProcessHooks()
         {
             Timing = Fast,
             TerminateTree = termination.Block,
             Observe = phases.Record,
             Capacity = capacity,
             DisposeResource = disposal.Dispose,
-        });
+        }.Create();
         using var cancellation = new CancellationTokenSource();
         try
         {
             Task<ExternalProcessResult> run = runner.RunAsync(LongPing(workspace.Root, "127.0.0.95", TimeSpan.FromSeconds(60)), cancellation.Token).AsTask();
-            _ = await phases.Reached(ExternalProcessRunnerPhase.Started).WaitAsync(Watchdog, TestToken);
+            _ = await phases.Reached("Started").WaitAsync(Watchdog, TestToken);
             _ = await CancelWithinAsync(cancellation, CancelReturnBound);
             _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run.WaitAsync(Watchdog, TestToken));
-            _ = await phases.Reached(ExternalProcessRunnerPhase.Detached).WaitAsync(Watchdog, TestToken);
+            _ = await phases.Reached("Detached").WaitAsync(Watchdog, TestToken);
             Assert.Equal(1, capacity.InUse);
 
             termination.Open();
-            _ = await phases.Reached(ExternalProcessRunnerPhase.ResourcesReleaseFailed).WaitAsync(Watchdog, TestToken);
+            _ = await phases.Reached("ResourcesReleaseFailed").WaitAsync(Watchdog, TestToken);
 
-            Assert.False(phases.HasReached(ExternalProcessRunnerPhase.ResourcesReleased), "A failed disposal published the success signal.");
+            Assert.False(phases.HasReached("ResourcesReleased"), "A failed disposal published the success signal.");
             Assert.Equal(5, disposal.Attempts);
             Assert.Equal(0, capacity.InUse);
         }
@@ -1056,21 +1057,21 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
     }
 
     private static SystemExternalProcessRunner CreateRunner(
-        ExternalProcessCleanupTiming timing,
+        CoreProcessHooks.TimingProbe timing,
         Action<Process> terminateTree,
         PhaseRecorder phases,
-        Func<TextReader, CancellationToken, Task<BoundedProcessOutput>>? drain = null,
-        ExternalProcessCapacity? budget = null)
+        Func<TextReader, CancellationToken, Task<object>>? drain = null,
+        CoreProcessHooks.CapacityProbe? budget = null)
     {
-        return new SystemExternalProcessRunner(ExternalProcessRunnerSeams.Production with
+        return new CoreProcessHooks()
         {
             Timing = timing,
             TerminateTree = terminateTree,
-            Drain = drain ?? ExternalProcessRunnerSeams.Production.Drain,
+            Drain = drain ?? CoreProcessHooks.DrainPipe,
             Observe = phases.Record,
             // Each test gets its own budget so detached work never bleeds across tests or into production's.
-            Capacity = budget ?? new ExternalProcessCapacity(int.MaxValue),
-        });
+            Capacity = budget ?? new CoreProcessHooks.CapacityProbe(int.MaxValue),
+        }.Create();
     }
 
     /// <summary>
@@ -1091,13 +1092,13 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
     }
 
     /// <summary>Replaces only standard output; standard error uses the production drain.</summary>
-    private static Func<TextReader, CancellationToken, Task<BoundedProcessOutput>> FirstReader(
-        Func<CancellationToken, Task<BoundedProcessOutput>> first)
+    private static Func<TextReader, CancellationToken, Task<object>> FirstReader(
+        Func<CancellationToken, Task<object>> first)
     {
         int calls = 0;
         return (reader, stopToken) => Interlocked.Increment(ref calls) == 1
             ? first(stopToken)
-            : ExternalProcessRunnerSeams.Production.Drain(reader, stopToken);
+            : CoreProcessHooks.DrainPipe(reader, stopToken);
     }
 
     private static ExternalProcessStartInfo LongPing(string root, string address, TimeSpan timeout)
@@ -1185,15 +1186,15 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
     /// <summary>Records the first time each runner phase occurs and runs optional synchronous hooks.</summary>
     private sealed class PhaseRecorder
     {
-        private readonly ConcurrentDictionary<ExternalProcessRunnerPhase, TaskCompletionSource<long>> _reached = new();
-        private readonly ConcurrentDictionary<ExternalProcessRunnerPhase, Action> _hooks = new();
+        private readonly ConcurrentDictionary<string, TaskCompletionSource<long>> _reached = new();
+        private readonly ConcurrentDictionary<string, Action> _hooks = new();
 
-        internal void When(ExternalProcessRunnerPhase phase, Action hook)
+        internal void When(string phase, Action hook)
         {
             _hooks[phase] = hook;
         }
 
-        internal void Record(ExternalProcessRunnerPhase phase)
+        internal void Record(string phase)
         {
             if (_hooks.TryRemove(phase, out Action? hook))
             {
@@ -1203,24 +1204,24 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             _ = Get(phase).TrySetResult(Stopwatch.GetTimestamp());
         }
 
-        internal Task<long> Reached(ExternalProcessRunnerPhase phase)
+        internal Task<long> Reached(string phase)
         {
             return Get(phase).Task;
         }
 
-        internal bool HasReached(ExternalProcessRunnerPhase phase)
+        internal bool HasReached(string phase)
         {
             return Get(phase).Task.IsCompleted;
         }
 
-        internal TimeSpan Between(ExternalProcessRunnerPhase from, ExternalProcessRunnerPhase to)
+        internal TimeSpan Between(string from, string to)
         {
             Assert.True(HasReached(from), $"Phase {from} was not reached.");
             Assert.True(HasReached(to), $"Phase {to} was not reached.");
             return Stopwatch.GetElapsedTime(Get(from).Task.Result, Get(to).Task.Result);
         }
 
-        private TaskCompletionSource<long> Get(ExternalProcessRunnerPhase phase)
+        private TaskCompletionSource<long> Get(string phase)
         {
             return _reached.GetOrAdd(
                 phase,

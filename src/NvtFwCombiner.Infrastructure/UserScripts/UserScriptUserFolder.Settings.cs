@@ -55,7 +55,7 @@ internal sealed partial class UserScriptUserFolder
 
     internal void DeleteVersion(string path)
     {
-        if (!FileSystemPathGuard.IsUnderRoot(path, Root))
+        if (!Nvt.Core.Files.RootedPathGuard.IsUnderRoot(path, Root))
         {
             throw new StoreException(UserScriptStoreFailure.UnsafePath);
         }

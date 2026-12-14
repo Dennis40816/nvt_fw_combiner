@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Pipes;
-using NvtFwCombiner.Platform.Processes;
 
+using Nvt.Core.Processes;
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
 /// <summary>Owns managed child-process mechanics without owning startup or termination policy.</summary>
