@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.TestSupport;
 
@@ -101,17 +102,26 @@ public sealed class GeneralMergeMappingBoundaryTests
         using TempWorkspace workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]);
         string output = workspace.PathFor("out.bin");
+        string report = workspace.PathFor("report.json");
 
         CliRunResult result = await CliTestHarness.RunAsync(
             ["general-merge", "build", "--profile", "NT51950", "--size", "0x5", "--fill", "0xA5",
                 "--mapping", $"0x3+0x4+0x1={source}", "--mapping", $"0x1+0x2+0x2={source}",
-                "--output", output], TestContext.Current.CancellationToken);
+                "--output", output, "--report", report], TestContext.Current.CancellationToken);
 
         Assert.Equal(0, result.ExitCode);
         Assert.Equal([0xA5, 0xA5, 0x11, 0x12, 0x13],
             await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
         Assert.Equal([0x10, 0x11, 0x12, 0x13],
             await File.ReadAllBytesAsync(source, TestContext.Current.CancellationToken));
+
+        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(report, TestContext.Current.CancellationToken));
+        JsonElement operations = document.RootElement.GetProperty("Operations");
+        string[] expectedIds = ["general-merge-map-1", "general-merge-map-2"];
+        Assert.Equal(expectedIds, operations.EnumerateArray().Select(static operation =>
+            operation.GetProperty("OperationId").GetString()));
+        Assert.Equal(expectedIds, operations.EnumerateArray().Select(static operation =>
+            operation.GetProperty("Provenance").GetProperty("SourceId").GetString()));
     }
 
     /// <summary>Build refuses one-byte source or output overruns before creating an output file.</summary>
