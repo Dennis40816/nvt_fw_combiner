@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Profiles.Composition;
 
 internal static class MapResolutionAdmission
 {
-    internal const string MapSelectionInvalid = "profile.v2.compile.map-selection-invalid";
+    internal const string MapSelectionInvalid = CompositionIssueCodes.MapSelectionInvalid;
     private const string TopologyNotDeclared = "profile.v2.compile.topology-not-declared";
     private const string PreparationNotAdmitted = "profile.v2.compile.preparation-not-admitted";
 
@@ -41,10 +41,10 @@ internal static class MapResolutionAdmission
         return rejectionKind switch
         {
             FirmwareMapResolutionRejectionKind.CommonFirmwareVersionRequired =>
-                [new CompositionIssue("profile.v2.compile.common-fw-version-required",
+                [new CompositionIssue(CompositionIssueCodes.CommonFwVersionRequired,
                     "A readable TP FWConfig Common FW version is required for map selection.")],
             FirmwareMapResolutionRejectionKind.CommonFirmwareVersionBelowMinimum =>
-                [new CompositionIssue("profile.v2.compile.common-fw-version-below-minimum",
+                [new CompositionIssue(CompositionIssueCodes.CommonFwVersionBelowMinimum,
                     "TP FWConfig Common FW version must be at least 1.0.0.")],
             null or FirmwareMapResolutionRejectionKind.NoMatchingMap or
                 FirmwareMapResolutionRejectionKind.AmbiguousMaps => [],

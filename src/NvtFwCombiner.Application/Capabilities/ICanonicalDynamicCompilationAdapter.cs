@@ -85,7 +85,7 @@ public interface ICanonicalDynamicCompilationAdapter
         composition = null;
         metadataPlan = null;
         issues = [new CompositionIssue(
-            "capability.dynamic.captured-compilation-unsupported",
+            CapabilityCatalogIssueCodes.DynamicCapturedCompilationUnsupported,
             "This dynamic compiler does not support captured source artifacts.")];
     }
 
@@ -109,7 +109,7 @@ public interface ICanonicalDynamicCompilationAdapter
         }
         composition = null;
         metadataPlan = null;
-        issues = [new CompositionIssue("capability.dynamic.explicit-map-unsupported",
+        issues = [new CompositionIssue(CapabilityCatalogIssueCodes.DynamicExplicitMapUnsupported,
             "This dynamic compiler does not support explicit classification maps.")];
     }
 }

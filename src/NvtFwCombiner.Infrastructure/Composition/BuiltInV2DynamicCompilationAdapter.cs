@@ -37,7 +37,7 @@ internal sealed class BuiltInV2DynamicCompilationAdapter :
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            issues = [new CompositionIssue("profile.v2.builtin-bundle-load-failed",
+            issues = [new CompositionIssue(CapabilityCatalogIssueCodes.BuiltInBundleLoadFailed,
                 $"The trusted AB declaration could not be loaded for '{identity.RouteId}': {exception.Message}")];
             return false;
         }

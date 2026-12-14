@@ -23,7 +23,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             if (conflict >= 0)
             {
                 return new CompositionIssue(
-                    "legacy-combiner.staged-source.conflict",
+                    ExternalToolIssueCodes.LegacyStagedSourceConflict,
                     $"Staged source bytes conflict at firmware offset 0x{conflict:X}.");
             }
         }
@@ -72,7 +72,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                     checked(block.SourceOffset + block.FirmwareRange.Length) > fileArtifact.Bytes.Length)
                 {
                     return new CompositionIssue(
-                        "external-tool.staged-file.range-outside-artifact",
+                        ExternalToolIssueCodes.StagedFileRangeOutsideArtifact,
                         $"Postbuild block '{block.BlockId}' reads outside staged file artifact '{block.StagedArtifactId}'.",
                         block.BlockId);
                 }
@@ -83,7 +83,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                     if (!existingFileBytes.AsSpan().SequenceEqual(exactFileBytes))
                     {
                         return new CompositionIssue(
-                            "legacy-combiner.staging.projection-conflict",
+                            ExternalToolIssueCodes.LegacyStagingProjectionConflict,
                             $"Postbuild staged file '{block.SourceFileName}' has conflicting exact artifacts.",
                             block.BlockId);
                     }
@@ -106,7 +106,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                 if (checked(block.SourceOffset + block.FirmwareRange.Length) > artifact.Bytes.Length)
                 {
                     return new CompositionIssue(
-                        "external-tool.staged-artifact.range-outside-artifact",
+                        ExternalToolIssueCodes.StagedArtifactRangeOutsideArtifact,
                         $"Postbuild block '{block.BlockId}' reads outside staged artifact '{block.StagedArtifactId}'.",
                         block.BlockId);
                 }
@@ -120,7 +120,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                 if (block.FirmwareRange.EndExclusive > firmwareBytes.LongLength)
                 {
                     return new CompositionIssue(
-                        "legacy-combiner.staging.range-outside-input",
+                        ExternalToolIssueCodes.LegacyStagingRangeOutsideInput,
                         $"Postbuild block '{block.BlockId}' reads outside the staged firmware image.",
                         block.BlockId);
                 }
@@ -137,7 +137,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             if (conflict >= 0)
             {
                 return new CompositionIssue(
-                    "legacy-combiner.staging.projection-conflict",
+                    ExternalToolIssueCodes.LegacyStagingProjectionConflict,
                     $"Postbuild block '{block.BlockId}' writes conflicting bytes to staged file '{block.SourceFileName}' at offset 0x{conflict:X}.",
                     block.BlockId);
             }
@@ -163,7 +163,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                 if (block.SourceKind == ExternalProcessorProtocolBlockSourceKind.StagedArtifact && !artifactsById.ContainsKey(id))
                 {
                     return new CompositionIssue(
-                        "external-tool.staged-artifact.unknown",
+                        ExternalToolIssueCodes.StagedArtifactUnknown,
                         $"Selected postbuild command requires staged artifact '{id}'.");
                 }
 
@@ -175,7 +175,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         return unusedArtifact is null
             ? null
             : new CompositionIssue(
-                "external-tool.staged-artifact.unused",
+                ExternalToolIssueCodes.StagedArtifactUnused,
                 $"Staged artifact '{unusedArtifact}' is not consumed by the selected postbuild command plan.");
     }
 
@@ -264,7 +264,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         if (outputLength > expectedLength)
         {
             return new CompositionIssue(
-                "external-tool.output-length.changed",
+                ExternalToolIssueCodes.OutputLengthChanged,
                 "External processor changed the firmware image length.",
                 command.CommandId);
         }
@@ -272,7 +272,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         if (tailSnapshot is null || outputLength < tailSnapshot.Start)
         {
             return new CompositionIssue(
-                "external-tool.output-length.changed",
+                ExternalToolIssueCodes.OutputLengthChanged,
                 $"External processor command '{command.CommandId}' shortened the firmware image below its declared write coverage.",
                 command.CommandId);
         }
@@ -345,7 +345,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                 !StringComparer.OrdinalIgnoreCase.Equals(relativePath, BinDirectoryName))
             {
                 return new CompositionIssue(
-                    "external-tool.staging.unexpected-directory",
+                    ExternalToolIssueCodes.StagingUnexpectedDirectory,
                     $"External processor left unexpected staging directory '{relativePath}'.");
             }
         }
@@ -356,7 +356,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             if (!policy.Files.Contains(relativePath))
             {
                 return new CompositionIssue(
-                    "external-tool.staging.unexpected-file",
+                    ExternalToolIssueCodes.StagingUnexpectedFile,
                     $"External processor left unexpected staging file '{relativePath}'.");
             }
         }
