@@ -1,5 +1,6 @@
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -9,7 +10,7 @@ internal static partial class V2CompositionPlanCompiler
         CompositionProfileDefinition profile,
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,
         IReadOnlyDictionary<string, AddressSpace> spaces,
-        IReadOnlyDictionary<string, ResolvedView> views,
+        Dictionary<string, ResolvedView> views,
         LoweredRegionAccess regionAccess,
         List<CompositionIssue> issues,
         bool useProcessorWriteAuthority = false,
@@ -135,7 +136,7 @@ internal static partial class V2CompositionPlanCompiler
         CompositionProfileDefinition profile,
         FirmwareFamilyResolutionDefinition family,
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,
-        IReadOnlyDictionary<string, ResolvedView> views,
+        Dictionary<string, ResolvedView> views,
         LoweredRegionAccess regionAccess,
         IReadOnlySet<string> activeSlotIds,
         IReadOnlySet<string> activeOperationIds,
@@ -175,7 +176,7 @@ internal static partial class V2CompositionPlanCompiler
                     !activeSlotIds.Contains(input.SlotId) && !activeOperationIds.Contains(seed.OperationId),
                     StringComparer.Ordinal.Equals(sourceRegion.RegionId, targetRegion.RegionId),
                     resolvedTarget.SpaceId, sourceRange, resolvedTarget.Range,
-                    TryAuthorizeTargetWrite(seed.OperationId, target.ViewId, resolvedTarget, regionAccess, proofIssues) &&
+                    RegionWriteAuthority.TryAuthorizeTargetWrite(seed.OperationId, target.ViewId, resolvedTarget, regionAccess, proofIssues) &&
                         proofIssues.Count == 0);
             }
         }
@@ -218,32 +219,11 @@ internal static partial class V2CompositionPlanCompiler
             };
     }
 
-    internal static void ValidateOperationOverlaps(
-        IReadOnlyList<CompositionOperation> operations,
-        List<CompositionIssue> issues)
-    {
-        List<CompositionOperation> priorWrites = [];
-        foreach (CompositionOperation operation in operations.OrderBy(static operation => operation.Sequence).ThenBy(static operation => operation.OperationId, StringComparer.Ordinal))
-        {
-            string? error = operation.GetProfileOverlapError(priorWrites);
-            if (error is not null)
-            {
-                issues.Add(new CompositionIssue(
-                    OperationOverlap,
-                    error,
-                    operation.OperationId));
-                return;
-            }
-
-            priorWrites.Add(operation);
-        }
-    }
-
     private static void LowerCopyOrReplaceOperation(
         CompositionProfileDefinition profile,
         CompositionOperationDefinition operation,
         int sequence,
-        IReadOnlyDictionary<string, ResolvedView> views,
+        Dictionary<string, ResolvedView> views,
         LoweredRegionAccess regionAccess,
         List<CompositionOperation> operations,
         List<CompositionIssue> issues,
@@ -287,7 +267,7 @@ internal static partial class V2CompositionPlanCompiler
             operation.Kind == CompositionOperationKind.CopyRange &&
             source.Range == target.Range && source.Range.Start == 0;
         if (!isFullDpSeed &&
-            !TryAuthorizeTargetWrite(operation.OperationId, operation.TargetViewId, target, regionAccess, issues))
+            !RegionWriteAuthority.TryAuthorizeTargetWrite(operation.OperationId, operation.TargetViewId, target, regionAccess, issues))
         {
             return;
         }

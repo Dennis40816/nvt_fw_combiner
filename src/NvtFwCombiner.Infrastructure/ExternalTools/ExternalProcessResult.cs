@@ -17,6 +17,9 @@ public sealed record ExternalProcessResult(
     /// </summary>
     public ExternalProcessCleanup Cleanup { get; init; } = ExternalProcessCleanup.Complete;
 
+    internal string InterpreterVersion =>
+        string.IsNullOrWhiteSpace(StandardOutput) ? StandardError.Trim() : StandardOutput.Trim();
+
     internal UserScriptFailureReason? UserScriptFailure => this switch
     {
         { TimedOut: true } => UserScriptFailureReason.Timeout,

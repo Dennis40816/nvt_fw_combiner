@@ -40,7 +40,7 @@ public sealed partial class CompositionPlan
 
         if (operation.Kind == CompositionOperationKind.RunExternalProcessor)
         {
-            ValidateExternalProcessorRanges(operation, targetSpace);
+            ValidateExternalProcessorRanges(operation);
         }
 
         if (operation.Kind == CompositionOperationKind.ExclusiveMerge)
@@ -79,9 +79,7 @@ public sealed partial class CompositionPlan
             nameof(operation));
     }
 
-    private void ValidateExternalProcessorRanges(
-        CompositionOperation operation,
-        AddressSpace targetSpace)
+    private void ValidateExternalProcessorRanges(CompositionOperation operation)
     {
         ExternalProcessorInvocation invocation = operation.ExternalProcessorInvocation
             ?? throw new ArgumentException(
@@ -95,7 +93,7 @@ public sealed partial class CompositionPlan
 
         foreach (ByteRange range in invocation.AllowedReadRanges)
         {
-            if (!operation.TargetRange.Contains(range) || !targetSpace.Contains(range))
+            if (!operation.TargetRange.Contains(range))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(operation),
@@ -105,7 +103,7 @@ public sealed partial class CompositionPlan
 
         foreach (ByteRange range in invocation.AllowedWriteRanges)
         {
-            if (!operation.TargetRange.Contains(range) || !targetSpace.Contains(range))
+            if (!operation.TargetRange.Contains(range))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(operation),
@@ -115,7 +113,7 @@ public sealed partial class CompositionPlan
 
         foreach (ExternalProcessorOutputAssertion assertion in invocation.OutputAssertions)
         {
-            if (!operation.TargetRange.Contains(assertion.Range) || !targetSpace.Contains(assertion.Range))
+            if (!operation.TargetRange.Contains(assertion.Range))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(operation),
@@ -142,7 +140,7 @@ public sealed partial class CompositionPlan
                 $"Operation '{operation.OperationId}' staged source address space '{binding.SourceSpaceId}' must be immutable.",
                 nameof(operation));
 
-            if (!operation.TargetRange.Contains(binding.FirmwareRange) || !targetSpace.Contains(binding.FirmwareRange))
+            if (!operation.TargetRange.Contains(binding.FirmwareRange))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(operation),

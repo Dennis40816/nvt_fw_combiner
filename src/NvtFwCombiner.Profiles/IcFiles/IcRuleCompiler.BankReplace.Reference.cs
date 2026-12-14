@@ -3,7 +3,7 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
@@ -116,7 +116,7 @@ internal static partial class IcRuleCompiler
                 throw selection.Error(IcFileErrorCode.MissingFact, "bank-local native input regions");
             }
 
-            V2BankReferenceAdmission.ValidateBankNativeInputs(tp.Range.Start, regions, reference, diff, capacity, delta, count);
+            BankReferenceAdmission.ValidateBankNativeInputs(tp.Range.Start, regions, reference, diff, capacity, delta, count);
             hasTrustedShape = true;
             return rebases;
         }
@@ -128,14 +128,14 @@ internal static partial class IcRuleCompiler
             !local.Layout.Regions.TryGetValue("fw-config-source", out IcRegion? source) ||
             !local.Layout.Regions.TryGetValue("fw-config-backup", out IcRegion? backup) ||
             source.Space != flash.Space || backup.Space != flash.Space ||
-            !V2BankReferenceAdmission.HasPartialBankFirmwareConfig(source.Range, backup.Range) ||
+            !BankReferenceAdmission.HasPartialBankFirmwareConfig(source.Range, backup.Range) ||
             !flash.Range.Contains(source.Range) || !flash.Range.Contains(backup.Range) ||
             flash.Range.Start != 0 || flash.Range.EndExclusive > capacity)
         {
             throw selection.Error(IcFileErrorCode.UnsupportedPlan, "partial bank-local native contract");
         }
 
-        V2BankReferenceAdmission.ValidatePartialBankReference(reference, delta, fields, diffField, flash.Range);
+        BankReferenceAdmission.ValidatePartialBankReference(reference, delta, fields, diffField, flash.Range);
         hasTrustedShape = true;
         // Only the declared exact-marker envelope is admitted; scalar decoding remains Domain-owned.
         foreach (string bank in ReadPartialBankCounts(selection, local, reference, views, count)
@@ -204,7 +204,7 @@ internal static partial class IcRuleCompiler
             {
                 throw selection.Error(IcFileErrorCode.InvalidCompilation, PartialBankCountMismatchPrefix + bank.Id);
             }
-            counts.Add(bank.Id, V2BankReferenceAdmission.RequirePartialBankNativeCount(nativeCount));
+            counts.Add(bank.Id, BankReferenceAdmission.RequirePartialBankNativeCount(nativeCount));
         }
         return counts;
     }
@@ -228,14 +228,14 @@ internal static partial class IcRuleCompiler
                 {
                     return default;
                 }
-                (byte countA, byte countB) = V2BankReferenceAdmission.ReadAbNativeCounts(reference, tp.Range.Start, views["b-bank"].Range.Start);
-                return (V2BankReferenceAdmission.AbNativeCountMismatch(countA, countB), countA == expected && countB == expected);
+                (byte countA, byte countB) = BankReferenceAdmission.ReadAbNativeCounts(reference, tp.Range.Start, views["b-bank"].Range.Start);
+                return (BankReferenceAdmission.AbNativeCountMismatch(countA, countB), countA == expected && countB == expected);
             }
             IcRuleSelection local = SelectBankLocal(catalog, selection, "a-bank", IcNumberSelectionTokens.NumberSelectorTopology(expected));
             Dictionary<string, int> counts = ReadPartialBankCounts(selection, local, reference, views, expected);
             int a = counts["a-bank"];
             int b = counts["b-bank"];
-            string? mismatch = V2CompositionPlanCompiler.PartialAbNativeCountMismatch(a, b);
+            string? mismatch = BankReferenceAdmission.PartialAbNativeCountMismatch(a, b);
             return (mismatch is null ? null : new CompositionIssue(CompositionIssueCodes.BankReferenceInvalid, mismatch, "replace-base"),
                 a == expected && b == expected);
         }
@@ -303,7 +303,7 @@ internal static partial class IcRuleCompiler
             throw selection.Error(IcFileErrorCode.InvalidField, addressId);
         }
 
-        V2BankReferenceAdmission.ValidateBankAddress(reference, addressId, subject, addressRange, sizeRange, capacity, delta);
+        BankReferenceAdmission.ValidateBankAddress(reference, addressId, subject, addressRange, sizeRange, capacity, delta);
         return addressRange;
     }
 
@@ -323,7 +323,7 @@ internal static partial class IcRuleCompiler
             IcBankProcessing processing = AdmitBankReplaceSteps(selection);
             if (selection.Layout.BankFinalization == BankReferenceFinalizationKind.RestoreAddresses)
             {
-                V2BankReferenceAdmission.ValidateAbNativeCountViews(selection.Layout.Banks.Length,
+                BankReferenceAdmission.ValidateAbNativeCountViews(selection.Layout.Banks.Length,
                     reference.LengthBytes, selection.Layout.Size.Length!.Value);
             }
             Dictionary<string, IcRegion> views = BankReplaceViews(selection, reference);

@@ -69,7 +69,7 @@ internal sealed partial class BuiltInFirmwareInspection
             List<string> aliases = pathsByCanonicalIdentity[canonicalIdentity];
             FirmwareContentRead content = await ReadFirmwareFileAsync(
                 aliases[0],
-                aliases.Min(path => ResolveMaximumContentReadBytes(path, inputs)),
+                aliases.Min(path => CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(path, inputs)),
                 cancellationToken).ConfigureAwait(false);
             foreach (string logicalPath in aliases)
             {
@@ -123,48 +123,6 @@ internal sealed partial class BuiltInFirmwareInspection
         {
             return new FirmwareContentRead(null, null, IsStable: true);
         }
-    }
-
-    private static long ResolveMaximumContentReadBytes(
-        string path,
-        IEnumerable<FirmwareInspectionSnapshotInput> inputs)
-    {
-        long maximum = CompiledInputArtifactInspectionService.MaximumContentReadBytes;
-        foreach (FirmwareInspectionSnapshotInput input in inputs.Where(input =>
-                     StringComparer.Ordinal.Equals(path, input.Path)))
-        {
-            string? addressSpaceId = ResolveCompiledAddressSpaceId(input);
-            if (input.ExactCapability is null || addressSpaceId is null || input.AbMergeAddressSpaceId is not null)
-            {
-                continue;
-            }
-
-            maximum = Math.Min(
-                maximum,
-                CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(
-                    input.ExactCapability.CompiledComposition,
-                    addressSpaceId));
-        }
-
-        return maximum;
-    }
-
-    private static string? ResolveCompiledAddressSpaceId(FirmwareInspectionSnapshotInput input)
-    {
-        string?[] candidates =
-        [
-            input.AbMergeAddressSpaceId,
-            input.StandardMergeAddressSpaceId,
-            input.CtrlRamReplaceAddressSpaceId,
-        ];
-        string[] declared = [.. candidates.OfType<string>()];
-        return declared.Length switch
-        {
-            0 => null,
-            1 => declared[0],
-            _ => throw new InvalidOperationException(
-                "A firmware inspection input cannot declare multiple compiled address-space bindings."),
-        };
     }
 
     private readonly record struct FirmwareContentRead(

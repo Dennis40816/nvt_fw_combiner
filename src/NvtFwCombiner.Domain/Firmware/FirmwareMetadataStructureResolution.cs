@@ -75,7 +75,8 @@ public sealed class FirmwareMetadataLocatorOutcome
         FirmwareAddressedRange resolvedRange,
         int? markerMatchCount = null,
         long? selectedMarkerStart = null,
-        bool usesNvtEndFlagFallback = false)
+        bool usesNvtEndFlagFallback = false,
+        FirmwareNvtEndFlag? endFlag = null)
     {
         ClosedEnum.ThrowIfUndefined(locatorKind, "Unknown metadata locator kind.");
 
@@ -101,7 +102,11 @@ public sealed class FirmwareMetadataLocatorOutcome
         MarkerMatchCount = markerMatchCount;
         SelectedMarkerStart = selectedMarkerStart;
         UsesNvtEndFlagFallback = usesNvtEndFlagFallback;
+        EndFlag = endFlag;
     }
+
+    /// <summary>Exact declaration used by the NVT locator, including its permitted fallback area.</summary>
+    public FirmwareNvtEndFlag? EndFlag { get; }
 
     /// <summary>A moved NVT flag supplies read evidence only, without changing write authority.</summary>
     public bool UsesNvtEndFlagFallback { get; }
@@ -143,10 +148,6 @@ public sealed class FirmwareResolvedMetadataStructure
         LocatorOutcome = RequiredValue.NotNull(locatorOutcome);
         DecodedStructure = RequiredValue.NotNull(decodedStructure);
 
-        var facts =
-            DecodedStructure.Facts.ToDictionary(
-                static fact => fact.FieldId,
-                StringComparer.Ordinal);
         IReadOnlyList<FirmwareResolvedMetadataField> applicability =
             StructureDefinition.Definition.ResolveFields(topology);
 
@@ -156,7 +157,7 @@ public sealed class FirmwareResolvedMetadataStructure
                 new FirmwareResolvedMetadataField(
                     field.Field,
                     field.Applicability,
-                    facts[field.Field.FieldId].Value)),
+                    decodedStructure[field.Field.FieldId])),
         ];
         Fields = Array.AsReadOnly(fieldsSnapshot);
     }

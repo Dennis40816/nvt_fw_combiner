@@ -1,7 +1,12 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -61,6 +66,113 @@ public sealed partial class AbMergeGoldenRegressionTests
         JsonElement envelope = report.RootElement.GetProperty("SourceEnvelope");
         Assert.Equal(0x80000, envelope.GetProperty("LayoutTemplateCapacity").GetInt64());
         Assert.Equal(0x100000, envelope.GetProperty("ActualOutputLength").GetInt64());
+    }
+
+    /// <summary>One OSD capture feeds three logical inspections and the complete processor-backed Preview.</summary>
+    [Fact(
+        Skip = "Requires the packaged Windows legacy Combiner processor.",
+        SkipUnless = nameof(IsWindows))]
+    public async Task AcceptedInspectionReusePreservesInputFindings()
+    {
+        JsonElement golden = ReadGoldenCase("nt51950-ab-osd-d03t02-20260924");
+        Dictionary<string, byte[]> originals = ReadInputs(golden);
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-ab-osd-accepted-inspection");
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
+        string tpPath = workspace.Write("shared-tp.bin", originals[CompositionAddressSpaceIds.TpAInput]);
+        Dictionary<string, string> paths = new(StringComparer.Ordinal)
+        {
+            [CompositionAddressSpaceIds.DpAbInput] = workspace.Write("dp-ab.bin", originals[CompositionAddressSpaceIds.DpAbInput]),
+            [CompositionAddressSpaceIds.TpAInput] = tpPath,
+            [CompositionAddressSpaceIds.TpBInput] = tpPath,
+        };
+        AuthoringSessionState session = new(ExperienceIds.AbMerge);
+        CompiledAuthoringSelectionSnapshot selection = host.AbMergeAuthoring.GetAuthoringSnapshot(
+            "NT51950", "single", [], new Dictionary<string, FileStamp>(StringComparer.Ordinal), new AuthoringRevision(1));
+        Assert.True(session.Activate(selection.Catalog).Succeeded);
+        AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(paths);
+        Assert.True(started.Succeeded, started.Issue?.Message);
+        Dictionary<string, int> reads = new(StringComparer.Ordinal);
+        BuiltInFirmwareInspection reader = FirmwareInspectionSnapshotTests.CreateCountingInspection(
+            host, workspace, reads, out ISelectedFileContentInspector inspector);
+        CancellationToken token = TestContext.Current.CancellationToken;
+        FirmwareInspectionBatchResult batch = await reader.InspectFirmwareBatchAsync(
+            "NT51950", [.. paths.Select(pair => new FirmwareInspectionSnapshotInput(pair.Key, pair.Value,
+                AbMergeAddressSpaceId: pair.Key, AbMergeTopologyToken: "single",
+                AuthoringRevision: started.Snapshot!.AuthoringRevision.Value))], token);
+        Assert.True(batch.IsContentStable);
+        Dictionary<string, AuthoringInputSlotStatus> inspected = batch.InspectionsById.ToDictionary(
+            static pair => pair.Key, static pair => pair.Value.InputSlotStatus!, StringComparer.Ordinal);
+        AuthoringSessionTransitionResult adopted = host.AbMergeAuthoring.AdoptInspectedBatch(session,
+            batch.InspectionsById[CompositionAddressSpaceIds.DpAbInput].InputSlotCatalog!, started.Leases, inspected);
+        Assert.True(adopted.Succeeded, adopted.Issue?.Message);
+        ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(adopted.Snapshot);
+        ResolvedCapability capability = Assert.IsType<ResolvedCapability>(
+            accepted.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection));
+        CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
+            await host.AbMergeAuthoring.GetActionReadinessAsync(accepted, token));
+        AcceptedAbRun run = new(host.Catalog, (AbMergeAuthoringExperience)host.AbMergeAuthoring, accepted, readiness);
+        CountingDestinations destinations = new(onPrepare: null);
+        CompositionExecutionExperience execution = CreateAbExecution(run, destinations, () =>
+        {
+            ExternalProcessorEnvironmentLease lease = host.ExternalEnvironment.AcquireCurrent();
+            return new CompositionExternalProcessorLease(lease.Generation, lease.Processor);
+        }, host.ExternalEnvironment.IsCurrent, contentInspector: inspector);
+        CompositionRunResult result = await execution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(accepted, build: false, actionReadiness: readiness),
+            new CompositionRunProgressFeed(), token);
+
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.Equal(ReadExpected(golden), result.OutputBytes.ToArray());
+        Assert.Equal("71de58a5f9a2ca2cb0d51789794af64586435b09e4ca61d176b6cd41b4990136", result.OutputSha256);
+        CompositionRunReport report = result.Report;
+        SourceEnvelopeRunSummary envelope = Assert.IsType<SourceEnvelopeRunSummary>(report.SourceEnvelope);
+        Assert.Equal(0x80000, envelope.LayoutTemplateCapacity);
+        Assert.Equal(0x100000, envelope.ActualOutputLength);
+        CompositionIssue warning = Assert.Single(report.Issues);
+        Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", warning.Code);
+        Assert.Equal(CompositionIssueSeverity.Warning, warning.Severity);
+        Assert.Equal(CompositionAddressSpaceIds.DpAbInput, warning.OperationId);
+        CompiledInputArtifactInspectionFinding finding = Assert.Single(
+            accepted.InputSlotStatuses.SelectMany(static slot => slot.InspectionFindings));
+        Assert.Equal(new CompiledInputArtifactFindingIdentity(CompositionAddressSpaceIds.DpAbInput,
+            CompositionAddressSpaceIds.DpAbInput, warning.Code, null, warning.OperationId), finding.Identity);
+        Assert.Equal(warning.Severity, finding.Severity);
+        Assert.Equal(CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength, finding.NextAction);
+        Assert.Null(finding.DiagnosticEvidence);
+        Assert.DoesNotContain(report.Validations, static validation => validation.Stage == CompiledValidationStage.InputLoad);
+        Assert.Equal([CompositionAddressSpaceIds.DpAbInput, CompositionAddressSpaceIds.TpAInput, CompositionAddressSpaceIds.TpBInput],
+            report.Inputs.Select(static input => input.AddressSpaceId));
+        Assert.Equal(report.Inputs[1].Sha256, report.Inputs[2].Sha256);
+        Assert.Equal(2, reads.Count);
+        Assert.Equal(1, reads[paths[CompositionAddressSpaceIds.DpAbInput]]);
+        Assert.Equal(1, reads[tpPath]);
+        Assert.Same(capability, result.ResolvedCapability);
+        Assert.Equal(3, destinations.Bindings.Count);
+        Dictionary<string, byte[]> unchanged = ReadInputs(golden);
+        foreach (InputArtifactSummary input in report.Inputs)
+        {
+            string id = input.AddressSpaceId;
+            AuthoringInputSlotStatus status = Assert.Single(accepted.InputSlotStatuses, slot => slot.AddressSpaceId == id);
+            InputArtifactBinding binding = Assert.Single(destinations.Bindings, candidate => candidate.AddressSpaceId == id);
+            CompiledInputArtifactInspectionResult inspection = Assert.IsType<CompiledInputArtifactInspectionResult>(status.Inspection);
+            Assert.Equal(originals[id], unchanged[id]);
+            Assert.Equal(originals[id], File.ReadAllBytes(paths[id]));
+            Assert.Equal(id, inspection.AddressSpaceId);
+            Assert.Equal(id, input.ArtifactId);
+            Assert.Equal(paths[id], binding.ArtifactId);
+            Assert.Equal(FileStamp.FromBytes(originals[id]), status.FileStamp);
+            Assert.Equal(status.FileStamp, binding.AcceptedContentStamp);
+            Assert.Equal(inspected[id].InspectionFindings, status.InspectionFindings);
+            Assert.Equal(status.InspectionFindings, inspection.Findings);
+            Assert.Equal(inspection.ActualLength, input.Size);
+            Assert.Equal(inspection.ActualSha256, input.Sha256);
+            InputArtifactExecutionSnapshotSummary snapshot = Assert.IsType<InputArtifactExecutionSnapshotSummary>(input.ExecutionSnapshot);
+            Assert.Equal(inspection.AcceptedSnapshotRange, snapshot.AcceptedRange);
+            Assert.Equal(inspection.AcceptedSnapshotSha256, snapshot.AcceptedSha256);
+            Assert.Equal(inspection.IgnoredTrailingRange, snapshot.IgnoredTrailingRange);
+            Assert.Same(inspected[id].Inspection, inspection);
+            Assert.Same(inspection, binding.AcceptedInspection);
+        }
     }
 
     private static async Task<(byte[] Output, string ReportJson)> RunNt51950CanonicalPublicHostAsync(
@@ -207,7 +319,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         AssertPostbuildMpeg2Crc(output, bTpCodeStart: 0x8A000);
         Assert.Equal(originalDp, File.ReadAllBytes(dpPath));
         Assert.Equal(originalTp, File.ReadAllBytes(sharedTpPath));
-        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(
+        using JsonDocument report = JsonDocument.Parse(await File.ReadAllTextAsync(
             reportPath,
             TestContext.Current.CancellationToken));
         AssertPublicSameTpBuildReport(

@@ -23,7 +23,7 @@ public sealed partial class RepositoryBoundaryTests
         AssertDoesNotContainAny(inspection, "GenFlashVersionCatalog", "ExperienceIds.StandardMerge",
             "ExperienceIds.DpReplace", "CompiledOutputNameResolver", "MemoryLayoutProjector");
         Assert.DoesNotContain("FirmwareConfigMetadataReader",
-            ReadTypeBody(infrastructure, "BuiltInPostbuildProfileResolver"), StringComparison.Ordinal);
+            ReadTypeBody(infrastructure, "BuiltInCommonFwSelector"), StringComparison.Ordinal);
         Assert.DoesNotMatch(@"\b(?:File|FirmwareConfigMetadataReader)\b",
             ReadTypeBody(application, "AcceptedSessionOutputNameResolver"));
     }
@@ -87,9 +87,8 @@ public sealed partial class RepositoryBoundaryTests
 
         Assert.Contains("MaximumContentReadBytes = 100_000_000", applicationOwner, StringComparison.Ordinal);
         Assert.Contains("CompiledTruncateCtrlRamInputNormalization", applicationOwner, StringComparison.Ordinal);
-        Assert.Contains("ResolveMaximumContentReadBytes", contentRead, StringComparison.Ordinal);
         Assert.Contains(
-            "CompiledInputArtifactInspectionService.MaximumContentReadBytes",
+            "CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(path, inputs)",
             contentRead,
             StringComparison.Ordinal);
         Assert.DoesNotContain("int.MaxValue", contentRead, StringComparison.Ordinal);
@@ -335,8 +334,6 @@ public sealed partial class RepositoryBoundaryTests
             "src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralReplace.Mapping.cs");
         string replaceRun = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
-        string savedRules = ReadText(
-            "src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs");
         string runner = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
 
@@ -354,10 +351,6 @@ public sealed partial class RepositoryBoundaryTests
         Assert.Contains(
             "TrustedParentSlotMissing",
             resolver,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "GeneralSavedRuleResourcePolicy",
-            savedRules,
             StringComparison.Ordinal);
         Assert.Contains(
             "admission.RequireAdmittedDraft()",

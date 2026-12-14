@@ -5,6 +5,7 @@ using System.Globalization;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.V2;
 
@@ -95,7 +96,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         if (request.SourceEnvelope is { } envelope &&
             !V2RuntimeReferenceAdmission.IsEnvelopeLengthValid(reference.ExactLengthBytes, envelope.LayoutTemplateCapacity))
         {
-            return DynamicFailure<CompiledComposition>(TrustedProfileBundleCatalog.CreateRuntimeReferenceEnvelopeMapSelectionIssue());
+            return DynamicFailure<CompiledComposition>(MapResolutionAdmission.CreateRuntimeReferenceEnvelopeMapSelectionIssue());
         }
         if (request.FirmwareVersionEdit is not null && identity.WorkflowId != ExperienceIds.CtrlRamReplace)
         {
@@ -126,22 +127,22 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 ? factsRefused.Refusal
                 : factsRefused.Refusal with
                 {
-                    CompilationIssues = [.. TrustedProfileBundleCatalog.PreparationFailureIssues(factsRefused.Refusal.CompilationIssues)],
+                    CompilationIssues = [.. MapResolutionAdmission.PreparationFailureIssues(factsRefused.Refusal.CompilationIssues)],
                 });
         }
-        IReadOnlyList<CompositionIssue> admissionIssues = IcContractProjector.ValidateRuntimeReferenceRequest(selection, request);
-        if (admissionIssues.Count != 0)
+        IcFileResult<IcRuntimeReferenceInputs> admission = IcRuntimeReferenceInputs.Admit(selection, request);
+        if (admission is IcFileResult<IcRuntimeReferenceInputs>.Failure failure)
         {
-            return DynamicFailure<CompiledComposition>(admissionIssues);
+            return DynamicFailure<CompiledComposition>(failure.Error.CompilationIssues);
         }
-        BuiltInFirmwareSourceResult<ImmutableDictionary<string, IcResolvedProcessor>> processors = ResolveCtrlRamProcessors(selection, request);
+        IcRuntimeReferenceInputs inputs = IcDocument.Value(admission);
+        BuiltInFirmwareSourceResult<ImmutableDictionary<string, IcResolvedProcessor>> processors = ResolveCtrlRamProcessors(selection, inputs.Request);
         return processors is BuiltInFirmwareSourceResult<ImmutableDictionary<string, IcResolvedProcessor>>.Refused processorRefused
             ? new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(processorRefused.Refusal)
-            : CompileSelectedRequest(identity, published, selection, new IcRuleCompileRequest(
-                [.. request.Bindings.Select(static binding => new IcResolvedInput(binding.BindingId, binding.SlotId, binding.ExactLengthBytes))],
-                [.. request.Mappings], processors.Require())
+            : CompileSelectedRequest(identity, published, selection, new IcRuleCompileRequest(inputs.Inputs, inputs.Mappings, processors.Require())
             {
-                FirmwareVersionEdit = request.FirmwareVersionEdit,
+                PreparedReference = inputs,
+                FirmwareVersionEdit = inputs.Request.FirmwareVersionEdit,
             }, topology, capturedArtifacts: capturedReferences, physicalFacts: factsResult.Require());
     }
 

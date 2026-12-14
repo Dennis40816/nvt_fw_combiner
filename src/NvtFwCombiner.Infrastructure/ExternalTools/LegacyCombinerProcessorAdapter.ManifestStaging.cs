@@ -126,25 +126,14 @@ internal sealed partial class LegacyCombinerProcessorAdapter
     {
         foreach (ExternalProcessorStagedArtifact artifact in stagedArtifacts)
         {
-            string path = stagedArtifactPaths[artifact.ArtifactId];
-            if (!File.Exists(path))
+            CompositionIssue? issue = await VerifyArtifactAsync(
+                stagedArtifactPaths[artifact.ArtifactId], artifact, null, cancellationToken).ConfigureAwait(false);
+            if (issue is not null)
             {
-                return new CompositionIssue(
-                    ExternalToolIssueCodes.StagedArtifactModified,
-                    $"External processor removed staging artifact '{artifact.ArtifactId}'.");
-            }
-
-            if (!await StagedArtifactFileVerifier
-                    .MatchesAsync(path, artifact.Bytes, cancellationToken)
-                    .ConfigureAwait(false))
-            {
-                return new CompositionIssue(
-                    ExternalToolIssueCodes.StagedArtifactModified,
-                    $"External processor modified staging artifact '{artifact.ArtifactId}'.");
+                return issue;
             }
         }
 
         return null;
     }
-
 }

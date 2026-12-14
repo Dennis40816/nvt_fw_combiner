@@ -1,6 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 
 #pragma warning disable CS1591 // Infrastructure adapter contracts are not end-user API.
@@ -36,16 +35,6 @@ public interface IGeneralAuthoringPlanner
         IReadOnlyDictionary<string, long> observedFileLengths,
         ResolvedCapability? retainedCapability);
 }
-
-public interface IRuntimeDependencyReadinessLeaseProvider
-{
-    RuntimeDependencyReadinessLease AcquireCurrent();
-}
-
-public sealed record RuntimeDependencyReadinessLease(
-    IRuntimeDependencyReadinessProvider ReadinessProvider,
-    long Generation,
-    Func<long, bool> GenerationIsCurrent);
 
 public sealed record GeneralReplaceRuntimeAuthority(
     SavedRuleParentIdentity ParentBinding,

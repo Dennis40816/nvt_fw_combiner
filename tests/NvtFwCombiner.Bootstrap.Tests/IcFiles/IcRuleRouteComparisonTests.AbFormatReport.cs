@@ -33,7 +33,7 @@ public sealed partial class IcRuleRouteComparisonTests
             byte format, AbMergeDpMode mode, int dpLength, bool build)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("ab-format-source-report");
+            using var workspace = TempWorkspace.Create("ab-format-source-report");
             CompositionHostServices v2 = await Comparison.CreateCtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CreateCtrlRamHostAsync(true);
             byte[] tp = AbMergeFormatRuntimeTests.CreateTp(format, count);
@@ -45,9 +45,9 @@ public sealed partial class IcRuleRouteComparisonTests
                 new CompiledAuthoringSelectedInput(pair.Key, paths[pair.Key], pair.Value))];
 
             CompositionRunResult expected = await ExecuteAbFormatReportAsync(v2, ic, topology, selected, mode,
-                paths, build, workspace.PathFor("v2/result.bin"));
+                build, workspace.PathFor("v2/result.bin"));
             CompositionRunResult actual = await ExecuteAbFormatReportAsync(current, ic, topology, selected, mode,
-                paths, build, workspace.PathFor("ic/result.bin"));
+                build, workspace.PathFor("ic/result.bin"));
 
             AssertCtrlRamHostOutputsEqual(expected, actual);
             Comparison.AssertReportProjectionEqual(
@@ -101,7 +101,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
     private static async Task<CompositionRunResult> ExecuteAbFormatReportAsync(CompositionHostServices host,
         string ic, string? topology, CompiledAuthoringSelectedInput[] inputs, AbMergeDpMode mode,
-        Dictionary<string, string> paths, bool build, string outputPath)
+        bool build, string outputPath)
     {
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge), ic, topology, inputs, mode, TestContext.Current.CancellationToken);
@@ -111,7 +111,7 @@ public sealed partial class IcRuleRouteComparisonTests
             await host.AbMergeAuthoring.GetActionReadinessAsync(snapshot, TestContext.Current.CancellationToken));
         Assert.Empty(readiness.Preview.Blockers);
         Assert.Empty(readiness.Build.Blockers);
-        return await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(snapshot, paths, build,
+        return await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(snapshot, build,
             outputPath: build ? outputPath : null, previewOutputFileName: build ? null : "result.bin", actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
     }

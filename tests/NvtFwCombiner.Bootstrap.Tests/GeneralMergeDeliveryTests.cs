@@ -22,7 +22,7 @@ public sealed class GeneralMergeDeliveryTests
     public async Task CancellationPreservesDestinationAndLeavesNoDelivery(
         bool atCommit, bool existingOutput, bool throughCli)
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10, 0x11]);
         string output = existingOutput
             ? workspace.Write("output.bin", [0x77, 0x88])
@@ -43,7 +43,7 @@ public sealed class GeneralMergeDeliveryTests
             throughCli ? CliTestHarness.RunAsync(BootstrapTestHost.Services, ExperienceIds.GeneralMerge,
                 BuildArguments(source, output, report)[1..], cancellation.Token, execution) : execution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(prepared.AcceptedSession!,
-                    new Dictionary<string, string>(StringComparer.Ordinal), build: true,
+                    build: true,
                     outputPath: output, reportPath: report),
                 new CompositionRunProgressFeed(), cancellation.Token).AsTask());
 
@@ -65,7 +65,7 @@ public sealed class GeneralMergeDeliveryTests
     [InlineData(true)]
     public async Task CliCancellationBeforeBuildLeavesNoDelivery(bool existingOutput)
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10, 0x11]);
         string output = existingOutput
             ? workspace.Write("output.bin", [0x77, 0x88])
@@ -104,7 +104,7 @@ public sealed class GeneralMergeDeliveryTests
     public async Task CliRefusesProtectedMappingAliases(bool reportAlias, bool auxiliary, string aliasForm)
     {
         ArgumentNullException.ThrowIfNull(aliasForm);
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10, 0x11]);
         string extra = workspace.Write("auxiliary.bin", [0x20, 0x21]);
         string protectedSource = auxiliary ? extra : source;

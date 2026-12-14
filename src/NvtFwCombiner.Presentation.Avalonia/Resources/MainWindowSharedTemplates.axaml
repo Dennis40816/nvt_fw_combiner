@@ -68,6 +68,44 @@
   </Border>
 </DataTemplate>
 
+<DataTemplate x:Key="InspectionStatusTemplate" DataType="vm:ForegroundLoadingState">
+  <Grid>
+    <ContentControl
+        x:Name="InspectionStatusCard"
+        Width="334"
+        Margin="0,0,6,0"
+        Padding="12,10"
+        Focusable="True"
+        KeyboardNavigation.IsTabStop="False"
+        AutomationProperties.Name="{Binding AccessibleStatus}"
+        behaviors:FocusOnRevealBehavior.IsEnabled="{Binding CanRetry}"
+        Content="{Binding}"
+        ContentTemplate="{StaticResource ForegroundLoadingStatusTemplate}"
+        IsVisible="{Binding IsExpanded}" />
+    <Button
+        Margin="26,22"
+        HorizontalAlignment="Left"
+        VerticalAlignment="Bottom"
+        Classes="semanticAction secondary"
+        AutomationProperties.Name="{Binding InspectionStatusCollapseLabel}"
+        Command="{Binding CollapseCommand}"
+        Content="{Binding InspectionStatusCollapseLabel}"
+        IsVisible="{Binding CanCollapse}" />
+    <Button
+        Width="44"
+        Classes="railAction"
+        Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
+        AutomationProperties.Name="{Binding InspectionStatusOpenLabel}"
+        AutomationProperties.HelpText="{Binding AccessibleStatus}"
+        behaviors:FocusOnRevealBehavior.IsEnabled="True"
+        Command="{Binding ExpandCommand}"
+        IsVisible="{Binding IsCollapsed}"
+        ToolTip.Tip="{Binding InspectionStatusOpenLabel}">
+      <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="!" />
+    </Button>
+  </Grid>
+</DataTemplate>
+
 <DataTemplate x:Key="DisclosureStatusTemplate" DataType="vm:DisclosureStatusViewModel">
   <Border
       AutomationProperties.Name="{Binding AccessibleLabel}"

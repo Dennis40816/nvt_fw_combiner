@@ -35,7 +35,7 @@ public sealed class ExternalCombinerProcessor : IExternalProcessor
             toolRoot,
             stagingRoot,
             processRunner,
-            [new LegacyCombinerProcessorAdapter(invocationProfiles, LegacyCombinerInvocationMode.Manifest)],
+            new LegacyCombinerProcessorAdapter(invocationProfiles, LegacyCombinerInvocationMode.Manifest),
             runtimeDeployment);
     }
 

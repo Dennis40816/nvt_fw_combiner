@@ -182,21 +182,10 @@ public sealed partial class HexEditorPanel : UserControl
             return;
         }
 
-        SingleLocalFileDropSelection selection = DropZoneDragState.GetSingleLocalFile(e);
-        e.Handled = true;
-        if (!selection.IsAccepted)
+        if (DropZoneDragState.GetSingleLocalFile(e, ShellViewModelLocator.Find(this)) is { } path)
         {
-            if (ShellViewModelLocator.Find(this) is MainWindowViewModel shell)
-            {
-                shell.Reports.SetShellToast(
-                    shell.Text.FileDropRejectedTitle,
-                    shell.Text.FileDropRejectedDetail);
-            }
-
-            return;
+            await viewModel.LoadAsync(path);
         }
-
-        await viewModel.LoadAsync(selection.Path!);
     }
 
     private void HexViewport_OnInteractionRequested(object? sender, HexViewportInteractionEventArgs e)

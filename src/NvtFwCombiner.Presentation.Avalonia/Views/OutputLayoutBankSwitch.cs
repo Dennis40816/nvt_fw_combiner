@@ -40,22 +40,8 @@ public sealed class OutputLayoutBankSwitch : UserControl
         {
             if (CanSwitchBanks && IsEffectivelyEnabled) { SetCurrentValue(IsViewingBankBProperty, bankB); }
         }, _ => CanSwitchBanks && IsEffectivelyEnabled);
-        RadioButton a = new()
-        {
-            Content = "A",
-            Command = _select,
-            CommandParameter = false,
-            Classes = { "layoutPartBank" },
-            Tag = new OutputLayoutPanelPresenter.FocusAnchor(null, null, "bank"),
-        };
-        RadioButton b = new()
-        {
-            Content = "B",
-            Command = _select,
-            CommandParameter = true,
-            Classes = { "layoutPartBank" },
-            Tag = new OutputLayoutPanelPresenter.FocusAnchor(null, null, "bank"),
-        };
+        RadioButton a = BankButton(false);
+        RadioButton b = BankButton(true);
         var choices = new StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal, Children = { a, b } };
         TextBlock subtitle = OutputLayoutVisuals.Text(string.Empty, "layoutPartBody");
         var track = new Border { Child = choices, ClipToBounds = true, Classes = { "layoutPartBankTrack" } };
@@ -66,6 +52,18 @@ public sealed class OutputLayoutBankSwitch : UserControl
         Content = root;
         AddHandler(KeyDownEvent, OnBankKeyDown, RoutingStrategies.Tunnel);
         Refresh();
+    }
+
+    private RadioButton BankButton(bool bankB)
+    {
+        return new()
+        {
+            Content = bankB ? "B" : "A",
+            Command = _select,
+            CommandParameter = bankB,
+            Classes = { "layoutPartBank" },
+            Tag = new OutputLayoutPanelPresenter.FocusAnchor(null, null, "bank"),
+        };
     }
 
     /// <inheritdoc cref="CanSwitchBanksProperty" />
@@ -96,7 +94,7 @@ public sealed class OutputLayoutBankSwitch : UserControl
         parts.A.SetCurrentValue(ToggleButton.IsCheckedProperty, !IsViewingBankB);
         parts.B.SetCurrentValue(ToggleButton.IsCheckedProperty, IsViewingBankB);
         parts.Subtitle.Text = IsViewingBankB ? BankBLabel : BankALabel;
-        OutputLayoutVisuals.Name(this, OutputLayoutPartsTextResources.From(Labels).BankView, "OutputLayout.BankView");
+        OutputLayoutVisuals.Name(this, OutputLayoutPanelText.From(Labels).BankView, "OutputLayout.BankView");
         OutputLayoutVisuals.Name(parts.A, BankALabel, "OutputLayout.Bank.A");
         OutputLayoutVisuals.Name(parts.B, BankBLabel, "OutputLayout.Bank.B");
         _select.NotifyCanExecuteChanged();

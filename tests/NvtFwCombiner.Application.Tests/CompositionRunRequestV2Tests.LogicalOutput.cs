@@ -173,9 +173,9 @@ public sealed partial class CompositionRunRequestV2Tests
             [CreateLogicalBinding("source-a", "source-a.bin"), CreateLogicalBinding("source-b", "source-b.bin")],
             "logical-output.bin");
 
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
-        CompositionRunResult build = await service.BuildAsync(
-            request,
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
@@ -205,7 +205,7 @@ public sealed partial class CompositionRunRequestV2Tests
             [CreateLogicalBinding("source-a", "source-a.bin"), CreateLogicalBinding("source-b", "source-b.bin")],
             "logical-output.bin");
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.True(result.OutputBytes.IsEmpty);

@@ -59,10 +59,14 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
         IcRuleSelection selection = source.Compilation.SelectDynamicDeclaration(identity, declaration,
             declaration.Facts.SetItem("setting.requested-output-length", IcFactValue.String(
                 "0x" + draft.OutputInitializer.Capacity.ToString("X", CultureInfo.InvariantCulture))), out _).Require();
-        Assert.True(BuiltInGeneralAuthoringPlanner.TryCreateGeneralMergeMappings(expected.Admission!,
-            out IReadOnlyList<ExplicitMapping> mappings, out IReadOnlyList<AddressSpace> spaces,
-            out _, out IReadOnlyList<CompositionIssue> mappingIssues, allowUnbound: true));
-        Assert.Empty(mappingIssues);
+        (IReadOnlyList<ExplicitMapping> mappings, IReadOnlyList<AddressSpace> spaces, _) =
+            BuiltInGeneralAuthoringPlanner.CreateGeneralMergeMappings(expected.Admission!);
+        Assert.All(expectedPlan.MappingDraft.Rows, static row => Assert.Equal(GeneralMergeIds.OutputRegionId, row.TargetRegionId));
+        Assert.All(mappings, static mapping => Assert.Null(mapping.TargetRegionId));
+        Assert.Equal<int>(custom ? [100, 110] : [100], mappings.Select(static mapping => mapping.Sequence));
+        Assert.Equal(draft.Mappings.Rows.Select(static row => (row.MappingId, row.SourceRange, row.TargetRange, row.Provenance)),
+            mappings.Select(static mapping => (mapping.MappingId, mapping.SourceRange, mapping.TargetRange, mapping.Provenance)));
+        Assert.All(spaces, static space => Assert.Equal(8L, space.Length));
         IcRuleCompileRequest request = new([.. spaces.Select(static space =>
             new IcResolvedInput(space.AddressSpaceId, "source", space.Length))], [.. mappings], []);
         IcCompiledRulePlan compiled = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
@@ -76,6 +80,8 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
         Assert.Equal(CompiledComposition.FingerprintRulePlan(v2.Plan), CompiledComposition.FingerprintRulePlan(compiled.Plan));
         Assert.Empty(actual.Issues);
         GeneralMergeAuthoringPlan actualPlan = Assert.IsType<GeneralMergeAuthoringPlan>(actual.Plan);
+        Assert.Equal(draft.Mappings.Rows.Select(static row => row.MappingId),
+            actualPlan.Capability.GeneralExecutionPlan!.InputBindings.Select(static binding => binding.BindingId));
         Assert.Null(IcContractStructuralComparer.FirstDifference(expectedPlan.MappingDraft, actualPlan.MappingDraft, "mappingDraft"));
         Assert.Null(IcContractStructuralComparer.FirstDifference(expectedPlan.InputResources, actualPlan.InputResources, "inputResources"));
         CompiledComposition ic = actualPlan.Capability.CompiledComposition;
@@ -177,6 +183,6 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
         return new GeneralMappingDraftRow(id, ExplicitMappingOperationKind.CopyRange,
             GeneralMappingSource.File("source.bin"), new ByteRange(sourceStart, length),
             CompositionAddressSpaceIds.OutputImage, new ByteRange(targetStart, length), OverlapPolicy.Reject,
-            1, "Synthetic General Merge source parity");
+            1, "Synthetic General Merge source parity", targetRegionId: GeneralMergeIds.OutputRegionId);
     }
 }
