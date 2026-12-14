@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -238,6 +239,78 @@ public sealed class CustomizedMergeSourceCardTests
             Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(), text =>
                 text.IsEffectivelyVisible && text.Text?.Contains(title, StringComparison.Ordinal) == true);
         }
+    }
+
+    /// <summary>Correcting an overlap preserves both accepted sources and builds their adjacent slices.</summary>
+    [AvaloniaFact]
+    public async Task AdjacentMappingsRecoverAfterOverlapAndBuildAcceptedSlices()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("source-card-adjacent-build");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        JsonElement fixture = CanonicalGoldenTestData.LoadDirectCase("standard-merge", "nt51929-gen-flash");
+        string dpPath = CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(fixture, "dp-input"));
+        string tpPath = CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(fixture, "tp-input"));
+        string output = workspace.PathFor("adjacent.bin");
+        byte[] dpBytes = await File.ReadAllBytesAsync(dpPath, cancellationToken);
+        byte[] tpBytes = await File.ReadAllBytesAsync(tpPath, cancellationToken);
+        byte[] expected = [.. Enumerable.Repeat((byte)0xA5, 16)];
+        Array.Copy(dpBytes, 1, expected, 4, 3);
+        Array.Copy(tpBytes, 0, expected, 7, 2);
+
+        MergePresentationViewModel merge = host.Shell.Merge;
+        merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+        merge.GeneralMergeOutputLength = "0x10";
+        merge.GeneralMergeOutputFillByte = "0xA5";
+        GeneralMergeMappingViewModel dp = Assert.Single(merge.GeneralMergeMappings);
+        dp.SourceStartAddress = "0x1";
+        dp.TargetStartAddress = "0x4";
+        dp.Length = "0x3";
+        await host.Shell.WorkflowSession.SetSlotFileAsync(dp.MappingId, dpPath, cancellationToken);
+        await host.SettleAsync();
+        merge.AddGeneralMergeMappingCommand.Execute(null);
+        GeneralMergeMappingViewModel tp = merge.GeneralMergeMappings[1];
+        tp.TargetStartAddress = "0x7";
+        tp.Length = "0x2";
+        await host.Shell.WorkflowSession.SetSlotFileAsync(tp.MappingId, tpPath, cancellationToken);
+        await host.SettleAsync();
+        Assert.True(merge.GeneralMergeAdmission is { IsAdmitted: true });
+        Assert.True(merge.CanBuildMerge);
+        string[] mappingIds = [dp.MappingId, tp.MappingId];
+        int[] displayOrder = [dp.Index, tp.Index];
+        FileStamp dpStamp = Assert.NotNull(dp.AcceptedFileStamp);
+        FileStamp tpStamp = Assert.NotNull(tp.AcceptedFileStamp);
+
+        tp.TargetStartAddress = "0x6";
+        await host.SettleAsync();
+        GeneralAuthoringAdmissionResult rejected = Assert.IsType<GeneralAuthoringAdmissionResult>(merge.GeneralMergeAdmission);
+        Assert.False(rejected.IsAdmitted);
+        GeneralAuthoringAdmissionIssue overlap = Assert.Single(rejected.Issues,
+            static issue => issue.Code == GeneralAuthoringIssueCodes.TargetIntersection);
+        Assert.Equal("general.admission.target-intersection", overlap.Code);
+        Assert.Equal(mappingIds.Order(StringComparer.Ordinal), overlap.MappingIds);
+        Assert.Equal(new ByteRange(6, 1), overlap.Intersection);
+        Assert.False(merge.PreviewMergeCommand.CanExecute(null));
+        Assert.False(merge.BuildMergeCommand.CanExecute(null));
+        Assert.False(host.Shell.OutputDelivery.IsOpen);
+        Assert.Empty(Directory.EnumerateFiles(workspace.Root, "*.bin"));
+
+        tp.TargetStartAddress = "0x7";
+        await host.SettleAsync();
+        Assert.Equal(mappingIds, merge.GeneralMergeMappings.Select(static row => row.MappingId));
+        Assert.Equal(displayOrder, merge.GeneralMergeMappings.Select(static row => row.Index));
+        Assert.Equal(dpStamp, merge.GeneralMergeMappings[0].AcceptedFileStamp);
+        Assert.Equal(tpStamp, merge.GeneralMergeMappings[1].AcceptedFileStamp);
+        Assert.True(merge.GeneralMergeAdmission is { IsAdmitted: true });
+        Assert.True(merge.PreviewMergeCommand.CanExecute(null));
+        Assert.True(merge.BuildMergeCommand.CanExecute(null));
+        await merge.PreviewMergeCommand.ExecuteAsync(null);
+        Assert.True(host.Shell.RunSession.LastRunResult.Succeeded, host.Shell.RunSession.LastRunResult.Detail);
+        Assert.True(merge.CanBuildMerge);
+        await merge.RequestBuildOutputDeliveryAsync();
+        await host.Shell.ConfirmLooseBuildAsync(output);
+        Assert.True(host.Shell.RunSession.LastRunResult.Succeeded, host.Shell.RunSession.LastRunResult.Detail);
+        Assert.Equal(expected, await File.ReadAllBytesAsync(output, cancellationToken));
     }
 
     /// <summary>Removing a loaded card preserves only the surviving source in the accepted draft and layout.</summary>

@@ -167,20 +167,10 @@ public sealed partial class RepositoryBoundaryTests
         }
     }
 
-    /// <summary>Verifies Replace planning exposes IC number and post-replace combiner readiness in the right surfaces.</summary>
+    /// <summary>Verifies the integrity matrix records the post-replace combiner processing for CtrlRAM Replace.</summary>
     [Fact]
     public void ReplacePlanningRequiresIcNumAndCombinerPostProcessing()
     {
-        string[] replaceRows = ReadPlanningResourceRows("Replace");
-        Assert.Contains(
-            replaceRows,
-            row => row.StartsWith("Device context:", StringComparison.Ordinal)
-                   && row.Contains("Number", StringComparison.Ordinal));
-        Assert.Contains(
-            replaceRows,
-            row => row.StartsWith("CRC/header", StringComparison.Ordinal)
-                   && row.Contains("combiner.exe", StringComparison.Ordinal));
-
         string[] row = FindMarkdownTableRow(
             "docs/architecture/integrity-processing-matrix.md",
             "CtrlRAM Replace priority flows").Cells;

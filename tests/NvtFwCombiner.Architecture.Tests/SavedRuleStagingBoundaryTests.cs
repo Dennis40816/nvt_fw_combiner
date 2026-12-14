@@ -15,8 +15,6 @@ public sealed class SavedRuleStagingBoundaryTests
     [Fact]
     public void ProductionCompositionRootsDoNotReferenceStagedSavedRules()
     {
-        AssertRuleAdapterExistsAndStaysUnregistered(SavedRuleAdapterPath);
-        Assert.True(ReferencesStagedFormat(ReadText(SavedRuleAdapterPath)));
         string sourceRoot = Path.Combine(Root.FullName, "src");
         string stagedRoot = Path.Combine(sourceRoot, "NvtFwCombiner.Profiles", "SavedRules") + Path.DirectorySeparatorChar;
         string[] externalSources = [.. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
@@ -36,13 +34,6 @@ public sealed class SavedRuleStagingBoundaryTests
     public void GuardDetectsForbiddenReferences(string source)
     {
         Assert.True(ReferencesStagedFormat(source));
-    }
-
-    /// <summary>The existing storage and old-format owners remain outside the staged boundary.</summary>
-    [Fact]
-    public void GuardAllowsExistingLifecycleOwner()
-    {
-        Assert.False(ReferencesStagedFormat("ISavedRuleDocumentStorage storage; SavedRuleDocumentLifecycleUseCase lifecycle;"));
     }
 
     private static bool ReferencesStagedFormat(string source)

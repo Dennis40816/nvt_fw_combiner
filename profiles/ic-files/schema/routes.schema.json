@@ -697,10 +697,77 @@
             }
           }
         ]
-      },
-      "minItems": 1
+      }
+    },
+    "features": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^Nfc[A-Z0-9][A-Za-z0-9]*$"
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": ["input", "plan", "flash-output", "display", "settings", "naming"]
+            }
+          },
+          "ics": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "if": { "contains": { "const": "*" } },
+            "then": { "maxItems": 1 }
+          },
+          "default": {
+            "oneOf": [
+              { "type": "boolean" },
+              { "const": "required" }
+            ]
+          },
+          "by-ic": {
+            "type": "object",
+            "additionalProperties": { "type": "boolean" }
+          },
+          "footer": {
+            "type": "object",
+            "properties": {
+              "prompt-each-output": { "const": true },
+              "remember-choice": { "const": false },
+              "per-flash-code": { "const": true },
+              "filename-mark": { "const": "INX" },
+              "explicit-cli-option": { "const": true }
+            },
+            "required": [
+              "prompt-each-output",
+              "remember-choice",
+              "per-flash-code",
+              "filename-mark",
+              "explicit-cli-option"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["id", "owner", "scopes", "ics", "default"],
+        "additionalProperties": false
+      }
     }
   },
+  "if": { "properties": { "routes": { "maxItems": 0 } } },
+  "then": { "required": ["features"] },
   "required": [
     "schema-version",
     "routes"

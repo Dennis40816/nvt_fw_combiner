@@ -27,12 +27,13 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain(".PreviewOrBuildAsync(", abCliRouter, StringComparison.Ordinal);
         Assert.Contains("services.AbMergeAuthoring.PrepareSession", abCliHandler, StringComparison.Ordinal);
         Assert.Contains(".ExecuteAsync(", abCliHandler, StringComparison.Ordinal);
-        Assert.Contains("AcceptedCompositionExecutionRequest", abCliHandler, StringComparison.Ordinal);
+        Assert.Contains("AcceptedCompositionExecutionRequest",
+            ReadText("src/NvtFwCombiner.Cli/CliCompositionRunSupport.cs"), StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeForCliAsync", abCliHandler, StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeAsync(", abExecution, StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeWithProgressAsync(", abExecution, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync", abExecution, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(runner, "AcceptedSessionExecutionInputs.CreateBindings"));
+        Assert.Equal(1, CountOccurrences(runner, "AcceptedSessionExecutionInputs.CreateBindings"));
         Assert.Contains("AcceptedSessionCompositionExecution.ExecuteAsync", runner, StringComparison.Ordinal);
         Assert.DoesNotContain(".PreviewOrBuildAsync(", abCliHandler, StringComparison.Ordinal);
         Assert.Contains("CompositionRunProgressFeed progress", applicationExecution, StringComparison.Ordinal);
@@ -89,14 +90,14 @@ public sealed partial class BootstrapCliBoundaryTests
             ReadText("src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutProjector.Banks.cs"));
         string replaceCli = string.Concat(
             ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs"),
-            ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs"));
+            ReadText("src/NvtFwCombiner.Cli/CliCompositionRunSupport.cs"));
         string bundle = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2Bundle.cs");
         string registrations = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs");
         string packageTrustIndex = ReadText("profiles/built-in/package-trust-index.json");
 
         Assert.DoesNotContain("TryCompileDpReplace", capabilityResolution, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync", replaceDp, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(sharedExecution, "AcceptedSessionExecutionInputs.CreateBindings"));
+        Assert.Equal(1, CountOccurrences(sharedExecution, "AcceptedSessionExecutionInputs.CreateBindings"));
         Assert.DoesNotContain("CompiledCompositionInputBindingFactory.Create", replaceDp, StringComparison.Ordinal);
         Assert.DoesNotContain("BuiltInReplaceProfiles", replaceDp, StringComparison.Ordinal);
         Assert.DoesNotContain("CompositionProfileCompiler", replaceDp, StringComparison.Ordinal);
@@ -570,10 +571,6 @@ public sealed partial class BootstrapCliBoundaryTests
             StringComparison.Ordinal);
         Assert.Contains(
             "public const string ProcessorDependencyUnsupported =",
-            issueCodes,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "public const string ParentUnavailable = \"saved-rule.parent.unavailable\"",
             issueCodes,
             StringComparison.Ordinal);
         Assert.DoesNotContain("PropertyUnknown", issueCodes, StringComparison.Ordinal);

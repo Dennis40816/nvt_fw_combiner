@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.V2;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
@@ -23,25 +24,25 @@ internal static partial class IcRuleCompiler
             IcExternalInvocation? finalizer = selection.Layout.BankFinalization == BankReferenceFinalizationKind.RunAbHeaderProcessor
                 ? AdmitPartialBankFinalizerDeclaration(catalog, selection, processing, views["b-bank"].Range.Start) : null;
             ImmutableArray<(bool Restore, ByteRange LocalRange)> rebases = [];
-            List<BankReferencePlanBinding> banks = [];
+            ImmutableArray<(BankReferencePlanBinding Binding, IcCompiledBankLocal Local)>.Builder locals =
+                ImmutableArray.CreateBuilder<(BankReferencePlanBinding, IcCompiledBankLocal)>(request.Banks.Length);
             ImmutableDictionary<string, ImmutableArray<CompiledValidationRequirement>>.Builder validations =
                 ImmutableDictionary.CreateBuilder<string, ImmutableArray<CompiledValidationRequirement>>(StringComparer.Ordinal);
             IcRuleSelection? parent = null;
             foreach (IcBankReplaceRequest bank in request.Banks.OrderBy(static bank => bank.BankInstanceId, StringComparer.Ordinal))
             {
                 IcRegion view = views[bank.BankInstanceId];
-                IcRuleSelection local = SelectBankLocal(catalog, selection, bank.BankInstanceId, request.Topology);
-                long capacity = local.Layout.Size.Length
-                    ?? throw selection.Error(IcFileErrorCode.MissingFact, "bank-local-prefix-length");
-                FirmwareArtifactPayload slice = V2BankReferenceAdmission.CaptureBankReference(
+                IcRuleSelection local = bank.PreparedLocal?.Selection ?? SelectBankLocal(catalog, selection, bank.BankInstanceId, request.Topology);
+                long capacity = local.Layout.Size.Length!.Value;
+                FirmwareArtifactPayload slice = BankReferenceAdmission.CaptureBankReference(
                     request.Reference, view.Range, capacity, $"ab-replace/{bank.BankInstanceId}/reference");
                 if (parent is not null && (parent.Binding.Id != local.Binding.Id || parent.Layout.Id != local.Layout.Id || parent.Plan.Id != local.Plan.Id))
                 {
                     throw selection.Error(IcFileErrorCode.InvalidField, "bank-local-parents-differ");
                 }
 
-                IcCompiledRulePlan compiled = Value(Compile(catalog, local,
-                    CreateBankLocalRequest(selection, local, request, bank, capacity)));
+                IcCompiledBankLocal result = bank.PreparedLocal ?? Value(CompileBankLocal(catalog, selection, local, request, bank, capacity));
+                IcCompiledRulePlan compiled = result.Compiled;
                 if (parent is null)
                 {
                     // The outer reference and local layout are shared by both selected banks.
@@ -49,20 +50,33 @@ internal static partial class IcRuleCompiler
                     rebases = ValidateBankReplaceReference(selection, local, processing, request.Reference,
                         request.Topology.ChipCount, views, out _);
                 }
-                V2BankReferenceAdmission.ValidateLocalBankPlan(compiled.Plan, capacity);
+                BankReferenceAdmission.ValidateLocalBankPlan(compiled.Plan, capacity);
                 validations.Add(bank.BankInstanceId, compiled.Validations);
-                banks.Add(new BankReferencePlanBinding(bank.BankInstanceId, $"ab-replace/{bank.BankInstanceId}/work",
-                    new ByteRange(view.Range.Start, capacity), slice, compiled.Plan));
+                BankReferencePlanBinding binding = new(bank.BankInstanceId, $"ab-replace/{bank.BankInstanceId}/work",
+                    new ByteRange(view.Range.Start, capacity), slice, compiled.Plan);
+                locals.Add((binding, result));
             }
 
+            List<BankReferencePlanBinding> banks = [.. locals.Select(static item => item.Binding)];
             CompositionPlan plan = AssembleRuleBankReplace(selection, request, banks, views["b-bank"].Range.Start, rebases, finalizer);
             return new IcCompiledRulePlan(plan, selection.Naming)
             {
+                BankLocals = locals.MoveToImmutable(),
                 BankValidations = validations.ToImmutable(),
                 CapturedReferences = [request.Reference, .. banks.Select(static bank => bank.Reference)],
                 SourceEnvelope = envelope,
             };
         });
+    }
+
+    internal static IcFileResult<IcCompiledBankLocal> CompileBankLocal(IcRuleCatalog catalog, IcRuleSelection outer,
+        IcRuleSelection local, IcBankReplaceCompileRequest request, IcBankReplaceRequest bank, long capacity)
+    {
+        IcRuleCompileRequest localRequest = CreateBankLocalRequest(outer, local, request, bank, capacity);
+        IcFileResult<IcCompiledRulePlan> result = Compile(catalog, local, localRequest);
+        return result is IcFileResult<IcCompiledRulePlan>.Failure failure
+            ? new IcFileResult<IcCompiledBankLocal>.Failure(failure.Error)
+            : new IcFileResult<IcCompiledBankLocal>.Success(new IcCompiledBankLocal(local, localRequest, Value(result)));
     }
 
     private static void AdmitBankReplaceRequest(IcRuleSelection selection, IcBankReplaceCompileRequest request)
@@ -222,13 +236,8 @@ internal static partial class IcRuleCompiler
             throw selection.Error(IcFileErrorCode.AmbiguousVariant, "bank-local rule binding");
         }
 
-        long[] lengths = [.. binding.Plans.Select(item => selection.Ic.Layouts[item.LayoutId].Size.Length)
-            .OfType<long>().Distinct()];
-        if (lengths is not [long length])
-        {
-            throw selection.Error(IcFileErrorCode.MissingFact, "unique bank-local prefix length");
-        }
-
+        // check_banks proves every published local layout has the same prefix capacity.
+        long length = selection.Ic.Layouts[binding.Plans[0].LayoutId].Size.Length!.Value;
         IcRuleSelection local = Value(IcRuleSelector.Select(catalog, member, link.RuleId, selection.Facts
             .SetItem("reference-base.length", IcFactValue.Integer(length))
             .SetItem("ic-count", IcFactValue.Integer(topology.ChipCount))));
@@ -251,6 +260,7 @@ internal static partial class IcRuleCompiler
                 [request.ReferenceBinding with { Length = capacity }, .. bank.TpSources], bank.Mappings,
                 ImmutableDictionary<string, IcResolvedProcessor>.Empty.Add(run, bank.Processor))
             {
+                PreparedReference = bank.PreparedReference,
                 FirmwareVersionEdit = bank.FirmwareVersionEdit,
                 FirmwareVersionMap = bank.FirmwareVersionMap,
             };
@@ -293,7 +303,7 @@ internal static partial class IcRuleCompiler
             outputAssertions: processor.Assertions, protocolPlan: processor.Protocol);
         CompositionOperation finalizer = CompositionOperation.RunExternalProcessor(declaration.Id, 0, stage.Space, stage.Range,
             resolved, OverlapPolicy.ReplaceExisting, "Declared IC AB finalization.");
-        V2BankReferenceAdmission.ValidatePartialBankFinalizer(finalizer, delta, selection.Layout.Size.Length!.Value);
+        BankReferenceAdmission.ValidatePartialBankFinalizer(finalizer, delta, selection.Layout.Size.Length!.Value);
         // Reference admission identified exactly one DIFF address to restore.
         CompositionOperation diff = relocation.Where((_, index) => rebases[index].Restore).First();
         return V2BankReferenceStages.AssemblePartialBankReferencePlan(request.Reference, banks, capacity, delta, diff,
@@ -356,7 +366,7 @@ internal static partial class IcRuleCompiler
              .. bank.TpSources.Select(static source => source.ToMappingBinding())],
             bank.Mappings);
         List<CompositionIssue> issues = [];
-        _ = V2CompositionPlanCompiler.ValidateRuntimeReferenceReplaceBindings(
+        _ = RuntimeReferenceMappingAdmission.ValidateRuntimeReferenceReplaceBindings(
             CompositionAddressSpaceIds.ReferenceBase, "ctrlram-source", CompositionAddressSpaceIds.OutputImage, replace, issues);
         if (issues.Count != 0)
         {
@@ -374,7 +384,7 @@ internal static partial class IcRuleCompiler
         }
         AdmitManifestGeometry(selection, declaration, delta);
         IcAddressedRange stage = IcRuleRanges.Resolve(selection.Layout, declaration.Stage);
-        V2BankReferenceAdmission.ValidatePartialBankFinalizer(declaration.ToolId + "-" + declaration.Tool.Version,
+        BankReferenceAdmission.ValidatePartialBankFinalizer(declaration.ToolId + "-" + declaration.Tool.Version,
             declaration.InvocationId, stage.Range,
             declaration.MayWrite.Select(endpoint => IcRuleRanges.Resolve(selection.Layout, endpoint).Range),
             declaration.Artifacts.Select(artifact => (artifact.Id, IcRuleRanges.Resolve(selection.Layout, artifact.From).Range)),

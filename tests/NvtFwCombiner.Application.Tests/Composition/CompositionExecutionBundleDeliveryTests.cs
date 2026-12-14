@@ -59,14 +59,14 @@ public sealed class CompositionExecutionBundleDeliveryTests
 
         Assert.Same(
             prepared,
-            CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+            CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
                 [prepared],
                 CompiledAdditionalDelivery.AbAFlashCodeKind));
-        Assert.Null(CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+        Assert.Null(CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
             [prepared],
             additionalDeliveryKind: null));
         _ = Assert.Throws<ArgumentException>(() =>
-            CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+            CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
                 [prepared],
                 "not-declared"));
     }

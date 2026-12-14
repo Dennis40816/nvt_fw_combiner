@@ -62,8 +62,9 @@ public sealed partial class IcBuiltInFirmwareMetadataTests
         int dynamicCount = 0;
         CanonicalCapabilityDefinition[] staticDefinitions = [];
         CanonicalDynamicCapabilityDefinition[] publishedDynamicDefinitions = [];
-        CanonicalCapabilityCatalogSource source = new(bindings.LoadPolicy, bindings.IsDynamicRoute,
-            bindings.ResolveCompiledRoute, bindings.CreateDynamicRouteResolver, (definitions, dynamicDefinitions) =>
+        CanonicalCapabilityCatalogSource source = new(bindings with
+        {
+            LoadDisclosure = (definitions, dynamicDefinitions) =>
             {
                 staticCount = definitions.Count;
                 dynamicCount = dynamicDefinitions.Count;
@@ -72,7 +73,8 @@ public sealed partial class IcBuiltInFirmwareMetadataTests
                 expected = fixture.V2.CreateCapabilityDisclosure(definitions, dynamicDefinitions).Require();
                 actual = bindings.LoadDisclosure(definitions, dynamicDefinitions);
                 return actual;
-            }, bindings.LoadFullImageMetadataPlans, bindings.PreloadDependencies);
+            },
+        });
 
         CapabilityCatalogLoadResult result = source.Load(CancellationToken.None);
 

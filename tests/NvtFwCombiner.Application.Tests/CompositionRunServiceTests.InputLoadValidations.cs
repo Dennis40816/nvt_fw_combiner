@@ -182,8 +182,8 @@ public sealed partial class CompositionRunServiceTests
             }),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewAsync(
-            request,
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            request, build: false,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
@@ -217,8 +217,8 @@ public sealed partial class CompositionRunServiceTests
             }),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewAsync(
-            request,
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            request, build: false,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -233,6 +233,57 @@ public sealed partial class CompositionRunServiceTests
         ValidationRunSummary validation = Assert.Single(result.Report.Validations);
         Assert.Equal(CompiledValidationSeverity.Warning, validation.Severity);
         Assert.Equal(ValidationRunStatus.Failed, validation.Status);
+    }
+
+    /// <summary>A retained warning and a passing rule keep their identities and order unless the capture changes.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AcceptedInputLoadResultsFollowTheVerifiedCapture(bool changed)
+    {
+        CompiledComposition composition = CreateUniformInputValidationRequest(CompiledValidationSeverity.Warning,
+            validations:
+            [
+                CompiledValidationRequirements.RejectUniformInputRanges("first", CompiledValidationSeverity.Warning,
+                    "input.uniform-placeholder", "input", [new ByteRange(0, 2)]),
+                CompiledValidationRequirements.RejectUniformInputRanges("second", CompiledValidationSeverity.Error,
+                    "input.uniform-placeholder", "input", [new ByteRange(2, 2)]),
+            ]).CompiledComposition;
+        byte[] bytes = [0xFF, 0xFF, 0x10, 0x20];
+        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.Inspect(composition, "input", bytes);
+        InputArtifactBinding binding = new("input", "input", "uniform-artifact", "input.bin",
+            CompiledInputArtifactClass.Auxiliary, FileStamp.FromBytes(bytes))
+        {
+            InspectedComposition = composition,
+            AcceptedInspection = inspection,
+        };
+        CompositionRunRequest request = new("accepted-validation", composition, [binding], "uniform.bin");
+        if (changed)
+        {
+            bytes[0] = 0;
+        }
+        CompositionRunService service = new(new FakeArtifactReader(new Dictionary<string, byte[]>
+        {
+            ["uniform-artifact"] = bytes,
+        }), new FakeClock([FirstTimestamp, SecondTimestamp]));
+
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["first", "second"], result.Report.Validations.Select(static rule => rule.RuleId));
+        Assert.Null(Assert.Single(inspection.InputLoad, static rule => rule.RuleId == "second").Result.Issue);
+        if (changed)
+        {
+            Assert.Equal(CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch, Assert.Single(result.Report.Issues).Code);
+            Assert.All(result.Report.Validations, static rule => Assert.Equal(ValidationRunStatus.Skipped, rule.Status));
+            return;
+        }
+
+        Assert.True(result.Succeeded);
+        Assert.Equal([ValidationRunStatus.Failed, ValidationRunStatus.Passed],
+            result.Report.Validations.Select(static rule => rule.Status));
+        InputLoadValidationEvaluationResult first = Assert.Single(inspection.InputLoad, static rule => rule.RuleId == "first").Result;
+        Assert.Same(first.Issue, Assert.Single(result.Report.Issues));
+        Assert.Same(first.DiagnosticEvidence, Assert.Single(result.Report.InputDiagnostics!).Evidence);
     }
 
     private static CompositionRunRequest CreateUniformInputValidationRequest(

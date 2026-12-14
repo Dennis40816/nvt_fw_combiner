@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -96,6 +97,40 @@ public sealed partial class FixedLayoutEndFlagMigrationTests
             Assert.NotEmpty(IcMetadataComparisonFixture.CompareEndFlagReadRevision(map.MapId, retained,
                 FirmwareNvtEndFlagResolution.Declared(wrong), path));
         }
+    }
+
+    /// <summary>A moved Backup keeps its fallback evidence even when the locator repeats the approved map revision.</summary>
+    [Fact]
+    public void LocatorReadRevisionRequiresTheSameMapDeltaAndPreservesFallback()
+    {
+        const string mapId = "nt51926-ctrlram-fw200-full-flash-256k";
+        const string structureId = "nt51926-fwconfig-backup-envelope";
+        FirmwareFamilyResolutionDefinition retained = IcMetadataProjectionComparisonTests.LoadFamily(
+            "nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json");
+        FirmwareFamilyResolutionDefinition current = Family("nt51926-ctrlram-replace", "0.7.1");
+        FirmwareNvtEndFlagResolution before = retained.ResolveNvtEndFlag(mapId);
+        FirmwareNvtEndFlagResolution after = current.ResolveNvtEndFlag(mapId);
+        FirmwareNvtEndFlag flag = Assert.IsType<FirmwareNvtEndFlag>(after.EndFlag);
+        byte[] image = new byte[0x40000];
+        NvtEndFlagTestData.WriteBackup(image, 0x39FFC);
+        FirmwareMapResolutionInputs inputs = new("NT51926", ExperienceIds.CtrlRamReplace, image.Length, null,
+            [new FirmwareArtifactPayload("reference-base", image)]);
+        FirmwareResolvedMetadataStructure left = Assert.IsType<FirmwareResolvedMetadataStructure>(
+            retained.ResolveMetadataStructure(mapId, structureId, inputs).Resolved);
+        FirmwareResolvedMetadataStructure right = Assert.IsType<FirmwareResolvedMetadataStructure>(
+            current.ResolveMetadataStructure(mapId, structureId, inputs).Resolved);
+
+        const string path = "Physical.ResolvedMetadataStructures[0].LocatorOutcome";
+        PlanDifference fallback = new(path + ".UsesNvtEndFlagFallback", bool.FalseString, bool.TrueString);
+        Assert.Equal(fallback, Assert.Single(IcMetadataComparisonFixture.CompareResolvedMetadata(
+            mapId, "Physical", before, after, [left], [right])));
+        PlanDifference copy = new(path + ".EndFlag", string.Empty, flag.ToString());
+        Assert.Contains(copy, IcMetadataComparisonFixture.CompareResolvedMetadata(
+            mapId, "Physical", after, after, [left], [right]));
+        Assert.Contains(copy, IcMetadataComparisonFixture.CompareResolvedMetadata(
+            mapId, "Physical", FirmwareNvtEndFlagResolution.Unresolved, after, [left], [right]));
+        Assert.Contains(copy, IcMetadataComparisonFixture.CompareResolvedMetadata(
+            mapId, "Physical", FirmwareNvtEndFlagResolution.Declared(flag.WithoutTouchRange()), after, [left], [right]));
     }
 
     private static void AssertExactReadRevision(string mapId, FirmwareNvtEndFlagResolution before,

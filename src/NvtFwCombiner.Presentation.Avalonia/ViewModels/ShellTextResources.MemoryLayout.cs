@@ -164,17 +164,10 @@ internal sealed partial class ShellTextResources
 
     public string GetMemoryPlanSourceLabel(MemoryPlanSource source)
     {
-        if (!Enum.IsDefined(source.Kind))
-        {
-            throw new ArgumentOutOfRangeException(nameof(source), source.Kind, null);
-        }
-
         if (source.Kind is MemoryPlanSourceKind.Technical or MemoryPlanSourceKind.Localized)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(source.DisplayText);
-            return source.DisplayText;
         }
-
         return source.Kind switch
         {
             MemoryPlanSourceKind.NoOutput => NoOutputLabel,
@@ -202,17 +195,8 @@ internal sealed partial class ShellTextResources
 
     public static string GetCtrlRamRegionTechnicalLabel(CtrlRamRegionRole role)
     {
-        return role switch
-        {
-            CtrlRamRegionRole.Nf => "NF CtrlRAM",
-            CtrlRamRegionRole.Normal => "Normal CtrlRAM",
-            CtrlRamRegionRole.Mp => "MP CtrlRAM",
-            CtrlRamRegionRole.Vn => "VN CtrlRAM",
-            CtrlRamRegionRole.Vector => "Vector CtrlRAM",
-            CtrlRamRegionRole.DiffDlm => "DiffDLM",
-            CtrlRamRegionRole.Other => "CtrlRAM",
-            _ => throw new ArgumentOutOfRangeException(nameof(role), role, null),
-        };
+        string label = GetMemoryFocusLabel(role);
+        return role is CtrlRamRegionRole.DiffDlm or CtrlRamRegionRole.Other ? label : $"{label} CtrlRAM";
     }
 
     public string GetOutputLayoutStateLabel(
@@ -227,14 +211,11 @@ internal sealed partial class ShellTextResources
                 MemoryObservedChange.Unchanged => SelectLanguage("Unchanged", "未變更"),
                 MemoryObservedChange.NotObserved => disposition switch
                 {
-                    MemoryWorkflowDisposition.WillWrite or
-                    MemoryWorkflowDisposition.DpAbBase or
-                    MemoryWorkflowDisposition.TpaOverlay or
-                    MemoryWorkflowDisposition.TpbOverlay => SelectLanguage("Will write", "將寫入"),
+                    MemoryWorkflowDisposition.WillWrite or MemoryWorkflowDisposition.DpAbBase or
+                    MemoryWorkflowDisposition.TpaOverlay or MemoryWorkflowDisposition.TpbOverlay => SelectLanguage("Will write", "將寫入"),
                     MemoryWorkflowDisposition.WillReplace => SelectLanguage("Will replace", "將替換"),
                     MemoryWorkflowDisposition.Kept => OutputLayoutKeptStateLabel,
-                    MemoryWorkflowDisposition.Resolved or
-                    MemoryWorkflowDisposition.Blank => string.Empty,
+                    MemoryWorkflowDisposition.Resolved or MemoryWorkflowDisposition.Blank => string.Empty,
                     _ => throw new ArgumentOutOfRangeException(nameof(disposition), disposition, null),
                 },
                 _ => throw new ArgumentOutOfRangeException(nameof(observedChange), observedChange, null),
@@ -338,12 +319,7 @@ internal sealed partial class ShellTextResources
         MemoryWorkflowDisposition disposition)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceLabel);
-        return disposition is
-            MemoryWorkflowDisposition.WillWrite or
-            MemoryWorkflowDisposition.WillReplace or
-            MemoryWorkflowDisposition.DpAbBase or
-            MemoryWorkflowDisposition.TpaOverlay or
-            MemoryWorkflowDisposition.TpbOverlay
+        return MemoryLayoutSegment.IsWriteDisposition(disposition)
             ? SelectLanguage(
                 $"Output range will be written from {sourceLabel}.",
                 $"輸出範圍將由 {sourceLabel} 寫入。")

@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -69,26 +70,35 @@ public sealed class CliVersionSelfTestTests
         Assert.DoesNotContain(privateRoot, output.ToString(), StringComparison.Ordinal);
     }
 
-    /// <summary>Self-test rejects a selected replica below durable anti-rollback authority.</summary>
+    /// <summary>CLI prints the same Registry, authority and fallback facts exercised by Settings, in order.</summary>
     [Fact]
-    public async Task VersionSelfTestReturnsFailureForRegistryRollback()
+    public async Task VersionSelfTestUsesSharedRegistryAndCandidateOutcomes()
     {
-        var selfTest = new VersionEnvironmentSelfTestResult(
-            UpdateSourceRegistryLoadIssue.None,
-            [],
-            [new(1, UpdateSourceRegistryLoadIssue.None, 7, IsSelected: true)],
-            UpdateSourceRegistryIssue.RevisionRollback,
-            acceptedRegistryRevision: 8);
+        const string missing = "Registry replica 1: Role=Primary; Issue=RegistryMissing; Revision=; Selected=False";
+        const string selected = "Registry replica 2: Role=Backup 1; Issue=None; Revision=8; Selected=True";
+        const string accepted = "Accepted Registry revision: 8";
+        const string unavailable = "Candidate 1: Status=Latest; Catalog=SourceUnavailable; Package=; Newest=; Verified=False";
+
+        await AssertOutputAsync(VersionSelfTestCases.MissingRegistry, 1, "Registry: RegistryMissing", missing,
+            "Registry replica 2: Role=Backup 1; Issue=RegistryTimedOut; Revision=; Selected=False");
+        await AssertOutputAsync(VersionSelfTestCases.StateUnavailable, 1, "Registry: None",
+            "Registry authority: StateUnavailable", missing, selected);
+        await AssertOutputAsync(VersionSelfTestCases.Rollback, 1, "Registry: None",
+            "Registry authority: RevisionRollback", accepted, missing,
+            "Registry replica 2: Role=Backup 1; Issue=None; Revision=7; Selected=True");
+        await AssertOutputAsync(VersionSelfTestCases.Unverified, 1, "Registry: None", accepted, missing, selected, unavailable);
+        await AssertOutputAsync(VersionSelfTestCases.Partial, 0, "Registry: None", accepted, missing, selected, unavailable,
+            "Candidate 2: Status=Available; Catalog=None; Package=None; Newest=0.10.6; Verified=True");
+    }
+
+    private static async Task AssertOutputAsync(VersionEnvironmentSelfTestResult result, int expectedExit, params string[] lines)
+    {
         using var output = new StringWriter();
+        int exit = await CliApplication.RunVersionEnvironmentSelfTestAsync(
+            _ => ValueTask.FromResult(result), output, TestContext.Current.CancellationToken);
 
-        int exitCode = await CliApplication.RunVersionEnvironmentSelfTestAsync(
-            _ => ValueTask.FromResult(selfTest),
-            output,
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(1, exitCode);
-        Assert.Contains("Registry authority: RevisionRollback", output.ToString(), StringComparison.Ordinal);
-        Assert.Contains("Accepted Registry revision: 8", output.ToString(), StringComparison.Ordinal);
+        Assert.Equal(expectedExit, exit);
+        Assert.Equal(string.Join(Environment.NewLine, lines) + Environment.NewLine, output.ToString());
     }
 
     /// <summary>Malformed command arguments fail before any network or filesystem access.</summary>

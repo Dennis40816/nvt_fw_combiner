@@ -19,7 +19,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task NamingProposalGeneralPublicHostsMatchV2Async(string routeId, byte fillByte)
         {
             ArgumentNullException.ThrowIfNull(routeId);
-            using TempWorkspace workspace = TempWorkspace.Create("naming-proposal-general");
+            using var workspace = TempWorkspace.Create("naming-proposal-general");
             string ic = Comparison.RouteIdentity(routeId).IcId;
             string source = workspace.Write("source.bin", [0xA5, 0x5A]);
             GeneralMergeDraftState draft = new(new GeneralMergeOutputInitializer(16, fillByte), new GeneralMappingDraftState(
@@ -41,7 +41,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Comparison.CapturedOutput.WriteLine($"synthetic, not Golden | {routeId} | fill={fillByte}");
 
             await Comparison.CompareNamingProposalAndBuildAsync(v2, expectedSession, current, actualSession,
-                new Dictionary<string, string>(StringComparer.Ordinal), workspace,
+                workspace,
                 Assert.IsType<CapabilityActionReadinessSnapshot>(expected.Readiness),
                 Assert.IsType<CapabilityActionReadinessSnapshot>(actual.Readiness));
         }

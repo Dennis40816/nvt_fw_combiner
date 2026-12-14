@@ -66,6 +66,8 @@ internal sealed partial class ReplacePresentationViewModel
 
     public PlanningCardText ReplacePreview => Text.ReplacePreview;
 
+    internal WindowPublicationLease? WindowPublication { get; set; }
+
     /// <summary>Gets the independent General Replace base firmware slot.</summary>
     public FirmwareSlotViewModel ReplaceBaseSlot { get; } = new(
         CompositionSlotIds.ReplaceBase,
@@ -209,16 +211,16 @@ internal sealed partial class ReplacePresentationViewModel
 
     public CapabilityActionAvailability BuildAvailability => SelectedReplaceMode switch
     {
-        "" => ActiveSessionBuildBlockerResolver.ResolveWorkflowSelectionPending(),
-        CtrlRamReplaceMode => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        "" => CapabilityActionReadinessResolver.ResolveWorkflowSelectionPending(),
+        CtrlRamReplaceMode => CapabilityActionReadinessResolver.ResolveBuildAvailability(
             _ctrlRamReplaceSession.CurrentSnapshot,
             CtrlRamReplaceMode,
             _ctrlRamActionReadiness),
-        GeneralReplaceMode => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        GeneralReplaceMode => CapabilityActionReadinessResolver.ResolveBuildAvailability(
             _generalReplaceSession.CurrentSnapshot,
             GeneralReplaceMode,
             _generalReplaceActionReadiness),
-        _ => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(null, SelectedReplaceMode),
+        _ => CapabilityActionReadinessResolver.ResolveBuildAvailability(null, SelectedReplaceMode),
     };
 
     public IRelayCommand AddGeneralReplaceMappingCommand { get; }

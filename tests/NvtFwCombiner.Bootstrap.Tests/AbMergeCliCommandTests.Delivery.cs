@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -15,7 +16,7 @@ public sealed partial class AbMergeCliCommandTests
     [InlineData(true, false, false)]
     public async Task BuildUsesApplicationDeliveryDefaultAsync(bool dummy, bool loose, bool expectedBundle)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-cli-delivery");
+        using var workspace = TempWorkspace.Create("ab-cli-delivery");
         CompositionHostServices host = BootstrapTestHost.Services;
         CliChoiceRecordingExecution execution = CaptureDeliveryExecution(host);
         string[] mode = dummy ? ["--dp-mode", "dummy", "--acknowledge-non-tp-ff"]
@@ -50,7 +51,7 @@ public sealed partial class AbMergeCliCommandTests
     public async Task DefaultBundleAcceptsAFlashCodeAsync(string icId)
     {
         ArgumentNullException.ThrowIfNull(icId);
-        using TempWorkspace workspace = TempWorkspace.Create("ab-cli-default-additional");
+        using var workspace = TempWorkspace.Create("ab-cli-default-additional");
         CompositionHostServices host = BootstrapTestHost.Services;
         CliChoiceRecordingExecution execution = CaptureDeliveryExecution(host);
 
@@ -76,11 +77,131 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Equal(Path.GetFileNameWithoutExtension(bundle.OutputFileName), bundle.FolderName);
     }
 
+    /// <summary>One accepted TP supplies two confirmation rows and only one physical source copy.</summary>
+    [Fact]
+    public async Task SharedTpConfirmationRetainsBothRolesAndOneSourceAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-confirmation-shared-tp");
+        string tp = workspace.Write("tp.bin", CreateTp(0x80, 1));
+        CompositionHostServices host = BootstrapTestHost.Services;
+        Dictionary<string, string> inputs = new(StringComparer.Ordinal)
+        {
+            [CompositionAddressSpaceIds.DpAbInput] = workspace.Write("dp.bin", new byte[0x80000]),
+            [CompositionAddressSpaceIds.TpAInput] = tp,
+            [CompositionAddressSpaceIds.TpBInput] = tp,
+        };
+        CancellationToken token = TestContext.Current.CancellationToken;
+        CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(host, "NT51929", inputs, token);
+        Assert.True(prepared.Succeeded);
+        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, token);
+        CompositionOutputConfirmationSummary confirmation = Assert.IsType<CompositionOutputConfirmationSummary>(proposal.Confirmation);
+        Assert.Equal(inputs.Keys, confirmation.Inputs.Select(static input => input.BindingId));
+        Assert.Equal(["dp.bin", "tp.bin", "tp.bin"], confirmation.Inputs.Select(static input => input.SourceFileName));
+        Assert.Equal(["dp.bin", "tp.bin"], proposal.Sources.Select(static source => source.OriginalFileName));
+        Assert.Equal(proposal.Sources[1].Sha256, confirmation.Inputs[1].Sha256);
+        Assert.Equal(proposal.Sources[1].Sha256, confirmation.Inputs[2].Sha256);
+    }
+
+    /// <summary>Loose A FlashCode without an override passes both automatic paths to the accepted execution.</summary>
+    [Fact]
+    public async Task LooseAFlashCodeUsesBothPreparedNamesAsync()
+    {
+        using var workspace = TempWorkspace.Create("ab-cli-auto-additional");
+        CompositionHostServices host = BootstrapTestHost.Services;
+        CliChoiceRecordingExecution execution = CaptureDeliveryExecution(host);
+        CliRunResult run = await CliTestHarness.RunAbAsync(host,
+            ["build", "--profile", "51929", "--loose-files", "--include-a-flashcode",
+                "--dp-ab", workspace.Write("dp.bin", new byte[0x80000]),
+                "--tp-a", workspace.Write("a.bin", CreateTp(0x80, 1)),
+                "--tp-b", workspace.Write("b.bin", CreateTp(0x81, 2))],
+            TestContext.Current.CancellationToken, execution);
+
+        Assert.Equal(1, run.ExitCode);
+        AcceptedCompositionExecutionRequest request = Assert.Single(execution.Requests);
+        CompositionOutputPreparation prepared = host.CompositionOutputNaming.ResolveAcceptedOutput(request.AcceptedSession);
+        Assert.Null(request.OutputBundle);
+        Assert.Null(request.AutomaticOutputDirectory);
+        Assert.True(request.OutputPathUsesAutomaticName);
+        Assert.True(request.AdditionalDeliveryOutputPathUsesAutomaticName);
+        Assert.Equal(Path.GetFullPath(prepared.OutputName.FileName), request.OutputPath);
+        Assert.Equal(Path.GetFullPath(Assert.Single(prepared.AdditionalDeliveries).SuggestedFileName), request.AdditionalDeliveryOutputPath);
+    }
+
+    /// <summary>A failed loose A FlashCode write fails the command but keeps the committed primary output.</summary>
+    [Fact]
+    public async Task LooseAFlashCodeReadOnlyTargetFailsAndKeepsPrimaryAsync()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Only Windows refuses to replace a read-only file.");
+            return;
+        }
+
+        using var workspace = TempWorkspace.Create("ab-cli-loose-readonly");
+        string primaryPath = workspace.PathFor("ab.bin");
+        string dpPath = workspace.Write("dp.bin", new byte[0x80000]);
+        string tpAPath = workspace.Write("a.bin", CreateTp(0x80, 1));
+        string tpBPath = workspace.Write("b.bin", CreateTp(0x81, 2));
+        string aPath = workspace.Write(await PrepareAFlashCodeNameAsync(dpPath, tpAPath, tpBPath), []);
+        FileAttributes attributes = File.GetAttributes(aPath);
+        File.SetAttributes(aPath, attributes | FileAttributes.ReadOnly);
+        try
+        {
+            CliRunResult result = await CliTestHarness.RunAsync(
+                ["ab-merge", "build", "--profile", "NT51929", "--loose-files", "--include-a-flashcode",
+                    "--dp-ab", dpPath, "--tp-a", tpAPath, "--tp-b", tpBPath, "--output", primaryPath],
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(1, result.ExitCode);
+            Assert.Contains("delivery.ab-a-flashcode.failed", result.Error, StringComparison.Ordinal);
+            Assert.True(File.Exists(primaryPath));
+        }
+        finally
+        {
+            File.SetAttributes(aPath, attributes);
+        }
+    }
+
+    /// <summary>Either loose output aliasing an input must block both deliveries and preserve the firmware.</summary>
+    [Theory]
+    [InlineData(true, "A FlashCode output path must not overwrite AB input artifact")]
+    [InlineData(false, "Output path must not overwrite input artifact 'tp-b-input'")]
+    public async Task LooseBuildRejectsOutputPathThatAliasesInputAsync(bool aliasAFlashCode, string expectedError)
+    {
+        using var workspace = TempWorkspace.Create("ab-cli-loose-alias");
+        byte[] dp = new byte[0x80000];
+        byte[] tpA = CreateTp(0x80, 1);
+        byte[] tpB = CreateTp(0x81, 2);
+        string dpPath = workspace.Write("dp.bin", dp);
+        string tpAPath = workspace.Write("a.bin", tpA);
+        string tpBPath = workspace.Write("b.bin", tpB);
+        string aPath = workspace.PathFor(await PrepareAFlashCodeNameAsync(dpPath, tpAPath, tpBPath));
+        string primaryPath = aliasAFlashCode ? workspace.PathFor("ab.bin") : tpBPath;
+        if (aliasAFlashCode)
+        {
+            // The CLI always places A under its prepared name beside --output.
+            File.Move(dpPath, aPath);
+            dpPath = aPath;
+        }
+
+        CliRunResult result = await CliTestHarness.RunAsync(
+            ["ab-merge", "build", "--profile", "NT51929", "--loose-files", "--include-a-flashcode",
+                "--dp-ab", dpPath, "--tp-a", tpAPath, "--tp-b", tpBPath, "--output", primaryPath],
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(70, result.ExitCode);
+        Assert.Contains(expectedError, result.Error, StringComparison.Ordinal);
+        Assert.Equal(dp, await File.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken));
+        Assert.Equal(tpA, await File.ReadAllBytesAsync(tpAPath, TestContext.Current.CancellationToken));
+        Assert.Equal(tpB, await File.ReadAllBytesAsync(tpBPath, TestContext.Current.CancellationToken));
+        Assert.False(File.Exists(aliasAFlashCode ? primaryPath : aPath));
+    }
+
     /// <summary>An old explicit loose path requires an explicit loose-files option for Normal AB.</summary>
     [Fact]
     public async Task NormalOutputPathRequiresLooseFilesOptionAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-cli-output-delivery");
+        using var workspace = TempWorkspace.Create("ab-cli-output-delivery");
         CliRunResult result = await CliTestHarness.RunAsync(
             ["ab-merge", "build", "--profile", "NT51929",
                 "--dp-ab", workspace.Write("dp.bin", new byte[0x80000]),
@@ -91,6 +212,19 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Equal(64, result.ExitCode);
         Assert.Contains("--output requires --loose-files", result.Error, StringComparison.Ordinal);
         Assert.False(File.Exists(workspace.PathFor("output.bin")));
+    }
+
+    private static async Task<string> PrepareAFlashCodeNameAsync(string dpPath, string tpAPath, string tpBPath)
+    {
+        var slots = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [CompositionAddressSpaceIds.DpAbInput] = dpPath,
+            [CompositionAddressSpaceIds.TpAInput] = tpAPath,
+            [CompositionAddressSpaceIds.TpBInput] = tpBPath,
+        };
+        CompositionOutputPreparation prepared = await AbMergeTestSupport.PrepareOutputAsync(
+            BootstrapTestHost.Services, "NT51929", slots, TestContext.Current.CancellationToken);
+        return Assert.Single(prepared.AdditionalDeliveries).SuggestedFileName;
     }
 
     private static CliChoiceRecordingExecution CaptureDeliveryExecution(CompositionHostServices host)

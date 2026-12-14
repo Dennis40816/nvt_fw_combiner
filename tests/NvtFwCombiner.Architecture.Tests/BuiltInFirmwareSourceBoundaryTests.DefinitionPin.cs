@@ -60,7 +60,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
     private static bool HasHostPolicyPinCall(string source)
     {
         return PolicyPinCall().Count(source) == 1 &&
-            source.Contains("CanonicalCapabilityPolicyRoute policy = _policy.Value.Routes.First(route => route.Identity == identity);", StringComparison.Ordinal) &&
+            source.Contains("CanonicalCapabilityPolicyRoute policy = Publication.FindPolicy(identity)!;", StringComparison.Ordinal) &&
             source.Contains(".VerifyDefinitionPin(policy)", StringComparison.Ordinal);
     }
 

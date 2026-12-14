@@ -472,13 +472,12 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain("Stopwatch", lifecycle, StringComparison.Ordinal);
         Assert.Contains(
             typeof(PresentationHostServices).GetConstructors(),
-                constructor => constructor.GetParameters().Length == 12 &&
-                constructor.GetParameters()[^5].ParameterType ==
-                    typeof(Application.ExternalTools.IExternalProcessorEnvironmentLoader) &&
+                constructor => constructor.GetParameters().Length == 11 &&
                 constructor.GetParameters()[^4].ParameterType ==
+                    typeof(Application.ExternalTools.IExternalProcessorEnvironmentLoader) &&
+                constructor.GetParameters()[^3].ParameterType ==
                     typeof(ILocalFileStore) &&
-                constructor.GetParameters()[^3].ParameterType == typeof(string) &&
-                constructor.GetParameters()[^2].ParameterType == typeof(Application.UiPorts.IIcFileStateSession) &&
+                constructor.GetParameters()[^2].ParameterType == typeof(string) &&
                 constructor.GetParameters()[^1].ParameterType == typeof(Application.UiPorts.IVendorOptionsSession));
     }
 

@@ -115,7 +115,7 @@ public sealed partial class ApplicationBoundaryTests
         Assert.Contains("Channel.CreateBounded<CompositionRunProgressSnapshot>", progress, StringComparison.Ordinal);
         Assert.Contains("_feed?.Publish", progress, StringComparison.Ordinal);
         Assert.DoesNotContain("IProgress<", progress, StringComparison.Ordinal);
-        Assert.Contains("progress.Complete()", root, StringComparison.Ordinal);
+        Assert.Contains("progress?.Complete()", root, StringComparison.Ordinal);
         Assert.Contains(
             "progressPublisher.Report(CompositionRunPhase.PreparingReport, committedOutputId)",
             root,
@@ -201,7 +201,8 @@ public sealed partial class ApplicationBoundaryTests
         Assert.Contains("SourceStructureStart", writePlan, StringComparison.Ordinal);
         Assert.Contains("CanonicalBackupStructureStart", writePlan, StringComparison.Ordinal);
         Assert.Contains("CreateFromCanonicalBackup", writePlan, StringComparison.Ordinal);
-        Assert.Contains("RebaseToSourceStructure", writePlan, StringComparison.Ordinal);
+        Assert.Contains("sourceStructureStart, backupMetadata.StructureStart", writePlan, StringComparison.Ordinal);
+        Assert.DoesNotContain("RebaseToSourceStructure", writePlan, StringComparison.Ordinal);
         Assert.DoesNotContain("RebaseToCombinerSource", writePlan, StringComparison.Ordinal);
         Assert.Contains("SourceFirmwareVersionAndBarRange", runtimeEdit, StringComparison.Ordinal);
         Assert.Contains("SourceFirmwareSubVersionRange", runtimeEdit, StringComparison.Ordinal);

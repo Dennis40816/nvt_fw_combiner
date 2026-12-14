@@ -83,7 +83,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(1, processor.CallCount);
         Assert.Equal(evidence.Expected.Bytes, File.ReadAllBytes(outputPath));
-        using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Equal("nt51951-ctrlram-replace-fw1x-cascade", report.RootElement.GetProperty("ProfileId").GetString());
     }
 
@@ -114,7 +114,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(1, processor.CallCount);
         Assert.Equal(evidence.Expected.Bytes, File.ReadAllBytes(outputPath));
-        using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Equal("nt51950-ctrlram-replace-fw1x-cascade", report.RootElement.GetProperty("ProfileId").GetString());
     }
 
@@ -138,7 +138,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(1, processor.CallCount);
         Assert.Equal(reference, File.ReadAllBytes(outputPath));
-        using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         JsonElement warning = Assert.Single(
             report.RootElement.GetProperty("Issues").EnumerateArray(),
             static issue => issue.GetProperty("Code").GetString() == "DP_NONSTANDARD_SIZE_WARNING");
@@ -211,7 +211,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(1, processor.CallCount);
         Assert.Equal(reference, File.ReadAllBytes(outputPath));
-        using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         _ = Assert.Single(
             report.RootElement.GetProperty("Issues").EnumerateArray(),
             static issue => issue.GetProperty("Code").GetString() == "DP_NONSTANDARD_SIZE_WARNING");
@@ -608,7 +608,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
 
         Assert.Equal(control.OutputBytes.ToArray(), built.OutputBytes[..templateLength].ToArray());
         Assert.Equal(envelope[templateLength..], built.OutputBytes[templateLength..].ToArray());
-        using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(built));
+        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(built));
         JsonElement summary = report.RootElement.GetProperty("SourceEnvelope");
         Assert.Equal(templateLength, summary.GetProperty("LayoutTemplateCapacity").GetInt64());
         Assert.Equal(envelopeLength, summary.GetProperty("ActualOutputLength").GetInt64());
@@ -646,7 +646,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         byte[] reference)
     {
         bytes[CompositionSlotIds.ReplaceBase] = reference;
-        using TempWorkspace workspace = TempWorkspace.Create("ctrlram-envelope-build");
+        using var workspace = TempWorkspace.Create("ctrlram-envelope-build");
         paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), member, number, paths, bytes, null);
@@ -659,7 +659,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         Assert.Equal(ExperienceIds.CtrlRamReplace, context.ModeId);
         Assert.Null(context.BankReference);
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            BootstrapTestHost.Canonical, session, paths, true, workspace.PathFor("result.bin"),
+            BootstrapTestHost.Canonical, session, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, built.Status);
         return (built, session);

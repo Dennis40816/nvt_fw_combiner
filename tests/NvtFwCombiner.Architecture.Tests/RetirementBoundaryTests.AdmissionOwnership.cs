@@ -14,8 +14,8 @@ public sealed partial class RetirementBoundaryTests
     [InlineData("ProjectPostbuildAdmissionProcessor", "IcFiles/IcContractProjector.RuntimeAdmission.cs")]
     [InlineData("SourceEnvelopeViewIssues", "IcFiles/IcContractProjector.SourceEnvelope.cs")]
     [InlineData("ValidateRuntimeReferenceReplaceSourceRange", "V2/V2RuntimeReferenceAdmission.cs")]
-    [InlineData("AbNativeCountMismatch", "V2/V2BankReferenceAdmission.cs")]
-    [InlineData("ReadAbNativeCounts", "V2/V2BankReferenceAdmission.cs")]
+    [InlineData("AbNativeCountMismatch", "Composition/BankReferenceAdmission.cs")]
+    [InlineData("ReadAbNativeCounts", "Composition/BankReferenceAdmission.cs")]
     [InlineData("ValidateV2LocalBankPlan", "V2/V2BankReferenceAdmission.cs")]
     public void MovedAdmissionDefinitionsCannotReturnToCompilers(string method, string owner)
     {

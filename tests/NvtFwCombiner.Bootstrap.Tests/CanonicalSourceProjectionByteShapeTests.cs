@@ -185,7 +185,7 @@ public sealed class CanonicalSourceProjectionByteShapeTests
             composition.V2Details.OutputNamingRequirement.FileNameTemplate,
             icNumberSelection: icNumberSelection,
             resolvedCapability: resolvedCapability);
-        return await service.PreviewAsync(request, CancellationToken.None).ConfigureAwait(false);
+        return await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None).ConfigureAwait(false);
     }
 
     private static InputArtifactBinding CreateInputBinding(string profileId, string addressSpaceId)

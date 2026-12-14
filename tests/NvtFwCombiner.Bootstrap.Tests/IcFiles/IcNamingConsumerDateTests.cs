@@ -23,7 +23,8 @@ public sealed partial class IcNamingConsumerTests
             ? item
             : fixture.Cases[key[..key.LastIndexOf("|without=", StringComparison.Ordinal)]];
         NamingExecution execution = ExecuteConsumer(control, naming, instant);
-        return CompiledOutputNameResolver.Resolve(execution.Request,
+        return CompiledOutputNameResolver.Resolve(execution.Composition, naming.FileNameTemplate,
+            false, execution.Publication?.Inspection, execution.Publication?.Admission,
             new Dictionary<string, byte[]>(StringComparer.Ordinal), [], instant, runDateLocal: localRunDate);
     }
 

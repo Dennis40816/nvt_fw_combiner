@@ -20,25 +20,23 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
             "The General Merge V2 candidate is currently admitted only for explicitly registered members.", icId);
     }
 
-    internal static GeneralMergePlanningResult PlanGeneralMergeDraft(
+    internal static GeneralMergeAuthoringPlanResult PlanGeneralMergeDraft(
         ICanonicalCapabilityQuery catalog,
         string icId,
         GeneralMergeV2CandidateRegistration? registration,
         GeneralMergeDraftState draft,
-        GeneralSavedRuleResourcePolicy? savedRulePolicy,
         IReadOnlyDictionary<string, long> observedFileLengths,
         ResolvedCapability? retainedCapability,
         IBuiltInFirmwareSource firmwareSource)
     {
         GeneralMappingDraftState mappingDraft = draft.Mappings;
-        savedRulePolicy ??= mappingDraft.SavedRuleResourcePolicy;
         SavedRuleV2GeneralMergeAdmissionContext parent;
         if (firmwareSource is IcBuiltInFirmwareSource ic)
         {
             BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext> result = ic.ReadGeneralMergeParent(icId);
             if (result is BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Refused refused)
             {
-                return new(null, null, [], refused.Refusal.Fact == "GeneralMerge.RoutePublication"
+                return new(null, null, refused.Refusal.Fact == "GeneralMerge.RoutePublication"
                     ? [GeneralMergeMemberNotAdmitted(icId)] : result.GetIssues());
             }
             parent = result.Require();
@@ -51,34 +49,23 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
         GeneralTrustedParentResourcePolicy trustedParent =
             GeneralAuthoringAdmissionUseCase.CreateTrustedParentPolicy(
                 parent.ParentBinding.ProfileId,
-                mappingDraft,
-                parent.ParentBinding);
+                mappingDraft);
         GeneralAuthoringAdmissionResult admission =
             GeneralAuthoringAdmissionUseCase.ResolveCandidate(
                 mappingDraft,
                 draft.OutputInitializer.Capacity,
                 trustedParent,
-                observedFileLengths,
-                savedRulePolicy);
+                observedFileLengths);
         if (!admission.IsAdmitted)
         {
-            return new(null, admission, [], admission.ToCompositionIssues());
+            return new(null, admission, admission.ToCompositionIssues());
         }
 
-        if (!TryCreateGeneralMergeMappings(
-                admission,
-                out IReadOnlyList<ExplicitMapping> mappings,
-                out IReadOnlyList<AddressSpace> spaces,
-                out IReadOnlyList<InputArtifactBinding> bindings,
-                out IReadOnlyList<CompositionIssue> mappingIssues,
-                allowUnbound: true))
-        {
-            return new(null, admission, mappings, mappingIssues);
-        }
-
+        (IReadOnlyList<ExplicitMapping> mappings, IReadOnlyList<AddressSpace> spaces,
+            IReadOnlyList<InputArtifactBinding> bindings) = CreateGeneralMergeMappings(admission);
         if (spaces.Any(static space => space.Length > int.MaxValue))
         {
-            return new(null, admission, mappings, [new CompositionIssue(
+            return new(null, admission, [new CompositionIssue(
                 GeneralMergeV2CandidateInputLengthUnsupported,
                 "The General Merge V2 candidate accepts source inputs up to the supported in-memory composition size.",
                 "source")]);
@@ -92,7 +79,7 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
         CapabilityRouteResolutionResult resolution = catalog.ResolveDynamicRoute(identity.RouteId);
         if (!resolution.Succeeded)
         {
-            return new(null, admission, mappings, [new CompositionIssue(
+            return new(null, admission, [new CompositionIssue(
                 resolution.Issue!.Code,
                 resolution.Issue.Message)]);
         }
@@ -104,75 +91,41 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
                 retainedCapability.Identity == resolution.Route!.Identity;
             return !retainedPublicationMatches ||
                 retainedCapability.GeneralExecutionPlan is null
-                ? new(null, admission, mappings, [new CompositionIssue(
+                ? new(null, admission, [new CompositionIssue(
                     GeneralMergeV2CandidateCompilationUnexpected,
                     retainedPublicationMatches
                         ? "The retained General Merge compilation has no accepted execution plan."
                         : "The retained General Merge compilation belongs to another publication.")])
-                : new(
-                    new GeneralMergeCompiledPlan(
-                        mappingDraft,
-                        retainedCapability,
-                        bindings,
-                        admission.InputResources),
-                    admission,
-                    mappings,
-                    []);
+                : new(new GeneralMergeAuthoringPlan(mappingDraft, retainedCapability, admission.InputResources),
+                    admission, []);
         }
 
         BuiltInFirmwareSourceResult<CompiledComposition> compile = firmwareSource.CompileLogicalOutput(
-            new BuiltInGeneralMergeContractRequest(icId, draft.OutputInitializer, [.. spaces],
-                [.. mappings.Select(static mapping => new ExplicitMapping(
-                    mapping.MappingId,
-                    mapping.Sequence,
-                    mapping.OperationKind,
-                    mapping.SourceBindingId,
-                    mapping.SourceRange,
-                    mapping.TargetSpaceId,
-                    mapping.TargetRange,
-                    mapping.OverlapPolicy,
-                    mapping.Alignment,
-                    mapping.Reason,
-                    targetRegionId: null,
-                    provenance: mapping.Provenance))]));
+            new BuiltInGeneralMergeContractRequest(icId, draft.OutputInitializer, [.. spaces], [.. mappings]));
         try
         {
             return compile is not BuiltInFirmwareSourceResult<CompiledComposition>.Available available
-                ? new(null, admission, mappings, NormalizeGeneralMergeV2Issues(compile.GetIssues()))
+                ? new(null, admission, NormalizeGeneralMergeV2Issues(compile.GetIssues()))
                 : registration is not null && !IsExpectedGeneralMergeV2Candidate(available.Value, registration)
-                ? new(null, admission, mappings, [new CompositionIssue(
+                ? new(null, admission, [new CompositionIssue(
                     GeneralMergeV2CandidateCompilationUnexpected,
                     "The selected General Merge V2 artifact does not match the candidate admission contract.",
                     registration.ProfileId)])
                 : new(
-                    new GeneralMergeCompiledPlan(
+                    new GeneralMergeAuthoringPlan(
                         mappingDraft,
                         resolution.Route!.BindCompilation(available.Value)
                             .BindGeneralExecutionPlan(
                                 new AcceptedGeneralExecutionPlan(admission, bindings)),
-                        bindings,
                         admission.InputResources),
                     admission,
-                    mappings,
                     []);
         }
         catch (CompilationContextRefusalException exception)
         {
-            return new(null, admission, mappings, [new CompositionIssue(exception.Code, exception.Message, identity.RouteId)]);
+            return new(null, admission, [new CompositionIssue(exception.Code, exception.Message, identity.RouteId)]);
         }
     }
-
-    internal sealed record GeneralMergePlanningResult(
-        GeneralMergeCompiledPlan? Plan,
-        GeneralAuthoringAdmissionResult? Admission,
-        IReadOnlyList<ExplicitMapping> ExplicitMappings,
-        IReadOnlyList<CompositionIssue> Issues);
-
-    internal sealed record GeneralMergeCompiledPlan(
-        GeneralMappingDraftState MappingDraft,
-        ResolvedCapability Capability,
-        IReadOnlyList<InputArtifactBinding> MappingBindings,
-        IReadOnlyList<GeneralInputResource> InputResources);
 
     private static bool IsExpectedGeneralMergeV2Candidate(
         CompiledComposition composition,

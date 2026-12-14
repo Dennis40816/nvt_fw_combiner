@@ -14,7 +14,7 @@ internal static partial class IcRuleCompiler
     {
         private void AppendMappings()
         {
-            // Initialize already admitted mappings through V2. Keep the IC processor declaration check at its original stage.
+            // Runtime mappings have already passed shared admission. Keep the IC processor declaration check at its original stage.
             if (selection.Plan.UsesRuntimeMappings && selection.ActiveIntegritySteps.FirstOrDefault() is { } processor)
             {
                 _ = CompositionOperationDefinition.RunProcessor(processor.Id ?? processor.Run!,
@@ -42,7 +42,7 @@ internal static partial class IcRuleCompiler
                     throw selection.Error(IcFileErrorCode.InvalidField, mapping.MappingId);
                 }
 
-                IcRegion target = MappingTarget(policy, AdmitMappingPolicyRoot(policy), mapping);
+                IcRegion target = ValidateMappingTarget(policy, AdmitMappingPolicyRoot(policy), mapping);
                 if (target.Access is not ("explicit" or "whole") ||
                     (!selection.Plan.Traits.IsCtrlRam && mapping.Alignment != (target.Alignment ?? 1)) ||
                     (target.Access == "whole" && target.Range != mapping.TargetRange) ||
@@ -74,7 +74,7 @@ internal static partial class IcRuleCompiler
             IcAddressedRange root = AdmitMappingPolicyRoot(policy);
             foreach (ExplicitMapping mapping in request.Mappings)
             {
-                _ = MappingTarget(policy, root, mapping);
+                _ = ValidateMappingTarget(policy, root, mapping);
             }
         }
 
@@ -97,7 +97,7 @@ internal static partial class IcRuleCompiler
                 : root;
         }
 
-        private IcRegion MappingTarget(IcMappingPolicy policy, IcAddressedRange root, ExplicitMapping mapping)
+        private IcRegion ValidateMappingTarget(IcMappingPolicy policy, IcAddressedRange root, ExplicitMapping mapping)
         {
             return policy.AllowedRegions.Select(id => selection.Layout.Regions[id])
                 .Where(region => region.Origin == "map" && region.Space == root.Space &&
@@ -120,17 +120,6 @@ internal static partial class IcRuleCompiler
             return spaces is [string space]
                 ? new IcAddressedRange(space, new ByteRange(0, Spaces[CompositionAddressSpaceIds.OutputImage].Length))
                 : throw selection.Error(IcFileErrorCode.UnsupportedPlan, "general-address-space");
-        }
-
-        private void AdmitRuntimeReferenceInputs()
-        {
-            IReadOnlyList<CompositionIssue> issues = IcContractProjector.ValidateRuntimeReferenceRequest(selection, new(
-                request.Inputs.Select(static input => input is null ? null! : input.ToMappingBinding()),
-                request.Mappings));
-            if (issues.Count != 0)
-            {
-                throw CompilationError(selection, issues);
-            }
         }
 
         private int NextOperationSequence()
@@ -167,7 +156,7 @@ internal static partial class IcRuleCompiler
                 return;
             }
 
-            V2CompositionPlanCompiler.ValidateOperationOverlaps(selection.Plan.UserMappings.IsEmpty ? Operations
+            CompositionOperationAdmission.ValidateOperationOverlaps(selection.Plan.UserMappings.IsEmpty ? Operations
                 : [.. Operations.Where(static operation => operation.Kind != CompositionOperationKind.RunExternalProcessor)], issues);
         }
 

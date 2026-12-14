@@ -55,10 +55,10 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
         IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
         IcRuleSelection selection = Select(identity, declaration);
         IcPhysicalMapCompilationContext expected = Assert.IsType<IcFileResult<IcPhysicalMapCompilationContext>.Success>(
-            IcContractProjector.ProjectPhysicalContext(selection, source.ReadRuntimeIdentity(identity, declaration).Require(),
+            IcContractProjector.ProjectPhysicalContext(selection, source.Compilation.ReadRuntimeIdentity(identity, declaration).Require(),
                 identity.MapVariant)).Value;
 
-        IcPhysicalMapCompilationContext actual = source.ReadRuntimePhysicalContext(identity, declaration).Require();
+        IcPhysicalMapCompilationContext actual = source.Compilation.ReadRuntimePhysicalContext(identity, declaration).Require();
 
         Assert.Null(IcContractStructuralComparer.FirstDifference(expected.Geometry, actual.Geometry, "Geometry"));
         Assert.Equal(expected.IcIdentity, actual.IcIdentity);
@@ -79,7 +79,7 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
         IcCatalogSelectionDeclaration declaration = publication.Selections[0];
         CapabilityRouteIdentity identity = RouteIdentity(publication);
         IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
-        IcCompilationIdentity original = source.ReadRuntimeIdentity(identity, declaration).Require();
+        IcCompilationIdentity original = source.Compilation.ReadRuntimeIdentity(identity, declaration).Require();
         IcCompilationIdentity changed = new(original.ReceiptSha256, original.Tree, original.SourcePath, original.SourceH1,
             original.BindingId, original.RuleId, original.PlanId, original.NamingId, original.UnitH3, "other-layout", original.MemberId);
 
@@ -135,10 +135,10 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
     {
         IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
         BuiltInFirmwareCatalogBindings bindings = source.CreateCatalogBindings().Require();
-        CanonicalCapabilityCatalogSource catalog = new(bindings.LoadPolicy, bindings.IsDynamicRoute,
-            bindings.ResolveCompiledRoute, bindings.CreateDynamicRouteResolver,
-            (_, _) => source.CreateCapabilityDisclosure([], []).Require(),
-            bindings.LoadFullImageMetadataPlans, bindings.PreloadDependencies);
+        CanonicalCapabilityCatalogSource catalog = new(bindings with
+        {
+            LoadDisclosure = (_, _) => source.CreateCapabilityDisclosure([], []).Require(),
+        });
 
         CapabilityCatalogLoadResult result = catalog.Load(CancellationToken.None);
 

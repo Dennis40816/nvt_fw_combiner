@@ -17,8 +17,8 @@ public sealed partial class CompositionRunServiceTests
 
         Assert.False(progress.IsAttached);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateRequest(), build: false,
             progress,
             TestContext.Current.CancellationToken);
         List<CompositionRunProgressSnapshot> snapshots = await ReadProgressAsync(progress);
@@ -83,8 +83,8 @@ public sealed partial class CompositionRunServiceTests
             processor);
         var progress = new CompositionRunProgressFeed();
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateMultipleExternalProcessorRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateMultipleExternalProcessorRequest(), build: false,
             progress,
             TestContext.Current.CancellationToken);
         List<CompositionRunProgressSnapshot> snapshots = await ReadProgressAsync(progress);
@@ -112,8 +112,8 @@ public sealed partial class CompositionRunServiceTests
             new FakeClock([FirstTimestamp, SecondTimestamp]));
         var progress = new CompositionRunProgressFeed();
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateRequest(), build: false,
             progress,
             TestContext.Current.CancellationToken);
         List<CompositionRunProgressSnapshot> snapshots = await ReadProgressAsync(progress);
@@ -148,7 +148,7 @@ public sealed partial class CompositionRunServiceTests
         cancellationSource.Cancel();
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-            await service.PreviewAsync(CreateRequest(), progress, cancellationSource.Token));
+            await service.PreviewOrBuildAsync(CreateRequest(), build: false, progress, cancellationSource.Token));
         List<CompositionRunProgressSnapshot> snapshots = await ReadProgressAsync(progress);
 
         Assert.Equal(
