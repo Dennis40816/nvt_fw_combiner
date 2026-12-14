@@ -23,7 +23,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace destination = TempWorkspace.Create();
-        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926"));
+        MainWindowViewModel shell = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926", "nt51926-gen-flash"));
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputDeliveryConfirmationViewModel vm = shell.OutputDelivery;
         vm.SetParentDirectory(destination.Root);
