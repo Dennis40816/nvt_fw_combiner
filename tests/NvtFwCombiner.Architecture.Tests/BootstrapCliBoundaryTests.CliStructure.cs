@@ -87,7 +87,7 @@ public sealed partial class BootstrapCliBoundaryTests
             "SavedCompositionRuleV2Admission.ValidateGeneralMerge",
             StringComparison.Ordinal);
         int materializationIndex = draftLoader.IndexOf(
-            "new GeneralMergeDraftState",
+            "new GeneralMappingDraftState",
             StringComparison.Ordinal);
         Assert.True(admissionIndex >= 0);
         Assert.True(materializationIndex > admissionIndex);
