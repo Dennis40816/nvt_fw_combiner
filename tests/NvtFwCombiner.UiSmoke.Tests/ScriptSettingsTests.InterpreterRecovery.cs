@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -12,6 +13,51 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class ScriptSettingsTests
 {
+    /// <summary>Each Browse button updates only its own draft and leaves it intact on cancellation.</summary>
+    [AvaloniaFact]
+    public async Task InterpreterBrowsePicksAndCancelsForBothExecutables()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("interpreter-browse");
+        RecordingInterpreterSettings settings = new();
+        await using MergeOutputLayoutTestHost host = await HostAsync(workspace, new RecordingCatalog(), interpreterSettings: settings);
+        host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.Interpreters);
+        ScriptSettingsViewModel scripts = host.Shell.Settings.Scripts!;
+        await scripts.InterpreterEditor.LoadCommand.ExecutionTask!;
+        await scripts.LoadCommand.ExecutionTask!;
+        host.Render();
+        ScriptInterpretersPage page = InterpreterPage(host);
+        TextBox python = page.FindControl<TextBox>("PythonInterpreter")!;
+        TextBox powerShell = page.FindControl<TextBox>("PowerShellInterpreter")!;
+        string pythonPath = workspace.PathFor("python.exe");
+        string powerShellPath = workspace.PathFor("pwsh.exe");
+        using IStorageFile pythonFile = FirmwareBrowseProcessSmokeTests.CreateStorageItem<IStorageFile>(new Uri(pythonPath));
+        using IStorageFile powerShellFile = FirmwareBrowseProcessSmokeTests.CreateStorageItem<IStorageFile>(new Uri(powerShellPath));
+
+        Browse("PythonBrowseAction", [pythonFile]);
+        Assert.Equal(pythonPath, python.Text);
+        Assert.True(string.IsNullOrEmpty(powerShell.Text));
+        Browse("PythonBrowseAction", []);
+        Assert.Equal(pythonPath, python.Text);
+        Browse("PowerShellBrowseAction", [powerShellFile]);
+        Assert.Equal(powerShellPath, powerShell.Text);
+        Browse("PowerShellBrowseAction", []);
+        Assert.Equal(powerShellPath, powerShell.Text);
+        Assert.Equal(pythonPath, python.Text);
+        Assert.False(scripts.InterpreterEditor.HasError);
+        Assert.Empty(settings.Saves);
+
+        void Browse(string buttonName, IReadOnlyList<IStorageFile> files)
+        {
+            FirmwareBrowseProcessSmokeTests.StorageProviderProxy provider =
+                FirmwareBrowseProcessSmokeTests.SetFilePicker(host.Window, files);
+            Assert.True(page.FindControl<Button>(buttonName)!.Focus());
+            host.Press(PhysicalKey.Enter);
+            FilePickerOpenOptions options = Assert.IsType<FilePickerOpenOptions>(provider.OpenOptions);
+            Assert.False(options.AllowMultiple);
+            Assert.Equal(["*.exe"], Assert.Single(options.FileTypeFilter!).Patterns);
+        }
+    }
+
     /// <summary>A refused first catalog still allows independent settings edits and returns only after Ready.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]

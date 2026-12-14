@@ -6,18 +6,32 @@ namespace NvtFwCombiner.Application.Composition;
 
 public sealed partial class CompositionRunService
 {
-    private static List<OutputDifferenceSummary> CreateOutputDifferences(
+    private static (string? OutputSpaceId, string? ReferenceSpaceId, byte[]? ReferenceBytes) GetInspectionReference(
         CompositionRunRequest request,
-        CompositionExecutionResult execution,
+        CompositionExecutionStatus executionStatus,
         IReadOnlyDictionary<string, byte[]> inputBytes,
-        ReadOnlyMemory<byte> outputBytes)
+        int outputLength)
     {
-        if (execution.Status != CompositionExecutionStatus.Succeeded ||
+        if (executionStatus != CompositionExecutionStatus.Succeeded ||
             request.CompiledComposition.V2Details.CompositionKind != CompositionKind.Replace ||
             request.CompiledComposition.Plan.OutputInitialization.Kind != ImageInitializationKind.Reference ||
-            request.CompiledComposition.Plan.OutputInitialization.ReferenceSpaceId is not { } referenceSpaceId ||
-            !inputBytes.TryGetValue(referenceSpaceId, out byte[]? referenceBytes) ||
-            referenceBytes.Length != outputBytes.Length)
+            request.CompiledComposition.Plan.OutputInitialization.ReferenceSpaceId is not { } candidateSpaceId ||
+            !inputBytes.TryGetValue(candidateSpaceId, out byte[]? candidateBytes) ||
+            candidateBytes.Length != outputLength)
+        {
+            return (null, null, null);
+        }
+
+        return (request.CompiledComposition.Plan.OutputSpaceId, candidateSpaceId, candidateBytes);
+    }
+
+    internal static List<OutputDifferenceSummary> CreateOutputDifferences(
+        CompositionRunRequest request,
+        IReadOnlyDictionary<string, byte[]> inputBytes,
+        byte[]? referenceBytes,
+        ReadOnlyMemory<byte> outputBytes)
+    {
+        if (referenceBytes is null)
         {
             return [];
         }

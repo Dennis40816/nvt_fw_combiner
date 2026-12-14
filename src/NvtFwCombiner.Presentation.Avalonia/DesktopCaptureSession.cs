@@ -6,32 +6,14 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 namespace NvtFwCombiner.Presentation.Avalonia;
 
 /// <summary>Saved-report capture completion through the existing startup and window lifetime owners.</summary>
-internal sealed class DesktopCaptureSession
+internal sealed class DesktopCaptureSession(MainWindow window, UiLaunchOptions launchOptions,
+    StartupTraceSession startupTrace, PresentationHostServices hostServices,
+    ShellPreloadSession preloadSession, Action confirmedClose)
 {
-    private readonly MainWindow _window;
-    private readonly UiLaunchOptions _launchOptions;
-    private readonly StartupTraceSession _startupTrace;
-    private readonly PresentationHostServices _hostServices;
-    private readonly ShellPreloadSession _preloadSession;
-    private readonly Action _confirmedClose;
-
-    internal DesktopCaptureSession(MainWindow window, UiLaunchOptions launchOptions,
-        StartupTraceSession startupTrace, PresentationHostServices hostServices,
-        ShellPreloadSession preloadSession, Action confirmedClose)
-    {
-        _window = window;
-        _launchOptions = launchOptions;
-        _startupTrace = startupTrace;
-        _hostServices = hostServices;
-        _preloadSession = preloadSession;
-        _confirmedClose = confirmedClose;
-    }
-
     internal const int CaptureDeadlineSeconds = 300;
     internal Func<TimeSpan, CancellationToken, Task> DeadlineFactory { get; set; } = Task.Delay;
     internal string Phase { get; private set; } = "preload";
     private CancellationToken _captureToken;
-    private bool _captureCloseRequested;
     private Exception? _capturePreloadFailure;
     private readonly TaskCompletionSource _captureCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _captureFrameRequested = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -46,11 +28,6 @@ internal sealed class DesktopCaptureSession
 
     internal async Task GuardStartupAsync(Task startup, CancellationToken startupCancellation)
     {
-        if (_launchOptions.CapturePath is null)
-        {
-            await startup;
-            return;
-        }
         var captureCancellation = CancellationTokenSource.CreateLinkedTokenSource(startupCancellation);
         _captureToken = captureCancellation.Token;
         using var stopDeadline = new CancellationTokenSource();
@@ -66,16 +43,14 @@ internal sealed class DesktopCaptureSession
             {
                 CompleteCapture(70, Phase, $"Capture deadline of {CaptureDeadlineSeconds} seconds expired.");
                 captureCancellation.Cancel();
+                return;
             }
-            else
+            await startup;
+            if (CaptureExitCode is null)
             {
-                await startup;
-                if (CaptureExitCode is null)
-                {
-                    ShellPreloadStageSnapshot catalog = _preloadSession.CatalogStage;
-                    CompleteCapture(catalog.State == ShellPreloadStageState.Failed ? 1 : 70,
-                        "preload", catalog.CurrentAttempt?.Diagnostic ?? "Startup finished without capture completion.");
-                }
+                ShellPreloadStageSnapshot catalog = preloadSession.CatalogStage;
+                CompleteCapture(catalog.State == ShellPreloadStageState.Failed ? 1 : 70,
+                    "preload", catalog.CurrentAttempt?.Diagnostic ?? "Startup finished without capture completion.");
             }
         }
         catch (Exception exception)
@@ -118,15 +93,15 @@ internal sealed class DesktopCaptureSession
         {
             // Readiness is checked up to three times: hooks must be idempotent, with capture-only validation/effects.
             await context.AwaitTargetReadinessAsync(cancellationToken);
-            _startupTrace.Mark("startup-launch-options.ready");
+            startupTrace.Mark("startup-launch-options.ready");
             await context.AfterTargetPublicationAsync(cancellationToken);
             await context.AwaitTargetReadinessAsync(cancellationToken);
             Phase = "layout/frame";
             await AwaitCaptureSurfaceAsync(context.ViewModel, cancellationToken);
             await context.AwaitTargetReadinessAsync(cancellationToken);
             Phase = "draw/save";
-            await ScreenshotCapture.CaptureAsync(_hostServices.LocalFiles, _hostServices.LocalStateDirectory, _window, _launchOptions.CapturePath!,
-                context.ProtectedInputs, _launchOptions.OverwriteCapture, cancellationToken);
+            await ScreenshotCapture.CaptureAsync(hostServices.LocalFiles, hostServices.LocalStateDirectory, window, launchOptions.CapturePath!,
+                context.ProtectedInputs, launchOptions.OverwriteCapture, cancellationToken);
             CompleteCapture(context.CaptureCompletion.ExitCode, "published", context.CaptureCompletion.Diagnostic);
         }
         catch (DesktopCaptureFailureException exception)
@@ -154,14 +129,14 @@ internal sealed class DesktopCaptureSession
         TaskCompletionSource<ShellPreloadStageSnapshot> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
         void Observe(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
         {
-            ShellPreloadStageSnapshot report = _preloadSession.Stage(ShellPreloadSession.ReportStageId);
+            ShellPreloadStageSnapshot report = preloadSession.Stage(ShellPreloadSession.ReportStageId);
             if (report.State is ShellPreloadStageState.Succeeded or ShellPreloadStageState.Failed or
                 ShellPreloadStageState.DependencyBlocked or ShellPreloadStageState.Skipped or ShellPreloadStageState.Cancelled)
             {
                 _ = ready.TrySetResult(report);
             }
         }
-        _preloadSession.PropertyChanged += Observe;
+        preloadSession.PropertyChanged += Observe;
         try
         {
             Observe(null, new(null));
@@ -185,7 +160,7 @@ internal sealed class DesktopCaptureSession
         }
         finally
         {
-            _preloadSession.PropertyChanged -= Observe;
+            preloadSession.PropertyChanged -= Observe;
         }
     }
 
@@ -194,21 +169,21 @@ internal sealed class DesktopCaptureSession
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        await Dispatcher.UIThread.InvokeAsync(_window.UpdateLayout, DispatcherPriority.Loaded, cancellationToken);
-        if (!_window.IsVisible || _window.ClientSize.Width <= 0 || _window.ClientSize.Height <= 0)
+        await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Loaded, cancellationToken);
+        if (!window.IsVisible || window.ClientSize.Width <= 0 || window.ClientSize.Height <= 0)
         {
             throw new DesktopCaptureFailureException("layout", "The window client surface is not visible and laid out.");
         }
-        CompositionVisual visual = ElementComposition.GetElementVisual(_window) ??
+        CompositionVisual visual = ElementComposition.GetElementVisual(window) ??
             throw new DesktopCaptureFailureException("frame", "The window has no composition visual.");
         // This signal is the rendered batch, not an animation tick or dispatcher turn.
-        _window.InvalidateVisual();
+        window.InvalidateVisual();
         CompositionBatch batch = visual.Compositor.RequestCompositionBatchCommitAsync();
         _ = _captureFrameRequested.TrySetResult();
         await batch.Rendered.WaitAsync(cancellationToken);
-        await Dispatcher.UIThread.InvokeAsync(_window.UpdateLayout, DispatcherPriority.Loaded, cancellationToken);
+        await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Loaded, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        if (!ReferenceEquals(_window.DataContext, viewModel) || _window.ClosePhase != WindowClosePhase.Open)
+        if (!ReferenceEquals(window.DataContext, viewModel) || window.ClosePhase != WindowClosePhase.Open)
         {
             throw new DesktopCaptureFailureException("frame", "The report surface changed before capture.");
         }
@@ -216,30 +191,29 @@ internal sealed class DesktopCaptureSession
 
     internal bool CancelForClose()
     {
-        if (_launchOptions.CapturePath is null) { return false; }
+        if (launchOptions.CapturePath is null) { return false; }
         CompleteCapture(70, "cancel", "Capture was cancelled before publication.", requestClose: false);
         return true;
     }
 
     internal void CompleteCapture(int exitCode, string phase, string? diagnostic, bool requestClose = true)
     {
-        if (_launchOptions.CapturePath is null || CaptureExitCode is not null)
+        if (launchOptions.CapturePath is null || CaptureExitCode is not null)
         {
             return;
         }
         CaptureExitCode = exitCode;
         _ = _captureCompleted.TrySetResult();
-        _ = _startupTrace.Complete(exitCode == 0 ? "startup-capture.completed"
-            : exitCode == 70 ? "startup-capture.cancelled-or-unexpected" : "startup-capture.failed", _preloadSession.Stages);
-        if (requestClose && !_captureCloseRequested && _window.ClosePhase == WindowClosePhase.Open)
+        _ = startupTrace.Complete(exitCode == 0 ? "startup-capture.completed"
+            : exitCode == 70 ? "startup-capture.cancelled-or-unexpected" : "startup-capture.failed", preloadSession.Stages);
+        if (requestClose && window.ClosePhase == WindowClosePhase.Open)
         {
-            _captureCloseRequested = true;
             // Let StartupWork settle before the existing close owner drains admitted tasks.
-            Dispatcher.UIThread.Post(_confirmedClose);
+            Dispatcher.UIThread.Post(confirmedClose);
         }
         if (diagnostic is not null)
         {
-            CaptureError.WriteLine($"{phase} --capture '{_launchOptions.CapturePath}'{DesktopScreenshotCapture.DescribeProtectedInputs(_launchOptions.ProtectedInputs)}: {diagnostic}");
+            CaptureError.WriteLine($"{phase} --capture '{launchOptions.CapturePath}'{DesktopScreenshotCapture.DescribeProtectedInputs(launchOptions.ProtectedInputs)}: {diagnostic}");
         }
     }
 }

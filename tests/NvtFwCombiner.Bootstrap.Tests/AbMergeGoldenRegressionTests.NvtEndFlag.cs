@@ -36,7 +36,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         FirmwareNvtEndFlag.MarkerBytes.CopyTo(tpWithMarker.AsSpan(UncopiedTpMarker));
         var single = new TopologySelection(1, "1 IC", TopologySelectionSource.Requested, "test");
         using var workspace = TempWorkspace.Create("nfc-nt51950-ab-end-flag");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
 
         EndFlagBuild baseline = await BuildAbAsync(host, workspace, "NT51950", inputs[CompositionAddressSpaceIds.DpAbInput],
             inputs[CompositionAddressSpaceIds.TpAInput], inputs[CompositionAddressSpaceIds.TpBInput], "baseline", single);
@@ -66,7 +66,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         FirmwareNvtEndFlag.MarkerBytes.CopyTo(tpWithMarker.AsSpan(UncopiedTpMarker));
         using var workspace = TempWorkspace.Create("nfc-nt51951-ab-end-flag");
         using var referenceWorkspace = TempWorkspace.Create("nfc-nt51951-ab-end-flag-reference");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         byte[] expected = await RunPythonReferenceAsync(
             referenceWorkspace, "51951", dp, tp, tp, TestContext.Current.CancellationToken);
 
@@ -102,7 +102,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             ? CompositionAddressSpaceIds.TpBInput
             : CompositionAddressSpaceIds.TpAInput;
         using var workspace = TempWorkspace.Create("nfc-ab-end-flag-missing");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
 
         CompiledAuthoringSessionPreparation movedResult = await PrepareAbAsync(host, workspace, icId, dp,
             slot == CompositionAddressSpaceIds.TpAInput ? moved : tp,

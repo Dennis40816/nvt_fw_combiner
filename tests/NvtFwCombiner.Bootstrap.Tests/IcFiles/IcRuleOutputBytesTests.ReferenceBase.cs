@@ -29,12 +29,12 @@ public sealed partial class IcRuleOutputBytesTests
         selectedRecipe["bank"] = banks;
         using TempWorkspace workspace = TempWorkspace.Create("ic-reference-base-output");
         PreparedInputs inputs = await PrepareInputsAsync(route, recipe, capture, workspace);
-        PreparedProduct product = await PrepareProductAsync(route, JsonSerializer.SerializeToElement(selectedRecipe), inputs);
+        (PreparedProduct product, PreparedProduct ic) = await PrepareProductsAsync(route, JsonSerializer.SerializeToElement(selectedRecipe), inputs);
         IcRuleInventorySelection seed = new(file, selection.Binding.Id, layoutId, selection.Plan.Id, selection.Facts);
         IcCompiledRulePlan candidate = CompileCandidate(route, seed, product);
 
         byte[] expected = await ExecuteAsync(product, product.Composition.Plan);
-        byte[] actual = await ExecuteAsync(product, candidate.Plan);
+        byte[] actual = await ExecuteAsync(ic, candidate.Plan);
 
         Assert.Null(product.Composition.V2Details.Provenance.IcIdentity);
         Assert.True(expected.AsSpan().SequenceEqual(actual),

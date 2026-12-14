@@ -1,10 +1,18 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
 using System.Collections.Immutable;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.RuleRun;
+
+/// <summary>Adapter-owned identity. Application retains it without inspecting its implementation.</summary>
+public abstract record RuleRunHandle
+{
+    /// <summary>Creates an opaque adapter identity.</summary>
+    protected RuleRunHandle() { }
+}
 
 /// <summary>Display projection of the canonical step vocabulary; no kind grants execution capability.</summary>
 public enum RuleRunStepKind

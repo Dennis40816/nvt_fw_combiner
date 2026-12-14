@@ -432,6 +432,40 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
         }
     }
 
+    /// <summary>Blocks name a staged source without a directory.</summary>
+    [Fact]
+    public void PostbuildBlockRejectsSourceDirectory()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            CreateIntegrityFingerprintPlan(sourceFileName: "inputs/ctrlram.bin"));
+
+        Assert.Equal(new ArgumentException("Source file name must be a plain file name.", "sourceFileName").Message,
+            error.Message);
+    }
+
+    /// <summary>The firmware target must remain directly under the staging directory.</summary>
+    [Fact]
+    public void PostbuildProfileRejectsFirmwareDirectory()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            CreateIntegrityFingerprintPlan(firmwareFileName: "output/firmware.bin"));
+
+        Assert.Equal(new ArgumentException("Firmware file name must be a plain file name.", "firmwareFileName").Message,
+            error.Message);
+    }
+
+    /// <summary>Both postbuild names retain an embedded tab in the selected command plan. V0 pins today's result; the owner decides the union in V1.</summary>
+    [Fact]
+    public void PostbuildPlanRetainsEmbeddedTabsInSourceAndFirmwareNames()
+    {
+        // V0 pins current behavior; owner decides the union in V1.
+        LegacyCombinerPostbuildCommandPlan plan = CreateIntegrityFingerprintPlan(
+            sourceFileName: "ctrl\tram.bin", firmwareFileName: "firmware\t1.bin");
+
+        Assert.Equal("ctrl\tram.bin", Assert.Single(Assert.Single(plan.Commands).Blocks).SourceFileName);
+        Assert.Equal("firmware\t1.bin", plan.Profile.FirmwareFileName);
+    }
+
     private static long AlignUp(long value, int alignment)
     {
         return checked((value + alignment - 1) / alignment * alignment);
@@ -454,7 +488,9 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
             string stagedArtifactId = "artifact-a",
             long firmwareStart = 0x20,
             LegacyCombinerPostbuildAssemblyKind assemblyKind =
-                LegacyCombinerPostbuildAssemblyKind.InPlaceFirmwareImage)
+                LegacyCombinerPostbuildAssemblyKind.InPlaceFirmwareImage,
+            string sourceFileName = "ctrlram.bin",
+            string firmwareFileName = "firmware.bin")
     {
         var command = new LegacyCombinerPostbuildCommand(
             "postbuild",
@@ -465,7 +501,7 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
                 new LegacyCombinerBlockArgument(
                     "ctrlram",
                     LegacyCombinerBlockSourceKind.StagedArtifact,
-                    "ctrlram.bin",
+                    sourceFileName,
                     0,
                     new ByteRange(firmwareStart, 4),
                     stagedArtifactId),
@@ -474,7 +510,7 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
             "processor",
             "NT51999",
             "tool-binding",
-            "firmware.bin",
+            firmwareFileName,
             [command],
             [command],
             "test evidence",

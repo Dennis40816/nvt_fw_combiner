@@ -123,7 +123,7 @@ internal sealed record CanonicalGeneralParametersObservation(
     FirmwareConfigGeneralParametersFacts Facts, CanonicalEventBufferFieldObservation? EventBuffer);
 
 /// <summary>Projects canonical FirmwareConfig facts without selecting IC, IC Count, family, or route.</summary>
-public static partial class FirmwareConfigGeneralParametersProjector
+public static class FirmwareConfigGeneralParametersProjector
 {
     private const string MarkerCountMismatchCode = "firmware-config.marker-count-mismatch";
 
@@ -189,7 +189,7 @@ public static partial class FirmwareConfigGeneralParametersProjector
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         facts = null!;
-        MetadataInspectionResult? result = FindSingle(snapshot, bindingId);
+        MetadataInspectionResult? result = snapshot.FindSingle(FirmwareConfigGeneralParametersContract.StructureId, bindingId);
         return result is { State: MetadataInspectionState.Value } &&
             result.Resolution?.Resolved?.DecodedStructure is { } decoded &&
             TryProjectDecoded(decoded, result.PlanEntry.Definition.StructureDefinition, out facts);
@@ -199,25 +199,24 @@ public static partial class FirmwareConfigGeneralParametersProjector
         FirmwareMetadataStructure structure, out FirmwareConfigGeneralParametersFacts facts)
     {
         facts = null!;
-        var reader = new DecodedFactReader(decoded.Facts);
-        if (!reader.TryReadByte(FirmwareConfigGeneralParametersContract.TpFirmwareVersion, out byte firmwareVersion) ||
-            !reader.TryReadByte(FirmwareConfigGeneralParametersContract.TpFirmwareVersionComplement, out byte firmwareVersionBar) ||
-            !reader.TryReadByte(FirmwareConfigGeneralParametersContract.SensorCountX, out byte algorithmSensorCountX) ||
-            !reader.TryReadByte(FirmwareConfigGeneralParametersContract.SensorCountY, out byte algorithmSensorCountY) ||
-            !reader.TryReadUInt16(FirmwareConfigGeneralParametersContract.DisplayResolutionX, out ushort displayResolutionX) ||
-            !reader.TryReadUInt16(FirmwareConfigGeneralParametersContract.DisplayResolutionY, out ushort displayResolutionY) ||
-            !reader.TryReadByte(FirmwareConfigGeneralParametersContract.MaximumOperableFingers, out byte maximumFingerCount) ||
-            !reader.TryReadByte(FirmwareConfigGeneralParametersContract.ReportIrqType, out byte reportInterruptType) ||
-            !reader.TryReadByte(FirmwareConfigGeneralParametersContract.TpFirmwareSubVersion, out byte firmwareSubVersion) ||
-            !reader.TryReadUInt16(FirmwareConfigGeneralParametersContract.TpResolutionX, out ushort touchPanelResolutionX) ||
-            !reader.TryReadUInt16(FirmwareConfigGeneralParametersContract.TpResolutionY, out ushort touchPanelResolutionY) ||
-            !reader.TryReadByte(FirmwareConfigGeneralParametersContract.ObservedIcCount, out byte observedIcCount) ||
-            !reader.TryReadByte(FirmwareConfigGeneralParametersContract.OutermostIcMasterEnable, out byte outermostIcMasterEnable) ||
-            !reader.TryReadByte(FirmwareConfigGeneralParametersContract.CascadeEnable, out byte cascadeEnable) ||
-            !reader.TryReadByte(FirmwareConfigGeneralParametersContract.CommonFirmwareMajorVersion, out byte commonFirmwareMajorVersion) ||
-            !reader.TryReadByte(FirmwareConfigGeneralParametersContract.CommonFirmwareMinorVersion, out byte commonFirmwareMinorVersion) ||
-            !reader.TryReadByte(FirmwareConfigGeneralParametersContract.CommonFirmwareAdditionalVersion, out byte commonFirmwareAdditionalVersion) ||
-            !reader.TryReadUInt16(FirmwareConfigGeneralParametersContract.Pid, out ushort novatekProjectId))
+        if (!decoded.TryReadByte(FirmwareConfigGeneralParametersContract.TpFirmwareVersion, out byte firmwareVersion) ||
+            !decoded.TryReadByte(FirmwareConfigGeneralParametersContract.TpFirmwareVersionComplement, out byte firmwareVersionBar) ||
+            !decoded.TryReadByte(FirmwareConfigGeneralParametersContract.SensorCountX, out byte algorithmSensorCountX) ||
+            !decoded.TryReadByte(FirmwareConfigGeneralParametersContract.SensorCountY, out byte algorithmSensorCountY) ||
+            !decoded.TryReadUInt16(FirmwareConfigGeneralParametersContract.DisplayResolutionX, out ushort displayResolutionX) ||
+            !decoded.TryReadUInt16(FirmwareConfigGeneralParametersContract.DisplayResolutionY, out ushort displayResolutionY) ||
+            !decoded.TryReadByte(FirmwareConfigGeneralParametersContract.MaximumOperableFingers, out byte maximumFingerCount) ||
+            !decoded.TryReadByte(FirmwareConfigGeneralParametersContract.ReportIrqType, out byte reportInterruptType) ||
+            !decoded.TryReadByte(FirmwareConfigGeneralParametersContract.TpFirmwareSubVersion, out byte firmwareSubVersion) ||
+            !decoded.TryReadUInt16(FirmwareConfigGeneralParametersContract.TpResolutionX, out ushort touchPanelResolutionX) ||
+            !decoded.TryReadUInt16(FirmwareConfigGeneralParametersContract.TpResolutionY, out ushort touchPanelResolutionY) ||
+            !decoded.TryReadByte(FirmwareConfigGeneralParametersContract.ObservedIcCount, out byte observedIcCount) ||
+            !decoded.TryReadByte(FirmwareConfigGeneralParametersContract.OutermostIcMasterEnable, out byte outermostIcMasterEnable) ||
+            !decoded.TryReadByte(FirmwareConfigGeneralParametersContract.CascadeEnable, out byte cascadeEnable) ||
+            !decoded.TryReadByte(FirmwareConfigGeneralParametersContract.CommonFirmwareMajorVersion, out byte commonFirmwareMajorVersion) ||
+            !decoded.TryReadByte(FirmwareConfigGeneralParametersContract.CommonFirmwareMinorVersion, out byte commonFirmwareMinorVersion) ||
+            !decoded.TryReadByte(FirmwareConfigGeneralParametersContract.CommonFirmwareAdditionalVersion, out byte commonFirmwareAdditionalVersion) ||
+            !decoded.TryReadUInt16(FirmwareConfigGeneralParametersContract.Pid, out ushort novatekProjectId))
         {
             return false;
         }
@@ -263,7 +262,7 @@ public static partial class FirmwareConfigGeneralParametersProjector
             cascadeEnable)
         {
             EventBufferFormatVersion = structure.Fields.SingleOrDefault(static field =>
-                field.FieldId == FirmwareConfigGeneralParametersContract.EventBufferFormatVersion) is { WidthBytes: 1, Encoding: FirmwareMetadataEncoding.UnsignedInteger } && reader.TryReadByte(
+                field.FieldId == FirmwareConfigGeneralParametersContract.EventBufferFormatVersion) is { WidthBytes: 1, Encoding: FirmwareMetadataEncoding.UnsignedInteger } && decoded.TryReadByte(
                 FirmwareConfigGeneralParametersContract.EventBufferFormatVersion, out byte eventBuffer)
                 ? eventBuffer : null,
         };
@@ -277,7 +276,7 @@ public static partial class FirmwareConfigGeneralParametersProjector
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         diagnostic = null!;
-        MetadataInspectionResult? result = FindSingle(snapshot, bindingId: null);
+        MetadataInspectionResult? result = snapshot.FindSingle(FirmwareConfigGeneralParametersContract.StructureId, bindingId: null);
         if (result?.Resolution is not
             {
                 Failure: FirmwareMetadataStructureResolutionFailure.MarkerCardinalityMismatch,
@@ -294,62 +293,46 @@ public static partial class FirmwareConfigGeneralParametersProjector
         return true;
     }
 
-    private static MetadataInspectionResult? FindSingle(
-        MetadataInspectionSnapshot snapshot,
-        string? bindingId)
+    internal static FirmwareConfigGeneralParametersFacts? ReadFacts(ResolvedMetadataPlan plan,
+        ReadOnlyMemory<byte> image, long? expectedStructureStart,
+        out MetadataPlanEntry? entry, out FirmwareResolvedMetadataStructure? resolved,
+        MetadataInspectionSnapshot? inspection = null)
     {
-        MetadataInspectionResult[] matches =
+        ArgumentNullException.ThrowIfNull(plan);
+        entry = null;
+        resolved = null;
+        MetadataPlanEntry[] entries =
         [
-            .. snapshot.Results.Where(result =>
-                StringComparer.Ordinal.Equals(
-                    result.PlanEntry.Definition.StructureDefinition.Definition.DefinitionId,
-                    FirmwareConfigGeneralParametersContract.StructureId) &&
-                (bindingId is null ||
-                 StringComparer.Ordinal.Equals(
-                     result.PlanEntry.Definition.BindingId,
-                     bindingId))),
+            .. plan.Entries.Select(static item => item.Definition)
+                .Where(candidate => StringComparer.Ordinal.Equals(candidate.StructureDefinition.Definition.DefinitionId,
+                    FirmwareConfigGeneralParametersContract.StructureId))
+                .Take(2),
         ];
-        return matches.Length == 1 ? matches[0] : null;
-    }
-
-    private sealed class DecodedFactReader
-    {
-        private readonly Dictionary<string, FirmwareMetadataValue> _values;
-
-        internal DecodedFactReader(IEnumerable<FirmwareDecodedMetadataFact> facts)
+        if (entries.Length != 1)
         {
-            _values = facts.ToDictionary(
-                static fact => fact.FieldId,
-                static fact => fact.Value,
-                StringComparer.Ordinal);
+            return null;
         }
 
-        internal bool TryReadByte(string fieldId, out byte value)
+        entry = entries[0];
+        if (plan.Definition.FullImageContext is { } fullImage)
         {
-            value = 0;
-            if (!_values.TryGetValue(fieldId, out FirmwareMetadataValue? metadata) ||
-                metadata.UnsignedIntegerValue is not { } unsigned ||
-                unsigned > byte.MaxValue)
+            if (image.Length != fullImage.View.ImageMap.CapacityBytes) { return null; }
+            MetadataInspectionSnapshot snapshot = FirmwareMetadataInspector.InspectFullImage(plan,
+                new FirmwareArtifactPayload(entry.SpaceId, image.Span));
+            resolved = snapshot.FindSingle(FirmwareConfigGeneralParametersContract.StructureId, entry.BindingId)?.Resolution?.Resolved;
+        }
+        else
+        {
+            if (image.Length > entry.ImageMap.CapacityBytes ||
+                !StringComparer.Ordinal.Equals(entry.SpaceId, entry.StructureDefinition.ArtifactBindingId))
             {
-                return false;
+                return null;
             }
-
-            value = (byte)unsigned;
-            return true;
+            resolved = plan.ReadSource(entry, image, inspection);
         }
-
-        internal bool TryReadUInt16(string fieldId, out ushort value)
-        {
-            value = 0;
-            if (!_values.TryGetValue(fieldId, out FirmwareMetadataValue? metadata) ||
-                metadata.UnsignedIntegerValue is not { } unsigned ||
-                unsigned > ushort.MaxValue)
-            {
-                return false;
-            }
-
-            value = (ushort)unsigned;
-            return true;
-        }
+        return resolved is null ||
+            (expectedStructureStart is { } expected && resolved.LocatorOutcome.ResolvedRange.Range.Start != expected) ||
+            !TryProjectDecoded(resolved.DecodedStructure, entry.StructureDefinition, out FirmwareConfigGeneralParametersFacts facts)
+                ? null : facts;
     }
 }

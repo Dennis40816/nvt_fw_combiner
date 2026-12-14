@@ -120,7 +120,7 @@ public sealed partial class FixedLayoutEndFlagMigrationTests(IcRuleComparisonPro
             row => row.Identity.RouteId == route.RouteId).Identity;
         IcCatalogSelectionDeclaration declaration = route.Publication.Selections[0];
         IcBuiltInFirmwareRouteCompilation compiler = new(products.DynamicSource);
-        IcRuleSelection selection = compiler.SelectDynamicDeclaration(identity, declaration, declaration.Facts).Require();
+        IcRuleSelection selection = compiler.SelectDynamicDeclaration(identity, declaration, declaration.Facts, out _).Require();
 
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap map = compiler.ReadDynamicPhysicalFacts(
             identity, selection, [], null, declarationOnly: true).Require();

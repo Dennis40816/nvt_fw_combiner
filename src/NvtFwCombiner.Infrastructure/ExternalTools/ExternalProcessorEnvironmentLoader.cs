@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Threading.Channels;
-using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
@@ -624,7 +623,7 @@ internal sealed class ExternalProcessorEnvironmentLoader :
                 toolRoot,
                 stagingRoot,
                 runner,
-                [new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All)],
+                new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All),
                 deployment),
             readiness,
             manifests.Count,

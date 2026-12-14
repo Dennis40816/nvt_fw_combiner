@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Application.Capabilities;
 
 internal sealed partial class CanonicalCapabilityCompilerAdapter
 {
-    private MetadataPlanResolutionResult? ResolveSourceEnvelopeMetadataPlan(
+    MetadataPlanResolutionResult? IStandardMergeMetadataPlanQuery.ResolveSourceEnvelopeMetadataPlan(
         string icId,
         long dpInputLength)
     {
@@ -36,15 +36,14 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
                 "No valid canonical capability catalog is loaded.");
         }
 
-        if (GetStandardMapSelectionPrerequisite(normalizedIcId) is { } prerequisite)
+        if (TryGetPublishedStandardVersionRoute(normalizedIcId, out ResolvedCapabilityRoute? versionRoute,
+            out CanonicalMapSelectionPrerequisite? prerequisite, out _))
         {
-            if (dpInputLength != prerequisite.MapCapacity)
+            if (dpInputLength != prerequisite!.MapCapacity)
             {
                 return MetadataFailure(CapabilityCatalogIssueCodes.RouteUnavailable,
                     "The Standard DP length has no published exact metadata route.");
             }
-            _ = TryGetPublishedStandardVersionRoute(normalizedIcId,
-                out ResolvedCapabilityRoute? versionRoute, out _, out _);
             if (versionRoute is null)
             {
                 return MetadataFailure(CapabilityCatalogIssueCodes.RouteUnavailable,
@@ -80,7 +79,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         }
 
         bool compiled = TryCompilePublishedClassificationCandidate(
-            route, dpInputLength, [], out ResolvedCapability? capability);
+            route, [], out ResolvedCapability? capability, requestedMapCapacity: dpInputLength);
         return !IsCurrentPublishedRoute(routes.Snapshot, route)
             ? MetadataFailure(AuthoringSessionIssueCodes.StalePublication,
                 "The canonical Standard publication changed during metadata lookup.")
@@ -269,49 +268,23 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
     private bool TryGetBuiltInV2StandardMergeCompilation(
         string icId,
         long? dpInputLength,
-        out CompiledComposition? composition,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        return TryGetBuiltInV2StandardMergeCompilation(
-            icId,
-            dpInputLength,
-            out composition,
-            out _,
-            out issues);
-    }
-
-    private bool TryGetBuiltInV2StandardMergeCompilation(
-        string icId,
-        long? dpInputLength,
-        out CompiledComposition? composition,
-        out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        return TryGetBuiltInV2StandardMergeCompilation(
-            icId,
-            dpInputLength,
-            selectedInputSlotIds: null,
-            out composition,
-            out resolvedCapability,
-            out issues);
-    }
-
-    private bool TryGetBuiltInV2StandardMergeCompilation(
-        string icId,
-        long? dpInputLength,
         IReadOnlyCollection<string>? selectedInputSlotIds,
         out CompiledComposition? composition,
         out ResolvedCapability? resolvedCapability,
         out IReadOnlyList<CompositionIssue> issues)
     {
-        return TryCompileSourceEnvelopeExactLength(
-                icId,
-                dpInputLength,
-                selectedInputSlotIds,
-                out composition,
-                out resolvedCapability,
-                out issues) ||
-            TryCompilePublishedDynamicCapability(
+        return TryCompileSourceEnvelopeExactLength(icId, dpInputLength, selectedInputSlotIds,
+                out composition, out resolvedCapability, out issues) ||
+            TryCompileStandardWithoutEnvelope(icId, dpInputLength, selectedInputSlotIds,
+                out composition, out resolvedCapability, out issues);
+    }
+
+    private bool TryCompileStandardWithoutEnvelope(
+        string icId, long? dpInputLength, IReadOnlyCollection<string>? selectedInputSlotIds,
+        out CompiledComposition? composition, out ResolvedCapability? resolvedCapability,
+        out IReadOnlyList<CompositionIssue> issues)
+    {
+        return TryCompilePublishedDynamicCapability(
                 icId,
                 ExperienceIds.StandardMerge,
                 "selector-free",
@@ -394,10 +367,13 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         out ResolvedCapability? resolvedCapability,
         out IReadOnlyList<CompositionIssue> issues)
     {
-        if (GetStandardMapSelectionPrerequisite(icId) is { } prerequisite)
+        if (TryGetPublishedStandardVersionRoute(icId, out ResolvedCapabilityRoute? versionRoute,
+            out CanonicalMapSelectionPrerequisite? prerequisite, out issues))
         {
-            return TryCompileStandardVersionSelection(icId, capturedDp, prerequisite, selectedInputSlotIds,
-                out composition, out resolvedCapability, out issues);
+            composition = null;
+            resolvedCapability = null;
+            return versionRoute is not null && TryCompileStandardVersionSelection(versionRoute, capturedDp, prerequisite!,
+                selectedInputSlotIds, out composition, out resolvedCapability, out issues);
         }
         bool declared = TryGetStandardSourceEnvelopeRoutes(
             icId, out StandardSourceEnvelopeRoutes? routes, out issues);
@@ -411,7 +387,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
             }
 
             // Only profiles without a source-envelope declaration retain the legacy exact path.
-            return TryGetBuiltInV2StandardMergeCompilation(
+            return TryCompileStandardWithoutEnvelope(
                 icId, capturedDp.Length, selectedInputSlotIds,
                 out composition, out resolvedCapability, out issues);
         }
@@ -432,9 +408,9 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
                 "The selected Standard route is unavailable for authoring.")];
             return true;
         }
-        return CompileAndBindCapturedDynamicRoute(
-            routes.Snapshot, route, capturedDp.Length,
-            [new FirmwareArtifactPayload(CompositionAddressSpaceIds.DpInput, capturedDp.Span)],
-            selectedInputSlotIds, out composition, out resolvedCapability, out issues);
+        CompileAndBindDynamicRoute(route, capturedDp.Length, selectedInputSlotIds,
+            out composition, out resolvedCapability, out issues,
+            captured: (routes.Snapshot, [new FirmwareArtifactPayload(CompositionAddressSpaceIds.DpInput, capturedDp.Span)]));
+        return true;
     }
 }

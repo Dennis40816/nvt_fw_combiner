@@ -55,7 +55,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         var resolutions = new Dictionary<string, int>(StringComparer.Ordinal);
         int policyLoads = 0;
         int disclosureLoads = 0;
-        var source = new CanonicalCapabilityCatalogSource(
+        var source = new CanonicalCapabilityCatalogSource(new BuiltInFirmwareCatalogBindings(
             () =>
             {
                 policyLoads++;
@@ -86,7 +86,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
                     definitions,
                     dynamicDefinitions);
             },
-            CanonicalFullImageMetadataInventory.Create);
+            CanonicalFullImageMetadataInventory.Create,
+            static _ => { }));
 
         CapabilityCatalogLoadResult result = source.Load(
             TestContext.Current.CancellationToken);
@@ -166,7 +167,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         int attempt = 0;
         int currentAttempt = 0;
         int materializedRoutes = 0;
-        var source = new CanonicalCapabilityCatalogSource(
+        var source = new CanonicalCapabilityCatalogSource(new BuiltInFirmwareCatalogBindings(
             () =>
             {
                 currentAttempt = Interlocked.Increment(ref attempt);
@@ -186,7 +187,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
             },
             CanonicalDynamicRouteInventory.CreateResolver,
             CanonicalCapabilityDisclosureInventory.Create,
-            CanonicalFullImageMetadataInventory.Create);
+            CanonicalFullImageMetadataInventory.Create,
+            static _ => { }));
         var catalog = new CanonicalCapabilityCatalog(source);
 
         List<CanonicalCapabilityCatalogLoadUpdate> seed = await ReadUpdatesAsync(
@@ -223,7 +225,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         int attempt = 0;
         int currentAttempt = 0;
         int materializedRoutes = 0;
-        var source = new CanonicalCapabilityCatalogSource(
+        var source = new CanonicalCapabilityCatalogSource(new BuiltInFirmwareCatalogBindings(
             () =>
             {
                 currentAttempt = Interlocked.Increment(ref attempt);
@@ -236,7 +238,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
                 : CanonicalCompiledRouteInventory.Resolve(identity),
             CanonicalDynamicRouteInventory.CreateResolver,
             CanonicalCapabilityDisclosureInventory.Create,
-            CanonicalFullImageMetadataInventory.Create);
+            CanonicalFullImageMetadataInventory.Create,
+            static _ => { }));
         var catalog = new CanonicalCapabilityCatalog(source);
 
         CapabilityCatalogReloadResult seed = TerminalResult(await ReadUpdatesAsync(

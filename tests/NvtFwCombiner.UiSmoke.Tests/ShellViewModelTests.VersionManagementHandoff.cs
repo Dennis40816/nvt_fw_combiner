@@ -1472,6 +1472,29 @@ public sealed partial class VersionManagementSettingsTests
         Assert.Contains("remains open", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
     }
 
+    /// <summary>The version page reports a changed or unavailable state in the selected language.</summary>
+    [AvaloniaTheory]
+    [InlineData("English", "Activation could not be prepared because version state is unavailable or changed.")]
+    [InlineData("Traditional Chinese", "版本狀態目前無法使用或已變更，因此無法準備啟用。")]
+    public async Task ActivationPreparationShowsTheLocalizedStateRefusal(string language, string expected)
+    {
+        var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false))
+        {
+            FailActivationPreparation = true,
+        };
+        MainWindowViewModel shell = MainWindow.CreateStartupViewModel(
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
+        shell.SelectedLanguage = language;
+        shell.Settings.ApplyVersionSnapshot(experience.Current);
+        SettingsVersionRowViewModel installed = Assert.Single(shell.Settings.VersionRows,
+            row => row.Version == ManagedAppVersion.Parse("0.10.4"));
+
+        shell.Settings.RequestVersionPrimaryActionCommand.Execute(installed);
+        await shell.Settings.ConfirmVersionActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(expected, shell.Settings.VersionOperationStatus);
+    }
+
     /// <summary>A state-save failure during activation preparation never requests launcher handoff.</summary>
     [Fact]
     public async Task ActivationPreparationFailureRemainsVisibleWithoutClosing()

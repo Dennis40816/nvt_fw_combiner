@@ -91,9 +91,8 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             return false;
         }
 
-        writePlan = FirmwareConfigVersionWritePlan
-            .CreateFromCanonicalBackup(backupMetadata, edit.FirmwareVersion, edit.FirmwareSubVersion)
-            .RebaseToSourceStructure(sourceStart.Value);
+        writePlan = FirmwareConfigVersionWritePlan.CreateFromCanonicalBackup(
+            backupMetadata, sourceStart.Value, edit.FirmwareVersion, edit.FirmwareSubVersion);
         return true;
     }
 

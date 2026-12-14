@@ -21,7 +21,7 @@ internal static class GeneralRuleLowering
         }
 
         CompositionOperation[] operations = LowerGeneralMappingOperations(request.Mappings);
-        ValidateOperationOverlaps(operations, issues);
+        CompositionOperationAdmission.ValidateOperationOverlaps(operations, issues);
         return issues.Count == 0
             ? new CompositionPlan(request.OutputInitializer.ToImageInitialization(CompositionAddressSpaceIds.OutputImage),
                 [.. request.Bindings.Select(static binding => new AddressSpace(binding.BindingId,
@@ -54,7 +54,7 @@ internal static class GeneralRuleLowering
         V2ExplicitMappingInputBinding reference = bindings.Values.First(binding => binding.SlotId == referenceSlotId);
         if (reference.ExactLengthBytes != capacity)
         {
-            issues.Add(new CompositionIssue(RuntimeReferenceBindingInvalid,
+            issues.Add(new CompositionIssue(RuntimeReferenceMappingAdmission.RuntimeReferenceBindingInvalid,
                 "The reference binding must exactly match the declared output capacity."));
             return null;
         }
@@ -63,7 +63,7 @@ internal static class GeneralRuleLowering
             regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal));
         _ = ValidateRuntimeReferenceReplaceMappings(shape, capacity, regions, request, bindings, regionAccess, issues);
         CompositionOperation[] operations = LowerGeneralMappingOperations(request.Mappings);
-        ValidateOperationOverlaps(operations, issues);
+        CompositionOperationAdmission.ValidateOperationOverlaps(operations, issues);
         return issues.Count == 0
             ? new CompositionPlan(ImageInitialization.Reference(CompositionAddressSpaceIds.OutputImage,
                 reference.BindingId, capacity),

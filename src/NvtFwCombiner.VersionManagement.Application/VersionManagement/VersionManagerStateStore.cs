@@ -112,7 +112,7 @@ public interface IVersionManagerStateReader
     /// <summary>
     /// Loads state without guessing missing version identities. Implementations must return
     /// their ValueTask promptly and honor cancellation; callers may isolate and abandon a
-    /// read-only load after their own hard deadline.
+    /// read-only load on cancellation.
     /// </summary>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The fail-closed state result.</returns>
@@ -123,7 +123,7 @@ public interface IVersionManagerStateReader
 public interface IVersionManagerStateStore : IVersionManagerStateReader
 {
     /// <summary>Tries to own the store's canonical state path across one complete transaction.</summary>
-    /// <param name="waitTimeout">Maximum bounded contention wait.</param>
+    /// <param name="waitTimeout">Maximum contention wait, or <see cref="Timeout.InfiniteTimeSpan"/> to wait until acquisition or cancellation.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>An exclusive lease or a typed busy/unavailable outcome.</returns>
     ValueTask<VersionManagerWriteLeaseResult> TryAcquireWriteLeaseAsync(

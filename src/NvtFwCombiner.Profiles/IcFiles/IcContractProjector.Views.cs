@@ -48,7 +48,7 @@ internal static partial class IcContractProjector
                     throw new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact, selection.Plan.Mark,
                         "InputContract.SelectionGroups.NotApplicableReasons", id)), StringComparer.Ordinal)))];
         CompiledInputSpaceBinding[] bindings;
-        if (selection.Plan.Kind is ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralReplace)
+        if (selection.Plan.Traits.IsReference)
         {
             if (resolvedInputs.IsDefaultOrEmpty)
             {
@@ -61,7 +61,7 @@ internal static partial class IcContractProjector
                 return new CompiledInputSpaceBinding(input.BindingId, binding.Definition.SlotId, binding.Definition.InstancePolicy);
             })];
         }
-        else if (selection.Plan.Kind == ExperienceIds.GeneralMerge)
+        else if (selection.Plan.Traits.IsLogical)
         {
             string source = contract.Inputs[0].SlotId;
             bindings = [.. compiled.Plan.AddressSpaces.Where(static space => space.Mutability == AddressSpaceMutability.Immutable)
@@ -77,13 +77,6 @@ internal static partial class IcContractProjector
     private static IcFileResult<CompiledRegionAccessContract> ProjectDeclaredAccess(
         IcRuleSelection selection, IcViewContract contract, SourceEnvelopeExtent? sourceEnvelope)
     {
-        if (selection.Plan.Kind == ExperienceIds.GeneralMerge)
-        {
-            return contract.Access.IsEmpty && contract.Views.IsEmpty
-                ? new IcFileResult<CompiledRegionAccessContract>.Success(new CompiledRegionAccessContract([], []))
-                : new IcFileResult<CompiledRegionAccessContract>.Failure(new IcFileError(IcFileErrorCode.UnsupportedPlan,
-                    selection.Plan.Mark, "RegionAccessContract", "logical output cannot carry physical access or views"));
-        }
         IcFileResult<FirmwareMapGeometry?> memory = ProjectMemory(selection);
         if (memory is IcFileResult<FirmwareMapGeometry?>.Failure failure)
         {

@@ -124,7 +124,7 @@ internal ref struct DomainInvariantMessageHandler
     }
 }
 
-/// <summary>Canonical SHA-256 byte hashing and lowercase text validation.</summary>
+/// <summary>Canonical SHA-256 byte hashing and digest text validation.</summary>
 public static partial class CanonicalSha256
 {
     private static readonly SearchValues<char> _hexDigits = SearchValues.Create("0123456789abcdef");
@@ -133,6 +133,12 @@ public static partial class CanonicalSha256
     public static bool IsValid(ReadOnlySpan<char> value)
     {
         return value.Length == 64 && value.IndexOfAnyExcept(_hexDigits) < 0;
+    }
+
+    /// <summary>Tests script and runtime pins for exactly 64 ASCII hexadecimal characters in either case.</summary>
+    public static bool IsValidIgnoringCase([NotNullWhen(true)] string? value)
+    {
+        return value is not null && IsValid(value.ToLowerInvariant());
     }
 
     internal static string Require(string value, string parameterName)

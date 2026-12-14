@@ -42,7 +42,7 @@
               </StackPanel>
               <WrapPanel VerticalAlignment="Center">
                 <Label DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="DetectedBaseType" Classes="compactBadge slotBadge"
-                       Content="{Binding DetectedBaseTypeLabel}" IsVisible="{Binding Display.HasDetectedBaseType, ElementName=Root}" />
+                       Content="{Binding DetectedBaseTypeLabel}" IsVisible="{Binding HasDetectedBaseType, FallbackValue=False}" />
                 <Label DataContext="{Binding Display.Slot, ElementName=Root}" Classes="compactBadge slotBadge firmwareSlotRequirement availableInput"
                        Classes.optional="{Binding IsOptional}" Content="{Binding RequirementLabel}"
                        IsVisible="{Binding Display.IsRequirementLabelVisible, ElementName=Root}" />
@@ -51,7 +51,7 @@
                               behaviors:FocusToolTipBehavior.IsEnabled="True" Classes="slotStateAction"
                               Classes.checking="{Binding Display.IsSemanticStateChecking, ElementName=Root}" Classes.error="{Binding Display.IsSemanticStateError, ElementName=Root}"
                               Classes.notApplicable="{Binding Display.IsSemanticStateNotApplicable, ElementName=Root}"
-                              Classes.inspected="{Binding Display.IsSemanticStateInspected, ElementName=Root}"
+                              Classes.inspected="{Binding Display.Slot.IsSemanticStateInspected, ElementName=Root, FallbackValue=False}"
                               Classes.pendingInput="{Binding Display.IsSemanticStatePendingInput, ElementName=Root}"
                               Classes.verified="{Binding Display.IsSemanticStateVerified, ElementName=Root}" Classes.warning="{Binding Display.IsSemanticStateWarning, ElementName=Root}"
                               Focusable="{Binding !Display.IsSource, ElementName=Root}"
@@ -74,7 +74,7 @@
                   </ToolTip.Tip>
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <Path Width="16" Height="16" Classes="slotStateIcon" IsVisible="{Binding !Display.IsSource, ElementName=Root}"
-                          Data="{Binding Display.SemanticStateIconPathData, ElementName=Root}" Stretch="Uniform" />
+                          Data="{Binding Display.Slot.SemanticStateIconPathData, ElementName=Root}" Stretch="Uniform" />
                     <TextBlock VerticalAlignment="Center" Classes="firmwareSlotStatus" Text="{Binding Display.SemanticStateLabel, ElementName=Root}" />
                   </StackPanel>
                 </ToggleButton>
@@ -88,7 +88,7 @@
                   ToolTip.ShowDelay="300" ToolTip.Tip="{Binding Display.DisplayDetail, ElementName=Root}" ToolTip.VerticalOffset="8">
             <TextBlock Text="{Binding Display.DisplayNameWithSelectionContext, ElementName=Root}" TextWrapping="Wrap" />
           </Button>
-          <TextBlock DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="SlotSubtitle" Classes="mutedText" IsVisible="{Binding Display.HasSubtitle, ElementName=Root}"
+          <TextBlock DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="SlotSubtitle" Classes="mutedText" IsVisible="{Binding HasSubtitle, FallbackValue=False}"
                      Text="{Binding Subtitle}" TextWrapping="Wrap" />
           <StackPanel DataContext="{Binding Display.Slot, ElementName=Root}">
             <StackPanel.IsVisible>
@@ -99,15 +99,12 @@
             </StackPanel.IsVisible>
             <TextBlock Classes="mutedText" IsVisible="{Binding !Display.HasInputGuidanceFacts, ElementName=Root}" Text="{Binding Description}" TextWrapping="Wrap" />
             <StackPanel IsVisible="{Binding Display.HasInputGuidanceFacts, ElementName=Root}" Spacing="6">
-              <ItemsControl ItemsSource="{Binding InputGuidanceFacts}">
+              <ItemsControl ItemsSource="{Binding InputGuidanceFacts}" ItemTemplate="{StaticResource FirmwareSlotInformationFactTemplate}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
                     <UniformGrid Columns="{Binding FactColumnCount, ElementName=Root}" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <StaticResource ResourceKey="FirmwareSlotInformationFactTemplate" />
-                </ItemsControl.ItemTemplate>
               </ItemsControl>
               <TextBlock Classes="mutedText" IsVisible="{Binding HasInputGuidanceNote}"
                          Text="{Binding InputGuidanceNote}" TextWrapping="Wrap" />
@@ -116,32 +113,29 @@
           <TextBlock IsVisible="{Binding Display.IsGuidanceVisible, ElementName=Root}" Classes="firmwareSlotGuidance"
                      Text="{Binding Display.EmptyName, ElementName=Root}" TextWrapping="Wrap" />
           <TextBlock AutomationProperties.LiveSetting="Polite" Classes="slotStateDetail"
-                     IsVisible="{Binding Display.IsSemanticStateDetailVisible, ElementName=Root}"
+                     IsVisible="{Binding Display.Slot.IsSemanticStateDetailVisible, ElementName=Root, FallbackValue=False}"
                      Text="{Binding Display.Slot.SemanticStateText, ElementName=Root}" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="SlotFactsRegion" Grid.Row="1" Grid.Column="0" Margin="0,12,0,0" VerticalAlignment="Center" IsVisible="{Binding Display.HasFirmwareFacts, ElementName=Root}"
                     Spacing="{DynamicResource NfcSpace8}">
           <ItemsControl x:Name="PrimaryFirmwareFactsHost" HorizontalAlignment="Stretch"
-                        IsVisible="{Binding Display.HasFirmwareFacts, ElementName=Root}" ItemsSource="{Binding PrimaryFirmwareFacts}">
+                        IsVisible="{Binding Display.HasFirmwareFacts, ElementName=Root}" ItemsSource="{Binding PrimaryFirmwareFacts}" ItemTemplate="{StaticResource FirmwareSlotInformationFactTemplate}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <UniformGrid Columns="{Binding FactColumnCount, ElementName=Root}" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <StaticResource ResourceKey="FirmwareSlotInformationFactTemplate" />
-            </ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
 
         <StackPanel DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="SlotAdditionalFactsRegion" Grid.Row="3"
-                    Margin="0,8,0,0" IsVisible="{Binding Display.HasAdditionalFirmwareFacts, ElementName=Root}">
+                    Margin="0,8,0,0" IsVisible="{Binding HasAdditionalFirmwareFacts, FallbackValue=False}">
           <ToggleButton AutomationProperties.Name="{Binding AdditionalFirmwareFactsLabel}" Classes="quietDisclosure"
                         HorizontalAlignment="Left"
-                        IsChecked="{Binding IsAdditionalFirmwareFactsExpanded}" IsVisible="{Binding Display.HasAdditionalFirmwareFacts, ElementName=Root}">
+                        IsChecked="{Binding IsAdditionalFirmwareFactsExpanded}" IsVisible="{Binding HasAdditionalFirmwareFacts, FallbackValue=False}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="▸" IsVisible="{Binding !IsAdditionalFirmwareFactsExpanded}" />
-              <TextBlock Text="▾" IsVisible="{Binding Display.IsAdditionalFirmwareFactsExpanded, ElementName=Root}" />
+              <TextBlock Text="▾" IsVisible="{Binding IsAdditionalFirmwareFactsExpanded, FallbackValue=False}" />
               <TextBlock Text="{Binding AdditionalFirmwareFactsLabel}" />
             </StackPanel>
           </ToggleButton>
@@ -158,18 +152,15 @@
       <Border x:Name="DetailsDivider" Grid.Row="1" Grid.ColumnSpan="2" Margin="16,0,16,0"
               Height="1" VerticalAlignment="Top" IsHitTestVisible="False"
               Background="{DynamicResource NfcBorderMutedBrush}"
-              IsVisible="{Binding Display.IsAdditionalFirmwareFactsExpanded, ElementName=Root}" />
+              IsVisible="{Binding Display.Slot.IsAdditionalFirmwareFactsExpanded, ElementName=Root, FallbackValue=False}" />
       <ItemsControl DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="AdditionalFirmwareFactsHost" Grid.Row="1" Grid.Column="0" Margin="16,12,16,16"
-                    HorizontalAlignment="Stretch" IsVisible="{Binding Display.IsAdditionalFirmwareFactsExpanded, ElementName=Root}"
-                    ItemsSource="{Binding AdditionalFirmwareFacts}">
+                    HorizontalAlignment="Stretch" IsVisible="{Binding IsAdditionalFirmwareFactsExpanded, FallbackValue=False}"
+                    ItemsSource="{Binding AdditionalFirmwareFacts}" ItemTemplate="{StaticResource FirmwareSlotInformationFactTemplate}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
             <UniformGrid Columns="{Binding FactColumnCount, ElementName=Root}" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <StaticResource ResourceKey="FirmwareSlotInformationFactTemplate" />
-        </ItemsControl.ItemTemplate>
       </ItemsControl>
       <StackPanel x:Name="SlotActions" Grid.Column="1" Classes="slotActions" Classes.hasFile="{Binding Display.HasFile, ElementName=Root}" HorizontalAlignment="Right"
                   Margin="8,16,16,16" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">

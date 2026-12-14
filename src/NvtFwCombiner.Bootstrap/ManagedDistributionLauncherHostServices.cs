@@ -280,10 +280,11 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
     /// Runs local entry classification. Only SetupRequired receives the existing Setup experience.
     /// </summary>
     public async ValueTask<ManagedDistributionLauncherHostResult> RunAsync(
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action? showCheckingInstallation = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        ManagedLauncherEntryResult entry = await EntryCoordinator.RunAsync(cancellationToken)
+        ManagedLauncherEntryResult entry = await EntryCoordinator.RunAsync(cancellationToken, showCheckingInstallation)
             .ConfigureAwait(false);
         ManagedDistributionPayloadIssue issue =
             entry.Outcome == ManagedLauncherEntryOutcome.PayloadUnavailable
@@ -304,7 +305,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
                         entry.ManagedRoot,
                         RecoveryExperience,
                         RecoveryExecution,
-                        RunAsync)
+                        token => RunAsync(token))
                     : null,
                 ManagedDistributionPayloadIssue.None)
             : new(null, null, null, issue);

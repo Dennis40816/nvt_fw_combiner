@@ -2,7 +2,6 @@
 
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition;
-using NvtFwCombiner.Application.RuleRun;
 using NvtFwCombiner.Application.Tests.UiPorts;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
@@ -21,7 +20,7 @@ public sealed class UserScriptRunPreparationTests
         UserScriptRunPreparationResult.ConfirmationRequired result = Assert.IsType<UserScriptRunPreparationResult.ConfirmationRequired>(
             UserScriptRunPreparation.FromCatalog(snapshot, new()));
 
-        Assert.Equal<RuleRunConfirmation>(
+        Assert.Equal<UserScriptConfirmation>(
         [
             new("rule.script.approval-required", snapshot.Globals[0].Script.Name) { Sha256 = snapshot.Globals[0].Script.Sha256 },
             new("rule.script.approval-required", snapshot.Globals[1].Script.Name) { Sha256 = snapshot.Globals[1].Script.Sha256 },
@@ -112,14 +111,34 @@ public sealed class UserScriptRunPreparationTests
         UserScriptRunPreparationRequest preparation = new(7, hashes);
         ActiveSessionSnapshot session = new(ExperienceIds.GeneralMerge, default, default, "route", "fingerprint", true,
             "IC", "single", "map", [], [], [], null, null, []);
-        AcceptedCompositionExecutionRequest request = new(session, new Dictionary<string, string>(), true,
+        AcceptedCompositionExecutionRequest request = new(session, true,
             allowedScriptHashes: hashes, userScriptSettingsRevision: 7);
         hashes.Clear();
 
         Assert.Equal(new string('a', 64), Assert.Single(request.AllowedScriptHashes));
         Assert.True(request.AllowedScriptHashes.SetEquals(preparation.AllowedScriptHashes));
         Assert.Equal(preparation.ExpectedRevision, request.UserScriptSettingsRevision);
-        Assert.Empty(new AcceptedCompositionExecutionRequest(session, new Dictionary<string, string>(), true).AllowedScriptHashes);
+        Assert.Empty(new AcceptedCompositionExecutionRequest(session, true).AllowedScriptHashes);
+    }
+
+    /// <summary>Imported identities normalize an uppercase pin before it becomes a consent key.</summary>
+    [Fact]
+    public void ImportedScriptNormalizesUppercaseDigest()
+    {
+        UserScriptIdentity script = new("prepare.py", new string('A', 64));
+
+        Assert.Equal(new string('a', 64), script.Sha256);
+    }
+
+    /// <summary>A full-length digest with a non-hex digit fails identity admission.</summary>
+    [Fact]
+    public void ImportedScriptRejectsNonHexDigest()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            new UserScriptIdentity("prepare.py", new string('a', 63) + "g"));
+
+        Assert.Equal(new ArgumentException("Script identity requires a SHA-256 hex digest.", "sha256").Message,
+            error.Message);
     }
 
     /// <summary>Preparation retains the existing exact-hash admission rules.</summary>

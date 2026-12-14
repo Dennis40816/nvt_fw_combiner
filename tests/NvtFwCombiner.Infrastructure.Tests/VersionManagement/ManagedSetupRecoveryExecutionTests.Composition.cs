@@ -57,7 +57,7 @@ public sealed partial class ManagedSetupRecoveryExecutionTests
         ManagedSetupRecoveryExecutionResult result = await execution.ExecuteAsync(
             plan.Plan!,
             ManagedSetupRecoveryAction.RemoveIncompleteInstallation,
-            ManagedFirstInstallationExperience.WriterLeaseTimeout,
+            ManagedSetupRecoveryExecutionCoordinator.WriterLeaseTimeout,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedSetupRecoveryExecutionOutcome.Completed, result.Outcome);
@@ -94,7 +94,7 @@ public sealed partial class ManagedSetupRecoveryExecutionTests
         ManagedSetupRecoveryExecutionResult result = await execution.ExecuteAsync(
             plan.Plan!,
             ManagedSetupRecoveryAction.ConvergeReady,
-            ManagedFirstInstallationExperience.WriterLeaseTimeout,
+            ManagedSetupRecoveryExecutionCoordinator.WriterLeaseTimeout,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedSetupRecoveryExecutionOutcome.Completed, result.Outcome);
@@ -138,7 +138,7 @@ public sealed partial class ManagedSetupRecoveryExecutionTests
         ManagedSetupRecoveryExecutionResult result = await execution.ExecuteAsync(
             plan.Plan!,
             plan.Plan!.Action,
-            ManagedFirstInstallationExperience.WriterLeaseTimeout,
+            ManagedSetupRecoveryExecutionCoordinator.WriterLeaseTimeout,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedSetupRecoveryExecutionOutcome.RecoveryRequired, result.Outcome);
@@ -172,7 +172,7 @@ public sealed partial class ManagedSetupRecoveryExecutionTests
         ManagedSetupRecoveryExecutionResult result = await execution.ExecuteAsync(
             plan.Plan!,
             plan.Plan!.Action,
-            ManagedFirstInstallationExperience.WriterLeaseTimeout,
+            ManagedSetupRecoveryExecutionCoordinator.WriterLeaseTimeout,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedSetupRecoveryExecutionOutcome.ManualInterventionRequired, result.Outcome);

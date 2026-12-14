@@ -8,52 +8,35 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class IcBuiltInFirmwareSource
 {
-    private BuiltInFirmwareSourceResult<CanonicalCompiledRoute> ReadStaticProduct(CapabilityRouteIdentity identity)
+    internal BuiltInFirmwareSourceResult<CanonicalCompiledRoute> ReadCompiledRoute(CapabilityRouteIdentity identity)
     {
         ArgumentNullException.ThrowIfNull(identity);
         if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
         {
             return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(refused.Refusal);
         }
-        if (ValidateDeclaredAssociation() is { } association)
+        if (Publication.ValidateDeclaredAssociation() is { } association)
         {
             return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(association);
         }
-        IcPublishedRoute? row = FindDynamicPublication(identity);
-        CanonicalCapabilityPolicyRoute? policy = _policy.Value.Routes.FirstOrDefault(route => route.Identity == identity);
-        if (row is null || policy is null)
+        if (Publication.FindDynamicPublication(identity) is not { } published || Publication.FindPolicy(identity) is not { } policy)
         {
             return Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].CanonicalPublication");
         }
-        if (identity.WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge) ||
-            row.Publication.Selections.Length != 1)
-        {
-            return Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].StaticSelection");
-        }
-        IcCatalogSelectionDeclaration declaration = row.Publication.Selections[0];
-        IcFileResult<IcRuleSelection> selected = IcRuleSelector.Select(_catalog.Value.Require(),
-            identity.IcId, declaration.BindingId, declaration.Facts);
-        if (selected is IcFileResult<IcRuleSelection>.Failure selectionFailure)
-        {
-            return IcBuiltInFirmwarePublication.StaticProjectionFailure<CanonicalCompiledRoute>(identity, selectionFailure.Error);
-        }
-        IcRuleSelection selection = ((IcFileResult<IcRuleSelection>.Success)selected).Value;
-        if (selection.Ic.SourcePath != declaration.SourcePath || selection.Layout.Id != declaration.LayoutId ||
-            selection.Plan.Id != declaration.PlanId || selection.Plan.Kind != identity.WorkflowId)
-        {
-            return Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].ExactSelection");
-        }
+        (IcPublishedRoute row, IcCatalogRouteFacts facts) = published;
         if (row.Profiles.Any(static profile => profile.SourceEnvelopeScope is null))
         {
             return Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].CompilationContract.SourceEnvelopeScope");
         }
-        if (_compilation.IsRuntimeDynamic(identity))
+        if (identity.WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge) ||
+            IcBuiltInFirmwareRouteCompilation.IsRuntimeDynamic(row, facts))
         {
             return Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].StaticSelection");
         }
+        IcRuleSelection selection = facts.Selections[0].Selection;
         try
         {
-            return CompileStaticProduct(identity, row, declaration, selection);
+            return CompileStaticProduct(policy, row, facts);
         }
         catch (IcBindingException exception)
         {
@@ -72,28 +55,28 @@ internal sealed partial class IcBuiltInFirmwareSource
     }
 
     private BuiltInFirmwareSourceResult<CanonicalCompiledRoute> CompileStaticProduct(
-        CapabilityRouteIdentity identity, IcPublishedRoute row,
-        IcCatalogSelectionDeclaration declaration, IcRuleSelection selection)
+        CanonicalCapabilityPolicyRoute policy, IcPublishedRoute row, IcCatalogRouteFacts facts)
     {
-        if (row.Profiles is not [IcPublishedProfile { StaticTrace: not null }])
+        CapabilityRouteIdentity identity = policy.Identity;
+        IcRuleSelection selection = facts.Selections[0].Selection;
+        if (row.Profiles is not [IcPublishedProfile { StaticTrace: not null } profile])
         {
             return Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].StaticTrace");
         }
         IcRuleCompileRequest request = IcBuiltInFirmwarePublication.StaticCompileRequest(selection);
         BuiltInFirmwareSourceResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)> admission =
-            CompilePublishedPlan(identity, declaration, request);
+            CompilePublishedPlan(row, facts.Selections[0], request);
         if (admission is BuiltInFirmwareSourceResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>.Refused refused)
         {
             return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(refused.Refusal);
         }
         (IcCompiledRulePlan compiled, IcPublishedPlanBinding binding) = admission.Require();
-        BuiltInFirmwareSourceResult<IcCatalogRouteFacts> joined = ReadRuntimeSelections(identity, [binding]);
+        BuiltInFirmwareSourceResult<IcCatalogRouteFacts> joined = JoinRuntimeSelections(policy, facts, [binding]);
         return joined is BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Refused joinRefusal
             ? new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(joinRefusal.Refusal)
-            : !binding.Matches(identity.RouteId, joined.Require().Selections[0]) ||
-            binding.PlanFingerprint != CompiledComposition.FingerprintRulePlan(compiled.Plan)
+            : !binding.Matches(identity.RouteId, joined.Require().Selections[0])
             ? Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].CompilationContract.CurrentPlanBinding")
-            : row.Profiles is not [IcPublishedProfile profile] || identity.IcCountVariant != "selector-free"
+            : identity.IcCountVariant != "selector-free"
             ? Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].StaticProfile/Topology")
             : Publication.MaterializeStaticProduct(identity, profile, selection, compiled, request, binding);
     }

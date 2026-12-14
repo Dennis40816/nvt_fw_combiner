@@ -1,7 +1,57 @@
+using System.Diagnostics.CodeAnalysis;
+using NvtFwCombiner.Domain.Composition;
+using static NvtFwCombiner.Cli.CliApplication;
+
 namespace NvtFwCombiner.Cli;
 
 internal static class CliOptionParser
 {
+    internal static async Task<(ParsedCliOptions? Options, int ExitCode)> ParseCommandAsync(
+        string command, string[] args, IReadOnlyCollection<string> values,
+        IReadOnlyCollection<string> repeatable, IReadOnlyCollection<string> flags,
+        TextWriter output, TextWriter error)
+    {
+        if (args.Length == 0 || args[0] == "--help")
+        {
+            await WriteUsageAsync(output, command).ConfigureAwait(false);
+            return (null, args.Length == 0 ? UsageError : Success);
+        }
+
+        string action = args[0];
+        if (action is not ("preview" or "build"))
+        {
+            await error.WriteLineAsync($"error: unknown {command} command '{action}'").ConfigureAwait(false);
+            return (null, UsageError);
+        }
+
+        bool general = command == ExperienceIds.GeneralMerge;
+        List<string> names = ["--profile", "--report", CliBundleOptions.ParentOption, CliBundleOptions.NameOption,
+            .. values, .. repeatable];
+        if (!general || action == "build")
+        {
+            names.Add("--output");
+        }
+
+        if (!TryParse(args[1..], names, repeatable, flags, error, out ParsedCliOptions options,
+                allowUnrecognizedOptionValues: general))
+        {
+            return (null, UsageError);
+        }
+
+        // AB validates DP mode before bundle syntax.
+        return command == ExperienceIds.AbMerge || CliBundleOptions.TryValidateCombination(action, options.Values, error)
+            ? (options, Success)
+            : (null, UsageError);
+    }
+
+    internal static bool TrySplitAssignment(string value, out string key, out string path)
+    {
+        int separator = value.IndexOf('=', StringComparison.Ordinal);
+        key = separator > 0 ? value[..separator].Trim() : string.Empty;
+        path = separator > 0 ? value[(separator + 1)..].Trim() : string.Empty;
+        return separator > 0 && separator < value.Length - 1;
+    }
+
     internal static bool TryParse(
         string[] args,
         IReadOnlyCollection<string> valueOptions,
@@ -77,6 +127,18 @@ internal sealed record ParsedCliOptions(
     IReadOnlyDictionary<string, List<string>> MultiValues,
     IReadOnlySet<string> Flags)
 {
+    internal bool RequireOption(string name, TextWriter error, [NotNullWhen(true)] out string? value,
+        bool allowBlank = true)
+    {
+        if (Values.TryGetValue(name, out value) && (allowBlank || !string.IsNullOrWhiteSpace(value)))
+        {
+            return true;
+        }
+
+        error.WriteLine($"error: {name} is required");
+        return false;
+    }
+
     internal List<string> GetValues(string optionName)
     {
         return MultiValues.TryGetValue(optionName, out List<string>? values)

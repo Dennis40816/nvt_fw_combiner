@@ -83,6 +83,8 @@ public sealed class CtrlRamBaseBankInspection
     public CompiledInputVersionObservation? DpVersion { get; }
     /// <summary>Bank-local canonical structure byte, or null when its optional read cannot resolve.</summary>
     public byte? EventBufferFormatVersion { get; }
+    /// <summary>Canonical name of this bank's observed Event Buffer byte, if listed.</summary>
+    public string? EventBufferDisplayName => EventBufferFormatObservation.GetDetectedDisplayName(EventBufferFormatVersion);
     /// <summary>This bank's own TP SVN stamp through the exact Standard plan of the bank length; its range stays bank-local.</summary>
     public TpSvnObservation? TpSvn { get; }
     /// <summary>Bank-specific validation issues.</summary>

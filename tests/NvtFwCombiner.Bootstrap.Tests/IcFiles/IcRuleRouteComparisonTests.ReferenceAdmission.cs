@@ -50,7 +50,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             V2CompositionPlanCompileResult rejected = CompileV2(invalid);
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-                Comparison.Products.DynamicSource.CompileRuntimeReferenceReplace(identity, declaration, captures, invalid, topology)).Refusal;
+                Comparison.Products.DynamicSource.Compilation.CompileRuntimeReferenceReplace(identity, declaration, captures, invalid, topology)).Refusal;
             Assert.False(rejected.IsCompiled);
             Assert.Equal(code, Assert.Single(rejected.Issues).Code);
             Assert.Equal(BuiltInFirmwareSourceRefusalKind.CompilationRejected, refusal.Kind);
@@ -58,7 +58,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(code, Assert.IsType<IcFileError>(refusal.IcError).Subject);
             Assert.Equivalent(Assert.Single(rejected.Issues), Assert.Single(refusal.CompilationIssues), strict: true);
             CompiledComposition expected = Assert.IsType<CompiledComposition>(CompileV2(valid).CompiledComposition);
-            CompiledComposition actual = Comparison.Products.DynamicSource.CompileRuntimeReferenceReplace(identity, declaration, captures, valid, topology).Require();
+            CompiledComposition actual = Comparison.Products.DynamicSource.Compilation.CompileRuntimeReferenceReplace(identity, declaration, captures, valid, topology).Require();
             Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, actual.Plan));
             Assert.Equal(CompiledComposition.FingerprintRulePlan(expected.Plan), CompiledComposition.FingerprintRulePlan(actual.Plan));
 

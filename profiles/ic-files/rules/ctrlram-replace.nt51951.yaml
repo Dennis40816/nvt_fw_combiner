@@ -1,5 +1,6 @@
 # NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
 # Plans are complete named rule declarations; IC variants return layout names only.
+loader-version: 2
 schema-version: 1
 ic-refs: ["NT51951"]
 rule: "ctrlram-replace.nt51951"
@@ -11,57 +12,13 @@ naming:
     id: "nt51951-ctrlram-replace-fw1x-cascade"
 plans:
   -
-    id: "ctrlram-replace-for-nt51951-ctrlram-fw1x-cascade-tp-work"
-    kind: "ctrlram-replace"
-    uses-inputs: ["reference-base", "ctrlram-source"]
-    initial:
-      kind: "clone"
-      input: "reference-base"
-      length:
-        extent: "output"
-    settings: []
-    user-mappings:
-      -
-        input: "ctrlram-source"
-        root: "flash-image"
-        allowed-regions: ["normal-ctrlram", "vn-ctrlram", "diff-ctrlram"]
-        overlap: "reject"
-        length-policy: "exact"
-        on-protected: "enforce"
-    option-defaults: []
-    pre: []
-    steps:
-      -
-        kind: "integrity"
-        id: "postbuild-cascade"
-        run: "nt51951-fw1x-cascade-combiner-for-nt51951-ctrlram-fw1x-cascade-tp-work"
-    post: []
+    copy-from: ["rules/ctrlram-replace.nt51950.yaml", "ctrlram-replace-for-nt51950-ctrlram-fw1x-cascade-tp-work"]
+    rename:
+      nt51950: "nt51951"
   -
-    id: "ctrlram-replace-for-nt51951-ctrlram-fw200-single-tp-work"
-    kind: "ctrlram-replace"
-    uses-inputs: ["reference-base", "ctrlram-source"]
-    initial:
-      kind: "clone"
-      input: "reference-base"
-      length:
-        extent: "output"
-    settings: []
-    user-mappings:
-      -
-        input: "ctrlram-source"
-        root: "flash-image"
-        allowed-regions: ["nf-ctrlram", "normal-ctrlram", "vn-ctrlram"]
-        overlap: "reject"
-        length-policy: "exact"
-        on-protected: "enforce"
-    option-defaults: []
-    pre: []
-    steps:
-      -
-        kind: "integrity"
-        id: "postbuild-single"
-        run: "nt51951-fw200-single-combiner-for-nt51951-ctrlram-fw200-single-tp-work"
-    post: []
+    copy-from: ["rules/ctrlram-replace.nt51950.yaml", "ctrlram-replace-for-nt51950-ctrlram-fw200-single-tp-work"]
+    rename:
+      nt51950: "nt51951"
 contracts:
   -
     id: "nt51951-ctrlram-replace-fw200-single"
@@ -159,80 +116,7 @@ contracts:
         space: "output-image"
         region: "header-copy"
   -
-    id: "nt51951-ctrlram-replace-fw1x-cascade"
-    access:
-      -
-        region: "header-crc-a11c"
-        access: "hidden"
-        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
-      -
-        region: "header-crc-a130"
-        access: "hidden"
-        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
-      -
-        region: "header-dlm-crc-a134-a180"
-        access: "hidden"
-        reason: "Only the declared Legacy Combiner processor may recalculate cascade DLM CRC 1 through 19."
-      -
-        region: "nf-ctrlram"
-        access: "hidden"
-        reason: "Exact-2-IC Cascade preserves active Diff NF from the immutable reference; no independent NF source is accepted."
-      -
-        region: "normal-ctrlram"
-        access: "explicit-range"
-        reason: "Copy at most 0x5C00 bytes; oversized immutable input is truncated by the profile-declared CtrlRAM rule."
-      -
-        region: "vn-ctrlram"
-        access: "explicit-range"
-        reason: "Copy at most 0x20FC bytes and preserve the reference tail when the immutable source is shorter."
-      -
-        region: "header-copy"
-        access: "hidden"
-        reason: "Only the declared Legacy Combiner processor may refresh the 0x200-byte TP header copy and its CRC words."
-      -
-        region: "diff-ctrlram"
-        access: "explicit-range"
-        reason: "Copy only the active 0x0910-byte Diff CtrlRAM prefix from the required 0x1400-byte source record and preserve its 0x0AF0-byte Diff NF tail."
-      -
-        region: "fw-config-backup"
-        access: "hidden"
-        reason: "Only the declared postbuild processor may copy the primary 0x0780-byte FWConfig to the fixed 0x36000 Backup."
-    views:
-      -
-        id: "processor-image"
-        space: "output-image"
-        region: "flash-image"
-      -
-        id: "header-crc-a11c-output"
-        space: "output-image"
-        region: "header-crc-a11c"
-      -
-        id: "header-crc-a130-output"
-        space: "output-image"
-        region: "header-crc-a130"
-      -
-        id: "header-dlm-crc-a134-a180-output"
-        space: "output-image"
-        region: "header-dlm-crc-a134-a180"
-      -
-        id: "normal-ctrlram-output"
-        space: "output-image"
-        region: "normal-ctrlram"
-      -
-        id: "vn-ctrlram-output"
-        space: "output-image"
-        region: "vn-ctrlram"
-      -
-        id: "header-copy-output"
-        space: "output-image"
-        region: "header-copy"
-      -
-        id: "diff-ctrlram-output"
-        space: "output-image"
-        region: "diff-ctrlram"
-      -
-        id: "fw-config-backup-output"
-        space: "output-image"
-        region: "fw-config-backup"
-    extends: "nt51951-ctrlram-replace-fw200-single"
+    copy-from: ["rules/ctrlram-replace.nt51950.yaml", "nt51950-ctrlram-replace-fw1x-cascade"]
+    rename:
+      nt51950: "nt51951"
 default-contract: "nt51951-ctrlram-replace-fw1x-cascade"

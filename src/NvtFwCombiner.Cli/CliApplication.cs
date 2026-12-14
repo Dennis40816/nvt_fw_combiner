@@ -8,10 +8,10 @@ namespace NvtFwCombiner.Cli;
 /// <summary>Runs the command-line application through the production composition services.</summary>
 public static partial class CliApplication
 {
-    private const int Success = 0;
-    private const int CompositionFailed = 1;
-    private const int UsageError = 64;
-    private const int SoftwareError = 70;
+    internal const int Success = 0;
+    internal const int CompositionFailed = 1;
+    internal const int UsageError = 64;
+    internal const int SoftwareError = 70;
 
     /// <summary>Runs one command-line invocation and returns the process exit code.</summary>
     public static Task<int> RunAsync(
@@ -62,10 +62,11 @@ public static partial class CliApplication
 
         try
         {
+            string[] tail = args[1..];
             if (args[0] == "version-self-test")
             {
                 return await RunVersionSelfTestCommandAsync(
-                    args[1..],
+                    tail,
                     output,
                     error,
                     locators => CompositionHostServices.CreateVersionManagementExperience(
@@ -86,33 +87,23 @@ public static partial class CliApplication
             _ = await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
                 progress: null,
                 cancellationToken).ConfigureAwait(false);
-            if (args is ["doctor"])
+            Task<int> command = args[0] switch
             {
-                ISystemInformationService diagnostics =
-                    host.CreateSystemInformationService(Version);
-                return await RunDoctorAsync(diagnostics, output, cancellationToken).ConfigureAwait(false);
-            }
-
-            return args[0] switch
-            {
-                "workflows" => await RunWorkflowsAsync(
-                    services.Capabilities, services.CtrlRamAuthoring, args[1..], output, error).ConfigureAwait(false),
-                "profiles" => await RunProfilesAsync(
-                    services.Capabilities, args[1..], output, error).ConfigureAwait(false),
-                ExperienceIds.StandardMerge => await RunStandardMergeAsync(
-                    services, host.LocalFiles, args[1..], output, error, cancellationToken).ConfigureAwait(false),
-                ExperienceIds.AbMerge => await AbMergeCliCommandHandler.RunAsync(
-                    services, host.LocalFiles, args[1..], output, error, cancellationToken).ConfigureAwait(false),
-                ExperienceIds.GeneralMerge => await MergeCliCommandHandler.RunAsync(
-                    services, args[1..], output, error, cancellationToken).ConfigureAwait(false),
-                "saved-rule" => await SavedRuleCliCommandHandler.RunAsync(
-                    services.SavedRuleAuthoring, args[1..], output, error, cancellationToken)
-                    .ConfigureAwait(false),
-                ExperienceIds.CtrlRamReplace => await ReplaceCliCommandHandler.RunAsync(
-                    services, host.LocalFiles, args[1..], output, error, cancellationToken)
-                    .ConfigureAwait(false),
-                _ => await UnknownCommandAsync(args[0], error).ConfigureAwait(false),
+                "doctor" when tail.Length == 0 => RunDoctorAsync(host.CreateSystemInformationService(Version), output, cancellationToken),
+                "workflows" => RunWorkflowsAsync(services.Capabilities, services.CtrlRamAuthoring, tail, output, error),
+                "profiles" => RunProfilesAsync(services.Capabilities, tail, output, error),
+                ExperienceIds.StandardMerge => RunStandardMergeAsync(
+                    services, host.LocalFiles, tail, output, error, cancellationToken),
+                ExperienceIds.AbMerge => AbMergeCliCommandHandler.RunAsync(
+                    services, host.LocalFiles, tail, output, error, cancellationToken),
+                ExperienceIds.GeneralMerge => MergeCliCommandHandler.RunAsync(
+                    services, tail, output, error, cancellationToken),
+                "saved-rule" => SavedRuleCliCommandHandler.RunAsync(services.SavedRuleAuthoring, tail, output, error, cancellationToken),
+                ExperienceIds.CtrlRamReplace => ReplaceCliCommandHandler.RunAsync(
+                    services, host.LocalFiles, tail, output, error, cancellationToken),
+                _ => UnknownCommandAsync(args[0], error),
             };
+            return await command.ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -33,7 +33,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         string change,
         string expectedCode)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-refusal");
+        using var workspace = TempWorkspace.Create("nfc-selected-file-refusal");
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
         RecordingFileDestinations destinations = new();
@@ -63,7 +63,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [InlineData(ExperienceIds.CtrlRamReplace)]
     public async Task BuildChecksEachUnchangedInputOnce(string workflowId)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-unchanged");
+        using var workspace = TempWorkspace.Create("nfc-selected-file-unchanged");
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
         RecordingFileDestinations destinations = new();
@@ -86,7 +86,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [InlineData(ExperienceIds.CtrlRamReplace)]
     public async Task BuildAcceptsSelectedFilesRestoredBeforeTheCheck(string workflowId)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-restored");
+        using var workspace = TempWorkspace.Create("nfc-selected-file-restored");
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
@@ -107,7 +107,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [InlineData(ExperienceIds.CtrlRamReplace)]
     public async Task BuildUsesAcceptedBytesWhenPathsChangeAfterTheCheck(string workflowId)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-after-check");
+        using var workspace = TempWorkspace.Create("nfc-selected-file-after-check");
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
         RecordingFileDestinations destinations = new(() =>
@@ -132,14 +132,14 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [InlineData(ExperienceIds.CtrlRamReplace)]
     public async Task PreviewKeepsAcceptedBytesWithoutCheckingSelectedPaths(string workflowId)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-preview");
+        using var workspace = TempWorkspace.Create("nfc-selected-file-preview");
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
         ChangeSelectedFiles(fixture.ExpectedPaths, workspace, "delete");
 
         CompositionRunResult result = await execution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(fixture.Session, fixture.Paths, build: false,
+            new AcceptedCompositionExecutionRequest(fixture.Session, build: false,
                 actionReadiness: fixture.Readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
@@ -156,7 +156,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [InlineData(ExperienceIds.CtrlRamReplace)]
     public async Task BuildRefusesUnreadableSelectedInputs(string workflowId)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-unreadable");
+        using var workspace = TempWorkspace.Create("nfc-selected-file-unreadable");
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root, new UnauthorizedAccessException("Injected read denial."));
         RecordingFileDestinations destinations = new();
@@ -188,7 +188,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [InlineData(ExperienceIds.CtrlRamReplace, 1)]
     public async Task BuildRefusalIdentifiesOnlyTheChangedBinding(string workflowId, int changedIndex)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-one-change");
+        using var workspace = TempWorkspace.Create("nfc-selected-file-one-change");
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root);
         RecordingFileDestinations destinations = new();
@@ -214,7 +214,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [InlineData(ExperienceIds.CtrlRamReplace)]
     public async Task BuildCancellationDuringFileCheckDoesNotPrepareDestination(string workflowId)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-cancellation");
+        using var workspace = TempWorkspace.Create("nfc-selected-file-cancellation");
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken);
@@ -241,7 +241,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     [InlineData(ExperienceIds.CtrlRamReplace)]
     public async Task BuildReportsInspectionInstabilityAsContentMismatch(string workflowId)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-instability");
+        using var workspace = TempWorkspace.Create("nfc-selected-file-instability");
         BuildFileCase fixture = await PrepareBuildFileCaseAsync(workflowId, workspace);
         CountingIdentityInspector inspector = new(workspace.Root, new SelectedFileChangedDuringInspectionException());
         RecordingFileDestinations destinations = new();
@@ -265,7 +265,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     public async Task AbBuildReportsBothBindingsOfChangedSharedTpPath()
     {
         ReloadCatalog();
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-shared-tp");
+        using var workspace = TempWorkspace.Create("nfc-selected-file-shared-tp");
         Dictionary<string, string> paths = CreateAbInputs(workspace);
         paths[CompositionAddressSpaceIds.TpBInput] = paths[CompositionAddressSpaceIds.TpAInput];
         ActiveSessionSnapshot accepted = await AcceptAbSessionAsync(paths);
@@ -276,7 +276,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         ChangeSelectedFiles([paths[CompositionAddressSpaceIds.TpAInput]], workspace, "same-length");
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(accepted, paths, build: true,
+            execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(accepted, build: true,
                     outputPath: workspace.PathFor("not-created/output.bin")), progress,
                 TestContext.Current.CancellationToken).AsTask());
 
@@ -293,7 +293,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
     public async Task AbDummyDpBuildChecksOnlySelectedTpPaths()
     {
         ReloadCatalog();
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-selected-file-dummy-dp");
+        using var workspace = TempWorkspace.Create("nfc-selected-file-dummy-dp");
         Dictionary<string, string> paths = CreateAbInputs(workspace);
         File.Delete(paths[CompositionAddressSpaceIds.DpAbInput]);
         _ = paths.Remove(CompositionAddressSpaceIds.DpAbInput);
@@ -309,7 +309,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         string outputPath = workspace.PathFor("not-created/output.bin");
 
         CompositionRunResult result = await execution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(accepted, paths, build: true, outputPath: outputPath),
+            new AcceptedCompositionExecutionRequest(accepted, build: true, outputPath: outputPath),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
@@ -331,7 +331,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
                     byte[] expected = new byte[0x40000];
                     CreateStandardImage(0x31).AsSpan(0, 0x3C000).CopyTo(expected);
                     expected.AsSpan(0x3E000, 0x2000).Fill(0x21);
-                    return new BuildFileCase(await AcceptStandardSessionAsync(paths), paths, null, expected,
+                    return new BuildFileCase(await AcceptStandardSessionAsync(paths), null, expected,
                         ["dp-input", "tp-input"], [paths["dp-input"], paths["tp-input"]]);
                 }
             case ExperienceIds.AbMerge:
@@ -344,7 +344,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
                     relocated.CopyTo(expected.AsSpan(0x47164));
                     relocated.CopyTo(expected.AsSpan(0x47168));
                     relocated.CopyTo(expected.AsSpan(0x4716C));
-                    return new BuildFileCase(await AcceptAbSessionAsync(paths), paths, null, expected,
+                    return new BuildFileCase(await AcceptAbSessionAsync(paths), null, expected,
                         ["dp-ab-input", "tp-a-input", "tp-b-input"],
                         [paths["dp-ab-input"], paths["tp-a-input"], paths["tp-b-input"]]);
                 }
@@ -377,7 +377,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
                     byte[] expected = [.. reference];
                     expected[0x22800] = 0xA1;
                     expected[0x22801] = 0xA2;
-                    return new BuildFileCase(accepted, paths, readiness, expected,
+                    return new BuildFileCase(accepted, readiness, expected,
                         ["reference-base", "replace-ctrlram-normal"], [referencePath, replacementPath]);
                 }
             default:
@@ -398,7 +398,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
 
     private static AcceptedCompositionExecutionRequest CreateFileCheckRequest(BuildFileCase fixture, TempWorkspace workspace)
     {
-        return new AcceptedCompositionExecutionRequest(fixture.Session, fixture.Paths, build: true,
+        return new AcceptedCompositionExecutionRequest(fixture.Session, build: true,
             outputPath: workspace.PathFor("not-created/output.bin"), actionReadiness: fixture.Readiness,
             reportPath: workspace.PathFor("not-created/report.json"));
     }
@@ -455,7 +455,6 @@ public sealed partial class AcceptedSessionFileIdentityTests
 
     private sealed record BuildFileCase(
         ActiveSessionSnapshot Session,
-        IReadOnlyDictionary<string, string> Paths,
         CapabilityActionReadinessSnapshot? Readiness,
         byte[] ExpectedOutput,
         string[] ExpectedBindingIds,

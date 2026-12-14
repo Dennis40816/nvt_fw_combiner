@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Profiles.IcFiles;
 

@@ -26,14 +26,7 @@ internal static partial class IcContractProjector
             {
                 return Missing<CompiledComposition>(selection, "Context.ReferenceBanks.Layout", "an IC layout and local compositions are required");
             }
-            long[] capacities = [.. banks.Select(static bank => bank.Reference.LengthBytes).Distinct()];
-            if (capacities is not [long capacity])
-            {
-                return Missing<CompiledComposition>(selection, "Context.ReferenceBanks.LocalRange", "local prefix capacities must agree");
-            }
-            BankReferenceFinalizationKind finalization = selection.Layout.BankProcessing.Any(static bank =>
-                bank.AddressRebases.Any(static rebase => !rebase.Restore))
-                ? BankReferenceFinalizationKind.RunAbHeaderProcessor : BankReferenceFinalizationKind.RestoreAddresses;
+            BankReferenceFinalizationKind finalization = selection.Layout.BankFinalization;
             IcFileResult<CompositionPlan> trace = ProjectBankRelocationTrace(selection, compiled.Plan, layout.Plan,
                 [.. banks.Select(static bank => (bank.BankId, bank.WorkspaceId))]);
             if (trace is IcFileResult<CompositionPlan>.Failure traceFailure)
@@ -42,7 +35,7 @@ internal static partial class IcContractProjector
             }
             CompositionPlan plan = ((IcFileResult<CompositionPlan>.Success)trace).Value;
             IcReferenceBankCompilationContext bankContext = new(identity, layout, reference.Identity, plan,
-                banks, new ByteRange(0, capacity), finalization);
+                banks, new ByteRange(0, banks[0].Reference.LengthBytes), finalization);
             IcPhysicalMapCompilationContext context = new(identity, ExperienceIds.CtrlRamReplace, physical.MapId,
                 physical.Geometry, physical.Banks, physical.TopologySelection, physical.SourceEnvelope,
                 bankReference: bankContext, topologyRequirement: physical.TopologyRequirement,

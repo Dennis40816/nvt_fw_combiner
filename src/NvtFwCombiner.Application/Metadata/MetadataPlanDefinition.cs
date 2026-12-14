@@ -1,9 +1,10 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Metadata;
 
 /// <summary>Trusted profile or family-view source retained by one metadata plan.</summary>
-public sealed partial record MetadataPlanSourceIdentity
+public sealed record MetadataPlanSourceIdentity
 {
     /// <summary>Creates one exact profile and bundle identity.</summary>
     public MetadataPlanSourceIdentity(
@@ -72,6 +73,19 @@ public sealed partial record MetadataPlanSourceIdentity
     {
         return new(familyId, familyVersion, familyContentHash, viewId, trustedBundleSha256);
     }
+
+    /// <summary>Creates an IC source identity without claiming bundle or family custody.</summary>
+    public static MetadataPlanSourceIdentity ForIcSource(string profileId, string profileVersion, IcCompilationIdentity identity)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        return new MetadataPlanSourceIdentity(profileId, profileVersion, identity.UnitH3)
+        {
+            IcIdentity = identity,
+        };
+    }
+
+    /// <summary>Exact IC compilation closure, or null for a family-backed plan.</summary>
+    public IcCompilationIdentity? IcIdentity { get; private init; }
 }
 
 /// <summary>Typed report-classification projection retained by a metadata plan.</summary>

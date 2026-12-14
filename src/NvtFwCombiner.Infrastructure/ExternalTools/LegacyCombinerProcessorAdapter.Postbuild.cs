@@ -25,17 +25,19 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             return stagedSourceIssue;
         }
 
-        CompositionIssue? stagedArtifactIssue = ValidateStagedArtifacts(commandPlan, request.StagedArtifacts);
+        Dictionary<string, ExternalProcessorStagedArtifact> artifacts = request.StagedArtifacts.ToDictionary(
+            static artifact => artifact.ArtifactId, StringComparer.Ordinal);
+        CompositionIssue? stagedArtifactIssue = ValidateStagedArtifacts(commandPlan, artifacts);
         if (stagedArtifactIssue is not null)
         {
             return stagedArtifactIssue;
         }
 
-        StagingTreePolicy stagingTreePolicy = CreateStagingTreePolicy(session.Manifest, commandPlan);
-        foreach (ExternalProcessorProtocolCommand command in commandPlan.Commands)
+        StagingTreePolicy stagingTreePolicy = CreateStagingTreePolicy(session.Manifest, commandPlan, artifacts);
+        foreach ((ExternalProcessorProtocolCommand command, string[] arguments) in session.Invocation.Commands)
         {
             CompositionIssue? commandIssue = await ExecutePostbuildCommandAsync(
-                session, command, stagedSourceBytes, stagingTreePolicy, cancellationToken).ConfigureAwait(false);
+                session, command, arguments, stagedSourceBytes, stagingTreePolicy, cancellationToken).ConfigureAwait(false);
             if (commandIssue is not null)
             {
                 return commandIssue;
@@ -49,6 +51,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
     private static async ValueTask<CompositionIssue?> ExecutePostbuildCommandAsync(
         StagedExternalProcessorHost.Session session,
         ExternalProcessorProtocolCommand command,
+        string[] arguments,
         byte[] stagedSourceBytes,
         StagingTreePolicy stagingTreePolicy,
         CancellationToken cancellationToken)
@@ -56,16 +59,10 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         string firmwarePath = session.InputPath;
         string binDirectory = Path.Combine(session.RunDirectory, BinDirectoryName);
         long expectedLength = session.Request.InputBytes.Length;
-        if (new FileInfo(firmwarePath).Length != expectedLength)
-        {
-            return new CompositionIssue(
-                "external-tool.output-length.changed",
-                "External processor changed the firmware image length.");
-        }
 
         ResetDirectory(binDirectory);
         CompositionIssue? stagingIssue = MaterializeStagedBlockFiles(
-            command.Blocks, stagedSourceBytes, session.Request.StagedArtifacts, binDirectory);
+            command.Blocks, stagedSourceBytes, stagingTreePolicy.Artifacts, binDirectory);
         if (stagingIssue is not null)
         {
             return stagingIssue;
@@ -74,14 +71,14 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         ShortOutputTailSnapshot? shortOutputTail = await CaptureShortOutputTailAsync(
             firmwarePath, command, expectedLength, cancellationToken).ConfigureAwait(false);
         CompositionIssue? processIssue = await session.RunAsync(
-            ResolveProtocolArguments(command, firmwarePath, binDirectory), command.CommandId, cancellationToken).ConfigureAwait(false);
+            arguments, command.CommandId, cancellationToken).ConfigureAwait(false);
         if (processIssue is not null)
         {
             return processIssue;
         }
 
         CompositionIssue? artifactMutationIssue = await VerifyStagedArtifactsUnchangedAsync(
-            command.Blocks, session.Request.StagedArtifacts, binDirectory, cancellationToken).ConfigureAwait(false);
+            command.Blocks, stagingTreePolicy.Artifacts, binDirectory, cancellationToken).ConfigureAwait(false);
         if (artifactMutationIssue is not null)
         {
             return artifactMutationIssue;

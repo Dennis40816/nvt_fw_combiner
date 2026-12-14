@@ -17,15 +17,14 @@ internal sealed partial class ScriptGlobalRowViewModel(
     public string Detail => $"{CatalogEntry.Language} · {Entry.Script.Sha256[..12]}";
     public string Badge => CatalogEntry.Approved ? Text.Allowed : Text.Asks;
     public bool NeedsApproval => !CatalogEntry.Approved;
-    public string SavedTimeout => (Entry.Timeout?.TotalSeconds ?? UserScriptLimits.DefaultTimeoutSeconds)
+    public string SavedTimeout { get; } = (entry.Timeout?.TotalSeconds ?? UserScriptLimits.DefaultTimeoutSeconds)
         .ToString(CultureInfo.InvariantCulture);
     public string TimeoutName => $"{Text.Timeout} · {Name}";
     public string RemoveName => $"{Text.Remove} · {Name}";
     public string DragName => $"{Text.Drag} · {Name}";
 
     [ObservableProperty]
-    public partial string TimeoutText { get; set; } = (entry.Timeout?.TotalSeconds ?? UserScriptLimits.DefaultTimeoutSeconds)
-        .ToString(CultureInfo.InvariantCulture);
+    public partial string TimeoutText { get; set; } = string.Empty;
 
     internal void RefreshText()
     {
