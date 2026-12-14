@@ -54,13 +54,14 @@ public sealed partial class MainWindow
         cancellationToken.ThrowIfCancellationRequested();
         if (NeedsInputAttention(shell.Replace.ReplaceBaseSlot)) { return; }
         // Slot availability comes from the inspected Base, not a second IC-to-region table.
-        FirmwareSlotViewModel[] ctrlRamSlots = [.. shell.Replace.ReplaceSlots.Where(
-            slot => slot.SlotKind == FirmwareSlotKind.CtrlRam && slot.CanSelectFile)];
+        string[] ctrlRamSlots = [.. shell.Replace.ReplaceSlots
+            .Where(slot => slot.SlotKind == FirmwareSlotKind.CtrlRam && slot.CanSelectFile)
+            .Select(slot => slot.SlotId)];
         foreach (CtrlRamLaunchInput input in request.Inputs)
         {
-            if (!ctrlRamSlots.Any(slot => slot.SlotId == input.SlotId))
+            if (!ctrlRamSlots.Contains(input.SlotId, StringComparer.Ordinal))
             {
-                throw new InvalidOperationException($"CtrlRAM slot '{input.SlotId}' is unavailable. Choices: {string.Join(", ", ctrlRamSlots.Select(slot => slot.SlotId))}.");
+                throw new InvalidOperationException($"CtrlRAM slot '{input.SlotId}' is unavailable. Choices: {string.Join(", ", ctrlRamSlots)}.");
             }
         }
         foreach (CtrlRamLaunchInput input in request.Inputs)
@@ -74,9 +75,13 @@ public sealed partial class MainWindow
 
         bool NeedsInputAttention(FirmwareSlotViewModel slot)
         {
-            return slot.IsSemanticStateError || workflow.IsFirmwareIcMismatchModalOpen ||
-                workflow.IsFirmwareNumberMismatchModalOpen;
+            return slot.IsSemanticStateError || HasStartupMismatch(workflow);
         }
+    }
+
+    private static bool HasStartupMismatch(WorkflowSessionPresentationViewModel workflow)
+    {
+        return workflow.IsFirmwareIcMismatchModalOpen || workflow.IsFirmwareNumberMismatchModalOpen;
     }
 
     private static void ApplyStartupContext(MainWindowViewModel shell, IRelayCommand begin, string icId, string number)
