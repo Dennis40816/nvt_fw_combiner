@@ -17,7 +17,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
         string authoringInspection = ReadText(
             "src/NvtFwCombiner.Application/Authoring/CtrlRamAuthoringExperience.Inspection.cs");
         string boundedRead = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareInspection.ContentRead.cs");
+            "src/NvtFwCombiner.Application/InputInspection/CompiledInputArtifactInspectionService.cs");
 
         Assert.Contains("baseBytes = selectedInputBytes is null", context, StringComparison.Ordinal);
         Assert.Contains(
@@ -37,7 +37,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
             ReadText("src/NvtFwCombiner.Application/Authoring/CompiledAuthoringWorkflow.cs"),
             StringComparison.Ordinal);
         Assert.Contains(
-            "CompiledInputArtifactInspectionService.MaximumContentReadBytes",
+            "long maximum = MaximumContentReadBytes;",
             boundedRead,
             StringComparison.Ordinal);
         Assert.Contains("FirmwareArtifactPayload referencePayload", ic, StringComparison.Ordinal);
