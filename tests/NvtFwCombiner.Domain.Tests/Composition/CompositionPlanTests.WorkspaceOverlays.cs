@@ -43,7 +43,7 @@ public sealed partial class CompositionPlanTests
     private static CompositionPlan WorkspaceOverlayPlan(
         CompositionOperationKind kind, ByteRange[] seedRanges, OverlapPolicy overlap, bool crossSpace = false)
     {
-        var field = new ByteRange(3, 2);
+        ByteRange field = new(3, 2);
         CompositionOperation overlay = kind switch
         {
             CompositionOperationKind.ReplaceRange => CompositionOperation.ReplaceRange(
@@ -56,7 +56,7 @@ public sealed partial class CompositionPlanTests
                     29, 13, ScalarTransformOverflowPolicy.Reject), overlap, "transform"),
             CompositionOperationKind.CopyRange or CompositionOperationKind.FillRange or
                 CompositionOperationKind.RunExternalProcessor or
-                CompositionOperationKind.ExclusiveMerge => throw new ArgumentOutOfRangeException(nameof(kind)),
+                CompositionOperationKind.ExclusiveMerge or CompositionOperationKind.AppendVendorFooter => throw new ArgumentOutOfRangeException(nameof(kind)),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
         CompositionOperation[] operations =
