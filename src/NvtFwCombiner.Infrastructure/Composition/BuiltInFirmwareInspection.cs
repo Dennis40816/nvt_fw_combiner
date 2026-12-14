@@ -477,7 +477,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         LegacyCombinerPostbuildPlanSelector[] matches = [.. profile.PlanSelectors.Where(selector =>
             selector.MatchesReportedChipCount(firmwareConfig.ChipNumber))];
         return matches is [LegacyCombinerPostbuildPlanSelector match] &&
-            _firmwareSource.HasCtrlRamBranch(profile.ResolvePlan(match, firmwareConfig.ChipNumber))
+            _firmwareSource.HasCtrlRamBranch(profile.ResolvePlan(match))
                 ? new FirmwareContextSuggestion(
                     icId,
                     match.Token,
