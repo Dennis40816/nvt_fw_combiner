@@ -12,7 +12,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal sealed partial class IcBuiltInFirmwareRouteCompilation
 {
     private BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest> ResolveBankFirmwareVersionMaps(
-        CapabilityRouteIdentity identity, IcRuleSelection outer, IcBankReplaceCompileRequest request)
+        CapabilityRouteIdentity identity, IcRuleSelection outer, IcBankReplaceCompileRequest request, IcRuleSelection? selectedLocal)
     {
         try
         {
@@ -26,7 +26,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                     continue;
                 }
 
-                IcRuleSelection local = IcRuleCompiler.SelectBankLocal(_source.Catalog.Require(), outer, bank.BankInstanceId, topology);
+                IcRuleSelection local = selectedLocal ?? IcRuleCompiler.SelectBankLocal(_source.Catalog.Require(), outer, bank.BankInstanceId, topology);
                 IcPublishedRoute[] parents = _source.Publication.FindDynamicBankLocals(identity, local);
                 if (parents is not [IcPublishedRoute parent])
                 {

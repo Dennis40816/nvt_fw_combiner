@@ -1,4 +1,5 @@
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -58,8 +59,8 @@ internal static partial class V2CompositionPlanCompiler
                 request.OutputInitializer.Capacity,
                 AddressSpaceMutability.Mutable),
         ];
-        CompositionOperation[] operations = NvtFwCombiner.Profiles.Composition.GeneralRuleLowering.LowerGeneralMappingOperations(request.Mappings);
-        ValidateOperationOverlaps(operations, issues);
+        CompositionOperation[] operations = GeneralRuleLowering.LowerGeneralMappingOperations(request.Mappings);
+        CompositionOperationAdmission.ValidateOperationOverlaps(operations, issues);
         if (issues.Count != 0)
         {
             return V2CompositionPlanCompileResult.Failed(issues);
