@@ -13,7 +13,7 @@ public sealed partial record CanonicalCapabilityCompilationContract
     /// <summary>The actual IC publication tree; null identifies the retained V2 source.</summary>
     public IcTreeSourceIdentity? IcSourceTree { get; init; }
 
-    /// <summary>Explicit publication input for the canonical General Merge family binding.</summary>
+    /// <summary>Explicit publication input for the canonical Customized Merge family binding.</summary>
     public string? DeclaredLogicalFamilyId { get; }
 
     internal void ValidateCompilation(
@@ -43,7 +43,7 @@ public sealed partial record CanonicalCapabilityCompilationContract
     {
         return context.IcIdentity is null ? context.FamilyId : DeclaredLogicalFamilyId ??
             throw new CompilationContextRefusalException("capability.logical-family-binding.missing",
-                "IC General Merge requires the publication's declared logical family binding.", nameof(context));
+                "IC Customized Merge requires the publication's declared logical family binding.", nameof(context));
     }
 
     private void ValidateIcMetadataSource(V2CompilationProvenance provenance, MetadataPlanDefinition plan)

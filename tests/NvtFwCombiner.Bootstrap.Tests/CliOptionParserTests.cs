@@ -98,7 +98,7 @@ public sealed class CliOptionParserTests
 
     /// <summary>Required values retain each workflow's original blank-selector diagnostic.</summary>
     [Theory]
-    [InlineData("general-merge", "--profile is required")]
+    [InlineData("customized-merge", "--profile is required")]
     [InlineData("ctrlram-replace", "unknown ctrlram-replace profile ' '")]
     [InlineData("standard-merge", "unknown standard merge profile ' '")]
     [InlineData("ab-merge", "unknown AB Merge profile ' '")]

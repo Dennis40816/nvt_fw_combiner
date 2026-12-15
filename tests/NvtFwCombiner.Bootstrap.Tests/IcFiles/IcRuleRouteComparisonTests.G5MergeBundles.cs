@@ -8,7 +8,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Extends complete bundle delivery comparisons to every retained Standard and General Merge route.</summary>
+/// <summary>Extends complete bundle delivery comparisons to every retained Standard and Customized Merge route.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
 
@@ -18,7 +18,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
     }
 
-    /// <summary>Gets both folder intents for every retained General Merge route from the existing V2 policy.</summary>
+    /// <summary>Gets both folder intents for every retained Customized Merge route from the existing V2 policy.</summary>
     public static TheoryData<string, bool> G5GeneralMergeBundleCases()
     {
         TheoryData<string, bool> rows = [];
@@ -41,9 +41,9 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task G5GeneralMergeBundlesMatchV2Async(string ic, bool automatic)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("g5-general-merge-bundle");
+            using var workspace = TempWorkspace.Create("g5-customized-merge-bundle");
             string[] options = RemainingDeliveryArguments(workspace, ExperienceIds.GeneralMerge, ic, "");
-            Dictionary<string, byte[]> inputs = Directory.EnumerateFiles(workspace.Root, "*.bin", SearchOption.AllDirectories)
+            var inputs = Directory.EnumerateFiles(workspace.Root, "*.bin", SearchOption.AllDirectories)
                 .ToDictionary(static path => path, IcRuleGoldenExecutionTests.ReadPath, StringComparer.Ordinal);
             Comparison.CapturedOutput.WriteLine($"synthetic mappings, not Golden | {ic} | automatic={automatic}");
 

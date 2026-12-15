@@ -3,7 +3,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
     xmlns:focus="using:Nvt.Core.Avalonia.Focus"
-    xmlns:converters="using:NvtFwCombiner.Presentation.Avalonia"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
 
@@ -60,7 +59,6 @@
           <Button
               Grid.Row="2"
               Classes="command"
-              IsVisible="{x:Static converters:WorkflowModeDisplayConverters.CustomizedEntriesVisible}"
               Command="{Binding BeginGeneralMergeFromHomeCommand}"
               Content="Customized Merge"
               ContentTemplate="{StaticResource WorkflowEntryCardTemplate}" />

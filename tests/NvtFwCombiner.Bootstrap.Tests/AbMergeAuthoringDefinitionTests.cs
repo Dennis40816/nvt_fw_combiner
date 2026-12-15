@@ -34,7 +34,7 @@ public sealed class AbMergeAuthoringDefinitionTests
             Assert.Null(binding.RequiredEndExclusive);
             Assert.Null(binding.ExpectedOuterLengths);
         });
-        AuthoringCapabilityCatalogSnapshot discovery = AuthoringCapabilityCatalogSnapshot.FromDynamicRoute(route,
+        var discovery = AuthoringCapabilityCatalogSnapshot.FromDynamicRoute(route,
             declaration.InputBindings.Select(binding => binding.SlotId));
         Assert.Null(Assert.Single(discovery.Routes).ExactCapability);
         Assert.False(discovery.Routes[0].ExecutionAdmitted);

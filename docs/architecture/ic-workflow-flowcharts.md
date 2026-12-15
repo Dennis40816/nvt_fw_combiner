@@ -32,7 +32,7 @@ This document is an index for the current Merge and Replace flows by IC. It is n
 
 Update this document in the same change when any of these sources change:
 
-- `profiles/ic-files/`; admitted declarations own physical facts, rule bindings and exact route selections for Standard Merge, AB Merge, General Merge and CtrlRAM Replace.
+- `profiles/ic-files/`; admitted declarations own physical facts, rule bindings and exact route selections for Standard Merge, AB Merge, Customized Merge and CtrlRAM Replace.
 - `src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs`; typed IC products enter the existing Application services without a V2 registry or bundle fallback.
 - `src/NvtFwCombiner.Profiles/IcFiles/IcRuleCompiler.cs`; one IC frontend lowers to the shared composition engine. Shared `Profiles/Composition` admission and lowering remain.
 - The embedded receipt and release inventory under [ADR 0088](../adr/0088-embedded-ic-file-receipt.md); the 1.3.0 retirement removes the displaced materializer, trust index and prebuilt pack under [ADR 0093](../adr/0093-source-size-shared-evaluation-and-retirement.md).
@@ -75,7 +75,7 @@ flowchart TD
     A["Choose requested IC and mode"] --> B{"Merge or Replace?"}
     B --> C["Standard Merge: profile-selected IC routes"]
     B --> D["AB Merge: 51919/51929/51932 fixed; 51950 single/cascade; 51951 selector-free"]
-    B --> E["General Merge: explicit mappings only"]
+    B --> E["Customized Merge: explicit mappings only"]
     B --> G["CtrlRAM Replace: typed number plan and approved postbuild"]
     C --> I["Compiled profile -> shared executor -> report"]
     D --> I

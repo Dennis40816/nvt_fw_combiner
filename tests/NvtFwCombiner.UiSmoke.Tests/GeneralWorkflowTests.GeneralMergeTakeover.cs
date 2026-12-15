@@ -15,7 +15,7 @@ public sealed partial class GeneralWorkflowTests
     [InlineData(false, false)]
     public async Task SelectingSameLengthSourceKeepsBuildAvailable(bool differentPath, bool sameBytes)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("general-merge-same-length");
+        using var workspace = TempWorkspace.Create("customized-merge-same-length");
         string first = workspace.Write("first.bin", [1, 2, 3, 4]);
         string second = differentPath ? workspace.PathFor("second.bin") : first;
         byte[] selectedBytes = sameBytes ? [1, 2, 3, 4] : [5, 6, 7, 8];
@@ -59,9 +59,9 @@ public sealed partial class GeneralWorkflowTests
     [Fact]
     public async Task GeneralMergeNt51926BuildUsesReselectedSource()
     {
-        using var workspace = TempWorkspace.Create("general-merge-51926-source-reselect");
+        using var workspace = TempWorkspace.Create("customized-merge-51926-source-reselect");
         string sourcePath = workspace.Write("source.bin", MergeReselectInitialBytes);
-        string outputPath = workspace.PathFor("general-merge.bin");
+        string outputPath = workspace.PathFor("customized-merge.bin");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
@@ -76,7 +76,7 @@ public sealed partial class GeneralWorkflowTests
 
         await viewModel.Merge.PreviewMergeCommand.ExecuteAsync(null);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-        Assert.Equal("nt51926-general-merge-logical-candidate", viewModel.Reports.LoadedReport.ProfileId);
+        Assert.Equal("nt51926-customized-merge-logical-candidate", viewModel.Reports.LoadedReport.ProfileId);
         AssertInspectionTerminal(viewModel.Merge.Inspection);
 
         await File.WriteAllBytesAsync(sourcePath, MergeReselectChangedBytes, TestContext.Current.CancellationToken);

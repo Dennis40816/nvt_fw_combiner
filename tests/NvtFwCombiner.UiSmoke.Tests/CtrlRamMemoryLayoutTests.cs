@@ -113,7 +113,11 @@ public sealed class CtrlRamMemoryLayoutTests
         host.Render();
         host.Window.MouseMove(host.Bounds(line).Center, Avalonia.Input.RawInputModifiers.None);
         host.Render();
-        Assert.Contains("active", OutputLayoutPanelTestHost.MappingFor(host.Panel, first).Classes);
+        // Without a kept selection the details open on the largest part, so its mapping is the highlighted one.
+        MemoryCoverageSegmentViewModel largest = ((OutputLayoutPanelRow)line.DataContext!).Bands
+            .SelectMany(static band => band.Ranges)
+            .MaxBy(static range => (range.RangeEndExclusive - range.RangeStart) ?? 0)!;
+        Assert.Contains("active", OutputLayoutPanelTestHost.MappingFor(host.Panel, largest).Classes);
         Assert.True(host.Inline.IsVisible);
         _ = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
     }

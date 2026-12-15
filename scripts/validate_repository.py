@@ -1327,7 +1327,7 @@ def validate_contract_model(errors: list[str]) -> None:
     for term in {
         "dp-replace",
         "ctrlram-replace",
-        "general-merge",
+        "customized-merge",
         "`unknown` 絕不等同 `none`",
         "host-created staging copy",
         "legacy `combiner.exe`",

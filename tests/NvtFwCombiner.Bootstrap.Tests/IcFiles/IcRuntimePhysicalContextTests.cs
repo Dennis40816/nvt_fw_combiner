@@ -13,7 +13,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Separates IC physical and naming completeness from runtime publication admission.</summary>
 public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixture) : IClassFixture<IcCatalogBaselineFixture>
 {
-    /// <summary>General Merge keeps its exact typed-source refusal while all other naming declarations project.</summary>
+    /// <summary>Customized Merge keeps its exact typed-source refusal while all other naming declarations project.</summary>
     [Fact]
     public void GeneralNamingDeclarationsRetainTheirExactSourceKindRefusal()
     {
@@ -21,7 +21,7 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
 
         SourceMark mark = Assert.Single(fixture.Catalog.Rules[ExperienceIds.GeneralMerge].Naming["logical-output"].Tokens,
             static token => token.Id == "ic").Mark;
-        Assert.Equal("rules/general-merge.yaml", mark.SourcePath);
+        Assert.Equal("rules/customized-merge.yaml", mark.SourcePath);
         IcFileError expected = new(IcFileErrorCode.MissingFact, mark,
             "OutputNamingRequirement.TokenRequirements[ic].SourceKind",
             "legacy Domain token requirements do not match the explicit declaration");

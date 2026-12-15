@@ -15,16 +15,16 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     // 2026-12-13 item 44 (ADR 0099): General Replace retired. One dynamic route and its disclosure and
     // selector rows leave; the other sections re-pin only through IC-tree capability fingerprints.
     // 2026-12-14: merged with 1.3.0 #902 (INX vendor options). Values measured on the merged tree.
-    private const string IcPinnedSha256 = "13319bb9dc42cdaf504ddc193218ce696591ec236c5fed3e8c47901e135a66c6";
-    private const int IcPinnedLength = 655_007;
+    private const string IcPinnedSha256 = "4f0f5460271a4ad560ca928881c13eb074a65325452ab06d78a0e9a86cfe4038";
+    private const int IcPinnedLength = 655_400;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 341, "15759359b934b6938ffc9fb39038039bef55a52ae50a567ec9c1338212d60402"),
-        ("static-routes", 220_733, "4e4db53980ab12267a641faa8e8b569e0699a49c736402ceffd1ddddc696554b"),
-        ("dynamic-routes", 296_206, "866e9c16b85140686657a188481ce3e875da4b94c798515dadff04cb75591ab6"),
-        ("full-image-plans", 106_364, "15523beb735feb98968ff0e43c0db22f7ce6b543ca8613c14aac49388bf02d83"),
-        ("disclosure", 19_960, "a91d036ce01c9a8f0603db1a97287f10fc74c7976073861bba09e52e65b11995"),
-        ("selector", 11_379, "eb45011409715238b33182248638e46ed59fe7a37dc2d0a2b9ff32785b798084"),
+        ("catalog", 341, "5a7ff957d910329f59b4947a8fca4f9559b0555da69764845eb9859102d185de"),
+        ("static-routes", 220_733, "6baaa9d7420464d037d29935b0f96bd7b78405b989f5a05ff9142341c0d5af4d"),
+        ("dynamic-routes", 296_566, "45f0bc9346d9bbb67d5264d498e3f55b063add1a2b074625455057449a7c8c0a"),
+        ("full-image-plans", 106_364, "260230383ac6c612c5b99320ccbaeaec96fadac5e08f18b14db2aa51d0923f2e"),
+        ("disclosure", 19_963, "861d149844d65715e1a415faa822a652e46b9ebbbdbd8dbf41b9aafd407bca66"),
+        ("selector", 11_409, "e6955b2b076fe68e3fc53ed65f069f5194ca074c0466f37a70044cfbd17ff031"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),
     ];
 
@@ -51,7 +51,7 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     [Fact]
     public async Task IcFreshHostGraphPublishesTheProvisionalSnapshot()
     {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         CanonicalCapabilityCatalogSnapshot snapshot = await LoadFreshHostSnapshotAsync(host);
         AssertIcPinned(CanonicalCatalogSnapshotDigest.Create(snapshot), "fresh IC host graph");
     }

@@ -129,7 +129,7 @@ public sealed class ReportHistoryDeleteConfirmationModalTabTests
     [InlineData(true, true, "error")]
     public async Task ConfirmationShowsReportFactsBeforeDeletion(bool chinese, bool dark, string kind)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("history-confirmation-content");
+        using var workspace = TempWorkspace.Create("history-confirmation-content");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 980, 640, dark, chinese);
         ReportPresentationViewModel reports = host.Shell.Reports;
         if (kind == "error")
@@ -139,7 +139,7 @@ public sealed class ReportHistoryDeleteConfirmationModalTabTests
         else
         {
             reports.LoadReportJson(kind == "incomplete" ? "{}" :
-                ReportJsonSamples.Succeeded(experienceId: "general-merge"), "report.json");
+                ReportJsonSamples.Succeeded(experienceId: "customized-merge"), "report.json");
         }
         host.Shell.MessageCenter.OpenRunReportsCommand.Execute(null);
         ReportHistoryEntryViewModel entry = reports.ReportHistoryEntries[0];

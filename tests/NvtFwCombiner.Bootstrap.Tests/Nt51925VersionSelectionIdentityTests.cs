@@ -17,7 +17,7 @@ public sealed class Nt51925VersionSelectionIdentityTests
     [Fact]
     public void OtherIcIdentitiesRemainExactlyAtTheTaskBase()
     {
-        using JsonDocument baseline = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromTestData(
+        using var baseline = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromTestData(
             "profiles/nt51925-version-selection-base-pins.json")));
         using JsonDocument policy = Read("docs/contracts/canonical-capability-policy-v1.json");
         Dictionary<string, string> actualPolicy = policy.RootElement.GetProperty("routes").EnumerateArray()
@@ -33,7 +33,7 @@ public sealed class Nt51925VersionSelectionIdentityTests
     [Fact]
     public void ExistingFamilySchemaBytesRemainUnchanged()
     {
-        using JsonDocument baseline = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromTestData(
+        using var baseline = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromTestData(
             "profiles/nt51925-version-selection-base-pins.json")));
         Assert.All(baseline.RootElement.GetProperty("familySchemas").EnumerateObject(), entry =>
             Assert.Equal(entry.Value.GetString(), Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(
@@ -46,7 +46,11 @@ public sealed class Nt51925VersionSelectionIdentityTests
         Func<string, bool> excluded,
         FrozenDictionary<string, string> toolIdentityPins)
     {
-        JsonProperty[] rows = [.. expected.EnumerateObject().Where(entry => !excluded(entry.Name))];
+        (string Name, JsonElement Value)[] rows =
+        [
+            .. expected.EnumerateObject().Where(entry => !excluded(entry.Name))
+                .Select(entry => (Name: CanonicalCapabilityCatalogMigrationTests.ProjectFrozenIds(entry.Name), entry.Value)),
+        ];
         Assert.Equal(rows.Length, actual.Count);
         Assert.All(toolIdentityPins.Keys, key => Assert.Contains(rows, entry => entry.Name == key));
         Assert.All(rows, entry => Assert.Equal(

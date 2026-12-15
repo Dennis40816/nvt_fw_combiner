@@ -158,11 +158,11 @@ public sealed partial class ShellNavigationSystemTests
             static row => row.WorkflowId == ExperienceIds.DpReplace);
     }
 
-    /// <summary>Opening Settings preserves two selected General Merge files, mappings, inspection identity and readiness.</summary>
+    /// <summary>Opening Settings preserves two selected Customized Merge files, mappings, inspection identity and readiness.</summary>
     [Fact]
     public void SettingsModalPreservesGeneralMergeFileIdentitiesAndReadiness()
     {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-settings-general-merge-isolation");
+        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-settings-customized-merge-isolation");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
@@ -238,7 +238,7 @@ public sealed partial class ShellNavigationSystemTests
     [Fact]
     public void UiLaunchOptionsMigrateSettingsPageToHomeModal()
     {
-        UiLaunchOptions options = UiLaunchOptions.Parse(["--page", "settings"]);
+        var options = UiLaunchOptions.Parse(["--page", "settings"]);
 
         Assert.Equal(ShellPage.Home, options.Page);
         Assert.True(options.OpenSettings);

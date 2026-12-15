@@ -5,7 +5,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Closes General Merge delivery and file-boundary acceptance gaps.</summary>
+/// <summary>Closes Customized Merge delivery and file-boundary acceptance gaps.</summary>
 public sealed partial class GeneralMergeCliCommandTests
 {
     /// <summary>Rejected source and target bounds preserve existing output and report bytes.</summary>
@@ -16,13 +16,13 @@ public sealed partial class GeneralMergeCliCommandTests
     {
         ArgumentNullException.ThrowIfNull(mapping);
         ArgumentNullException.ThrowIfNull(code);
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10, 0x11]);
         string output = workspace.Write("output.bin", [0x77, 0x88]);
         string report = workspace.Write("report.json", [0x7B, 0x7D]);
 
         CliRunResult result = await RunCliAsync([
-            "general-merge", "build", "--profile", "NT51950", "--size", "4",
+            "customized-merge", "build", "--profile", "NT51950", "--size", "4",
             "--mapping", $"{mapping}={source}", "--output", output, "--report", report,
         ]);
 
@@ -44,13 +44,13 @@ public sealed partial class GeneralMergeCliCommandTests
     [Fact]
     public async Task GeneralMergeInvalidOutputDirectoryPreservesFilesWithoutPartialOutput()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10, 0x11]);
         string parentFile = workspace.Write("parent.bin", [0x77, 0x88]);
         string report = workspace.Write("report.json", [0x7B, 0x7D]);
 
         CliRunResult result = await RunCliAsync([
-            "general-merge", "build", "--profile", "NT51950", "--size", "4",
+            "customized-merge", "build", "--profile", "NT51950", "--size", "4",
             "--mapping", $"0+0+2={source}", "--output", Path.Combine(parentFile, "output.bin"),
             "--report", report,
         ]);
@@ -72,14 +72,14 @@ public sealed partial class GeneralMergeCliCommandTests
     [Fact]
     public async Task GeneralMergeUnicodeBuildCreatesMissingDirectoryWithExactOutput()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("來源.bin", [0x10, 0x11]);
         string directory = workspace.PathFor("輸出");
         string output = Path.Combine(directory, "合併.bin");
         Assert.False(Directory.Exists(directory));
 
         CliRunResult result = await RunCliAsync([
-            "general-merge", "build", "--profile", "NT51950", "--size", "4", "--fill", "0xA5",
+            "customized-merge", "build", "--profile", "NT51950", "--size", "4", "--fill", "0xA5",
             "--mapping", $"0+1+2={source}", "--output", output,
         ]);
 
@@ -95,13 +95,13 @@ public sealed partial class GeneralMergeCliCommandTests
     [Fact]
     public async Task GeneralMergeEmptyInputPreservesExistingDestinations()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("空白.bin", []);
         string output = workspace.Write("output.bin", [0x77, 0x88]);
         string report = workspace.Write("report.json", [0x7B, 0x7D]);
 
         CliRunResult result = await RunCliAsync([
-            "general-merge", "build", "--profile", "NT51950", "--size", "4",
+            "customized-merge", "build", "--profile", "NT51950", "--size", "4",
             "--mapping", $"0+0+1={source}", "--output", output, "--report", report,
         ]);
 

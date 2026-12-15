@@ -1,5 +1,5 @@
 <!-- Copyright (c) 2026 Dennis Liu. All rights reserved. -->
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles xmlns="https://github.com/avaloniaui" xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Style Selector="Border.outputLayoutFrame">
     <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryPanelBorderBrush}" />
@@ -23,7 +23,6 @@
     <Setter Property="Height" Value="2" />
   </Style>
   <Style Selector="Button.outputLayoutEntry">
-    <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="MinWidth" Value="24" />
@@ -31,22 +30,40 @@
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
-  <Style Selector="Button.outputLayoutEntry.active">
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
-  </Style>
   <Style Selector="TextBlock.outputLayoutLabel">
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentBrush}" />
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
+  <Style Selector="Button.outputLayoutEntry, Button.outputLayoutTechnical">
+    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionClearBrush}" />
+  </Style>
+  <Style Selector="Button.outputLayoutEntry.active">
+    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
+  </Style>
+  <Style Selector="views|OutputLayoutPanel:not(.reducedMotion) Button.hexChangedBlockRow /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.outputLayoutTechnical:pointerover">
+    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
+  </Style>
   <Style Selector="Border.outputLayoutRow">
-    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionClearBrush}" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.outputLayoutRow.reducedMotion">
+    <Setter Property="Transitions" Value="{x:Null}" />
   </Style>
   <Style Selector="Border.outputLayoutRow.active">
     <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
-  </Style>
-  <Style Selector="Border.outputLayoutBlock">
-    <Setter Property="Background" Value="Transparent" />
   </Style>
   <Style Selector="Border.outputLayoutBlock.active">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />

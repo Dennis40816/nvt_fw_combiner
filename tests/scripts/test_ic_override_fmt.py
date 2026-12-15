@@ -58,7 +58,7 @@ def folders(tmp_path: Path):
                    "plan-bindings": [{"layout": "main", "plan": "merge", "naming-ref": "output"}]}]})
     write_yaml(builtin / "rules/merge.yaml", {"schema-version": 1, "rule": "merge", "ic-refs": ["A"],
         "naming": [{"id": "output", "template": "{ic}.bin", "locked": True, "tokens": []}],
-        "plans": [{"id": "merge", "kind": "general-merge", "uses-inputs": [], "initial": {"kind": "blank", "fill": "0x0"},
+        "plans": [{"id": "merge", "kind": "customized-merge", "uses-inputs": [], "initial": {"kind": "blank", "fill": "0x0"},
                    "settings": [], "user-mappings": [], "option-defaults": [], "pre": [], "steps": [], "post": []}]})
     override = {"schema-version": 1, "base": [{"ic": "A", "sha256": ""}], "entries": [
         {"ic": "A", "layout": "main", "region": "code", "property": "access", "value": "explicit", "reason": "local requirement"}]}

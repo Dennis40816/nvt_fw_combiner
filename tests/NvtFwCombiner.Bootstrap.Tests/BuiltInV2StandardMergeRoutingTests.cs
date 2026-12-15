@@ -28,7 +28,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
         string icId,
         string canonicalReferenceIc, string caseId)
     {
-        System.Text.Json.JsonElement goldenCase =
+        JsonElement goldenCase =
             V2StandardMergeGoldenTestSupport.ReadGoldenCase(canonicalReferenceIc, caseId);
         Dictionary<string, byte[]> inputs =
             V2StandardMergeGoldenTestSupport.ReadInputs(goldenCase.GetProperty("inputs"));

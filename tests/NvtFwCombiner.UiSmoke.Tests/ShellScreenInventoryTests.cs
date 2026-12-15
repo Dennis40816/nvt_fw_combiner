@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -67,13 +68,13 @@ public sealed class ShellScreenInventoryTests
             Activate(center.ShowWarningActivityCommand);
             Assert.Empty(Assert.Single(center.ActivityItems).Detail);
             Assert.True(center.ActivityItems[0].IsWarning);
-            CheckLayout("warnings");
+            await CheckLayoutAsync("warnings");
             Activate(center.ToggleDebugActivityCommand);
             Assert.Equal(["debug-warning", warning], center.ActivityItems.Select(item => item.Detail));
             Activate(center.ShowErrorActivityCommand);
             Assert.Equal(["debug-error", error], center.ActivityItems.Select(item => item.Detail));
             Assert.All(center.ActivityItems, item => Assert.True(item.IsError));
-            CheckLayout("errors-debug");
+            await CheckLayoutAsync("errors-debug");
             Activate(center.ToggleDebugActivityCommand);
             Assert.Empty(Assert.Single(center.ActivityItems).Detail);
             Assert.True(center.ActivityItems[0].IsError);
@@ -100,9 +101,9 @@ public sealed class ShellScreenInventoryTests
                 Dispatcher.UIThread.RunJobs();
             }
 
-            void CheckLayout(string state)
+            async Task CheckLayoutAsync(string state)
             {
-                Capture(window, $"activity-content-{width}-{state}", dark, chinese, width, height);
+                await CaptureAsync(window, $"activity-content-{width}-{state}", dark, chinese, width, height);
                 Border rail = Assert.Single(window.GetVisualDescendants().OfType<Border>(), item => item.Name == "MessageCenterNavigationRail");
                 foreach (TextBlock label in rail.GetVisualDescendants().OfType<TextBlock>().Where(item => item.Classes.Contains("bodyStrongText")))
                 {
@@ -161,7 +162,7 @@ public sealed class ShellScreenInventoryTests
             int importantCount = center.ActivityItems.Count;
             // Startup used to populate the default list; it now belongs to Debug activity.
             Assert.Empty(center.ActivityItems);
-            Capture(window, "activity-important", dark, chinese);
+            await CaptureAsync(window, "activity-important", dark, chinese);
             Activate(center.ShowWarningActivityCommand);
             Activate(center.ShowWarningActivityCommand);
             Assert.True(center.IsWarningActivitySelected);
@@ -171,12 +172,12 @@ public sealed class ShellScreenInventoryTests
             Assert.True(center.IsErrorActivitySelected);
             Assert.Empty(center.ActivityItems);
             Assert.True(center.HasNoActivityItems);
-            Capture(window, "activity-errors", dark, chinese);
+            await CaptureAsync(window, "activity-errors", dark, chinese);
             Activate(center.ShowImportantActivityCommand);
             Activate(center.ToggleDebugActivityCommand);
             Assert.True(center.IsDebugActivityExpanded);
             Assert.True(center.ActivityItems.Count > importantCount);
-            Capture(window, "activity-debug", dark, chinese);
+            await CaptureAsync(window, "activity-debug", dark, chinese);
             Activate(center.ShowRunReportsCommand);
             Assert.False(center.IsSystemInformationSelected);
             Assert.Equal(history, shell.Reports.ReportHistoryEntries);
@@ -231,6 +232,8 @@ public sealed class ShellScreenInventoryTests
         try
         {
             await AwaitHistoryReadyAsync(window);
+            // Diagnostics can still refresh an open Settings page after history is ready.
+            await window.StartupWork.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
             var shell = (MainWindowViewModel)window.DataContext!;
             shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
             shell.SelectedTheme = dark ? "Dark" : "Light";
@@ -242,7 +245,7 @@ public sealed class ShellScreenInventoryTests
             TextBlock description = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
                 item => item.IsEffectivelyVisible && item.Text == subtitle);
             Assert.True(description.Bounds.Width > 0);
-            Capture(window, "home", dark, chinese);
+            await CaptureAsync(window, "home", dark, chinese);
             string navigation = shell.Navigation.NavigationPath;
             string ic = shell.WorkflowSession.SelectedIc;
             shell.OpenSettingsCommand.Execute(null);
@@ -264,7 +267,7 @@ public sealed class ShellScreenInventoryTests
                 Point origin = surface.TranslatePoint(default, window)!.Value;
                 Assert.InRange(origin.X, 0, 1440 - surface.Bounds.Width);
                 Assert.InRange(origin.Y, 0, 900 - surface.Bounds.Height);
-                Capture(window, section.ToString(), dark, chinese);
+                await CaptureAsync(window, section.ToString(), dark, chinese);
             }
             shell.CloseSettingsCommand.Execute(null);
             Assert.False(shell.IsSettingsModalOpen);
@@ -277,14 +280,9 @@ public sealed class ShellScreenInventoryTests
         }
     }
 
-    private static void Capture(Window window, string surface, bool dark, bool chinese, int width = 1440, int height = 900)
+    private static async Task CaptureAsync(Window window, string surface, bool dark, bool chinese, int width = 1440, int height = 900)
     {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        using global::Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
-        Assert.NotNull(frame);
+        using Bitmap frame = await window.CaptureSettledFrameAsync(surface);
         Assert.Equal(1, window.RenderScaling);
         Assert.Equal(dark ? ThemeVariant.Dark : ThemeVariant.Light, window.ActualThemeVariant);
         Assert.Equal(new PixelSize(width, height), frame.PixelSize);

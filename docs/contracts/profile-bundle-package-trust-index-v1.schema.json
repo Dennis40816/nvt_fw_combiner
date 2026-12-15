@@ -63,7 +63,7 @@
           "enum": [
             "standard-merge",
             "ab-merge",
-            "general-merge",
+            "customized-merge",
             "ctrlram-replace"
           ]
         },
@@ -101,7 +101,7 @@
           "else": { "not": { "required": ["mapVariantSetId"] } }
         },
         {
-          "if": { "properties": { "workflowId": { "const": "general-merge" } } },
+          "if": { "properties": { "workflowId": { "const": "customized-merge" } } },
           "then": { "required": ["familyId"] },
           "else": { "not": { "required": ["familyId"] } }
         },

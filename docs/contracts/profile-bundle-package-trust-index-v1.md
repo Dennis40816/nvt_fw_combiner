@@ -54,7 +54,7 @@ being shipped or listed.
 ## Runtime registration
 
 Every registration contains an exact `workflowId`, `icId`, `profileId`, and
-`profileVersion`. `general-merge` additionally requires `familyId`.
+`profileVersion`. `customized-merge` additionally requires `familyId`.
 `ctrlram-replace` additionally requires the reviewed postbuild processor and
 closed branch token. A CtrlRAM registration whose same-IC Standard profile
 declares report-classification metadata must additionally declare the exact
@@ -200,7 +200,7 @@ execution support, or runtime registrations. The current built-in candidate uses
 schema `1.5`; applicable external owner attestation remains required before integration.
 
 The active workflow set for schema `1.5` is `standard-merge`, `ab-merge`,
-`ctrlram-replace` and `general-merge`. Runtime loading and build materialization
+`ctrlram-replace` and `customized-merge`. Runtime loading and build materialization
 reject schema `1.4` and registrations outside this set. The earlier built-in
 index `1.1.10.3` admitted 24 bundles and 54 runtime registrations. Its eight
 metadata-provider admissions and one family-disclosure admission remain

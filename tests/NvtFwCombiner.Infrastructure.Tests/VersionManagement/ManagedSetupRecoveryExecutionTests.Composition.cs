@@ -6,6 +6,57 @@ namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 /// <summary>Connects the canonical marker, Application policy, and real recovery adapter.</summary>
 public sealed partial class ManagedSetupRecoveryExecutionTests
 {
+    /// <summary>A restart after the first payload deletion can resume rollback with the retained admission.</summary>
+    [Fact]
+    public async Task InterruptedRollbackWithMatchingAdmissionOffersRemovalAgain()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        using var interruption = new CancellationTokenSource();
+        using RecoveryEvidenceFixture fixture = await RecoveryEvidenceFixture.CreateAsync(count =>
+        {
+            // Application state first, then the deepest payload file.
+            if (count == 2)
+            {
+                interruption.Cancel();
+            }
+        });
+        await WriteCanonicalMarkerAsync(fixture.Transaction);
+        (ManagedInstallationRecoveryExperience diagnosis, ManagedSetupRecoveryExecutionCoordinator execution) =
+            CreateRealComposition(fixture);
+        CancellationToken token = TestContext.Current.CancellationToken;
+        ManagedSetupRecoveryDiagnosis initial = await diagnosis.DiagnoseAsync(fixture.ManagedRoot, token);
+        Assert.Equal(ManagedSetupRecoveryAction.RemoveIncompleteInstallation, initial.Plan?.Action);
+        ManagedSetupRecoveryExecutionResult interrupted = await execution.ExecuteAsync(
+            initial.Plan!,
+            ManagedSetupRecoveryAction.RemoveIncompleteInstallation,
+            ManagedSetupRecoveryExecutionCoordinator.WriterLeaseTimeout,
+            interruption.Token);
+        Assert.Equal(ManagedSetupRecoveryExecutionOutcome.RecoveryRequired, interrupted.Outcome);
+
+        string versionRoot = Path.Combine(
+            fixture.ManagedRoot,
+            FileSystemManagedVersionRepository.VersionsDirectoryName,
+            fixture.Transaction.Candidate.Version);
+        Assert.Equal(initial.Plan!.Evidence.Admission,
+            await FileSystemManagedVersionRepository.ReadAdmissionAsync(versionRoot, token));
+
+        // Reinspect the partial package on disk instead of using the fixture's healthy inventory.
+        string statePath = fixture.Transaction.StatePathIdentity;
+        var restarted = new ManagedInstallationRecoveryExperience(
+            new JsonVersionManagerStateStore(statePath),
+            new FileSystemManagedInstallationRootProbe(),
+            new FileSystemManagedSetupRecoveryProbe(),
+            new FileSystemManagedProcessLifetimeProbe(),
+            new FileSystemManagedSetupRecoveryExecution(statePath));
+        ManagedSetupRecoveryDiagnosis resumed = await restarted.DiagnoseAsync(fixture.ManagedRoot, token);
+
+        Assert.Equal(ManagedSetupRecoveryOutcome.ActionAvailable, resumed.Outcome);
+        Assert.Equal(ManagedSetupRecoveryAction.RemoveIncompleteInstallation, resumed.Plan?.Action);
+    }
+
     /// <summary>The real policy and filesystem adapter complete an explicitly confirmed rollback.</summary>
     [Fact]
     public async Task CanonicalCoordinatorAndFilesystemAdapterCompleteRollback()

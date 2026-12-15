@@ -13,7 +13,7 @@ public sealed partial class XamlControlStyleContractTests
     {
         string shell = ReadPresentationFile("MainWindow.axaml");
         Assert.Equal("standard-merge", ExperienceIds.StandardMerge);
-        Assert.Equal("general-merge", ExperienceIds.GeneralMerge);
+        Assert.Equal("customized-merge", ExperienceIds.GeneralMerge);
         Assert.Equal("Standard", WorkflowModeDisplayConverters.GetDisplayName(ExperienceIds.StandardMerge));
         Assert.Equal("Customized", WorkflowModeDisplayConverters.GetDisplayName(ExperienceIds.GeneralMerge));
         string merge = ReadPresentationFile("Views/MergeWorkspace.axaml");

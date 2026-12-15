@@ -151,14 +151,14 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         ActiveSessionSnapshot session = request.AcceptedSession;
         GeneralMergeDraftState draft = session.DraftState as GeneralMergeDraftState ??
             throw new InvalidOperationException(
-                "The accepted General Merge session has no exact typed draft.");
+                "The accepted Customized Merge session has no exact typed draft.");
         AcceptedGeneralExecutionPlan plan = capability.GeneralExecutionPlan ??
             throw new InvalidOperationException(
-                "The accepted General Merge capability has no retained execution plan.");
+                "The accepted Customized Merge capability has no retained execution plan.");
         if (!plan.Admission.Draft.HasSameCompilationInputs(draft.Mappings))
         {
             throw new InvalidOperationException(
-                "The accepted General Merge draft does not match its retained execution plan.");
+                "The accepted Customized Merge draft does not match its retained execution plan.");
         }
 
         CompiledComposition composition = capability.CompiledComposition;
@@ -173,7 +173,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 _contentInspector, cancellationToken, warnChanges: true).ConfigureAwait(false)
             : [];
         return await RunCompiledCompositionAsync(
-                "ui-merge-general",
+                "ui-customized-merge",
                 composition,
                 bindings,
                 bindings[0].ArtifactId,

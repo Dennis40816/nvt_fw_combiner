@@ -257,7 +257,7 @@ $MaximumPackageBytes = 134217728
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'
     role = 'capabilityPolicy'
-    sha256 = '993428285d2ede481e56930248900acc42427e8f7199d1e1a2266d98b8dabe04'
+    sha256 = 'ac30fd7d3b6c7fcef1bfb424c5252bab5403e0bbd0ae08a4e632b3b925dfe7f8'
 }
 
 $ApprovedCanonicalCapabilityPolicyPackagePath =

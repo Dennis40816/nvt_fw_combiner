@@ -10,7 +10,7 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = "8d9ff9d52453c569fe81611338d0cebf7b275404"
+BASE = "f03e79a38d4e1e837e11a3bf5468fb23d0848585"
 PREFIX = "profiles/built-in/"
 OUTPUT = ROOT / "scripts/ic_files_v2_frozen.json"
 

@@ -13,7 +13,7 @@ public sealed class IcRequestedFillByteTests
     public void GeneralMergeInheritsSharedFillDefault()
     {
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
-        IcRuleSelection selection = IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51926", "general-merge",
+        IcRuleSelection selection = IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51926", "customized-merge",
             ImmutableDictionary<string, IcFactValue>.Empty.Add("ic-count", IcFactValue.Integer(1))
                 .Add("setting.requested-output-length", IcFactValue.String("0x4"))));
         Assert.Equal(IcFactValue.Integer(0), selection.Facts["setting.requested-fill-byte"]);
@@ -29,7 +29,7 @@ public sealed class IcRequestedFillByteTests
     {
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
         IcFactValue value = wrongKind ? IcFactValue.String("0xA5") : IcFactValue.Integer(fill);
-        IcFileError error = IcFileAssertions.Failure(IcRuleSelector.Select(catalog, "NT51926", "general-merge",
+        IcFileError error = IcFileAssertions.Failure(IcRuleSelector.Select(catalog, "NT51926", "customized-merge",
             ImmutableDictionary<string, IcFactValue>.Empty.Add("ic-count", IcFactValue.Integer(1))
                 .Add("setting.requested-output-length", IcFactValue.String("0x4"))
                 .Add("setting.requested-fill-byte", value)),

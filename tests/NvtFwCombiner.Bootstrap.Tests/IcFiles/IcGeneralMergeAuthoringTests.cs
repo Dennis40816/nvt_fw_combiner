@@ -7,7 +7,7 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Requires released General Merge authoring and runtime results to match V2.</summary>
+/// <summary>Requires released Customized Merge authoring and runtime results to match V2.</summary>
 public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fixture)
     : IClassFixture<BuiltInFirmwareSourceFixture>
 {
@@ -129,6 +129,6 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
         return new GeneralMappingDraftRow(id, ExplicitMappingOperationKind.CopyRange,
             GeneralMappingSource.File("source.bin"), new ByteRange(sourceStart, length),
             CompositionAddressSpaceIds.OutputImage, new ByteRange(targetStart, length), OverlapPolicy.Reject,
-            1, "Synthetic General Merge source parity", targetRegionId: GeneralMergeIds.OutputRegionId);
+            1, "Synthetic Customized Merge source parity", targetRegionId: GeneralMergeIds.OutputRegionId);
     }
 }

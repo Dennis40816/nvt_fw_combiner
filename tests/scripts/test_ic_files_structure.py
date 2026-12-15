@@ -101,7 +101,7 @@ def test_ic_alias_table_refuses_ambiguous_or_dangling_ids(checker, fault, messag
 @pytest.mark.parametrize("fallback", [False, True])
 def test_contract_schema_refuses_old_key_spelling_and_decimal_length(checker, fallback) -> None:
     schema = checker.read(IC_FILES / "schema/rule.schema.json")
-    document = checker.load_documents(IC_FILES)["rules/general-merge.yaml"]
+    document = checker.load_documents(IC_FILES)["rules/customized-merge.yaml"]
     slot = document["contracts"][0]["inputs"][0]
     slot["acceptedExtensions"] = slot.pop("accepted-extensions")
     if fallback:
@@ -389,7 +389,7 @@ def test_ab_reference_is_pinned_to_csharp_catalog_source(checker) -> None:
 def test_general_merge_plan_cannot_bind_a_ctrlram_profile(checker) -> None:
     tree = checker.Tree(IC_FILES)
     plan = tree.rules["ctrlram-replace.nt51925"]["plans"][0]
-    plan["kind"] = "general-merge"
+    plan["kind"] = "customized-merge"
     with pytest.raises(ValueError, match="^Plan kind differs from built-in experience: ic/nt51925.yaml:") as error:
         checker.processor_stage_checks(tree)
     assert str(error.value).endswith(":" + plan["id"])
@@ -789,7 +789,7 @@ def test_shipped_layout_contracts(checker, shipped, fault, message):
     ("general", "General naming"),
 ])
 def test_shipped_naming_contracts(checker, shipped, fault, message):
-    rule = "general-merge" if fault == "general" else "standard-merge"
+    rule = "customized-merge" if fault == "general" else "standard-merge"
     naming = copy.deepcopy(shipped.rules[rule]["naming"][0])
     if fault == "braces":
         naming["template"] += "}"

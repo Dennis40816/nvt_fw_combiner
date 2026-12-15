@@ -79,7 +79,8 @@ internal static class BuiltInPostbuildProfileCatalog
         string icId,
         string? commonFwVersion,
         out LegacyCombinerPostbuildProfile? postbuildProfile,
-        out string? issue)
+        out string? issue,
+        out bool belowMinimum)
     {
         IReadOnlyList<LegacyCombinerPostbuildProfile> profiles = GetProfiles(icId);
         CommonFwVersionIntervalSelector.SelectionResult result = CommonFwVersionIntervalSelector.Select(
@@ -101,6 +102,7 @@ internal static class BuiltInPostbuildProfileCatalog
                 $"No legacy Combiner postbuild profile for {icId} applies to Common FW {version}.",
             _ => throw new InvalidOperationException("Unsupported interval selection result."),
         };
+        belowMinimum = result == CommonFwVersionIntervalSelector.SelectionResult.BelowMinimum;
         return result == CommonFwVersionIntervalSelector.SelectionResult.Selected;
     }
 

@@ -19,6 +19,15 @@ BASE = "e6cf1d0160fecc0bae7c1ed7c802425dbf3d690f"
 DECLARATION = "catalog/vendor-options.yaml"
 # ADR 0099 retired General Replace after BASE was frozen.
 RETIRED_WORKFLOW = "general-replace"
+# Item 46 renamed General Merge to Customized Merge after BASE was frozen. The route ID carries the name length.
+RENAMED = (("13-general-merge", "16-customized-merge"), ("general-merge", "customized-merge"),
+           ("General Merge", "Customized Merge"))
+
+
+def renamed(raw):
+    for old, new in RENAMED:
+        raw = raw.replace(old.encode(), new.encode())
+    return raw
 
 
 def removal_only(current, frozen):
@@ -119,9 +128,10 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
     del baseline.documents[DECLARATION]
     frozen = {}
     for path in baseline.documents:
-        raw = subprocess.run(["git", "show", f"{BASE}:profiles/ic-files/{path}"], cwd=ROOT,
+        frozen_path = path.replace("customized-merge", "general-merge")
+        raw = subprocess.run(["git", "show", f"{BASE}:profiles/ic-files/{frozen_path}"], cwd=ROOT,
                              capture_output=True, check=True).stdout
-        frozen[path] = checker.YamlDocument(path, raw)
+        frozen[path] = checker.YamlDocument(path, renamed(raw))
     checker.expand_sources(frozen)
     frozen = {path: document.root.plain() for path, document in frozen.items()}
     for path, document in frozen.items():

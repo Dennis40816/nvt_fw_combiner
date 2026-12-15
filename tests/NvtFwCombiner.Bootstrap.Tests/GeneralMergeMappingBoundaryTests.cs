@@ -6,7 +6,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Closes General Merge mapping boundaries through Application and CLI entry points.</summary>
+/// <summary>Closes Customized Merge mapping boundaries through Application and CLI entry points.</summary>
 public sealed class GeneralMergeMappingBoundaryTests
 {
     /// <summary>Reordered adjacent writes reuse one file and include the exact source and output ends.</summary>
@@ -15,7 +15,7 @@ public sealed class GeneralMergeMappingBoundaryTests
     [InlineData(true)]
     public async Task ApplicationBuildPreservesAdjacentEndpointMappings(bool reverse)
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]);
         string output = workspace.PathFor("out.bin");
         GeneralMergeDraftState draft = BoundaryDraft(source, reverse, "0x3", "0x4", "0x1");
@@ -49,7 +49,7 @@ public sealed class GeneralMergeMappingBoundaryTests
         ArgumentNullException.ThrowIfNull(tailSource);
         ArgumentNullException.ThrowIfNull(tailTarget);
         ArgumentNullException.ThrowIfNull(length);
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]);
         string output = workspace.PathFor("out.bin");
         GeneralMergeDraftState draft = BoundaryDraft(source, reverse, tailSource, tailTarget, length);
@@ -58,7 +58,7 @@ public sealed class GeneralMergeMappingBoundaryTests
         string body = $"0x1+0x2+0x2={source}";
         string tail = $"{tailSource}+{tailTarget}+{length}={source}";
         CliRunResult cli = await CliTestHarness.RunAsync(
-            ["general-merge", "build", "--profile", "NT51950", "--size", "0x5", "--fill", "0xA5",
+            ["customized-merge", "build", "--profile", "NT51950", "--size", "0x5", "--fill", "0xA5",
                 "--mapping", reverse ? tail : body, "--mapping", reverse ? body : tail, "--output", output],
             TestContext.Current.CancellationToken);
 
@@ -99,13 +99,13 @@ public sealed class GeneralMergeMappingBoundaryTests
     [Fact]
     public async Task CliBuildPreservesAdjacentEndpointMappings()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]);
         string output = workspace.PathFor("out.bin");
         string report = workspace.PathFor("report.json");
 
         CliRunResult result = await CliTestHarness.RunAsync(
-            ["general-merge", "build", "--profile", "NT51950", "--size", "0x5", "--fill", "0xA5",
+            ["customized-merge", "build", "--profile", "NT51950", "--size", "0x5", "--fill", "0xA5",
                 "--mapping", $"0x3+0x4+0x1={source}", "--mapping", $"0x1+0x2+0x2={source}",
                 "--output", output, "--report", report], TestContext.Current.CancellationToken);
 
@@ -117,7 +117,7 @@ public sealed class GeneralMergeMappingBoundaryTests
 
         using var document = JsonDocument.Parse(await File.ReadAllTextAsync(report, TestContext.Current.CancellationToken));
         JsonElement operations = document.RootElement.GetProperty("Operations");
-        string[] expectedIds = ["general-merge-map-1", "general-merge-map-2"];
+        string[] expectedIds = ["customized-merge-map-1", "customized-merge-map-2"];
         Assert.Equal(expectedIds, operations.EnumerateArray().Select(static operation =>
             operation.GetProperty("OperationId").GetString()));
         Assert.Equal(expectedIds, operations.EnumerateArray().Select(static operation =>
@@ -133,7 +133,7 @@ public sealed class GeneralMergeMappingBoundaryTests
         ArgumentNullException.ThrowIfNull(sourceStart);
         ArgumentNullException.ThrowIfNull(targetStart);
         ArgumentNullException.ThrowIfNull(code);
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]);
         string output = workspace.PathFor("out.bin");
         GeneralMergeDraftState draft = GeneralTestDraftFactory.CreateMergeDraft("0x5",
@@ -143,7 +143,7 @@ public sealed class GeneralMergeMappingBoundaryTests
         GeneralAuthoringSessionPreparation prepared = await GeneralWorkflowTestSupport.PrepareGeneralMergeAsync(
             BootstrapTestHost.Canonical, "NT51950", draft, TestContext.Current.CancellationToken);
         CliRunResult result = await CliTestHarness.RunAsync(
-            ["general-merge", "build", "--profile", "NT51950", "--size", "0x5",
+            ["customized-merge", "build", "--profile", "NT51950", "--size", "0x5",
                 "--mapping", $"{sourceStart}+{targetStart}+0x2={source}", "--output", output],
             TestContext.Current.CancellationToken);
 

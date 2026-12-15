@@ -28,7 +28,7 @@ substitute for an AB Code direct golden.
 | IC / typed route | DP input and output | A/B boundary | TPA target | TPB target | CMI base / A CMI / B CMI | TPB relocation addend |
 | --- | --- | ---: | --- | --- | --- | ---: |
 | NT51950 `single` | `[0x00000,0x80000)` | `0x40000` | `[0x0A000,0x37000)` | `[0x4A000,0x77000)` | `0x3B000` / `0x3B016` / `0x7B016` | `0x40000` |
-| NT51950 `cascade` | `[0x00000,0x100000)` | `0x40000` | `[0x0A000,0x37000)` | `[0x4A000,0x77000)` | `0x05000` / `0x05016` / `0x45016` | `0x40000` |
+| NT51950 `cascade` | `[0x00000,0x100000)` | `0x80000` | `[0x0A000,0x37000)` | `[0x8A000,0xB7000)` | `0x05000` / `0x05016` / `0x84016` | `0x80000` |
 | NT51951 selector-free | `[0x00000,0x100000)` | `0x80000` | `[0x0A000,0x37000)` | `[0x8A000,0xB7000)` | `0x05000` / `0x05016` / `0x84016` | `0x80000` |
 
 Decision 195 (2026-09-29): in the `0x80000` layouts (NT51951 above and the NT51950
@@ -74,13 +74,13 @@ layout addend only to this checked little-endian `u32` field:
 | DIFF | `[0xA120,0xA124)` |
 
 The host first materializes a private A/B Combiner work image: 512 KiB for
-NT51950 (`A[0x00000,0x40000)`, `B[0x40000,0x80000)`) and 1 MiB for NT51951
-(`A[0x00000,0x80000)`, `B[0x80000,0x100000)`). That whole private image is
+single-IC NT51950 (`A[0x00000,0x40000)`, `B[0x40000,0x80000)`) and 1 MiB for
+NT51950 cascade and NT51951 (`A[0x00000,0x80000)`, `B[0x80000,0x100000)`). That whole private image is
 the processor's staging/read scope, not its write authority. The host admits
 changes only to B-bank TPB ILM, DLM, and Header CRC: respectively
 `[0x4A100,0x4A104)`, `[0x4A110,0x4A114)`, and `[0x4A130,0x4A134)` for
-NT51950; the corresponding NT51951 ranges begin at `0x8A100`, `0x8A110`, and
-`0x8A130`. After the external diff is checked, the host imports only those
+single-IC NT51950; the corresponding NT51950 cascade and NT51951 ranges begin
+at `0x8A100`, `0x8A110`, and `0x8A130`. After the external diff is checked, the host imports only those
 three four-byte fields from the private work image. It never backfills the
 whole B bank; the already-seeded DP container and every byte outside the named
 TP overlays and exact imports remain byte-for-byte unchanged.

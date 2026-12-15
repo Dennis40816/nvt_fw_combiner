@@ -7,9 +7,9 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal sealed partial class BuiltInGeneralAuthoringPlanner
 {
     private const string GeneralMergeV2CandidateInputLengthUnsupported =
-        "general-merge.v2-candidate.input-length-unsupported";
+        "customized-merge.v2-candidate.input-length-unsupported";
     private const string GeneralMergeV2CandidateCompilationUnexpected =
-        "general-merge.v2-candidate.compilation-unexpected";
+        "customized-merge.v2-candidate.compilation-unexpected";
     private const string GeneralMergeLegacyPlanInvalid = "profile.plan.invalid";
     private const string GeneralMergeV2OperationOverlap =
         "profile.v2.plan.operation-overlap";
@@ -17,7 +17,7 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
     private static CompositionIssue GeneralMergeMemberNotAdmitted(string icId)
     {
         return new CompositionIssue(CompositionPlanningIssueCodes.GeneralMergeMemberNotAdmitted,
-            "The General Merge V2 candidate is currently admitted only for explicitly registered members.", icId);
+            "The Customized Merge V2 candidate is currently admitted only for explicitly registered members.", icId);
     }
 
     internal static GeneralMergeAuthoringPlanResult PlanGeneralMergeDraft(
@@ -57,7 +57,7 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
         {
             return new(null, admission, [new CompositionIssue(
                 GeneralMergeV2CandidateInputLengthUnsupported,
-                "The General Merge V2 candidate accepts source inputs up to the supported in-memory composition size.",
+                "The Customized Merge V2 candidate accepts source inputs up to the supported in-memory composition size.",
                 "source")]);
         }
 
@@ -84,8 +84,8 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
                 ? new(null, admission, [new CompositionIssue(
                     GeneralMergeV2CandidateCompilationUnexpected,
                     retainedPublicationMatches
-                        ? "The retained General Merge compilation has no accepted execution plan."
-                        : "The retained General Merge compilation belongs to another publication.")])
+                        ? "The retained Customized Merge compilation has no accepted execution plan."
+                        : "The retained Customized Merge compilation belongs to another publication.")])
                 : new(new GeneralMergeAuthoringPlan(mappingDraft, retainedCapability, admission.InputResources),
                     admission, []);
         }

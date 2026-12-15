@@ -36,7 +36,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
 
         Assert.Contains("public const string StandardMerge = \"standard-merge\"", experienceIds, StringComparison.Ordinal);
         Assert.Contains("public const string AbMerge = \"ab-merge\"", experienceIds, StringComparison.Ordinal);
-        Assert.Contains("public const string GeneralMerge = \"general-merge\"", experienceIds, StringComparison.Ordinal);
+        Assert.Contains("public const string GeneralMerge = \"customized-merge\"", experienceIds, StringComparison.Ordinal);
         Assert.Contains("public const string DpReplace = \"dp-replace\"", experienceIds, StringComparison.Ordinal);
         Assert.Contains("public const string CtrlRamReplace = \"ctrlram-replace\"", experienceIds, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(
@@ -75,7 +75,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
             "\"standard-merge\"",
             "\"dp-replace\"",
             "\"ctrlram-replace\"",
-            "\"general-merge\"",
+            "\"customized-merge\"",
         })
         {
             Assert.DoesNotContain(workflowLiteral, profileSources, StringComparison.Ordinal);

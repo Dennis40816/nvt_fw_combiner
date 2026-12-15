@@ -100,7 +100,7 @@ public sealed partial class BootstrapCliBoundaryTests
 
         foreach (string prefix in new[]
         {
-            "ui", "ui-merge-general", "ui-merge-ab",
+            "ui", "ui-customized-merge", "ui-merge-ab",
             "ui-replace-ctrlram",
         })
         {
@@ -209,10 +209,10 @@ public sealed partial class BootstrapCliBoundaryTests
         string bootstrapSource = ReadBootstrapSources();
         string issueCodes = ReadText("src/NvtFwCombiner.Application/Composition/CompositionPlanningIssueCodes.cs");
 
-        Assert.Contains("public const string GeneralMergeSourceOutOfBounds = \"ui.general-merge.source-out-of-bounds\"", issueCodes, StringComparison.Ordinal);
+        Assert.Contains("public const string GeneralMergeSourceOutOfBounds = \"ui.customized-merge.source-out-of-bounds\"", issueCodes, StringComparison.Ordinal);
         Assert.Contains("public const string ReplaceCtrlRamPostbuildCategoryUnknown = \"replace.ctrlram.postbuild-category-unknown\"", issueCodes, StringComparison.Ordinal);
         Assert.Contains("public const string InputArtifactReadFailed = \"input.artifact.read-failed\"", issueCodes, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"ui.general-merge.", bootstrapSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"ui.customized-merge.", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("\"ui.input.", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("\"replace.ctrlram.", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("\"replace.dp.", bootstrapSource, StringComparison.Ordinal);

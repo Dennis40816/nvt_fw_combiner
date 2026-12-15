@@ -86,7 +86,7 @@
       "properties": {
         "icId": { "type": "string", "pattern": "^NT[0-9]{5}$" },
         "workflowId": {
-          "enum": ["standard-merge", "ab-merge", "ctrlram-replace", "general-merge"]
+          "enum": ["standard-merge", "ab-merge", "ctrlram-replace", "customized-merge"]
         },
         "icCountVariant": { "$ref": "#/$defs/nonBlank" },
         "mapVariant": { "$ref": "#/$defs/nonBlank" },

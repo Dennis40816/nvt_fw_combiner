@@ -21,7 +21,7 @@ public sealed class IcNamingAdmissionTests
         Assert.Equal("normal-flashcode-v1", naming.RuleId);
         Assert.Equal("flash-code", naming.ArtifactType);
         Assert.Equal("reject", naming.InvalidCharacters);
-        Assert.Equal<string>(["date", "dp-version", "ic", "tp-version"], naming.Tokens.Select(static token => token.Id));
+        Assert.Equal(["date", "dp-version", "ic", "tp-version"], naming.Tokens.Select(static token => token.Id));
         Assert.Equal("run-date-local", naming.Tokens[0].Fact);
         Assert.Equal("yyyyMMdd", naming.Tokens[0].Formatter);
         Assert.Null(naming.Tokens[0].MissingText);
@@ -61,8 +61,8 @@ public sealed class IcNamingAdmissionTests
         Assert.Null(naming.RuleId);
         Assert.Equal("unspecified", naming.ArtifactType);
         Assert.Equal("reject", naming.InvalidCharacters);
-        Assert.Equal<string>(["date", "dp-a", "dp-b", "ic", "tp-a", "tp-b"], naming.Tokens.Select(static token => token.Id));
-        Assert.Equal<string?>([null, "Dxxxx", "Dxxxx", null, "Txxxx", "Txxxx"], naming.Tokens.Select(static token => token.MissingText));
+        Assert.Equal(["date", "dp-a", "dp-b", "ic", "tp-a", "tp-b"], naming.Tokens.Select(static token => token.Id));
+        Assert.Equal([null, "Dxxxx", "Dxxxx", null, "Txxxx", "Txxxx"], naming.Tokens.Select(static token => token.MissingText));
         Assert.All(naming.Tokens, static token => Assert.Equal("unspecified", IcNamingAdmission.Source(token)));
         Assert.All(naming.Tokens, static token => Assert.Empty(token.MetadataBindings));
         Assert.All(naming.Tokens, static token => Assert.Null(token.MetadataSpace));
@@ -213,7 +213,7 @@ public sealed class IcNamingAdmissionTests
     private static IcRuleSelection LocalStandard()
     {
         IcRuleCatalog catalog = Load();
-        IcRuleSelection general = IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51950", "general-merge",
+        IcRuleSelection general = IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51950", "customized-merge",
             new Dictionary<string, IcFactValue>(StringComparer.Ordinal)
             {
                 ["setting.requested-output-length"] = IcFactValue.String("0x1"),

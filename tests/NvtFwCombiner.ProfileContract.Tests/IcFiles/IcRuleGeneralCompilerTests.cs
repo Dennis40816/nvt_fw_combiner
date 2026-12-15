@@ -57,7 +57,7 @@ public sealed partial class IcRuleGeneralCompilerTests
             ? ImmutableDictionary<string, IcFactValue>.Empty.Add("setting.requested-output-length", IcFactValue.Integer(4))
             : [];
 
-        _ = IcFileAssertions.Failure(IcRuleSelector.Select(catalog, "NT51926", "general-merge", facts),
+        _ = IcFileAssertions.Failure(IcRuleSelector.Select(catalog, "NT51926", "customized-merge", facts),
             wrongKind ? IcFileErrorCode.InvalidField : IcFileErrorCode.MissingFact);
     }
 
@@ -137,12 +137,12 @@ public sealed partial class IcRuleGeneralCompilerTests
             new IcRuleCompileRequest([new IcResolvedInput("source-1", "source", 4)], [first, second], [])), IcFileErrorCode.InvalidCompilation);
     }
 
-    /// <summary>General Merge reports path syntax after expanding the compiled member token.</summary>
+    /// <summary>Customized Merge reports path syntax after expanding the compiled member token.</summary>
     [Fact]
     public void GeneralNamingReportsFolderInOutputTemplate()
     {
         (_, IcRuleSelection selection) = Merge();
-        IcNaming naming = selection.Naming with { Template = "release/{ic}-general-merge.bin" };
+        IcNaming naming = selection.Naming with { Template = "release/{ic}-customized-merge.bin" };
 
         IcFileError error = IcFileAssertions.Failure(
             IcContractProjector.ProjectNaming(selection with { Naming = naming }, "NT51926"),
@@ -156,7 +156,7 @@ public sealed partial class IcRuleGeneralCompilerTests
     private static (IcRuleCatalog Catalog, IcRuleSelection Selection) Merge()
     {
         IcRuleCatalog catalog = Catalog();
-        return (catalog, IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51926", "general-merge",
+        return (catalog, IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51926", "customized-merge",
             ImmutableDictionary<string, IcFactValue>.Empty.Add("setting.requested-output-length", IcFactValue.String("0x4")).Add("ic-count", IcFactValue.Integer(1)))));
     }
 

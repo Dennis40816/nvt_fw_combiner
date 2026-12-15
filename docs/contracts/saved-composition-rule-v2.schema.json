@@ -30,8 +30,8 @@
     "displayName": { "type": "string", "minLength": 1 },
     "description": { "type": "string", "minLength": 1 },
     "compositionKind": { "const": "merge" },
-    "sourceExperienceId": { "const": "general-merge" },
-    "imageInitialization": { "$ref": "#/$defs/generalMergeInitialization" },
+    "sourceExperienceId": { "const": "customized-merge" },
+    "imageInitialization": { "$ref": "#/$defs/customizedMergeInitialization" },
     "parentBinding": { "$ref": "#/$defs/parentBinding" },
     "promotion": { "$ref": "#/$defs/promotion" },
     "slotTemplates": {
@@ -89,7 +89,7 @@
         "length": { "type": "integer", "minimum": 1 }
       }
     },
-    "generalMergeInitialization": {
+    "customizedMergeInitialization": {
       "type": "object",
       "additionalProperties": false,
       "required": ["kind", "capacity"],

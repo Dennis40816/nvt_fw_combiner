@@ -8,13 +8,13 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Replays the existing header and final-byte request through the IC public General Merge host.</summary>
+/// <summary>Replays the existing header and final-byte request through the IC public Customized Merge host.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
     private async Task AssertGeneralMergeWriteHostsEqualAsync(BuiltInGeneralMergeContractRequest request,
         byte[] source, ReadOnlyMemory<byte> expectedBytes, JsonObject stored)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("general-merge-header-writes");
+        using TempWorkspace workspace = TempWorkspace.Create("customized-merge-header-writes");
         string sourcePath = workspace.Write("source.bin", source);
         GeneralMergeDraftState draft = new(request.Initializer, new GeneralMappingDraftState(
             [.. request.Mappings.Select(mapping => new GeneralMappingDraftRow(mapping.MappingId,

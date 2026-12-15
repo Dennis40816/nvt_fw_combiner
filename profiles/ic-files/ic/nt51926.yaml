@@ -683,7 +683,7 @@ rules:
                 end: "0x100"
     contract: "nt51926-ctrlram-replace-fw200-runtime-single"
   -
-    copy-from: ["ic/nt51917.yaml", "general-merge"]
+    copy-from: ["ic/nt51917.yaml", "customized-merge"]
     rename:
       NT51917: "NT51926"
 aliases:

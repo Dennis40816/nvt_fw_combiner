@@ -363,11 +363,11 @@ public sealed partial class ShellNavigationSystemTests
             static slot => Assert.Null(slot.CurrentInspectionProjection));
     }
 
-    /// <summary>A zero-authorable publication revokes an active build-ready General Merge session.</summary>
+    /// <summary>A zero-authorable publication revokes an active build-ready Customized Merge session.</summary>
     [Fact]
     public async Task ZeroAuthorableRefreshRevokesReadyActiveGeneralMergeSession()
     {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-general-merge-catalog-revoke");
+        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-customized-merge-catalog-revoke");
         var policy = new MutableAbCatalogPolicy();
         (_, MainWindowViewModel viewModel) = CreateCatalogRefreshViewModel(policy);
         viewModel.ShowMergeCommand.Execute(null);

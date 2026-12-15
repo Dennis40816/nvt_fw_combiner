@@ -16,7 +16,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
     [Fact]
     public async Task IcHostStillRejectsAnUndeclaredParentHash()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject());
         JsonObject parent = Assert.IsType<JsonObject>(rule["parentBinding"]);
         parent["bundleContentHash"] = new string('0', 64);
