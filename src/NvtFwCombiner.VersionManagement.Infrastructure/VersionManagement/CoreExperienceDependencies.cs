@@ -1,5 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using R = Nvt.Core.Launcher.Repository;
 using A = NvtFwCombiner.Application.VersionManagement;
 using C = Nvt.Core.Launcher.Contracts;
 using M = Nvt.Core.Launcher.Activation;
@@ -13,6 +16,69 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 /// <summary>Retains NFC trust and persistence ports while supplying Core-typed dependencies.</summary>
 internal static class CoreExperienceDependencies
 {
+    internal sealed class PackagePolicy : C.IProductPackagePolicy
+    {
+        public bool IsSafeRelativePayloadPath(string path)
+        {
+            return ManagedPathSafety.IsSafeRelativePayloadPath(path);
+        }
+
+        public bool TryReadManifest(ReadOnlyMemory<byte> exactBytes, C.ManagedAppVersion expectedVersion,
+            IReadOnlyCollection<string>? archivePaths, out C.PackageManifest? manifest)
+        {
+            A.ManagedAppVersion version = ToNfc(expectedVersion);
+            bool accepted = ManagedPackageVerifier.TryReadCanonicalManifest(
+                exactBytes.ToArray(), version, archivePaths, out ReleaseManifestDocument? parsed);
+            manifest = accepted ? ToCore(parsed!, version) : null;
+            return accepted;
+        }
+    }
+
+    internal sealed class AdmissionCodec(CoreExperienceTranslation translation) : R.IManagedVersionAdmissionCodec
+    {
+        // Reuse NFC's wire document and generated metadata; generic identity checks remain in Core.
+        private static readonly VersionManagementJsonContext JsonContext = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            PropertyNameCaseInsensitive = false,
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+            WriteIndented = true,
+        });
+
+        public ReadOnlyMemory<byte> Encode(C.ManagedVersionAdmission admission)
+        {
+            ArgumentNullException.ThrowIfNull(admission);
+            return JsonSerializer.SerializeToUtf8Bytes(new ManagedVersionAdmissionFileDocument(
+                admission.Version.ToString(), admission.AdmissionIdentity, admission.ReleaseManifestSha256),
+                JsonContext.ManagedVersionAdmissionFileDocument);
+        }
+
+        public bool TryDecode(ReadOnlyMemory<byte> exactBytes, out C.ManagedVersionAdmission? admission)
+        {
+            ManagedVersionAdmissionFileDocument? document = JsonSerializer.Deserialize(
+                exactBytes.Span, JsonContext.ManagedVersionAdmissionFileDocument);
+            admission = document is not null && A.ManagedAppVersion.TryParse(document.Version, out A.ManagedAppVersion version)
+                ? translation.ToCore(new A.ManagedVersionAdmission(version, document.AdmissionIdentity, document.ReleaseManifestSha256))
+                : null;
+            return admission is not null;
+        }
+    }
+
+    internal sealed class InstalledLauncherLease(C.IManagedExecutableLaunchLease source) : A.IManagedExecutableLaunchLease
+    {
+        public string ExecutablePath => source.ExecutablePath;
+        public string WorkingDirectory => source.WorkingDirectory;
+
+        public bool TryValidateForStart()
+        {
+            return source.TryValidateForStart();
+        }
+
+        public void Dispose()
+        {
+            source.Dispose();
+        }
+    }
+
     // Core borrows this projection through startup; the NFC caller retains the source lease's lifetime.
     internal sealed class ExecutableLease(A.IManagedExecutableLaunchLease source) : C.IManagedExecutableLaunchLease
     {

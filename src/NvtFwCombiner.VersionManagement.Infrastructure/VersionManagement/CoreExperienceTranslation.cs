@@ -27,6 +27,44 @@ internal sealed class CoreExperienceTranslation
         FileSystemManagedFirstInstallationRootMaterializer.BootstrapFileName,
         ArchiveRootName, InheritedManagedProcessLifetime.ProtocolNames);
 
+    internal static C.PackageVerificationLimits PackageLimits { get; } = new(
+        FileSystemManagedVersionRepository.MaximumArchiveEntries,
+        A.UpdateCatalogValidator.MaximumPackageBytes,
+        FileSystemManagedVersionRepository.MaximumExpandedBytes,
+        FileSystemManagedVersionRepository.MaximumManifestBytes,
+        FileSystemManagedVersionRepository.MaximumAdmissionBytes,
+        A.ManagedLauncherIdentity.MaximumExecutableBytes,
+        FileSystemManagedVersionRepository.MaximumInstalledDirectories);
+
+    internal static C.PackageManifest ToCore(ReleaseManifestDocument manifest, A.ManagedAppVersion version)
+    {
+        return new(manifest.Product!, manifest.RuntimeIdentifier!, ToCore(version),
+            [.. manifest.Files!.Select(file => new C.PackageFile(file.Path, file.Size, file.Sha256))],
+            manifest.Launcher is { } launcher
+                ? new(ToCore(A.ManagedAppVersion.Parse(launcher.LauncherVersion!)), launcher.ProtocolVersion!.Value,
+                    launcher.ExecutableRelativePath!, launcher.Size!.Value, launcher.Sha256!)
+                : null);
+    }
+
+    private A.ManagedLauncherIdentity ToNfc(C.ManagedLauncherIdentity value)
+    {
+        return Pair(value, item => A.ManagedLauncherIdentity.Create(ToNfc(item.OwnerAppVersion),
+            item.OwnerAdmissionIdentity, item.OwnerReleaseManifestSha256, ToNfc(item.LauncherVersion),
+            item.ProtocolVersion, item.ExecutableRelativePath, item.Size, item.Sha256));
+    }
+
+    internal A.InstalledLauncherResult ToNfc(C.InstalledLauncherResult value)
+    {
+        return new(value.Identity is { } identity ? ToNfc(identity) : null, (A.InstalledLauncherIssue)value.Issue);
+    }
+
+    internal A.InstalledLauncherLaunchResult ToNfc(C.InstalledLauncherLaunchResult value)
+    {
+        return new(value.Identity is { } identity ? ToNfc(identity) : null,
+            value.Lease is { } lease ? new CoreExperienceDependencies.InstalledLauncherLease(lease) : null,
+            (A.InstalledLauncherIssue)value.Issue);
+    }
+
     private static string ArchiveRootName(C.ManagedAppVersion version)
     {
         return $"NvtFwCombiner-v{version}-win-x64";
