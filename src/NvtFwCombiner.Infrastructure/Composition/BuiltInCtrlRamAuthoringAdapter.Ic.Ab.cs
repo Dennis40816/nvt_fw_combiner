@@ -93,7 +93,8 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                 if (local.ValidationIssues.Count != 0)
                 {
                     Dictionary<CompositionIssue, CompositionIssue> issues = local.ValidationIssues.ToDictionary(
-                        static issue => issue, issue => new CompositionIssue(issue.Code, $"{bankId}: {issue.Message}", issue.OperationId, issue.Severity));
+                        static issue => issue, issue => new CompositionIssue(issue.Code, $"{bankId}: {issue.Message}", issue.OperationId, issue.Severity,
+                            arguments: issue.Arguments is [{ } reason] ? [reason, bankId] : issue.Arguments));
                     return new(null, expected, local.ValidationIssues.Select(issue => issues[issue]), local.Findings.Select(finding =>
                     {
                         InputDiagnosticEvidence? evidence = finding.DiagnosticEvidence is { AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase } localEvidence

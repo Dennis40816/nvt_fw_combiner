@@ -257,7 +257,7 @@ internal static class FirmwareInspectionProjection
 
     private static string IssueLine(CompositionIssue issue, ShellLanguage language)
     {
-        return AuthoringIssueText.Find(language, issue.Code) is { } localized ? localized
+        return (AuthoringIssueText.FindPublished(language, issue) ?? AuthoringIssueText.Find(language, issue.Code)) is { } localized ? localized
             : issue.OperationId is { } operationId
                 ? $"{issue.Code} [{operationId}]: {issue.Message}"
                 : $"{issue.Code}: {issue.Message}";
