@@ -46,7 +46,9 @@ public sealed partial class IcIntegrityPreservationTests
             "missing-seed" => plan with { Steps = [.. plan.Steps.Skip(1)] },
             "mutable-source" => plan with
             {
-                Steps = [seed with { OverlaySources = seed.OverlaySources.SetItem(0, seed.To!) }],
+                Steps = [seed.Kind == IcStepKind.Overlay
+                    ? seed with { OverlaySources = seed.OverlaySources.SetItem(0, seed.To!) }
+                    : seed with { From = seed.To }],
             },
             "scalar-write" => plan with
             {
