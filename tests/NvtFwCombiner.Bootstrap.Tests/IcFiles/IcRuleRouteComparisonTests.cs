@@ -104,6 +104,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
     internal sealed record IcRuleRouteComparisonResult(string Status, bool Compared, string Detail)
     {
         internal string? V2PlanFingerprint { get; init; }
+        internal CompositionPlan? Plan { get; init; }
         internal string? PublishedPlanFingerprint { get; init; }
         internal IcContractProjectionComparisonResult? Projection { get; init; }
     }

@@ -32,7 +32,7 @@ public sealed partial class IcRuleRouteComparisonTests
         }
     }
 
-    private static IcRuleCompileRequest AbEnvelopeRequest(IcRuleCatalog catalog, IcRuleSelection rule, int length)
+    internal static IcRuleCompileRequest AbEnvelopeRequest(IcRuleCatalog catalog, IcRuleSelection rule, int length)
     {
         // A selection without a view contract has no input groups, so every input of the plan is active.
         IEnumerable<string> slots = rule.Contract is { } contract
