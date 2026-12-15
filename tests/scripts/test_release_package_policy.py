@@ -1140,7 +1140,10 @@ foreach ($Path in @(('a' * 141), (('a' * 139) + [char]0xd83d + [char]0xde00))) {
         self.assertIn("create_update_catalog.py", runs)
         self.assertNotIn("create-manifest", runs)
         self.assertNotIn("gh release", runs)
-        self.assertNotIn("secrets.", rehearsal_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            ["secrets.TESTDATA_DEPLOY_KEY"],
+            re.findall(r"secrets\.\w+", rehearsal_path.read_text(encoding="utf-8")),
+        )
         uploads = [step for step in steps if step.get("uses", "").startswith("actions/upload-artifact@")]
         self.assertEqual(2, len(uploads))
         self.assertTrue(all(step["with"]["retention-days"] == 3 for step in uploads))
@@ -3327,7 +3330,10 @@ finally {
         verification = next(step for step in steps if step["name"] == "Verify release source")
         self.assertEqual("${{ steps.identity.outputs.version }}",
                          verification["env"]["NFC_SOURCE_VERSION"])
-        self.assertIn("python ./scripts/verify.py --release-golden", verification["run"])
+        self.assertIn(
+            "python ./scripts/verify.py --release-golden --require-private-golden",
+            verification["run"],
+        )
         self.assertNotIn("verify.py --all", verification["run"])
         self.assertIn("if ($LASTEXITCODE -ne 0)", verification["run"])
         admission_index = next(index for index, step in enumerate(steps)
@@ -3336,6 +3342,41 @@ finally {
                              if step["name"] == "Build closed-allowlist release package")
         self.assertLess(admission_index, steps.index(verification))
         self.assertLess(steps.index(verification), package_index)
+
+    def test_release_workflows_run_private_golden_and_remove_test_data_before_packaging(
+        self,
+    ) -> None:
+        eligible = "${{ steps.request.outputs.eligible == 'true' }}"
+        for name, job, condition in (
+            ("release.yml", "candidate", eligible),
+            ("release-rehearsal.yml", "package", None),
+        ):
+            with self.subTest(workflow=name):
+                text = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+                steps = yaml.safe_load(text)["jobs"][job]["steps"]
+                checkout = next(
+                    index for index, step in enumerate(steps)
+                    if step.get("uses") == "./.github/actions/checkout-testdata"
+                )
+                verification, removal, package = steps[checkout + 1:checkout + 4]
+                self.assertEqual(
+                    {"deploy-key": "${{ secrets.TESTDATA_DEPLOY_KEY }}"},
+                    steps[checkout]["with"],
+                )
+                self.assertEqual(1, text.count("secrets.TESTDATA_DEPLOY_KEY"))
+                self.assertIn(
+                    "python ./scripts/verify.py --release-golden --require-private-golden\n",
+                    verification["run"],
+                )
+                self.assertEqual("pwsh", removal["shell"])
+                self.assertEqual(
+                    "Remove-Item -LiteralPath ./nvt-testdata -Recurse -Force",
+                    removal["run"],
+                )
+                self.assertIn("./scripts/package.ps1", package["run"])
+                for step in (steps[checkout], verification, removal, package):
+                    self.assertEqual(condition, step.get("if"))
+                    self.assertNotIn("continue-on-error", step)
 
     def test_stable_release_emits_separate_update_source_handoff(self) -> None:
         release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")

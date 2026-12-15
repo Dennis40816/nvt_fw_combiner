@@ -11,6 +11,7 @@ import hashlib
 import importlib.util
 import inspect
 import io
+import itertools
 import json
 import locale
 import os
@@ -183,30 +184,36 @@ class VerifyOrchestrationTests(unittest.TestCase):
 
     def test_release_golden_ledger_plan_counts_follow_main_and_private_manifests(self) -> None:
         bootstrap = "NvtFwCombiner.Bootstrap.Tests"
+        private_roots = [
+            Path(path) for path, _ in MODULE.FOREIGN_MIRROR_ENTRIES
+            if path.parts[:2] == ("golden", "canonical")
+        ]
+        footer_case_id = next(path.name for path in private_roots if len(path.parts) > 3)
         declarations = (
-            ("public-output", "direct-full-output", False),
-            ("inputs", "input-only-evidence", False),
-            ("alias", "fact-scoped-alias", False),
-            ("private-output", "allowed-byte-difference", True),
-            ("next-owner-output", "direct-full-output", True),
-            ("private-refusal", "input-only-evidence", True),
+            ("public-output", "direct-full-output", "canonical"),
+            ("inputs", "input-only-evidence", "canonical"),
+            ("alias", "fact-scoped-alias", "canonical"),
+            ("private-output", "allowed-byte-difference", "NT51925"),
+            ("next-owner-output", "direct-full-output", "NT51925"),
+            ("private-refusal", "input-only-evidence", "NT51925"),
+            (footer_case_id, "direct-full-output", footer_case_id),
         )
         with tempfile.TemporaryDirectory() as temporary:
             testdata = Path(temporary)
-            canonical = testdata / "golden/canonical"
-            for private in (False, True):
-                root = canonical / "NT51925" if private else canonical
+            for relative in (Path("golden/canonical"), *private_roots):
+                root = testdata / relative
                 root.mkdir(parents=True, exist_ok=True)
                 entries = []
-                for case_id, kind, is_private in declarations:
-                    if is_private != private:
+                for case_id, kind, root_name in declarations:
+                    if root_name != relative.name:
                         continue
+                    symbol = "PrivateFooterCaseMatchesCompleteGoldenAsync" if case_id == footer_case_id else case_id
                     document = {
                         "caseId": case_id,
                         "directGolden": kind in {"direct-full-output", "allowed-byte-difference"},
                         "testDisposition": {
                             "kind": kind,
-                            "evidenceRefs": [f"tests/{bootstrap}/Cases.cs#{case_id}"],
+                            "evidenceRefs": [f"tests/{bootstrap}/Cases.cs#{symbol}"],
                         },
                     }
                     if case_id == "private-refusal":
@@ -223,13 +230,47 @@ class VerifyOrchestrationTests(unittest.TestCase):
             ):
                 for strict in (False, True):
                     _projects, cases, categories = MODULE.release_golden_plan(require_private_golden=strict)
-                    self.assertEqual(4, len(cases))
-            self.assertEqual({"public-output", "private-output", "next-owner-output", "private-refusal"}, set(cases))
+                    self.assertEqual(5, len(cases))
             self.assertEqual({
-                "output-compared": ["public-output", "private-output", "next-owner-output"],
+                "public-output", "private-output", "next-owner-output", "private-refusal", footer_case_id,
+            }, set(cases))
+            self.assertEqual(
+                {bootstrap: "FullyQualifiedName~.PrivateFooterCaseMatchesCompleteGoldenAsync"},
+                MODULE.release_golden_test_filters({footer_case_id: cases[footer_case_id]}),
+            )
+            self.assertEqual({
+                "output-compared": ["public-output", "private-output", "next-owner-output", footer_case_id],
                 "expected-refusal": ["private-refusal"],
                 "input-only": ["inputs"], "alias": ["alias"],
             }, categories)
+
+    def test_release_golden_plan_rejects_missing_declared_private_case(self) -> None:
+        roots = [
+            Path(path) for path, _ in MODULE.FOREIGN_MIRROR_ENTRIES
+            if path.parts[:2] == ("golden", "canonical")
+        ]
+        failures = {"absent": FileNotFoundError, "empty": RuntimeError}
+        for broken, (kind, error) in itertools.product(roots, failures.items()):
+            with self.subTest(broken=broken, kind=kind), tempfile.TemporaryDirectory() as temporary:
+                testdata = Path(temporary)
+                for relative in (Path("golden/canonical"), *roots):
+                    if relative == broken and kind == "absent":
+                        continue
+                    root = testdata / relative
+                    root.mkdir(parents=True, exist_ok=True)
+                    entries = [] if relative == broken or relative not in roots else [{"manifestPath": "case.json"}]
+                    (root / "manifest.json").write_text(json.dumps({"cases": entries}), encoding="utf-8")
+                    (root / "case.json").write_text(json.dumps({
+                        "caseId": relative.name, "testDisposition": {"kind": "input-only-evidence"},
+                    }), encoding="utf-8")
+                with (
+                    patch.dict(os.environ, {"NFC_TESTDATA_ROOT": str(testdata)}),
+                    patch.object(MODULE, "resolve_testdata_root", return_value=testdata),
+                    patch.object(MODULE, "validate_canonical_golden"),
+                    patch.object(MODULE, "current_dotnet_producer_platform", return_value="windows"),
+                    self.assertRaises(error),
+                ):
+                    MODULE.release_golden_plan()
 
     def test_release_golden_strict_option_rejects_private_skips_before_build(self) -> None:
         for configured in (None, "", " \t "):

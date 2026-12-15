@@ -356,10 +356,16 @@ publication time. The final merged pull request must bind that commit and tree.
 The candidate collects fresh, complete GitHub evidence:
 main protection and required checks, exact-head review threads and approvals,
 stable tag rules, and the latest successful exact-source push-main CI attempt.
-It runs `python scripts/verify.py --release-golden` with fresh canonical case
-execution, builds the stable closed package, smokes it, renders the complete
-CHANGELOG notes, creates the update-source handoff and a closed candidate
-manifest, and uploads short-lived artifacts. Input-only cases remain input-only;
+It runs `python scripts/verify.py --release-golden --require-private-golden` with
+fresh execution of the canonical output and expected-refusal cases, including
+private canonical roots declared in `scripts/testdata_mirror_check.py`; a missing
+`NFC_TESTDATA_ROOT` or declared private case fails the plan. Before that step the
+workflow checks out the commit pinned in `testdata/nvt-testdata.json` with
+`.github/actions/checkout-testdata` and the `TESTDATA_DEPLOY_KEY` secret. After
+verification it deletes the `nvt-testdata` directory, because packaging refuses
+untracked files. It builds the stable closed package, smokes it,
+renders the complete CHANGELOG notes, creates the update-source handoff and a
+closed candidate manifest, and uploads short-lived artifacts. Input-only cases remain input-only;
 the release Golden gate does not relabel them.
 
 Before environment approval, the candidate job summary displays the version,
@@ -396,8 +402,9 @@ report grants no eligibility; promotion and published smoke skip. Promotion
 verifies that a downloaded manifest has `nonPromotable: false` before it can
 create or reuse a tag. The manual `release-rehearsal.yml` runs on a selected
 branch with the stable package path, including the managed Launcher required by
-the 1.x contract. It verifies Golden outputs, package smoke, notes and the
-update-source handoff, and retains build-only artifacts for three days. Its
+the 1.x contract. It verifies Golden outputs with the same private test data
+steps as `release.yml`, then package smoke, notes and the update-source
+handoff, and retains build-only artifacts for three days. Its
 synthetic handoff timestamp has no publication authority.
 
 Stable publication requires an immutable annotated tag, exact REST Release
