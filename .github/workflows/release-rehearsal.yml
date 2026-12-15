@@ -45,11 +45,18 @@ jobs:
           "NFC_UPDATE_CATALOG_TOOL=./scripts/create_update_catalog.py" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "NFC_UPDATE_SOURCE_REGISTRY_TEMPLATE=./docs/ci/update-source-registry.json.in" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "Build rehearsal only: no release admission, approval, promotion, tag, or GitHub Release was exercised. The handoff timestamp is synthetic." >> $env:GITHUB_STEP_SUMMARY
+      - name: Checkout pinned nvt-testdata
+        uses: ./.github/actions/checkout-testdata
+        with:
+          deploy-key: ${{ secrets.TESTDATA_DEPLOY_KEY }}
       - name: Verify release source and owner-certified Golden outputs
         shell: pwsh
         run: |
-          python ./scripts/verify.py --release-golden
+          python ./scripts/verify.py --release-golden --require-private-golden
           if ($LASTEXITCODE -ne 0) { throw 'Rehearsal source verification failed.' }
+      - name: Remove pinned nvt-testdata before packaging
+        shell: pwsh
+        run: Remove-Item -LiteralPath ./nvt-testdata -Recurse -Force
       - name: Build stable release package with managed Launcher
         shell: pwsh
         env:

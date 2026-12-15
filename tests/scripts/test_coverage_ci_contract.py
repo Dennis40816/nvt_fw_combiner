@@ -285,7 +285,10 @@ class CoverageCiContractTests(unittest.TestCase):
         self.assertIs(False, checkout["with"]["persist-credentials"])
         commands = [step.get("run", "") for step in steps]
         self.assertTrue(
-            any("python ./scripts/verify.py --release-golden" in command for command in commands)
+            any(
+                "python ./scripts/verify.py --release-golden --require-private-golden" in command
+                for command in commands
+            )
         )
         self.assertFalse(
             any("python ./scripts/verify.py --all" in command for command in commands)
