@@ -9,7 +9,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Requires complete source publication parity without treating a typed refusal as a pass.</summary>
-public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixture fixture)
+public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixture fixture, ITestOutputHelper output)
     : IClassFixture<IcCatalogBaselineFixture>
 {
     /// <summary>A route absent from the exact canonical publication has a stable typed refusal.</summary>
@@ -38,6 +38,56 @@ public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixtu
         Assert.Equal(ExperienceIds.StandardMerge, facts.Axes.WorkflowId);
         Assert.Equal("preserve", Assert.Single(Assert.Single(facts.Selections).Layout.Integrity,
             static integrity => integrity.Id == "header-crc").Kind);
+    }
+
+    private static SortedDictionary<string, object?> ProductValues(CanonicalCompiledRoute route)
+    {
+        CompiledComposition composition = route.Composition;
+        V2CompiledCompositionDetails details = composition.V2Details;
+        IPhysicalCompilationContext context = Assert.IsType<IPhysicalCompilationContext>(details.Provenance.Context, exactMatch: false);
+        return new SortedDictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["Identity.Tree"] = details.Provenance.IcIdentity,
+            ["Identity.Receipt"] = details.Provenance.IcIdentity?.ReceiptSha256,
+            ["Composition.CompilationFingerprint"] = composition.CompilationFingerprint,
+            ["CapabilityFingerprint"] = route.CapabilityFingerprint,
+            ["Composition.Plan"] = composition.Plan,
+            ["Composition.Eligibility"] = composition.Eligibility,
+            ["Composition.ProfileId"] = details.ProfileId,
+            ["Composition.ProfileVersion"] = details.ProfileVersion,
+            ["Composition.ExperienceId"] = details.ExperienceId,
+            ["Composition.Kind"] = details.CompositionKind,
+            ["Composition.InputContract"] = details.InputContract,
+            ["Composition.AccessContract"] = details.RegionAccessContract,
+            ["Composition.Naming"] = details.OutputNamingRequirement,
+            ["Composition.IcNumberInputMode"] = details.IcNumberInputMode,
+            ["Composition.AdditionalDeliveries"] = details.AdditionalDeliveries,
+            ["Composition.Ab"] = details.Ab,
+            ["Composition.Promotion"] = details.Provenance.Promotion,
+            ["Composition.Evidence"] = details.Provenance.ProfileEvidenceRefs,
+            ["Composition.Validations"] = details.Provenance.ValidationRequirements,
+            ["Composition.RequiredCapabilities"] = details.Provenance.RequiredCapabilities,
+            ["Context.ContractFacts"] = details.Provenance.Context.ContractFacts,
+            ["Context.MapId"] = context.MapId,
+            ["Context.Geometry"] = context.Geometry,
+            ["Context.CapacityBytes"] = context.CapacityBytes,
+            ["Context.MemberId"] = context.MemberId,
+            ["Context.ModeId"] = context.ModeId,
+            ["Context.DisplayName"] = context.DisplayName,
+            ["Context.TopologyRequirement"] = context.TopologyRequirement,
+            ["Context.TopologySelection"] = context.TopologySelection,
+            ["Context.SourceEnvelope"] = context.SourceEnvelope,
+            ["Context.Banks"] = context.BankInstances,
+            ["Context.ConditionalProcessor"] = context.AllowsConditionalProcessor,
+            ["Context.ProcessorWriteViews"] = context.ProcessorWriteViewIds,
+            ["Context.NvtEndFlag"] = context.NvtEndFlagResolution,
+            ["Context.ResolvedMetadata"] = context.ResolvedMetadataStructures,
+            ["Context.BankReference"] = context.BankReference,
+            ["Metadata.ProfileId"] = route.MetadataPlan.SourceIdentity?.ProfileId,
+            ["Metadata.ProfileVersion"] = route.MetadataPlan.SourceIdentity?.ProfileVersion,
+            ["Metadata.Entries"] = MetadataValues(route.MetadataPlan),
+            ["Metadata.ReportProjections"] = route.MetadataPlan.ReportProjections,
+        };
     }
 
     internal static List<SortedDictionary<string, object?>> MetadataValues(MetadataPlanDefinition plan)
