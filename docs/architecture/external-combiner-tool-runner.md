@@ -99,7 +99,7 @@ All external combiner errors fail closed:
 ## Process lifetime
 
 [ADR 0081](../adr/0081-external-process-cleanup.md) owns the terminal-phase
-contract. In short: `SystemExternalProcessRunner` is the single owner; the
+contract. The single runner is `Nvt.Core.Processes.SystemExternalProcessRunner`. The
 caller's cancellation callback only signals; one background termination work
 item performs the tree kill; and every host wait after the terminal signal
 (termination, exit confirmation, output drain and reader stop) shares one total

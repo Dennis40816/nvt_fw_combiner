@@ -399,8 +399,5 @@ internal sealed record IcRuleSelection(
         return new IcBindingException(new IcFileError(code, Plan.Mark, subject));
     }
 
-    // Only a saved user rule sets this: its later writes win and user-check
-    // reports the overlap. A built-in selection keeps the profile overlap rule.
-    internal bool LaterWriteWins { get; init; }
     internal IcViewContract? Contract { get; init; }
 }

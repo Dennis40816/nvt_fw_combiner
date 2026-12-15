@@ -7,7 +7,11 @@ public sealed partial class PresentationBoundaryTests
     [Fact]
     public void ShellUsesBilingualTextResources()
     {
-        string resources = ReadShellTextResourcesPartials();
+        string resources = string.Join(
+            Environment.NewLine,
+            ReadShellTextResourcesPartials(),
+            ReadText("src/NvtFwCombiner.Presentation.Avalonia/Resources/ShellText.resx"),
+            ReadText("src/NvtFwCombiner.Presentation.Avalonia/Resources/ShellText.zh-Hant.resx"));
         string factory = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ShellViewModelFactory.cs");
         string viewModel = ReadViewModelPartials();

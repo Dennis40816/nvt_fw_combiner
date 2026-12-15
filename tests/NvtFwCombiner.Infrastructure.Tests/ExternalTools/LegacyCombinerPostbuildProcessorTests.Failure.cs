@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
@@ -28,8 +29,8 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string script = Path.Combine(workspace.Root, "clean-exit.cmd");
         File.WriteAllText(script, "@echo drain-out\r\n@echo drain-err 1>&2\r\n@exit /b 0\r\n");
         var readQueue = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var capacity = new ExternalProcessCapacity(1);
-        var systemRunner = new SystemExternalProcessRunner(ExternalProcessRunnerSeams.Production with
+        CoreProcessHooks.CapacityProbe capacity = new(1);
+        SystemExternalProcessRunner systemRunner = new CoreProcessHooks()
         {
             Capacity = capacity,
             Drain = async (reader, stop) =>
@@ -37,17 +38,17 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
                 // The runtime really supplies synchronous Windows pipe handles, rather than overlapped I/O.
                 Assert.False(Assert.IsType<FileStream>(Assert.IsType<StreamReader>(reader).BaseStream).IsAsync);
                 using var delayed = new DelayedAsyncPipeReader(reader, readQueue.Task);
-                return await ExternalProcessRunnerSeams.Production.Drain(delayed, stop).ConfigureAwait(false);
+                return await CoreProcessHooks.DrainPipe(delayed, stop).ConfigureAwait(false);
             },
             Observe = phase =>
             {
-                if (phase == ExternalProcessRunnerPhase.OutputHeldAfterExit)
+                if (phase == "OutputHeldAfterExit")
                 {
                     // Let queued reads run only once the old runner has already latched the refusal.
                     _ = readQueue.TrySetResult();
                 }
             },
-        });
+        }.Create();
         ExternalProcessResult? observed = null;
         FakeProcessRunner runner = new(start => observed = systemRunner.RunAsync(
                 new ExternalProcessStartInfo(

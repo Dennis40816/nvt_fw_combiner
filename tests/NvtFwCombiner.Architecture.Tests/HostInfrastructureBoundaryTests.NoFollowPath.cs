@@ -7,18 +7,26 @@ public sealed partial class HostInfrastructureBoundaryTests
 {
     /// <summary>No-follow open and identity primitives cannot regrow in either consumer.</summary>
     [Theory]
-    [InlineData("int NtCreateFile(")]
+    [InlineData("int NtCreateFile(", "WindowsFileHandles.CreateRelative(parent, name,")]
     [InlineData("int OpenRelative(")]
     [InlineData("bool RevalidateIdentities(")]
-    [InlineData("bool TryGetIdentity(")]
-    public void NoFollowPrimitivesKeepOnePlatformOwner(string declaration)
+    [InlineData("bool TryGetIdentity(", "WindowsFileHandles.TryGetIdentity(")]
+    public void NoFollowPrimitivesKeepOnePlatformOwner(string declaration, string? coreCall = null)
     {
         ArgumentNullException.ThrowIfNull(declaration);
         string owner = ReadText("src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.Native.cs");
         string production = ReadProductionSources();
 
-        Assert.Equal(1, CountOccurrences(owner, declaration));
-        Assert.Equal(1, CountOccurrences(production, declaration));
-        Assert.Equal(2, CountOccurrences(production + declaration, declaration));
+        if (coreCall is not null)
+        {
+            AssertContainsAll(owner, "using Nvt.Core.Files.Windows;", coreCall,
+                "NativeMethods.OpenReparsePoint", "WindowsFileHandles.TryGetAttributes(",
+                "(attributes & FileAttributes.ReparsePoint) == 0", "leftIdentity == rightIdentity");
+            Assert.DoesNotContain("class WindowsFileHandles", production, StringComparison.Ordinal);
+        }
+        int expected = coreCall is null ? 1 : 0;
+        Assert.Equal(expected, CountOccurrences(owner, declaration));
+        Assert.Equal(expected, CountOccurrences(production, declaration));
+        Assert.Equal(expected + 1, CountOccurrences(production + declaration, declaration));
     }
 }

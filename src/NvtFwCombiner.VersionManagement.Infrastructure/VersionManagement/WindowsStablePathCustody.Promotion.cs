@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Win32.SafeHandles;
+using Nvt.Core.Files.Windows;
 using NvtFwCombiner.Platform.Files;
 using static NvtFwCombiner.Platform.Files.WindowsNoFollowPath;
 using NativeMethods = NvtFwCombiner.Platform.Files.WindowsNoFollowPath.NativeMethods;
@@ -239,7 +240,7 @@ internal sealed partial class WindowsStablePathCustody
         SafeFileHandle? source = heldRoot;
         if (source is null || source.IsInvalid || source.IsClosed ||
             heldParent.IsInvalid || heldParent.IsClosed ||
-            !TryGetIdentity(source, out WindowsStablePathIdentity expectedIdentity))
+            !WindowsFileHandles.TryGetIdentity(source, out WindowsStablePathIdentity expectedIdentity, out _))
         {
             return WindowsStableCustodyResult.Failure(WindowsStableCustodyIssue.InvalidPath);
         }
@@ -260,7 +261,7 @@ internal sealed partial class WindowsStablePathCustody
                 out SafeFileHandle openedBridge);
             bridge = openedBridge;
             if (bridgeStatus != NativeMethods.StatusSuccess ||
-                !TryGetIdentity(openedBridge, out WindowsStablePathIdentity bridgeIdentity) ||
+                !WindowsFileHandles.TryGetIdentity(openedBridge, out WindowsStablePathIdentity bridgeIdentity, out _) ||
                 bridgeIdentity != expectedIdentity)
             {
                 return WindowsStableCustodyResult.Failure(
@@ -291,7 +292,7 @@ internal sealed partial class WindowsStablePathCustody
             bridge = null;
 
             return
-                TryGetIdentity(immutable, out WindowsStablePathIdentity actualIdentity) &&
+                WindowsFileHandles.TryGetIdentity(immutable, out WindowsStablePathIdentity actualIdentity, out _) &&
                 actualIdentity == expectedIdentity
                     ? TryCaptureTreeFromHeldDirectory(
                         absoluteRoot,
@@ -337,13 +338,11 @@ internal sealed partial class WindowsStablePathCustody
         IReadOnlyDictionary<string, SafeFileHandle> directories,
         out WindowsStableOwnedTreeSnapshot? snapshot)
     {
-        var fileIdentities = new Dictionary<string, WindowsStablePathIdentity>(
-            ManagedPathSafety.PathComparer);
-        var directoryIdentities = new Dictionary<string, WindowsStablePathIdentity>(
-            ManagedPathSafety.PathComparer);
+        Dictionary<string, WindowsStablePathIdentity> fileIdentities = new(ManagedPathSafety.PathComparer);
+        Dictionary<string, WindowsStablePathIdentity> directoryIdentities = new(ManagedPathSafety.PathComparer);
         foreach ((string path, SafeFileHandle handle) in files)
         {
-            if (!TryGetIdentity(handle, out WindowsStablePathIdentity identity))
+            if (!WindowsFileHandles.TryGetIdentity(handle, out WindowsStablePathIdentity identity, out _))
             {
                 snapshot = null;
                 return false;
@@ -352,7 +351,7 @@ internal sealed partial class WindowsStablePathCustody
         }
         foreach ((string path, SafeFileHandle handle) in directories)
         {
-            if (!TryGetIdentity(handle, out WindowsStablePathIdentity identity))
+            if (!WindowsFileHandles.TryGetIdentity(handle, out WindowsStablePathIdentity identity, out _))
             {
                 snapshot = null;
                 return false;
@@ -454,13 +453,11 @@ internal sealed partial class WindowsStablePathCustody
     internal bool TryCreateOwnedSnapshot(out WindowsStableOwnedTreeSnapshot? snapshot)
     {
         ThrowIfDisposed();
-        var files = new Dictionary<string, WindowsStablePathIdentity>(
-            ManagedPathSafety.PathComparer);
-        var directories = new Dictionary<string, WindowsStablePathIdentity>(
-            ManagedPathSafety.PathComparer);
+        Dictionary<string, WindowsStablePathIdentity> files = new(ManagedPathSafety.PathComparer);
+        Dictionary<string, WindowsStablePathIdentity> directories = new(ManagedPathSafety.PathComparer);
         foreach ((string relative, HeldEntry entry) in _files)
         {
-            if (!TryGetIdentity(entry.Handle, out WindowsStablePathIdentity identity))
+            if (!WindowsFileHandles.TryGetIdentity(entry.Handle, out WindowsStablePathIdentity identity, out _))
             {
                 snapshot = null;
                 return false;
@@ -479,7 +476,7 @@ internal sealed partial class WindowsStablePathCustody
             {
                 continue;
             }
-            if (!TryGetIdentity(handle, out WindowsStablePathIdentity identity))
+            if (!WindowsFileHandles.TryGetIdentity(handle, out WindowsStablePathIdentity identity, out _))
             {
                 snapshot = null;
                 return false;

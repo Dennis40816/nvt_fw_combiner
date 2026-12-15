@@ -1,7 +1,6 @@
 using System.Buffers;
 using System.IO.Pipes;
 using System.Text;
-using NvtFwCombiner.Infrastructure.ExternalTools;
 
 namespace NvtFwCombiner.Infrastructure.Tests.ExternalTools;
 
@@ -12,10 +11,10 @@ public sealed class BoundedProcessOutputReaderTests
     [Fact]
     public async Task ProductionDrainStartupFailureReturnsFaultedTask()
     {
-        Task<BoundedProcessOutput>? drain = null;
+        Task<object>? drain = null;
         Exception? synchronousFailure = Record.Exception(() =>
         {
-            drain = ExternalProcessRunnerSeams.Production.Drain(null!, CancellationToken.None);
+            drain = CoreProcessHooks.DrainPipe(null!, CancellationToken.None);
         });
 
         Assert.Null(synchronousFailure);
@@ -31,10 +30,10 @@ public sealed class BoundedProcessOutputReaderTests
         using var stop = new CancellationTokenSource();
         await stop.CancelAsync();
 
-        BoundedProcessOutput result = await ExternalProcessRunnerSeams.Production.Drain(reader, stop.Token)
+        object result = await CoreProcessHooks.DrainPipe(reader, stop.Token)
             .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
-        Assert.Equal(new BoundedProcessOutput(string.Empty, false), result);
+        Assert.Equal((string.Empty, false), CoreProcessHooks.Output(result));
     }
 
     /// <summary>Stop between entering Read and the kernel pipe read must not be lost.</summary>
@@ -50,7 +49,7 @@ public sealed class BoundedProcessOutputReaderTests
         using var pipeReader = new StreamReader(new AnonymousPipeClientStream(PipeDirection.In, writer.ClientSafePipeHandle));
         using var gated = new BeforeKernelReadReader(pipeReader);
         using var stop = new CancellationTokenSource();
-        Task<BoundedProcessOutput> drain = ExternalProcessRunnerSeams.Production.Drain(gated, stop.Token);
+        Task<object> drain = CoreProcessHooks.DrainPipe(gated, stop.Token);
         Task stopping = Task.CompletedTask;
         try
         {
@@ -59,9 +58,9 @@ public sealed class BoundedProcessOutputReaderTests
             Assert.True(stop.IsCancellationRequested);
             gated.Open();
 
-            BoundedProcessOutput result = await drain.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            object result = await drain.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             await stopping.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            Assert.Equal(new BoundedProcessOutput(string.Empty, false), result);
+            Assert.Equal((string.Empty, false), CoreProcessHooks.Output(result));
         }
         finally
         {
@@ -111,7 +110,7 @@ public sealed class BoundedProcessOutputReaderTests
         const string expected = "first line\r\nsecond line";
         using var reader = new StringReader(expected);
 
-        string actual = await BoundedProcessOutputReader.ReadAsync(reader);
+        string actual = await CoreProcessHooks.Read(reader);
 
         Assert.Equal(expected, actual);
     }
@@ -122,14 +121,14 @@ public sealed class BoundedProcessOutputReaderTests
     {
         using var reader = new HeldOpenReader("partial");
         using var stop = new CancellationTokenSource();
-        Task<BoundedProcessOutput> drain = BoundedProcessOutputReader.DrainAsync(reader, stop.Token);
+        Task<(string Text, bool ReachedEndOfStream)> drain = CoreProcessHooks.DrainAsync(reader, stop.Token);
         await reader.FirstChunkServed.WaitAsync(TestContext.Current.CancellationToken);
 
         await stop.CancelAsync();
-        BoundedProcessOutput actual = await drain.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        (string text, bool reachedEndOfStream) = await drain.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
-        Assert.Equal("partial", actual.Text);
-        Assert.False(actual.ReachedEndOfStream);
+        Assert.Equal("partial", text);
+        Assert.False(reachedEndOfStream);
     }
 
     /// <summary>A drain that reaches end of stream reports it even when a stop token is supplied.</summary>
@@ -138,39 +137,39 @@ public sealed class BoundedProcessOutputReaderTests
     {
         using var reader = new StringReader("complete");
 
-        BoundedProcessOutput actual = await BoundedProcessOutputReader.DrainAsync(reader, TestContext.Current.CancellationToken);
+        (string text, bool reachedEndOfStream) = await CoreProcessHooks.DrainAsync(reader, TestContext.Current.CancellationToken);
 
-        Assert.Equal("complete", actual.Text);
-        Assert.True(actual.ReachedEndOfStream);
+        Assert.Equal("complete", text);
+        Assert.True(reachedEndOfStream);
     }
     /// <summary>Output exactly at the cap remains complete and receives no truncation marker.</summary>
     [Fact]
     public async Task ExactCaptureLimitRemainsExact()
     {
-        string expected = new('X', BoundedProcessOutputReader.MaximumCapturedCharacters);
+        string expected = new('X', CoreProcessHooks.MaximumCapturedCharacters);
         using var reader = new StringReader(expected);
 
-        string actual = await BoundedProcessOutputReader.ReadAsync(reader);
+        string actual = await CoreProcessHooks.Read(reader);
 
         Assert.Equal(expected, actual);
-        Assert.DoesNotContain(BoundedProcessOutputReader.TruncationMarker, actual, StringComparison.Ordinal);
+        Assert.DoesNotContain(CoreProcessHooks.TruncationMarker, actual, StringComparison.Ordinal);
     }
 
     /// <summary>The first truncated character retains the exact prefix, marker, and suffix.</summary>
     [Fact]
     public async Task FirstTruncatedCharacterRetainsExactPrefixAndTail()
     {
-        string input = CreatePattern(BoundedProcessOutputReader.MaximumCapturedCharacters + 1);
-        int prefixLength = BoundedProcessOutputReader.MaximumCapturedCharacters / 2;
-        int tailLength = BoundedProcessOutputReader.MaximumCapturedCharacters -
+        string input = CreatePattern(CoreProcessHooks.MaximumCapturedCharacters + 1);
+        int prefixLength = CoreProcessHooks.MaximumCapturedCharacters / 2;
+        int tailLength = CoreProcessHooks.MaximumCapturedCharacters -
             prefixLength -
-            BoundedProcessOutputReader.TruncationMarker.Length;
+            CoreProcessHooks.TruncationMarker.Length;
         string expected = input[..prefixLength] +
-            BoundedProcessOutputReader.TruncationMarker +
+            CoreProcessHooks.TruncationMarker +
             input[^tailLength..];
         using var reader = new StringReader(input);
 
-        string actual = await BoundedProcessOutputReader.ReadAsync(reader);
+        string actual = await CoreProcessHooks.Read(reader);
 
         Assert.Equal(expected, actual);
     }
@@ -179,17 +178,17 @@ public sealed class BoundedProcessOutputReaderTests
     [Fact]
     public async Task MultipleRingWrapsRetainExactOrderedTail()
     {
-        string input = CreatePattern((BoundedProcessOutputReader.MaximumCapturedCharacters * 3) + 137);
-        int prefixLength = BoundedProcessOutputReader.MaximumCapturedCharacters / 2;
-        int tailLength = BoundedProcessOutputReader.MaximumCapturedCharacters -
+        string input = CreatePattern((CoreProcessHooks.MaximumCapturedCharacters * 3) + 137);
+        int prefixLength = CoreProcessHooks.MaximumCapturedCharacters / 2;
+        int tailLength = CoreProcessHooks.MaximumCapturedCharacters -
             prefixLength -
-            BoundedProcessOutputReader.TruncationMarker.Length;
+            CoreProcessHooks.TruncationMarker.Length;
         string expected = input[..prefixLength] +
-            BoundedProcessOutputReader.TruncationMarker +
+            CoreProcessHooks.TruncationMarker +
             input[^tailLength..];
         using var reader = new StringReader(input);
 
-        string actual = await BoundedProcessOutputReader.ReadAsync(reader);
+        string actual = await CoreProcessHooks.Read(reader);
 
         Assert.Equal(expected, actual);
     }
@@ -198,18 +197,18 @@ public sealed class BoundedProcessOutputReaderTests
     [Fact]
     public async Task TruncationDoesNotRetainUnpairedHighSurrogateBeforeMarker()
     {
-        int prefixLength = BoundedProcessOutputReader.MaximumCapturedCharacters / 2;
+        int prefixLength = CoreProcessHooks.MaximumCapturedCharacters / 2;
         string expectedPrefix = new('P', prefixLength - 1);
-        string input = expectedPrefix + "\U0001F600" + new string('T', BoundedProcessOutputReader.MaximumCapturedCharacters);
-        int tailLength = BoundedProcessOutputReader.MaximumCapturedCharacters -
+        string input = expectedPrefix + "\U0001F600" + new string('T', CoreProcessHooks.MaximumCapturedCharacters);
+        int tailLength = CoreProcessHooks.MaximumCapturedCharacters -
             expectedPrefix.Length -
-            BoundedProcessOutputReader.TruncationMarker.Length;
+            CoreProcessHooks.TruncationMarker.Length;
         string expected = expectedPrefix +
-            BoundedProcessOutputReader.TruncationMarker +
+            CoreProcessHooks.TruncationMarker +
             new string('T', tailLength);
         using var reader = new StringReader(input);
 
-        string actual = await BoundedProcessOutputReader.ReadAsync(reader);
+        string actual = await CoreProcessHooks.Read(reader);
 
         Assert.Equal(expected, actual);
         AssertWellFormedUtf16(actual);
@@ -219,19 +218,19 @@ public sealed class BoundedProcessOutputReaderTests
     [Fact]
     public async Task TruncationDoesNotRetainUnpairedLowSurrogateAtTailStart()
     {
-        int prefixLength = BoundedProcessOutputReader.MaximumCapturedCharacters / 2;
-        int rawTailLength = BoundedProcessOutputReader.MaximumCapturedCharacters -
+        int prefixLength = CoreProcessHooks.MaximumCapturedCharacters / 2;
+        int rawTailLength = CoreProcessHooks.MaximumCapturedCharacters -
             prefixLength -
-            BoundedProcessOutputReader.TruncationMarker.Length;
-        string input = new string('A', BoundedProcessOutputReader.MaximumCapturedCharacters) +
+            CoreProcessHooks.TruncationMarker.Length;
+        string input = new string('A', CoreProcessHooks.MaximumCapturedCharacters) +
             "\U0001F600" +
             new string('T', rawTailLength - 1);
         string expected = new string('A', prefixLength) +
-            BoundedProcessOutputReader.TruncationMarker +
+            CoreProcessHooks.TruncationMarker +
             new string('T', rawTailLength - 1);
         using var reader = new StringReader(input);
 
-        string actual = await BoundedProcessOutputReader.ReadAsync(reader);
+        string actual = await CoreProcessHooks.Read(reader);
 
         Assert.Equal(expected, actual);
         AssertWellFormedUtf16(actual);

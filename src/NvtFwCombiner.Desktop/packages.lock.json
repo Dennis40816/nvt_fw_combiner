@@ -208,7 +208,10 @@
         }
       },
       "nvtfwcombiner.platform": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Nvt.Core": "[0.9.13, 0.9.13]"
+        }
       },
       "nvtfwcombiner.presentation.avalonia": {
         "type": "Project",

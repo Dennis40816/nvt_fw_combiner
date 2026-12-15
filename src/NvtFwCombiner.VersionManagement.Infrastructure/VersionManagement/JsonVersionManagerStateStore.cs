@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.IO;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
 
@@ -141,11 +142,7 @@ public sealed class JsonVersionManagerStateStore :
         {
             throw new InvalidOperationException("Version-manager state exceeds its bounded size.");
         }
-        await DurableJsonStateFileWriter.WriteAsync(
-            _path,
-            bytes,
-            "Version-manager state has no parent directory.",
-            cancellationToken).ConfigureAwait(false);
+        await AtomicOutput.WriteBytesAsync(_path, bytes, cancellationToken).ConfigureAwait(false);
     }
 
     private static VersionManagerState? Project(VersionManagerStateDocument document)

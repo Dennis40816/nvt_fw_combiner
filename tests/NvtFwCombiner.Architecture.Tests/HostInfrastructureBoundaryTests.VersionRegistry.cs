@@ -2,18 +2,14 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class HostInfrastructureBoundaryTests
 {
-    /// <summary>Registry transports share one parser while selection policy stays in Application.</summary>
+    /// <summary>Registry transports share one parser while NFC keeps its typed product authority.</summary>
     [Fact]
     public void VersionRegistryKeepsTransportPolicyAndFilesystemInTheirOwningLayers()
     {
         string contract = ReadText(
             "src/NvtFwCombiner.Contracts/VersionManagement/UpdateSourceRegistryDocument.cs");
         string application = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/UpdateSourceRegistry.cs") +
-            ReadText(
-                "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.Registry.cs") +
-            ReadText(
-                "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.Registry.FreshInstallation.cs");
+            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/UpdateSourceRegistry.cs");
         string infrastructure = string.Concat(
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateSourceRegistry.cs"),
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/HttpUpdateSourceRegistry.cs"),
@@ -51,15 +47,17 @@ public sealed partial class HostInfrastructureBoundaryTests
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs"),
         ];
 
-        Assert.Contains("TryNormalizeExactAbsolutePath", owner, StringComparison.Ordinal);
-        Assert.Contains("HasReparseComponent", owner, StringComparison.Ordinal);
-        Assert.Contains("PathComparer", owner, StringComparison.Ordinal);
+        Assert.Contains("PathComparer => WindowsNoFollowPath.PathComparer", owner, StringComparison.Ordinal);
+        Assert.Contains("ManagedPathSafety.PathComparer", consumers[1], StringComparison.Ordinal);
+        Assert.Contains("RepositoryPathSafety.HasReparseComponent(", consumers[0], StringComparison.Ordinal);
+        Assert.Contains("RepositoryPathSafety.HasReparseComponent(", consumers[2], StringComparison.Ordinal);
+        AssertDoesNotContainAny(ReadProductionSources("NvtFwCombiner.VersionManagement.Infrastructure"),
+            "class RepositoryPathSafety", "bool TryNormalizeExactAbsolutePath(", "bool HasReparseComponent(");
         foreach (string consumer in consumers)
         {
-            Assert.Contains("ManagedPathSafety.", consumer, StringComparison.Ordinal);
-            Assert.DoesNotContain("IsDeviceExtendedOrAlternateStream", consumer, StringComparison.Ordinal);
-            Assert.DoesNotContain("private static bool HasReparseComponent", consumer, StringComparison.Ordinal);
-            Assert.DoesNotContain("private static StringComparer PathComparer", consumer, StringComparison.Ordinal);
+            AssertContainsAll(consumer, "using Nvt.Core.Launcher.Repository;",
+                "RepositoryPathSafety.TryNormalizeExactAbsolutePath(");
+            AssertDoesNotContainAny(consumer, "IsDeviceExtendedOrAlternateStream", "private static StringComparer PathComparer");
         }
     }
 
@@ -80,12 +78,15 @@ public sealed partial class HostInfrastructureBoundaryTests
 
         Assert.DoesNotContain("Directory.Move(", implementation, StringComparison.Ordinal);
         Assert.DoesNotContain("recursive: true", implementation, StringComparison.Ordinal);
-        Assert.Contains("NtCreateFile", implementation, StringComparison.Ordinal);
+        Assert.DoesNotContain("NtCreateFile", implementation, StringComparison.Ordinal);
         Assert.Contains("NtSetInformationFile", implementation, StringComparison.Ordinal);
         Assert.Contains("RevalidateClosedTree", implementation, StringComparison.Ordinal);
 
         string setupCustody = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.cs");
+        AssertContainsAll(setupCustody, "using Nvt.Core.Files.Windows;",
+            "WindowsFileHandles.CreateRelative(", "ParentHandle,", "NativeMethods.OpenReparsePoint",
+            "WindowsFileHandles.TryGetIdentity(");
         Assert.Contains(
             "TryTransitionPromotedTreeToImmutableCustody",
             setupCustody,

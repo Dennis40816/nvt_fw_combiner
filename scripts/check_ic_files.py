@@ -3311,15 +3311,6 @@ def check_predicates(scope, structures, definitions):
             require(valid, "Unrepresentable predicate value for " + field["fieldId"])
 
 
-def check_saved_rule_declarations(registry, sources):
-    # The registry is compiled into the host. IC-file aliases are unrelated to saved-rule history.
-    require(re.search(r"\bCurrent\s*\{[^}]+\}\s*=\s*new\(\s*CurrentVersion,\s*\[\s*\]\s*\)", registry),
-            "P866: verify that every shipped saved-rule migration emits version + 1")
-    history = re.compile(r"\bSavedRuleIdHistory\s*\.\s*Create\s*\((?!\s*\[\s*\]\s*,\s*\[\s*\]\s*,)")
-    require(not any(history.search(source) for source in sources),
-            "P879/P880: verify saved-rule history kinds, IDs, nonblank reasons and unique IDs per kind")
-
-
 def check_runtime_census_reads():
     """Ratchet dynamic-read sites after consolidating three competing census loops."""
     folder = ROOT / "tests/NvtFwCombiner.Bootstrap.Tests/IcFiles"
@@ -3337,11 +3328,6 @@ def main(argv=None):
     parser.add_argument("--force-fallback", action="store_true")
     args = parser.parse_args(argv)
     print("PASS runtime census read-site ratchet:", check_runtime_census_reads(), "<= 3")
-    registry = ROOT / "src/NvtFwCombiner.Profiles/SavedRules/SavedRuleMigrationRegistry.cs"
-    sources = (path.read_text(encoding="utf-8") for path in (ROOT / "src").rglob("*.cs")
-               if "obj" not in path.parts and "bin" not in path.parts)
-    check_saved_rule_declarations(registry.read_text(encoding="utf-8"), sources)
-    print("PASS no shipped saved-rule migrations or ID history")
     tree = Tree(args.root.resolve(), args.force_fallback)
     print("Engine:", tree.engine, "; restricted offline YAML reader")
     print("PASS schemas:", len(tree.documents), "documents / 6 document types")

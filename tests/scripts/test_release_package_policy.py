@@ -2811,6 +2811,15 @@ finally {
                     },
                     snapshot_lock_graph,
                 )
+                # Same step as package-distribution-launcher.ps1: the snapshot has no Core feed yet.
+                fetched = subprocess.run(
+                    [sys.executable, "-B", str(snapshot_root / "scripts/fetch_core_packages.py"),
+                     "--manifest", str(snapshot_root / "core-packages.json")],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(0, fetched.returncode, fetched.stdout + fetched.stderr)
                 for project in (
                     "src/NvtFwCombiner.LauncherBootstrap/NvtFwCombiner.LauncherBootstrap.csproj",
                     "src/NvtFwCombiner.DistributionLauncher/NvtFwCombiner.DistributionLauncher.csproj",

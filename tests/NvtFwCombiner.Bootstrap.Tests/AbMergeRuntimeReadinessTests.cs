@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;

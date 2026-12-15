@@ -45,8 +45,8 @@ internal sealed partial class ReportPagedListViewModel : ObservableObject
     private bool HasPreviousPage => PageIndex > 0;
     private int FirstIndex => checked(PageIndex * _pageSize);
     public int RemainingCount => TotalCount - FirstIndex - VisibleCount;
-    public string PreviousPageLabel => _text.SelectLanguage("Previous page", "上一頁");
-    public string NextPageLabel => _text.SelectLanguage("Next page", "下一頁");
+    public string PreviousPageLabel => _text.Get("ReportPreviousPage");
+    public string NextPageLabel => _text.Get("ReportNextPage");
 
     /// <summary>True when another bounded row page is available.</summary>
     public bool HasMoreItems => RemainingCount > 0;
@@ -58,14 +58,13 @@ internal sealed partial class ReportPagedListViewModel : ObservableObject
         {
             if (!_replacesPage)
             {
-                return _text.SelectLanguage($"Showing {VisibleCount}/{TotalCount}", $"已顯示 {VisibleCount}/{TotalCount} 筆");
+                return _text.Format("ReportShowingCount", VisibleCount, TotalCount);
             }
 
             int last = FirstIndex + VisibleCount;
             return VisibleCount == 0
-                ? _text.SelectLanguage("No items", "沒有項目")
-                : _text.SelectLanguage($"Showing {FirstIndex + 1}-{last} of {TotalCount}",
-                    $"顯示第 {FirstIndex + 1}-{last} 筆，共 {TotalCount} 筆");
+                ? _text.Get("ReportNoItems")
+                : _text.Format("ReportShowingRange", FirstIndex + 1, last, TotalCount);
         }
     }
 
@@ -76,11 +75,11 @@ internal sealed partial class ReportPagedListViewModel : ObservableObject
         {
             if (!HasMoreItems)
             {
-                return _text.SelectLanguage("All items loaded", "已載入全部項目");
+                return _text.Get("ReportAllLoaded");
             }
 
             int nextCount = Math.Min(_pageSize, RemainingCount);
-            return _text.SelectLanguage($"Load {nextCount} more ({RemainingCount} remaining)", $"再載入 {nextCount} 筆（尚餘 {RemainingCount} 筆）");
+            return _text.Format("ReportLoadMore", nextCount, RemainingCount);
         }
     }
 

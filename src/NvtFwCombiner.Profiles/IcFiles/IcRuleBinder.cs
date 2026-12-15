@@ -295,7 +295,7 @@ internal static class IcRuleBinder
     }
 
     // A preservation declaration belongs to one rule/layout/plan binding. The
-    // raw layout remains unknown; saved rules and runtime use this same owner.
+    // raw layout remains unknown.
     internal static IcLayout IntegrityLayout(IcLayout layout, IcPlanBinding link, IcRule? rule = null, IcFacts? ic = null,
         IReadOnlyDictionary<string, IcInvocation>? invocations = null, IReadOnlyDictionary<string, IcFactValue>? facts = null)
     {

@@ -1,4 +1,5 @@
 using System.Text;
+using Nvt.Core.Files;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.TestSupport;
 
@@ -15,7 +16,7 @@ public sealed class FileSystemPathGuardTests
 
         // V0 pins current behavior; owner decides the union in V1.
         Assert.Equal(workspace.PathFor("output\t1.bin"),
-            FileSystemPathGuard.ResolveFileNameUnderRoot("output\t1.bin", workspace.Root));
+            RootedPathGuard.ResolveFileNameUnderRoot("output\t1.bin", workspace.Root));
     }
 
     /// <summary>Verifies a canonical manifest path resolves to one existing file under the root.</summary>

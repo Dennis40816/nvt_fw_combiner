@@ -36,7 +36,7 @@ internal sealed partial class SettingsViewModel
     public partial string PendingRecoveryMessage { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string RetryPendingActivationLabel { get; private set; } = "Retry";
+    public partial string RetryPendingActivationLabel { get; private set; } = ShellTextResources.Neutral.Get("RetryLabel");
 
     internal void SetWindowPublication(Func<bool> mayPublish)
     {
@@ -54,27 +54,18 @@ internal sealed partial class SettingsViewModel
         {
             ApplyVersionSnapshot(durable);
         }
+        ShellTextResources text = _textProvider();
         VersionOperationStatus = PendingRecoveryStatus switch
         {
-            PendingActivationRecoveryStatus.Cleared => Localize(
-                "The stable launcher could not be started. The app remains open; verify the managed folder and try again.",
-                "無法啟動穩定啟動器。應用程式仍保持開啟；請檢查受管資料夾後重試。"),
-            PendingActivationRecoveryStatus.ConfirmedKept => Localize(
-                "The stable launcher could not be started. The pending version switch remains saved, including if you close the app. Retry starts the stable launcher; Close exits without starting it.",
-                "無法啟動穩定啟動器。待處理的版本切換仍保存在設定中，即使關閉應用程式也是如此。重試會啟動穩定啟動器；關閉則不會啟動。"),
-            PendingActivationRecoveryStatus.Unknown => Localize(
-                "The stable launcher could not be started. The saved pending switch could not be confirmed. Retry is unavailable until its state is checked. Close exits without starting the launcher.",
-                "無法啟動穩定啟動器。目前無法確認已儲存的待處理版本切換。確認狀態前無法重試；關閉不會啟動穩定啟動器。"),
+            PendingActivationRecoveryStatus.Cleared => text.Get("VersionRecoveryCleared"),
+            PendingActivationRecoveryStatus.ConfirmedKept => text.Get("VersionRecoveryKept"),
+            PendingActivationRecoveryStatus.Unknown => text.Get("VersionRecoveryUnknown"),
             _ => throw new InvalidOperationException("Unknown pending activation recovery status."),
         };
         PendingRecoveryMessage = PendingRecoveryStatus switch
         {
-            PendingActivationRecoveryStatus.ConfirmedKept => Localize(
-                "The stable launcher could not be started. The version switch is still pending and was not rolled back; it stays pending if you close the app.",
-                "無法啟動穩定啟動器。版本切換仍待處理，設定未還原；關閉程式後也會保留。"),
-            PendingActivationRecoveryStatus.Unknown => Localize(
-                "The stable launcher could not be started, and the pending version switch could not be confirmed. A clear already in progress may still change it. Closing the app starts no launcher and no new clear.",
-                "無法啟動穩定啟動器，也無法確認待處理的版本切換狀態；已在執行的清除作業仍可能改變它。關閉程式不會啟動啟動器，也不會再開始清除。"),
+            PendingActivationRecoveryStatus.ConfirmedKept => text.Get("VersionPendingKept"),
+            PendingActivationRecoveryStatus.Unknown => text.Get("VersionPendingUnknown"),
             PendingActivationRecoveryStatus.Cleared => VersionOperationStatus,
             _ => throw new InvalidOperationException("Unknown pending activation recovery status."),
         };
@@ -104,9 +95,7 @@ internal sealed partial class SettingsViewModel
         {
             return;
         }
-        VersionOperationStatus = Localize(
-            "Retrying through the stable launcher…",
-            "正在透過穩定啟動器重試…");
+        VersionOperationStatus = _textProvider().Get("VersionRetrying");
         _hasFailedStableLauncherHandoff = false;
         HasPendingRecoveryNotice = false;
         ActivationRequested?.Invoke(this, EventArgs.Empty);
@@ -119,16 +108,16 @@ internal sealed partial class SettingsViewModel
     public ObservableCollection<SettingsVersionRowViewModel> VersionRows { get; } = [];
 
     [ObservableProperty]
-    public partial string VersionNavigationLabel { get; private set; } = "Version";
+    public partial string VersionNavigationLabel { get; private set; } = ShellTextResources.Neutral.Get("VersionLabel");
 
     [ObservableProperty]
-    public partial string VersionPageTitle { get; private set; } = "Version management";
+    public partial string VersionPageTitle { get; private set; } = ShellTextResources.Neutral.Get("VersionPageTitle");
 
     [ObservableProperty]
     public partial string VersionPageSubtitle { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string CurrentVersionHeading { get; private set; } = "Current version";
+    public partial string CurrentVersionHeading { get; private set; } = ShellTextResources.Neutral.Get("CurrentVersionHeading");
 
     [ObservableProperty]
     public partial string CurrentVersionLabel { get; private set; } = string.Empty;
@@ -140,13 +129,13 @@ internal sealed partial class SettingsViewModel
     public partial bool HasManagedCurrentVersion { get; private set; }
 
     [ObservableProperty]
-    public partial string CurrentActivityLabel { get; private set; } = "Active";
+    public partial string CurrentActivityLabel { get; private set; } = ShellTextResources.Neutral.Get("VersionActive");
 
     [ObservableProperty]
-    public partial string CurrentIntegrityLabel { get; private set; } = "Verified";
+    public partial string CurrentIntegrityLabel { get; private set; } = ShellTextResources.Neutral.Get("VerifiedLabel");
 
     [ObservableProperty]
-    public partial string UpdateSourceHeading { get; private set; } = "Update source";
+    public partial string UpdateSourceHeading { get; private set; } = ShellTextResources.Neutral.Get("UpdateSourceHeading");
 
     [ObservableProperty]
     public partial string UpdateSourcePath { get; private set; } = string.Empty;
@@ -183,37 +172,37 @@ internal sealed partial class SettingsViewModel
     public bool IsSourceDisconnected => !IsSourceConnected;
 
     [ObservableProperty]
-    public partial string EditSourceLabel { get; private set; } = "Edit";
+    public partial string EditSourceLabel { get; private set; } = ShellTextResources.Neutral.Get("EditSourceLabel");
 
     [ObservableProperty]
-    public partial string BrowseSourceLabel { get; private set; } = "Browse";
+    public partial string BrowseSourceLabel { get; private set; } = ShellTextResources.Neutral.Get("BrowseLabel");
 
     [ObservableProperty]
-    public partial string CheckNowLabel { get; private set; } = "Check now";
+    public partial string CheckNowLabel { get; private set; } = ShellTextResources.Neutral.Get("CheckNowLabel");
 
     [ObservableProperty]
-    public partial string RunVersionSelfTestLabel { get; private set; } = "Run self-test";
+    public partial string RunVersionSelfTestLabel { get; private set; } = ShellTextResources.Neutral.Get("RunVersionSelfTestLabel");
 
     [ObservableProperty]
-    public partial string ConfirmLabel { get; private set; } = "Confirm";
+    public partial string ConfirmLabel { get; private set; } = ShellTextResources.Neutral.Get("ConfirmLabel");
 
     [ObservableProperty]
-    public partial string CancelLabel { get; private set; } = "Cancel";
+    public partial string CancelLabel { get; private set; } = ShellTextResources.Neutral.Get("CancelLabel");
 
     [ObservableProperty]
-    public partial string AvailableVersionsHeading { get; private set; } = "Available versions";
+    public partial string AvailableVersionsHeading { get; private set; } = ShellTextResources.Neutral.Get("AvailableVersionsHeading");
 
     [ObservableProperty]
-    public partial string VersionColumnLabel { get; private set; } = "Version";
+    public partial string VersionColumnLabel { get; private set; } = ShellTextResources.Neutral.Get("VersionLabel");
 
     [ObservableProperty]
-    public partial string StatusColumnLabel { get; private set; } = "Status";
+    public partial string StatusColumnLabel { get; private set; } = ShellTextResources.Neutral.Get("StatusLabel");
 
     [ObservableProperty]
-    public partial string PublishedColumnLabel { get; private set; } = "Published";
+    public partial string PublishedColumnLabel { get; private set; } = ShellTextResources.Neutral.Get("PublishedColumnLabel");
 
     [ObservableProperty]
-    public partial string ActionColumnLabel { get; private set; } = "Action";
+    public partial string ActionColumnLabel { get; private set; } = ShellTextResources.Neutral.Get("ActionColumnLabel");
 
     [ObservableProperty]
     public partial string InventorySummary { get; private set; } = string.Empty;
@@ -246,10 +235,10 @@ internal sealed partial class SettingsViewModel
     public partial bool IsVerifiedReleaseNotesVisible { get; private set; }
 
     [ObservableProperty]
-    public partial string ViewReleaseNotesLabel { get; private set; } = "View release notes";
+    public partial string ViewReleaseNotesLabel { get; private set; } = ShellTextResources.Neutral.Get("ViewReleaseNotesLabel");
 
     [ObservableProperty]
-    public partial string InstallUpdateLabel { get; private set; } = "Install update";
+    public partial string InstallUpdateLabel { get; private set; } = ShellTextResources.Neutral.Get("InstallUpdateLabel");
 
     [ObservableProperty]
     public partial string OfflineVersionHint { get; private set; } = string.Empty;
@@ -264,7 +253,7 @@ internal sealed partial class SettingsViewModel
     public partial string RetentionReviewMessage { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string KeepAllVersionsLabel { get; private set; } = "Keep all";
+    public partial string KeepAllVersionsLabel { get; private set; } = ShellTextResources.Neutral.Get("KeepAllVersionsLabel");
 
     internal Task RefreshVersionAsync(bool isAutomatic)
     {
@@ -329,6 +318,7 @@ internal sealed partial class SettingsViewModel
     internal void ApplyVersionSnapshot(VersionManagementSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        ShellTextResources text = _textProvider();
         _versionSnapshot = snapshot;
         UpdateSourcePath = snapshot.State?.UpdateSource ?? string.Empty;
         if (!IsUpdateSourceEditing)
@@ -336,7 +326,7 @@ internal sealed partial class SettingsViewModel
             UpdateSourceDraft = UpdateSourcePath;
         }
         ManagedAppVersion? activeVersion = snapshot.State?.ActiveVersion;
-        CurrentVersionLabel = $"NVT FW Combiner {activeVersion?.ToString() ?? _appVersion}";
+        CurrentVersionLabel = $"{text.ProductTitle} {activeVersion?.ToString() ?? _appVersion}";
         bool inventoryAvailable = HasVersionInventory(snapshot);
         InstalledVersionSnapshot? activeInstallation = activeVersion is { } managedVersion
             ? snapshot.Inventory.Find(managedVersion)
@@ -344,44 +334,38 @@ internal sealed partial class SettingsViewModel
         HasManagedCurrentVersion = inventoryAvailable &&
             activeInstallation?.AdmissionState == ManagedVersionAdmissionState.Admitted &&
             activeInstallation.Integrity == ManagedVersionIntegrity.Healthy;
-        CurrentActivityLabel = Localize("Active", "使用中");
-        CurrentIntegrityLabel = Localize("Verified", "已驗證");
+        CurrentActivityLabel = text.Get("VersionActive");
+        CurrentIntegrityLabel = text.Get("VerifiedLabel");
         CurrentStatusLabel = snapshot.StateIssue != VersionManagerStateLoadIssue.None
-            ? Localize("Recovery required", "需要復原")
+            ? text.Get("VersionRecoveryRequired")
             : snapshot.InventoryIssue != ManagedVersionInventoryReadIssue.None
-                ? Localize("Inventory unavailable", "版本清單無法使用")
+                ? text.Get("VersionInventoryUnavailable")
             : activeInstallation is null
-                ? Localize("Current · Unmanaged", "目前版本 · 非受管安裝")
+                ? text.Get("VersionUnmanaged")
                 : activeInstallation.AdmissionState != ManagedVersionAdmissionState.Admitted
-                    ? Localize("Recovery required", "需要復原")
+                    ? text.Get("VersionRecoveryRequired")
                     : ActiveVersionStatus(activeInstallation.Integrity == ManagedVersionIntegrity.Damaged);
         SourceStatusText = snapshot.SourceStatus switch
         {
-            VersionSourceStatus.Checking => Localize("Checking", "檢查中"),
-            VersionSourceStatus.Connected => Localize("Connected", "已連線"),
-            VersionSourceStatus.Offline => Localize("Offline", "離線"),
-            VersionSourceStatus.PermissionDenied => Localize("Permission denied", "權限不足"),
-            VersionSourceStatus.Invalid => Localize("Verification failed", "驗證失敗"),
-            VersionSourceStatus.NotConfigured => Localize("Not configured", "尚未設定"),
-            _ => Localize("Not configured", "尚未設定"),
+            VersionSourceStatus.Checking => text.Get("CheckingLabel"),
+            VersionSourceStatus.Connected => text.Get("VersionSourceConnected"),
+            VersionSourceStatus.Offline => text.Get("VersionSourceOffline"),
+            VersionSourceStatus.PermissionDenied => text.Get("VersionSourcePermissionDenied"),
+            VersionSourceStatus.Invalid => text.Get("VersionSourceInvalid"),
+            VersionSourceStatus.NotConfigured => text.Get("VersionSourceNotConfigured"),
+            _ => text.Get("VersionSourceNotConfigured"),
         };
         IsSourceConnected = snapshot.SourceStatus == VersionSourceStatus.Connected;
         string recoverySummary = snapshot.Inventory.UnadmittedCount > 0
-            ? Localize(
-                $" · {snapshot.Inventory.UnadmittedCount} need recovery",
-                $" · {snapshot.Inventory.UnadmittedCount} 個需要復原")
+            ? text.Format("VersionNeedReview", snapshot.Inventory.UnadmittedCount)
             : string.Empty;
         InventorySummary = !inventoryAvailable
-            ? Localize("Inventory unavailable", "版本清單無法使用")
-            : Localize(
-                $"{snapshot.Inventory.HealthyCount} healthy · {snapshot.Inventory.DamagedCount} damaged",
-                $"{snapshot.Inventory.HealthyCount} 個正常 · {snapshot.Inventory.DamagedCount} 個已損壞") +
+            ? text.Get("VersionInventoryUnavailable")
+            : text.Format("VersionInventorySummary", snapshot.Inventory.HealthyCount, snapshot.Inventory.DamagedCount) +
               recoverySummary;
         HasRetentionReview = inventoryAvailable && snapshot.State?.RetentionReviewDue == true;
         RetentionReviewMessage = HasRetentionReview
-            ? Localize(
-                $"More than {VersionManagementPolicy.DefaultHealthyVersionReminderThreshold} healthy versions are installed. Delete any non-active version below, or keep all.",
-                $"已安裝超過 {VersionManagementPolicy.DefaultHealthyVersionReminderThreshold} 個正常版本。可在下方逐一刪除非使用中版本，或全部保留。")
+            ? text.Format("VersionRetentionReminder", VersionManagementPolicy.DefaultHealthyVersionReminderThreshold)
             : string.Empty;
         if (inventoryAvailable)
         {
@@ -400,9 +384,7 @@ internal sealed partial class SettingsViewModel
             IsVerifiedReleaseNotesVisible = false;
         }
         VerifiedUpdateMessage = candidate is not null
-            ? Localize(
-                $"Version {candidate.Version} is verified and available.",
-                $"版本 {candidate.Version} 已驗證並可安裝。")
+            ? text.Format("VersionUpdateAvailable", candidate.Version)
             : string.Empty;
         if (!IsVersionConfirmationOpen && snapshot.ShouldPromptForUpdate && VerifiedCandidateRow is { } row)
         {
@@ -432,31 +414,28 @@ internal sealed partial class SettingsViewModel
 
     private void RefreshVersionLabels()
     {
-        VersionNavigationLabel = Localize("Version", "版本");
-        VersionPageTitle = Localize("Version management", "版本管理");
-        VersionPageSubtitle = Localize(
-            "Check, install, and switch verified application versions.",
-            "檢查、安裝及切換已驗證的應用程式版本。");
-        CurrentVersionHeading = Localize("Current version", "目前版本");
-        UpdateSourceHeading = Localize("Update source", "更新來源");
-        EditSourceLabel = Localize("Edit", "編輯");
-        BrowseSourceLabel = Localize("Browse", "瀏覽");
-        CheckNowLabel = Localize("Check now", "立即檢查");
-        RunVersionSelfTestLabel = Localize("Run self-test", "執行自我測試");
-        ConfirmLabel = Localize("Confirm", "確認");
-        CancelLabel = Localize("Cancel", "取消");
-        AvailableVersionsHeading = Localize("Available versions", "可用版本");
+        ShellTextResources text = _textProvider();
+        VersionNavigationLabel = text.Get("VersionLabel");
+        VersionPageTitle = text.Get("VersionPageTitle");
+        VersionPageSubtitle = text.Get("VersionPageSubtitle");
+        CurrentVersionHeading = text.Get("CurrentVersionHeading");
+        UpdateSourceHeading = text.Get("UpdateSourceHeading");
+        EditSourceLabel = text.Get("EditSourceLabel");
+        BrowseSourceLabel = text.Get("BrowseLabel");
+        CheckNowLabel = text.Get("CheckNowLabel");
+        RunVersionSelfTestLabel = text.Get("RunVersionSelfTestLabel");
+        ConfirmLabel = text.Get("ConfirmLabel");
+        CancelLabel = text.Get("CancelLabel");
+        AvailableVersionsHeading = text.Get("AvailableVersionsHeading");
         VersionColumnLabel = VersionNavigationLabel;
-        StatusColumnLabel = Localize("Status", "狀態");
-        PublishedColumnLabel = Localize("Published", "發布日期");
-        ActionColumnLabel = Localize("Action", "動作");
-        KeepAllVersionsLabel = Localize("Keep all", "全部保留");
-        RetryPendingActivationLabel = Localize("Retry", "重試");
-        ViewReleaseNotesLabel = Localize("View release notes", "檢視版本說明");
-        InstallUpdateLabel = Localize("Install update", "安裝更新");
-        OfflineVersionHint = Localize(
-            "Offline, you can switch only to verified versions already installed on this PC.",
-            "離線時，只能切換至此電腦上已安裝且驗證通過的版本。");
+        StatusColumnLabel = text.Get("StatusLabel");
+        PublishedColumnLabel = text.Get("PublishedColumnLabel");
+        ActionColumnLabel = text.Get("ActionColumnLabel");
+        KeepAllVersionsLabel = text.Get("KeepAllVersionsLabel");
+        RetryPendingActivationLabel = text.Get("RetryLabel");
+        ViewReleaseNotesLabel = text.Get("ViewReleaseNotesLabel");
+        InstallUpdateLabel = text.Get("InstallUpdateLabel");
+        OfflineVersionHint = text.Get("OfflineVersionHint");
         if (_versionSnapshot is not null)
         {
             ApplyVersionSnapshot(_versionSnapshot);
@@ -543,12 +522,8 @@ internal sealed partial class SettingsViewModel
             ApplyVersionSnapshot(snapshot);
             VersionOperationStatus = snapshot.StateIssue == VersionManagerStateLoadIssue.None &&
                 snapshot.State?.RetentionReviewDue == false
-                ? Localize(
-                    "All installed versions were kept.",
-                    "已保留所有安裝版本。")
-                : Localize(
-                    "Version state is unavailable. The retention reminder was not cleared; restart Settings to try again.",
-                    "版本狀態目前無法使用，保留提醒尚未清除；請重新開啟設定後再試一次。");
+                ? _textProvider().Get("VersionAllKept")
+                : _textProvider().Get("VersionRetentionUnavailable");
         }
         finally
         {
@@ -629,14 +604,12 @@ internal sealed partial class SettingsViewModel
                 VersionOperationStatus = deleted.OperationIssue switch
                 {
                     VersionDeleteOperationIssue.None =>
-                        Localize($"Version {row.Version} deleted.", $"版本 {row.Version} 已刪除。"),
-                    VersionDeleteOperationIssue.StateUnavailable => Localize(
-                        "Version state is unavailable. No further action was taken; restart Settings to reconcile the operation.",
-                        "版本狀態目前無法使用。未再執行其他動作；請重新開啟設定以收斂此操作。"),
+                        _textProvider().Format("VersionDeleted", row.Version),
+                    VersionDeleteOperationIssue.StateUnavailable => _textProvider().Get("VersionDeleteUnavailable"),
                     VersionDeleteOperationIssue.PolicyBlocked or
                     VersionDeleteOperationIssue.RollbackConfirmationRequired or
                     VersionDeleteOperationIssue.RepositoryFailure =>
-                        Localize("The version could not be deleted.", "無法刪除此版本。"),
+                        _textProvider().Get("VersionDeleteFailed"),
                     _ => throw new InvalidOperationException("Unknown version delete operation outcome."),
                 };
                 return;
@@ -652,12 +625,8 @@ internal sealed partial class SettingsViewModel
                 {
                     VersionOperationStatus = installed.Install.Issue switch
                     {
-                        ManagedVersionInstallIssue.StateUnavailable => Localize(
-                            "Version state is unavailable. Restart Settings to reconcile the installation.",
-                            "版本狀態目前無法使用。請重新開啟設定以收斂安裝狀態。"),
-                        ManagedVersionInstallIssue.CleanupIncomplete => Localize(
-                            "Recovery required. Installation cleanup could not complete; restart the launcher before trying again.",
-                            "需要復原。安裝清理未能完成；請重新啟動啟動器後再試。"),
+                        ManagedVersionInstallIssue.StateUnavailable => _textProvider().Get("VersionInstallUnavailable"),
+                        ManagedVersionInstallIssue.CleanupIncomplete => _textProvider().Get("VersionCleanupIncomplete"),
                         ManagedVersionInstallIssue.None or
                         ManagedVersionInstallIssue.PackageUnavailable or
                         ManagedVersionInstallIssue.PackageMismatch or
@@ -665,7 +634,7 @@ internal sealed partial class SettingsViewModel
                         ManagedVersionInstallIssue.InvalidPayload or
                         ManagedVersionInstallIssue.IdentityConflict or
                         ManagedVersionInstallIssue.PromotionFailed =>
-                            Localize("Installation failed verification.", "安裝驗證失敗。"),
+                            _textProvider().Get("VersionVerificationFailed"),
                         _ => throw new InvalidOperationException(
                             "Unknown version installation outcome."),
                     };
@@ -680,9 +649,7 @@ internal sealed partial class SettingsViewModel
             catch (InvalidOperationException)
             {
                 if (!await WaitForWindowPublicationAsync()) { return; }
-                VersionOperationStatus = Localize(
-                    "Activation could not be prepared because version state is unavailable or changed.",
-                    "版本狀態目前無法使用或已變更，因此無法準備啟用。");
+                VersionOperationStatus = _textProvider().Get("VersionActivationUnavailable");
                 return;
             }
             // Durable acceptance is a window lifecycle decision even while screen publication is suspended.
@@ -692,7 +659,7 @@ internal sealed partial class SettingsViewModel
             {
                 return;
             }
-            VersionOperationStatus = Localize("Restarting through the launcher…", "正在透過啟動器重新啟動…");
+            VersionOperationStatus = _textProvider().Get("VersionRestarting");
             _hasFailedStableLauncherHandoff = false;
             HasPendingRecoveryNotice = false;
         }
@@ -752,6 +719,7 @@ internal sealed partial class SettingsViewModel
             PublishPendingRecoveryStatus();
             return;
         }
+        ShellTextResources text = _textProvider();
         _pendingVersionRow = row;
         _pendingConfirmation = action;
         IsVersionConfirmationDestructive = action is
@@ -759,22 +727,19 @@ internal sealed partial class SettingsViewModel
         (VersionConfirmationTitle, VersionConfirmationDetail, VersionConfirmationActionLabel) = action switch
         {
             VersionConfirmationAction.Install => (
-                Localize($"Install {row.Version}?", $"安裝 {row.Version}？"), row.ReleaseNotes, Localize("Install update", "安裝更新")),
+                text.Format("VersionInstallTitle", row.Version), row.ReleaseNotes, text.Get("InstallUpdateLabel")),
             VersionConfirmationAction.Switch => (
-                Localize($"Switch to {row.Version}?", $"切換到 {row.Version}？"),
-                Localize("The app will close and the stable launcher will verify this version before starting it.",
-                    "應用程式將關閉，穩定啟動器會先驗證此版本再啟動。"),
-                Localize("Switch", "切換")),
+                text.Format("VersionSwitchTitle", row.Version),
+                text.Get("VersionSwitchDetail"),
+                text.Get("VersionSwitch")),
             VersionConfirmationAction.Delete => (
-                Localize($"Delete {row.Version}?", $"刪除 {row.Version}？"),
-                Localize($"Only the installed {row.Version} folder will be removed. This cannot be undone.",
-                    $"只會移除已安裝的 {row.Version} 資料夾，且無法復原。"),
-                Localize("Delete", "刪除")),
+                text.Format("VersionDeleteTitle", row.Version),
+                text.Format("VersionDeleteDetail", row.Version),
+                text.Get("DeleteLabel")),
             VersionConfirmationAction.DeleteLastKnownGood => (
-                Localize("Delete the rollback version?", "刪除回復版本？"),
-                Localize($"Version {row.Version} is the last-known-good rollback target. Deleting it removes automatic recovery for the next failed activation.",
-                    $"版本 {row.Version} 是目前最後正常的回復目標。刪除後，下一次啟用失敗時將無法自動回復到此版本。"),
-                Localize("Delete anyway", "仍要刪除")),
+                text.Get("VersionDeleteRollbackTitle"),
+                text.Format("VersionDeleteRollbackDetail", row.Version),
+                text.Get("VersionDeleteAnyway")),
             VersionConfirmationAction.None => (string.Empty, string.Empty, string.Empty),
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
         };
@@ -783,6 +748,7 @@ internal sealed partial class SettingsViewModel
 
     private void ProjectVersionRows(VersionManagementSnapshot snapshot)
     {
+        ShellTextResources text = _textProvider();
         Dictionary<ManagedAppVersion, UpdateCatalogVersionSnapshot> catalog =
             snapshot.Catalog?.Versions.ToDictionary(version => version.Version) ?? [];
         var installed = snapshot.Inventory.Versions.ToDictionary(row => row.Version);
@@ -798,13 +764,13 @@ internal sealed partial class SettingsViewModel
                 : SettingsVersionPrimaryAction.None;
             string status = local?.AdmissionState switch
             {
-                ManagedVersionAdmissionState.RecoveryCandidate => Localize("Recovery pending", "等待復原"),
-                ManagedVersionAdmissionState.Unadmitted => Localize("Unmanaged folder · Recovery required", "非受管資料夾 · 需要復原"),
+                ManagedVersionAdmissionState.RecoveryCandidate => text.Get("VersionRecoveryPending"),
+                ManagedVersionAdmissionState.Unadmitted => text.Get("VersionUnmanagedRecovery"),
                 ManagedVersionAdmissionState.Admitted when active => ActiveVersionStatus(damaged),
-                ManagedVersionAdmissionState.Admitted when damaged => Localize("Damaged", "已損壞"),
-                ManagedVersionAdmissionState.Admitted => Localize("Installed · Verified", "已安裝 · 已驗證"),
+                ManagedVersionAdmissionState.Admitted when damaged => text.Get("VersionDamaged"),
+                ManagedVersionAdmissionState.Admitted => text.Get("VersionInstalledVerified"),
                 _ => snapshot.VerifiedCandidate?.Version == version
-                    ? Localize("Available · Verified", "可用 · 已驗證") : Localize("Available", "可用"),
+                    ? text.Get("VersionAvailableVerified") : text.Get("AvailableLabel"),
             };
             return new SettingsVersionRowViewModel(
                 version,
@@ -814,11 +780,11 @@ internal sealed partial class SettingsViewModel
                 available?.ReleaseNotes ?? string.Empty,
                 action,
                 action == SettingsVersionPrimaryAction.Install
-                    ? Localize("Install", "安裝")
+                    ? text.Get("VersionInstall")
                     : action == SettingsVersionPrimaryAction.Switch
-                        ? Localize("Switch", "切換")
-                        : Localize("Current", "目前版本"),
-                Localize($"Delete installed version {version}", $"刪除已安裝版本 {version}"),
+                        ? text.Get("VersionSwitch")
+                        : text.Get("CurrentLabel"),
+                text.Format("VersionDeleteInstalled", version),
                 active,
                 admitted,
                 damaged,
@@ -829,12 +795,8 @@ internal sealed partial class SettingsViewModel
 
     private string ActiveVersionStatus(bool damaged)
     {
-        return damaged ? Localize("Active · Damaged", "使用中 · 已損壞") : Localize("Active · Verified", "使用中 · 已驗證");
-    }
-
-    private string Localize(string english, string chinese)
-    {
-        return _textProvider().SelectLanguage(english, chinese);
+        ShellTextResources text = _textProvider();
+        return damaged ? text.Get("VersionActiveDamaged") : text.Get("VersionActiveVerified");
     }
 
     private enum VersionConfirmationAction

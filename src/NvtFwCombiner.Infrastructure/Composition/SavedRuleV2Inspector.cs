@@ -11,6 +11,7 @@ internal static class SavedRuleV2Inspector
     internal static SavedRuleV2InspectionResult Inspect(string path, IcBuiltInFirmwareSource? icSource = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string text = string.Empty;
         try
         {
             string fullPath = Path.GetFullPath(path);
@@ -21,7 +22,8 @@ internal static class SavedRuleV2Inspector
                     $"Saved Rule v2 JSON was not found: {fullPath}");
             }
 
-            using var document = JsonDocument.Parse(File.ReadAllText(fullPath));
+            text = File.ReadAllText(fullPath);
+            using JsonDocument document = JsonDocument.Parse(text);
             JsonElement root = document.RootElement;
             SavedRuleValidationIssue? schemaIssue =
                 SavedRuleSchemaVersionGate.Validate(root);
@@ -35,6 +37,12 @@ internal static class SavedRuleV2Inspector
                     : Failed(
                         SavedRuleIssueCodes.V2ContractInvalid,
                         "Saved Rule v2 requires one supported compositionKind/sourceExperienceId pair.");
+        }
+        catch (JsonException) when (text.Contains("schema-version:", StringComparison.Ordinal))
+        {
+            return Failed(
+                SavedRuleIssueCodes.SchemaVersionUnsupported,
+                "IC YAML Saved Rules are retired. Supply a Saved Rule v2 JSON document.");
         }
         catch (JsonException exception)
         {

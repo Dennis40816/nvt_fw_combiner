@@ -49,22 +49,3 @@ public interface ILauncherMutationFence
         ManagedVersionAdmission expectedOwner,
         CancellationToken cancellationToken);
 }
-
-public sealed partial class VersionManagementExperience
-{
-    private async ValueTask<LauncherMutationProtection?> LoadClearLauncherFenceAsync(
-        CancellationToken cancellationToken)
-    {
-        LauncherMutationProtection protection = await _launcherFence.LoadAsync(cancellationToken)
-            .ConfigureAwait(false);
-        return protection.IsClear ? protection : null;
-    }
-
-    private async ValueTask<LauncherMutationProtection?> LoadLauncherProtectionAsync(
-        CancellationToken cancellationToken)
-    {
-        LauncherMutationProtection protection = await _launcherFence.LoadAsync(cancellationToken)
-            .ConfigureAwait(false);
-        return protection.Issue == LauncherMutationFenceIssue.None ? protection : null;
-    }
-}

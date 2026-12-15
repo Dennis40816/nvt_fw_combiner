@@ -104,15 +104,15 @@ internal sealed partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<SettingChoiceViewModel> ThemeChoices { get; } =
     [
-        new("System", "System"),
-        new("Light", "Light"),
-        new("Dark", "Dark"),
+        new("System", ShellTextResources.Neutral.SystemThemeChoiceLabel),
+        new("Light", ShellTextResources.Neutral.LightThemeChoiceLabel),
+        new("Dark", ShellTextResources.Neutral.DarkThemeChoiceLabel),
     ];
 
     public IReadOnlyList<SettingChoiceViewModel> LanguageChoices { get; } =
     [
-        new("English", "English"),
-        new("Traditional Chinese", "Traditional Chinese"),
+        new("English", ShellTextResources.Neutral.EnglishLanguageChoiceLabel),
+        new("Traditional Chinese", ShellTextResources.Neutral.ChineseTraditionalLanguageChoiceLabel),
     ];
 
     /// <summary>Focused immutable Support Matrix disclosure.</summary>
@@ -155,9 +155,9 @@ internal sealed partial class SettingsViewModel : ObservableObject
         bool published = SupportMatrix.CatalogState is CanonicalSupportMatrixCatalogState.Current or
             CanonicalSupportMatrixCatalogState.LastKnownGood;
         bool loading = SupportMatrix.CatalogState == CanonicalSupportMatrixCatalogState.Loading;
-        string pendingValue = loading ? text.SelectLanguage("Loading…", "載入中…") : text.NotAvailableLabel;
+        string pendingValue = loading ? text.Get("SettingsLoading") : text.NotAvailableLabel;
         string pendingStatus = loading ? text.SupportMatrixCatalogStateValue(SupportMatrix.CatalogState)
-            : text.SelectLanguage("Unavailable", "無法使用");
+            : text.Get("UnavailableLabel");
 
         string CatalogStatus(string status)
         {
@@ -167,31 +167,28 @@ internal sealed partial class SettingsViewModel : ObservableObject
         string CatalogIcValue(int count)
         {
             return published
-                ? text.SelectLanguage($"{count} {(count == 1 ? "IC" : "ICs")}", $"{count} 個 IC")
+                ? text.Format(count == 1 ? "SettingsIcCountSingle" : "SettingsIcCount", count)
                 : pendingValue;
         }
 
         OverviewRows.ReplaceRows(
         [
-            new(text.SelectLanguage("App version", "應用程式版本"), _appVersion,
-                text.SelectLanguage("Application version in the installed package.", "目前安裝套件的應用程式版本。"),
-                text.SelectLanguage("Current", "目前版本")),
-            new(text.SelectLanguage("IC catalog", "IC 目錄"),
+            new(text.Get("SettingsAppVersion"), _appVersion,
+                text.Get("SettingsAppVersionHint"),
+                text.Get("CurrentLabel")),
+            new(text.Get("SettingsCatalogTitle"),
                 published ? $"{summary?.CatalogIcCount ?? 0}" : pendingValue,
-                text.SelectLanguage("ICs with at least one authoring-available route; workflows remain independent.",
-                    "至少有一條可編輯路徑的 IC；每個工作流程仍分開判定。"),
-                CatalogStatus(text.SelectLanguage("Catalog", "目錄"))),
-            new("Standard Merge", CatalogIcValue(summary?.StandardMergeProfileCount ?? 0),
-                text.SelectLanguage("ICs with at least one Standard Merge route available to ordinary authoring selectors.",
-                    "至少有一條 Standard Merge 路徑可出現在一般編輯選擇器中的 IC。"),
-                CatalogStatus(text.SelectLanguage("Authoring available", "可編輯"))),
+                text.Get("SettingsCatalogHint"),
+                CatalogStatus(text.Get("CatalogLabel"))),
+            new(text.Get("SupportMatrixStandardMerge"), CatalogIcValue(summary?.StandardMergeProfileCount ?? 0),
+                text.Get("SettingsStandardMergeHint"),
+                CatalogStatus(text.Get("SettingsAuthoringAvailable"))),
         ]);
         CapabilityRows.ReplaceRows(
         [
-            new(text.SelectLanguage("CtrlRAM Replace available ICs", "CtrlRAM Replace 可用的 IC"),
+            new(text.Get("SettingsCtrlRamAvailable"),
                 CatalogIcValue(summary?.CtrlRamReplaceAvailableIcCount ?? 0),
-                text.SelectLanguage("Available to ordinary authoring selectors; see the matrix for execution, publication, and evidence.",
-                    "可出現在一般編輯選擇器中；執行、發布與證據狀態請見支援矩陣。"),
+                text.Get("SettingsCtrlRamHint"),
                 CatalogStatus(text.SupportMatrixAuthoringValue(CapabilityAuthoringAvailability.Available))),
         ]);
     }

@@ -1,0 +1,3916 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AbCodeMergeDetail" xml:space="preserve">
+    <value>Compose one compiled DP_AB container with independent TPA and TPB payloads. Input versions are informational and never choose the route.</value>
+  </data>
+  <data name="AbCodeMergeTitle" xml:space="preserve">
+    <value>AB Code Merge</value>
+  </data>
+  <data name="AbDpSlot" xml:space="preserve">
+    <value>Complete two-bank DP container. Size requirements are available after format detection.</value>
+  </data>
+  <data name="AbDpSlotSize" xml:space="preserve">
+    <value>Complete two-bank DP container. Required prefix: {0}.</value>
+  </data>
+  <data name="AbDummyDpConfirmDetail" xml:space="preserve">
+    <value>All non-TP output regions will use Dummy Byte 0xFF. Your DP selection will be cleared and DP input disabled. Original files will not be deleted; TP selections are kept. Turning this off requires selecting DP again.</value>
+  </data>
+  <data name="AbDummyDpConfirmTitle" xml:space="preserve">
+    <value>Enable Dummy DP?</value>
+  </data>
+  <data name="AbDummyDpDisabledDetail" xml:space="preserve">
+    <value>DP input disabled · Non-TP bytes: 0xFF</value>
+  </data>
+  <data name="AbDummyDpEnableLabel" xml:space="preserve">
+    <value>Enable Dummy DP</value>
+  </data>
+  <data name="AbDummyDpOptionLabel" xml:space="preserve">
+    <value>Dummy DP (0xFF)</value>
+  </data>
+  <data name="AbErrorCount" xml:space="preserve">
+    <value>{0} input error(s) · </value>
+  </data>
+  <data name="AbFormatConfigurationInvalid" xml:space="preserve">
+    <value>Save a valid Event Buffer Format configuration before continuing.</value>
+  </data>
+  <data name="AbFormatInputInvalid" xml:space="preserve">
+    <value>The selected inputs do not match the AB input mode. Select the required inputs again.</value>
+  </data>
+  <data name="AbFormatMapUnavailable" xml:space="preserve">
+    <value>No unique AB layout matches the format and topology. Review the IC profile.</value>
+  </data>
+  <data name="AbFormatMismatch" xml:space="preserve">
+    <value>TPA and TPB use different Event Buffer Formats. Select TP inputs with matching formats.</value>
+  </data>
+  <data name="AbFormatNotDeclared" xml:space="preserve">
+    <value>AB format rules are unavailable for this IC. Review the IC profile.</value>
+  </data>
+  <data name="AbFormatPrimaryInvalid" xml:space="preserve">
+    <value>The TP primary FWConfig is invalid. Select TP BINs with valid primary FWConfig data.</value>
+  </data>
+  <data name="AbFormatPublicationStale" xml:space="preserve">
+    <value>The AB profile changed during inspection. Inspect the inputs again.</value>
+  </data>
+  <data name="AbFormatRouteMismatch" xml:space="preserve">
+    <value>The compiled AB layout differs from the admitted format. Inspect the inputs again.</value>
+  </data>
+  <data name="AbFormatRouteUnavailable" xml:space="preserve">
+    <value>The detected AB format has no unique output route. Review the IC profile.</value>
+  </data>
+  <data name="AbFormatTopologyRequired" xml:space="preserve">
+    <value>Select the AB topology before continuing.</value>
+  </data>
+  <data name="AbFormatTopologyUnexpected" xml:space="preserve">
+    <value>This IC does not accept a topology selection. Review the IC selection.</value>
+  </data>
+  <data name="AbInputBlocked" xml:space="preserve">
+    <value>An input is blocking Build; review Issues and select compatible BINs.</value>
+  </data>
+  <data name="AbInputWarnings" xml:space="preserve">
+    <value>Inputs have warnings; review the highlighted files before Build.</value>
+  </data>
+  <data name="AbInputsMissing" xml:space="preserve">
+    <value>Required inputs are missing; select the BINs for the empty input cards.</value>
+  </data>
+  <data name="AbMergeMemorySummary" xml:space="preserve">
+    <value>The bar shows final DP_AB ownership after the compiled TPA and relocated TPB overlays.</value>
+  </data>
+  <data name="AbMergeReserved" xml:space="preserve">
+    <value>AB Code Merge is reserved for a later workflow.</value>
+  </data>
+  <data name="AbReady" xml:space="preserve">
+    <value>Ready: Build will validate the current AB inputs and produce one report.</value>
+  </data>
+  <data name="AbSameTpConflictDetail" xml:space="preserve">
+    <value>TPA and TPB currently use different files. Choose which one will supply both logical slots, or cancel without changing either selection.</value>
+  </data>
+  <data name="AbSameTpConflictTitle" xml:space="preserve">
+    <value>Choose the shared TP</value>
+  </data>
+  <data name="AbSameTpKeepALabel" xml:space="preserve">
+    <value>Keep TPA</value>
+  </data>
+  <data name="AbSameTpKeepBLabel" xml:space="preserve">
+    <value>Keep TPB</value>
+  </data>
+  <data name="AbSameTpLinkedLabel" xml:space="preserve">
+    <value>Same as TPA</value>
+  </data>
+  <data name="AbSameTpOptionLabel" xml:space="preserve">
+    <value>Use the same TP for A and B</value>
+  </data>
+  <data name="AbSelectionCount" xml:space="preserve">
+    <value>{0}/{1} selected</value>
+  </data>
+  <data name="AbSupportDetail" xml:space="preserve">
+    <value>AB runtime follows compiled profile contracts; function-open routes can still have direct golden closure pending. Metadata never selects support.</value>
+  </data>
+  <data name="AbTpASlot" xml:space="preserve">
+    <value>Touch payload for bank A. Size requirements are available after format detection.</value>
+  </data>
+  <data name="AbTpASlotSize" xml:space="preserve">
+    <value>Touch payload for bank A. Required prefix: {0}.</value>
+  </data>
+  <data name="AbTpBSlot" xml:space="preserve">
+    <value>Touch payload for bank B. Size requirements are available after format detection.</value>
+  </data>
+  <data name="AbTpBSlotSize" xml:space="preserve">
+    <value>Touch payload for bank B; relocation uses the compiled plan. Required prefix: {0}.</value>
+  </data>
+  <data name="AbTpSourceGeometryInvalid" xml:space="preserve">
+    <value>The TP inputs do not share a compatible source layout. Select complete, compatible BINs.</value>
+  </data>
+  <data name="AbTpTopologyMismatch" xml:space="preserve">
+    <value>TPA and TPB have different IC Counts. Select TP inputs with matching counts.</value>
+  </data>
+  <data name="AbTpTopologySelectionMismatch" xml:space="preserve">
+    <value>The selected topology does not match the TP IC Counts. Review the topology or TP inputs.</value>
+  </data>
+  <data name="AbUnavailable" xml:space="preserve">
+    <value>AB Code is unavailable for this IC; select another IC or workflow.</value>
+  </data>
+  <data name="AbUnknownVersionWarning" xml:space="preserve">
+    <value>Warning: version metadata is Unknown; Build remains available.</value>
+  </data>
+  <data name="AbVersionTpA" xml:space="preserve">
+    <value>TPA Version</value>
+  </data>
+  <data name="AbVersionTpB" xml:space="preserve">
+    <value>TPB Version</value>
+  </data>
+  <data name="ActionColumnLabel" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="ActivityApplicationStarted" xml:space="preserve">
+    <value>The application started.</value>
+  </data>
+  <data name="ActivityBuildCompleted" xml:space="preserve">
+    <value>Build completed.</value>
+  </data>
+  <data name="ActivityBuildFailed" xml:space="preserve">
+    <value>Build failed. Open Run reports for details.</value>
+  </data>
+  <data name="ActivityBuildStarted" xml:space="preserve">
+    <value>Build started</value>
+  </data>
+  <data name="ActivityDiagnosticActivated" xml:space="preserve">
+    <value>System issue found</value>
+  </data>
+  <data name="ActivityDiagnosticResolved" xml:space="preserve">
+    <value>System issue resolved</value>
+  </data>
+  <data name="ActivityDiagnosticsExported" xml:space="preserve">
+    <value>System activity exported</value>
+  </data>
+  <data name="ActivityDiagnosticsRefreshRequested" xml:space="preserve">
+    <value>Refresh requested</value>
+  </data>
+  <data name="ActivityIcSelected" xml:space="preserve">
+    <value>IC selected</value>
+  </data>
+  <data name="ActivityInputSelected" xml:space="preserve">
+    <value>Input file selected</value>
+  </data>
+  <data name="ActivityModeSelected" xml:space="preserve">
+    <value>Mode selected</value>
+  </data>
+  <data name="ActivityNumberSelected" xml:space="preserve">
+    <value>IC number selected</value>
+  </data>
+  <data name="ActivityPreviewCompleted" xml:space="preserve">
+    <value>Preview completed.</value>
+  </data>
+  <data name="ActivityPreviewFailed" xml:space="preserve">
+    <value>Preview needs attention. Open Run reports for details.</value>
+  </data>
+  <data name="ActivityPreviewStarted" xml:space="preserve">
+    <value>Preview started</value>
+  </data>
+  <data name="ActivityRefreshHint" xml:space="preserve">
+    <value> Select Refresh to check the current status.</value>
+  </data>
+  <data name="ActivitySettingsOpened" xml:space="preserve">
+    <value>Settings opened</value>
+  </data>
+  <data name="ActivityStartupReady" xml:space="preserve">
+    <value>Application ready</value>
+  </data>
+  <data name="ActivitySystemRefreshed" xml:space="preserve">
+    <value>System information refreshed</value>
+  </data>
+  <data name="ActivityUserNavigated" xml:space="preserve">
+    <value>Page changed</value>
+  </data>
+  <data name="AdditionalBuildBlockers" xml:space="preserve">
+    <value>{0} more blockers: {1}</value>
+  </data>
+  <data name="AdditionalBuildBlockersSingle" xml:space="preserve">
+    <value>{0} more blocker: {1}</value>
+  </data>
+  <data name="AddressSpaceLabel" xml:space="preserve">
+    <value>Address space</value>
+  </data>
+  <data name="AllFilesFileType" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="ArtifactPathLabel" xml:space="preserve">
+    <value>Artifact path</value>
+  </data>
+  <data name="AvailableLabel" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="AvailableVersionsHeading" xml:space="preserve">
+    <value>Available versions</value>
+  </data>
+  <data name="BackToReportLabel" xml:space="preserve">
+    <value>Back to report</value>
+  </data>
+  <data name="BackTooltip" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="BinInspectorRangeScrollAutomationName" xml:space="preserve">
+    <value>Scroll resolved structure bytes</value>
+  </data>
+  <data name="BlockedInputDetail" xml:space="preserve">
+    <value>This input is blocked; review its status before Build.</value>
+  </data>
+  <data name="BlockedLabel" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="BrowseLabel" xml:space="preserve">
+    <value>Browse</value>
+  </data>
+  <data name="BuildActionCorrectInput" xml:space="preserve">
+    <value>Correct or replace the input.</value>
+  </data>
+  <data name="BuildActionLabel" xml:space="preserve">
+    <value>Build</value>
+  </data>
+  <data name="BuildActionLoadRequiredInput" xml:space="preserve">
+    <value>Load the required input.</value>
+  </data>
+  <data name="BuildActionRefreshRuntimeDependencies" xml:space="preserve">
+    <value>Refresh runtime dependencies.</value>
+  </data>
+  <data name="BuildActionReviewCompilation" xml:space="preserve">
+    <value>Review the compiled route.</value>
+  </data>
+  <data name="BuildActionReviewConfiguration" xml:space="preserve">
+    <value>Open Settings &gt; Config &gt; Event Buffer Format, correct and save the settings, or reload the repaired file.</value>
+  </data>
+  <data name="BuildActionSelectAvailableRoute" xml:space="preserve">
+    <value>Select an available route.</value>
+  </data>
+  <data name="BuildBlockedTitle" xml:space="preserve">
+    <value>Build blocked</value>
+  </data>
+  <data name="BuildBlockerAuthoringUnavailable" xml:space="preserve">
+    <value>The selected workflow is unavailable; choose another workflow.</value>
+  </data>
+  <data name="BuildBlockerExecutionNotAdmitted" xml:space="preserve">
+    <value>The selected workflow cannot run; review the Build status or choose another workflow.</value>
+  </data>
+  <data name="BuildBlockerInputBlocked" xml:space="preserve">
+    <value>An input is blocking Build; review the input cards and their required actions.</value>
+  </data>
+  <data name="BuildBlockerInputPending" xml:space="preserve">
+    <value>Build prerequisites are not ready; check the workflow selection and required inputs.</value>
+  </data>
+  <data name="BuildBlockerInvalidEventBufferFormat" xml:space="preserve">
+    <value>Event Buffer Format settings are invalid or unreadable; review and save them in Settings.</value>
+  </data>
+  <data name="BuildBlockerToolNotReady" xml:space="preserve">
+    <value>A required external tool is not ready; select Refresh under System activity in Message Center.</value>
+  </data>
+  <data name="BuildBlockerToolStatusStale" xml:space="preserve">
+    <value>External tool status is not current; select Refresh under System activity in Message Center.</value>
+  </data>
+  <data name="BuildBlockerToolsUnavailable" xml:space="preserve">
+    <value>External tools are unavailable; select Refresh under System activity in Message Center.</value>
+  </data>
+  <data name="BuildCompletedTitle" xml:space="preserve">
+    <value>Build complete</value>
+  </data>
+  <data name="BuildCreatesReport" xml:space="preserve">
+    <value>Build creates one</value>
+  </data>
+  <data name="BuildIssueCaption" xml:space="preserve">
+    <value>Build status</value>
+  </data>
+  <data name="BuildPausedDuringRefresh" xml:space="preserve">
+    <value>Build is paused while diagnostics refresh.</value>
+  </data>
+  <data name="BuildRunProgressAccessibleLabel" xml:space="preserve">
+    <value>Build in progress</value>
+  </data>
+  <data name="CancelLabel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="CancelPreloadLabel" xml:space="preserve">
+    <value>Cancel remaining</value>
+  </data>
+  <data name="CancelStartupLabel" xml:space="preserve">
+    <value>Cancel startup</value>
+  </data>
+  <data name="CapabilityEvidenceStatusApprovedAlias" xml:space="preserve">
+    <value>Approved alias</value>
+  </data>
+  <data name="CapabilityEvidenceStatusContractOnly" xml:space="preserve">
+    <value>Unverified (contract only)</value>
+  </data>
+  <data name="CapabilityEvidenceStatusDirectGolden" xml:space="preserve">
+    <value>Direct golden</value>
+  </data>
+  <data name="CapabilityEvidenceStatusMissing" xml:space="preserve">
+    <value>Unverified (missing evidence)</value>
+  </data>
+  <data name="CapabilityEvidenceStatusSyntheticOracle" xml:space="preserve">
+    <value>Synthetic oracle</value>
+  </data>
+  <data name="CapabilityPublicationStatusCandidate" xml:space="preserve">
+    <value>Candidate</value>
+  </data>
+  <data name="CapabilityPublicationStatusInternal" xml:space="preserve">
+    <value>Internal</value>
+  </data>
+  <data name="CapabilityPublicationStatusSupported" xml:space="preserve">
+    <value>Supported</value>
+  </data>
+  <data name="CapabilityPublicationStatusTestOnly" xml:space="preserve">
+    <value>Test only</value>
+  </data>
+  <data name="CatalogApplyingDetail" xml:space="preserve">
+    <value>Applying the validated capability state.</value>
+  </data>
+  <data name="CatalogLabel" xml:space="preserve">
+    <value>Catalog</value>
+  </data>
+  <data name="CatalogLoadingDetail" xml:space="preserve">
+    <value>Loading the canonical catalog used by Merge and Replace.</value>
+  </data>
+  <data name="CatalogLoadingFailedDetail" xml:space="preserve">
+    <value>The canonical catalog could not be loaded. Retry to restore Merge and Replace.</value>
+  </data>
+  <data name="CatalogLoadingFailedTitle" xml:space="preserve">
+    <value>Capabilities unavailable</value>
+  </data>
+  <data name="CatalogLoadingTitle" xml:space="preserve">
+    <value>Preparing capabilities</value>
+  </data>
+  <data name="CatalogMaterializingDetail" xml:space="preserve">
+    <value>Preparing the canonical capability routes.</value>
+  </data>
+  <data name="ChangeReviewTitle" xml:space="preserve">
+    <value>Change review</value>
+  </data>
+  <data name="ChangedRangesTitle" xml:space="preserve">
+    <value>Mutation details</value>
+  </data>
+  <data name="CheckNowLabel" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="CheckingLabel" xml:space="preserve">
+    <value>Checking</value>
+  </data>
+  <data name="ChineseTraditionalLanguageChoiceLabel" xml:space="preserve">
+    <value>Traditional Chinese</value>
+  </data>
+  <data name="ClearAllLabel" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="ClearFirmwareSelectionLabel" xml:space="preserve">
+    <value>Clear selected file</value>
+  </data>
+  <data name="ClearHistoryDetail" xml:space="preserve">
+    <value>This removes all history entries. Report files and output files are not deleted.</value>
+  </data>
+  <data name="ClearHistoryLabel" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="ClearHistoryTitle" xml:space="preserve">
+    <value>Clear all reports?</value>
+  </data>
+  <data name="ClearHistoryTooltip" xml:space="preserve">
+    <value>Clear all run reports (Ctrl+Shift+Delete)</value>
+  </data>
+  <data name="CloseLabel" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="CloseReportTooltip" xml:space="preserve">
+    <value>Close report</value>
+  </data>
+  <data name="CloseSelectionTooltip" xml:space="preserve">
+    <value>Close selection overview</value>
+  </data>
+  <data name="CommittedOutputCancelledReportFailure" xml:space="preserve">
+    <value>Cancelled after output commit.</value>
+  </data>
+  <data name="CommittedOutputReportUnavailableDetail" xml:space="preserve">
+    <value>{0} bytes / SHA-256 {1}. Report unavailable: {2}</value>
+  </data>
+  <data name="CommittedOutputReportUnavailableTitle" xml:space="preserve">
+    <value>Build output committed; report unavailable</value>
+  </data>
+  <data name="CommonFwVersionBelowMinimum" xml:space="preserve">
+    <value>TP FWConfig Common FW version must be at least 1.0.0.</value>
+  </data>
+  <data name="CommonFwVersionRequired" xml:space="preserve">
+    <value>The TP FWConfig Common FW version could not be read.</value>
+  </data>
+  <data name="CompositionArtifactCommittedLabel" xml:space="preserve">
+    <value>Output ready; preparing report in background</value>
+  </data>
+  <data name="CompositionReportReadyLabel" xml:space="preserve">
+    <value>Report ready</value>
+  </data>
+  <data name="CompositionReportUnavailableLabel" xml:space="preserve">
+    <value>Output ready; report unavailable</value>
+  </data>
+  <data name="CompositionRunPhaseCommittingOutput" xml:space="preserve">
+    <value>Committing output</value>
+  </data>
+  <data name="CompositionRunPhaseExecutingComposition" xml:space="preserve">
+    <value>Executing composition</value>
+  </data>
+  <data name="CompositionRunPhasePreparing" xml:space="preserve">
+    <value>Preparing run</value>
+  </data>
+  <data name="CompositionRunPhasePreparingReport" xml:space="preserve">
+    <value>Preparing report</value>
+  </data>
+  <data name="CompositionRunPhaseReadingInputs" xml:space="preserve">
+    <value>Reading input files</value>
+  </data>
+  <data name="CompositionRunPhaseRunningExternalProcessor" xml:space="preserve">
+    <value>Running external processor</value>
+  </data>
+  <data name="CompositionRunPhaseValidatingOutput" xml:space="preserve">
+    <value>Validating output</value>
+  </data>
+  <data name="CompositionRunProgressStepStateActive" xml:space="preserve">
+    <value>in progress</value>
+  </data>
+  <data name="CompositionRunProgressStepStateCompleted" xml:space="preserve">
+    <value>completed</value>
+  </data>
+  <data name="CompositionRunProgressStepStatePending" xml:space="preserve">
+    <value>pending</value>
+  </data>
+  <data name="CompositionRunStepOrdinal" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+  </data>
+  <data name="ConfirmInput" xml:space="preserve">
+    <value>Confirm this is the intended {0}.</value>
+  </data>
+  <data name="ConfirmLabel" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="ContextUpdatedToastTitle" xml:space="preserve">
+    <value>Context updated</value>
+  </data>
+  <data name="ContinueLabel" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="CopyCommandTooltip" xml:space="preserve">
+    <value>Copy command evidence</value>
+  </data>
+  <data name="CopyRawReportTooltip" xml:space="preserve">
+    <value>Copy full JSON</value>
+  </data>
+  <data name="CtrlRamBankPreserved" xml:space="preserve">
+    <value>Preserved</value>
+  </data>
+  <data name="CtrlRamBankView" xml:space="preserve">
+    <value>{0} Code · {1}</value>
+  </data>
+  <data name="CtrlRamBankWillReplace" xml:space="preserve">
+    <value>Will replace</value>
+  </data>
+  <data name="CtrlRamBaseBankRangeLabel" xml:space="preserve">
+    <value>{0} bank range</value>
+  </data>
+  <data name="CtrlRamBaseDescription" xml:space="preserve">
+    <value>Complete FlashCode or TP FW recognized for this IC. Other regions remain unchanged.</value>
+  </data>
+  <data name="CtrlRamBaseInspectedDetail" xml:space="preserve">
+    <value>Base firmware was inspected; select at least one CtrlRAM replacement to compile the exact operation.</value>
+  </data>
+  <data name="CtrlRamBaseInspectedLabel" xml:space="preserve">
+    <value>Base inspected</value>
+  </data>
+  <data name="CtrlRamBaseReferenceRangeValue" xml:space="preserve">
+    <value>Reference {0}</value>
+  </data>
+  <data name="CtrlRamBothBanksLabel" xml:space="preserve">
+    <value>Both</value>
+  </data>
+  <data name="CtrlRamDiffNfMergeNote" xml:space="preserve">
+    <value>This CtrlRAM input requires DiffNFMerge output; select a BIN already generated by DiffNFMerge.</value>
+  </data>
+  <data name="CtrlRamDiffNfMergeRequired" xml:space="preserve">
+    <value>{0} · Cascade requires a DiffNFMerge-prebuilt NF_Ctrlram.bin; generation is not integrated.</value>
+  </data>
+  <data name="CtrlRamDiffNfMergeSuffix" xml:space="preserve">
+    <value> (DiffNFMerge output)</value>
+  </data>
+  <data name="CtrlRamFirmwareSubVersionByteLabel" xml:space="preserve">
+    <value>FW sub-version</value>
+  </data>
+  <data name="CtrlRamFirmwareVersionByteLabel" xml:space="preserve">
+    <value>FW version</value>
+  </data>
+  <data name="CtrlRamFirmwareVersionDetail" xml:space="preserve">
+    <value>Read from the selected Base firmware.</value>
+  </data>
+  <data name="CtrlRamFirmwareVersionEditLabel" xml:space="preserve">
+    <value>Set new</value>
+  </data>
+  <data name="CtrlRamFirmwareVersionEditUnavailableDetail" xml:space="preserve">
+    <value>The NVT Backup version metadata is unavailable or invalid, so only keeping the original version is allowed.</value>
+  </data>
+  <data name="CtrlRamFirmwareVersionInvalidByteDetail" xml:space="preserve">
+    <value>Enter each version field as one hexadecimal byte from 00 to FF.</value>
+  </data>
+  <data name="CtrlRamFirmwareVersionKeepLabel" xml:space="preserve">
+    <value>Keep base</value>
+  </data>
+  <data name="CtrlRamFirmwareVersionSourceDetail" xml:space="preserve">
+    <value>Read from the verified NVT Backup in the base firmware. Postbuild propagates the chosen value to the output Backup.</value>
+  </data>
+  <data name="CtrlRamFirmwareVersionTitle" xml:space="preserve">
+    <value>Base TP version</value>
+  </data>
+  <data name="CtrlRamInputFilesDetail" xml:space="preserve">
+    <value>Use a complete base BIN; short files stop at their end and extra bytes are ignored.</value>
+  </data>
+  <data name="CtrlRamMasterSuffix" xml:space="preserve">
+    <value> (Master)</value>
+  </data>
+  <data name="CtrlRamMaxSize" xml:space="preserve">
+    <value>Max Size</value>
+  </data>
+  <data name="CtrlRamMemorySummary" xml:space="preserve">
+    <value>Solid colors identify selected CtrlRAM regions; diagonal hatching means bytes remain from the base firmware.</value>
+  </data>
+  <data name="CtrlRamNotReady" xml:space="preserve">
+    <value>CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.</value>
+  </data>
+  <data name="CtrlRamReady" xml:space="preserve">
+    <value>Ready: Build will replace selected CtrlRAM regions and run postbuild.</value>
+  </data>
+  <data name="CtrlRamReplaceDescription" xml:space="preserve">
+    <value>Replace CtrlRAM payloads, then run combiner.exe postbuild for CRC/header refresh.</value>
+  </data>
+  <data name="CtrlRamSectionSeparator" xml:space="preserve">
+    <value>; </value>
+  </data>
+  <data name="CtrlRamSharedCount" xml:space="preserve">
+    <value>Shared across {0} regions</value>
+  </data>
+  <data name="CtrlRamSharedSourcesDetail" xml:space="preserve">
+    <value>Selected banks share these sources. Slot addresses are bank-local; Output layout shows complete Reference offsets. Unselected banks remain unchanged.</value>
+  </data>
+  <data name="CtrlRamSharedSuffix" xml:space="preserve">
+    <value> (Shared)</value>
+  </data>
+  <data name="CtrlRamSlaveLeftSuffix" xml:space="preserve">
+    <value> (Slave L)</value>
+  </data>
+  <data name="CtrlRamSlaveRightSuffix" xml:space="preserve">
+    <value> (Slave R)</value>
+  </data>
+  <data name="CtrlRamTargetBanksLabel" xml:space="preserve">
+    <value>Replace banks</value>
+  </data>
+  <data name="CtrlRamTechnicalSection" xml:space="preserve">
+    <value>{0}: max {1} B → 0x{2:X}</value>
+  </data>
+  <data name="CtrlRamUnavailable" xml:space="preserve">
+    <value>— Unavailable: CtrlRAM</value>
+  </data>
+  <data name="CtrlRamUnverified" xml:space="preserve">
+    <value>! {0}: CtrlRAM</value>
+  </data>
+  <data name="CtrlRamVerified" xml:space="preserve">
+    <value>✓ Verified: CtrlRAM</value>
+  </data>
+  <data name="CurrentLabel" xml:space="preserve">
+    <value>Current</value>
+  </data>
+  <data name="CurrentVersionHeading" xml:space="preserve">
+    <value>Current version</value>
+  </data>
+  <data name="DarkThemeChoiceLabel" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="DeleteHistoryDetail" xml:space="preserve">
+    <value>Review this report's date, type, and IC before removing its history entry.</value>
+  </data>
+  <data name="DeleteHistoryTitle" xml:space="preserve">
+    <value>Delete this report?</value>
+  </data>
+  <data name="DeleteLabel" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeleteReportTooltip" xml:space="preserve">
+    <value>Delete report</value>
+  </data>
+  <data name="DetailLabel" xml:space="preserve">
+    <value>Detail</value>
+  </data>
+  <data name="DeviceContextStatus" xml:space="preserve">
+    <value>refresh profile, slots, validation</value>
+  </data>
+  <data name="DeviceContextTitle" xml:space="preserve">
+    <value>Device context</value>
+  </data>
+  <data name="DiagnosticCapabilityCatalogLastKnownGood" xml:space="preserve">
+    <value>Catalog refresh failed. Check its source and select Refresh while the previous catalog remains active.</value>
+  </data>
+  <data name="DiagnosticCapabilityCatalogUnavailable" xml:space="preserve">
+    <value>Build is blocked: the capability catalog is unavailable. Open Message Center &gt; System activity and select Refresh.</value>
+  </data>
+  <data name="DiagnosticCodeLabel" xml:space="preserve">
+    <value>Diagnostic code</value>
+  </data>
+  <data name="DiagnosticExternalProcessorEnvironmentLastKnownGood" xml:space="preserve">
+    <value>Tool refresh failed. Check tool configuration files and select Refresh while the previous tools remain active.</value>
+  </data>
+  <data name="DiagnosticExternalProcessorEnvironmentUnavailable" xml:space="preserve">
+    <value>External tools are unavailable. Check their configuration files, then select Refresh.</value>
+  </data>
+  <data name="DiagnosticPrebuiltCatalogUnused" xml:space="preserve">
+    <value>The prebuilt catalog is unused. Repair or reinstall the package, then restart the app.</value>
+  </data>
+  <data name="DiagnosticsExportFailedLabel" xml:space="preserve">
+    <value>Export failed. Select Export and choose another local folder.</value>
+  </data>
+  <data name="DiagnosticsExportedLabel" xml:space="preserve">
+    <value>System activity exported.</value>
+  </data>
+  <data name="DiagnosticsJsonFileType" xml:space="preserve">
+    <value>System diagnostics JSON</value>
+  </data>
+  <data name="DiffDlmArtifactRangeLabel" xml:space="preserve">
+    <value>Artifact {0}: {1}</value>
+  </data>
+  <data name="DiffDlmBlockLabel" xml:space="preserve">
+    <value>Block {0}</value>
+  </data>
+  <data name="DiffDlmDetailsLabel" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="DiffDlmFlashRangeLabel" xml:space="preserve">
+    <value>Flash: {0}</value>
+  </data>
+  <data name="DiffDlmIcLabel" xml:space="preserve">
+    <value>IC {0}</value>
+  </data>
+  <data name="DiffDlmKeptDisposition" xml:space="preserve">
+    <value>Kept from Reference</value>
+  </data>
+  <data name="DiffDlmPreservationSummary" xml:space="preserve">
+    <value>Kept {0} active Diff NF segments</value>
+  </data>
+  <data name="DpReplacementBinTitle" xml:space="preserve">
+    <value>DP replacement BIN</value>
+  </data>
+  <data name="DpReplacementDetail" xml:space="preserve">
+    <value>Replacement DP payload declared by the compiled DP Replace profile.</value>
+  </data>
+  <data name="DpSizeActual" xml:space="preserve">
+    <value>DP BIN size {0} bytes differs from the expected size for this IC</value>
+  </data>
+  <data name="DpSizeActualAndExpected" xml:space="preserve">
+    <value>DP BIN size is {0} bytes; expected {1} bytes</value>
+  </data>
+  <data name="DpSizeExpected" xml:space="preserve">
+    <value>DP BIN expected {0} bytes</value>
+  </data>
+  <data name="DpSizeMismatch" xml:space="preserve">
+    <value>DP BIN size differs from the expected size for this IC</value>
+  </data>
+  <data name="DpSizeWarningDetail" xml:space="preserve">
+    <value>{0}. This may be a customized OSD application. Confirm the selected BIN.</value>
+  </data>
+  <data name="EditSourceLabel" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="EmptyByteChangesMessage" xml:space="preserve">
+    <value>No output differences or changed ranges were recorded.</value>
+  </data>
+  <data name="EmptyInputsMessage" xml:space="preserve">
+    <value>No input artifact rows were recorded in this report.</value>
+  </data>
+  <data name="EmptyIssuesMessage" xml:space="preserve">
+    <value>No issues or warnings were recorded.</value>
+  </data>
+  <data name="EmptyOperationsMessage" xml:space="preserve">
+    <value>No copy/process operation steps were recorded.</value>
+  </data>
+  <data name="EmptyPostbuildMessage" xml:space="preserve">
+    <value>No external postbuild/header refresh command was recorded.</value>
+  </data>
+  <data name="EndLabel" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="EnglishLanguageChoiceLabel" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="EntireDiffDlmSummary" xml:space="preserve">
+    <value>Entire DiffDLM</value>
+  </data>
+  <data name="ErrorLabel" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="ErrorsLabel" xml:space="preserve">
+    <value>Errors</value>
+  </data>
+  <data name="EventBufferFormatAddValueLabel" xml:space="preserve">
+    <value>Add value</value>
+  </data>
+  <data name="EventBufferFormatAliasHint" xml:space="preserve">
+    <value>Display-only alias</value>
+  </data>
+  <data name="EventBufferFormatAliasLabel" xml:space="preserve">
+    <value>Alias name</value>
+  </data>
+  <data name="EventBufferFormatBuiltInLabel" xml:space="preserve">
+    <value>Using built-in defaults. No custom event-buffer-format.v1.json exists. Changes apply after saving.</value>
+  </data>
+  <data name="EventBufferFormatConflictingValueLabel" xml:space="preserve">
+    <value>is already assigned.</value>
+  </data>
+  <data name="EventBufferFormatDiscardChangesLabel" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="EventBufferFormatDiscardConfirmationDetail" xml:space="preserve">
+    <value>Your Event Buffer Format draft will be restored before Settings closes.</value>
+  </data>
+  <data name="EventBufferFormatDiscardConfirmationTitle" xml:space="preserve">
+    <value>Discard unsaved changes?</value>
+  </data>
+  <data name="EventBufferFormatDuplicateIdentityLabel" xml:space="preserve">
+    <value>select a distinct identity.</value>
+  </data>
+  <data name="EventBufferFormatDuplicateValueLabel" xml:space="preserve">
+    <value>duplicate byte</value>
+  </data>
+  <data name="EventBufferFormatEntryLabel" xml:space="preserve">
+    <value>Entry</value>
+  </data>
+  <data name="EventBufferFormatEntryRequiredLabel" xml:space="preserve">
+    <value>entry is required.</value>
+  </data>
+  <data name="EventBufferFormatIdentityHint" xml:space="preserve">
+    <value>Unique ID determines output behavior. Alias name changes display text only.</value>
+  </data>
+  <data name="EventBufferFormatIdentityRequiredLabel" xml:space="preserve">
+    <value>select a listed identity.</value>
+  </data>
+  <data name="EventBufferFormatInvalidDocumentLabel" xml:space="preserve">
+    <value>The configuration file has an invalid or unsupported format. Correct the file, or review defaults and save a replacement.</value>
+  </data>
+  <data name="EventBufferFormatInvalidHexLabel" xml:space="preserve">
+    <value>Enter a hexadecimal byte.</value>
+  </data>
+  <data name="EventBufferFormatInvalidLabel" xml:space="preserve">
+    <value>Saved configuration needs attention. The draft below is not active until saved.</value>
+  </data>
+  <data name="EventBufferFormatKeepEditingLabel" xml:space="preserve">
+    <value>Keep editing</value>
+  </data>
+  <data name="EventBufferFormatLoadFailedLabel" xml:space="preserve">
+    <value>Cannot load configuration. Check installed files and restart if retry fails.</value>
+  </data>
+  <data name="EventBufferFormatLoadingLabel" xml:space="preserve">
+    <value>Loading configuration…</value>
+  </data>
+  <data name="EventBufferFormatMissingLabel" xml:space="preserve">
+    <value>No saved configuration. Defaults below are a draft until saved.</value>
+  </data>
+  <data name="EventBufferFormatNavigationLabel" xml:space="preserve">
+    <value>Config</value>
+  </data>
+  <data name="EventBufferFormatNoUnsavedChangesLabel" xml:space="preserve">
+    <value>No unsaved changes</value>
+  </data>
+  <data name="EventBufferFormatOutputAppliesToLabel" xml:space="preserve">
+    <value>Applies to</value>
+  </data>
+  <data name="EventBufferFormatOutputEffectLabel" xml:space="preserve">
+    <value>Output effect</value>
+  </data>
+  <data name="EventBufferFormatOutputStartLabel" xml:space="preserve">
+    <value>TP B start</value>
+  </data>
+  <data name="EventBufferFormatReadFailedLabel" xml:space="preserve">
+    <value>Cannot read the configuration file. Check its location and access permissions; no configuration is active.</value>
+  </data>
+  <data name="EventBufferFormatReapplyFailedLabel" xml:space="preserve">
+    <value>Configuration saved, but AB inputs could not be refreshed. Check the input issues before Build.</value>
+  </data>
+  <data name="EventBufferFormatRecognitionValueLabel" xml:space="preserve">
+    <value>Recognition value</value>
+  </data>
+  <data name="EventBufferFormatRecognitionValuesHint" xml:space="preserve">
+    <value>Add or remove byte values (0x00–0xFF). Changes apply after saving.</value>
+  </data>
+  <data name="EventBufferFormatRecognitionValuesLabel" xml:space="preserve">
+    <value>Recognition values</value>
+  </data>
+  <data name="EventBufferFormatReloadHint" xml:space="preserve">
+    <value>Reload saved configuration. Save or discard unsaved changes first.</value>
+  </data>
+  <data name="EventBufferFormatReloadLabel" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="EventBufferFormatRemoveValueLabel" xml:space="preserve">
+    <value>Remove recognition value</value>
+  </data>
+  <data name="EventBufferFormatRestoreDefaultsLabel" xml:space="preserve">
+    <value>Restore defaults</value>
+  </data>
+  <data name="EventBufferFormatSaveApplyLabel" xml:space="preserve">
+    <value>Save and apply</value>
+  </data>
+  <data name="EventBufferFormatSaveFailedLabel" xml:space="preserve">
+    <value>Cannot save configuration. Your draft is still available for correction.</value>
+  </data>
+  <data name="EventBufferFormatSavedLabel" xml:space="preserve">
+    <value>Configuration saved.</value>
+  </data>
+  <data name="EventBufferFormatSavingLabel" xml:space="preserve">
+    <value>Saving configuration…</value>
+  </data>
+  <data name="EventBufferFormatScopeMismatchLabel" xml:space="preserve">
+    <value>The saved file belongs to a different configuration group. Review and save this group's draft to replace it.</value>
+  </data>
+  <data name="EventBufferFormatSubtitle" xml:space="preserve">
+    <value>Choose a format, set its display alias, and manage recognition values.</value>
+  </data>
+  <data name="EventBufferFormatTitle" xml:space="preserve">
+    <value>Event Buffer Format</value>
+  </data>
+  <data name="EventBufferFormatUniqueIdLabel" xml:space="preserve">
+    <value>Unique ID</value>
+  </data>
+  <data name="EventBufferFormatUnsavedChangesLabel" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="EventBufferFormatValueOutOfRangeLabel" xml:space="preserve">
+    <value>is outside byte range 0–255.</value>
+  </data>
+  <data name="EventBufferFormatValuesRequiredLabel" xml:space="preserve">
+    <value>recognition values are required.</value>
+  </data>
+  <data name="EventBufferVersionLabel" xml:space="preserve">
+    <value>Event Buffer Version</value>
+  </data>
+  <data name="EvidenceTitle" xml:space="preserve">
+    <value>Audit details</value>
+  </data>
+  <data name="ExclusiveMergeDetail" xml:space="preserve">
+    <value>The overlapping source slots contain the same value. This warning does not block Build. Addresses and source slots are listed in the original diagnostic below.</value>
+  </data>
+  <data name="ExclusiveMergeTitle" xml:space="preserve">
+    <value>Source slots overlap with the same value</value>
+  </data>
+  <data name="ExitConfirmLabel" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="ExitDetail" xml:space="preserve">
+    <value>Files are selected. Exiting closes this session and stops any active work. Unsaved Hex Editor changes will be lost. Source files will not be deleted.</value>
+  </data>
+  <data name="ExitTitle" xml:space="preserve">
+    <value>Exit NVT FW Combiner?</value>
+  </data>
+  <data name="ExpandInputDetailsDescription" xml:space="preserve">
+    <value>Open secondary firmware information when a new input is inspected.</value>
+  </data>
+  <data name="ExpandInputDetailsLabel" xml:space="preserve">
+    <value>Expand input details by default</value>
+  </data>
+  <data name="ExpectedInputSizeLabel" xml:space="preserve">
+    <value>Expected {0} size</value>
+  </data>
+  <data name="ExportActivityLabel" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="ExportSystemActivity" xml:space="preserve">
+    <value>Export system activity</value>
+  </data>
+  <data name="ExternalEnvironmentSummary" xml:space="preserve">
+    <value>{0} · {1} manifests · generation {2}</value>
+  </data>
+  <data name="ExternalToolsLabel" xml:space="preserve">
+    <value>External tools</value>
+  </data>
+  <data name="ExternalToolsNotLoaded" xml:space="preserve">
+    <value>Not loaded</value>
+  </data>
+  <data name="FailedStepLabel" xml:space="preserve">
+    <value>Failed step</value>
+  </data>
+  <data name="FileDropRejectedDetail" xml:space="preserve">
+    <value>Drop one local file at a time.</value>
+  </data>
+  <data name="FileDropRejectedTitle" xml:space="preserve">
+    <value>File not selected</value>
+  </data>
+  <data name="FileLabel" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="FileRevealFailedDetail" xml:space="preserve">
+    <value>Explorer could not select this BIN. Check whether it was moved or deleted.</value>
+  </data>
+  <data name="FileRevealFailedTitle" xml:space="preserve">
+    <value>File unavailable</value>
+  </data>
+  <data name="FirmwareBinFileType" xml:space="preserve">
+    <value>Firmware BIN</value>
+  </data>
+  <data name="FirmwareFactNotProvidedDetail" xml:space="preserve">
+    <value>The current metadata binding does not provide this field.</value>
+  </data>
+  <data name="FirmwareFactNotProvidedLabel" xml:space="preserve">
+    <value>Not provided</value>
+  </data>
+  <data name="FirmwareInspectionCancelLabel" xml:space="preserve">
+    <value>Cancel inspection</value>
+  </data>
+  <data name="FirmwareInspectionFailedTitle" xml:space="preserve">
+    <value>Inspection unavailable</value>
+  </data>
+  <data name="FirmwareInspectionFailureDetail" xml:space="preserve">
+    <value>Inspection did not complete ({0}). The current selection can be retried safely.</value>
+  </data>
+  <data name="FirmwareInspectionLoadingStatus" xml:space="preserve">
+    <value>Inspecting the selected BIN… Build will be ready when the latest file snapshot is verified.</value>
+  </data>
+  <data name="FirmwareInspectionLoadingTitle" xml:space="preserve">
+    <value>Inspecting selected files</value>
+  </data>
+  <data name="FirmwareInspectionProgressDetail" xml:space="preserve">
+    <value>Inspected {0} / {1} files</value>
+  </data>
+  <data name="FirmwareInspectionStaleFileStatus" xml:space="preserve">
+    <value>The file changed during inspection; select it again before Build.</value>
+  </data>
+  <data name="FirmwareNumberMismatchCurrentLabel" xml:space="preserve">
+    <value>Selected Number</value>
+  </data>
+  <data name="FirmwareNumberMismatchDetail" xml:space="preserve">
+    <value>FWConfig reports a chip count that does not match the selected Number. Switch to the matching plan and review the CtrlRAM inputs before Build; Cancel keeps the current selection but does not bypass validation.</value>
+  </data>
+  <data name="FirmwareNumberMismatchDetectedLabel" xml:space="preserve">
+    <value>FWConfig detected</value>
+  </data>
+  <data name="FirmwareNumberMismatchSwitchLabel" xml:space="preserve">
+    <value>Switch Number</value>
+  </data>
+  <data name="FirmwareNumberMismatchTitle" xml:space="preserve">
+    <value>Firmware IC Number differs</value>
+  </data>
+  <data name="FirmwareSelectionNotRetainedToast" xml:space="preserve">
+    <value>The previous BIN was not kept for this IC. Select a compatible BIN.</value>
+  </data>
+  <data name="FirmwareSlotDetailsLabel" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="FirmwareSlotPendingFactDetail" xml:space="preserve">
+    <value>Load the prerequisite input, then inspect again.</value>
+  </data>
+  <data name="FirmwareSlotUnknownFactDetail" xml:space="preserve">
+    <value>Metadata could not be decoded; review the selected file and report details.</value>
+  </data>
+  <data name="FirmwareSlotWarningFactDetail" xml:space="preserve">
+    <value>This metadata value requires review; inspect the selected file and report details.</value>
+  </data>
+  <data name="GeneralMergeMapped" xml:space="preserve">
+    <value>{0}: Customized Merge maps {1} source BIN file(s) into a blank output.</value>
+  </data>
+  <data name="GeneralMergeMappingDetail" xml:space="preserve">
+    <value>Blank output image. Unmapped bytes use the fill byte.</value>
+  </data>
+  <data name="GeneralMergeMappingsDetail" xml:space="preserve">
+    <value>Each source copies one BIN range into the output.</value>
+  </data>
+  <data name="GeneralMergeMemoryEmpty" xml:space="preserve">
+    <value>The bar starts reserved and marks each explicit source mapping written into the output.</value>
+  </data>
+  <data name="GeneralMergeMemoryMapped" xml:space="preserve">
+    <value>The bar starts reserved and marks each explicit source mapping written into the output.</value>
+  </data>
+  <data name="GeneralMergeNeedsMapping" xml:space="preserve">
+    <value>{0}: add at least one source BIN mapping.</value>
+  </data>
+  <data name="HeaderRefreshTraceTitle" xml:space="preserve">
+    <value>Header refresh trace</value>
+  </data>
+  <data name="HexDiffOriginalRowLabel" xml:space="preserve">
+    <value>original</value>
+  </data>
+  <data name="HexDiffRangeNavigatorDetail" xml:space="preserve">
+    <value>Select a range to inspect its bytes.</value>
+  </data>
+  <data name="HexDiffRangeNavigatorTitle" xml:space="preserve">
+    <value>Changed ranges</value>
+  </data>
+  <data name="HexDiffRangeScrollAutomationName" xml:space="preserve">
+    <value>Scroll the selected changed range</value>
+  </data>
+  <data name="HexDiffResizeAutomationName" xml:space="preserve">
+    <value>Resize Hex Diff and changed ranges panels</value>
+  </data>
+  <data name="HexDiffShowOriginalRowsLabel" xml:space="preserve">
+    <value>Show original rows for changes</value>
+  </data>
+  <data name="HexDiffViewportTitle" xml:space="preserve">
+    <value>Read-only Hex Diff</value>
+  </data>
+  <data name="HexDiffWhyLabel" xml:space="preserve">
+    <value>Why</value>
+  </data>
+  <data name="HexEditorAddressColumnLabel" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="HexEditorApplyChangeLabel" xml:space="preserve">
+    <value>Apply change</value>
+  </data>
+  <data name="HexEditorAsciiColumnLabel" xml:space="preserve">
+    <value>ASCII</value>
+  </data>
+  <data name="HexEditorAsciiSearchFoundDetail" xml:space="preserve">
+    <value>{0}Match {1}/{2} at {3}</value>
+  </data>
+  <data name="HexEditorAsciiSearchIndexTemplate" xml:space="preserve">
+    <value>{0}/{1}</value>
+  </data>
+  <data name="HexEditorAsciiSearchLabel" xml:space="preserve">
+    <value>Find ASCII</value>
+  </data>
+  <data name="HexEditorAsciiSearchNotFoundDetail" xml:space="preserve">
+    <value>ASCII text was not found in the in-memory BIN.</value>
+  </data>
+  <data name="HexEditorAsciiSearchWrappedLabel" xml:space="preserve">
+    <value>Wrapped. </value>
+  </data>
+  <data name="HexEditorChangeTitle" xml:space="preserve">
+    <value>Edit region</value>
+  </data>
+  <data name="HexEditorChangedBlockDeleteReasonTemplate" xml:space="preserve">
+    <value>Deleted {0} byte(s) at {1}; following addresses shifted left by {0}.</value>
+  </data>
+  <data name="HexEditorChangedBlockInsertReasonTemplate" xml:space="preserve">
+    <value>Inserted {0} byte(s) at {1}; following addresses shifted right by {0}.</value>
+  </data>
+  <data name="HexEditorChangedBlockNavigationAccessibleTemplate" xml:space="preserve">
+    <value>Jump to the next edited block; {0} edited blocks</value>
+  </data>
+  <data name="HexEditorChangedBlockReasonFallback" xml:space="preserve">
+    <value>The current memory bytes differ from the opened BIN in this range.</value>
+  </data>
+  <data name="HexEditorChangedBlockSelectedDetail" xml:space="preserve">
+    <value>Edited block {0}/{1}: {2} to {3}</value>
+  </data>
+  <data name="HexEditorChangedBlockValueReasonMultipleTemplate" xml:space="preserve">
+    <value>{0} values changed; first at {1}: {2} -&gt; {3}.</value>
+  </data>
+  <data name="HexEditorChangedBlockValueReasonSingleTemplate" xml:space="preserve">
+    <value>Value changed at {0}: {1} -&gt; {2}.</value>
+  </data>
+  <data name="HexEditorChangedBlocksLabel" xml:space="preserve">
+    <value>Edited blocks</value>
+  </data>
+  <data name="HexEditorContextDeleteByteLabel" xml:space="preserve">
+    <value>Delete this byte (shift later bytes left)</value>
+  </data>
+  <data name="HexEditorContextGoToBlockEndLabel" xml:space="preserve">
+    <value>Go to block end</value>
+  </data>
+  <data name="HexEditorContextGoToBlockStartLabel" xml:space="preserve">
+    <value>Go to block start</value>
+  </data>
+  <data name="HexEditorContextInsertBytesAfterLabel" xml:space="preserve">
+    <value>Insert N bytes after…</value>
+  </data>
+  <data name="HexEditorContextInsertBytesBeforeLabel" xml:space="preserve">
+    <value>Insert N bytes before…</value>
+  </data>
+  <data name="HexEditorContextInsertZeroAfterLabel" xml:space="preserve">
+    <value>Insert 00 after this byte</value>
+  </data>
+  <data name="HexEditorContextInsertZeroBeforeLabel" xml:space="preserve">
+    <value>Insert 00 before this byte</value>
+  </data>
+  <data name="HexEditorContextSetToFfLabel" xml:space="preserve">
+    <value>Set this byte to FF</value>
+  </data>
+  <data name="HexEditorContextSetToZeroLabel" xml:space="preserve">
+    <value>Set this byte to 00</value>
+  </data>
+  <data name="HexEditorDetail" xml:space="preserve">
+    <value>Raw BIN utility. Edit an in-memory work copy, then Save As a new BIN. No IC, profile, CRC, or postbuild rule is applied.</value>
+  </data>
+  <data name="HexEditorDocumentScrollBarAutomationName" xml:space="preserve">
+    <value>Hex document scroll bar</value>
+  </data>
+  <data name="HexEditorEditByteLabel" xml:space="preserve">
+    <value>Edit byte</value>
+  </data>
+  <data name="HexEditorFileOperationFailedDetail" xml:space="preserve">
+    <value>The BIN operation could not be completed.</value>
+  </data>
+  <data name="HexEditorFillGuidance" xml:space="preserve">
+    <value>Repeats one byte across every address from Start through End.</value>
+  </data>
+  <data name="HexEditorFillModeLabel" xml:space="preserve">
+    <value>Fill</value>
+  </data>
+  <data name="HexEditorFillModeTooltip" xml:space="preserve">
+    <value>Repeat one entered byte across the entire selected range.</value>
+  </data>
+  <data name="HexEditorGoToAddressLabel" xml:space="preserve">
+    <value>Go to address</value>
+  </data>
+  <data name="HexEditorHexBytesLabel" xml:space="preserve">
+    <value>Hex bytes</value>
+  </data>
+  <data name="HexEditorHexBytesPlaceholder" xml:space="preserve">
+    <value>A5 5A or FF</value>
+  </data>
+  <data name="HexEditorInputExceedsRangeDetail" xml:space="preserve">
+    <value>Too many bytes for this selection. Overwrite starts at Start and must end at or before End.</value>
+  </data>
+  <data name="HexEditorInsertByteCountLabel" xml:space="preserve">
+    <value>Byte count</value>
+  </data>
+  <data name="HexEditorInsertBytesActionLabel" xml:space="preserve">
+    <value>Insert bytes</value>
+  </data>
+  <data name="HexEditorInsertBytesAfterTitle" xml:space="preserve">
+    <value>Insert bytes after</value>
+  </data>
+  <data name="HexEditorInsertBytesBeforeTitle" xml:space="preserve">
+    <value>Insert bytes before</value>
+  </data>
+  <data name="HexEditorInsertBytesDetail" xml:space="preserve">
+    <value>Insert zero-filled bytes into the memory copy. Later addresses shift; the source BIN stays unchanged.</value>
+  </data>
+  <data name="HexEditorInsertBytesMaximumTemplate" xml:space="preserve">
+    <value>Allowed range: 1 to {0:N0} bytes</value>
+  </data>
+  <data name="HexEditorInvalidAddressDetail" xml:space="preserve">
+    <value>Enter an in-range hexadecimal address in 0xABCDEF format.</value>
+  </data>
+  <data name="HexEditorInvalidAsciiSearchDetail" xml:space="preserve">
+    <value>Enter printable ASCII text to search.</value>
+  </data>
+  <data name="HexEditorInvalidByteCountDetail" xml:space="preserve">
+    <value>Byte count must be within the supported insert limit.</value>
+  </data>
+  <data name="HexEditorInvalidByteDetail" xml:space="preserve">
+    <value>Enter exactly one hexadecimal byte, for example A5.</value>
+  </data>
+  <data name="HexEditorInvalidRangeDetail" xml:space="preserve">
+    <value>Start and End must define an in-range inclusive selection.</value>
+  </data>
+  <data name="HexEditorNoChangedBlocksDetail" xml:space="preserve">
+    <value>Applied changes will appear here for quick navigation.</value>
+  </data>
+  <data name="HexEditorNothingToRedoDetail" xml:space="preserve">
+    <value>There is no reverted change to redo.</value>
+  </data>
+  <data name="HexEditorNothingToUndoDetail" xml:space="preserve">
+    <value>There is no in-memory change to undo.</value>
+  </data>
+  <data name="HexEditorOverwriteGuidance" xml:space="preserve">
+    <value>Writes supplied bytes from Start. They may be shorter than the selection, but never pass End.</value>
+  </data>
+  <data name="HexEditorOverwriteModeLabel" xml:space="preserve">
+    <value>Overwrite</value>
+  </data>
+  <data name="HexEditorOverwriteModeTooltip" xml:space="preserve">
+    <value>Write supplied bytes from Start. The sequence must end at or before End.</value>
+  </data>
+  <data name="HexEditorRedoLabel" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="HexEditorRedoTooltip" xml:space="preserve">
+    <value>Redo the latest reverted edit (Ctrl+Y).</value>
+  </data>
+  <data name="HexEditorSaveAsLabel" xml:space="preserve">
+    <value>Save as…</value>
+  </data>
+  <data name="HexEditorSaveAsTooltip" xml:space="preserve">
+    <value>Export the in-memory work copy as a new BIN.</value>
+  </data>
+  <data name="HexEditorSaveCompletedDetail" xml:space="preserve">
+    <value>Saved a new BIN: {0}</value>
+  </data>
+  <data name="HexEditorSaveConfirmationActionLabel" xml:space="preserve">
+    <value>Choose output</value>
+  </data>
+  <data name="HexEditorSaveConfirmationDetail" xml:space="preserve">
+    <value>Edits remain in memory until export. Save As writes a new BIN only; it never changes the opened source BIN and does not run firmware validation or postbuild.</value>
+  </data>
+  <data name="HexEditorSaveConfirmationTitle" xml:space="preserve">
+    <value>Save new BIN?</value>
+  </data>
+  <data name="HexEditorSelectChangedBlockTooltip" xml:space="preserve">
+    <value>Jump to the next contiguous edited block</value>
+  </data>
+  <data name="HexEditorShowOriginalRowsLabel" xml:space="preserve">
+    <value>Show original rows</value>
+  </data>
+  <data name="HexEditorSourceEmptyDetail" xml:space="preserve">
+    <value>Open a BIN to inspect and edit a private in-memory work copy.</value>
+  </data>
+  <data name="HexEditorSourceReadyDetail" xml:space="preserve">
+    <value>In memory: 0x{0:X} bytes | {1} edit(s)</value>
+  </data>
+  <data name="HexEditorTitle" xml:space="preserve">
+    <value>Hex Editor</value>
+  </data>
+  <data name="HexEditorUndoLabel" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="HexEditorUndoTooltip" xml:space="preserve">
+    <value>Undo the latest in-memory edit (Ctrl+Z).</value>
+  </data>
+  <data name="HexEditorWriteModeLabel" xml:space="preserve">
+    <value>Write mode</value>
+  </data>
+  <data name="HideDebugActivityLabel" xml:space="preserve">
+    <value>Hide Debug activity</value>
+  </data>
+  <data name="HistoryCapabilityCatalogLastKnownGoodActive" xml:space="preserve">
+    <value>Catalog refresh failed.</value>
+  </data>
+  <data name="HistoryCapabilityCatalogLastKnownGoodResolved" xml:space="preserve">
+    <value>The catalog refresh warning is no longer active.</value>
+  </data>
+  <data name="HistoryCapabilityCatalogUnavailableActive" xml:space="preserve">
+    <value>The catalog was unavailable and blocked Build.</value>
+  </data>
+  <data name="HistoryCapabilityCatalogUnavailableResolved" xml:space="preserve">
+    <value>The catalog loading issue is no longer active.</value>
+  </data>
+  <data name="HistoryExternalProcessorEnvironmentLastKnownGoodActive" xml:space="preserve">
+    <value>External tool refresh failed.</value>
+  </data>
+  <data name="HistoryExternalProcessorEnvironmentLastKnownGoodResolved" xml:space="preserve">
+    <value>The external tool refresh warning is no longer active.</value>
+  </data>
+  <data name="HistoryExternalProcessorEnvironmentUnavailableActive" xml:space="preserve">
+    <value>External tools were unavailable.</value>
+  </data>
+  <data name="HistoryExternalProcessorEnvironmentUnavailableResolved" xml:space="preserve">
+    <value>The external tool availability warning is no longer active.</value>
+  </data>
+  <data name="HistoryPrebuiltCatalogUnusedActive" xml:space="preserve">
+    <value>The prebuilt catalog was unused.</value>
+  </data>
+  <data name="HistoryPrebuiltCatalogUnusedResolved" xml:space="preserve">
+    <value>The prebuilt catalog warning is no longer active.</value>
+  </data>
+  <data name="HomeLabel" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="IcDetailEvidenceLabel" xml:space="preserve">
+    <value>Evidence</value>
+  </data>
+  <data name="IcDetailFamilyLabel" xml:space="preserve">
+    <value>Family</value>
+  </data>
+  <data name="IcDetailReuseLabel" xml:space="preserve">
+    <value>Reusable scope</value>
+  </data>
+  <data name="IcDetailRuntimeLabel" xml:space="preserve">
+    <value>Runtime</value>
+  </data>
+  <data name="IcDetailSupportLabel" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="IcDetailTitle" xml:space="preserve">
+    <value>IC details</value>
+  </data>
+  <data name="IcFamilyTooltip" xml:space="preserve">
+    <value>Family: {0}
+Reusable scope: {1}
+Family reuse never expands executable ranges by itself.</value>
+  </data>
+  <data name="IcLabel" xml:space="preserve">
+    <value>IC</value>
+  </data>
+  <data name="IcMismatchCurrent" xml:space="preserve">
+    <value>Current IC</value>
+  </data>
+  <data name="IcMismatchFileName" xml:space="preserve">
+    <value>IC in file name</value>
+  </data>
+  <data name="IcMismatchFileNameDetail" xml:space="preserve">
+    <value>Because the file name contains {0}, the app suggests switching from {1} to {0}.</value>
+  </data>
+  <data name="IcMismatchFileNameTitle" xml:space="preserve">
+    <value>File name suggests {0}</value>
+  </data>
+  <data name="IcMismatchHeader" xml:space="preserve">
+    <value>IC in BIN header</value>
+  </data>
+  <data name="IcMismatchHeaderDetail" xml:space="preserve">
+    <value>Because the header text of this BIN names {0}, the app suggests switching from {1} to {0}.</value>
+  </data>
+  <data name="IcMismatchHeaderTitle" xml:space="preserve">
+    <value>BIN header suggests {0}</value>
+  </data>
+  <data name="IcMismatchKeep" xml:space="preserve">
+    <value>Keep {0}</value>
+  </data>
+  <data name="IcMismatchSwitch" xml:space="preserve">
+    <value>Switch to {0}</value>
+  </data>
+  <data name="IcMismatchSwitchWarning" xml:space="preserve">
+    <value> Switch only if this BIN is for {0}. This prompt does not check or change the BIN.</value>
+  </data>
+  <data name="IcSupportDetail" xml:space="preserve">
+    <value>Availability follows compiled profiles and safety contracts; family labels do not expand support.</value>
+  </data>
+  <data name="IgnoredTrailingInputDescription" xml:space="preserve">
+    <value>Input: {0} · Used: {1}
+Trailing {2} will be ignored.</value>
+  </data>
+  <data name="ImportantActivityLabel" xml:space="preserve">
+    <value>Important</value>
+  </data>
+  <data name="InfoLabel" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="InitialCodeReplacementDetail" xml:space="preserve">
+    <value>Initial Code payload declared by the compiled DP Replace profile.</value>
+  </data>
+  <data name="InitialCodeReplacementTitle" xml:space="preserve">
+    <value>Initial Code replacement BIN</value>
+  </data>
+  <data name="InitialRunDetail" xml:space="preserve">
+    <value>Drop required BIN files, then run Build.</value>
+  </data>
+  <data name="InitialRunTitle" xml:space="preserve">
+    <value>No run yet</value>
+  </data>
+  <data name="InputActionReviewIgnoredTrailingBytes" xml:space="preserve">
+    <value>Review the ignored trailing bytes.</value>
+  </data>
+  <data name="InputActionReviewUnexpectedOuterLength" xml:space="preserve">
+    <value>Review the input size.</value>
+  </data>
+  <data name="InputActionSelectCompatibleInput" xml:space="preserve">
+    <value>Select a complete, compatible BIN.</value>
+  </data>
+  <data name="InputActionSelectReadableInput" xml:space="preserve">
+    <value>Select a readable local BIN.</value>
+  </data>
+  <data name="InputApplicable" xml:space="preserve">
+    <value>Applicable</value>
+  </data>
+  <data name="InputBlocked" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="InputBlockedReason" xml:space="preserve">
+    <value>{0} Correct the selected input before Build.</value>
+  </data>
+  <data name="InputErrorAction" xml:space="preserve">
+    <value>The selected BIN has an input error; review its status and select a compatible BIN.</value>
+  </data>
+  <data name="InputFilesTitle" xml:space="preserve">
+    <value>Input files</value>
+  </data>
+  <data name="InputHasWarning" xml:space="preserve">
+    <value>The selected BIN has a warning; review its input status before Build.</value>
+  </data>
+  <data name="InputIncompatible" xml:space="preserve">
+    <value>The selected BIN does not meet the input requirements; select a compatible BIN.</value>
+  </data>
+  <data name="InputIssueActualLength" xml:space="preserve">
+    <value>Actual: {0}</value>
+  </data>
+  <data name="InputIssueAllowedPrefix" xml:space="preserve">
+    <value> · Allowed: </value>
+  </data>
+  <data name="InputIssueBuildBlocked" xml:space="preserve">
+    <value>Build is blocked.</value>
+  </data>
+  <data name="InputIssueCaption" xml:space="preserve">
+    <value>Input issue</value>
+  </data>
+  <data name="InputIssueChanged" xml:space="preserve">
+    <value>Input changed after inspection</value>
+  </data>
+  <data name="InputIssueChangedDetail" xml:space="preserve">
+    <value>The input no longer matches the inspected file. Select and inspect the current file again before retrying Build.</value>
+  </data>
+  <data name="InputIssueCheckBin" xml:space="preserve">
+    <value>Check that this is the intended BIN.</value>
+  </data>
+  <data name="InputIssueExtensionRejected" xml:space="preserve">
+    <value>This file extension is not accepted; select a file with an accepted extension.</value>
+  </data>
+  <data name="InputIssueExtensionRejectedDetail" xml:space="preserve">
+    <value>This input does not accept this file extension. Select a compatible BIN before retrying Build.</value>
+  </data>
+  <data name="InputIssueFirstFailingRange" xml:space="preserve">
+    <value>First failing source range</value>
+  </data>
+  <data name="InputIssueLengthFacts" xml:space="preserve">
+    <value>Actual: {0} · Required: ≥ {1} · Missing: {2}</value>
+  </data>
+  <data name="InputIssueMissing" xml:space="preserve">
+    <value>A required input is missing</value>
+  </data>
+  <data name="InputIssueMissingDetail" xml:space="preserve">
+    <value>A required input is missing. Select the BIN required by the current IC/profile before retrying Build.</value>
+  </data>
+  <data name="InputIssueNonblocking" xml:space="preserve">
+    <value>Does not block Build.</value>
+  </data>
+  <data name="InputIssuePrerequisiteUnavailable" xml:space="preserve">
+    <value>A required BIN cannot be read; select a readable local BIN.</value>
+  </data>
+  <data name="InputIssueRepeatedData" xml:space="preserve">
+    <value>{0} range contains repeated data</value>
+  </data>
+  <data name="InputIssueRepeatedDataDetail" xml:space="preserve">
+    <value>The profile-declared {0} range contains the same byte throughout (not only 00/FF). It may be blank, placeholder or intentional data. Check the source BIN is the intended file. This warning does not block Build.</value>
+  </data>
+  <data name="InputIssueRequiredPrefix" xml:space="preserve">
+    <value>Required: ≥ </value>
+  </data>
+  <data name="InputIssueSizeMismatch" xml:space="preserve">
+    <value>Input size does not match</value>
+  </data>
+  <data name="InputIssueSizeMismatchDetail" xml:space="preserve">
+    <value>The BIN size does not match the selected IC/profile. Select a file with the required capacity before retrying Build; do not pad or truncate it by guesswork.</value>
+  </data>
+  <data name="InputIssueTooShort" xml:space="preserve">
+    <value>Input is too short</value>
+  </data>
+  <data name="InputIssueTooShortDetail" xml:space="preserve">
+    <value>The BIN is too short to cover the required source range. Select a complete compatible BIN before retrying Build.</value>
+  </data>
+  <data name="InputIssueTpChipCountRequired" xml:space="preserve">
+    <value>The TP firmware IC count is zero; select a BIN with a valid IC count.</value>
+  </data>
+  <data name="InputIssueTpChipCountRequiredDetail" xml:space="preserve">
+    <value>FWConfig Chip_Num (offset 0x17): 0.</value>
+  </data>
+  <data name="InputIssueTpChipCountUnreadable" xml:space="preserve">
+    <value>The TP firmware IC count could not be read; select a BIN with valid firmware configuration.</value>
+  </data>
+  <data name="InputIssueTpChipCountUnreadableDetail" xml:space="preserve">
+    <value>Check the canonical NVT FWConfig Backup and its validity.</value>
+  </data>
+  <data name="InputIssueUniformValue" xml:space="preserve">
+    <value>{0} region contains only 0x{1:X2}</value>
+  </data>
+  <data name="InputIssueUniformValueDetail" xml:space="preserve">
+    <value>Check that this is the intended BIN. This warning does not block Build.</value>
+  </data>
+  <data name="InputIssueUnreadable" xml:space="preserve">
+    <value>Input file cannot be read</value>
+  </data>
+  <data name="InputIssueUnreadableDetail" xml:space="preserve">
+    <value>The input file could not be read. Check that the path exists and you have read access, then select the file again before retrying Build.</value>
+  </data>
+  <data name="InputWord" xml:space="preserve">
+    <value>Input</value>
+  </data>
+  <data name="InputNotApplicableDetail" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="InputPendingDetail" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="InputReadinessAccessible" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
+  <data name="InputReady" xml:space="preserve">
+    <value>Ready: the selected BIN has passed the input checks.</value>
+  </data>
+  <data name="InputReferenceReady" xml:space="preserve">
+    <value>Available for the resolved Reference length.</value>
+  </data>
+  <data name="InputTooShortStatus" xml:space="preserve">
+    <value>The selected BIN is too short; select a complete, compatible BIN.</value>
+  </data>
+  <data name="InputUnreadable" xml:space="preserve">
+    <value>The selected BIN could not be read; select a readable local BIN.</value>
+  </data>
+  <data name="InputUnresolved" xml:space="preserve">
+    <value>The current capability has not resolved this input</value>
+  </data>
+  <data name="InspectionStatusCollapseLabel" xml:space="preserve">
+    <value>Collapse inspection status</value>
+  </data>
+  <data name="InspectionStatusOpenLabel" xml:space="preserve">
+    <value>Open inspection status</value>
+  </data>
+  <data name="InstallUpdateLabel" xml:space="preserve">
+    <value>Install update</value>
+  </data>
+  <data name="IssueHexEndOfFile" xml:space="preserve">
+    <value>End of file</value>
+  </data>
+  <data name="IssueHexMissingByteCount" xml:space="preserve">
+    <value>{0:N0} missing bytes</value>
+  </data>
+  <data name="IssueHexMissingBytes" xml:space="preserve">
+    <value>{0} is missing: {1:N0} bytes past the end of the file.</value>
+  </data>
+  <data name="IssueHexSummary" xml:space="preserve">
+    <value>Read-only · {0:N0} of {1:N0} bytes</value>
+  </data>
+  <data name="IssueListNotSelected" xml:space="preserve">
+    <value>Not selected</value>
+  </data>
+  <data name="IssueListSelected" xml:space="preserve">
+    <value>Selected</value>
+  </data>
+  <data name="IssuesAndWarningsTitle" xml:space="preserve">
+    <value>Issues and warnings</value>
+  </data>
+  <data name="IssuesLabel" xml:space="preserve">
+    <value>Issues</value>
+  </data>
+  <data name="KeepAllVersionsLabel" xml:space="preserve">
+    <value>Keep all</value>
+  </data>
+  <data name="KindLabel" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="LanguageLabel" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="LastKnownGoodLabel" xml:space="preserve">
+    <value>Last-known-good</value>
+  </data>
+  <data name="LatestOutputActionLabel" xml:space="preserve">
+    <value>View file</value>
+  </data>
+  <data name="LatestOutputOpenFolderLabel" xml:space="preserve">
+    <value>Reveal and focus the latest output in File Explorer</value>
+  </data>
+  <data name="LdcReplacementDetail" xml:space="preserve">
+    <value>LDC payload declared by the compiled DP Replace profile.</value>
+  </data>
+  <data name="LdcReplacementTitle" xml:space="preserve">
+    <value>LDC replacement BIN</value>
+  </data>
+  <data name="LdcVersionLabel" xml:space="preserve">
+    <value>LDC version</value>
+  </data>
+  <data name="LeaveEditorDetail" xml:space="preserve">
+    <value>The opened file and edits will remain available when you return. This does not save changes to a file.</value>
+  </data>
+  <data name="LeaveEditorTitle" xml:space="preserve">
+    <value>Leave Hex Editor?</value>
+  </data>
+  <data name="LengthLabel" xml:space="preserve">
+    <value>Length</value>
+  </data>
+  <data name="LightThemeChoiceLabel" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="LoadJsonLabel" xml:space="preserve">
+    <value>Load Report</value>
+  </data>
+  <data name="LoadJsonTooltip" xml:space="preserve">
+    <value>Load a saved report file (JSON)</value>
+  </data>
+  <data name="LoadPrerequisiteFirst" xml:space="preserve">
+    <value>Load {0} first. {1}</value>
+  </data>
+  <data name="LoadRunReportLabel" xml:space="preserve">
+    <value>Load report</value>
+  </data>
+  <data name="LoadRunReportTitle" xml:space="preserve">
+    <value>Load run report</value>
+  </data>
+  <data name="LoadingLabel" xml:space="preserve">
+    <value>Loading</value>
+  </data>
+  <data name="LocalStateSaveAccessDeniedReason" xml:space="preserve">
+    <value>access denied</value>
+  </data>
+  <data name="LocalStateSaveDiagnosticFormat" xml:space="preserve">
+    <value>Diagnostic: {0}</value>
+  </data>
+  <data name="LocalStateSaveFailedDetailFormat" xml:space="preserve">
+    <value>Could not save: {0}. Your current work is not affected.</value>
+  </data>
+  <data name="LocalStateSaveFailedTitle" xml:space="preserve">
+    <value>Recent work not saved</value>
+  </data>
+  <data name="LocalStateSaveFileInUseReason" xml:space="preserve">
+    <value>the file is in use</value>
+  </data>
+  <data name="LocalStateSaveRedirectedHelp" xml:space="preserve">
+    <value>(usually when NFC is launched from another packaged app)</value>
+  </data>
+  <data name="LocalStateSaveRedirectedReason" xml:space="preserve">
+    <value>Windows redirected NFC's local state folder. Launch NFC directly</value>
+  </data>
+  <data name="LocalStateSaveRetryUnavailableReason" xml:space="preserve">
+    <value>Retry is unavailable in this session.</value>
+  </data>
+  <data name="LocalStateSaveStorageFullReason" xml:space="preserve">
+    <value>the disk is full</value>
+  </data>
+  <data name="LocalStateSaveTooLargeReason" xml:space="preserve">
+    <value>the newest report is too large to keep</value>
+  </data>
+  <data name="LocalStateSaveUnexpectedReason" xml:space="preserve">
+    <value>an unexpected error occurred</value>
+  </data>
+  <data name="MappingInputResourceMissing" xml:space="preserve">
+    <value>A mapping requires an inspected input.</value>
+  </data>
+  <data name="MappingSourceOutOfBounds" xml:space="preserve">
+    <value>A mapping reads past the input end.</value>
+  </data>
+  <data name="MappingTargetIntersection" xml:space="preserve">
+    <value>Mappings write to overlapping output ranges.</value>
+  </data>
+  <data name="MappingTargetOutOfBounds" xml:space="preserve">
+    <value>A mapping writes past the output end.</value>
+  </data>
+  <data name="MemoryActionCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="MemoryActionInitialize" xml:space="preserve">
+    <value>Initialize</value>
+  </data>
+  <data name="MemoryActionOverlay" xml:space="preserve">
+    <value>Overlay</value>
+  </data>
+  <data name="MemoryActionPostbuild" xml:space="preserve">
+    <value>Postprocess</value>
+  </data>
+  <data name="MemoryActionPreserve" xml:space="preserve">
+    <value>Preserve</value>
+  </data>
+  <data name="MemoryActionProject" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="MemoryActionReplace" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="MemoryActionReplaceAndCrc" xml:space="preserve">
+    <value>Replace + postprocess</value>
+  </data>
+  <data name="MemoryActionRestore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="MemoryActionTransformAndOverlay" xml:space="preserve">
+    <value>Transform + Overlay</value>
+  </data>
+  <data name="MemoryAddressSpaceLabel" xml:space="preserve">
+    <value>Address space</value>
+  </data>
+  <data name="MemoryBeforeWrites" xml:space="preserve">
+    <value>0x{0:X2} (before writes)</value>
+  </data>
+  <data name="MemoryBlockedByInputIssues" xml:space="preserve">
+    <value>Blocked by {0} input issues</value>
+  </data>
+  <data name="MemoryBlockedByInputIssuesSingle" xml:space="preserve">
+    <value>Blocked by {0} input issue</value>
+  </data>
+  <data name="MemoryContentRoleGeneral" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="MemoryContentRoleTpBackup" xml:space="preserve">
+    <value>TP backup</value>
+  </data>
+  <data name="MemoryContext" xml:space="preserve">
+    <value>Context</value>
+  </data>
+  <data name="MemoryContributingSourceSeparator" xml:space="preserve">
+    <value> + </value>
+  </data>
+  <data name="MemoryCoveragePartialReplaceDetail" xml:space="preserve">
+    <value>Part of this range is replaced from {0}; the remaining bytes stay from base firmware.</value>
+  </data>
+  <data name="MemoryCoveragePartialReplaceLabel" xml:space="preserve">
+    <value>Partially replaced</value>
+  </data>
+  <data name="MemoryCtrlRamDetailLabel" xml:space="preserve">
+    <value>CtrlRAM detail</value>
+  </data>
+  <data name="MemoryCustomerInformationLabel" xml:space="preserve">
+    <value>Customer information</value>
+  </data>
+  <data name="MemoryDetailCopiedFromDp" xml:space="preserve">
+    <value>Output range will be copied from DP BIN.</value>
+  </data>
+  <data name="MemoryDetailOverlaidFromTp" xml:space="preserve">
+    <value>Output range will be overlaid from TP BIN.</value>
+  </data>
+  <data name="MemoryDetailProtectedCustomerInformationFromDp" xml:space="preserve">
+    <value>Supplied by DP BIN. TP overlay does not write here.</value>
+  </data>
+  <data name="MemoryDetailProtectedCustomerInformationFromDpReplacement" xml:space="preserve">
+    <value>Protected customer information is supplied by the DP replacement BIN; TP restore does not write here.</value>
+  </data>
+  <data name="MemoryDetailReservedUnwritten" xml:space="preserve">
+    <value>Output range remains reserved; no input writes it.</value>
+  </data>
+  <data name="MemoryDetailUnmapped" xml:space="preserve">
+    <value>No source is assigned to this physical range.</value>
+  </data>
+  <data name="MemoryDpImageContextDetail" xml:space="preserve">
+    <value>DP image container outside the TP FW overlay. Replacement targets are shown below.</value>
+  </data>
+  <data name="MemoryFocusHint" xml:space="preserve">
+    <value>Hover a region to inspect its address and input.</value>
+  </data>
+  <data name="MemoryFocusNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="MemoryFocusVector" xml:space="preserve">
+    <value>Vector</value>
+  </data>
+  <data name="MemoryInitializationFact" xml:space="preserve">
+    <value>Initialization</value>
+  </data>
+  <data name="MemoryInitializationLabel" xml:space="preserve">
+    <value>Initialization</value>
+  </data>
+  <data name="MemoryInputNeedsAttention" xml:space="preserve">
+    <value>{0} needs attention</value>
+  </data>
+  <data name="MemoryKeepBase" xml:space="preserve">
+    <value>Output range keeps bytes from the base firmware.</value>
+  </data>
+  <data name="MemoryLayoutUnavailableDetail" xml:space="preserve">
+    <value>Preview display error. This does not block Build; input validation still applies.</value>
+  </data>
+  <data name="MemoryLayoutUnavailableTitle" xml:space="preserve">
+    <value>Memory layout unavailable</value>
+  </data>
+  <data name="MemoryMappingConflict" xml:space="preserve">
+    <value>These mappings overlap in this output range: {0} Adjust Start or Length to remove the overlap.</value>
+  </data>
+  <data name="MemoryNoMappingIds" xml:space="preserve">
+    <value>No mapping IDs were reported.</value>
+  </data>
+  <data name="MemoryNoOperation" xml:space="preserve">
+    <value>No compiled operation writes this range.</value>
+  </data>
+  <data name="MemoryNoPlannedWritesDetail" xml:space="preserve">
+    <value>No writes planned for this range.</value>
+  </data>
+  <data name="MemoryObservedChangeUnchanged" xml:space="preserve">
+    <value>Unchanged</value>
+  </data>
+  <data name="MemoryOperation" xml:space="preserve">
+    <value>Operation</value>
+  </data>
+  <data name="MemoryOperationSequence" xml:space="preserve">
+    <value>{0} (Sequence {1})</value>
+  </data>
+  <data name="MemoryProcessingDetailsLabel" xml:space="preserve">
+    <value>Technical details</value>
+  </data>
+  <data name="MemoryRangeCount" xml:space="preserve">
+    <value>{0} ranges</value>
+  </data>
+  <data name="MemoryRangeCountSingle" xml:space="preserve">
+    <value>{0} range</value>
+  </data>
+  <data name="MemoryRangeTotal" xml:space="preserve">
+    <value>{0} · total len 0x{1:X}</value>
+  </data>
+  <data name="MemoryRegionId" xml:space="preserve">
+    <value>Region ID</value>
+  </data>
+  <data name="MemoryReserved" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="MemoryRestoreBase" xml:space="preserve">
+    <value>Output range will restore bytes from the base firmware.</value>
+  </data>
+  <data name="MemoryReviewInput" xml:space="preserve">
+    <value>Review and inspect {0} to resolve the input issue.</value>
+  </data>
+  <data name="MemorySectionContextDetail" xml:space="preserve">
+    <value>Location context only; replacement targets are shown below.</value>
+  </data>
+  <data name="MemorySharedInputHint" xml:space="preserve">
+    <value>{0}: shared inputs, separate target ranges.</value>
+  </data>
+  <data name="MemorySourceBaseFirmware" xml:space="preserve">
+    <value>Base flash</value>
+  </data>
+  <data name="MemorySourceCaption" xml:space="preserve">
+    <value>Source: {0}</value>
+  </data>
+  <data name="MemorySourceDpReplacementBin" xml:space="preserve">
+    <value>Replacement DP BIN</value>
+  </data>
+  <data name="MemorySourceLabel" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="MemorySourceLdcReplacementBin" xml:space="preserve">
+    <value>Replacement LDC BIN</value>
+  </data>
+  <data name="MemorySourceNotAssignedDetail" xml:space="preserve">
+    <value>No input source is assigned to this range.</value>
+  </data>
+  <data name="MemorySourceNotAssignedLabel" xml:space="preserve">
+    <value>Not assigned</value>
+  </data>
+  <data name="MemorySourceOverlapError" xml:space="preserve">
+    <value>Overlap error</value>
+  </data>
+  <data name="MemoryTargetAddressLabel" xml:space="preserve">
+    <value>Target Addr</value>
+  </data>
+  <data name="MemoryTpOverlayContextDetail" xml:space="preserve">
+    <value>TP FW overlays this range of the DP image. Replacement targets are shown below.</value>
+  </data>
+  <data name="MemoryUnmapped" xml:space="preserve">
+    <value>Unmapped</value>
+  </data>
+  <data name="MemoryUsesSource" xml:space="preserve">
+    <value>Output range uses bytes from {0}.</value>
+  </data>
+  <data name="MemoryWaitingCtrlRam" xml:space="preserve">
+    <value>Waiting for CtrlRAM replacement</value>
+  </data>
+  <data name="MemoryWaitingCtrlRamDetail" xml:space="preserve">
+    <value>Select and inspect at least one CtrlRAM region BIN to resolve the output layout.</value>
+  </data>
+  <data name="MemoryWaitingInputDetail" xml:space="preserve">
+    <value>Load and inspect {0} to resolve the output layout.</value>
+  </data>
+  <data name="MemoryWaitingMapping" xml:space="preserve">
+    <value>Waiting for source mapping</value>
+  </data>
+  <data name="MemoryWaitingMappingDetail" xml:space="preserve">
+    <value>Choose a source BIN and complete its output mapping to resolve the output layout.</value>
+  </data>
+  <data name="MemoryWillReplace" xml:space="preserve">
+    <value>Will replace</value>
+  </data>
+  <data name="MemoryWillWrite" xml:space="preserve">
+    <value>Will write</value>
+  </data>
+  <data name="MemoryWrittenFrom" xml:space="preserve">
+    <value>Output range will be written from {0}.</value>
+  </data>
+  <data name="MergeCompilationRefused" xml:space="preserve">
+    <value>Merge cannot compile these inputs. Review the diagnostic code in Merge Issues.</value>
+  </data>
+  <data name="MergeDpSlotDescription" xml:space="preserve">
+    <value>Display payload for Standard Merge</value>
+  </data>
+  <data name="MergeIssueInputError" xml:space="preserve">
+    <value>The selected input does not meet the requirements. Select a compatible BIN.</value>
+  </data>
+  <data name="MergeIssueInputFacts" xml:space="preserve">
+    <value>Input: {0:N0} bytes · Required end: 0x{1:X}</value>
+  </data>
+  <data name="MergeIssueInputWarning" xml:space="preserve">
+    <value>Review the selected input.</value>
+  </data>
+  <data name="MergeIssueMappingRefused" xml:space="preserve">
+    <value>The mapping cannot be admitted; review its diagnostic code.</value>
+  </data>
+  <data name="MergeIssueOperation" xml:space="preserve">
+    <value>Operation: </value>
+  </data>
+  <data name="MergeIssueOutputName" xml:space="preserve">
+    <value>Review the output file name.</value>
+  </data>
+  <data name="MergeIssuePlannedOutput" xml:space="preserve">
+    <value>Planned output range: </value>
+  </data>
+  <data name="MergeIssueSystemDiagnostic" xml:space="preserve">
+    <value>Review the system diagnostic.</value>
+  </data>
+  <data name="MergeIssueTpSvn" xml:space="preserve">
+    <value>Review the TP SVN metadata.</value>
+  </data>
+  <data name="MergeLdcSlotDescription" xml:space="preserve">
+    <value>Optional LDC input when the selected profile exposes an LDC region</value>
+  </data>
+  <data name="MergeModeReserved" xml:space="preserve">
+    <value>This merge mode is reserved.</value>
+  </data>
+  <data name="MergeModeTooltip" xml:space="preserve">
+    <value>Select Standard, reserved AB Code, or Customized Merge.</value>
+  </data>
+  <data name="MergePreviewDetail" xml:space="preserve">
+    <value>Standard, AB Code, and Customized workflows.</value>
+  </data>
+  <data name="MergePreviewTitle" xml:space="preserve">
+    <value>Merge</value>
+  </data>
+  <data name="MergeProfileMissing" xml:space="preserve">
+    <value>No merge profile is available for the selected IC.</value>
+  </data>
+  <data name="MergeTpSlotDescription" xml:space="preserve">
+    <value>Touch payload for Standard Merge</value>
+  </data>
+  <data name="MessageCenterAccessibleName" xml:space="preserve">
+    <value>{0}, {1} active diagnostics</value>
+  </data>
+  <data name="MessageCenterTitle" xml:space="preserve">
+    <value>Message Center</value>
+  </data>
+  <data name="MessageCenterTooltip" xml:space="preserve">
+    <value>Open run reports and system activity</value>
+  </data>
+  <data name="ModeLabel" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="ModeSettingsLabel" xml:space="preserve">
+    <value>Mode settings</value>
+  </data>
+  <data name="NavigationClearCancelLabel" xml:space="preserve">
+    <value>Stay on this page</value>
+  </data>
+  <data name="NavigationClearConfirmLabel" xml:space="preserve">
+    <value>Clear and continue</value>
+  </data>
+  <data name="NavigationClearDetail" xml:space="preserve">
+    <value>Continuing clears the BIN and mapping-file selections on this page. IC, Number, Mode, mapping addresses, and Settings preferences are kept.</value>
+  </data>
+  <data name="NavigationClearTitle" xml:space="preserve">
+    <value>Clear selected files and leave this page?</value>
+  </data>
+  <data name="NeedsAttentionLabel" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="NextActionLabel" xml:space="preserve">
+    <value>Next action</value>
+  </data>
+  <data name="NoActionRequiredTitle" xml:space="preserve">
+    <value>No action required</value>
+  </data>
+  <data name="NoActiveDiagnosticsLabel" xml:space="preserve">
+    <value>No active system diagnostics.</value>
+  </data>
+  <data name="NoActivityLabel" xml:space="preserve">
+    <value>No events match this filter. Change the filter or show Debug activity.</value>
+  </data>
+  <data name="NoBinSelectedLabel" xml:space="preserve">
+    <value>No BIN selected</value>
+  </data>
+  <data name="NoExecutableWorkflow" xml:space="preserve">
+    <value>No executable workflow</value>
+  </data>
+  <data name="NoIcReuse" xml:space="preserve">
+    <value>No cross-IC reuse declared</value>
+  </data>
+  <data name="NoOutputLabel" xml:space="preserve">
+    <value>No output</value>
+  </data>
+  <data name="NoReport" xml:space="preserve">
+    <value>No report</value>
+  </data>
+  <data name="NoReportHistoryLabel" xml:space="preserve">
+    <value>No reports yet. Load a saved report to see it here.</value>
+  </data>
+  <data name="NotApplicableLabel" xml:space="preserve">
+    <value>Not applicable</value>
+  </data>
+  <data name="NotAvailableLabel" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+  <data name="NumberLabel" xml:space="preserve">
+    <value>Number</value>
+  </data>
+  <data name="OfflineVersionHint" xml:space="preserve">
+    <value>Offline, you can switch only to verified versions already installed on this PC.</value>
+  </data>
+  <data name="OpenLabel" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="OpenReport" xml:space="preserve">
+    <value>Open report</value>
+  </data>
+  <data name="OperationStepsTitle" xml:space="preserve">
+    <value>Operation steps</value>
+  </data>
+  <data name="OptionalLabel" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="OutputBundleContents" xml:space="preserve">
+    <value>Flash BIN{0} + {1} source files</value>
+  </data>
+  <data name="OutputConfirmationEventLabel" xml:space="preserve">
+    <value>Event Buffer Format</value>
+  </data>
+  <data name="OutputConfirmationFlashMapLabel" xml:space="preserve">
+    <value>Flash map</value>
+  </data>
+  <data name="OutputConfirmationGeneratedHint" xml:space="preserve">
+    <value>Dummy DP will be generated; it is not an input file.</value>
+  </data>
+  <data name="OutputConfirmationInputsLabel" xml:space="preserve">
+    <value>Input sources</value>
+  </data>
+  <data name="OutputConfirmationLooseHint" xml:space="preserve">
+    <value>Save the Flash BIN directly. Source files are not copied.</value>
+  </data>
+  <data name="OutputConfirmationLooseTpFirmwareHint" xml:space="preserve">
+    <value>Save the Flash BIN and TP firmware together. Source files are not copied.</value>
+  </data>
+  <data name="OutputConfirmationSizeLabel" xml:space="preserve">
+    <value>Flash output size</value>
+  </data>
+  <data name="OutputConfirmationTargetLabel" xml:space="preserve">
+    <value>Target</value>
+  </data>
+  <data name="OutputConfirmationTpFirmwareLabel" xml:space="preserve">
+    <value>TP firmware (TPFW)</value>
+  </data>
+  <data name="OutputDeliveryAdditionalInBundleLabel" xml:space="preserve">
+    <value>Include A FlashCode in the bundle</value>
+  </data>
+  <data name="OutputDeliveryAdditionalLabel" xml:space="preserve">
+    <value>Also export A FlashCode as a loose BIN</value>
+  </data>
+  <data name="OutputDeliveryBundleLabel" xml:space="preserve">
+    <value>Bundle output and sources</value>
+  </data>
+  <data name="OutputDeliveryChooseParentLabel" xml:space="preserve">
+    <value>Choose parent folder</value>
+  </data>
+  <data name="OutputDeliveryDestinationRequired" xml:space="preserve">
+    <value>Choose a parent folder and enter a valid bundle folder name.</value>
+  </data>
+  <data name="OutputDeliveryDoneAdditionalNameLabel" xml:space="preserve">
+    <value>Finish editing A FlashCode filename</value>
+  </data>
+  <data name="OutputDeliveryDoneEditingLabel" xml:space="preserve">
+    <value>Finish editing bundle folder name</value>
+  </data>
+  <data name="OutputDeliveryDoneOutputNameLabel" xml:space="preserve">
+    <value>Finish editing output filename</value>
+  </data>
+  <data name="OutputDeliveryEditAdditionalNameLabel" xml:space="preserve">
+    <value>Edit A FlashCode filename</value>
+  </data>
+  <data name="OutputDeliveryEditBundleDestinationLabel" xml:space="preserve">
+    <value>Edit bundle folder name</value>
+  </data>
+  <data name="OutputDeliveryEditOutputNameLabel" xml:space="preserve">
+    <value>Edit output filename</value>
+  </data>
+  <data name="OutputDeliveryFolderNameLabel" xml:space="preserve">
+    <value>Bundle folder name</value>
+  </data>
+  <data name="OutputDeliveryNameRestored" xml:space="preserve">
+    <value>Name not applied. Restored the last accepted name.</value>
+  </data>
+  <data name="OutputDeliveryParentLabel" xml:space="preserve">
+    <value>Parent folder</value>
+  </data>
+  <data name="OutputDeliveryReadySummary" xml:space="preserve">
+    <value>Ready to continue</value>
+  </data>
+  <data name="OutputDeliverySectionLabel" xml:space="preserve">
+    <value>Delivery</value>
+  </data>
+  <data name="OutputDeliverySourcesLabel" xml:space="preserve">
+    <value>View source files</value>
+  </data>
+  <data name="OutputDeliverySourcesSummaryFormat" xml:space="preserve">
+    <value>{0} input sources</value>
+  </data>
+  <data name="OutputDeliveryStaleAcceptedSession" xml:space="preserve">
+    <value>The accepted inputs changed. Close this confirmation and build again.</value>
+  </data>
+  <data name="OutputDeliverySummary" xml:space="preserve">
+    <value>Review the output, then confirm optional changes.</value>
+  </data>
+  <data name="OutputDeliveryTitle" xml:space="preserve">
+    <value>Build settings</value>
+  </data>
+  <data name="OutputFillByteLabel" xml:space="preserve">
+    <value>Fill byte</value>
+  </data>
+  <data name="OutputImpactLabel" xml:space="preserve">
+    <value>Output impact</value>
+  </data>
+  <data name="OutputInputWarnings" xml:space="preserve">
+    <value>Review input before Build ({0}).</value>
+  </data>
+  <data name="OutputLabel" xml:space="preserve">
+    <value>Output</value>
+  </data>
+  <data name="OutputLayoutChangedStateLabel" xml:space="preserve">
+    <value>Changed</value>
+  </data>
+  <data name="OutputLayoutKeptStateLabel" xml:space="preserve">
+    <value>Kept</value>
+  </data>
+  <data name="OutputLengthLabel" xml:space="preserve">
+    <value>Output length</value>
+  </data>
+  <data name="OutputWarningsReady" xml:space="preserve">
+    <value>{0} warnings · Can continue Build</value>
+  </data>
+  <data name="OutputWarningsReadySingle" xml:space="preserve">
+    <value>{0} warning · Can continue Build</value>
+  </data>
+  <data name="OutputWarningsTitle" xml:space="preserve">
+    <value>Build warnings · {0}</value>
+  </data>
+  <data name="PartialIcFamily" xml:space="preserve">
+    <value>Partial IC Family</value>
+  </data>
+  <data name="PerfectIcFamily" xml:space="preserve">
+    <value>Perfect IC Family</value>
+  </data>
+  <data name="PreloadBlockedDetail" xml:space="preserve">
+    <value>Waiting for a required predecessor</value>
+  </data>
+  <data name="PreloadCancelledDetail" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="PreloadHistoryTitle" xml:space="preserve">
+    <value>Report history</value>
+  </data>
+  <data name="PreloadPendingDetail" xml:space="preserve">
+    <value>Waiting to start</value>
+  </data>
+  <data name="PreloadReportTitle" xml:space="preserve">
+    <value>Startup report</value>
+  </data>
+  <data name="PreloadRunningDetail" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="PreloadSkippedDetail" xml:space="preserve">
+    <value>Skipped</value>
+  </data>
+  <data name="PreloadStatusTitle" xml:space="preserve">
+    <value>Startup preparation</value>
+  </data>
+  <data name="PreloadSucceededDetail" xml:space="preserve">
+    <value>Complete</value>
+  </data>
+  <data name="PreloadViewsTitle" xml:space="preserve">
+    <value>Preparing views</value>
+  </data>
+  <data name="PrerequisiteCommonFwVersion" xml:space="preserve">
+    <value>This IC has one map for each Common FW version. Load {0} so the app can read the Common FW Version in its FWConfig and pick the map.</value>
+  </data>
+  <data name="PrerequisiteDpVersion" xml:space="preserve">
+    <value>The DP version sits in a different place for one IC and for cascaded ICs. Load {0} so the app can read the IC Count in its FWConfig.</value>
+  </data>
+  <data name="PrerequisiteWaiting" xml:space="preserve">
+    <value>Waiting for {0}: {1}</value>
+  </data>
+  <data name="PreviewRunProgressAccessibleLabel" xml:space="preserve">
+    <value>Preview in progress</value>
+  </data>
+  <data name="PrimaryReasonLabel" xml:space="preserve">
+    <value>Primary reason</value>
+  </data>
+  <data name="ProductTitle" xml:space="preserve">
+    <value>NVT FW Combiner</value>
+  </data>
+  <data name="PublishedColumnLabel" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="RangeLabel" xml:space="preserve">
+    <value>Range</value>
+  </data>
+  <data name="RangeTableTitle" xml:space="preserve">
+    <value>Range table</value>
+  </data>
+  <data name="RawReportDetail" xml:space="preserve">
+    <value>Audit-only source data. Use the other tabs for normal review.</value>
+  </data>
+  <data name="RawReportTitle" xml:space="preserve">
+    <value>Raw report JSON</value>
+  </data>
+  <data name="ReducedMotionDescription" xml:space="preserve">
+    <value>Keep step status visible while removing non-essential progress animation.</value>
+  </data>
+  <data name="ReducedMotionLabel" xml:space="preserve">
+    <value>Reduced motion</value>
+  </data>
+  <data name="RefreshDiagnosticsLabel" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="RefreshingDiagnosticsLabel" xml:space="preserve">
+    <value>Refreshing…</value>
+  </data>
+  <data name="RemoveMappingTooltip" xml:space="preserve">
+    <value>Remove mapping</value>
+  </data>
+  <data name="ReplaceAreasSummary" xml:space="preserve">
+    <value>{0} replaceable areas. Add files only for areas you want to change.</value>
+  </data>
+  <data name="ReplaceBaseDescription" xml:space="preserve">
+    <value>Complete source image cloned before replacement.</value>
+  </data>
+  <data name="ReplaceBaseSummary" xml:space="preserve">
+    <value>Original firmware used as the starting point.</value>
+  </data>
+  <data name="ReplaceBaseTitle" xml:space="preserve">
+    <value>Base firmware</value>
+  </data>
+  <data name="ReplaceCascadeSummary" xml:space="preserve">
+    <value>{0} cascade-only areas.</value>
+  </data>
+  <data name="ReplaceGroupBase" xml:space="preserve">
+    <value>Base firmware (FlashCode / TP FW)</value>
+  </data>
+  <data name="ReplaceGroupCommon" xml:space="preserve">
+    <value>Common</value>
+  </data>
+  <data name="ReplaceGroupMaster" xml:space="preserve">
+    <value>Master</value>
+  </data>
+  <data name="ReplaceGroupOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="ReplaceGroupSlaveLeft" xml:space="preserve">
+    <value>Slave L</value>
+  </data>
+  <data name="ReplaceGroupSlaveRight" xml:space="preserve">
+    <value>Slave R</value>
+  </data>
+  <data name="ReplaceModeMissing" xml:space="preserve">
+    <value>Build blocked: select a Replace mode.</value>
+  </data>
+  <data name="ReplaceNoneSelected" xml:space="preserve">
+    <value>{0} areas. None selected.</value>
+  </data>
+  <data name="ReplaceNotSupportedStatus" xml:space="preserve">
+    <value>Replace is unavailable for the selected IC and mode; choose another IC or mode.</value>
+  </data>
+  <data name="ReplacePreviewDetail" xml:space="preserve">
+    <value>Choose a replacement workflow.</value>
+  </data>
+  <data name="ReplacePreviewTitle" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="ReplaceSelectedCount" xml:space="preserve">
+    <value>{0} selected / {1} areas.</value>
+  </data>
+  <data name="ReplaceSelectionTitle" xml:space="preserve">
+    <value>Replace selection</value>
+  </data>
+  <data name="ReportAllLoaded" xml:space="preserve">
+    <value>All items loaded</value>
+  </data>
+  <data name="ReportApprovedTool" xml:space="preserve">
+    <value>approved postbuild tool</value>
+  </data>
+  <data name="ReportBaseFlashImage" xml:space="preserve">
+    <value>Base flash image</value>
+  </data>
+  <data name="ReportCheckBase" xml:space="preserve">
+    <value>Check Base firmware</value>
+  </data>
+  <data name="ReportCheckBaseHint" xml:space="preserve">
+    <value>Select a complete FlashCode or TP FW whose verified metadata matches the chosen IC/profile. The filename alone cannot select a postbuild category.</value>
+  </data>
+  <data name="ReportCheckIcAndRoles" xml:space="preserve">
+    <value>Check IC and input roles</value>
+  </data>
+  <data name="ReportCheckIcAndRolesHint" xml:space="preserve">
+    <value>Confirm that IC, Number, and Mode match the Base firmware, then place region-specific CtrlRAM BINs in their matching slots. A complete FlashCode is valid only as Base firmware; it is not a CtrlRAM replacement BIN.</value>
+  </data>
+  <data name="ReportCleanExpected" xml:space="preserve">
+    <value>No blocking issues or warnings. All reported byte changes are classified as expected.</value>
+  </data>
+  <data name="ReportCleanNoReference" xml:space="preserve">
+    <value>No blocking issues or warnings. This workflow has no reference diff check; review the operation trace if evidence is needed.</value>
+  </data>
+  <data name="ReportCleanUnchanged" xml:space="preserve">
+    <value>No blocking issues or warnings. No final output byte differences were reported.</value>
+  </data>
+  <data name="ReportCode" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="ReportCombinerPlan" xml:space="preserve">
+    <value>Profile-declared Combiner plan</value>
+  </data>
+  <data name="ReportCommitted" xml:space="preserve">
+    <value>Committed output</value>
+  </data>
+  <data name="ReportCopyFailedDetail" xml:space="preserve">
+    <value>Try again, or use Save report.</value>
+  </data>
+  <data name="ReportCopyFailedTitle" xml:space="preserve">
+    <value>Copy failed</value>
+  </data>
+  <data name="ReportDifferenceAcceptedAndReviewCount" xml:space="preserve">
+    <value>{0} expected / {1} review</value>
+  </data>
+  <data name="ReportDifferenceAfterBytes" xml:space="preserve">
+    <value>After bytes</value>
+  </data>
+  <data name="ReportDifferenceAfterHash" xml:space="preserve">
+    <value>After range hash</value>
+  </data>
+  <data name="ReportDifferenceAfterPreview" xml:space="preserve">
+    <value>After preview, first {0} bytes</value>
+  </data>
+  <data name="ReportDifferenceApproved" xml:space="preserve">
+    <value>profile-approved changes</value>
+  </data>
+  <data name="ReportDifferenceBeforeBytes" xml:space="preserve">
+    <value>Before bytes</value>
+  </data>
+  <data name="ReportDifferenceBeforeHash" xml:space="preserve">
+    <value>Before range hash</value>
+  </data>
+  <data name="ReportDifferenceBeforePreview" xml:space="preserve">
+    <value>Before preview, first {0} bytes</value>
+  </data>
+  <data name="ReportDifferenceBytesChanged" xml:space="preserve">
+    <value>{0} bytes changed</value>
+  </data>
+  <data name="ReportDifferenceCrcHeader" xml:space="preserve">
+    <value>CRC/header</value>
+  </data>
+  <data name="ReportDifferenceDeclaredReplacement" xml:space="preserve">
+    <value>Declared replacement</value>
+  </data>
+  <data name="ReportDifferenceDefaultRange" xml:space="preserve">
+    <value>the declared replacement range</value>
+  </data>
+  <data name="ReportDifferenceEvidenceId" xml:space="preserve">
+    <value>Evidence id</value>
+  </data>
+  <data name="ReportDifferenceExpected" xml:space="preserve">
+    <value>Expected changes</value>
+  </data>
+  <data name="ReportDifferenceExpectedBadge" xml:space="preserve">
+    <value>expected</value>
+  </data>
+  <data name="ReportDifferenceExpectedCount" xml:space="preserve">
+    <value>{0}/{1} expected</value>
+  </data>
+  <data name="ReportDifferenceExpectedDetail" xml:space="preserve">
+    <value>Every reported change belongs to a profile-approved section. Open a section to inspect its fields and evidence.</value>
+  </data>
+  <data name="ReportDifferenceFieldUpdates" xml:space="preserve">
+    <value>{0} expected field updates</value>
+  </data>
+  <data name="ReportDifferenceFieldUpdatesAndReview" xml:space="preserve">
+    <value>{0} expected, {1} review required</value>
+  </data>
+  <data name="ReportDifferenceHeaderRefresh" xml:space="preserve">
+    <value>Header / CRC refresh</value>
+  </data>
+  <data name="ReportDifferenceNeedsReview" xml:space="preserve">
+    <value>contains a difference that needs review</value>
+  </data>
+  <data name="ReportDifferenceNoChanges" xml:space="preserve">
+    <value>No output changes</value>
+  </data>
+  <data name="ReportDifferenceNoChangesDetail" xml:space="preserve">
+    <value>No final output changes were reported against the reference/base comparison scope.</value>
+  </data>
+  <data name="ReportDifferenceNoCheck" xml:space="preserve">
+    <value>No Replace diff check</value>
+  </data>
+  <data name="ReportDifferenceNoCheckDetail" xml:space="preserve">
+    <value>This workflow is not reference-based; use Evidence when you need operation-order details.</value>
+  </data>
+  <data name="ReportDifferenceNone" xml:space="preserve">
+    <value>0 differences</value>
+  </data>
+  <data name="ReportDifferenceOneByteChanged" xml:space="preserve">
+    <value>1 byte changed</value>
+  </data>
+  <data name="ReportDifferenceOneFieldUpdate" xml:space="preserve">
+    <value>1 expected field update</value>
+  </data>
+  <data name="ReportDifferencePostbuildReason" xml:space="preserve">
+    <value>Postbuild updated {0}.</value>
+  </data>
+  <data name="ReportDifferencePreservedReason" xml:space="preserve">
+    <value>Bytes changed in a range declared to remain unchanged.</value>
+  </data>
+  <data name="ReportDifferenceReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="ReportDifferenceReplacement" xml:space="preserve">
+    <value>replacement</value>
+  </data>
+  <data name="ReportDifferenceReplacementReason" xml:space="preserve">
+    <value>Source bytes copied into {0}.</value>
+  </data>
+  <data name="ReportDifferenceReviewBadge" xml:space="preserve">
+    <value>review</value>
+  </data>
+  <data name="ReportDifferenceReviewDetail" xml:space="preserve">
+    <value>Unexpected or unaccepted changes are present. Review the detailed ranges before using the output.</value>
+  </data>
+  <data name="ReportDifferenceReviewRequired" xml:space="preserve">
+    <value>Review required</value>
+  </data>
+  <data name="ReportDifferenceSubjectId" xml:space="preserve">
+    <value>Subject id</value>
+  </data>
+  <data name="ReportDifferenceUnclassified" xml:space="preserve">
+    <value>Unclassified changes</value>
+  </data>
+  <data name="ReportDifferenceUnexpected" xml:space="preserve">
+    <value>unexpected</value>
+  </data>
+  <data name="ReportDifferenceUnexpectedRange" xml:space="preserve">
+    <value>Unexpected range</value>
+  </data>
+  <data name="ReportDifferenceUnknownReason" xml:space="preserve">
+    <value>No specific cause was recorded for this change.</value>
+  </data>
+  <data name="ReportEmptyDetail" xml:space="preserve">
+    <value>Load a run report JSON to review it here.</value>
+  </data>
+  <data name="ReportEmptyTitle" xml:space="preserve">
+    <value>No report loaded</value>
+  </data>
+  <data name="ReportFileLabel" xml:space="preserve">
+    <value>Report file</value>
+  </data>
+  <data name="ReportFixInputSize" xml:space="preserve">
+    <value>Fix input size</value>
+  </data>
+  <data name="ReportFixInputSizeHint" xml:space="preserve">
+    <value>Use a BIN whose byte length matches the selected IC/profile range, or switch to a workflow that explicitly allows padding/truncation. This run stays blocked because no relaxation policy applies.</value>
+  </data>
+  <data name="ReportFixIssueHint" xml:space="preserve">
+    <value>Fix the reported issue, then run Build again.</value>
+  </data>
+  <data name="ReportFlowApplyReplacements" xml:space="preserve">
+    <value>Apply replacement BINs</value>
+  </data>
+  <data name="ReportFlowFinalArtifact" xml:space="preserve">
+    <value>final artifact</value>
+  </data>
+  <data name="ReportFlowInput" xml:space="preserve">
+    <value>input</value>
+  </data>
+  <data name="ReportFlowInputsHint" xml:space="preserve">
+    <value>listed in Inputs tab</value>
+  </data>
+  <data name="ReportFlowLoadBase" xml:space="preserve">
+    <value>Load base image</value>
+  </data>
+  <data name="ReportFlowOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ReportFlowOnePostbuildCommand" xml:space="preserve">
+    <value>1 postbuild command refreshes header/CRC</value>
+  </data>
+  <data name="ReportFlowOneReplacement" xml:space="preserve">
+    <value>1 replacement BIN selected</value>
+  </data>
+  <data name="ReportFlowPostbuildCommands" xml:space="preserve">
+    <value>{0} postbuild commands refresh header/CRC</value>
+  </data>
+  <data name="ReportFlowPostbuildHint" xml:space="preserve">
+    <value>command details in Postbuild tab</value>
+  </data>
+  <data name="ReportFlowPostbuildPlan" xml:space="preserve">
+    <value>Postbuild plan recorded without a runtime invocation</value>
+  </data>
+  <data name="ReportFlowPostbuildRefresh" xml:space="preserve">
+    <value>Run postbuild refresh</value>
+  </data>
+  <data name="ReportFlowReferenceInput" xml:space="preserve">
+    <value>reference input</value>
+  </data>
+  <data name="ReportFlowRefreshHeader" xml:space="preserve">
+    <value>Refresh header and CRC</value>
+  </data>
+  <data name="ReportFlowReplace" xml:space="preserve">
+    <value>replace</value>
+  </data>
+  <data name="ReportFlowReplacements" xml:space="preserve">
+    <value>{0} replacement BINs selected</value>
+  </data>
+  <data name="ReportFlowWriteOutput" xml:space="preserve">
+    <value>Write output</value>
+  </data>
+  <data name="ReportGeneratedToast" xml:space="preserve">
+    <value>{0} report ready in Run reports</value>
+  </data>
+  <data name="ReportHasIssues" xml:space="preserve">
+    <value>Report has issues</value>
+  </data>
+  <data name="ReportHexDiffChanged" xml:space="preserve">
+    <value>changed</value>
+  </data>
+  <data name="ReportHexDiffComplete" xml:space="preserve">
+    <value>Complete Hex Diff</value>
+  </data>
+  <data name="ReportHexDiffCompleteRange" xml:space="preserve">
+    <value>The persisted range contains complete before/output bytes and aligned context.</value>
+  </data>
+  <data name="ReportHexDiffInvalidRange" xml:space="preserve">
+    <value>The reported ranges do not fit the declared output bounds.</value>
+  </data>
+  <data name="ReportHexDiffNoSelection" xml:space="preserve">
+    <value>No Hex Diff byte selected.</value>
+  </data>
+  <data name="ReportHexDiffReplayable" xml:space="preserve">
+    <value>Replayable Report Hex Diff</value>
+  </data>
+  <data name="ReportHexDiffSelectRange" xml:space="preserve">
+    <value>Select a reported range to inspect its bytes.</value>
+  </data>
+  <data name="ReportHexDiffSelectedByte" xml:space="preserve">
+    <value>Address {0}, output {1}, {2}.</value>
+  </data>
+  <data name="ReportHexDiffSelectedByteWithOriginal" xml:space="preserve">
+    <value>Address {0}, output {1}, original 0x{2:X2}, {3}.</value>
+  </data>
+  <data name="ReportHexDiffSessionMismatch" xml:space="preserve">
+    <value>The in-session bytes do not match this report; the exact persisted range replay is shown.</value>
+  </data>
+  <data name="ReportHexDiffUnavailable" xml:space="preserve">
+    <value>Hex Diff unavailable</value>
+  </data>
+  <data name="ReportHexDiffUnchanged" xml:space="preserve">
+    <value>unchanged context</value>
+  </data>
+  <data name="ReportHexDiffVerified" xml:space="preserve">
+    <value>Verified {0} output against {1} from the same run.</value>
+  </data>
+  <data name="ReportHistoryStorageSummary" xml:space="preserve">
+    <value>{0} stored locally</value>
+  </data>
+  <data name="ReportHistoryStorageWarning" xml:space="preserve">
+    <value>Run reports use {0}, above the {1} limit. Select Clear all to free space.</value>
+  </data>
+  <data name="ReportIdle" xml:space="preserve">
+    <value>Idle</value>
+  </data>
+  <data name="ReportIncomplete" xml:space="preserve">
+    <value>Incomplete report</value>
+  </data>
+  <data name="ReportIncompleteData" xml:space="preserve">
+    <value>Incomplete data</value>
+  </data>
+  <data name="ReportIncompleteOutcome" xml:space="preserve">
+    <value>Report data is incomplete or unrecognized. A run outcome cannot be determined.</value>
+  </data>
+  <data name="ReportInputBaseImage" xml:space="preserve">
+    <value>Base image</value>
+  </data>
+  <data name="ReportInputBaseImageHint" xml:space="preserve">
+    <value>Reference firmware copied before replacement.</value>
+  </data>
+  <data name="ReportInputCtrlRam" xml:space="preserve">
+    <value>CtrlRAM replacement BINs</value>
+  </data>
+  <data name="ReportInputCtrlRamHint" xml:space="preserve">
+    <value>Region-specific payloads used by the replace workflow.</value>
+  </data>
+  <data name="ReportInputOther" xml:space="preserve">
+    <value>Other inputs</value>
+  </data>
+  <data name="ReportInputOtherHint" xml:space="preserve">
+    <value>Additional source files recorded by the report.</value>
+  </data>
+  <data name="ReportInspectExpected" xml:space="preserve">
+    <value>Inspect expected changes</value>
+  </data>
+  <data name="ReportInspectExpectedHint" xml:space="preserve">
+    <value>Inspect {0} expected change(s) in Changes. Each entry starts with the affected data field; raw bytes stay in its details.</value>
+  </data>
+  <data name="ReportInspectRaw" xml:space="preserve">
+    <value>Inspect raw report</value>
+  </data>
+  <data name="ReportInvalidFile" xml:space="preserve">
+    <value>Invalid report file</value>
+  </data>
+  <data name="ReportIssueToast" xml:space="preserve">
+    <value>An error report was created. Open it in Run reports.</value>
+  </data>
+  <data name="ReportLoadError" xml:space="preserve">
+    <value>Report could not be loaded</value>
+  </data>
+  <data name="ReportLoadFailedLabel" xml:space="preserve">
+    <value>Load failed</value>
+  </data>
+  <data name="ReportLoadFailedStatus" xml:space="preserve">
+    <value>Report loading failed. Retry.</value>
+  </data>
+  <data name="ReportLoadFailedToast" xml:space="preserve">
+    <value>The report could not load. Select Load report to try another file.</value>
+  </data>
+  <data name="ReportLoadMore" xml:space="preserve">
+    <value>Load {0} more ({1} remaining)</value>
+  </data>
+  <data name="ReportLoadedToast" xml:space="preserve">
+    <value>Report loaded: {0}</value>
+  </data>
+  <data name="ReportMoreIssues" xml:space="preserve">
+    <value>+{0} more; see Issues for the complete list.</value>
+  </data>
+  <data name="ReportNeedsAttentionWithWarnings" xml:space="preserve">
+    <value>Needs attention with warnings</value>
+  </data>
+  <data name="ReportNextPage" xml:space="preserve">
+    <value>Next page</value>
+  </data>
+  <data name="ReportNoBlocker" xml:space="preserve">
+    <value>No blocking issue</value>
+  </data>
+  <data name="ReportNoItems" xml:space="preserve">
+    <value>No items</value>
+  </data>
+  <data name="ReportNoOutput" xml:space="preserve">
+    <value>No output generated</value>
+  </data>
+  <data name="ReportNoOutputHash" xml:space="preserve">
+    <value>No output hash</value>
+  </data>
+  <data name="ReportNoOutputHint" xml:space="preserve">
+    <value>The run did not produce an output artifact. Start with the first issue below.</value>
+  </data>
+  <data name="ReportNoRuntimeInvocation" xml:space="preserve">
+    <value>No runtime invocation was recorded.</value>
+  </data>
+  <data name="ReportNoSize" xml:space="preserve">
+    <value>No size</value>
+  </data>
+  <data name="ReportNotCreated" xml:space="preserve">
+    <value>Not created</value>
+  </data>
+  <data name="ReportOperationInput" xml:space="preserve">
+    <value>operation input</value>
+  </data>
+  <data name="ReportOperationSource" xml:space="preserve">
+    <value>Operation source</value>
+  </data>
+  <data name="ReportOriginalDiagnostic" xml:space="preserve">
+    <value>Original diagnostic</value>
+  </data>
+  <data name="ReportOutcomeUnknown" xml:space="preserve">
+    <value>Report outcome unknown</value>
+  </data>
+  <data name="ReportOutputStateUnknown" xml:space="preserve">
+    <value>Output state unknown</value>
+  </data>
+  <data name="ReportOverlap" xml:space="preserve">
+    <value>overlap {0}</value>
+  </data>
+  <data name="ReportOverlapUnknown" xml:space="preserve">
+    <value>overlap unknown</value>
+  </data>
+  <data name="ReportPostbuildRefresh" xml:space="preserve">
+    <value>Postbuild refresh</value>
+  </data>
+  <data name="ReportPreviewOnly" xml:space="preserve">
+    <value>Preview only</value>
+  </data>
+  <data name="ReportPreviousPage" xml:space="preserve">
+    <value>Previous page</value>
+  </data>
+  <data name="ReportProcessor" xml:space="preserve">
+    <value>Processor</value>
+  </data>
+  <data name="ReportProcessorRead" xml:space="preserve">
+    <value>Processor read</value>
+  </data>
+  <data name="ReportProcessorWrite" xml:space="preserve">
+    <value>Processor write</value>
+  </data>
+  <data name="ReportProfilePlan" xml:space="preserve">
+    <value>Profile-declared plan</value>
+  </data>
+  <data name="ReportRawHint" xml:space="preserve">
+    <value>The original JSON is preserved in Raw. Obtain a complete report before relying on its outcome.</value>
+  </data>
+  <data name="ReportReadPolicy" xml:space="preserve">
+    <value>postbuild read policy</value>
+  </data>
+  <data name="ReportReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="ReportReviewIssuesHint" xml:space="preserve">
+    <value>Start with the first issue below, then verify the related inputs, operations, and output evidence.</value>
+  </data>
+  <data name="ReportReviewOperations" xml:space="preserve">
+    <value>Review operation trace</value>
+  </data>
+  <data name="ReportReviewOperationsHint" xml:space="preserve">
+    <value>No output comparison changes were reported. Review Operations for the {0} recorded step(s).</value>
+  </data>
+  <data name="ReportReviewWarning" xml:space="preserve">
+    <value>Review warning</value>
+  </data>
+  <data name="ReportReviewWarningHint" xml:space="preserve">
+    <value>The run completed, but review the warning before treating the output as final evidence.</value>
+  </data>
+  <data name="ReportRuntimeInvocation" xml:space="preserve">
+    <value>Runtime invocation</value>
+  </data>
+  <data name="ReportRuntimeInvocationNumber" xml:space="preserve">
+    <value>Runtime invocation {0}</value>
+  </data>
+  <data name="ReportSaveFailedToast" xml:space="preserve">
+    <value>Report save failed. The file may be incomplete. Save it again.</value>
+  </data>
+  <data name="ReportSavedToast" xml:space="preserve">
+    <value>Report saved: {0}</value>
+  </data>
+  <data name="ReportSavedWithCleanupWarning" xml:space="preserve">
+    <value>The report was saved, but interrupted replacement may leave it incomplete; save a local copy.</value>
+  </data>
+  <data name="ReportSelectCtrlRam" xml:space="preserve">
+    <value>Select a CtrlRAM BIN</value>
+  </data>
+  <data name="ReportSelectCtrlRamHint" xml:space="preserve">
+    <value>Select at least one region-specific CtrlRAM BIN in an available replacement slot, then run Build again.</value>
+  </data>
+  <data name="ReportShowingCount" xml:space="preserve">
+    <value>Showing {0}/{1}</value>
+  </data>
+  <data name="ReportShowingRange" xml:space="preserve">
+    <value>Showing {0}-{1} of {2}</value>
+  </data>
+  <data name="ReportSourceUnknown" xml:space="preserve">
+    <value>source unknown</value>
+  </data>
+  <data name="ReportStartWithIssue" xml:space="preserve">
+    <value>Start with this issue</value>
+  </data>
+  <data name="ReportStartupArguments" xml:space="preserve">
+    <value>Startup arguments</value>
+  </data>
+  <data name="ReportStartupSource" xml:space="preserve">
+    <value>Startup report</value>
+  </data>
+  <data name="ReportStatusBlocked" xml:space="preserve">
+    <value>{0} blocking issue(s)</value>
+  </data>
+  <data name="ReportStatusBlockedWithWarnings" xml:space="preserve">
+    <value>{0} blocking issue(s), {1} warning(s)</value>
+  </data>
+  <data name="ReportStatusSucceeded" xml:space="preserve">
+    <value>Succeeded</value>
+  </data>
+  <data name="ReportStatusUnknown" xml:space="preserve">
+    <value>status unknown</value>
+  </data>
+  <data name="ReportStatusWarnings" xml:space="preserve">
+    <value>Succeeded with {0} warning(s)</value>
+  </data>
+  <data name="ReportStep" xml:space="preserve">
+    <value>Step</value>
+  </data>
+  <data name="ReportSucceeded" xml:space="preserve">
+    <value>Report succeeded</value>
+  </data>
+  <data name="ReportSucceededWithWarnings" xml:space="preserve">
+    <value>Report succeeded with warnings</value>
+  </data>
+  <data name="ReportTabChanges" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="ReportTabInputs" xml:space="preserve">
+    <value>Inputs</value>
+  </data>
+  <data name="ReportTabOperations" xml:space="preserve">
+    <value>Operations</value>
+  </data>
+  <data name="ReportTabPostbuild" xml:space="preserve">
+    <value>Postbuild</value>
+  </data>
+  <data name="ReportTabRaw" xml:space="preserve">
+    <value>Raw</value>
+  </data>
+  <data name="ReportTarget" xml:space="preserve">
+    <value>Target</value>
+  </data>
+  <data name="ReportToastTitle" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="ReportTool" xml:space="preserve">
+    <value>Tool</value>
+  </data>
+  <data name="ReportTruncatedHint" xml:space="preserve">
+    <value>The selected profile allowed truncation for this CtrlRAM input. Review the warning and output differences before using the artifact as evidence.</value>
+  </data>
+  <data name="ReportUpdatesTarget" xml:space="preserve">
+    <value>{0}{1} updates {2}</value>
+  </data>
+  <data name="ReportViaProcessor" xml:space="preserve">
+    <value> via {0}</value>
+  </data>
+  <data name="ReportWorkImage" xml:space="preserve">
+    <value>work image</value>
+  </data>
+  <data name="ReportWorkingDirectory" xml:space="preserve">
+    <value>Working directory: {0}</value>
+  </data>
+  <data name="ReportWritePolicy" xml:space="preserve">
+    <value>postbuild write policy</value>
+  </data>
+  <data name="RequiredBeforeBuildTitle" xml:space="preserve">
+    <value>Required before Build</value>
+  </data>
+  <data name="RequiredLabel" xml:space="preserve">
+    <value>Required</value>
+  </data>
+  <data name="ResultLabel" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="RetryLabel" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="ReviewReplacementInputsTooltip" xml:space="preserve">
+    <value>Review selected replacement inputs</value>
+  </data>
+  <data name="RunDateColumn" xml:space="preserve">
+    <value>Run date ↓</value>
+  </data>
+  <data name="RunIssuesColumn" xml:space="preserve">
+    <value>Issues</value>
+  </data>
+  <data name="RunLabel" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="RunMetadataTitle" xml:space="preserve">
+    <value>Run metadata</value>
+  </data>
+  <data name="RunReportCount" xml:space="preserve">
+    <value>{0} report(s)</value>
+  </data>
+  <data name="RunReportJsonFileType" xml:space="preserve">
+    <value>Run report JSON</value>
+  </data>
+  <data name="RunReportsLabel" xml:space="preserve">
+    <value>Run reports</value>
+  </data>
+  <data name="RunReportsSelectHint" xml:space="preserve">
+    <value>Select a report to view details</value>
+  </data>
+  <data name="RunResultReportReadyLabel" xml:space="preserve">
+    <value>report ready</value>
+  </data>
+  <data name="RunTypeColumn" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="RunVersionSelfTestLabel" xml:space="preserve">
+    <value>Run self-test</value>
+  </data>
+  <data name="SaveAFlashCodeTitle" xml:space="preserve">
+    <value>Save A FlashCode BIN</value>
+  </data>
+  <data name="SaveEditedFirmwareTitle" xml:space="preserve">
+    <value>Save edited firmware BIN as</value>
+  </data>
+  <data name="SaveMergedFirmwareTitle" xml:space="preserve">
+    <value>Save merged firmware BIN</value>
+  </data>
+  <data name="SaveReplacedFirmwareTitle" xml:space="preserve">
+    <value>Save replaced firmware BIN</value>
+  </data>
+  <data name="SaveReportLabel" xml:space="preserve">
+    <value>Save report</value>
+  </data>
+  <data name="SaveRunReportTitle" xml:space="preserve">
+    <value>Save run report JSON</value>
+  </data>
+  <data name="ScriptAdd" xml:space="preserve">
+    <value>＋ Add script</value>
+  </data>
+  <data name="ScriptAllowed" xml:space="preserve">
+    <value>Allowed</value>
+  </data>
+  <data name="ScriptAsks" xml:space="preserve">
+    <value>⚠ Asks on next run</value>
+  </data>
+  <data name="ScriptAutomatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="ScriptBrowseInterpreter" xml:space="preserve">
+    <value>Choose interpreter EXE</value>
+  </data>
+  <data name="ScriptClearInterpreter" xml:space="preserve">
+    <value>Clear interpreter path</value>
+  </data>
+  <data name="ScriptDrag" xml:space="preserve">
+    <value>Drag to reorder (Alt+Up, Alt+Down)</value>
+  </data>
+  <data name="ScriptEmpty" xml:space="preserve">
+    <value>No global scripts.</value>
+  </data>
+  <data name="ScriptExecutionDisabled" xml:space="preserve">
+    <value>Scripts do not run yet.</value>
+  </data>
+  <data name="ScriptExplanation" xml:space="preserve">
+    <value>Run in this order after every custom rule. Built-in rules never run them.</value>
+  </data>
+  <data name="ScriptFailureDuplicateScript" xml:space="preserve">
+    <value>The script is already in this list.</value>
+  </data>
+  <data name="ScriptFailureHashMismatch" xml:space="preserve">
+    <value>The script has changed.</value>
+  </data>
+  <data name="ScriptFailureInUse" xml:space="preserve">
+    <value>The script is in use.</value>
+  </data>
+  <data name="ScriptFailureInterpreterLanguageMismatch" xml:space="preserve">
+    <value>The interpreter language does not match.</value>
+  </data>
+  <data name="ScriptFailureInterpreterNotFound" xml:space="preserve">
+    <value>The interpreter is unavailable.</value>
+  </data>
+  <data name="ScriptFailureInvalidApprovalDocument" xml:space="preserve">
+    <value>Script permissions could not be read.</value>
+  </data>
+  <data name="ScriptFailureInvalidGlobals" xml:space="preserve">
+    <value>The global script list could not be saved.</value>
+  </data>
+  <data name="ScriptFailureInvalidInterpreterPath" xml:space="preserve">
+    <value>The interpreter path is not valid.</value>
+  </data>
+  <data name="ScriptFailureInvalidName" xml:space="preserve">
+    <value>Choose a .py or .ps1 script.</value>
+  </data>
+  <data name="ScriptFailureInvalidTimeout" xml:space="preserve">
+    <value>Enter a whole number from 1 to 600 seconds.</value>
+  </data>
+  <data name="ScriptFailureNameCaseConflict" xml:space="preserve">
+    <value>A script name differs only in case.</value>
+  </data>
+  <data name="ScriptFailureNotFound" xml:space="preserve">
+    <value>The script is unavailable.</value>
+  </data>
+  <data name="ScriptFailureStaleRevision" xml:space="preserve">
+    <value>The script list changed. Reload it before editing.</value>
+  </data>
+  <data name="ScriptFailureTooLarge" xml:space="preserve">
+    <value>The script is too large.</value>
+  </data>
+  <data name="ScriptFailureUnavailable" xml:space="preserve">
+    <value>Script storage is unavailable.</value>
+  </data>
+  <data name="ScriptFailureUnsafePath" xml:space="preserve">
+    <value>This script location is unsafe.</value>
+  </data>
+  <data name="ScriptGlobals" xml:space="preserve">
+    <value>Global scripts</value>
+  </data>
+  <data name="ScriptInterpreter" xml:space="preserve">
+    <value>Interpreter</value>
+  </data>
+  <data name="ScriptInterpreterSettingsReloaded" xml:space="preserve">
+    <value>Interpreter settings changed. Reloaded the latest settings.</value>
+  </data>
+  <data name="ScriptInterpreterSettingsUnavailable" xml:space="preserve">
+    <value>Interpreter settings are not enabled yet.</value>
+  </data>
+  <data name="ScriptInterpreters" xml:space="preserve">
+    <value>Interpreters</value>
+  </data>
+  <data name="ScriptLabel" xml:space="preserve">
+    <value>Script</value>
+  </data>
+  <data name="ScriptLoading" xml:space="preserve">
+    <value>Loading scripts…</value>
+  </data>
+  <data name="ScriptMissingInterpreter" xml:space="preserve">
+    <value>An interpreter required by a global script is unavailable.</value>
+  </data>
+  <data name="ScriptNavigation" xml:space="preserve">
+    <value>Scripts</value>
+  </data>
+  <data name="ScriptPermission" xml:space="preserve">
+    <value>Permission</value>
+  </data>
+  <data name="ScriptRemove" xml:space="preserve">
+    <value>Remove from global scripts</value>
+  </data>
+  <data name="ScriptSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ScriptStaleReloaded" xml:space="preserve">
+    <value>The script list changed. Reloaded the latest list.</value>
+  </data>
+  <data name="ScriptTimeout" xml:space="preserve">
+    <value>Timeout</value>
+  </data>
+  <data name="SelectReplaceMode" xml:space="preserve">
+    <value>Select a replace mode.</value>
+  </data>
+  <data name="SelectReplaceModeForMemory" xml:space="preserve">
+    <value>Select a replace mode to inspect its target ranges.</value>
+  </data>
+  <data name="SelectedFileChanged" xml:space="preserve">
+    <value>{0} has changed. The output still uses the content accepted earlier. Pick the file again to use its current content.</value>
+  </data>
+  <data name="SelectedFileInspectionFailed" xml:space="preserve">
+    <value>The selected BIN could not be inspected; select it again.</value>
+  </data>
+  <data name="SelectedFileSnapshotRequired" xml:space="preserve">
+    <value>The selected BIN needs inspection; select it again before Build.</value>
+  </data>
+  <data name="SelectedFileUnavailable" xml:space="preserve">
+    <value>{0} can no longer be read. The output still uses the content accepted earlier. Pick the file again to change it.</value>
+  </data>
+  <data name="SelectedFilesChanged" xml:space="preserve">
+    <value>Select these files again: {0}</value>
+  </data>
+  <data name="SelectedFilesChangedTitle" xml:space="preserve">
+    <value>Input files changed</value>
+  </data>
+  <data name="SelectedReplacementsTitle" xml:space="preserve">
+    <value>Selected replacements</value>
+  </data>
+  <data name="SelfTestAttempt" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="SelfTestAuthorityAuthenticationRequired" xml:space="preserve">
+    <value>Registry authority requires authentication</value>
+  </data>
+  <data name="SelfTestAuthorityCandidatesExhausted" xml:space="preserve">
+    <value>all Registry candidates were rejected</value>
+  </data>
+  <data name="SelfTestAuthorityCurrentSourceDeprecated" xml:space="preserve">
+    <value>the retained source is deprecated</value>
+  </data>
+  <data name="SelfTestAuthorityInvalid" xml:space="preserve">
+    <value>Registry authority is invalid</value>
+  </data>
+  <data name="SelfTestAuthorityNone" xml:space="preserve">
+    <value>no Registry authority issue</value>
+  </data>
+  <data name="SelfTestAuthorityNotConfigured" xml:space="preserve">
+    <value>Registry authority is not configured</value>
+  </data>
+  <data name="SelfTestAuthorityPermissionDenied" xml:space="preserve">
+    <value>Registry authority access was denied</value>
+  </data>
+  <data name="SelfTestAuthorityRegistryChanged" xml:space="preserve">
+    <value>the Registry changed before source selection completed</value>
+  </data>
+  <data name="SelfTestAuthorityRevisionConflict" xml:space="preserve">
+    <value>the selected Registry reuses an accepted revision with different bytes</value>
+  </data>
+  <data name="SelfTestAuthorityRevisionRollback" xml:space="preserve">
+    <value>the selected Registry revision is older than the last accepted revision</value>
+  </data>
+  <data name="SelfTestAuthorityStateUnavailable" xml:space="preserve">
+    <value>the durable version state is unavailable</value>
+  </data>
+  <data name="SelfTestAuthoritySuperseded" xml:space="preserve">
+    <value>a newer Registry check superseded this result</value>
+  </data>
+  <data name="SelfTestAuthorityTimedOut" xml:space="preserve">
+    <value>Registry authority timed out</value>
+  </data>
+  <data name="SelfTestAuthorityUnavailable" xml:space="preserve">
+    <value>Registry authority is unavailable</value>
+  </data>
+  <data name="SelfTestBackup" xml:space="preserve">
+    <value>Backup {0}</value>
+  </data>
+  <data name="SelfTestCatalogInvalidManifest" xml:space="preserve">
+    <value>catalog is invalid</value>
+  </data>
+  <data name="SelfTestCatalogNone" xml:space="preserve">
+    <value>catalog verified</value>
+  </data>
+  <data name="SelfTestCatalogPermissionDenied" xml:space="preserve">
+    <value>source access was denied</value>
+  </data>
+  <data name="SelfTestCatalogSourceMissing" xml:space="preserve">
+    <value>source folder is missing</value>
+  </data>
+  <data name="SelfTestCatalogSourceUnavailable" xml:space="preserve">
+    <value>source folder is unavailable</value>
+  </data>
+  <data name="SelfTestCatalogTooLarge" xml:space="preserve">
+    <value>catalog exceeds its size limit</value>
+  </data>
+  <data name="SelfTestCatalogUnsafeSource" xml:space="preserve">
+    <value>source path is unsafe</value>
+  </data>
+  <data name="SelfTestCatalogUnstableRead" xml:space="preserve">
+    <value>catalog changed while it was being read</value>
+  </data>
+  <data name="SelfTestFailed" xml:space="preserve">
+    <value>Self-test failed</value>
+  </data>
+  <data name="SelfTestFailure" xml:space="preserve">
+    <value>Self-test failed: {0}.</value>
+  </data>
+  <data name="SelfTestLatest" xml:space="preserve">
+    <value>Latest</value>
+  </data>
+  <data name="SelfTestNeedsAttention" xml:space="preserve">
+    <value>Self-test needs attention</value>
+  </data>
+  <data name="SelfTestOutdatedRevision" xml:space="preserve">
+    <value>{0}: stale revision {1} (accepted {2})</value>
+  </data>
+  <data name="SelfTestPackageCleanupIncomplete" xml:space="preserve">
+    <value>package cleanup is incomplete; recovery is required</value>
+  </data>
+  <data name="SelfTestPackageIdentityConflict" xml:space="preserve">
+    <value>a package identity conflicts with the catalog</value>
+  </data>
+  <data name="SelfTestPackageInvalidPayload" xml:space="preserve">
+    <value>a package payload is invalid</value>
+  </data>
+  <data name="SelfTestPackageMismatch" xml:space="preserve">
+    <value>a package hash does not match the catalog</value>
+  </data>
+  <data name="SelfTestPackageNone" xml:space="preserve">
+    <value>package verified</value>
+  </data>
+  <data name="SelfTestPackagePromotionFailed" xml:space="preserve">
+    <value>package verification could not complete</value>
+  </data>
+  <data name="SelfTestPackageStateUnavailable" xml:space="preserve">
+    <value>managed version state is unavailable</value>
+  </data>
+  <data name="SelfTestPackageUnavailable" xml:space="preserve">
+    <value>a package is missing or unreadable</value>
+  </data>
+  <data name="SelfTestPackageUnsafeArchive" xml:space="preserve">
+    <value>a package archive is unsafe</value>
+  </data>
+  <data name="SelfTestPassed" xml:space="preserve">
+    <value>Self-test passed</value>
+  </data>
+  <data name="SelfTestPrimary" xml:space="preserve">
+    <value>Primary</value>
+  </data>
+  <data name="SelfTestRegistryAuthenticationRequired" xml:space="preserve">
+    <value>Registry JSON was not retrieved; sign in to the configured HTTPS source, confirm access, then run the self-test again</value>
+  </data>
+  <data name="SelfTestRegistryInvalidManifest" xml:space="preserve">
+    <value>the fixed Registry document is invalid</value>
+  </data>
+  <data name="SelfTestRegistryMissing" xml:space="preserve">
+    <value>the fixed Registry file is missing</value>
+  </data>
+  <data name="SelfTestRegistryNone" xml:space="preserve">
+    <value>the fixed Registry is valid</value>
+  </data>
+  <data name="SelfTestRegistryNotConfigured" xml:space="preserve">
+    <value>the fixed Registry location is not configured</value>
+  </data>
+  <data name="SelfTestRegistryPermissionDenied" xml:space="preserve">
+    <value>permission to read the fixed Registry was denied</value>
+  </data>
+  <data name="SelfTestRegistryReplicaConflict" xml:space="preserve">
+    <value>Registry replicas conflict at the same publication authority</value>
+  </data>
+  <data name="SelfTestRegistryTimedOut" xml:space="preserve">
+    <value>the fixed Registry request timed out</value>
+  </data>
+  <data name="SelfTestRegistryTooLarge" xml:space="preserve">
+    <value>the fixed Registry exceeds its size limit</value>
+  </data>
+  <data name="SelfTestRegistryUnavailable" xml:space="preserve">
+    <value>the fixed Registry is unavailable</value>
+  </data>
+  <data name="SelfTestRegistryUnsafeLocator" xml:space="preserve">
+    <value>the fixed Registry location is unsafe</value>
+  </data>
+  <data name="SelfTestRegistryUnstableRead" xml:space="preserve">
+    <value>the fixed Registry changed while it was being read</value>
+  </data>
+  <data name="SelfTestRunning" xml:space="preserve">
+    <value>Running the update environment self-test…</value>
+  </data>
+  <data name="SelfTestSelectedRevision" xml:space="preserve">
+    <value>{0}: revision {1} selected</value>
+  </data>
+  <data name="SelfTestStaleRevision" xml:space="preserve">
+    <value>{0}: stale revision {1}</value>
+  </data>
+  <data name="SelfTestSynchronizedRevision" xml:space="preserve">
+    <value>{0}: revision {1} synchronized</value>
+  </data>
+  <data name="SelfTestVerifiedSources" xml:space="preserve">
+    <value>{0}: {1} automatic sources verified.</value>
+  </data>
+  <data name="SelfTestVerifiedVersion" xml:space="preserve">
+    <value>version {0} verified</value>
+  </data>
+  <data name="SessionActivitySummary" xml:space="preserve">
+    <value>{0} events</value>
+  </data>
+  <data name="SettingsAboutGroupLabel" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="SettingsAppGroupLabel" xml:space="preserve">
+    <value>App</value>
+  </data>
+  <data name="SettingsAppVersion" xml:space="preserve">
+    <value>App version</value>
+  </data>
+  <data name="SettingsAppVersionHint" xml:space="preserve">
+    <value>Application version in the installed package.</value>
+  </data>
+  <data name="SettingsAuthoringAvailable" xml:space="preserve">
+    <value>Authoring available</value>
+  </data>
+  <data name="SettingsBuildGroupLabel" xml:space="preserve">
+    <value>Build</value>
+  </data>
+  <data name="SettingsCapabilitiesSubtitle" xml:space="preserve">
+    <value>Authoring availability with separate execution and verification details.</value>
+  </data>
+  <data name="SettingsCapabilitiesTitle" xml:space="preserve">
+    <value>Implemented capabilities</value>
+  </data>
+  <data name="SettingsCatalogHint" xml:space="preserve">
+    <value>ICs with at least one authoring-available route; workflows remain independent.</value>
+  </data>
+  <data name="SettingsCatalogTitle" xml:space="preserve">
+    <value>IC catalog</value>
+  </data>
+  <data name="SettingsCtrlRamAvailable" xml:space="preserve">
+    <value>CtrlRAM Replace available ICs</value>
+  </data>
+  <data name="SettingsCtrlRamHint" xml:space="preserve">
+    <value>Available to ordinary authoring selectors; see the matrix for execution, publication, and evidence.</value>
+  </data>
+  <data name="SettingsIcCount" xml:space="preserve">
+    <value>{0} ICs</value>
+  </data>
+  <data name="SettingsIcCountSingle" xml:space="preserve">
+    <value>{0} IC</value>
+  </data>
+  <data name="SettingsLoading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="SettingsOverviewNavigationLabel" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="SettingsOverviewSubtitle" xml:space="preserve">
+    <value>Installed version and authoring availability from the current catalog.</value>
+  </data>
+  <data name="SettingsOverviewTitle" xml:space="preserve">
+    <value>Product information</value>
+  </data>
+  <data name="SettingsPreferencesNavigationLabel" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="SettingsPreferencesSubtitle" xml:space="preserve">
+    <value>Preferences that take effect now and are restored on startup.</value>
+  </data>
+  <data name="SettingsPreferencesTitle" xml:space="preserve">
+    <value>Preferences</value>
+  </data>
+  <data name="SettingsPreviewDetail" xml:space="preserve">
+    <value>Review installed capabilities and working preferences.</value>
+  </data>
+  <data name="SettingsPreviewTitle" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="SettingsStandardMergeHint" xml:space="preserve">
+    <value>ICs with at least one Standard Merge route available to ordinary authoring selectors.</value>
+  </data>
+  <data name="ShowDebugActivityLabel" xml:space="preserve">
+    <value>Show Debug activity</value>
+  </data>
+  <data name="SizeLabel" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="SkipPreloadLabel" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="SourceBinLabel" xml:space="preserve">
+    <value>Source BIN</value>
+  </data>
+  <data name="SourceCardAddSource" xml:space="preserve">
+    <value>+ Add source</value>
+  </data>
+  <data name="SourceCardEmptyFile" xml:space="preserve">
+    <value>No file selected</value>
+  </data>
+  <data name="SourceCardLoaded" xml:space="preserve">
+    <value>✓ Loaded</value>
+  </data>
+  <data name="SourceCardNoIssues" xml:space="preserve">
+    <value>No issues.</value>
+  </data>
+  <data name="SourceCardNoSourceIssues" xml:space="preserve">
+    <value>No issues. The sources do not overlap.</value>
+  </data>
+  <data name="SourceCardNumber" xml:space="preserve">
+    <value>Source {0}</value>
+  </data>
+  <data name="SourceCardOutputStart" xml:space="preserve">
+    <value>Output start</value>
+  </data>
+  <data name="SourceCardRemoveSource" xml:space="preserve">
+    <value>Remove source</value>
+  </data>
+  <data name="SourceLabel" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="SourceStartLabel" xml:space="preserve">
+    <value>Source start</value>
+  </data>
+  <data name="StandaloneIc" xml:space="preserve">
+    <value>Standalone IC</value>
+  </data>
+  <data name="StandardMergeDropFiles" xml:space="preserve">
+    <value>{0}: drop {1} BIN files.</value>
+  </data>
+  <data name="StandardMergeInputReady" xml:space="preserve">
+    <value>Available for the resolved Standard Merge map.</value>
+  </data>
+  <data name="StandardMergeMemorySummary" xml:space="preserve">
+    <value>The bar shows which input file occupies each final flash position.</value>
+  </data>
+  <data name="StandardMergeSupported" xml:space="preserve">
+    <value>{0}: Standard Merge profile found. Required slots: {1}.</value>
+  </data>
+  <data name="StandardMergeUnavailable" xml:space="preserve">
+    <value>{0}: Standard Merge is not available yet.</value>
+  </data>
+  <data name="StandardMergeUnsupported" xml:space="preserve">
+    <value>{0}: no Standard Merge profile yet.</value>
+  </data>
+  <data name="StartLabel" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="StateLabel" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="StatusLabel" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="SupportBlockerAuthoringUnavailable" xml:space="preserve">
+    <value>Authoring unavailable</value>
+  </data>
+  <data name="SupportBlockerCertificationInconsistency" xml:space="preserve">
+    <value>Certification inconsistency</value>
+  </data>
+  <data name="SupportBlockerExecutionUnavailable" xml:space="preserve">
+    <value>Execution unavailable</value>
+  </data>
+  <data name="SupportExecutionAdmitted" xml:space="preserve">
+    <value>Admitted</value>
+  </data>
+  <data name="SupportExecutionRequiresAuthoringCompilation" xml:space="preserve">
+    <value>Requires authoring compilation</value>
+  </data>
+  <data name="SupportMatrixAbMerge" xml:space="preserve">
+    <value>AB Merge</value>
+  </data>
+  <data name="SupportMatrixAuthoringLabel" xml:space="preserve">
+    <value>Authoring</value>
+  </data>
+  <data name="SupportMatrixBlockerLabel" xml:space="preserve">
+    <value>Blocker</value>
+  </data>
+  <data name="SupportMatrixCatalogDetailsLabel" xml:space="preserve">
+    <value>Catalog details</value>
+  </data>
+  <data name="SupportMatrixColdStartBlocked" xml:space="preserve">
+    <value>Cold start blocked</value>
+  </data>
+  <data name="SupportMatrixColdStartDetail" xml:space="preserve">
+    <value>No valid catalog snapshot exists. Resolve the catalog diagnostic before using Build.</value>
+  </data>
+  <data name="SupportMatrixColdStartTitle" xml:space="preserve">
+    <value>Support Matrix unavailable</value>
+  </data>
+  <data name="SupportMatrixCtrlRamReplace" xml:space="preserve">
+    <value>CtrlRAM Replace</value>
+  </data>
+  <data name="SupportMatrixDeveloperDetails" xml:space="preserve">
+    <value>Developer details</value>
+  </data>
+  <data name="SupportMatrixDpReplace" xml:space="preserve">
+    <value>DP Replace</value>
+  </data>
+  <data name="SupportMatrixEmptyDetail" xml:space="preserve">
+    <value>The current catalog is coherent but does not publish any exact routes.</value>
+  </data>
+  <data name="SupportMatrixEmptyTitle" xml:space="preserve">
+    <value>No capability routes</value>
+  </data>
+  <data name="SupportMatrixEvidenceLabel" xml:space="preserve">
+    <value>Evidence</value>
+  </data>
+  <data name="SupportMatrixExecutionLabel" xml:space="preserve">
+    <value>Execution</value>
+  </data>
+  <data name="SupportMatrixExperimental" xml:space="preserve">
+    <value>Experimental</value>
+  </data>
+  <data name="SupportMatrixFingerprintLabel" xml:space="preserve">
+    <value>Capability fingerprint</value>
+  </data>
+  <data name="SupportMatrixGeneralMerge" xml:space="preserve">
+    <value>Customized Merge</value>
+  </data>
+  <data name="SupportMatrixHoverHint" xml:space="preserve">
+    <value>Hover or focus a cell for details.</value>
+  </data>
+  <data name="SupportMatrixIcCountLabel" xml:space="preserve">
+    <value>IC Count</value>
+  </data>
+  <data name="SupportMatrixLastKnownGood" xml:space="preserve">
+    <value>Last known good</value>
+  </data>
+  <data name="SupportMatrixLastKnownGoodDetail" xml:space="preserve">
+    <value>Reload failed. The retained matrix is coherent but stale until a successful reload.</value>
+  </data>
+  <data name="SupportMatrixLastKnownGoodTitle" xml:space="preserve">
+    <value>Showing last known good catalog</value>
+  </data>
+  <data name="SupportMatrixLegendTitle" xml:space="preserve">
+    <value>Verification status</value>
+  </data>
+  <data name="SupportMatrixLoadingDetail" xml:space="preserve">
+    <value>The first complete canonical catalog publication is still being prepared.</value>
+  </data>
+  <data name="SupportMatrixLoadingTitle" xml:space="preserve">
+    <value>Loading Support Matrix</value>
+  </data>
+  <data name="SupportMatrixMapVariantLabel" xml:space="preserve">
+    <value>Map variant</value>
+  </data>
+  <data name="SupportMatrixNoBlockerLabel" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="SupportMatrixNotDeclaredLabel" xml:space="preserve">
+    <value>Not declared</value>
+  </data>
+  <data name="SupportMatrixPublicationLabel" xml:space="preserve">
+    <value>Publication</value>
+  </data>
+  <data name="SupportMatrixResolutionTokenLabel" xml:space="preserve">
+    <value>Publication token:</value>
+  </data>
+  <data name="SupportMatrixReviewRequiredLabel" xml:space="preserve">
+    <value>Some unverified</value>
+  </data>
+  <data name="SupportMatrixRouteCount" xml:space="preserve">
+    <value>{0} routes</value>
+  </data>
+  <data name="SupportMatrixRouteCountSingle" xml:space="preserve">
+    <value>{0} route</value>
+  </data>
+  <data name="SupportMatrixSourceHashLabel" xml:space="preserve">
+    <value>Source SHA-256:</value>
+  </data>
+  <data name="SupportMatrixStandardMerge" xml:space="preserve">
+    <value>Standard Merge</value>
+  </data>
+  <data name="SupportMatrixSubtitle" xml:space="preserve">
+    <value>Workflow support and verification status by IC.</value>
+  </data>
+  <data name="SupportMatrixTitle" xml:space="preserve">
+    <value>Support Matrix</value>
+  </data>
+  <data name="SupportUnavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="SystemActivityCategoryComposition" xml:space="preserve">
+    <value>Composition</value>
+  </data>
+  <data name="SystemActivityCategoryDiagnostics" xml:space="preserve">
+    <value>Diagnostics</value>
+  </data>
+  <data name="SystemActivityCategoryNavigation" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="SystemActivityCategorySession" xml:space="preserve">
+    <value>Session</value>
+  </data>
+  <data name="SystemActivityCategoryWorkflow" xml:space="preserve">
+    <value>Workflow</value>
+  </data>
+  <data name="SystemActivityDetail" xml:space="preserve">
+    <value>Startup time: {0} ms</value>
+  </data>
+  <data name="SystemActivitySeveritySuccess" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="SystemActivitySubtitle" xml:space="preserve">
+    <value>Events from this session. Show Debug activity adds your actions and internal changes. The list is cleared when the app closes.</value>
+  </data>
+  <data name="SystemActivityTitle" xml:space="preserve">
+    <value>System activity</value>
+  </data>
+  <data name="SystemDiagnosticAnnouncement" xml:space="preserve">
+    <value>{0} active system diagnostics.</value>
+  </data>
+  <data name="SystemDiagnosticCategoryCapabilityCatalog" xml:space="preserve">
+    <value>Capability catalog</value>
+  </data>
+  <data name="SystemInformationLabel" xml:space="preserve">
+    <value>System information</value>
+  </data>
+  <data name="SystemThemeChoiceLabel" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="TargetStartLabel" xml:space="preserve">
+    <value>Target start</value>
+  </data>
+  <data name="TargetsLabel" xml:space="preserve">
+    <value>Targets</value>
+  </data>
+  <data name="ThemeLabel" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="ToolchainArchitectureLabel" xml:space="preserve">
+    <value>Architecture</value>
+  </data>
+  <data name="ToolchainBundledLabel" xml:space="preserve">
+    <value>Bundled runtime</value>
+  </data>
+  <data name="ToolchainDefaultLabel" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="ToolchainDetectLabel" xml:space="preserve">
+    <value>Detect</value>
+  </data>
+  <data name="ToolchainDiscardDetail" xml:space="preserve">
+    <value>Discard unsaved Toolchain changes and close Settings?</value>
+  </data>
+  <data name="ToolchainFailedLabel" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="ToolchainHint" xml:space="preserve">
+    <value>Detected versions are never selected automatically.
+Changes apply after saving.</value>
+  </data>
+  <data name="ToolchainIncludedLabel" xml:space="preserve">
+    <value>Included with this application</value>
+  </data>
+  <data name="ToolchainInvalidHint" xml:space="preserve">
+    <value>Selected runtime is unavailable or could not be verified. Select Bundled runtime to recover.</value>
+  </data>
+  <data name="ToolchainNoCandidatesLabel" xml:space="preserve">
+    <value>No local runtime candidates were found.</value>
+  </data>
+  <data name="ToolchainOperationFailedLabel" xml:space="preserve">
+    <value>The runtime operation could not be completed. Try again.</value>
+  </data>
+  <data name="ToolchainRefreshFailedLabel" xml:space="preserve">
+    <value>Saved. Runtime readiness refresh failed; refresh diagnostics before building.</value>
+  </data>
+  <data name="ToolchainRuntimeLabel" xml:space="preserve">
+    <value>Runtime</value>
+  </data>
+  <data name="ToolchainSelectHint" xml:space="preserve">
+    <value>Select a verified local installation</value>
+  </data>
+  <data name="ToolchainSubtitle" xml:space="preserve">
+    <value>Choose the VC++ Runtime used by Combiner.</value>
+  </data>
+  <data name="ToolchainTitle" xml:space="preserve">
+    <value>Toolchain</value>
+  </data>
+  <data name="ToolchainUnknownLabel" xml:space="preserve">
+    <value>Not verified</value>
+  </data>
+  <data name="ToolchainUserLabel" xml:space="preserve">
+    <value>User runtime</value>
+  </data>
+  <data name="ToolchainVerificationLabel" xml:space="preserve">
+    <value>Verification</value>
+  </data>
+  <data name="TopologyCascade" xml:space="preserve">
+    <value>Cascade</value>
+  </data>
+  <data name="TopologyCascadeTwoToEight" xml:space="preserve">
+    <value>Cascade (2–8 IC)</value>
+  </data>
+  <data name="TopologySingle" xml:space="preserve">
+    <value>Single</value>
+  </data>
+  <data name="TpChipCountRequired" xml:space="preserve">
+    <value>The TP IC Count is 0. Set FWConfig Chip_Num to a positive count.</value>
+  </data>
+  <data name="TpChipCountUnreadable" xml:space="preserve">
+    <value>The TP IC Count cannot be read. Select a BIN with a valid FWConfig Backup.</value>
+  </data>
+  <data name="TpSvnFlagsLabel" xml:space="preserve">
+    <value>Flags:</value>
+  </data>
+  <data name="TpSvnNoFlagsValue" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="TpSvnNotStampedWarning" xml:space="preserve">
+    <value>No SVN stamp. InsertPID.py may not have run.</value>
+  </data>
+  <data name="TpSvnRevisionLabel" xml:space="preserve">
+    <value>Revision:</value>
+  </data>
+  <data name="TpSvnRevisionNotBcdValue" xml:space="preserve">
+    <value>not BCD</value>
+  </data>
+  <data name="TpSvnUndefinedFlagBitsWarning" xml:space="preserve">
+    <value>Undefined flag bits 0x{0:X2}. InsertPID.py may be faulty.</value>
+  </data>
+  <data name="TraceLabel" xml:space="preserve">
+    <value>trace</value>
+  </data>
+  <data name="UnavailableLabel" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="UnknownLabel" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="UnreadableInput" xml:space="preserve">
+    <value>{0} can't be read.</value>
+  </data>
+  <data name="UnverifiedLabel" xml:space="preserve">
+    <value>Unverified</value>
+  </data>
+  <data name="UpdateSourceHeading" xml:space="preserve">
+    <value>Update source</value>
+  </data>
+  <data name="UtilToolsHomeDetail" xml:space="preserve">
+    <value>Inspect and edit raw BIN files.</value>
+  </data>
+  <data name="UtilToolsHomeTitle" xml:space="preserve">
+    <value>Tool</value>
+  </data>
+  <data name="UtilToolsLabel" xml:space="preserve">
+    <value>UTIL</value>
+  </data>
+  <data name="VendorAppendFooter" xml:space="preserve">
+    <value>Append footer</value>
+  </data>
+  <data name="VendorKindOem" xml:space="preserve">
+    <value>OEM</value>
+  </data>
+  <data name="VendorKindPanelMaker" xml:space="preserve">
+    <value>Panel maker</value>
+  </data>
+  <data name="VendorKindTier1" xml:space="preserve">
+    <value>Tier 1</value>
+  </data>
+  <data name="VendorLabel" xml:space="preserve">
+    <value>Vendor</value>
+  </data>
+  <data name="VendorMethodRequired" xml:space="preserve">
+    <value>Select a footer method.</value>
+  </data>
+  <data name="VendorOptionsFooterMethod" xml:space="preserve">
+    <value>Footer method</value>
+  </data>
+  <data name="VendorOptionsNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="VendorReadOnly" xml:space="preserve">
+    <value>Read only</value>
+  </data>
+  <data name="VendorUnavailable" xml:space="preserve">
+    <value>Unavailable for the current IC and mode.</value>
+  </data>
+  <data name="VendorUnknownChoice" xml:space="preserve">
+    <value>The selected value is not available.</value>
+  </data>
+  <data name="VendorUnknownSetting" xml:space="preserve">
+    <value>The setting is not available.</value>
+  </data>
+  <data name="VendorUnknownVendor" xml:space="preserve">
+    <value>The selected vendor is not available.</value>
+  </data>
+  <data name="VendorUnverified" xml:space="preserve">
+    <value>Ready · {0} not yet matched to a real sample</value>
+  </data>
+  <data name="VerificationEvidence" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="VerificationNotRecorded" xml:space="preserve">
+    <value>Not recorded</value>
+  </data>
+  <data name="VerificationOutputSentence" xml:space="preserve">
+    <value>This output has no independent Golden result.</value>
+  </data>
+  <data name="VerificationSeparator" xml:space="preserve">
+    <value>: </value>
+  </data>
+  <data name="VerifiedFirmwareContextToast" xml:space="preserve">
+    <value>IC number set to {0} from the unique, verified NVT FWConfig (Chip Num 0x{1:X2}).</value>
+  </data>
+  <data name="VerifiedLabel" xml:space="preserve">
+    <value>Verified</value>
+  </data>
+  <data name="VersionActivationUnavailable" xml:space="preserve">
+    <value>Activation could not be prepared because version state is unavailable or changed.</value>
+  </data>
+  <data name="VersionActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="VersionActiveDamaged" xml:space="preserve">
+    <value>Active · Damaged</value>
+  </data>
+  <data name="VersionActiveVerified" xml:space="preserve">
+    <value>Active · Verified</value>
+  </data>
+  <data name="VersionAllKept" xml:space="preserve">
+    <value>All installed versions were kept.</value>
+  </data>
+  <data name="VersionAvailableVerified" xml:space="preserve">
+    <value>Available · Verified</value>
+  </data>
+  <data name="VersionCleanupIncomplete" xml:space="preserve">
+    <value>Recovery required. Installation cleanup could not complete; restart the launcher before trying again.</value>
+  </data>
+  <data name="VersionDamaged" xml:space="preserve">
+    <value>Damaged</value>
+  </data>
+  <data name="VersionDeleteAnyway" xml:space="preserve">
+    <value>Delete anyway</value>
+  </data>
+  <data name="VersionDeleteDetail" xml:space="preserve">
+    <value>Only the installed {0} folder will be removed. This cannot be undone.</value>
+  </data>
+  <data name="VersionDeleteFailed" xml:space="preserve">
+    <value>The version could not be deleted.</value>
+  </data>
+  <data name="VersionDeleteInstalled" xml:space="preserve">
+    <value>Delete installed version {0}</value>
+  </data>
+  <data name="VersionDeleteRollbackDetail" xml:space="preserve">
+    <value>Version {0} is the last-known-good rollback target. Deleting it removes automatic recovery for the next failed activation.</value>
+  </data>
+  <data name="VersionDeleteRollbackTitle" xml:space="preserve">
+    <value>Delete the rollback version?</value>
+  </data>
+  <data name="VersionDeleteTitle" xml:space="preserve">
+    <value>Delete {0}?</value>
+  </data>
+  <data name="VersionDeleteUnavailable" xml:space="preserve">
+    <value>Version state is unavailable. No further action was taken; restart Settings to reconcile the operation.</value>
+  </data>
+  <data name="VersionDeleted" xml:space="preserve">
+    <value>Version {0} deleted.</value>
+  </data>
+  <data name="VersionInstall" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="VersionInstallTitle" xml:space="preserve">
+    <value>Install {0}?</value>
+  </data>
+  <data name="VersionInstallUnavailable" xml:space="preserve">
+    <value>Version state is unavailable. Restart Settings to reconcile the installation.</value>
+  </data>
+  <data name="VersionInstalledVerified" xml:space="preserve">
+    <value>Installed · Verified</value>
+  </data>
+  <data name="VersionInventorySummary" xml:space="preserve">
+    <value>{0} healthy · {1} damaged</value>
+  </data>
+  <data name="VersionInventoryUnavailable" xml:space="preserve">
+    <value>Inventory unavailable</value>
+  </data>
+  <data name="VersionLabel" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="VersionNeedReview" xml:space="preserve">
+    <value> · {0} need recovery</value>
+  </data>
+  <data name="VersionPageSubtitle" xml:space="preserve">
+    <value>Check, install, and switch verified application versions.</value>
+  </data>
+  <data name="VersionPageTitle" xml:space="preserve">
+    <value>Version management</value>
+  </data>
+  <data name="VersionPendingKept" xml:space="preserve">
+    <value>The stable launcher could not be started. The version switch is still pending and was not rolled back; it stays pending if you close the app.</value>
+  </data>
+  <data name="VersionPendingUnknown" xml:space="preserve">
+    <value>The stable launcher could not be started, and the pending version switch could not be confirmed. A clear already in progress may still change it. Closing the app starts no launcher and no new clear.</value>
+  </data>
+  <data name="VersionRecoveryCleared" xml:space="preserve">
+    <value>The stable launcher could not be started. The app remains open; verify the managed folder and try again.</value>
+  </data>
+  <data name="VersionRecoveryKept" xml:space="preserve">
+    <value>The stable launcher could not be started. The pending version switch remains saved, including if you close the app. Retry starts the stable launcher; Close exits without starting it.</value>
+  </data>
+  <data name="VersionRecoveryPending" xml:space="preserve">
+    <value>Recovery pending</value>
+  </data>
+  <data name="VersionRecoveryRequired" xml:space="preserve">
+    <value>Recovery required</value>
+  </data>
+  <data name="VersionRecoveryUnknown" xml:space="preserve">
+    <value>The stable launcher could not be started. The saved pending switch could not be confirmed. Retry is unavailable until its state is checked. Close exits without starting the launcher.</value>
+  </data>
+  <data name="VersionRestarting" xml:space="preserve">
+    <value>Restarting through the launcher…</value>
+  </data>
+  <data name="VersionRetentionReminder" xml:space="preserve">
+    <value>More than {0} healthy versions are installed. Delete any non-active version below, or keep all.</value>
+  </data>
+  <data name="VersionRetentionUnavailable" xml:space="preserve">
+    <value>Version state is unavailable. The retention reminder was not cleared; restart Settings to try again.</value>
+  </data>
+  <data name="VersionRetrying" xml:space="preserve">
+    <value>Retrying through the stable launcher…</value>
+  </data>
+  <data name="VersionSourceConnected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="VersionSourceInvalid" xml:space="preserve">
+    <value>Verification failed</value>
+  </data>
+  <data name="VersionSourceNotConfigured" xml:space="preserve">
+    <value>Not configured</value>
+  </data>
+  <data name="VersionSourceOffline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="VersionSourcePermissionDenied" xml:space="preserve">
+    <value>Permission denied</value>
+  </data>
+  <data name="VersionSwitch" xml:space="preserve">
+    <value>Switch</value>
+  </data>
+  <data name="VersionSwitchDetail" xml:space="preserve">
+    <value>The app will close and the stable launcher will verify this version before starting it.</value>
+  </data>
+  <data name="VersionSwitchTitle" xml:space="preserve">
+    <value>Switch to {0}?</value>
+  </data>
+  <data name="VersionUnmanaged" xml:space="preserve">
+    <value>Current · Unmanaged</value>
+  </data>
+  <data name="VersionUnmanagedRecovery" xml:space="preserve">
+    <value>Unmanaged folder · Recovery required</value>
+  </data>
+  <data name="VersionUpdateAvailable" xml:space="preserve">
+    <value>Version {0} is verified and available.</value>
+  </data>
+  <data name="VersionVerificationFailed" xml:space="preserve">
+    <value>Installation failed verification.</value>
+  </data>
+  <data name="ViewInHex" xml:space="preserve">
+    <value>View in Hex</value>
+  </data>
+  <data name="ViewReleaseNotesLabel" xml:space="preserve">
+    <value>View release notes</value>
+  </data>
+  <data name="WaitingForInput" xml:space="preserve">
+    <value>Waiting for {0}</value>
+  </data>
+  <data name="WaitingForRequiredInput" xml:space="preserve">
+    <value>Waiting for required input</value>
+  </data>
+  <data name="WaitingForRequiredInputsLabel" xml:space="preserve">
+    <value>Waiting for required inputs</value>
+  </data>
+  <data name="WarningCount" xml:space="preserve">
+    <value>{0} warning(s)</value>
+  </data>
+  <data name="WarningLabel" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="WarningsLabel" xml:space="preserve">
+    <value>Warnings</value>
+  </data>
+  <data name="WorkflowContextMergeDetail" xml:space="preserve">
+    <value>Choose the IC before opening Merge. IC count is not part of the Standard, AB Code, or Customized Merge authoring context.</value>
+  </data>
+  <data name="WorkflowContextReplaceDetail" xml:space="preserve">
+    <value>Choose the IC and IC count before opening Replace. You can change them later from the shared context row.</value>
+  </data>
+  <data name="WorkflowContextSafetyDetail" xml:space="preserve">
+    <value>This only selects the catalog context. It does not inspect, modify, or write any firmware file.</value>
+  </data>
+  <data name="WorkflowEvidenceTooltip" xml:space="preserve">
+    <value>Evidence: {0}
+Open condition: {1}
+This reports verification only; it is not a product-support promise.</value>
+  </data>
+  <data name="WorkflowGoldenVerified" xml:space="preserve">
+    <value>Golden verified</value>
+  </data>
+  <data name="WorkflowKicker" xml:space="preserve">
+    <value>WORKFLOW</value>
+  </data>
+  <data name="WorkflowUnavailable" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+</root>
