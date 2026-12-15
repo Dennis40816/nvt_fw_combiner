@@ -63,6 +63,8 @@ public static partial class MemoryLayoutProjector
             }
         }
 
+        public IReadOnlyDictionary<string, MemoryLayoutContentSource> Inputs => _inputs;
+
         public MemoryLayoutContentSource? Initial(ByteRange range)
         {
             return Resolve(_plan.OutputSpaceId, range, 0, allowRoundTrip: false)?.Source;
