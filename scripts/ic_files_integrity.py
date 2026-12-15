@@ -107,7 +107,11 @@ def _proof(checker, tree, file, binding, link, declaration):
                 and not plan['user-mappings']
                 and layout.get('source-envelope', {}).get('kind', 'merge') == 'merge',
                 'Empty header locations require the scoped Standard Merge copy proof' + fail)
-        require(not plan['settings'] and not plan['option-defaults'] and not plan['post']
+        require(plan['settings'] == [{'id': 'vendor-footer', 'type': 'boolean', 'default': False}]
+                and not plan['option-defaults'] and plan['post'] == [{
+                    'kind': 'integrity', 'when': {
+                        'fact': 'setting.vendor-footer', 'kind': 'equals', 'equals': True},
+                    'run': 'vendor-footer-for-nt51951-ab-desay-1024k'}]
                 and all(step['kind'] != 'integrity'
                         for phase in ['pre', 'steps'] for step in plan[phase]),
                 'Standard Merge has an automatic integrity writer' + fail)

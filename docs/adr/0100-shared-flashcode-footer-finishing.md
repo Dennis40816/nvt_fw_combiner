@@ -45,10 +45,14 @@ them. The feature default remains off and route support is unchanged.
 
 ## Scope and evidence
 
-Remove route footer switches, post steps and their lowering; retain the shared
-Domain algorithm and mutation owner. Keep the current input readers, CLI option,
-Presentation and production vendor-session wiring outside this slice. General
-Replace remains retired under ADR 0099.
+Remove the footer lowering from the compiler; retain the shared Domain algorithm
+and mutation owner. The Standard Merge rule files keep their `vendor-footer`
+setting and conditional post step. They are inert: nothing sets the setting and
+no step is lowered for it. Removing them would change signed capability
+definition fingerprints, the canonical policy and the Golden manifest, so they
+are removed at the next planned re-pin. Keep the current input readers, CLI
+option, Presentation and production vendor-session wiring outside this slice.
+General Replace remains retired under ADR 0099.
 
 Narrow tests cover complete off/on outputs, immutable reference and replacement
 ranges, AB independent footers and receipts in loose/bundle delivery, filename

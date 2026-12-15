@@ -21,8 +21,6 @@ public sealed partial class IcVendorOptionsDeclarationTests
             catalog, routeId, new VendorFooterIntent("inx", "inx-footer", "checksum32"));
         Assert.Null(issue);
         Assert.Equal(new VendorFooterDefinition(0, "checksum32", "INX"), footer);
-        Assert.All(catalog.Rules.Values.SelectMany(static rule => rule.Plans.Values), plan =>
-            Assert.DoesNotContain(plan.Post, step => step.Run == catalog.VendorCapabilities[0].Run));
     }
 
     /// <summary>All five methods retain their declared code and algorithm.</summary>

@@ -296,8 +296,8 @@
   uses: []
 -
   path: "rules/standard-merge.yaml"
-  sha256: "736e148c86de633b40efb3ae929f6f0e0159c3a7ff56e544aa6a1d2691641b14"
-  uses: []
+  sha256: "8330ff455cd5a440e47d906143f047d8b5ba556a32fdac46c4f8b58136dd68e1"
+  uses: ["tools/integrity-methods.yaml"]
 -
   path: "tools/integrity-methods.yaml"
   sha256: "d03b60f4ba7db3fa0f126e9cfc81b234473d1f4af00a5e44eb633b60b397410b"
