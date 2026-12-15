@@ -14,11 +14,6 @@ internal sealed partial class ReportReviewViewModel
         return issues.Count(IsWarning);
     }
 
-    private static string T(ShellLanguage language, string english, string chineseTraditional)
-    {
-        return language == ShellLanguage.ChineseTraditional ? chineseTraditional : english;
-    }
-
     private static bool IsWarning(ReportLineViewModel issue)
     {
         return string.Equals(issue.Severity, "warning", StringComparison.OrdinalIgnoreCase) ||

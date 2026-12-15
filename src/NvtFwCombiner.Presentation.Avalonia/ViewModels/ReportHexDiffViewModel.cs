@@ -62,28 +62,18 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
     public bool HasNoViewportBytes => _replay is null;
 
     public string AvailabilityTitle => _verifiedSnapshot is not null
-        ? _text.SelectLanguage("Complete Hex Diff", "完整 Hex Diff")
+        ? _text.Get("ReportHexDiffComplete")
         : IsReportedRangeMode
-            ? _text.SelectLanguage("Replayable Report Hex Diff", "可重播的報告 Hex Diff")
-            : _text.SelectLanguage("Hex Diff unavailable", "無法使用 Hex Diff");
+            ? _text.Get("ReportHexDiffReplayable")
+            : _text.Get("ReportHexDiffUnavailable");
 
     public string AvailabilityDetail => _verifiedSnapshot switch
     {
-        not null => _text.SelectLanguage(
-            $"Verified {OutputSpaceId} output against {ReferenceSpaceId} from the same run.",
-            $"已用同一次執行的 {ReferenceSpaceId} 驗證 {OutputSpaceId} output。"),
-        _ when IsReportedRangeMode && _snapshotWasRejected => _text.SelectLanguage(
-            "The in-session bytes do not match this report; the exact persisted range replay is shown.",
-            "目前 session bytes 與此報告不相符；顯示報告保留的完整 range replay。"),
-        _ when IsReportedRangeMode => _text.SelectLanguage(
-            "The persisted range contains complete before/output bytes and aligned context.",
-            "報告 range 已保留完整變更前／輸出 bytes 與對齊 context。"),
-        _ when TotalByteCount == 0 => _text.SelectLanguage(
-            "The reported ranges do not fit the declared output bounds.",
-            "已報告區段不符合宣告的 output 範圍。"),
-        _ => SelectedRange?.ReplayCoverage ?? _text.SelectLanguage(
-            "Select a reported range to inspect its bytes.",
-            "選擇一個報告 range 以檢視 bytes。"),
+        not null => _text.Format("ReportHexDiffVerified", OutputSpaceId, ReferenceSpaceId),
+        _ when IsReportedRangeMode && _snapshotWasRejected => _text.Get("ReportHexDiffSessionMismatch"),
+        _ when IsReportedRangeMode => _text.Get("ReportHexDiffCompleteRange"),
+        _ when TotalByteCount == 0 => _text.Get("ReportHexDiffInvalidRange"),
+        _ => SelectedRange?.ReplayCoverage ?? _text.Get("ReportHexDiffSelectRange"),
     };
 
     public override string SelectedByteAccessibleLabel
@@ -93,21 +83,17 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
             if (ViewportSnapshot.SelectedAddress is not long selected ||
                 !ViewportSnapshot.TryGetVisibleCell(selected, out HexViewportCell cell))
             {
-                return _text.SelectLanguage("No Hex Diff byte selected.", "尚未選取 Hex Diff 位元組。");
+                return _text.Get("ReportHexDiffNoSelection");
             }
 
             string address = FormatAddress(selected);
             string output = FormattableString.Invariant($"0x{cell.PrimaryValue:X2}");
             string state = cell.IsDataChanged
-                ? _text.SelectLanguage("changed", "已變更")
-                : _text.SelectLanguage("unchanged context", "未變更的 context");
+                ? _text.Get("ReportHexDiffChanged")
+                : _text.Get("ReportHexDiffUnchanged");
             return ShowOriginalRows && cell.ComparisonValue is byte original
-                ? _text.SelectLanguage(
-                    $"Address {address}, output {output}, original 0x{original:X2}, {state}.",
-                    $"位址 {address}，輸出 {output}，原始值 0x{original:X2}，{state}。")
-                : _text.SelectLanguage(
-                    $"Address {address}, output {output}, {state}.",
-                    $"位址 {address}，輸出 {output}，{state}。");
+                ? _text.Format("ReportHexDiffSelectedByteWithOriginal", address, output, original, state)
+                : _text.Format("ReportHexDiffSelectedByte", address, output, state);
         }
     }
 
