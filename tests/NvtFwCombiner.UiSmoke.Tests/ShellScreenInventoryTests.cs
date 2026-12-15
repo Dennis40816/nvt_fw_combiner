@@ -280,7 +280,7 @@ public sealed class ShellScreenInventoryTests
         }
     }
 
-    private static async Task CaptureAsync(Window window, string surface, bool dark, bool chinese, int width = 1440, int height = 900)
+    private static async Task CaptureAsync(MainWindow window, string surface, bool dark, bool chinese, int width = 1440, int height = 900)
     {
         using Bitmap frame = await window.CaptureSettledFrameAsync(surface);
         Assert.Equal(1, window.RenderScaling);
