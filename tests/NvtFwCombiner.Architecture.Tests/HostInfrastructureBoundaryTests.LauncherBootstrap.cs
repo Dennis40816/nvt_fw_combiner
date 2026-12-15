@@ -174,7 +174,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             "new FileSystemManagedInstallationRootProbe()",
             "new EmbeddedManagedDistributionPayloadSource(",
             "new VersionManagementExperience(",
-            "new FileSystemManagedFirstInstallationRootMaterializer(repository)",
+            "new FileSystemManagedFirstInstallationRootMaterializer()",
             "new StableLauncherHandoff(",
             "ManagedLauncherEntryOutcome.SetupRequired ? SetupExperience : null");
         AssertDoesNotContainAny(

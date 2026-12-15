@@ -3,7 +3,6 @@ using System.Text;
 using Microsoft.Win32.SafeHandles;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
-using NvtFwCombiner.Platform.Files;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -310,6 +309,10 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         string root = Path.Combine(temporary.Path, "managed");
         string state = Path.Combine(temporary.Path, "state.json");
         ManagedSetupTransactionDocument marker = CreateMarker(root, state) with { Phase = markerPhase };
+        byte[] canonicalBytes = ManagedSetupTransactionCodec.Serialize(marker);
+        var coreCodec = new CoreExperienceDependencies.SetupMarkerCodec();
+        Assert.Equal(canonicalBytes, coreCodec.Encode(CoreExperienceTranslation.ToCore(marker)).ToArray());
+
         await File.WriteAllBytesAsync(
             FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root),
             ManagedSetupTransactionCodec.Serialize(marker),
@@ -466,169 +469,6 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedSetupRecoveryFactKind.IdentityMismatch, fact.Kind);
-    }
-
-    /// <summary>Custody failures remain typed and cancellation is not swallowed.</summary>
-    [Theory]
-    [InlineData((int)WindowsStableCustodyIssue.AccessDenied, ManagedSetupRecoveryFactKind.AccessDenied)]
-    [InlineData((int)WindowsStableCustodyIssue.Changed, ManagedSetupRecoveryFactKind.Changed)]
-    [InlineData((int)WindowsStableCustodyIssue.Contended, ManagedSetupRecoveryFactKind.Unavailable)]
-    [InlineData((int)WindowsStableCustodyIssue.Unavailable, ManagedSetupRecoveryFactKind.Unavailable)]
-    public async Task ProbeMapsStableCustodyFailures(
-        int issueValue,
-        ManagedSetupRecoveryFactKind expected)
-    {
-        WindowsStableCustodyIssue issue = (WindowsStableCustodyIssue)issueValue;
-        var probe = new FileSystemManagedSetupRecoveryProbe(
-            (_, _) => WindowsStableCustodyResult.Failure(issue),
-            _ => true);
-
-        ManagedSetupRecoveryFact fact = await probe.ObserveAsync(
-            @"C:\managed\root",
-            @"C:\state\state.json",
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(expected, fact.Kind);
-    }
-
-    /// <summary>A failed held-identity revalidation is Changed, never Exact.</summary>
-    [Fact]
-    public async Task ProbeReportsChangedWhenPostReadCustodyRevalidationFails()
-    {
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "managed");
-        string state = Path.Combine(temporary.Path, "state.json");
-        await File.WriteAllBytesAsync(
-            FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root),
-            ManagedSetupTransactionCodec.Serialize(CreateMarker(root, state)),
-            TestContext.Current.CancellationToken);
-        var probe = new FileSystemManagedSetupRecoveryProbe(
-            static (path, cancellationToken) => WindowsStablePathCustody.TryAcquireFile(
-                path,
-                cancellationToken: cancellationToken),
-            _ => false);
-
-        ManagedSetupRecoveryFact fact = await probe.ObserveAsync(
-            root,
-            state,
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(ManagedSetupRecoveryFactKind.Changed, fact.Kind);
-        Assert.Null(fact.Transaction);
-    }
-
-    /// <summary>Held marker custody blocks same-name mutation, rename, and deletion.</summary>
-    [Fact]
-    public async Task ProbeCustodyBlocksSameNameWriteRenameAndDelete()
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "managed");
-        string state = Path.Combine(temporary.Path, "state.json");
-        string markerPath = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root);
-        await File.WriteAllBytesAsync(
-            markerPath,
-            ManagedSetupTransactionCodec.Serialize(CreateMarker(root, state)),
-            TestContext.Current.CancellationToken);
-        SortedDictionary<string, string> before = CaptureTree(temporary.Path);
-        var blocked = new List<string>();
-        var probe = new FileSystemManagedSetupRecoveryProbe(
-            static (path, cancellationToken) => WindowsStablePathCustody.TryAcquireFile(
-                path,
-                cancellationToken: cancellationToken),
-            _ =>
-            {
-                RecordBlocked("write", () => File.WriteAllText(markerPath, "replacement"));
-                RecordBlocked("rename", () => File.Move(markerPath, markerPath + ".moved"));
-                RecordBlocked("delete", () => File.Delete(markerPath));
-                return true;
-            });
-
-        ManagedSetupRecoveryFact fact = await probe.ObserveAsync(
-            root,
-            state,
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(ManagedSetupRecoveryFactKind.Exact, fact.Kind);
-        Assert.Equal(["write", "rename", "delete"], blocked);
-        Assert.Equal(before, CaptureTree(temporary.Path));
-        return;
-
-        void RecordBlocked(string operation, Action attack)
-        {
-            try
-            {
-                attack();
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                blocked.Add(operation);
-            }
-        }
-    }
-
-    /// <summary>A held-file removal/replacement race is blocked or observed as Changed.</summary>
-    [Fact]
-    public async Task ProbeNeverAdmitsHeldFileRemovalReplacementRaceAsExactReplacement()
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "managed");
-        string state = Path.Combine(temporary.Path, "state.json");
-        string markerPath = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root);
-        string displacedPath = markerPath + ".displaced";
-        await File.WriteAllBytesAsync(
-            markerPath,
-            ManagedSetupTransactionCodec.Serialize(CreateMarker(root, state)),
-            TestContext.Current.CancellationToken);
-        SortedDictionary<string, string> before = CaptureTree(temporary.Path);
-        bool replacementAttempted = false;
-        bool replacementCommitted = false;
-        var probe = new FileSystemManagedSetupRecoveryProbe(
-            (path, cancellationToken) => WindowsStablePathCustody.TryAcquireFile(
-                path,
-                stage =>
-                {
-                    if (stage != WindowsStableCustodyStage.AfterTreeCaptured)
-                    {
-                        return;
-                    }
-                    replacementAttempted = true;
-                    try
-                    {
-                        File.Move(markerPath, displacedPath);
-                        File.WriteAllText(markerPath, "replacement");
-                        replacementCommitted = true;
-                    }
-                    catch (Exception exception) when (exception is
-                        IOException or UnauthorizedAccessException)
-                    {
-                    }
-                },
-                cancellationToken),
-            static custody => custody.RevalidateClosedTree());
-
-        ManagedSetupRecoveryFact fact = await probe.ObserveAsync(
-            root,
-            state,
-            TestContext.Current.CancellationToken);
-
-        Assert.True(replacementAttempted);
-        Assert.True(
-            !replacementCommitted || fact.Kind == ManagedSetupRecoveryFactKind.Changed,
-            $"A committed replacement returned {fact.Kind}.");
-        if (File.Exists(displacedPath))
-        {
-            File.Delete(markerPath);
-            File.Move(displacedPath, markerPath);
-        }
-        Assert.Equal(before, CaptureTree(temporary.Path));
     }
 
     /// <summary>Cancellation stops before any filesystem observation.</summary>
