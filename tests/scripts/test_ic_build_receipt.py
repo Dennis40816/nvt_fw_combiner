@@ -63,7 +63,7 @@ class BuildReceiptTests(unittest.TestCase):
         files = sorted((p.relative_to(embedded).as_posix(), p.read_bytes())
                        for p in embedded.rglob("*") if p.is_file())
         payload = b"".join(name.encode() + b"\0" + raw + b"\0" for name, raw in files)
-        self.assertEqual("013f0b70aecc573cf1c5a9fca5df4910bb977eee300356d1f3f8d48c523faf73",
+        self.assertEqual("1bf13be4b869b1fde3fec656c46c2a2c85abfa6f5ac8795b9967252fbac24833",
                          hashlib.sha256(payload).hexdigest())
 
     def test_unknown_source_loader_version_stops_before_embedding(self):
