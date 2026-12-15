@@ -192,10 +192,6 @@ internal sealed partial class ReplacePresentationViewModel
                 CtrlRamReplaceMode =>
                     CanRunCompiledReplaceSession(_ctrlRamReplaceSession) &&
                     HasCurrentCtrlRamActionReadiness(build: false),
-                GeneralReplaceMode => ReplaceBaseSlot.HasFile &&
-                    _generalReplaceDraft is not null &&
-                    _generalReplaceAdmission?.IsAdmitted == true &&
-                    _generalReplaceActionReadiness?.Preview.IsAvailable == true,
                 _ => false,
             });
     }
@@ -237,13 +233,6 @@ internal sealed partial class ReplacePresentationViewModel
             CurrentCtrlRamDraft = ctrlRamTransition.Session!.DraftState as CtrlRamAuthoringDraftState;
         }
         CompositionRunContext context = CaptureRunContext(replaceMode, build);
-        ActiveSessionSnapshot? generalSession = replaceMode == GeneralReplaceMode
-            ? context.AcceptedSession ??
-                throw new InvalidOperationException(
-                    "Customized Replace requires one accepted authoring session.")
-            : null;
-        var generalDraft =
-            generalSession?.DraftState as GeneralMappingDraftState;
         ActiveSessionSnapshot? compiledSession = replaceMode switch
         {
             CtrlRamReplaceMode => exactPreparedSession ?? ctrlRamTransition?.Session,
@@ -252,10 +241,8 @@ internal sealed partial class ReplacePresentationViewModel
         CapabilityActionReadinessSnapshot? actionReadiness = replaceMode switch
         {
             CtrlRamReplaceMode => _ctrlRamActionReadiness,
-            GeneralReplaceMode => _generalReplaceActionReadiness,
             _ => null,
         };
-        CompositionRunReport? diagnosticReport = _generalReplaceDiagnosticPreviewReport;
         IReadOnlyList<CompositionIssue> inputIssues = ctrlRamTransition?.Issues ?? [];
         if (ctrlRamTransition?.Succeeded == true && compiledSession is not null)
         {
@@ -280,21 +267,13 @@ internal sealed partial class ReplacePresentationViewModel
                 _stateBindings.ShowActionReadiness(context, readiness, build);
                 return;
             }
-            if (replaceMode == GeneralReplaceMode &&
-                !build &&
-                diagnosticReport is not null)
-            {
-                await _stateBindings.ShowDiagnosticPreviewAsync(context, diagnosticReport);
-                return;
-            }
         }
         await RunCompositionAsync(
             context,
             build,
             async (progress, cancellationToken) =>
             {
-                if (replaceMode != GeneralReplaceMode &&
-                    compiledSession?.GetAcceptedCapability(
+                if (compiledSession?.GetAcceptedCapability(
                         AuthoringDerivedResultKind.Inspection) is null)
                 {
                     IReadOnlyList<CompositionIssue> issues = inputIssues;
@@ -307,7 +286,7 @@ internal sealed partial class ReplacePresentationViewModel
 
                 CompositionRunResult result = await _compositionServices.Execution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
-                            generalSession ?? compiledSession!,
+                            compiledSession,
                             build,
                              outputPath: outputPath,
                              outputPathUsesAutomaticName: outputPathUsesAutomaticName,
@@ -316,16 +295,6 @@ internal sealed partial class ReplacePresentationViewModel
                         progress,
                         cancellationToken)
                     .ConfigureAwait(false);
-
-                if (replaceMode == GeneralReplaceMode)
-                {
-                    if (result.AcceptedGeneralMappingDraft is { } accepted &&
-                        ReferenceEquals(generalDraft, _generalReplaceDraft) &&
-                        context.IsPublicationCurrent)
-                    {
-                        _generalReplaceDraft = accepted;
-                    }
-                }
                 return result;
             },
             (action, errorMessage) => Reports.LoadRunErrorReport(
@@ -351,14 +320,6 @@ internal sealed partial class ReplacePresentationViewModel
         if (!ReplaceSlots.Contains(ReplaceBaseSlot))
         {
             FirmwareSlotPathProjection.Add(paths, ReplaceBaseSlot.SlotId, ReplaceBaseSlot);
-        }
-
-        foreach (GeneralReplaceMappingViewModel mapping in GeneralReplaceMappings)
-        {
-            if (mapping.UsesFileSource && !string.IsNullOrWhiteSpace(mapping.FilePath))
-            {
-                paths[mapping.MappingId] = mapping.FilePath;
-            }
         }
 
         return paths;

@@ -20,8 +20,6 @@ internal static class CapabilityBlockerText
                 text.SelectLanguage("An input is blocking Build; review the input cards and their required actions.", "有輸入阻擋 Build，請查看輸入卡及其處理指示。"),
             CapabilityActionReadinessIssueCodes.InputPending =>
                 text.SelectLanguage("Build prerequisites are not ready; check the workflow selection and required inputs.", "Build 所需條件尚未就緒，請確認工作流程選擇及必要輸入。"),
-            CapabilityActionReadinessIssueCodes.PostbuildStageAuthorityMissing =>
-                text.SelectLanguage("Customized Replace cannot prepare the required postbuild step; review the selected IC, base BIN, and mappings.", "自訂取代無法準備必要的後處理步驟，請檢查所選 IC、基底 BIN 及對應。"),
             CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked when
                 blocker.HasUnavailableEnvironmentCause() =>
                 text.SelectLanguage("External tools are unavailable; select Refresh under System activity in Message Center.", "外部工具目前無法使用，請在訊息中心的「系統活動」按「重新整理」。"),

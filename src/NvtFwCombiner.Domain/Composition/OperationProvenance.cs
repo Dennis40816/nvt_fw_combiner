@@ -33,7 +33,7 @@ public sealed class OperationProvenance
     /// <summary>Canonical provenance for operations declared by a compiled profile.</summary>
     public static OperationProvenance BuiltInProfile { get; } = new(BuiltInProfileKind, null, null);
 
-    /// <summary>Creates provenance for a runtime General Merge/Replace mapping row.</summary>
+    /// <summary>Creates provenance for a runtime General Merge mapping row.</summary>
     public static OperationProvenance RuntimeGeneralMapping(string mappingId)
     {
         return new OperationProvenance(RuntimeGeneralMappingKind, mappingId, null);

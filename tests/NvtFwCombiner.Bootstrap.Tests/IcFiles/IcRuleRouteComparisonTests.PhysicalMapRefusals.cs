@@ -18,7 +18,6 @@ public sealed partial class IcRuleRouteComparisonTests
         [InlineData("NT51925", ExperienceIds.StandardMerge, "nt51925-common-fw-256k")]
         [InlineData("NT51925", ExperienceIds.CtrlRamReplace, "nt51925-ctrlram-fw200-single-tp-work-192k")]
         [InlineData("NT51929", ExperienceIds.AbMerge, "nt51929-ab-merge-512k")]
-        [InlineData("NT51926", ExperienceIds.GeneralReplace, "nt51926-general-replace-full-flash-256k")]
         public void PhysicalMapUnmatchedCapacityKeepsOriginalRefusal(string icId, string workflow, string mapVariant)
         {
             ArgumentNullException.ThrowIfNull(icId);

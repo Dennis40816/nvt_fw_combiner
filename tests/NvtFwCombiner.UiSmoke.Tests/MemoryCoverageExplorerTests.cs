@@ -1,7 +1,5 @@
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
-using NvtFwCombiner.Bootstrap;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -21,18 +19,16 @@ public sealed class MemoryCoverageExplorerTests
         using var workspace = TempWorkspace.Create("memory-explorer");
         if (replace)
         {
-            CompositionHostServices comparisonHost = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
-                false, BuiltInCanonicalCapabilityPolicy.Load(), TestContext.Current.CancellationToken);
             await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace,
-                dark: darkChinese, chinese: darkChinese, compositionHost: comparisonHost);
-            await host.LoadGeneralAsync(workspace);
+                dark: darkChinese, chinese: darkChinese);
+            await host.LoadCtrlRamAsync();
             OutputLayoutPanelModel model = host.Model;
             Assert.NotEmpty(model.Rows);
             Assert.Same(host.Shell.Replace.OutputLayout.Current.Panel, host.Panel.Model);
             MemoryCoverageSegmentViewModel selected = model.Rows.SelectMany(static row => row.Members)
                 .First(static segment => segment.IsSelectedForWrite);
             host.AssertDetails(selected);
-            host.Capture($"memory-replace-inline-{darkChinese}");
+            host.Capture($"memory-replace-ctrlram-{darkChinese}");
         }
         else
         {

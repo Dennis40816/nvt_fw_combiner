@@ -38,10 +38,10 @@ internal sealed class SavedRuleIdHistory
                 [new SavedRuleDiagnostic(SavedRuleDiagnosticCode.InvalidHistory, "history", new SourceMark(1, 1), scope)]);
         }
 
-        IcFileResult<IcFileIdIndex> index = IcFileIdIndex.Create(
+        IcFileResult<bool> result = IcFileIdIndex.RequireUnique(
             aliasSnapshot.Select(static alias => new IdDeclaration(alias.Kind.ToString(), alias.PreviousId, new SourceMark(1, 1)))
                 .Concat(deprecationSnapshot.Select(static record => new IdDeclaration(record.Kind.ToString(), record.Id, new SourceMark(1, 1)))));
-        if (index is IcFileResult<IcFileIdIndex>.Failure failure)
+        if (result is IcFileResult<bool>.Failure failure)
         {
             return new SavedRuleResult<SavedRuleIdHistory>(null, [SavedRuleDiagnostic.FromIc(failure.Error, scope)]);
         }
@@ -98,7 +98,7 @@ internal sealed class SavedRuleIdHistory
             .Concat(catalog.Rules.Keys.Select(static id => new IdDeclaration(SavedRuleIdKind.Rule.ToString(), id, new SourceMark(1, 1))));
         IEnumerable<IdDeclaration> historical = _aliases.Keys.Concat(_deprecations.Keys)
             .Select(static key => new IdDeclaration(key.Kind.ToString(), key.Id, new SourceMark(1, 1)));
-        IcFileResult<IcFileIdIndex> result = IcFileIdIndex.Create(current.Concat(historical));
-        return result is IcFileResult<IcFileIdIndex>.Failure failure ? SavedRuleDiagnostic.FromIc(failure.Error, scope) : null;
+        IcFileResult<bool> result = IcFileIdIndex.RequireUnique(current.Concat(historical));
+        return result is IcFileResult<bool>.Failure failure ? SavedRuleDiagnostic.FromIc(failure.Error, scope) : null;
     }
 }

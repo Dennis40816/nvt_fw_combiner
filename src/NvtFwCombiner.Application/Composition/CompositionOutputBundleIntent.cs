@@ -17,7 +17,6 @@ public sealed class CompositionOutputBundleIntent
         ArgumentException.ThrowIfNullOrWhiteSpace(parentDirectory);
         EnsurePlainFolderName(folderName);
         Admission = admission;
-        OutputFileNameIsOverride = outputFileNameOverride is not null;
         PreparedOutputName = outputFileNameOverride is null
             ? admission.PreparedOutputName
             : admission.PreparedOutputName.WithExplicitOverride(
@@ -38,8 +37,6 @@ public sealed class CompositionOutputBundleIntent
     internal CompositionOutputBundleAdmission Admission { get; }
 
     internal OutputNameResolution PreparedOutputName { get; }
-
-    internal bool OutputFileNameIsOverride { get; }
 
     /// <summary>Host-selected existing parent directory.</summary>
     public string ParentDirectory { get; }

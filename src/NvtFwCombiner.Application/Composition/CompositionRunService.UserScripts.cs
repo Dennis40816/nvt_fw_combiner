@@ -94,7 +94,7 @@ public sealed partial class CompositionRunService
             .Select(range => new UserScriptRange("work", range.Start, Math.Min(range.EndExclusive, length)))
             .Distinct()];
         return new(request.RunId, request.CompiledComposition.V2Details.Provenance.Context.MemberId,
-            new(ExperienceIds.GeneralMerge, request.OutputFileName), invocation.StepNumber, invocation.Phase,
+            new(ExperienceIds.GeneralMerge, request.ScriptOutputFileName), invocation.StepNumber, invocation.Phase,
             invocation.Step.Parameters, invocation.Step.Script, invocation.Step.Language, invocation.ScriptBytes,
             invocation.WorkBytes, [], [], request.ArtifactBindings.Values
                 .OrderBy(static binding => binding.BindingId, StringComparer.Ordinal)

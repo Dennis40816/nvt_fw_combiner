@@ -252,7 +252,7 @@ public sealed class ApprovedInputMessageTests
     public void GeneralInspectionSentencePreservesIssue(bool chinese, string code, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
-        var row = new GeneralReplaceMappingViewModel("mapping", 1, ShellTextResources.For(language));
+        GeneralMergeMappingViewModel row = new("mapping", 1, ShellTextResources.For(language));
         var issue = new GeneralSelectedFileInspectionIssue(code, "Original diagnostic", "mapping");
         row.ApplyFileInspection(null, issue);
 

@@ -29,11 +29,10 @@ public sealed partial class XamlControlStyleContractTests
         ShellTextResources text = shell.Text;
         var slot = new FirmwareSlotViewModel("dp", "DP Code", "Choose an input file.", FirmwareSlotKind.Dp);
         var card = new FirmwareSlotCard { DataContext = slot, BrowseLabel = text.BrowseLabel };
-        var row = new GeneralMappingRow
+        FirmwareSlotCard row = new()
         {
             DataContext = new GeneralMergeMappingViewModel("mapping", 1, text),
             BrowseLabel = text.BrowseLabel,
-            SelectBinTooltip = "Select BIN — mapping 1",
         };
         shell.OutputDelivery.SetBundleEnabled(true);
         var modal = new OutputDeliveryConfirmationModal { DataContext = shell.OutputDelivery, IsOpen = true };
@@ -65,7 +64,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal(text.OutputDeliveryChooseParentLabel, ToolTip.GetTip(chooseParent));
         Assert.Equal(FirmwareSlotCard.FormatBrowseActionLabel(text.BrowseLabel, slot.Title),
             AutomationProperties.GetName(browse));
-        Assert.Equal(row.SelectBinTooltip, AutomationProperties.GetName(mappingBrowse));
+        Assert.Equal(FirmwareSlotCard.FormatBrowseActionLabel(text.BrowseLabel, row.Display.Title), AutomationProperties.GetName(mappingBrowse));
         Assert.Equal(text.OutputDeliveryChooseParentLabel, AutomationProperties.GetName(chooseParent));
 
         Button[] buttons = [browse, mappingBrowse, chooseParent];

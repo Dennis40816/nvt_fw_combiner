@@ -117,7 +117,7 @@ public sealed partial class IcContextReviewRegressionTests
             original.BindingId, original.RuleId, original.PlanId, original.NamingId, original.UnitH3, original.LayoutId,
             changedFact == "member" ? "other-member" : original.MemberId);
         IcPhysicalMapCompilationContext context = new(identity,
-            changedFact == "mode" ? ExperienceIds.GeneralReplace : ExperienceIds.StandardMerge,
+            changedFact == "mode" ? ExperienceIds.CtrlRamReplace : ExperienceIds.StandardMerge,
             "map", map.Geometry, [], changedFact == "topology"
                 ? new TopologySelection(1, "one", TopologySelectionSource.Requested, "count") : null,
             topologyRequirement: changedFact == "topology" ? TopologyRequirement.RequireSingleChip() : map.Applicability.TopologyRequirement,

@@ -12,6 +12,12 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal partial interface IBuiltInFirmwareSource
 {
+    bool HasCtrlRamBranch(LegacyCombinerPostbuildCommandPlan plan)
+    {
+        return ReadCtrlRamRoute(new CtrlRamV2RouteKey(plan.Profile.IcId, plan.Profile.ProcessorId, plan.Branch))
+            is BuiltInFirmwareSourceResult<CtrlRamV2Route>.Available;
+    }
+
     BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute> ReadCtrlRamRoute(
         LegacyCombinerPostbuildCommandPlan plan, long referenceLength);
 

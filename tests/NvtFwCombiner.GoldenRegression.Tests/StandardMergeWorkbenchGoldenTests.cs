@@ -163,8 +163,9 @@ public sealed class StandardMergeWorkbenchGoldenTests
         // 2026-12-11: optional AB LDC and LDC version metadata change embedded tree/receipt custody (ADR 0090).
         // 2026-12-12: retiring the Desay AB bindings changes the profile tree fingerprints in that custody.
         // 2026-12-12: the Customization Features table adds one embedded file (v3 item 54A, ADR 0096).
+        // 2026-12-13: retiring General Replace removes its IC files from that custody (1.3.0 item 44).
         Assert.Equal(
-            "dc1460843b82320f8e794bae1576e0faf11c9423eed1d9652e8d0b1120dfe5d0",
+            "891acf0ad4a7357efd49269fbcc7bc71a47ed9ff4199b0d16a2cd0cc59af5c20",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],

@@ -5,7 +5,6 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Files;
-using NvtFwCombiner.Infrastructure.Time;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -163,6 +162,6 @@ public sealed partial class FirmwareInspectionSnapshotTests
         return new GeneralAuthoringExperience(
             new BuiltInGeneralAuthoringPlanner(CompositionHostServices.CreateBuiltInFirmwareSource(),
                 host.Catalog, host.Canonical.Compiler, host.Canonical.Projection),
-            inspector, host.Services.ExternalEnvironment, new SystemClock());
+            inspector);
     }
 }

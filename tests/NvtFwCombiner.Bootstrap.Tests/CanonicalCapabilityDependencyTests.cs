@@ -120,7 +120,7 @@ public sealed class CanonicalCapabilityDependencyTests
                 {
                     LegacyCombinerPostbuildCommandPlan plan = profile.ResolvePlan(selection);
                     IReadOnlyList<TpFlashMapRegion> regions = BuiltInTpFlashMapCatalog.GetRegionsOf(
-                        BuiltInCommonFwSelector.FindTpFlashMap(profile.IcId, profile.EffectiveCommonFwVersion.ToString()),
+                        BuiltInCommonFwSelector.FindTpFlashMap(profile.IcId, profile.EffectiveCommonFwVersion.ToString(), out _),
                         selection,
                         profile,
                         TpFlashMapRegionKind.CtrlRam);

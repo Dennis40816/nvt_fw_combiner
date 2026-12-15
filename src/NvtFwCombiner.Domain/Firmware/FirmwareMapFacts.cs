@@ -94,6 +94,11 @@ public sealed class FirmwareFactApplicability
 {
     private readonly FirmwareApplicabilityScope _scope;
 
+    private FirmwareFactApplicability(FirmwareApplicabilityScope scope)
+    {
+        _scope = scope;
+    }
+
     /// <summary>Creates one immutable member-independent firmware-fact scope.</summary>
     public FirmwareFactApplicability(
         IEnumerable<string> modeIds,
@@ -126,16 +131,11 @@ public sealed class FirmwareFactApplicability
     /// <summary>Typed metadata predicates accepted by this fact.</summary>
     public IReadOnlyList<FirmwareMetadataPredicate> MetadataPredicates => _scope.MetadataPredicates;
 
-    /// <summary>Copies the non-member portion of one canonical map applicability shape.</summary>
+    /// <summary>Reuses the validated non-member scope of one canonical map.</summary>
     public static FirmwareFactApplicability FromMap(FirmwareMapApplicability applicability)
     {
         ArgumentNullException.ThrowIfNull(applicability);
-        return new FirmwareFactApplicability(
-            applicability.ModeIds,
-            applicability.TopologyRequirement,
-            applicability.CapacityBytes,
-            applicability.CommonFirmwareCategoryIds,
-            applicability.MetadataPredicates);
+        return new FirmwareFactApplicability(applicability.Scope);
     }
 
     /// <summary>
@@ -268,9 +268,8 @@ public sealed class FirmwareFactProvenance
         AliasChain = Array.AsReadOnly(snapshot);
         DirectSourceKey = snapshot.Length == 0 ? EffectiveKey : snapshot[^1].SourceKey;
 
-        _ = ClosedEnum.IsDefined(DirectFact.FactKind) &&
-            EffectiveKey.FactKind == DirectFact.FactKind &&
-            DirectSourceKey.FactKind == DirectFact.FactKind
+        // Each hop preserves the key kind and the chain starts at the validated effective key.
+        _ = EffectiveKey.FactKind == DirectFact.FactKind
             ? true
             : throw new ArgumentException(
                 "Provenance keys must match the immutable fact value kind.",
@@ -319,7 +318,7 @@ public sealed class FirmwareFactProvenance
         foreach (FirmwareFactAliasHop hop in aliasChain)
         {
             DomainInvariant.Reject(
-                hop.TargetKey != expectedTarget || hop.TargetKey.FactKind != effectiveKey.FactKind,
+                hop.TargetKey != expectedTarget,
                 "Alias provenance hops must form a contiguous target-to-source chain.",
                 nameof(aliasChain));
 

@@ -30,7 +30,7 @@ internal sealed partial class IcBuiltInFirmwareSource
             ExperienceIds.CtrlRamReplace => ReadCtrlRamDynamicPublication(identity, published),
             ExperienceIds.StandardMerge or ExperienceIds.AbMerge when IcBuiltInFirmwareRouteCompilation.IsRuntimeDynamic(row, published.Facts) =>
                 Publication.ReadMapBoundDynamicPublication(identity, published),
-            _ => Publication.ReadGeneralReplacePublication(identity, published),
+            _ => Missing<CanonicalDynamicRoute>("Dynamic.Publication.CompilationContract"),
         };
     }
 }

@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    xmlns:focus="using:Nvt.Core.Avalonia.Focus"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.ScriptSettingsPage"
     x:DataType="vm:ScriptSettingsViewModel">
@@ -10,7 +10,7 @@
       <Path Grid.Column="1" x:Name="ScriptExplanationHint" Width="16" Height="16" VerticalAlignment="Center"
           Data="{DynamicResource SettingsInformationIconGeometry}" Fill="Transparent"
           Stroke="{DynamicResource NfcTextMutedBrush}" StrokeThickness="1.5" StrokeLineCap="Round" Stretch="Uniform"
-          Focusable="True" behaviors:FocusToolTipBehavior.IsEnabled="True"
+          Focusable="True" focus:FocusToolTipBehavior.IsEnabled="True"
           ToolTip.Tip="{Binding Text.Explanation}" AutomationProperties.Name="{Binding Text.Explanation}" />
       <Button Grid.Column="3" Classes="semanticAction" x:Name="AddScriptAction" Content="{Binding Text.Add}"
           Classes.primary="{Binding !CanRecoverInterpreter}" Classes.secondary="{Binding CanRecoverInterpreter}"

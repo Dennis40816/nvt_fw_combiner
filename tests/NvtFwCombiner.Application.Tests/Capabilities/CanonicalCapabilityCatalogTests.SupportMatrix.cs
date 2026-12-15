@@ -74,7 +74,7 @@ public sealed partial class CanonicalCapabilityCatalogTests
             CapabilityWorkflowReadinessProjector.Project(
                 matrix,
                 "NT51950",
-                "general-replace",
+                "ctrlram-replace",
                 authoringExposed: true,
                 "Unsupported.",
                 "Review.");
@@ -87,7 +87,7 @@ public sealed partial class CanonicalCapabilityCatalogTests
             CapabilityWorkflowReadinessProjector.Project(
                 matrix: null,
                 "NT51950",
-                "general-replace",
+                "ctrlram-replace",
                 authoringExposed: false,
                 "Unsupported.",
                 "Review.");

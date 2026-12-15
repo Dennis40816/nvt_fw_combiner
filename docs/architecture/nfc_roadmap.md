@@ -890,7 +890,7 @@ not a remaining choice to reopen the feature.
 
 Target: retire the DP Replace experience without changing the behavior or
 output bytes of Standard Merge, AB Merge (including Dummy DP), CtrlRAM Replace
-or the retained General workflows. This is an acceptance target, not an
+or the retained General Merge workflow. This is an acceptance target, not an
 already-verified zero-impact claim. Removing DP Replace does not remove DP
 inputs, DP metadata/CMI, DP/TP map facts, or the common Replace operation model.
 
@@ -1089,12 +1089,11 @@ Saved/custom rule persistence is a separate `1.3.2` outcome.
 
 ## Work package: General Replace authoring — retired
 
-Retired by owner decision 230 (2026-10-01): Customized Replace (General Replace)
-is retired, so no General Replace authoring follows. The formal retirement, as
-for DP Replace, is item R54 in `1.2.4`: remove the experience, its route and
-candidate profile, refuse its CLI/saved-rule use with a retired-experience
-outcome, and keep historical reports readable. CtrlRAM Replace keeps the shared
-Replace engine; this does not reopen the retired DP Replace experience.
+Owner decision 230 (2026-10-01) retired Customized Replace. In `1.3.0`,
+[ADR 0099](../adr/0099-retire-general-replace.md) removes its route and
+candidate profile. The former CLI command is unknown. Saved Rule inspection
+rejects its documents. Historical reports remain readable and CtrlRAM Replace
+retains the shared Replace engine.
 
 ## Work package: saved and customized rule authoring
 
@@ -1145,7 +1144,7 @@ The [SPEC](../../SPEC.md) describes a future maintainer-facing editor that
 could create, validate and export untrusted IC-definition bundle candidates:
 family membership, declared memory maps and reusable profile/rule definitions.
 This is different from selecting an already supported IC or editing one
-General Merge/Replace mapping and saving that user rule. It is not an
+General Merge mapping and saving that user rule. It is not an
 existing-screen correction omitted from `1.1.4`.
 
 Define the bounded editing/export scope before implementation, and admit the

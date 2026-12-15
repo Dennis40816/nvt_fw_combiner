@@ -6,25 +6,11 @@ namespace NvtFwCombiner.Profiles.FirmwareFamilies;
 internal static partial class FirmwareFamilyResolutionNormalizer
 {
     private static FirmwareFamilyRelationship[] NormalizeFamilyRelationships(
-        FirmwareFamilyDocument document,
-        IReadOnlyList<FirmwareImageMap> maps,
+        IReadOnlyList<FirmwareFamilyRelationshipDocument> relationshipDocuments,
+        IReadOnlyDictionary<string, FirmwareFamilyMemberDocument> membersById,
+        Dictionary<string, FirmwareImageMap> mapsById,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, FirmwareMetadataStructure>> structuresByMap)
     {
-        IReadOnlyList<FirmwareFamilyRelationshipDocument> relationshipDocuments =
-            document.FamilyRelationships ?? [];
-        if (relationshipDocuments.Count == 0)
-        {
-            return [];
-        }
-
-        Dictionary<string, FirmwareFamilyMemberDocument> membersById = IndexUnique(
-            document.Members,
-            static member => member.MemberId,
-            "members",
-            "memberId");
-        var mapsById = maps.ToDictionary(
-            static map => map.MapId,
-            StringComparer.Ordinal);
         return NormalizeItems<FirmwareFamilyRelationshipDocument, FirmwareFamilyRelationship>(
             relationshipDocuments,
             "familyRelationships",
@@ -83,15 +69,13 @@ internal static partial class FirmwareFamilyResolutionNormalizer
         FirmwareSharedFactReference[] references = NormalizeItems(
             referenceDocuments,
             $"{path}.sharedFactReferences",
-            (reference, referencePath) => NormalizeSharedFactKind(
-                reference.FactKind,
-                $"{referencePath}.factKind") switch
+            (reference, referencePath) => reference.FactKind switch
             {
-                FirmwareSharedFactKind.Region => ResolveSharedRegionReference(
+                "region" => ResolveSharedRegionReference(
                     reference.FactId,
                     applicableMaps,
                     referencePath),
-                FirmwareSharedFactKind.MetadataDefinition =>
+                "metadata-definition" =>
                     ResolveSharedMetadataDefinitionReference(
                         reference.FactId,
                         applicableMaps,
@@ -99,7 +83,7 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                         referencePath),
                 _ => throw Error(
                     $"{referencePath}.factKind",
-                    "Unknown shared firmware fact kind."),
+                    $"Unknown shared firmware fact kind '{reference.FactKind}'."),
             });
 
         return TranslateInvariant(path, () => new SharedFactRelationship(
@@ -118,13 +102,10 @@ internal static partial class FirmwareFamilyResolutionNormalizer
         string path)
     {
         FirmwareImageMap map = applicableMaps[0];
-        FirmwareRegion[] matches =
-        [
-            .. map.Regions.Where(region =>
-                StringComparer.Ordinal.Equals(region.RegionId, regionId)),
-        ];
-        return matches.Length == 1
-            ? FirmwareSharedFactReference.ForRegion(matches[0])
+        FirmwareRegion? region = map.Regions.FirstOrDefault(candidate =>
+            StringComparer.Ordinal.Equals(candidate.RegionId, regionId));
+        return region is not null
+            ? FirmwareSharedFactReference.ForRegion(region)
             : throw Error(
                 $"{path}.factId",
                 $"Map '{map.MapId}' does not expose exactly one shared region '{regionId}'.");
@@ -175,15 +156,4 @@ internal static partial class FirmwareFamilyResolutionNormalizer
             _ => throw Error(path, $"Unknown shared-fact role '{token}'."),
         };
     }
-
-    private static FirmwareSharedFactKind NormalizeSharedFactKind(string token, string path)
-    {
-        return token switch
-        {
-            "region" => FirmwareSharedFactKind.Region,
-            "metadata-definition" => FirmwareSharedFactKind.MetadataDefinition,
-            _ => throw Error(path, $"Unknown shared firmware fact kind '{token}'."),
-        };
-    }
-
 }

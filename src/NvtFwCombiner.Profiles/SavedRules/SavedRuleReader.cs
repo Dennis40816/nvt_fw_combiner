@@ -33,7 +33,7 @@ internal static class SavedRuleReader
             ImmutableArray<SavedRuleStep> pre = Steps(document, "pre", scope);
             ImmutableArray<SavedRuleStep> steps = Steps(document, "steps", scope);
             ImmutableArray<SavedRuleStep> post = Steps(document, "post", scope);
-            _ = Value(IcFileIdIndex.Create(pre.Concat(steps).Concat(post)
+            _ = Value(IcFileIdIndex.RequireUnique(pre.Concat(steps).Concat(post)
                 .OfType<SavedRuleStep.BuiltIn>().Where(static step => step.Declaration.Id is not null)
                 .Select(static step => new IdDeclaration("step", step.Declaration.Id!, step.Declaration.Mark))));
             _ = Index(Items(document, "inputs"));

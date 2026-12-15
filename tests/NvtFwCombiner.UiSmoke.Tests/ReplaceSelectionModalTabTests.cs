@@ -5,12 +5,9 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -20,42 +17,17 @@ public sealed class ReplaceSelectionModalTabTests
 {
     /// <summary>Both directions wrap inside the modal and skip Build when it is unavailable.</summary>
     [AvaloniaTheory]
-    [InlineData(false, ExperienceIds.GeneralReplace)]
-    [InlineData(true, ExperienceIds.GeneralReplace)]
+    [InlineData(false, ExperienceIds.CtrlRamReplace)]
     [InlineData(true, ExperienceIds.CtrlRamReplace)]
     public async Task TabFollowsVisualOrderAndCyclesWithCurrentBuildReadiness(bool canBuild, string experienceId)
     {
-        ArgumentNullException.ThrowIfNull(experienceId);
-        using TempWorkspace workspace = TempWorkspace.Create("replace-selection-tab");
-        MainWindowViewModel shell;
-        if (canBuild && experienceId == ExperienceIds.GeneralReplace)
-        {
-            CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
-                false, BuiltInCanonicalCapabilityPolicy.Load(), TestContext.Current.CancellationToken);
-            shell = await PresentationTestHost.CreateViewModelAsync(host, TestContext.Current.CancellationToken);
-        }
-        else
-        {
-            shell = await PresentationTestHost.CreateViewModelAsync(TestContext.Current.CancellationToken);
-        }
+        MainWindowViewModel shell = await PresentationTestHost.CreateViewModelAsync(TestContext.Current.CancellationToken);
         shell.WorkflowSession.SelectedIc = "NT51926";
         OpenReplace(shell, experienceId);
-        if (experienceId == ExperienceIds.CtrlRamReplace)
+        if (canBuild)
         {
             await XamlControlStyleContractTests.LoadNt51950GoldenCtrlRamInputsAsync(
                 shell, TestContext.Current.CancellationToken);
-        }
-        else if (canBuild)
-        {
-            await shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
-                workspace.Write("base.bin", CreatePattern(0x40000, 0x26)),
-                TestContext.Current.CancellationToken);
-            GeneralReplaceMappingViewModel mapping = Assert.Single(shell.Replace.GeneralReplaceMappings);
-            mapping.TargetStartAddress = "0x3E020";
-            mapping.Length = "0x2";
-            await shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
-                workspace.Write("replacement.bin", [0xA5, 0x5A]),
-                TestContext.Current.CancellationToken);
         }
 
         Assert.Equal(canBuild, shell.Replace.CanBuildReplace);

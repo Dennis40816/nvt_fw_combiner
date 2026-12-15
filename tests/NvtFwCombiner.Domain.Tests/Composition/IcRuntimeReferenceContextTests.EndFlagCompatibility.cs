@@ -31,7 +31,7 @@ public sealed partial class IcRuntimeReferenceContextTests
             string[] modeIds =
             [
                 ExperienceIds.StandardMerge, ExperienceIds.AbMerge,
-                ExperienceIds.GeneralReplace, ExperienceIds.CtrlRamReplace,
+                ExperienceIds.CtrlRamReplace,
             ];
             foreach (string familyId in FirmwareNvtEndFlagMigration.LegacyCompatibilityFamilyIds)
             {

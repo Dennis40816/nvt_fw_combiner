@@ -214,10 +214,9 @@ public sealed partial class CompositionIssueSnapshotTests
         Assert.Null(status.AcceptedBytes);
     }
 
-    /// <summary>General Merge and Replace declare no TP SVN value even when their bytes resemble a stamp.</summary>
+    /// <summary>General Merge declares no TP SVN value even when their bytes resemble a stamp.</summary>
     [Theory]
     [InlineData(ExperienceIds.GeneralMerge)]
-    [InlineData(ExperienceIds.GeneralReplace)]
     public void GeneralSessionHasNoTpSvnInputs(string workflowId)
     {
         ActiveSessionSnapshot session = TpSvnSession(workflowId: workflowId);

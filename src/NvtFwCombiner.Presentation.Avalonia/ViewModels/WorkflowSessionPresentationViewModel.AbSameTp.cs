@@ -1,5 +1,3 @@
-using NvtFwCombiner.Domain.Composition;
-
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class WorkflowSessionPresentationViewModel
@@ -18,12 +16,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
         if (ActiveInspectionContext is not { IsAbMerge: true } context ||
             !_merge.UseSameTpForAbMerge ||
-            !_merge.AbMergeSlotsByAddressSpace.TryGetValue(
-                CompositionAddressSpaceIds.TpAInput,
-                out FirmwareSlotViewModel? tpA) ||
-            !_merge.AbMergeSlotsByAddressSpace.TryGetValue(
-                CompositionAddressSpaceIds.TpBInput,
-                out FirmwareSlotViewModel? tpB))
+            _merge.AbTpSlots is not ({ } tpA, { } tpB))
         {
             return;
         }

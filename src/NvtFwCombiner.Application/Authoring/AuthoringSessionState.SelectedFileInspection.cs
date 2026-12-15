@@ -1,6 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Authoring;
@@ -419,16 +418,7 @@ public sealed partial class AuthoringSessionState
                 lease.SelectedPath,
                 inspection.FileStamp);
             GeneralMappingDraftState? generalMappings = GetGeneralMappings(_current.DraftState);
-            bool isGeneralMappingSlot = generalMappings?.Rows.Any(row =>
-                StringComparer.Ordinal.Equals(row.MappingId, lease.DefinitionId)) == true;
-            bool isGeneralReferenceSlot = _current.ExactCapability?.CompiledComposition.Plan
-                    .OutputInitialization is { Kind: ImageInitializationKind.Reference } initialization &&
-                StringComparer.Ordinal.Equals(
-                    initialization.ReferenceSpaceId,
-                    lease.DefinitionId);
-            if (generalMappings is not null &&
-                acceptedDraft is null &&
-                (isGeneralMappingSlot || !isGeneralReferenceSlot))
+            if (generalMappings is not null && acceptedDraft is null)
             {
                 return Failure(
                     AuthoringSessionIssueCodes.StaleInspection,
@@ -622,19 +612,17 @@ public sealed partial class AuthoringSessionState
     {
         return draftState switch
         {
-            GeneralMappingDraftState mappings => mappings,
             GeneralMergeDraftState merge => merge.Mappings,
             _ => null,
         };
     }
 
-    private static AuthoringDraftState ReplaceGeneralMappings(
+    private static GeneralMergeDraftState ReplaceGeneralMappings(
         AuthoringDraftState draftState,
         GeneralMappingDraftState mappings)
     {
         return draftState switch
         {
-            GeneralMappingDraftState => mappings,
             GeneralMergeDraftState merge =>
                 new GeneralMergeDraftState(
                     merge.OutputInitializer,
@@ -652,7 +640,6 @@ public sealed partial class AuthoringSessionState
     {
         GeneralMappingDraftRow? selected = draft.Rows.SingleOrDefault(row =>
             StringComparer.Ordinal.Equals(row.MappingId, definitionId) &&
-            row.Source.Kind == GeneralMappingSourceKind.FileArtifact &&
             StringComparer.Ordinal.Equals(row.Source.Reference, selectedPath));
         return selected is null
             ? null
@@ -669,8 +656,7 @@ public sealed partial class AuthoringSessionState
         Func<GeneralMappingDraftRow, GeneralMappingDraftRow> replace)
     {
         GeneralMappingDraftRow? selected = draft.Rows.SingleOrDefault(row =>
-            StringComparer.Ordinal.Equals(row.MappingId, definitionId) &&
-            row.Source.Kind == GeneralMappingSourceKind.FileArtifact);
+            StringComparer.Ordinal.Equals(row.MappingId, definitionId));
         return selected is null
             ? null
             : new GeneralMappingDraftState(

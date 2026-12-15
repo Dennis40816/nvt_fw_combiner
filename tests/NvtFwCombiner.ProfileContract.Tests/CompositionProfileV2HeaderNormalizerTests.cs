@@ -65,12 +65,12 @@ public sealed class CompositionProfileV2HeaderNormalizerTests
     public void ExperienceMapsClosedPolicyTokens()
     {
         var document = new CompositionProfileExperienceDocument(
-            "general-replace",
+            "general-merge",
             "advanced",
             "user-defined",
             "extensible",
             "exact-count",
-            "experience.general-replace");
+            "experience.general-merge");
 
         (string ExperienceId, LayoutPolicy LayoutPolicy, InputPolicy InputPolicy) experience =
             CompositionProfileNormalizer.NormalizeExperience(document);

@@ -24,7 +24,6 @@ public sealed class DpRuntimeRetirementTests
             Assert.Null(rejected.Capability);
             Assert.Equal(CapabilityCatalogIssueCodes.RouteUnavailable, rejected.Issue!.Code);
         }
-        Assert.True(snapshot.SelectorPublication.IsWorkflowAuthorable("NT51926", ExperienceIds.GeneralReplace));
         Assert.True(snapshot.SelectorPublication.IsWorkflowAuthorable("NT51926", ExperienceIds.CtrlRamReplace));
         Assert.True(snapshot.SelectorPublication.IsWorkflowAuthorable("NT51926", ExperienceIds.StandardMerge));
         Assert.True(snapshot.SelectorPublication.IsWorkflowAuthorable("NT51950", ExperienceIds.AbMerge));

@@ -248,7 +248,6 @@ public sealed partial class IcRuleCompilerTests
                 SourceChecks = [],
                 Banks = [],
                 BankProcessing = [],
-                Recompute = null,
                 RegionIssues = [],
             },
             Plan = selection.Plan with

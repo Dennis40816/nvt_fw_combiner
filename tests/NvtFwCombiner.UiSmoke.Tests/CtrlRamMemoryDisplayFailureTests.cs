@@ -112,10 +112,6 @@ public sealed class CtrlRamMemoryDisplayFailureTests
                 Assert.Equal(ExperienceIds.CtrlRamReplace, shell.Replace.SelectedReplaceMode);
                 Assert.True(shell.Replace.CanBuildReplace, shell.Replace.ReplaceReadinessStatus);
                 Assert.Equal(OutputLayoutNoticeKind.Unavailable, shell.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
-                Assert.Contains(ExperienceIds.GeneralReplace, shell.Replace.ReplaceModeChoices);
-                shell.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-                Assert.Equal(ExperienceIds.GeneralReplace, shell.Replace.SelectedReplaceMode);
-                Assert.NotEqual(OutputLayoutNoticeKind.Unavailable, shell.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
             }
             Assert.Empty(shell.Reports.ReportHistoryEntries);
         }

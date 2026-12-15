@@ -16,7 +16,7 @@ public sealed partial class IcVendorOptionsDeclarationTests
         IcVendorCapability capability = Assert.Single(catalog.VendorCapabilities);
 
         Assert.Equal("inx", capability.VendorId);
-        Assert.Equal(94, catalog.PublishedRoutes.Length);
+        Assert.Equal(93, catalog.PublishedRoutes.Length);
         Assert.Equal(15, capability.RouteIds.Length);
         Assert.Equal(catalog.PublishedRoutes.Where(static route => route.Publication.Axes.WorkflowId == "standard-merge")
             .Select(static route => route.RouteId).Order(StringComparer.Ordinal), capability.RouteIds.Order(StringComparer.Ordinal));
@@ -31,7 +31,7 @@ public sealed partial class IcVendorOptionsDeclarationTests
             Snapshot().Where(static source => source.Path != "catalog/vendor-options.yaml")));
 
         Assert.Empty(catalog.VendorCapabilities);
-        Assert.Equal(94, catalog.PublishedRoutes.Length);
+        Assert.Equal(93, catalog.PublishedRoutes.Length);
     }
 
     /// <summary>Unknown references and unsupported workflows fail with a typed source issue.</summary>
@@ -74,7 +74,6 @@ public sealed partial class IcVendorOptionsDeclarationTests
     /// <summary>Existing AB Merge and Replace routes are not admitted as footer offers.</summary>
     [Theory]
     [InlineData("ab-merge")]
-    [InlineData("general-replace")]
     [InlineData("ctrlram-replace")]
     public void OtherWorkflowsFailClosed(string workflow)
     {

@@ -43,32 +43,12 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
             "V2 source envelope and firmware-version edit request."),
         ("BuiltInCtrlRamAuthoringAdapter.V2.cs", "CreateCompileRequest", "BuiltInV2BundleRegistry.All", 1,
             "V2 source envelope and firmware-version edit request."),
-        ("BuiltInFirmwareInspection.Metadata.cs", "TryResolveNumberTokenForFirmwareConfig", "CtrlRamV2RouteRegistry.TryResolve", 1,
-            "V2 CtrlRAM branch association for number suggestion."),
-        ("BuiltInGeneralAuthoringPlanner.cs", "CanPlanGeneralReplace", "BuiltInV2RegistrationRegistry.GeneralReplaceByIc", 1,
-            "V2 General Replace route availability."),
         ("BuiltInGeneralAuthoringPlanner.cs", "GetGeneralMergeAdmission", "BuiltInV2RegistrationRegistry.GeneralMergeByIc", 1,
             "V2 General Merge admission parent profile."),
-        ("BuiltInGeneralAuthoringPlanner.cs", "GetGeneralReplaceAdmission", "BuiltInV2RegistrationRegistry.GeneralReplaceByIc", 1,
-            "V2 General Replace admission parent profile."),
-        ("BuiltInGeneralAuthoringPlanner.cs", "GetGeneralReplaceAdmission", "registration.ExactParent.Admission", 1,
-            "V2 General Replace admission parent profile."),
         ("BuiltInGeneralAuthoringPlanner.cs", "PlanGeneralMerge", "BuiltInV2RegistrationRegistry.GeneralMergeByIc", 1,
             "V2 General Merge registration and current parent authority."),
-        ("BuiltInGeneralAuthoringPlanner.cs", "PlanGeneralReplace", "BuiltInV2RegistrationRegistry.GeneralReplaceByIc", 1,
-            "V2 General Replace admission and runtime authority."),
-        ("BuiltInGeneralAuthoringPlanner.cs", "PlanGeneralReplace", "registration.ExactParent.Admission", 1,
-            "V2 General Replace admission and runtime authority."),
-        ("BuiltInGeneralAuthoringPlanner.cs", "PlanGeneralReplace", "registration.ExactParent.Runtime", 1,
-            "V2 General Replace admission and runtime authority."),
         ("BuiltInGeneralAuthoringPlanner.GeneralMerge.V2.cs", "PlanGeneralMergeDraft", "registration.Bundle.GetGeneralMergeSavedRuleAdmissionContext", 1,
             "V2 Saved Rule current parent, profile-entry hash and logical compiler."),
-        ("BuiltInGeneralAuthoringPlanner.GeneralReplace.Readiness.cs", "TryResolveGeneralReplaceCompiledRoute", "registration.Compile", 1,
-            "V2 General Replace compiled profile and metadata identity."),
-        ("BuiltInGeneralAuthoringPlanner.GeneralReplace.Readiness.cs", "TryResolveGeneralReplaceCompiledRoute", "registration.CreateMetadataPlan", 1,
-            "V2 General Replace compiled profile and metadata identity."),
-        ("BuiltInGeneralAuthoringPlanner.GeneralReplace.Readiness.cs", "TryResolveGeneralReplaceRoute", "registration.GetMapVariants", 1,
-            "V2 General Replace map variants."),
         ("BuiltInV2BundlePreload.cs", "Run", "BuiltInV2BundleRegistry.TrustIndex", 1,
             "V2 preload trust index and installed bundles."),
         ("BuiltInV2BundlePreload.cs", "Run", "BuiltInV2BundleRegistry.All", 1,
@@ -89,8 +69,6 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
             "V2 map-bound compilation registration."),
         ("BuiltInV2RegistrationRegistry.cs", "GeneralMergeByIc", "BuiltInV2BundleRegistry.All", 1,
             "V2 General Merge bundle registrations."),
-        ("BuiltInV2RegistrationRegistry.cs", "GeneralReplaceByIc", "BuiltInV2BundleRegistry.All", 1,
-            "V2 General Replace bundle registrations."),
         ("BuiltInV2RegistrationRegistry.cs", "CreateRegistrations", "BuiltInV2BundleRegistry.All", 1,
             "V2 package trust index and registered bundles."),
         ("BuiltInV2RegistrationRegistry.cs", "SelectRegistrations", "BuiltInV2BundleRegistry.TrustIndex", 1,
@@ -145,12 +123,6 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
             "V2 General Merge publication identity."),
         ("CanonicalDynamicRouteInventory.cs", "ResolveGeneralMerge", "registration.Bundle.ContentHash", 1,
             "V2 General Merge publication identity."),
-        ("CanonicalDynamicRouteInventory.cs", "ResolveGeneralReplace", "BuiltInV2RegistrationRegistry.GeneralReplaceByIc", 1,
-            "V2 General Replace publication identity and map."),
-        ("CanonicalDynamicRouteInventory.cs", "ResolveGeneralReplace", "registration.GetMapVariants", 1,
-            "V2 General Replace publication identity and map."),
-        ("CanonicalDynamicRouteInventory.cs", "ResolveGeneralReplace", "registration.BundleContentHash", 1,
-            "V2 General Replace publication identity and map."),
         ("CanonicalDynamicRouteInventory.cs", "ResolveCtrlRam", "BuiltInV2BundleRegistry.All", 1,
             "V2 CtrlRAM compiler and publication identity."),
         ("CanonicalDynamicRouteInventory.cs", "CreateCtrlRamDefinitions", "BuiltInV2BundleRegistry.All", 1,
@@ -169,10 +141,6 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
             "V2 Saved Rule current parent, profile-entry hash and input policy."),
         ("SavedRuleV2Inspector.cs", "InspectGeneralMerge", "registration.Bundle.GetGeneralMergeSavedRuleAdmissionContext", 1,
             "V2 Saved Rule current parent, profile-entry hash and input policy."),
-        ("SavedRuleV2Inspector.cs", "InspectGeneralReplace", "BuiltInV2RegistrationRegistry.GeneralReplaceByIc", 1,
-            "V2 Saved Rule current parent and ADR 0091 earlier parents."),
-        ("SavedRuleV2Inspector.cs", "InspectGeneralReplace", "registration.SavedRuleAdmissionContext", 1,
-            "V2 Saved Rule current parent and ADR 0091 earlier parents."),
         ("V2BuiltInFirmwareSource.cs", "CreateCatalogBindings", "CanonicalDynamicRouteInventory.IsDynamic", 1,
             "V2 catalog, dynamic route and metadata delegates."),
         ("V2BuiltInFirmwareSource.cs", "CreateCatalogBindings", "CanonicalCompiledRouteInventory.Resolve", 1,
@@ -222,9 +190,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         ("BuiltInGeneralAuthoringPlanner.GeneralMerge.V2.cs", "IsExpectedGeneralMergeV2Candidate", "registration.ProfileId", 1, "Retained V2 data owner access."),
         ("BuiltInGeneralAuthoringPlanner.GeneralMerge.V2.cs", "IsExpectedGeneralMergeV2Candidate", "registration.ProfileVersion", 1, "Retained V2 data owner access."),
         ("BuiltInGeneralAuthoringPlanner.GeneralMerge.V2.cs", "PlanGeneralMergeDraft", "registration.ProfileId", 2, "Retained V2 data owner access."),
-        ("BuiltInGeneralAuthoringPlanner.GeneralReplace.Readiness.cs", "TryResolveGeneralReplaceRoute", "registration.IcId", 1, "Retained V2 data owner access."),
         ("BuiltInGeneralAuthoringPlanner.cs", "GetGeneralMergeAdmission", "registration.ProfileId", 1, "Retained V2 data owner access."),
-        ("BuiltInGeneralAuthoringPlanner.cs", "PlanGeneralReplace", "BuiltInTpFlashMapCatalog.GetRegionsOf", 2, "Retained V2 data owner access."),
         ("BuiltInV2Bundle.cs", "GetSelectedBundleEvidence", "bundle.GetLoadedEvidence", 1, "Retained V2 data owner access."),
         ("BuiltInV2Bundle.cs", "LoadCatalog", "ProfileBundleLoader.Load", 1, "Retained V2 data owner access."),
         ("BuiltInV2Bundle.cs", "LoadSelected", "ProfileBundleLoader.Load", 2, "Retained V2 data owner access."),
@@ -238,18 +204,14 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         ("BuiltInV2DynamicCompilationAdapter.cs", "GetMapSelectionPrerequisite", "registration.MapSelectionPrerequisite", 1, "Retained V2 data owner access."),
         ("BuiltInV2DynamicCompilationAdapter.cs", "TryGetAbAuthoringDefinition", "registration.TryGetAbAuthoringDefinition", 1, "Retained V2 data owner access."),
         ("BuiltInV2DynamicCompilationAdapter.cs", "TryGetSourceEnvelopeMapVariant", "registration.SourceEnvelopeBinding", 1, "Retained V2 data owner access."),
-        ("BuiltInV2RegistrationRegistry.cs", "BundleContentHash", "Bundle.ContentHash", 1, "Retained V2 data owner access."),
         ("BuiltInV2RegistrationRegistry.cs", "BundleContentHash", "_bundle.ContentHash", 1, "Retained V2 data owner access."),
-        ("BuiltInV2RegistrationRegistry.cs", "Compile", "Bundle.CompileRuntimeReferenceReplace", 1, "Retained V2 data owner access."),
         ("BuiltInV2RegistrationRegistry.cs", "CompileDeclaration", "_bundle.Compile", 1, "Retained V2 data owner access."),
         ("BuiltInV2RegistrationRegistry.cs", "CompileDeclaration", "_bundle.CompileAbMergeFunctionOpen", 1, "Retained V2 data owner access."),
         ("BuiltInV2RegistrationRegistry.cs", "CreateExactMapMetadataPlan", "_bundle.CreateDeclaredMetadataPlan", 1, "Retained V2 data owner access."),
-        ("BuiltInV2RegistrationRegistry.cs", "CreateMetadataPlan", "Bundle.CreateMetadataPlan", 1, "Retained V2 data owner access."),
         ("BuiltInV2RegistrationRegistry.cs", "CreateMetadataPlan", "_bundle.CreateMetadataPlan", 1, "Retained V2 data owner access."),
         ("BuiltInV2RegistrationRegistry.cs", "GetFirmwareFamily", "_bundle.GetFirmwareFamily", 1, "Retained V2 data owner access."),
         ("BuiltInV2RegistrationRegistry.cs", "GetMapBoundDeclaration", "_bundle.GetMapBoundDeclaration", 1, "Retained V2 data owner access."),
         ("BuiltInV2RegistrationRegistry.cs", "GetMapCapacities", "_bundle.GetMapCapacities", 1, "Retained V2 data owner access."),
-        ("BuiltInV2RegistrationRegistry.cs", "GetMapVariants", "Bundle.GetMapVariants", 1, "Retained V2 data owner access."),
         ("BuiltInV2RegistrationRegistry.cs", "GetMapVariants", "_bundle.GetMapVariants", 1, "Retained V2 data owner access."),
         ("BuiltInV2RegistrationRegistry.cs", "HasReportClassificationMetadata", "_bundle.ProfileDeclaresMetadataPurpose", 1, "Retained V2 data owner access."),
         ("BuiltInV2RegistrationRegistry.cs", "InputSelectionGroupMemberSlotIds", "_bundle.GetInputSelectionGroupMemberSlotIds", 1, "Retained V2 data owner access."),
@@ -277,8 +239,6 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         ("CanonicalDynamicRouteInventory.cs", "ResolveCtrlRam", "bundle.ContentHash", 1, "Retained V2 data owner access."),
         ("CanonicalDynamicRouteInventory.cs", "ResolveGeneralMerge", "registration.ProfileId", 1, "Retained V2 data owner access."),
         ("CanonicalDynamicRouteInventory.cs", "ResolveGeneralMerge", "registration.ProfileVersion", 1, "Retained V2 data owner access."),
-        ("CanonicalDynamicRouteInventory.cs", "ResolveGeneralReplace", "registration.ProfileId", 1, "Retained V2 data owner access."),
-        ("CanonicalDynamicRouteInventory.cs", "ResolveGeneralReplace", "registration.ProfileVersion", 1, "Retained V2 data owner access."),
         ("CanonicalDynamicRouteInventory.cs", "ResolveSelectionGroup", "registration.InputSelectionGroupMemberSlotIds", 1, "Retained V2 data owner access."),
         ("CanonicalDynamicRouteInventory.cs", "ResolveSelectionGroup", "registration.ProfileId", 1, "Retained V2 data owner access."),
         ("CanonicalDynamicRouteInventory.cs", "ResolveSelectionGroup", "registration.ProfileVersion", 1, "Retained V2 data owner access."),
@@ -301,7 +261,6 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         ("CtrlRamV2RouteRegistry.cs", "ValidateMemoryLayoutContext", "standardRegistration.WorkflowId", 1, "Retained V2 data owner access."),
         ("CtrlRamV2RouteRegistry.cs", "ValidateReportMetadataCounterpart", "standardRegistration.HasReportClassificationMetadata", 1, "Retained V2 data owner access."),
         ("CtrlRamV2RouteRegistry.cs", "ValidateReportMetadataCounterpart", "standardRegistration.IcId", 1, "Retained V2 data owner access."),
-        ("GeneralReplaceV2Registration.PublishedParents.cs", "CreateExactParent", "Bundle.GetGeneralReplaceExactParent", 1, "Retained V2 data owner access."),
         ("IcBuiltInFirmwareSource.Tools.cs", "ReadPostbuildProfile", "BuiltInPostbuildProfileCatalog.All", 1, "Retained V2 data owner access."),
         ("IcBuiltInFirmwareSource.Tools.cs", "ReadTpFlashMap", "BuiltInTpFlashMapCatalog.TrySelect", 1, "Retained V2 data owner access."),
         ("V2BuiltInFirmwareSource.Tools.cs", "ReadPostbuildProfile", "BuiltInPostbuildProfileCatalog.All", 1, "Retained V2 data owner access."),
@@ -333,7 +292,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         Assert.All(RemainingV2Reads, static point => Assert.False(string.IsNullOrWhiteSpace(point.Fact)));
         Assert.All(RemainingV2Reads, point => Assert.True(File.Exists(Path.Combine(root, CompositionPath, point.File)), point.File));
         Assert.Empty(unexpected);
-        Assert.True(RemainingV2Reads.Sum(static point => point.Count) <= 234, "Frozen total: 234 V2 reads; lower it as reads migrate.");
+        Assert.True(RemainingV2Reads.Sum(static point => point.Count) <= 202, "Frozen total: 202 V2 reads; lower it as reads migrate.");
     }
 
     /// <summary>The same listed consumer cannot add a read, move it to a new member or read a new symbol.</summary>
@@ -378,7 +337,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
     [InlineData("Accept(ProfileBundleFileSnapshot.TryReadPrebuilt);")]
     [InlineData("Accept(ProfileBundleFileSnapshot.ReadManifest);")]
     [InlineData("Accept(AcceptedPrebuiltProfileCatalog.TryAccept);")]
-    [InlineData("BuiltInV2Bundle Bundle; Accept(Bundle.GetGeneralReplaceExactParent);")]
+    [InlineData("BuiltInV2Bundle Bundle; Accept(Bundle.GetGeneralMergeSavedRuleAdmissionContext);")]
     [InlineData("BuiltInV2Bundle _bundle; _ = _bundle.GetMapVariants();")]
     [InlineData("BuiltInV2Registration renamed; Accept(renamed.CreateExactMapMetadataPlan);")]
     [InlineData("BuiltInV2Registration renamed; _ = $\"{renamed.IcId}\";")]
@@ -427,11 +386,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         string code = V2Comments().Replace(source, static match => new string('\n', match.Value.Count(static value => value == '\n')));
         Match[] members = [.. V2ConsumerMembers().Matches(code).Cast<Match>()];
         Dictionary<(string Member, string Read), int> counts = [];
-        Match[] declarations = [.. V2ReceiverDeclarations().Matches(code).Cast<Match>(),
-            .. code.Contains("partial class GeneralReplaceV2Registration", StringComparison.Ordinal)
-                ? V2ReceiverDeclarations().Matches(ReadText("src/" + CompositionPath + "BuiltInV2RegistrationRegistry.cs"))
-                    .Where(static declaration => declaration.Groups["field"].Success)
-                : []];
+        Match[] declarations = [.. V2ReceiverDeclarations().Matches(code).Cast<Match>()];
         Dictionary<string, string> receivers = declarations
             .GroupBy(static declaration => declaration.Groups["name"].Value, StringComparer.Ordinal)
             .ToDictionary(static group => group.Key, static group => group.First().Groups["type"].Value, StringComparer.Ordinal);
@@ -443,7 +398,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
             }
         }
         string instancePattern = receivers.Count == 0 ? "(?!)" : @"(?<![\w.])(?:" +
-            string.Join('|', receivers.Keys.Select(Regex.Escape)) + @")\s*\.\s*(?:Bundle\s*\.\s*\w+|ExactParent\s*\.\s*\w+|\w+)";
+            string.Join('|', receivers.Keys.Select(Regex.Escape)) + @")\s*\.\s*(?:Bundle\s*\.\s*\w+|\w+)";
         Regex symbols = new(V2ReadSymbols().ToString() + "|" + instancePattern, RegexOptions.CultureInvariant);
         foreach (Match read in symbols.Matches(code))
         {
@@ -480,14 +435,14 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex V2ConsumerMembers();
 
-    [GeneratedRegex(@"\b(?:BuiltInV2BundleRegistry|BuiltInV2RegistrationRegistry|BuiltInV2StandardMergeDiscovery|CtrlRamV2RouteRegistry|CanonicalCompiledRouteInventory|CanonicalDynamicRouteInventory|CanonicalFullImageMetadataInventory|CanonicalCapabilityDisclosureInventory|ProfileBundlePackageTrustIndexLoader|PrebuiltProfileCatalogCodec|ProfileBundleFileSnapshot|ProfileBundleLoader|AcceptedPrebuiltProfileCatalog|BuiltInPostbuildProfileCatalog|BuiltInTpFlashMapCatalog)\b(?:\s*\.\s*\w+)?|\bregistration\s*\.\s*(?:Bundle\s*\.\s*\w+|ExactParent\s*\.\s*\w+|SavedRuleAdmissionContext|Compile|GetMapVariants|CreateMetadataPlan|BundleContentHash|ProfileContentHash)|\bpostbuildProfile\s*\.\s*FirmwareConfigWriteRoute",
+    [GeneratedRegex(@"\b(?:BuiltInV2BundleRegistry|BuiltInV2RegistrationRegistry|BuiltInV2StandardMergeDiscovery|CtrlRamV2RouteRegistry|CanonicalCompiledRouteInventory|CanonicalDynamicRouteInventory|CanonicalFullImageMetadataInventory|CanonicalCapabilityDisclosureInventory|ProfileBundlePackageTrustIndexLoader|PrebuiltProfileCatalogCodec|ProfileBundleFileSnapshot|ProfileBundleLoader|AcceptedPrebuiltProfileCatalog|BuiltInPostbuildProfileCatalog|BuiltInTpFlashMapCatalog)\b(?:\s*\.\s*\w+)?|\bregistration\s*\.\s*(?:Bundle\s*\.\s*\w+|GetMapVariants|CreateMetadataPlan|BundleContentHash|ProfileContentHash)|\bpostbuildProfile\s*\.\s*FirmwareConfigWriteRoute",
         RegexOptions.CultureInvariant)]
     private static partial Regex V2ReadSymbols();
 
     [GeneratedRegex(@"//[^\r\n]*|/\*[\s\S]*?\*/", RegexOptions.CultureInvariant)]
     private static partial Regex V2Comments();
 
-    [GeneratedRegex(@"(?<field>^    (?:private|internal)\s+(?:readonly\s+)?)?\b(?<type>BuiltInV2Bundle|BuiltInV2Registration|GeneralMergeV2CandidateRegistration|GeneralReplaceV2Registration)\??\s+(?<name>\w+)\b(?!\s*\()", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<field>^    (?:private|internal)\s+(?:readonly\s+)?)?\b(?<type>BuiltInV2Bundle|BuiltInV2Registration|GeneralMergeV2CandidateRegistration)\??\s+(?<name>\w+)\b(?!\s*\()", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex V2ReceiverDeclarations();
 
     [GeneratedRegex(@"\b(?<name>\w+)\s*=\s*(?<origin>\w+)\s*;", RegexOptions.CultureInvariant)]
