@@ -10,7 +10,7 @@ using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using NvtFwCombiner.Presentation.Avalonia.Behaviors;
+using Nvt.Core.Avalonia.Focus;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using ShapePath = Avalonia.Controls.Shapes.Path;

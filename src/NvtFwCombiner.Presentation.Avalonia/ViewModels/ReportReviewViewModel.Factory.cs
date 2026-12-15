@@ -84,6 +84,7 @@ internal sealed partial class ReportReviewViewModel
         ShellLanguage language,
         CancellationToken cancellationToken)
     {
+        var text = ShellTextResources.For(language);
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         cancellationToken.ThrowIfCancellationRequested();
         byte[] utf8 = StrictUtf8.GetBytes(json);
@@ -116,7 +117,7 @@ internal sealed partial class ReportReviewViewModel
                 language,
                 cancellationToken);
             IReadOnlyList<ReportLineViewModel> issues = ParseIssues(root, language, cancellationToken);
-            string status = unknown ? T(language, "Unknown", "未知") : CreateStatus(issues, language);
+            string status = unknown ? text.Get("UnknownLabel") : CreateStatus(issues, language);
             cancellationToken.ThrowIfCancellationRequested();
 
             return new ReportReviewViewModel(
@@ -130,7 +131,7 @@ internal sealed partial class ReportReviewViewModel
                 compositionKind,
                 runId,
                 startedAt,
-                unknown ? T(language, "Incomplete report", "不完整的報告") : $"{profileId} ({icId})",
+                unknown ? text.Get("ReportIncomplete") : $"{profileId} ({icId})",
                 unknown ? sourceName : $"{compositionKind} / {experienceId} / {Shorten(runId, 18)} / {ReportHistoryEntryViewModel.FormatRunDate(startedAt)}",
                 status,
                 ParseOutput(root),
@@ -157,9 +158,10 @@ internal sealed partial class ReportReviewViewModel
 
     private static ReportReviewViewModel Unknown(string sourceName, long bytes, ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         return new ReportReviewViewModel(false, sourceName, bytes,
             string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
-            T(language, "Incomplete report", "不完整的報告"), sourceName, T(language, "Unknown", "未知"),
+            text.Get("ReportIncomplete"), sourceName, text.Get("UnknownLabel"),
             string.Empty, string.Empty, 0, null, string.Empty, string.Empty, null,
             [], [], [], OutputDifferenceProjection.Empty, [], language, isOutcomeUnknown: true);
     }
@@ -172,6 +174,7 @@ internal sealed partial class ReportReviewViewModel
         string? status = null,
         ShellLanguage language = ShellLanguage.English)
     {
+        var text = ShellTextResources.For(language);
         return new ReportReviewViewModel(
             false, sourceName, null,
             string.Empty,
@@ -181,9 +184,9 @@ internal sealed partial class ReportReviewViewModel
             string.Empty,
             string.Empty,
             string.Empty,
-            T(language, "Report could not be loaded", "無法載入報告"),
+            text.Get("ReportLoadError"),
             sourceName,
-            status ?? T(language, "Invalid report file", "無效的報告檔"),
+            status ?? text.Get("ReportInvalidFile"),
             string.Empty,
             string.Empty,
             0,

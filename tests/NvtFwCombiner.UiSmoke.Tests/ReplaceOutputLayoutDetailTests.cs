@@ -21,7 +21,7 @@ public sealed class ReplaceOutputLayoutDetailTests
     [InlineData(true)]
     public async Task CtrlRamRowsKeepOverviewSectionFactsAndNumberedTitles(bool chinese)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("replace-layout-section-facts");
+        using var workspace = TempWorkspace.Create("replace-layout-section-facts");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace, chinese: chinese);
         await XamlControlStyleContractTests.LoadNt51950GoldenCtrlRamInputsAsync(host.Shell, TestContext.Current.CancellationToken);
         await host.SettleAsync();
@@ -62,12 +62,12 @@ public sealed class ReplaceOutputLayoutDetailTests
     [InlineData(true)]
     public async Task ZoomSelectionBelongsToTheCurrentRowAndEscapeReachesItsHost(bool bankB)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("replace-layout-zoom-indices");
+        using var workspace = TempWorkspace.Create("replace-layout-zoom-indices");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
         await ReplaceOutputLayoutScenarios.LoadAbAsync(host);
         host.Shell.Replace.IsViewingCtrlRamBankB = bankB;
         host.Render();
-        OutputLayoutPreparedLaneLink link = host.Model.LaneLinks.First(static item => item.Lane.Ranges.Count > 1);
+        OutputLayoutLaneLink link = host.Model.LaneLinks.First(static item => item.Lane.Ranges.Count > 1);
         for (int index = 0; index < link.Lane.Ranges.Count; index++)
         {
             MemoryCoverageSegmentViewModel member = link.Lane.Ranges[index];
@@ -76,7 +76,7 @@ public sealed class ReplaceOutputLayoutDetailTests
             Control body = OutputLayoutPanelTestHost.Body(row);
             CtrlRamZoomBar zoom = Assert.Single(body.GetVisualDescendants().OfType<CtrlRamZoomBar>());
             Assert.Equal(index, zoom.SelectedIndex);
-            Assert.Same(link.Zoom, zoom.Data);
+            Assert.Same(link.Lane, zoom.Lane);
             Button position = Assert.Single(zoom.GetVisualDescendants().OfType<Button>(),
                 static button => AutomationProperties.GetAutomationId(button) == "CtrlRamZoom.Position");
             Assert.True(position.Focus());

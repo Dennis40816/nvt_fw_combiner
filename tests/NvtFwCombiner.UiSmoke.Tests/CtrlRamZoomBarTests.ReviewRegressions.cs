@@ -25,14 +25,14 @@ public sealed partial class CtrlRamZoomBarTests
     [InlineData(ReplaceRegionGroup.Other, true)]
     public void NeutralLaneUsesItsTitleInsteadOfTheBarAnchor(ReplaceRegionGroup group, bool chinese)
     {
-        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         MemoryFocusLaneViewModel lane = DetailedLane(group, text);
         Assert.Equal("•", lane.PositionLabel);
-        using OutputLayoutPartsTestHost host = new(CtrlRamZoomDisplay.FromLane(lane));
+        using OutputLayoutPartsTestHost host = new(lane);
         host.Zoom.Labels = text;
         host.Layout();
         Button position = host.Find<Button>("CtrlRamZoom.Position");
-        Assert.Equal($"{lane.Title} · {text.MemoryCtrlRamDetailLabel} · {host.Zoom.Data!.SizeLabel} · flash",
+        Assert.Equal($"{lane.Title} · {text.MemoryCtrlRamDetailLabel} · 1 KiB · flash",
             Assert.IsType<TextBlock>(position.Content).Text);
         Assert.Equal($"{lane.Title} · {text.MemoryCtrlRamDetailLabel} · flash · {lane.RangeLabel}",
             ControlAutomationPeer.CreatePeerForElement(position).GetName());
@@ -44,7 +44,7 @@ public sealed partial class CtrlRamZoomBarTests
     {
         using OutputLayoutPartsTestHost host = new(null);
         host.Window.IsEnabled = false;
-        host.Zoom.Data = CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane());
+        host.Zoom.Lane = OutputLayoutPartsTestHost.Lane();
         host.Layout();
         Button position = host.Find<Button>("CtrlRamZoom.Position");
         Assert.False(position.IsEffectivelyEnabled);
@@ -64,24 +64,17 @@ public sealed partial class CtrlRamZoomBarTests
     [AvaloniaFact]
     public void SelectionDoesNotRenderADetailSectionAndRetainsCompleteHostFacts()
     {
-        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        var text = ShellTextResources.For(ShellLanguage.English);
         MemoryFocusLaneViewModel lane = DetailedLane(ReplaceRegionGroup.Master, text);
-        using OutputLayoutPartsTestHost host = new(CtrlRamZoomDisplay.FromLane(lane));
+        using OutputLayoutPartsTestHost host = new(lane);
         double height = host.Zoom.Bounds.Height;
         host.Zoom.SelectedIndex = 0;
         host.Layout();
         Assert.Equal(height, host.Zoom.Bounds.Height);
         Assert.DoesNotContain(host.Zoom.GetVisualDescendants().OfType<TextBlock>(),
             block => block.IsEffectivelyVisible && block.Text == lane.Ranges[0].Detail);
-        CtrlRamZoomSlice item = Assert.Single(host.Zoom.Data!.Slices);
-        MemoryCoverageSegmentViewModel original = Assert.Single(lane.Ranges);
-        Assert.Equal(original.SourceLabel, item.SourceLabel);
-        Assert.Equal(original.SourceFieldLabel, item.SourceFieldLabel);
-        Assert.Equal(original.Detail, item.Detail);
-        Assert.Equal(original.PreservationSummary, item.PreservationSummary);
-        Assert.Equal(original.DetailsLabel, item.DetailsLabel);
-        Assert.Equal(original.PreservationDetails, item.PreservationDetails);
-        Assert.Equal(original.ProcessingFacts, item.ProcessingFacts);
+        MemoryCoverageSegmentViewModel item = Assert.Single(host.Zoom.Lane!.Ranges);
+        Assert.Same(Assert.Single(lane.Ranges), item);
         Assert.NotEmpty(item.PreservationDetails);
         Assert.NotEmpty(item.ProcessingFacts);
     }
@@ -92,7 +85,7 @@ public sealed partial class CtrlRamZoomBarTests
     [InlineData(true)]
     public void RepublishingDataPreservesBoundSelectionAndFocusOnTheEquivalentTarget(bool tiny)
     {
-        using OutputLayoutPartsTestHost host = new(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane(tiny: !tiny)));
+        using OutputLayoutPartsTestHost host = new(OutputLayoutPartsTestHost.Lane(tiny: !tiny));
         OutputLayoutPartsSelection selection = new() { Index = 1 };
         using IDisposable binding = host.Zoom.Bind(CtrlRamZoomBar.SelectedIndexProperty,
             new Binding(nameof(selection.Index)) { Source = selection });
@@ -103,7 +96,7 @@ public sealed partial class CtrlRamZoomBarTests
         };
         Button old = host.Find<Button>($"CtrlRamZoom.{(!tiny ? "Tiny" : "Slice")}.1");
         Assert.True(old.Focus());
-        host.Zoom.Data = CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane(tiny: tiny, chinese: true));
+        host.Zoom.Lane = OutputLayoutPartsTestHost.Lane(tiny: tiny, chinese: true);
         host.Layout();
         Assert.Equal(1, selection.Index);
         Assert.Equal(1, host.Zoom.SelectedIndex);
@@ -119,7 +112,7 @@ public sealed partial class CtrlRamZoomBarTests
     [AvaloniaFact]
     public void EscapeBubblesOnlyWhenThereIsNoSelectedBlock()
     {
-        using OutputLayoutPartsTestHost host = new(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane()));
+        using OutputLayoutPartsTestHost host = new(OutputLayoutPartsTestHost.Lane());
         int escapes = 0;
         host.Window.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
@@ -139,7 +132,7 @@ public sealed partial class CtrlRamZoomBarTests
     [AvaloniaFact]
     public void ResizeTransfersFocusAndExcludesUnlabelledRailButtonsFromAutomation()
     {
-        using OutputLayoutPartsTestHost host = new(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane()));
+        using OutputLayoutPartsTestHost host = new(OutputLayoutPartsTestHost.Lane());
         Button rail = host.Find<Button>("CtrlRamZoom.Slice.0");
         Button tiny = host.Find<Button>("CtrlRamZoom.Tiny.0");
         host.Zoom.SelectedIndex = 0;
@@ -167,8 +160,8 @@ public sealed partial class CtrlRamZoomBarTests
     [InlineData(true)]
     public void ZoomHeadingReusesTheExistingDetailLabel(bool chinese)
     {
-        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
-        using OutputLayoutPartsTestHost host = new(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane()));
+        var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        using OutputLayoutPartsTestHost host = new(OutputLayoutPartsTestHost.Lane());
         host.Zoom.Labels = text;
         host.Layout();
         Button position = host.Find<Button>("CtrlRamZoom.Position");
