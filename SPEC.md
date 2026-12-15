@@ -1867,7 +1867,8 @@ to each `0.10.x` version.
     resolved placement delta for block placement and only the explicitly
     selected stored start-address fields.
 21. Current NT51929-family TPB placement delta is `+0x40000`; current NT51950
-    AB variants use `+0x40000`; NT51951 uses `+0x80000`. These accepted facts
+    AB variants use `+0x40000` for the 512 KiB single-IC variant and `+0x80000`
+    for the 1 MiB cascade variant; NT51951 uses `+0x80000`. These accepted facts
     remain subject to the normal firmware evidence and profile promotion gates.
 22. Among current AB profiles, POSTBUILD is declared only for NT51950/NT51951
     and is TP-only. A staged A/B transport container does not grant DP mutation
