@@ -24,3 +24,9 @@ panel. Nothing visible changes. So `visual / baseline` is
 expected to fail on about half of its runs. It is optional and does not block a merge.
 Next: NFC refactor tracker item 90, for Codex after the 1.3.0 freeze. A possible fix is to render each
 capture from scratch (RenderTargetBitmap) instead of reading the window's last frame. This is not proven.
+Fix (2026-12-16, tracker item 90): after the settle wait, `CaptureSettledFrameAsync` renders the whole
+window with the product's `DesktopScreenshotCapture.Render(MainWindow)` on a new RenderTargetBitmap.
+It no longer reads the window's last composed frame. In 10 local runs on 1.3.0 166131482, all 47 PNGs
+had the same SHA-256 in every run, including the three gen-flash screens. The 47 new PNGs are
+pixel-identical to an earlier capture of the old code (8816c61e6, run 1 of 6).
+The hosted `visual / baseline` run is pending. Status stays `fixing` until it passes.

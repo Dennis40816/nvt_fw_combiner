@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using NvtFwCombiner.Presentation.Avalonia;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -17,7 +18,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// </remarks>
 internal static class PngCaptureExtensions
 {
-    internal static async Task<Bitmap> CaptureSettledFrameAsync(this Window window, string name)
+    internal static async Task<Bitmap> CaptureSettledFrameAsync(this MainWindow window, string name)
     {
         var elapsed = Stopwatch.StartNew();
         while (true)
@@ -48,9 +49,8 @@ internal static class PngCaptureExtensions
             }
             if (pending is null)
             {
-                Bitmap? frame = window.CaptureRenderedFrame();
-                Assert.NotNull(frame);
-                return frame;
+                // Render the whole window on a fresh surface, independent of earlier dirty regions.
+                return new DesktopScreenshotCapture().Render(window);
             }
             Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(10),
                 $"Capture '{name}' did not settle within 10 seconds: {pending}");
