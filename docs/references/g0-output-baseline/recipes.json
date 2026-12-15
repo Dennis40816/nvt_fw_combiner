@@ -3,36 +3,6 @@
   "purpose": "Baseline input provenance only; not Golden, parity or support evidence. All 93 routes declare one kind. Derived operations execute in list order: copy half-open repository-artifact ranges to targetOrder offsets in the prepared input file, or apply declared fill/literal bytes; copyCount equals targetOrder length. No firmware-field interpretation. Synthetic patterns use (seed + index * step) modulo 256 and ordered literal overlays. CLI/Application own all Merge/Replace, bank, CRC/header and naming logic. Generated inputs exist only in the external test area.",
   "recipes": [
     {
-      "routeId": "route-7-nt51917-16-customized-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "7e9b1c986fd86e445cd10d8db3c2754334a944b2a171ca9289d69311ddef7706",
-      "kind": "synthetic",
-      "size": 4,
-      "fill": 0,
-      "inputs": [
-        {
-          "name": "source.bin",
-          "size": 2,
-          "pattern": {
-            "seed": 16,
-            "step": 1
-          }
-        }
-      ],
-      "bindings": [
-        {
-          "input": "source.bin",
-          "option": "--mapping",
-          "sourceStart": 0,
-          "targetStart": 1,
-          "length": 2
-        }
-      ],
-      "inventory": {
-        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
-        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
-      }
-    },
-    {
       "routeId": "route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k",
       "capabilityFingerprint": "50062baa4348b6afca21ebf29703d7b527f9d3ffb0b017268ec0ea209411eedc",
       "kind": "native",
@@ -347,8 +317,8 @@
       }
     },
     {
-      "routeId": "route-7-nt51919-16-customized-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "a02e60567e63e63cb2f604adff79208be2be0a6699a74c1e8ba1789cd35b341d",
+      "routeId": "route-7-nt51917-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "7e9b1c986fd86e445cd10d8db3c2754334a944b2a171ca9289d69311ddef7706",
       "kind": "synthetic",
       "size": 4,
       "fill": 0,
@@ -584,18 +554,8 @@
       ]
     },
     {
-      "routeId": "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k",
-      "capabilityFingerprint": "1e112df57b44d5d432a35ca79f710e19801ffb84cb5ed85324a22b5b57785bdc",
-      "kind": "native",
-      "source": "route-evidence",
-      "inventory": {
-        "reason": "Unchanged repository artifacts; native input provenance.",
-        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
-      }
-    },
-    {
-      "routeId": "route-7-nt51923-16-customized-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "8982042d645f588d0077a8790d5315ae68cf515379ed6b0d97062a8573199251",
+      "routeId": "route-7-nt51919-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "a02e60567e63e63cb2f604adff79208be2be0a6699a74c1e8ba1789cd35b341d",
       "kind": "synthetic",
       "size": 4,
       "fill": 0,
@@ -621,6 +581,16 @@
       "inventory": {
         "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
         "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k",
+      "capabilityFingerprint": "1e112df57b44d5d432a35ca79f710e19801ffb84cb5ed85324a22b5b57785bdc",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
       }
     },
     {
@@ -671,6 +641,36 @@
       "inventory": {
         "reason": "Unchanged repository artifacts; native input provenance.",
         "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51923-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "8982042d645f588d0077a8790d5315ae68cf515379ed6b0d97062a8573199251",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
       }
     },
     {
@@ -802,36 +802,6 @@
       }
     },
     {
-      "routeId": "route-7-nt51926-16-customized-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "5448dc13b7aa1f9056f8392cf8af1283e46fe67a5acca6010378ebf54669bfd1",
-      "kind": "synthetic",
-      "size": 4,
-      "fill": 0,
-      "inputs": [
-        {
-          "name": "source.bin",
-          "size": 2,
-          "pattern": {
-            "seed": 16,
-            "step": 1
-          }
-        }
-      ],
-      "bindings": [
-        {
-          "input": "source.bin",
-          "option": "--mapping",
-          "sourceStart": 0,
-          "targetStart": 1,
-          "length": 2
-        }
-      ],
-      "inventory": {
-        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
-        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
-      }
-    },
-    {
       "routeId": "route-7-nt51926-14-standard-merge-13-selector-free-27-nt51926-standard-merge-256k",
       "capabilityFingerprint": "a240b000c6fd6b6fe6e63d6a63eccacfa8d805b9deae53823998c247cba00799",
       "kind": "native",
@@ -922,8 +892,8 @@
       }
     },
     {
-      "routeId": "route-7-nt51927-16-customized-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "b37d703e6573e3953ba5ea5f0aaa34f4771a0d36fcc5f96686195f8ab665092d",
+      "routeId": "route-7-nt51926-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "5448dc13b7aa1f9056f8392cf8af1283e46fe67a5acca6010378ebf54669bfd1",
       "kind": "synthetic",
       "size": 4,
       "fill": 0,
@@ -1266,8 +1236,8 @@
       }
     },
     {
-      "routeId": "route-7-nt51928-16-customized-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "fcf9cfd856a5355301ce789793a82416147fa2ebe890494da310a82267705be1",
+      "routeId": "route-7-nt51927-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "b37d703e6573e3953ba5ea5f0aaa34f4771a0d36fcc5f96686195f8ab665092d",
       "kind": "synthetic",
       "size": 4,
       "fill": 0,
@@ -1846,8 +1816,8 @@
       }
     },
     {
-      "routeId": "route-7-nt51929-16-customized-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "1d5b75fd1fcdcaf2520901457ae9bbee1006b07d42f8958cababb50bbd686945",
+      "routeId": "route-7-nt51928-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "fcf9cfd856a5355301ce789793a82416147fa2ebe890494da310a82267705be1",
       "kind": "synthetic",
       "size": 4,
       "fill": 0,
@@ -2083,18 +2053,8 @@
       ]
     },
     {
-      "routeId": "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k",
-      "capabilityFingerprint": "883d529b894a0e5ae2c638c6c95c0aab9821f970e6a7ee9e93226f40e5f3c38a",
-      "kind": "native",
-      "source": "route-evidence",
-      "inventory": {
-        "reason": "Unchanged repository artifacts; native input provenance.",
-        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
-      }
-    },
-    {
-      "routeId": "route-7-nt51932-16-customized-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "a776ca9646ba573bd295a0cb304c77a7662752437a29a1ca84b84f57ac6ed51d",
+      "routeId": "route-7-nt51929-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "1d5b75fd1fcdcaf2520901457ae9bbee1006b07d42f8958cababb50bbd686945",
       "kind": "synthetic",
       "size": 4,
       "fill": 0,
@@ -2120,6 +2080,16 @@
       "inventory": {
         "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
         "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k",
+      "capabilityFingerprint": "883d529b894a0e5ae2c638c6c95c0aab9821f970e6a7ee9e93226f40e5f3c38a",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
       }
     },
     {
@@ -2330,18 +2300,8 @@
       }
     },
     {
-      "routeId": "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k",
-      "capabilityFingerprint": "2e7bb663dde324503aea0b49a9801732d3a88fe2994d3a66c155cdced1d8e9e7",
-      "kind": "native",
-      "source": "route-evidence",
-      "inventory": {
-        "reason": "Unchanged repository artifacts; native input provenance.",
-        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
-      }
-    },
-    {
-      "routeId": "route-7-nt51950-16-customized-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "22d8b36fefe4eb94a0a0e292df83cbe9e9c7cd06617b81e346278aa4d331398c",
+      "routeId": "route-7-nt51932-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "a776ca9646ba573bd295a0cb304c77a7662752437a29a1ca84b84f57ac6ed51d",
       "kind": "synthetic",
       "size": 4,
       "fill": 0,
@@ -2367,6 +2327,16 @@
       "inventory": {
         "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
         "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k",
+      "capabilityFingerprint": "2e7bb663dde324503aea0b49a9801732d3a88fe2994d3a66c155cdced1d8e9e7",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
       }
     },
     {
@@ -2732,6 +2702,36 @@
       }
     },
     {
+      "routeId": "route-7-nt51950-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "22d8b36fefe4eb94a0a0e292df83cbe9e9c7cd06617b81e346278aa4d331398c",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
       "routeId": "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps",
       "capabilityFingerprint": "981eda26f393a84205ee2b7efa3a60e28bc4038752195b28d7bd31161e82304d",
       "kind": "native",
@@ -2897,36 +2897,6 @@
       "topology": "cascade",
       "inventory": {
         "reason": "D4: no exact native bundle established; owner authorized generated behavior inputs only, never hardware parity.",
-        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
-      }
-    },
-    {
-      "routeId": "route-7-nt51951-16-customized-merge-14-not-applicable-7-generic",
-      "capabilityFingerprint": "3d6b0d6705338df6cea334cf8d0baeb552438268a2ce84a753d024018abac1c9",
-      "kind": "synthetic",
-      "size": 4,
-      "fill": 0,
-      "inputs": [
-        {
-          "name": "source.bin",
-          "size": 2,
-          "pattern": {
-            "seed": 16,
-            "step": 1
-          }
-        }
-      ],
-      "bindings": [
-        {
-          "input": "source.bin",
-          "option": "--mapping",
-          "sourceStart": 0,
-          "targetStart": 1,
-          "length": 2
-        }
-      ],
-      "inventory": {
-        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
         "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
       }
     },
@@ -3332,6 +3302,36 @@
       "inventory": {
         "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
         "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51951-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "3d6b0d6705338df6cea334cf8d0baeb552438268a2ce84a753d024018abac1c9",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
       }
     },
     {
