@@ -68,13 +68,10 @@ public sealed partial class HostInfrastructureBoundaryTests
         string implementation = string.Concat(
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs"),
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.Helpers.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.Transaction.cs"),
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.cs"),
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Native.cs"),
             ReadText("src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.Native.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Promotion.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.Native.cs"));
+            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Promotion.cs"));
 
         Assert.DoesNotContain("Directory.Move(", implementation, StringComparison.Ordinal);
         Assert.DoesNotContain("recursive: true", implementation, StringComparison.Ordinal);
@@ -82,19 +79,16 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Contains("NtSetInformationFile", implementation, StringComparison.Ordinal);
         Assert.Contains("RevalidateClosedTree", implementation, StringComparison.Ordinal);
 
-        string setupCustody = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.cs");
-        AssertContainsAll(setupCustody, "using Nvt.Core.Files.Windows;",
-            "WindowsFileHandles.CreateRelative(", "ParentHandle,", "NativeMethods.OpenReparsePoint",
-            "WindowsFileHandles.TryGetIdentity(");
-        Assert.Contains(
-            "TryTransitionPromotedTreeToImmutableCustody",
-            setupCustody,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "TryAcquireImmutableTree(",
-            setupCustody,
-            StringComparison.Ordinal);
+        string materializer = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs");
+        AssertContainsAll(materializer,
+            "Nvt.Core.Launcher.Recovery.FileSystemManagedFirstInstallationRootMaterializer",
+            "SetupLayout, CoreExperienceDependencies.CreateSeedStore, new CoreExperienceDependencies.SetupMarkerCodec()",
+            "_materializer.MaterializeAsync(", "capture.Source");
+        AssertDoesNotContainAny(materializer, "TryAcquireImmutableTree(", "Directory.Move(", "recursive: true");
+        Assert.False(File.Exists(Path.Combine(Root.FullName,
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.cs")));
+
     }
 
     /// <summary>Setup and ordinary install retain one package semantic owner.</summary>
@@ -119,6 +113,9 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Contains("ManagedPackageVerifier.ExtractAsync", repository, StringComparison.Ordinal);
         Assert.Contains("ManagedPackageVerifier.VerifyInstalledAsync", repository, StringComparison.Ordinal);
         Assert.DoesNotContain("ManagedPackageVerifier", materializer, StringComparison.Ordinal);
+        AssertContainsAll(materializer, "Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository",
+            "new CoreExperienceDependencies.PackagePolicy(), PackageLimits",
+            "new CoreExperienceDependencies.AdmissionCodec(_translation)");
     }
 
     /// <summary>Recovery diagnosis has one codec, one typed decision owner, and no second writer.</summary>
@@ -210,10 +207,12 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.DoesNotContain("IImmutableBootstrapHandoff", application, StringComparison.Ordinal);
         Assert.DoesNotContain("StartAsync(", application, StringComparison.Ordinal);
         Assert.DoesNotContain("StartUntilReadyAsync", application, StringComparison.Ordinal);
-        Assert.Contains("WindowsStablePathCustody.TryAcquireFile", probe, StringComparison.Ordinal);
-        Assert.Contains("custody.OpenReadOnlyFile", probe, StringComparison.Ordinal);
-        Assert.Contains("custody.RevalidateClosedTree", probe, StringComparison.Ordinal);
-        Assert.Contains("acquired.IsExactChildMissing", probe, StringComparison.Ordinal);
+        AssertContainsAll(probe, "Nvt.Core.Launcher.Recovery.FileSystemManagedSetupRecoveryProbe",
+            "new CoreExperienceDependencies.SetupMarkerCodec()", "_probe.ObserveAsync(");
+        string coreDependencies = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.cs");
+        AssertContainsAll(coreDependencies, "Recovery.IManagedSetupMarkerCodec",
+            "ManagedSetupTransactionCodec.Serialize", "ManagedSetupTransactionCodec.Parse");
         Assert.DoesNotContain("File.GetAttributes", probe, StringComparison.Ordinal);
         Assert.DoesNotContain("File.Exists", probe, StringComparison.Ordinal);
         Assert.DoesNotContain("File.Create", probe, StringComparison.Ordinal);
@@ -224,7 +223,8 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.DoesNotContain("Directory.Move", probe, StringComparison.Ordinal);
         Assert.DoesNotContain("Directory.Delete", probe, StringComparison.Ordinal);
         Assert.DoesNotContain("Process.", probe, StringComparison.Ordinal);
-        Assert.Contains("ManagedProcessLifetimeLease.GetStatus", lifetimeProbe, StringComparison.Ordinal);
+        AssertContainsAll(lifetimeProbe, "Nvt.Core.Launcher.Recovery.FileSystemManagedProcessLifetimeProbe",
+            "InheritedManagedProcessLifetime.ProtocolNames", "ManagedProcessLifetimeLease.JobNamePrefix", "_probe.ObserveAsync(");
         Assert.DoesNotContain("Start", lifetimeProbe, StringComparison.Ordinal);
         Assert.DoesNotContain("TryAcquire", lifetimeProbe, StringComparison.Ordinal);
         Assert.Contains("GetLeaseStatus(statePath, suffix)", observerChain, StringComparison.Ordinal);
@@ -249,8 +249,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.DoesNotContain("Directory.Create", observerChain, StringComparison.Ordinal);
         Assert.DoesNotContain("File.Create", observerChain, StringComparison.Ordinal);
         Assert.DoesNotContain("Process.Start", observerChain, StringComparison.Ordinal);
-        Assert.Contains("ManagedSetupTransactionCodec.Serialize", materializer, StringComparison.Ordinal);
-        Assert.Contains("ManagedSetupTransactionCodec.ReadAsync", materializer, StringComparison.Ordinal);
+        Assert.Contains("new CoreExperienceDependencies.SetupMarkerCodec()", materializer, StringComparison.Ordinal);
         Assert.DoesNotContain("ParseMarker", materializer, StringComparison.Ordinal);
         Assert.Contains("MaximumDocumentBytes = 64 * 1024", codec, StringComparison.Ordinal);
     }

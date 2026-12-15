@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using NvtFwCombiner.Application.VersionManagement;
-using NvtFwCombiner.Contracts.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
@@ -12,11 +11,10 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         MaterializePromotedInstallationAsync(string parent)
     {
         string root = Path.Combine(parent, "NvtFwCombiner");
-        FreshInstallationCandidate candidate = Candidate(parent);
+        FreshInstallationCandidate candidate = RealPackageCandidate(parent);
         ManagedVersionAdmission admission = Admission(candidate);
-        var materializer = new FileSystemManagedFirstInstallationRootMaterializer(
-            new MaterializingRepository(admission));
-        using var payload = new TestPayloadCapture(PayloadIdentity());
+        var materializer = new FileSystemManagedFirstInstallationRootMaterializer();
+        using IManagedDistributionPayloadCapture payload = await CapturePayloadAsync(parent);
         ManagedFirstInstallationMaterializationResult result = await materializer.MaterializeAsync(
             root,
             Path.Combine(parent, "state", "version-manager.v1.json"),
@@ -26,6 +24,21 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
             TestContext.Current.CancellationToken);
         Assert.True(result.IsSuccess, result.Issue.ToString());
         return (result, FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root));
+    }
+
+    internal static async Task<IManagedDistributionPayloadCapture> CapturePayloadAsync(string parent, string? bootstrapSource = null)
+    {
+        string probe = Path.Combine(AppContext.BaseDirectory, "ready-probe", "NvtFwCombiner.ReadyProbe.exe");
+        string launcher = Path.Combine(parent, "distribution.exe");
+        File.Copy(probe, launcher);
+        byte[] bootstrap = await File.ReadAllBytesAsync(bootstrapSource ?? probe, TestContext.Current.CancellationToken);
+        var source = new EmbeddedManagedDistributionPayloadSource(launcher, PayloadDescriptor(bootstrap), bootstrap);
+        ManagedDistributionPayloadInspectionResult inspected = await source.InspectAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(ManagedDistributionPayloadIssue.None, inspected.Issue);
+        ManagedDistributionPayloadCaptureResult captured = await source.CaptureExactAsync(
+            Assert.IsType<ManagedDistributionPayloadIdentity>(inspected.Identity), TestContext.Current.CancellationToken);
+        Assert.Equal(ManagedDistributionPayloadIssue.None, captured.Issue);
+        return Assert.IsType<IManagedDistributionPayloadCapture>(captured.Capture, exactMatch: false);
     }
 
     private static ManagedDistributionPayloadIdentity PayloadIdentity(
@@ -42,25 +55,6 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
                 bootstrapFileName,
                 "immutable-bootstrap"u8.Length,
                 Hash("immutable-bootstrap"u8)));
-    }
-
-    private static async Task<ManagedDistributionPayloadIdentity> PayloadIdentityAsync(
-        string bootstrapSource)
-    {
-        byte[] bootstrap = await File.ReadAllBytesAsync(
-            bootstrapSource,
-            TestContext.Current.CancellationToken);
-        return new(
-            ManagedAppVersion.Parse("1.0.4"),
-            new string('c', 40),
-            "distribution-launcher"u8.Length,
-            Hash("distribution-launcher"u8),
-            512,
-            HashA,
-            new ManagedImmutableBootstrapIdentity(
-                "NvtFwCombiner.Bootstrap.exe",
-                bootstrap.LongLength,
-                Hash(bootstrap)));
     }
 
     private static byte[] PayloadDescriptor(byte[] bootstrap)
@@ -95,45 +89,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         });
     }
 
-    private static FreshInstallationCandidate Candidate(string parent)
-    {
-        string sourceRoot = Path.Combine(parent, "source");
-        _ = Directory.CreateDirectory(sourceRoot);
-        var document = new UpdateCatalogDocument(
-            1,
-            "NVT FW Combiner",
-            "win-x64",
-            [new(
-                "1.0.4",
-                "2026-08-29T00:00:00Z",
-                "packages/NvtFwCombiner-v1.0.4-win-x64.zip",
-                4096,
-                HashA,
-                HashB,
-                "Release 1.0.4")]);
-        UpdateCatalogVersionSnapshot package = Assert.IsType<UpdateCatalogSnapshot>(
-            UpdateCatalogValidator.Validate(document).Snapshot).Versions[0];
-        var identity = new FreshInstallationCandidateIdentity(
-            "nvt-fw-combiner-production",
-            1,
-            HashA,
-            1,
-            package.Version,
-            HashB,
-            Path.Combine(sourceRoot, "update-catalog.v1.json"),
-            sourceRoot,
-            UpdateSourceRegistryEntryStatus.Latest,
-            package.PackagePath.Value,
-            package.PackageSize,
-            package.PackageSha256,
-            package.ReleaseManifestSha256);
-        return new(
-            identity,
-            package,
-            new VerifiedUpdateCandidate(package.Version, package.Identity, package.ReleaseNotes));
-    }
-
-    private static FreshInstallationCandidate RealPackageCandidate(
+    internal static FreshInstallationCandidate RealPackageCandidate(
         string parent,
         bool useStandaloneLauncherProbe = false)
     {
@@ -175,68 +131,6 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
     private static string Hash(ReadOnlySpan<byte> bytes)
     {
         return Convert.ToHexStringLower(SHA256.HashData(bytes));
-    }
-
-    private sealed class TestPayloadCapture(
-        ManagedDistributionPayloadIdentity identity,
-        string launcherContent = "distribution-launcher",
-        string? bootstrapSource = null)
-        : IManagedDistributionPayloadCapture, IManagedDistributionPayloadContent
-    {
-        public ManagedDistributionPayloadIdentity Identity => identity;
-        internal int CopyCount { get; private set; }
-
-        public ValueTask CopyBootstrapAsync(string destination, CancellationToken cancellationToken)
-        {
-            CopyCount++;
-            return bootstrapSource is null
-                ? new(File.WriteAllTextAsync(destination, "immutable-bootstrap", cancellationToken))
-                : CopyFileAsync(bootstrapSource, destination, cancellationToken);
-        }
-
-        public ValueTask CopyDistributionLauncherAsync(
-            string destination,
-            CancellationToken cancellationToken)
-        {
-            CopyCount++;
-            return new(File.WriteAllTextAsync(destination, launcherContent, cancellationToken));
-        }
-
-        public void Dispose()
-        {
-        }
-
-        private static async ValueTask CopyFileAsync(
-            string source,
-            string destination,
-            CancellationToken cancellationToken)
-        {
-            await using FileStream input = new(
-                source,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read,
-                bufferSize: 64 * 1024,
-                FileOptions.Asynchronous | FileOptions.SequentialScan);
-            await using FileStream output = new(
-                destination,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                bufferSize: 64 * 1024,
-                FileOptions.Asynchronous | FileOptions.SequentialScan);
-            await input.CopyToAsync(output, cancellationToken);
-        }
-    }
-
-    private sealed class OpaquePayloadCapture(ManagedDistributionPayloadIdentity identity)
-        : IManagedDistributionPayloadCapture
-    {
-        public ManagedDistributionPayloadIdentity Identity => identity;
-
-        public void Dispose()
-        {
-        }
     }
 
     private sealed class TrackingResource(byte[]? bytes)
@@ -359,96 +253,6 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         {
             await _source.DisposeAsync();
             await base.DisposeAsync();
-        }
-    }
-
-    internal sealed class MaterializingRepository(
-        ManagedVersionAdmission admission,
-        Action<int, string>? inventoryObserved = null,
-        bool createRepositoryStaging = false)
-        : IManagedVersionRepository, IWindowsCustodiedManagedVersionRepository
-    {
-        internal int InstallCount { get; private set; }
-        internal int InventoryCount { get; private set; }
-
-        public ValueTask<ManagedVersionInstallResult> InstallAsync(
-            string managedRoot,
-            string sourceRoot,
-            UpdateCatalogVersionSnapshot package,
-            CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            InstallCount++;
-            if (createRepositoryStaging)
-            {
-                _ = Directory.CreateDirectory(Path.Combine(
-                    managedRoot,
-                    FileSystemManagedVersionRepository.StagingDirectoryName));
-            }
-            string versionRoot = Path.Combine(managedRoot, "versions", package.Version.ToString());
-            _ = Directory.CreateDirectory(versionRoot);
-            File.WriteAllText(Path.Combine(versionRoot, "payload.txt"), "installed");
-            return ValueTask.FromResult(new ManagedVersionInstallResult(
-                admission,
-                ManagedVersionInstallIssue.None,
-                WasAlreadyInstalled: false));
-        }
-
-        async ValueTask<ManagedVersionPayloadMaterializationResult>
-            IWindowsCustodiedManagedVersionRepository.MaterializeVerifiedPayloadWithinHeldRootAsync(
-                WindowsStableRelativeWriteRoot writeRoot,
-                string sourceRoot,
-                UpdateCatalogVersionSnapshot package,
-                Action<string>? afterPackageDirectoryCreated,
-                CancellationToken cancellationToken)
-        {
-            ManagedVersionInstallResult result = await InstallAsync(
-                writeRoot.RootPath,
-                sourceRoot,
-                package,
-                cancellationToken);
-            return new(result.Admission, result.Issue, result.WasAlreadyInstalled);
-        }
-
-        public ValueTask<ManagedVersionInventoryReadResult> InventoryAsync(
-            string managedRoot,
-            IReadOnlyList<ManagedVersionAdmission> admissions,
-            ManagedAppVersion? activeVersion,
-            ManagedAppVersion? lastKnownGoodVersion,
-            ManagedAppVersion? failedActivationVersion,
-            CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            InventoryCount++;
-            inventoryObserved?.Invoke(InventoryCount, managedRoot);
-            ManagedVersionInventory inventory = ManagedVersionInventory.Create(
-                [new(
-                    admission.Version,
-                    admission.AdmissionIdentity,
-                    ManagedVersionIntegrity.Healthy,
-                    DamageReason: null,
-                    IsActive: true,
-                    IsLastKnownGood: true,
-                    ManagedVersionAdmissionState.Admitted,
-                    admission)]);
-            return ValueTask.FromResult(ManagedVersionInventoryReadResult.Success(inventory));
-        }
-
-        public ValueTask<ManagedPackageVerificationResult> VerifyPackageAsync(
-            string sourceRoot,
-            UpdateCatalogVersionSnapshot package,
-            CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
-
-        public ValueTask<ManagedVersionDeleteIssue> DeleteAsync(
-            string managedRoot,
-            ManagedVersionAdmission target,
-            ManagedAppVersion? activeVersion,
-            CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
         }
     }
 

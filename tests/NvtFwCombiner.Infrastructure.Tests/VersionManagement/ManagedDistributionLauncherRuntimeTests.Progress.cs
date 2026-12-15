@@ -71,9 +71,8 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
                 [ManagedFirstInstallationProgressStage.VerifyingInstallation] = declaredPayloadBytes,
             };
         var updates = new List<ManagedFirstInstallationProgress>();
-        var materializer = new FileSystemManagedFirstInstallationRootMaterializer(
-            new FileSystemManagedVersionRepository());
-        using var payload = new TestPayloadCapture(PayloadIdentity());
+        var materializer = new FileSystemManagedFirstInstallationRootMaterializer();
+        using IManagedDistributionPayloadCapture payload = await CapturePayloadAsync(temporary.Path);
 
         ManagedFirstInstallationMaterializationResult result = await materializer.MaterializeAsync(
             root,
