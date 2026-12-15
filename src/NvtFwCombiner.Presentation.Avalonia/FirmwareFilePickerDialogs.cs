@@ -54,25 +54,25 @@ internal static class FirmwareFilePickerDialogs
     public static Task<string?> PickMergedFirmwareOutputPathAsync(
         IStorageProvider storageProvider, string suggestedFileName)
     {
-        return PickFirmwareBinOutputPathAsync(storageProvider, "Save merged firmware BIN", suggestedFileName);
+        return PickFirmwareBinOutputPathAsync(storageProvider, ShellTextResources.Neutral.Get("SaveMergedFirmwareTitle"), suggestedFileName);
     }
 
     public static Task<string?> PickAbAFlashCodeOutputPathAsync(
         IStorageProvider storageProvider, string suggestedFileName)
     {
-        return PickFirmwareBinOutputPathAsync(storageProvider, "Save A FlashCode BIN", suggestedFileName);
+        return PickFirmwareBinOutputPathAsync(storageProvider, ShellTextResources.Neutral.Get("SaveAFlashCodeTitle"), suggestedFileName);
     }
 
     public static Task<string?> PickReplacedFirmwareOutputPathAsync(
         IStorageProvider storageProvider, string suggestedFileName)
     {
-        return PickFirmwareBinOutputPathAsync(storageProvider, "Save replaced firmware BIN", suggestedFileName);
+        return PickFirmwareBinOutputPathAsync(storageProvider, ShellTextResources.Neutral.Get("SaveReplacedFirmwareTitle"), suggestedFileName);
     }
 
     public static Task<string?> PickEditedFirmwareOutputPathAsync(
         IStorageProvider storageProvider, string suggestedFileName)
     {
-        return PickFirmwareBinOutputPathAsync(storageProvider, "Save edited firmware BIN as", suggestedFileName);
+        return PickFirmwareBinOutputPathAsync(storageProvider, ShellTextResources.Neutral.Get("SaveEditedFirmwareTitle"), suggestedFileName);
     }
 
     private static async Task<string?> PickFirmwareBinOutputPathAsync(
@@ -96,11 +96,11 @@ internal static class FirmwareFilePickerDialogs
     {
         return storageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Save run report JSON",
+            Title = ShellTextResources.Neutral.Get("SaveRunReportTitle"),
             SuggestedFileName = suggestedFileName,
             FileTypeChoices =
             [
-                new FilePickerFileType("Run report JSON")
+                new FilePickerFileType(ShellTextResources.Neutral.Get("RunReportJsonFileType"))
                 {
                     Patterns = ["*.json"],
                     MimeTypes = ["application/json"],
@@ -117,16 +117,16 @@ internal static class FirmwareFilePickerDialogs
     {
         return storageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = text.SelectLanguage("Export system activity", "匯出系統活動"),
+            Title = text.Get("ExportSystemActivity"),
             SuggestedFileName = suggestedFileName,
             FileTypeChoices =
             [
-                new FilePickerFileType(text.SelectLanguage("System diagnostics JSON", "系統診斷 JSON"))
+                new FilePickerFileType(text.Get("DiagnosticsJsonFileType"))
                 {
                     Patterns = ["*.json"],
                     MimeTypes = ["application/json"],
                 },
-                new FilePickerFileType(text.SelectLanguage(FilePickerFileTypes.All.Name, "所有檔案"))
+                new FilePickerFileType(text.Get("AllFilesFileType"))
                 {
                     Patterns = FilePickerFileTypes.All.Patterns,
                     MimeTypes = FilePickerFileTypes.All.MimeTypes,
@@ -139,7 +139,7 @@ internal static class FirmwareFilePickerDialogs
     private static IReadOnlyList<FilePickerFileType> CreateFirmwareBinChoices(
         bool includeAllFiles = true)
     {
-        var bin = new FilePickerFileType("Firmware BIN")
+        var bin = new FilePickerFileType(ShellTextResources.Neutral.Get("FirmwareBinFileType"))
         {
             Patterns = ["*.bin"],
             MimeTypes = ["application/octet-stream"],

@@ -39,6 +39,7 @@ internal sealed partial class ReportReviewViewModel
         ShellLanguage language = ShellLanguage.English,
         bool isOutcomeUnknown = false, CapabilityRunSummary? capability = null)
     {
+        var text = ShellTextResources.For(language);
         Capability = capability;
         (VerificationStatusLabel, VerificationSummary) = VerificationText.ForReport(language, capability);
         IsEmpty = isEmpty;
@@ -55,7 +56,7 @@ internal sealed partial class ReportReviewViewModel
         Title = title;
         Subtitle = subtitle;
         RawStatus = status;
-        Status = ShellTextResources.For(language).GetReportActionStatus(hasLoadedReport: true, status);
+        Status = text.GetReportActionStatus(hasLoadedReport: true, status);
         Output = output;
         OutputFileName = outputFileName;
         OutputSize = outputSize;
@@ -66,7 +67,7 @@ internal sealed partial class ReportReviewViewModel
         OutputCommitmentLabel = CreateOutputCommitmentLabel(this.outputCommitted, IsOutputNotGenerated, language);
         OutputSha256 = outputSha256;
         OutputHashLabel = IsOutputNotGenerated || string.IsNullOrWhiteSpace(outputSha256)
-            ? T(language, "No output hash", "無輸出雜湊")
+            ? text.Get("ReportNoOutputHash")
             : Shorten(outputSha256, 16);
         OutputArtifactPath = isOutcomeUnknown || string.IsNullOrWhiteSpace(outputArtifactPath) ? string.Empty : outputArtifactPath;
         InspectionSnapshot = inspectionSnapshot;
@@ -91,14 +92,14 @@ internal sealed partial class ReportReviewViewModel
         OutcomeMeta = CreateOutcomeMeta(issues, language);
         OutcomeIcon = HasPrimaryIssue || HasWarnings ? "!" : "✓";
         OutcomeAccessibilityLabel = HasPrimaryIssue
-            ? T(language, "Report has issues", "報告有問題")
+            ? text.Get("ReportHasIssues")
             : HasWarnings
-                ? T(language, "Report succeeded with warnings", "報告成功但有警告")
-                : T(language, "Report succeeded", "報告成功");
+                ? text.Get("ReportSucceededWithWarnings")
+                : text.Get("ReportSucceeded");
         NextStepTitle = HasPrimaryIssue
             ? CreateNextStepTitle(PrimaryIssue, language)
             : HasWarnings
-                ? T(language, "Review warning", "查看警告")
+                ? text.Get("ReportReviewWarning")
                 : CreateCleanNextStepTitle(outputDifferences, language);
         NextStepDetail = HasPrimaryIssue
             ? CreateIssueAction(PrimaryIssue, language)
@@ -118,15 +119,13 @@ internal sealed partial class ReportReviewViewModel
         IssuePage = ReportPagedListViewModel.Create(Issues, 40, language);
         if (isOutcomeUnknown)
         {
-            OutcomeTitle = T(language, "Unknown", "未知");
-            OutcomeDetail = T(language, "Report data is incomplete or unrecognized. A run outcome cannot be determined.",
-                "報告資料不完整或格式無法辨識，無法判定執行結果。");
-            OutcomeMeta = T(language, "Incomplete data", "資料不完整");
+            OutcomeTitle = text.Get("UnknownLabel");
+            OutcomeDetail = text.Get("ReportIncompleteOutcome");
+            OutcomeMeta = text.Get("ReportIncompleteData");
             OutcomeIcon = "?";
-            OutcomeAccessibilityLabel = T(language, "Report outcome unknown", "報告執行結果未知");
-            NextStepTitle = T(language, "Inspect raw report", "查看原始報告");
-            NextStepDetail = T(language, "The original JSON is preserved in Raw. Obtain a complete report before relying on its outcome.",
-                "原始 JSON 保留在原始資料頁。請取得完整報告後再確認執行結果。");
+            OutcomeAccessibilityLabel = text.Get("ReportOutcomeUnknown");
+            NextStepTitle = text.Get("ReportInspectRaw");
+            NextStepDetail = text.Get("ReportRawHint");
             ByteDifferenceTitle = OutcomeTitle;
             ByteDifferenceDetail = OutcomeDetail;
             ByteDifferenceMeta = OutcomeMeta;
@@ -144,9 +143,9 @@ internal sealed partial class ReportReviewViewModel
         string.Empty,
         string.Empty,
         string.Empty,
-        "No report loaded",
-        "Load a run report JSON to review it here.",
-        "Idle",
+        ShellTextResources.Neutral.Get("ReportEmptyTitle"),
+        ShellTextResources.Neutral.Get("ReportEmptyDetail"),
+        ShellTextResources.Neutral.Get("ReportIdle"),
         string.Empty,
         string.Empty,
         0,

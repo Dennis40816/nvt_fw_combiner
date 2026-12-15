@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -172,7 +173,8 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("AutomationProperties.Name=\"{Binding Text.LatestOutputActionLabel}\"", actions, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.HelpText=\"{Binding Text.LatestOutputOpenFolderLabel}\"", actions, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Text.LatestOutputActionLabel}\"", actions, StringComparison.Ordinal);
-        Assert.Contains("Pick(\"View file\", \"檢視檔案\")", ReadPresentationFile("ViewModels/ShellTextResources.Localized.cs"), StringComparison.Ordinal);
+        Assert.Equal("View file", ShellTextResources.For(ShellLanguage.English).LatestOutputActionLabel);
+        Assert.Equal("檢視檔案", ShellTextResources.For(ShellLanguage.ChineseTraditional).LatestOutputActionLabel);
     }
 
     /// <summary>Every Merge mode and Replace host the one shared floating Build actions.</summary>
