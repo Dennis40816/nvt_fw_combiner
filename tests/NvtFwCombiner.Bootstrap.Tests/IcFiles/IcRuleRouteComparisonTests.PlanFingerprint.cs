@@ -33,6 +33,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
             V2PlanFingerprint = adoptedOverlay ? published : CompiledComposition.FingerprintRulePlan(existing.Plan),
+            Plan = compiled.Plan,
             PublishedPlanFingerprint = published,
         };
     }

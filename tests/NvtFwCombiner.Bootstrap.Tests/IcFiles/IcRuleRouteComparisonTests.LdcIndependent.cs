@@ -45,6 +45,7 @@ public sealed partial class IcRuleRouteComparisonTests
         return new IcRuleRouteComparisonResult("PASS", true, "Complete synthetic output and atomic overlaps match the independent rule oracle.")
         {
             V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(compiled.Plan),
+            Plan = compiled.Plan,
             Projection = CompareContractProjection(namingBaseline, rule, compiled, request.Inputs),
         };
     }

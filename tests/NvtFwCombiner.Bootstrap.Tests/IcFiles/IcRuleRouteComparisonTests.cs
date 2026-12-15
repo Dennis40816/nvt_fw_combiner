@@ -156,6 +156,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
             return new IcRuleRouteComparisonResult("PASS", true, "Complete synthetic AB output matches the independent LDC window oracle.")
             {
                 V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(abCompiled.Plan),
+                Plan = abCompiled.Plan,
                 Projection = CompareContractProjection(
                     CompileSelectedAb(identity, rule with { Facts = rule.Facts.Remove("ldc-input").Remove("tp-ic-count") }),
                     rule, abCompiled, abRequest.Inputs),
@@ -385,6 +386,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
     internal sealed record IcRuleRouteComparisonResult(string Status, bool Compared, string Detail)
     {
         internal string? V2PlanFingerprint { get; init; }
+        internal CompositionPlan? Plan { get; init; }
         internal string? PublishedPlanFingerprint { get; init; }
         internal IcContractProjectionComparisonResult? Projection { get; init; }
     }

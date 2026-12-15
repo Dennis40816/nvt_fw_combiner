@@ -199,6 +199,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 string.Join("; ", differences.Select(static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {
             V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(existing.Plan),
+            Plan = compiled.Plan,
             Projection = CompareContractProjection(existing, comparison.Rule, compiled, candidateRequest.Inputs),
         };
         return compareComposition
