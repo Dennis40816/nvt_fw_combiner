@@ -30,7 +30,7 @@ public sealed partial class XamlControlStyleContractTests
             StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(
             shellText + workspace + actions,
-            "behaviors:FocusToolTipBehavior.IsEnabled=\"True\""));
+            "focus:FocusToolTipBehavior.IsEnabled=\"True\""));
         Assert.Equal(1, CountOccurrences(shellText + workspace + actions, "Classes=\"buildBlockerBadge\""));
         Assert.Contains(
             "AutomationProperties.Name=\"{Binding MessageCenter.MessageCenterAccessibleName}\"",

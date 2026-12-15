@@ -23,7 +23,7 @@ public sealed class ReplaceOutputLayoutOwnerReviewTests
     [InlineData(true)]
     public async Task Nt51926KeepsNamedRegionsCollapsedAndNumbersOnlyListedRows(bool dark)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("replace-owner-kept");
+        using var workspace = TempWorkspace.Create("replace-owner-kept");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace, height: 2400, dark: dark);
         await host.LoadCtrlRamAsync("NT51926", "nt51926-fw200-single-auto-prj-597-20260718");
         OutputLayoutPanelModel model = host.Model;
@@ -74,7 +74,7 @@ public sealed class ReplaceOutputLayoutOwnerReviewTests
     [InlineData(true)]
     public async Task Nt51926ExpandedRowAlignsColumnsZoomAndTechnicalDetails(bool dark)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("replace-owner-alignment");
+        using var workspace = TempWorkspace.Create("replace-owner-alignment");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace, height: 2400, dark: dark);
         await host.LoadCtrlRamAsync("NT51926", "nt51926-fw200-single-auto-prj-597-20260718");
         MemoryCoverageSegmentViewModel normal = host.Model.Rows.SelectMany(static row => row.Members)
@@ -108,11 +108,13 @@ public sealed class ReplaceOutputLayoutOwnerReviewTests
         StackPanel root = Assert.IsType<StackPanel>(zoom.Content);
         OutputLayoutPanelAlignmentTests.Near(root.Spacing, host.Bounds(rail).Top - host.Bounds(position).Bottom);
         Assert.DoesNotContain(zoom.GetVisualDescendants().OfType<Border>(), static border => border.Name == "CtrlRamPositionUnderline");
-        Assert.Equal(["Normal", "MP"], zoom.Data!.Slices.Select(static slice => slice.Label));
-        for (int index = 0; index < zoom.Data.Slices.Count; index++)
+        string[] expectedLabels = ["Normal", "MP"];
+        Assert.Equal(expectedLabels.Length, rail.Children.Count);
+        for (int index = 0; index < expectedLabels.Length; index++)
         {
             Button slice = Assert.IsType<Button>(rail.Children[index]);
             TextBlock label = Assert.Single(slice.GetVisualDescendants().OfType<TextBlock>());
+            Assert.Equal(expectedLabels[index], label.Text);
             Assert.True(label.IsEffectivelyVisible);
             OutputLayoutPanelAlignmentTests.Near(host.Bounds(rail).Center.Y, host.Bounds(label).Center.Y);
             Assert.Equal(ThemeBrush(host.Panel, "NfcSurfaceBrush"), label.Foreground);
@@ -141,7 +143,7 @@ public sealed class ReplaceOutputLayoutOwnerReviewTests
         MemoryCoverageFillRole[] roles = [MemoryCoverageFillRole.Neutral, MemoryCoverageFillRole.Kept, MemoryCoverageFillRole.CtrlRamNormal];
         MemoryCoverageSegmentViewModel[] ranges = [.. roles.Select((role, index) => OutputLayoutPanelTestHost.Slice(index * 100, (index + 1) * 100,
             $"Region {index}", role: role, contentRole: MemoryContentRole.CtrlRam))];
-        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        var text = ShellTextResources.For(ShellLanguage.English);
         MemoryFocusLaneViewModel lane = Assert.Single(MemoryFocusLaneViewModel.Create(
             ranges.Select((range, index) => new MemoryCoverageLogicalItemViewModel($"region-{index}", [range], text)), text));
         using OutputLayoutPanelTestHost host = new(new(ranges,

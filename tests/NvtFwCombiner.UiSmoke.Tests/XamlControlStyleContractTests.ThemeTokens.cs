@@ -197,15 +197,13 @@ public sealed partial class XamlControlStyleContractTests
             referencedKeys.UnionWith(PresentationThemeResourceRegex().Matches(ReadPresentationFile(consumer))
                 .Select(static reference => reference.Groups["key"].Value));
         }
-        // The zoom display forms fill keys dynamically for every typed fill role.
-        Assert.Contains("$\"NfcMemory{part.FillRole}FillBrush\"",
-            ReadPresentationFile("ViewModels/CtrlRamZoomDisplay.cs"), StringComparison.Ordinal);
+        Assert.DoesNotContain("LayoutPartKeptHatch", ReadPresentationFile("Styles/OutputLayoutPartsStyles.axaml"),
+            StringComparison.Ordinal);
         foreach (MemoryCoverageFillRole role in Enum.GetValues<MemoryCoverageFillRole>())
         {
             string key = $"NfcMemory{role}FillBrush";
             Assert.Contains(key, themeKeys["Light"]);
             Assert.Contains(key, themeKeys["Dark"]);
-            _ = referencedKeys.Add(key);
         }
         Assert.Empty(referencedKeys.Except(definedKeys, StringComparer.Ordinal));
         Assert.Empty(definedKeys.Except(referencedKeys, StringComparer.Ordinal));

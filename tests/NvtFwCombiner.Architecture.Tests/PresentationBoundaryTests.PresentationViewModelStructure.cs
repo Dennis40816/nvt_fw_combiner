@@ -75,7 +75,7 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("internal async Task RequestBuildOutputDeliveryAsync", mergeExecution, StringComparison.Ordinal);
         Assert.DoesNotContain("BuildMergeAsync", mergeExecution, StringComparison.Ordinal);
         Assert.Contains("DataTemplate DataType=\"vm:MergePresentationViewModel\"", shell, StringComparison.Ordinal);
-        Assert.Contains("LoadContent(MergePageHost, viewModel.IsMergeVisible, viewModel.Merge)", shellCode, StringComparison.Ordinal);
+        Assert.Contains("PageHost.EnsureContent(MergePageHost, viewModel.IsMergeVisible, viewModel.Merge)", shellCode, StringComparison.Ordinal);
         Assert.DoesNotContain("public ObservableCollection<FirmwareSlotViewModel> MergeSlots", shellPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("public string MergeReadinessStatus", shellPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("internal async Task RequestBuildOutputDeliveryAsync", shellPartials, StringComparison.Ordinal);
@@ -113,7 +113,7 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("TryOpenCtrlRamFirmwareVersionModalAsync", ctrlRamVersion, StringComparison.Ordinal);
         Assert.Contains("CreateReplaceSelectionMissingRows", replaceSelection, StringComparison.Ordinal);
         Assert.Contains("DataTemplate DataType=\"vm:ReplacePresentationViewModel\"", shell, StringComparison.Ordinal);
-        Assert.Contains("LoadContent(ReplacePageHost, viewModel.IsReplaceVisible, viewModel.Replace)", shellCode, StringComparison.Ordinal);
+        Assert.Contains("PageHost.EnsureContent(ReplacePageHost, viewModel.IsReplaceVisible, viewModel.Replace)", shellCode, StringComparison.Ordinal);
         Assert.DoesNotContain("public ObservableCollection<FirmwareSlotViewModel> ReplaceSlots", shellPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("public string SelectedReplaceMode", shellPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("internal async Task<bool> RequestBuildOutputDeliveryAsync", shellPartials, StringComparison.Ordinal);
@@ -389,8 +389,7 @@ public sealed partial class PresentationBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportReviewViewModel.Bindings.cs");
         string parser = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportReviewViewModel.OutputDifferences.cs");
-        string indexedRows = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportIndexedReadOnlyLists.cs");
+        string presentation = ReadPresentationSources();
         string differenceJson = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportReviewViewModel.OutputDifferenceJson.cs");
         string differenceGroups = ReadText(
@@ -411,7 +410,8 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("IssuePage", bindings, StringComparison.Ordinal);
         Assert.Contains("MemoizedIndexedReadOnlyList<ReportLineViewModel>", parser, StringComparison.Ordinal);
         Assert.DoesNotContain("internal OutputDifferenceProjection(", parser, StringComparison.Ordinal);
-        Assert.Contains("LazyThreadSafetyMode.ExecutionAndPublication", indexedRows, StringComparison.Ordinal);
+        Assert.Contains("using Nvt.Core.ReportList;", presentation, StringComparison.Ordinal);
+        AssertDoesNotContainAny(presentation, "class MemoizedIndexedReadOnlyList<", "class IndexedReadOnlyList<");
         Assert.Contains("Utf8JsonReader", differenceJson, StringComparison.Ordinal);
         Assert.Contains("JsonValueSlice", differenceJson, StringComparison.Ordinal);
         Assert.Contains("Encoding.UTF8.GetCharCount", differenceJson, StringComparison.Ordinal);
