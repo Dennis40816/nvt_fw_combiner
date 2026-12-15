@@ -160,7 +160,7 @@ public sealed record GeneralMappingDraftRow
     public ExplicitMappingOperationKind OperationKind { get; }
 
     /// <summary>Typed source role and immutable source reference.</summary>
-    public GeneralMappingSource Source { get; }
+    public GeneralMappingSource Source { get; private init; }
 
     /// <summary>Half-open source range.</summary>
     public ByteRange SourceRange { get; }
@@ -216,37 +216,19 @@ public sealed record GeneralMappingDraftRow
     /// <summary>Returns this row bound to one accepted complete-file stamp.</summary>
     public GeneralMappingDraftRow WithAcceptedFileStamp(FileStamp fileStamp)
     {
-        return new GeneralMappingDraftRow(
-            MappingId,
-            OperationKind,
-            GeneralMappingSource.File(Source.Reference, fileStamp),
-            SourceRange,
-            TargetAddressSpaceId,
-            TargetRange,
-            OverlapPolicy,
-            Alignment,
-            Reason,
-            TargetRegionId,
-            Provenance,
-            FileRangePreset);
+        return this with
+        {
+            Source = GeneralMappingSource.File(Source.Reference, fileStamp),
+        };
     }
 
     /// <summary>Returns this row rebound to a selected file pending inspection.</summary>
     public GeneralMappingDraftRow RebindSelectedFile(string selectedPath)
     {
-        return new GeneralMappingDraftRow(
-            MappingId,
-            OperationKind,
-            GeneralMappingSource.File(selectedPath),
-            SourceRange,
-            TargetAddressSpaceId,
-            TargetRange,
-            OverlapPolicy,
-            Alignment,
-            Reason,
-            TargetRegionId,
-            Provenance,
-            FileRangePreset);
+        return this with
+        {
+            Source = GeneralMappingSource.File(selectedPath),
+        };
     }
 
     internal GeneralMappingDraftRow WithLength(long length)

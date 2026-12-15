@@ -402,25 +402,11 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
             return (null, null, null);
         }
 
-        long? authoritativeCapacity = exactCapability?
-            .CompiledComposition.Plan.OutputInitialization.Capacity;
-        if (authoritativeCapacity is not null &&
-            TryClassifyExactCapacity(
+        long capacity = exactCapability?
+            .CompiledComposition.Plan.OutputInitialization.Capacity ?? candidate.Length;
+        if (TryClassifyExactCapacity(
                 compositions,
-                authoritativeCapacity.Value,
-                candidate,
-                out CompiledFirmwareArtifactClassification? authoritative,
-                out StandardCandidate? authoritativeCandidate,
-                out IReadOnlyList<ResolvedCapability>? authoritativeConsensus))
-        {
-            return IsCurrentSnapshot(snapshot)
-                ? (authoritative, authoritativeCandidate?.Capability, authoritativeConsensus)
-                : (null, null, null);
-        }
-
-        if (authoritativeCapacity is null && TryClassifyExactCapacity(
-                compositions,
-                candidate.Length,
+                capacity,
                 candidate,
                 out CompiledFirmwareArtifactClassification? exact,
                 out StandardCandidate? exactCandidate,
