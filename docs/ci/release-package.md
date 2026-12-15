@@ -359,7 +359,8 @@ stable tag rules, and the latest successful exact-source push-main CI attempt.
 It runs `python scripts/verify.py --release-golden --require-private-golden` with
 fresh execution of the canonical output and expected-refusal cases, including
 private canonical roots declared in `scripts/testdata_mirror_check.py`; a missing
-`NFC_TESTDATA_ROOT` or declared private case fails the plan. Before that step the
+`NFC_TESTDATA_ROOT`, a missing private root or an empty private inventory fails
+the plan. Before that step the
 workflow checks out the commit pinned in `testdata/nvt-testdata.json` with
 `.github/actions/checkout-testdata` and the `TESTDATA_DEPLOY_KEY` secret. After
 verification it deletes the `nvt-testdata` directory, because packaging refuses

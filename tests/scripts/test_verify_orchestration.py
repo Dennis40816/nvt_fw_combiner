@@ -249,8 +249,15 @@ class VerifyOrchestrationTests(unittest.TestCase):
             Path(path) for path, _ in MODULE.FOREIGN_MIRROR_ENTRIES
             if path.parts[:2] == ("golden", "canonical")
         ]
-        failures = {"absent": FileNotFoundError, "empty": RuntimeError}
-        for broken, (kind, error) in itertools.product(roots, failures.items()):
+        failures = {
+            "absent": (FileNotFoundError, "manifest"),
+            "empty": (RuntimeError, "private inventory is empty"),
+        }
+        public_output = {
+            "kind": "direct-full-output",
+            "evidenceRefs": ["tests/NvtFwCombiner.Bootstrap.Tests/Cases.cs#Public"],
+        }
+        for broken, (kind, (error, message)) in itertools.product(roots, failures.items()):
             with self.subTest(broken=broken, kind=kind), tempfile.TemporaryDirectory() as temporary:
                 testdata = Path(temporary)
                 for relative in (Path("golden/canonical"), *roots):
@@ -258,17 +265,20 @@ class VerifyOrchestrationTests(unittest.TestCase):
                         continue
                     root = testdata / relative
                     root.mkdir(parents=True, exist_ok=True)
-                    entries = [] if relative == broken or relative not in roots else [{"manifestPath": "case.json"}]
+                    entries = [] if relative == broken else [{"manifestPath": "case.json"}]
                     (root / "manifest.json").write_text(json.dumps({"cases": entries}), encoding="utf-8")
                     (root / "case.json").write_text(json.dumps({
-                        "caseId": relative.name, "testDisposition": {"kind": "input-only-evidence"},
+                        "caseId": relative.name,
+                        "testDisposition": (
+                            {"kind": "input-only-evidence"} if relative in roots else public_output
+                        ),
                     }), encoding="utf-8")
                 with (
                     patch.dict(os.environ, {"NFC_TESTDATA_ROOT": str(testdata)}),
                     patch.object(MODULE, "resolve_testdata_root", return_value=testdata),
                     patch.object(MODULE, "validate_canonical_golden"),
                     patch.object(MODULE, "current_dotnet_producer_platform", return_value="windows"),
-                    self.assertRaises(error),
+                    self.assertRaisesRegex(error, message),
                 ):
                     MODULE.release_golden_plan()
 
