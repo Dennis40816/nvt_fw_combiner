@@ -172,52 +172,6 @@ def check_builtin_bank_instances(layout, instance_maps, context):
         )
 
 
-def check_general_access(tree, binding, link, plan, layout, profile, context, region_maps):
-    """Compare General Replace mappings and naming against the selected profile."""
-    require(plan["user-mappings"], "General Replace requires a user mapping: " + context)
-    allowed = {
-        rule["regionId"] for rule in profile["regionAccessRules"]
-        if rule["access"] == "explicit-range"
-    }
-    output_spaces = [s["spaceId"] for s in profile["spaces"] if s["kind"] == "output-image"]
-    require(len(output_spaces) == 1, "General Replace needs one built-in output space: " + context)
-    for mapping in plan["user-mappings"]:
-        require(
-            mapping["root"] == output_spaces[0],
-            "General Replace mapping root differs from built-in profile: " + context,
-        )
-        require(
-            set(mapping.get("allowed-regions", [])) == allowed
-            and len(mapping["allowed-regions"]) == len(allowed),
-            "General Replace regions differ from built-in access rules: " + context,
-        )
-    layout_regions = {r["id"]: r for r in layout["regions"]}
-    require(
-        allowed <= layout_regions.keys(),
-        "General Replace allowed region missing from layout: " + context,
-    )
-    for regions in region_maps:
-        for identity in sorted(allowed):
-            region, bounds = layout_regions[identity], regions[identity]
-            require(
-                region["space"] == bounds["space"]
-                and (int(region["start"], 16), int(region["end"], 16))
-                == (bounds["start"], bounds["start"] + bounds["length"]),
-                "General Replace region range differs from built-in map: " + context + ":" + identity,
-            )
-    naming = next(
-        n for n in tree.rules[binding["rule"]]["naming"] if n["id"] == link["naming-ref"]
-    )
-    require(
-        naming["template"] == profile["output"]["fileNameTemplate"],
-        "General Replace naming differs from built-in profile: " + context,
-    )
-    require(
-        naming["locked"] == (not profile["output"]["allowOverride"]),
-        "General Replace naming lock differs from built-in profile: " + context,
-    )
-
-
 def check_ctrlram_access(plan, layout, profile, context, built_in_regions):
     """Compare CtrlRAM target geometry and access with the bound profile."""
     allowed = {r["regionId"] for r in profile["regionAccessRules"] if r["access"] == "explicit-range"}

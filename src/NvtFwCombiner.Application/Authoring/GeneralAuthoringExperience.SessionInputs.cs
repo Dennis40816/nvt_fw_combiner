@@ -6,15 +6,6 @@ namespace NvtFwCombiner.Application.Authoring;
 
 internal sealed partial class GeneralAuthoringExperience
 {
-    private static GeneralMappingDraftRow[] FileRows(GeneralMappingDraftState draft)
-    {
-        return
-        [
-            .. draft.Rows.Where(static row =>
-                row.Source.Kind == GeneralMappingSourceKind.FileArtifact),
-        ];
-    }
-
     private async ValueTask<GeneralAuthoringSessionPreparation?> CaptureSelectedFilesAsync(
         IEnumerable<GeneralMappingDraftRow> rows,
         Dictionary<string, GeneralSelectedFileInspection> inspections,
@@ -80,12 +71,7 @@ internal sealed partial class GeneralAuthoringExperience
         long observedLength)
     {
         ActiveSessionSnapshot? current = session.CurrentSnapshot;
-        GeneralMappingDraftState? currentMappings = current?.DraftState switch
-        {
-            GeneralMergeDraftState merge => merge.Mappings,
-            GeneralMappingDraftState replace => replace,
-            _ => null,
-        };
+        GeneralMappingDraftState? currentMappings = (current?.DraftState as GeneralMergeDraftState)?.Mappings;
         ResolvedCapability? exact = current?.ExactCapability;
         InputArtifactBinding? input = exact?.GeneralExecutionPlan?.InputBindings
             .SingleOrDefault(candidate =>
@@ -110,8 +96,7 @@ internal sealed partial class GeneralAuthoringExperience
     private static GeneralAuthoringSessionPreparation? AcceptSelectedFiles(
         AuthoringSessionState session,
         IReadOnlyList<GeneralMappingDraftRow> rows,
-        Dictionary<string, GeneralSelectedFileInspection> inspections,
-        string workflowLabel)
+        Dictionary<string, GeneralSelectedFileInspection> inspections)
     {
         foreach (GeneralMappingDraftRow row in rows)
         {
@@ -129,7 +114,7 @@ internal sealed partial class GeneralAuthoringExperience
                         started.Snapshot!.AuthoringRevision)).Succeeded)
             {
                 return Failed(
-                    $"The selected General {workflowLabel} input became stale.",
+                    "The selected General Merge input became stale.",
                     row.MappingId);
             }
         }
@@ -140,26 +125,19 @@ internal sealed partial class GeneralAuthoringExperience
     private static AuthoringCapabilityCatalogSnapshot CreateExactCatalog(
         ResolvedCapability capability,
         IReadOnlyList<GeneralInputResource> inputResources,
-        GeneralMappingDraftState draft,
-        long? referenceCapacity = null)
+        GeneralMappingDraftState draft)
     {
         Dictionary<string, long> lengths = inputResources.ToDictionary(
             static resource => resource.SlotId,
             static resource => resource.LengthBytes,
             StringComparer.Ordinal);
         Dictionary<string, long> slotLengths = draft.Rows
-            .Where(static row => row.Source.Kind == GeneralMappingSourceKind.FileArtifact)
             .ToDictionary(
                 static row => row.MappingId,
                 row => lengths.GetValueOrDefault(
                     row.MappingId,
                     row.SourceRange.EndExclusive),
                 StringComparer.Ordinal);
-        if (referenceCapacity is { } capacity)
-        {
-            slotLengths.Add(GeneralReplaceReferenceAddressSpaceId, capacity);
-        }
-
         return AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(
             capability,
             slotLengths);

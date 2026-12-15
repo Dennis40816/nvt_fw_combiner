@@ -91,10 +91,10 @@ public sealed class BuiltInCommonFwSelectorTests
             Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? sole));
             foreach (string version in new[] { "1.0.0", "2.0.0", "255.255.255" })
             {
-                Assert.Same(sole, BuiltInCommonFwSelector.FindTpFlashMap(icId, version));
+                Assert.Same(sole, BuiltInCommonFwSelector.FindTpFlashMap(icId, version, out _));
             }
 
-            Assert.Same(sole, BuiltInCommonFwSelector.FindTpFlashMap(icId, null));
+            Assert.Same(sole, BuiltInCommonFwSelector.FindTpFlashMap(icId, null, out _));
         }
     }
 
@@ -105,7 +105,7 @@ public sealed class BuiltInCommonFwSelectorTests
     [InlineData("invalid")]
     public void DisplayLookupShowsNoMapForARefusedNt51925Version(string? commonFwVersion)
     {
-        Assert.Null(BuiltInCommonFwSelector.FindTpFlashMap("NT51925", commonFwVersion));
+        Assert.Null(BuiltInCommonFwSelector.FindTpFlashMap("NT51925", commonFwVersion, out _));
     }
 
     /// <summary>An IC with one map keeps showing it for a readable version below the minimum, as before.</summary>
@@ -115,7 +115,7 @@ public sealed class BuiltInCommonFwSelectorTests
         foreach (string icId in BuiltInTpFlashMapCatalog.IcIds.Where(static id => id != "NT51925"))
         {
             Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? sole));
-            Assert.Same(sole, BuiltInCommonFwSelector.FindTpFlashMap(icId, "0.9.9"));
+            Assert.Same(sole, BuiltInCommonFwSelector.FindTpFlashMap(icId, "0.9.9", out _));
         }
     }
 
@@ -131,7 +131,7 @@ public sealed class BuiltInCommonFwSelectorTests
     {
         bool selected = BuiltInCommonFwSelector.TrySelect(icId, commonFwVersion is not null, commonFwVersion,
             out _, out CompositionIssue? issue);
-        TpFlashMapProfile? tpFlashMap = BuiltInCommonFwSelector.FindTpFlashMap(icId, commonFwVersion);
+        TpFlashMapProfile? tpFlashMap = BuiltInCommonFwSelector.FindTpFlashMap(icId, commonFwVersion, out _);
 
         Assert.False(selected);
         Assert.NotNull(issue);
@@ -142,7 +142,7 @@ public sealed class BuiltInCommonFwSelectorTests
     [Fact]
     public void PlannerKeepsPlanningWhenAMapRemainsOrTheIcHasNoSlot()
     {
-        TpFlashMapProfile? sole = BuiltInCommonFwSelector.FindTpFlashMap("NT51926", "1.4.1");
+        TpFlashMapProfile? sole = BuiltInCommonFwSelector.FindTpFlashMap("NT51926", "1.4.1", out _);
 
         Assert.NotNull(sole);
         Assert.False(BuiltInCommonFwSelector.MustRefuseWithoutTpRegions("NT51926", true, sole));
@@ -158,6 +158,6 @@ public sealed class BuiltInCommonFwSelectorTests
         Assert.False(BuiltInCommonFwSelector.TrySelect("NT00000", true, "1.0.0", out _, out CompositionIssue? issue));
 
         Assert.Equal(CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildProfileMissing, issue!.Code);
-        Assert.Null(BuiltInCommonFwSelector.FindTpFlashMap("NT00000", "1.0.0"));
+        Assert.Null(BuiltInCommonFwSelector.FindTpFlashMap("NT00000", "1.0.0", out _));
     }
 }

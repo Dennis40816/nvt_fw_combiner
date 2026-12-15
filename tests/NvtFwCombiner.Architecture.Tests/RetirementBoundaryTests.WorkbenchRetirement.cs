@@ -226,7 +226,7 @@ public sealed partial class RetirementBoundaryTests
     private static partial System.Text.RegularExpressions.Regex CompilerTypeDeclarationRegex();
 
     [System.Text.RegularExpressions.GeneratedRegex(
-        @"\b(?:class|record|interface)\s+(?<name>(?:StandardMerge|AbMerge|DpReplace|CtrlRamReplace|GeneralMerge|GeneralReplace)[A-Za-z0-9_]*(?:ExecutionService|Compiler))\b",
+        @"\b(?:class|record|interface)\s+(?<name>(?:StandardMerge|AbMerge|DpReplace|CtrlRamReplace|GeneralMerge)[A-Za-z0-9_]*(?:ExecutionService|Compiler))\b",
         System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
     private static partial System.Text.RegularExpressions.Regex WorkflowSpecificExecutionTypeRegex();
 

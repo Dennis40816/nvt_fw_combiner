@@ -60,7 +60,7 @@ public enum RuleRunStepComparison
 public sealed record RuleRunStepCondition(string FactId, RuleRunStepComparison Comparison, RuleValue? Operand);
 
 /// <summary>
-/// The single General Merge/Replace row projection. Handle retains the canonical declaration,
+/// The single General Merge row projection. Handle retains the canonical declaration,
 /// region references and kind-specific data; presentation must not lower this row into operations.
 /// </summary>
 public sealed record RuleRunStep(string Id, RuleRunHandle Handle, RuleRunStepKind Kind,

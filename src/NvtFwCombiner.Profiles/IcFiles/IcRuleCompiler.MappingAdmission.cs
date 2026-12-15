@@ -1,7 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.V2;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
@@ -67,15 +66,6 @@ internal static partial class IcRuleCompiler
                 })));
             }
             ValidateMappingProcessorOrder();
-        }
-
-        private void ValidateGeneralReplaceTargets(IcMappingPolicy policy)
-        {
-            IcAddressedRange root = AdmitMappingPolicyRoot(policy);
-            foreach (ExplicitMapping mapping in request.Mappings)
-            {
-                _ = ValidateMappingTarget(policy, root, mapping);
-            }
         }
 
         private IcAddressedRange AdmitMappingPolicyRoot(IcMappingPolicy policy)
@@ -175,10 +165,9 @@ internal static partial class IcRuleCompiler
                 throw new IcBindingException(selection.Layout.RegionIssues[0]);
             }
 
-            bool merge = selection.Plan.Traits.IsLogical;
             if (!request.Processors.IsEmpty || selection.Plan.AllSteps.Any() ||
                 selection.Plan.UserMappings.Length != 1 ||
-                selection.Plan.Initial.Kind != (merge ? IcInitialKind.Blank : IcInitialKind.Clone))
+                selection.Plan.Initial.Kind != IcInitialKind.Blank)
             {
                 throw selection.Error(IcFileErrorCode.UnsupportedPlan, selection.Plan.Id);
             }
@@ -191,7 +180,7 @@ internal static partial class IcRuleCompiler
                 throw selection.Error(IcFileErrorCode.UnsupportedPlan, "general-source-normalization");
             }
             if (policy.Overlap != OverlapPolicy.Reject || policy.LengthPolicy != "exact" || policy.OnProtected != "warn" ||
-                (merge && (policy.Root != CompositionAddressSpaceIds.OutputImage || !policy.AllowedRegions.IsEmpty)))
+                policy.Root != CompositionAddressSpaceIds.OutputImage || !policy.AllowedRegions.IsEmpty)
             {
                 throw selection.Error(IcFileErrorCode.UnsupportedPlan, "general-mapping-policy");
             }
@@ -202,48 +191,11 @@ internal static partial class IcRuleCompiler
             long capacity = Spaces[CompositionAddressSpaceIds.OutputImage].Length;
             V2ExplicitMappingInputBinding[] bindings = [.. request.Inputs.Select(static input => input.ToMappingBinding())];
             List<CompositionIssue> issues = [];
-            CompositionPlan? plan;
-            if (merge)
-            {
-                V2LogicalOutputCompileRequest logical = new(new GeneralMergeOutputInitializer(capacity,
-                    selection.Plan.Initial.Fill!.Value), bindings, request.Mappings);
-                plan = GeneralRuleLowering.LowerRuleLogicalOutput(policy.Input, logical, issues);
-            }
-            else
-            {
-                ValidateGeneralReplaceTargets(policy);
-                FirmwareRegion[] regions = [.. selection.Layout.Regions.Values
-                    .Where(static region => region.Origin == "map").Select(region => IcContractProjector.ProjectRegion(region, selection.Plan.Mark))];
-                CompiledRegionAccessContract access = GeneralAccess(policy, regions);
-                plan = GeneralRuleLowering.LowerRuleReferenceReplace(selection.Plan.Initial.Input!, policy.Input,
-                    capacity, regions, access, new V2RuntimeReferenceReplaceCompileRequest(bindings, request.Mappings), issues);
-            }
+            V2LogicalOutputCompileRequest logical = new(new GeneralMergeOutputInitializer(capacity,
+                selection.Plan.Initial.Fill!.Value), bindings, request.Mappings);
+            CompositionPlan? plan = GeneralRuleLowering.LowerRuleLogicalOutput(policy.Input, logical, issues);
 
             return plan ?? throw CompilationError(selection, issues);
-        }
-
-        private CompiledRegionAccessContract GeneralAccess(IcMappingPolicy policy, FirmwareRegion[] regions)
-        {
-            Dictionary<string, FirmwareRegion> index = regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal);
-            List<CompiledRegionAccessRequirement> requirements = [];
-            foreach (string id in policy.AllowedRegions)
-            {
-                if (!index.TryGetValue(id, out FirmwareRegion? region) ||
-                    !CompiledRegionAccessContract.TryResolveGoverningRegionChain(region.Range, index, out FirmwareRegion[] chain))
-                {
-                    throw selection.Error(IcFileErrorCode.DanglingReference, id);
-                }
-                RegionAccessKind access = selection.Layout.Regions[id].Access switch
-                {
-                    "explicit" => RegionAccessKind.ExplicitRange,
-                    "whole" => RegionAccessKind.Whole,
-                    "hidden" => RegionAccessKind.Hidden,
-                    "read-only" => RegionAccessKind.ReadOnly,
-                    _ => throw selection.Error(IcFileErrorCode.UnsupportedPlan, id),
-                };
-                requirements.Add(new CompiledRegionAccessRequirement(id, access, selection.Plan.Id, [], chain));
-            }
-            return new CompiledRegionAccessContract(requirements, []);
         }
     }
 }

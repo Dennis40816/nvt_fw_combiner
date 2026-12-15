@@ -13,7 +13,7 @@ public static class WorkflowModeDisplayConverters
     public static IReadOnlyList<string> GetVisibleChoices(IEnumerable<string> choices)
     {
         return [.. choices.Where(static mode => CustomizedEntriesVisible ||
-            mode is not (ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace))];
+            mode != ExperienceIds.GeneralMerge)];
     }
 
     /// <summary>Maps canonical workflow ids to the current product wording.</summary>
@@ -29,7 +29,6 @@ public static class WorkflowModeDisplayConverters
             ExperienceIds.GeneralMerge => "Customized",
             ExperienceIds.DpReplace => "DP",
             ExperienceIds.CtrlRamReplace => "CtrlRAM",
-            ExperienceIds.GeneralReplace => "General",
             _ => workflowId ?? string.Empty,
         };
     }

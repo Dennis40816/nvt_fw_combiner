@@ -394,33 +394,6 @@ public sealed partial class ShellNavigationSystemTests
         Assert.False(viewModel.Merge.PreviewMergeCommand.CanExecute(null));
     }
 
-    /// <summary>General Replace discovery owns a legitimate tokenless Base projection and reuses it.</summary>
-    [Fact]
-    public async Task GeneralReplaceReactivationKeepsTokenlessBaseProjectionWithoutReinspection()
-    {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-general-replace-tokenless");
-        (_, MainWindowViewModel viewModel, BlockingInspectionReader reader) =
-            CreateCatalogInspectionViewModel("0.10.6-general-replace-tokenless-test");
-        viewModel.WorkflowSession.SelectedIc = "NT51926";
-        OpenReplace(viewModel, ExperienceIds.GeneralReplace);
-        await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionSlotIds.ReplaceBase,
-            workspace.Write("base.bin", CreatePattern(0x40000, 0x26)),
-            TestContext.Current.CancellationToken);
-        await AwaitStableInspectionAsync(viewModel.Replace.Inspection);
-        FirmwareInspectionSnapshot accepted = Assert.IsType<FirmwareInspectionSnapshot>(
-            viewModel.Replace.ReplaceBaseSlot.CurrentInspectionProjection);
-        Assert.Null(accepted.InputSlotStatus?.ResolutionToken ??
-            accepted.InputSlotCatalog?.ResolutionToken);
-        int verifiedBatchCount = reader.BatchCount;
-
-        viewModel.WorkflowSession.ApplyAcceptedReplaceModeContext();
-        await AwaitStableInspectionAsync(viewModel.Replace.Inspection);
-
-        Assert.Equal(verifiedBatchCount, reader.BatchCount);
-        Assert.Same(accepted, viewModel.Replace.ReplaceBaseSlot.CurrentInspectionProjection);
-    }
-
     private static (
         PresentationHostServices Services,
         MainWindowViewModel ViewModel,

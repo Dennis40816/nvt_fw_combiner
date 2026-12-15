@@ -199,12 +199,6 @@ public sealed class CompositionExecutionBundleDeliveryTests
         [
             new("dp", "dp-slot", "C:/input/same.bin", stamp, accepted),
             new("dp-alias", "alias-slot", "c:/INPUT/SAME.bin", stamp, accepted),
-            new(
-                "virtual",
-                "virtual-slot",
-                "nvt-memory://general-replace-patch/generated",
-                stamp,
-                accepted),
         ];
 
         IReadOnlyList<CompositionExecutionBundleSource> actual =

@@ -37,7 +37,7 @@ internal static partial class IcFileTreeLoader
                 IcRulePlan plan = rule.Plans[link.PlanId];
                 IcNaming naming = Find(rule.Naming, link.NamingId, bindingNode);
                 YamlNode rawLayout = ExpandLayout(Find(layouts, link.LayoutId, bindingNode), documents, document);
-                CheckPlanLinks(ic, layout, plan, bindingNode, rules, invocations);
+                CheckPlanLinks(ic, layout, plan, bindingNode, invocations);
                 IcSourceContracts.ValidatePlan(layout, plan);
                 ImmutableDictionary<string, YamlNode> fields = layout.Fields.ToImmutableDictionary(
                     static field => field.Id, static field => (YamlNode)field.Resolved.Declaration, StringComparer.Ordinal);
@@ -112,7 +112,7 @@ internal static partial class IcFileTreeLoader
     }
 
     private static void CheckPlanLinks(IcFacts ic, IcLayout layout, IcRulePlan plan, YamlNode node,
-        ImmutableDictionary<string, IcRule> rules, ImmutableDictionary<string, IcInvocation> invocations)
+        ImmutableDictionary<string, IcInvocation> invocations)
     {
         CheckAbPlan(layout, plan);
         Require(plan.UsesInputs.All(layout.Inputs.ContainsKey), node, "uses-inputs");
@@ -127,15 +127,6 @@ internal static partial class IcFileTreeLoader
             Require(layout.Inputs.ContainsKey(mapping.Input) &&
                 (mapping.Root == CompositionAddressSpaceIds.OutputImage || layout.Regions.ContainsKey(mapping.Root)) &&
                 mapping.AllowedRegions.All(layout.Regions.ContainsKey), node, mapping.Input);
-        }
-
-        if (layout.Recompute is { } recompute)
-        {
-            IcRuleBinding target = Find(ic.Bindings, recompute.RuleId, node);
-            IcRule targetRule = Find(rules, target.RuleId, node);
-            Require(targetRule.Plans.Values.All(static targetPlan => targetPlan.Kind == ExperienceIds.CtrlRamReplace) &&
-                target.Plans.Any(link => Find(ic.Layouts, link.LayoutId, node).Integrity.Any(item => item.Run == recompute.Run)), node, recompute.RuleId);
-            Require(invocations.ContainsKey(recompute.Run), node, recompute.Run);
         }
 
         foreach (IcBankProcessing bank in layout.BankProcessing)

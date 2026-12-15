@@ -108,15 +108,6 @@ fact-sets:
         too-long: "truncate-warning"
         count:
           min: 1
-      -
-        id: "source"
-        kind: "source"
-        required: true
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 1
     integrity:
       -
         id: "header-crc"
@@ -716,8 +707,6 @@ fact-sets:
         count:
           min: 1
           max: 1
-  -
-    copy-from: ["parts/nt51950.facts.yaml", "shared-checks-header-crc-a11c"]
   -
     id: "shared-regions-postbuild-nf-ctrlram"
     regions:

@@ -52,9 +52,6 @@ internal sealed partial class ReplacePresentationViewModel
                 _preparedCtrlRamNumber = number;
                 _preparedCtrlRamDisplay = display;
                 break;
-            case GeneralReplaceMode:
-                ValidateGeneralReplaceContextRefresh(icId);
-                break;
             default:
                 throw new InvalidOperationException("Unknown Replace workflow mode.");
         }
@@ -78,19 +75,6 @@ internal sealed partial class ReplacePresentationViewModel
         ClearCtrlRamInspectionDisplay();
         ReplaceSlots.Clear();
         ReplaceRegionGroupBuilder.UpdateSlotGroups(ReplaceSlotGroups, [], Text);
-        _generalReplaceAuthoringStates = [];
-        _generalReplaceDraft = null;
-        _generalReplaceAdmission = null;
-        _generalReplaceActionReadiness = null;
-        _generalReplaceDiagnosticPreviewReport = null;
-        foreach (GeneralReplaceMappingViewModel mapping in GeneralReplaceMappings)
-        {
-            mapping.ApplyAuthoringIssue(null);
-            mapping.SetFileSelectionAvailability(
-                canSelect: false,
-                Text.FirmwareSlotPendingFactDetail);
-        }
-        InspectionLifecycles[GeneralReplaceMode].Invalidate();
         PublishFullContext();
     }
 
@@ -161,7 +145,7 @@ internal sealed partial class ReplacePresentationViewModel
 
     internal void CompleteReplaceInputInspectionDisplay()
     {
-        RelocalizeReplaceMemoryMapState(refreshAuthoring: true);
+        RelocalizeReplaceMemoryMapState();
         if (IsCtrlRamReplaceModeSelected) { PublishAcceptedModeContext(); } else { PublishReplaceMemoryContext(); }
     }
 
@@ -176,7 +160,7 @@ internal sealed partial class ReplacePresentationViewModel
         if (prepareMemory) { GetSelectedReplaceMemoryDisplay(display); }
     }
 
-    private void RelocalizeReplaceMemoryMapState(bool refreshAuthoring = false)
+    private void RelocalizeReplaceMemoryMapState()
     {
         if (IsCtrlRamReplaceModeSelected && ReplaceBaseSlot.CurrentInspectionProjection is { } inspection)
         {
@@ -185,16 +169,16 @@ internal sealed partial class ReplacePresentationViewModel
             return;
         }
 
-        PrepareReplaceMemoryMapState(refreshAuthoring);
+        PrepareReplaceMemoryMapState();
     }
 
-    internal void RefreshReplaceMemoryMapState(bool refreshAuthoring = true)
+    internal void RefreshReplaceMemoryMapState()
     {
-        PrepareReplaceMemoryMapState(refreshAuthoring);
+        PrepareReplaceMemoryMapState();
         PublishReplaceMemoryContext();
     }
 
-    private void PrepareReplaceMemoryMapState(bool refreshAuthoring = true)
+    private void PrepareReplaceMemoryMapState()
     {
         _memoryDisplayContext = new();
         if (IsCtrlRamReplaceModeSelected && ReplaceBaseSlot.HasFile)
@@ -210,11 +194,6 @@ internal sealed partial class ReplacePresentationViewModel
             }
 
             return;
-        }
-
-        if (IsGeneralReplaceModeSelected && refreshAuthoring)
-        {
-            RefreshGeneralReplaceAuthoringState();
         }
 
         GetSelectedReplaceMemoryDisplay();
@@ -255,8 +234,7 @@ internal sealed partial class ReplacePresentationViewModel
             _memoryDisplayContext, Text, ReplaceMemoryRangeLabel, ReplaceMemoryRows,
             ReplaceCoverageSegments, _coverageItems, CtrlRamOverview, CtrlRamFocusLanes,
             HasCtrlRamFocusLayout, bank, GetReplaceMemorySlots(),
-            IsGeneralReplaceModeSelected ? _generalReplaceAdmission : null,
-            BuildAvailability, Text.GetReplaceMemorySummary(SelectedReplaceMode), Issues.Projection.Model), Text);
+            Text.GetReplaceMemorySummary(SelectedReplaceMode), Issues.Projection.Model), Text);
         NotifyOutputFileNamesChanged();
     }
 
@@ -266,7 +244,6 @@ internal sealed partial class ReplacePresentationViewModel
             : !HasSelectedIc ? null : SelectedReplaceMode switch
             {
                 CtrlRamReplaceMode => _ctrlRamReplaceSession.CurrentSnapshot,
-                GeneralReplaceMode => _generalReplaceSession.CurrentSnapshot,
                 _ => null,
             };
         if (session?.ExactCapability is null)
@@ -286,7 +263,7 @@ internal sealed partial class ReplacePresentationViewModel
         try
         {
             display = UiCompositionRunner.GetMemoryDisplay(_compositionServices, session, Text, out layout,
-                inspection is null && IsGeneralReplaceModeSelected ? _generalReplaceAdmission : null, inspection?.Regions);
+                ctrlRamRegions: inspection?.Regions);
         }
         catch (MemoryLayoutDisplayProjectionException)
         {
@@ -315,7 +292,7 @@ internal sealed partial class ReplacePresentationViewModel
 
     private ObservableCollection<FirmwareSlotViewModel> GetReplaceMemorySlots()
     {
-        return !HasSelectedIc ? [] : IsGeneralReplaceModeSelected ? [ReplaceBaseSlot] : ReplaceSlots;
+        return HasSelectedIc ? ReplaceSlots : [];
     }
 
     private void RefreshReplaceModeState(

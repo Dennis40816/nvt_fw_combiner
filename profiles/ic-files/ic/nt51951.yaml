@@ -124,7 +124,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -357,7 +357,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -404,7 +404,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -447,7 +447,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -469,7 +469,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-set: "shared-inputs-and-integrity-source"
-        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source", "source"]
+        input-refs: ["tp-input", "tp-a-input", "tp-b-input", "ctrlram-source"]
         integrity-refs: ["vendor-footer"]
       -
         file: "parts/nt51951.facts.yaml"
@@ -784,40 +784,6 @@ layouts:
       expected-lengths: ["0x100000"]
       coverage: "declared-ranges"
       warning-code: "DP_NONSTANDARD_SIZE_WARNING"
-  -
-    id: "nt51951-ctrlram-fw1x-cascade-full-flash-general-replace"
-    size: "0x80000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: ["header-crc-a11c", "header-crc-a130", "header-dlm-crc-a134-a180"]
-    integrity: []
-    recompute:
-      rule: "nt51951-ctrlram-replace-fw1x-cascade@nt51951-ctrlram-fw1x-cascade-full-flash"
-      run: "nt51951-fw1x-cascade-combiner-for-nt51951-ctrlram-fw1x-cascade-tp-work"
-    include:
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-fields-version-info", "shared-regions-and-fields-gap-a120", "shared-regions-nf-ctrlram", "shared-regions-full-flash-tail", "shared-checks-header-crc-a11c"]
-  -
-    id: "nt51951-ctrlram-fw200-single-full-flash-general-replace"
-    size: "0x80000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: ["header-crc-a11c", "header-crc-a130", "header-dlm-crc-a134-a180"]
-    integrity: []
-    recompute:
-      rule: "nt51951-ctrlram-replace-fw200-single@nt51951-ctrlram-fw200-single-full-flash"
-      run: "nt51951-fw200-single-combiner-for-nt51951-ctrlram-fw200-single-tp-work"
-    include:
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-sets: ["shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-fields-version-info", "shared-regions-and-fields-gap-a120", "shared-regions-full-flash-tail", "shared-regions-nf-ctrlram-for-nt51951-ctrlram-fw200-single-tp-work", "shared-checks-header-crc-a11c"]
   -
     copy-from: ["ic/nt51917.yaml", "logical-output"]
 rules:
@@ -1160,16 +1126,6 @@ rules:
         plan: "ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-a"
         naming-ref: "nt51951-ctrlram-replace-fw1x-cascade"
     contract: "nt51951-ctrlram-replace-fw200-single"
-  -
-    copy-from: ["ic/nt51950.yaml", "general-replace@nt51950-ctrlram-fw1x-cascade-full-flash"]
-    rename:
-      nt51950: "nt51951"
-      NT51950: "NT51951"
-  -
-    copy-from: ["ic/nt51950.yaml", "general-replace@nt51950-ctrlram-fw200-single-full-flash"]
-    rename:
-      nt51950: "nt51951"
-      NT51950: "NT51951"
   -
     copy-from: ["ic/nt51917.yaml", "general-merge"]
     rename:

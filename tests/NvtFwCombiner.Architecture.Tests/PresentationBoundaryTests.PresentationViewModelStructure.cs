@@ -93,8 +93,6 @@ public sealed partial class PresentationBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.State.cs");
         string replaceMemory = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.Memory.cs");
-        string replaceGeneral = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.General.cs");
         string replaceExecution = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.Execution.cs");
         string ctrlRamVersion = ReadText(
@@ -110,7 +108,6 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("public ObservableCollection<FirmwareSlotViewModel> ReplaceSlots", replaceState, StringComparison.Ordinal);
         Assert.Contains("public string SelectedReplaceMode", replaceState, StringComparison.Ordinal);
         Assert.Contains("RefreshReplaceMemoryMapState", replaceMemory, StringComparison.Ordinal);
-        Assert.Contains("AddGeneralReplaceMapping", replaceGeneral, StringComparison.Ordinal);
         Assert.Contains("internal async Task<bool> RequestBuildOutputDeliveryAsync", replaceExecution, StringComparison.Ordinal);
         Assert.DoesNotContain("BuildReplaceAsync", replaceExecution, StringComparison.Ordinal);
         Assert.Contains("TryOpenCtrlRamFirmwareVersionModalAsync", ctrlRamVersion, StringComparison.Ordinal);
@@ -211,7 +208,7 @@ public sealed partial class PresentationBoundaryTests
             mergeOwner,
             StringComparison.Ordinal);
         Assert.Contains(
-            "InspectionLifecycles = new(NotifyCommandStateChanged, string.Empty, CtrlRamReplaceMode, GeneralReplaceMode)",
+            "InspectionLifecycles = new(NotifyCommandStateChanged, string.Empty, CtrlRamReplaceMode)",
             replaceOwner,
             StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(inspectionLifecycle, "WorkflowInspectionLifecycle[] _lifecycles"));
@@ -311,10 +308,8 @@ public sealed partial class PresentationBoundaryTests
         Assert.DoesNotContain("InspectGeneralSelectedFilesAsync", merge, StringComparison.Ordinal);
         Assert.DoesNotContain("RunGeneralMergeEphemeralDraftWithProgressAsync", merge, StringComparison.Ordinal);
         Assert.DoesNotContain("InspectGeneralSelectedFilesAsync", replace, StringComparison.Ordinal);
-        Assert.DoesNotContain("RunGeneralReplaceEphemeralDraftWithProgressAsync", replace, StringComparison.Ordinal);
         Assert.DoesNotContain("InspectGeneralSelectedFileAsync", selection, StringComparison.Ordinal);
         Assert.DoesNotContain("GeneralMergeReadinessRefreshTask", selection, StringComparison.Ordinal);
-        Assert.DoesNotContain("GeneralReplaceReadinessRefreshTask", selection, StringComparison.Ordinal);
         Assert.DoesNotContain("IsFirmwareInspectionLoading", selection, StringComparison.Ordinal);
         Assert.Contains("await Task.Yield();", lifecycle, StringComparison.Ordinal);
         Assert.Contains("await Task.Run(", lifecycle, StringComparison.Ordinal);
@@ -528,7 +523,6 @@ public sealed partial class PresentationBoundaryTests
                      "ShowNormalMergeCommand",
                      "ShowGeneralMergeCommand",
                      "RemoveGeneralMergeMappingCommand",
-                     "RemoveGeneralReplaceMappingCommand",
                      "GetCtrlRamRegionSummary",
                      "FirmwareIcMismatchSlotTitle",
                      "FooterStatus",

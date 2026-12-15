@@ -17,7 +17,7 @@ public sealed partial class IcRuleRouteComparisonTests
         TheoryData<string, int> cases = [];
         foreach (IcRuleInventoryRoute route in IcRuleRouteComparisonFixture.LoadRoutes().Where(static route =>
             route.Workflow.StartsWith(ExperienceIds.CtrlRamReplace, StringComparison.Ordinal) ||
-            route.Workflow is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace))
+            route.Workflow == ExperienceIds.GeneralMerge))
         {
             for (int index = 0; index < route.Selections.Length; index++)
             {

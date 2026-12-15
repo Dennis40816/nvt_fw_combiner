@@ -18,10 +18,9 @@ internal sealed partial class ReplacePresentationViewModel : ObservableObject
         _stateBindings = stateBindings ?? throw new ArgumentNullException(nameof(stateBindings));
         Issues = new MergeIssuePresentationViewModel(this);
         _firmwareInspection = _compositionServices.FirmwareInspection;
-        InspectionLifecycles = new(NotifyCommandStateChanged, string.Empty, CtrlRamReplaceMode, GeneralReplaceMode);
+        InspectionLifecycles = new(NotifyCommandStateChanged, string.Empty, CtrlRamReplaceMode);
         ShowReplaceSelectionCommand = new RelayCommand(ShowReplaceSelection);
         CloseReplaceSelectionCommand = new RelayCommand(CloseReplaceSelection);
-        AddGeneralReplaceMappingCommand = new RelayCommand(AddGeneralReplaceMapping);
         PreviewReplaceCommand = new AsyncRelayCommand(PreviewReplaceAsync, CanRunReplace);
         BuildReplaceCommand = new AsyncRelayCommand(
             RequestBuildFromCommandAsync,
@@ -50,12 +49,6 @@ internal sealed partial class ReplacePresentationViewModel : ObservableObject
         }
         InspectionLifecycles.ForEach(lifecycle => lifecycle.ApplyText(Text));
         ResetReplaceInputSelectionReadiness();
-        foreach (GeneralReplaceMappingViewModel mapping in GeneralReplaceMappings)
-        {
-            mapping.SetFileSelectionAvailability(
-                mapping.CanSelectFile,
-                Text.FirmwareSlotPendingFactDetail);
-        }
         RelocalizeReplaceMemoryMapState();
         OnPropertyChanged(nameof(Text));
         PublishFullContext();

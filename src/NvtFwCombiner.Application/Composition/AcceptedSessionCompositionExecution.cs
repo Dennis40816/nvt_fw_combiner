@@ -192,8 +192,7 @@ internal sealed class AcceptedSessionExecutionInputs
         IReadOnlyDictionary<string, byte[]> Artifacts) CreateGeneralBindings(
         CompiledComposition compiledComposition,
         ActiveSessionSnapshot acceptedSession,
-        IEnumerable<InputArtifactBinding> plannedBindings,
-        IReadOnlyDictionary<string, ReadOnlyMemory<byte>>? virtualArtifacts = null)
+        IEnumerable<InputArtifactBinding> plannedBindings)
     {
         ArgumentNullException.ThrowIfNull(compiledComposition);
         ArgumentNullException.ThrowIfNull(acceptedSession);
@@ -201,34 +200,18 @@ internal sealed class AcceptedSessionExecutionInputs
         GeneralMappingDraftState draft = acceptedSession.DraftState switch
         {
             GeneralMergeDraftState merge => merge.Mappings,
-            GeneralMappingDraftState replace => replace,
             _ => throw new InvalidOperationException("The accepted General session has no typed mapping draft."),
         };
         List<InputArtifactBinding> bindings = [];
         Dictionary<string, byte[]> artifacts = new(ArtifactLocatorComparer);
-        Dictionary<string, FileStamp> stamps = new(ArtifactLocatorComparer);
         foreach (InputArtifactBinding planned in plannedBindings)
         {
-            if (virtualArtifacts?.TryGetValue(
-                    planned.ArtifactId,
-                    out ReadOnlyMemory<byte> virtualBytes) == true)
-            {
-                bindings.Add(CreateCompiledBinding(
-                    compiledComposition,
-                    planned.AddressSpaceId,
-                    planned.ArtifactId));
-                artifacts.Add(planned.ArtifactId, virtualBytes.ToArray());
-                stamps.Add(planned.ArtifactId, FileStamp.FromBytes(virtualBytes.Span));
-                continue;
-            }
-
             AuthoringSlotState slot = acceptedSession.Slots.SingleOrDefault(candidate =>
                 StringComparer.Ordinal.Equals(candidate.DefinitionId, planned.BindingId)) ??
                 throw new InvalidOperationException(
                     $"The accepted session does not contain General input '{planned.BindingId}'.");
             GeneralMappingDraftRow row = draft.Rows.SingleOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(candidate.MappingId, planned.BindingId) &&
-                candidate.Source.Kind == GeneralMappingSourceKind.FileArtifact) ??
+                StringComparer.Ordinal.Equals(candidate.MappingId, planned.BindingId)) ??
                 throw new InvalidOperationException(
                     $"The accepted General draft does not contain file input '{planned.BindingId}'.");
             InputArtifactBinding binding = CreateBinding(
@@ -246,82 +229,12 @@ internal sealed class AcceptedSessionExecutionInputs
             }
 
             bindings.Add(binding);
-            if (acceptedSession.WorkflowId == ExperienceIds.GeneralMerge)
-            {
-                // Mapping captures are independent. The run service checks every binding's
-                // accepted stamp against this one reader snapshot, including cache hits.
-                _ = artifacts.TryAdd(binding.ArtifactId, slot.AcceptedByteArray);
-            }
-            else
-            {
-                AddAcceptedArtifact(artifacts, stamps, binding, slot.AcceptedByteArray);
-            }
+            // Mapping captures are independent. The run service checks every binding's
+            // accepted stamp against this one reader snapshot, including cache hits.
+            _ = artifacts.TryAdd(binding.ArtifactId, slot.AcceptedByteArray);
         }
 
         return ([.. bindings], artifacts);
-    }
-
-    internal static (
-        InputArtifactBinding[] Bindings,
-        IReadOnlyDictionary<string, byte[]> Artifacts) CreateGeneralReplaceBindings(
-        CompiledComposition compiledComposition,
-        ActiveSessionSnapshot acceptedSession,
-        IEnumerable<InputArtifactBinding> plannedBindings,
-        IReadOnlyDictionary<string, ReadOnlyMemory<byte>> virtualArtifacts,
-        string referenceAddressSpaceId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(referenceAddressSpaceId);
-        (InputArtifactBinding[] mappings, IReadOnlyDictionary<string, byte[]> accepted) =
-            CreateGeneralBindings(
-                compiledComposition,
-                acceptedSession,
-                plannedBindings,
-                virtualArtifacts);
-        AuthoringSlotState reference = acceptedSession.Slots.SingleOrDefault(candidate =>
-            StringComparer.Ordinal.Equals(candidate.DefinitionId, referenceAddressSpaceId)) ??
-            throw new InvalidOperationException(
-                $"The accepted session does not contain reference input '{referenceAddressSpaceId}'.");
-        string selectedPath = reference.SelectedPath ??
-            throw new InvalidOperationException(
-                "The accepted General Replace reference has no selected path identity.");
-        byte[] referenceBytes = reference.AcceptedByteArray ??
-            throw new InvalidOperationException(
-                "The accepted General Replace reference has no immutable bytes.");
-        InputArtifactBinding referenceBinding = CreateBinding(
-            compiledComposition,
-            referenceAddressSpaceId,
-            selectedPath,
-            acceptedSession,
-            referenceAddressSpaceId);
-        Dictionary<string, byte[]> artifacts = new(accepted, ArtifactLocatorComparer);
-        _ = artifacts.TryAdd(referenceBinding.ArtifactId, referenceBytes) ||
-            artifacts[referenceBinding.ArtifactId].AsSpan().SequenceEqual(referenceBytes)
-                ? true
-                : throw new InvalidOperationException(
-                    "The accepted General Replace reference conflicts with another accepted artifact.");
-
-        return ([referenceBinding, .. mappings], artifacts);
-    }
-
-    internal static string ResolveReferenceImageAddressSpaceId(
-        CompiledComposition compiledComposition)
-    {
-        ArgumentNullException.ThrowIfNull(compiledComposition);
-        V2CompiledCompositionDetails details = compiledComposition.V2Details;
-        string[] referenceSlots =
-        [
-            .. details.InputContract.Slots
-                .Where(static slot =>
-                    slot.ArtifactClass == CompiledInputArtifactClass.ReferenceImage)
-                .Select(static slot => slot.SlotId),
-        ];
-        return referenceSlots.Length == 1
-            ? details.InputContract.SpaceBindings.Single(binding =>
-                StringComparer.Ordinal.Equals(
-                    binding.SlotId,
-                    referenceSlots[0])).AddressSpaceId
-            : throw new InvalidOperationException(
-                "General Replace execution requires one compiled reference-image input.");
     }
 
     internal static ResolvedCapability RequireCapability(

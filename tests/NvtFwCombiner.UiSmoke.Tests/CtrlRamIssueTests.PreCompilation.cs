@@ -70,7 +70,6 @@ public sealed partial class CtrlRamIssueTests
     [AvaloniaTheory]
     [InlineData("stale")]
     [InlineData("ic")]
-    [InlineData("mode")]
     [InlineData("file")]
     [InlineData("publication")]
     [InlineData("home")]
@@ -79,23 +78,12 @@ public sealed partial class CtrlRamIssueTests
     {
         using var workspace = TempWorkspace.CreateShort();
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
-        if (change == "mode")
-        {
-            await LoadIssuesAsync(host, workspace, "NT51926");
-            await host.Shell.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf",
-                workspace.Write("empty.bin", []), TestContext.Current.CancellationToken);
-            await host.SettleAsync();
-            Assert.Contains(ExperienceIds.GeneralReplace, host.Shell.Replace.ReplaceModeChoices);
-        }
-        else { await LoadPreCompilationAsync(host, workspace); }
+        await LoadPreCompilationAsync(host, workspace);
         MergeIssueProjection projection = host.Shell.Replace.Issues.Projection;
         IssueListModel old = Assert.IsType<IssueListModel>(projection.Model);
         Assert.Null(host.Shell.Replace.CaptureRunContext(ExperienceIds.CtrlRamReplace).AcceptedSession);
-        if (change != "mode")
-        {
-            old.Issues.First(item => item.HexLocations.Count > 0).HexLocations[0].Open();
-            Assert.True(projection.IsHexDialogOpen);
-        }
+        old.Issues.First(item => item.HexLocations.Count > 0).HexLocations[0].Open();
+        Assert.True(projection.IsHexDialogOpen);
         switch (change)
         {
             case "stale":
@@ -106,7 +94,6 @@ public sealed partial class CtrlRamIssueTests
                 host.Shell.Replace.Issues.Refresh();
                 break;
             case "ic": host.Shell.WorkflowSession.SelectedIc = "NT51950"; break;
-            case "mode": host.Shell.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace; break;
             case "file":
                 await host.Shell.WorkflowSession.SetSlotFileAsync("replace-ctrlram-diff",
                     workspace.Write("new-record.bin", CreateHexPattern(0x1400)), TestContext.Current.CancellationToken);

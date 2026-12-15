@@ -60,7 +60,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             ExperienceIds.AbMerge => ExecuteAbMergeAsync(request, progress, cancellationToken),
             ExperienceIds.GeneralMerge => ExecuteGeneralMergeAsync(request, progress, cancellationToken),
             ExperienceIds.CtrlRamReplace => ExecuteCtrlRamReplaceAsync(request, progress, cancellationToken),
-            ExperienceIds.GeneralReplace => ExecuteGeneralReplaceAsync(request, progress, cancellationToken),
             var workflow => throw new InvalidOperationException($"Accepted workflow '{workflow}' has no execution path."),
         };
     }
@@ -187,66 +186,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalDelivery: null,
                 advisoryIssues: selectedFileIssues,
                 generalExecution: (plan.Admission, draft.Mappings),
-                capability,
-                cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    private async ValueTask<CompositionRunResult> ExecuteGeneralReplaceAsync(
-        AcceptedCompositionExecutionRequest request,
-        CompositionRunProgressFeed progress,
-        CancellationToken cancellationToken)
-    {
-        ResolvedCapability capability = AcceptedSessionExecutionInputs.RequireCapability(request.AcceptedSession, ExperienceIds.GeneralReplace, request.IcId, AuthoringDerivedResultKind.Validation);
-        ActiveSessionSnapshot session = request.AcceptedSession;
-        GeneralMappingDraftState draft = session.DraftState as GeneralMappingDraftState ??
-            throw new InvalidOperationException(
-                "The accepted General Replace session has no exact typed draft.");
-        AcceptedGeneralExecutionPlan plan = capability.GeneralExecutionPlan ??
-            throw new InvalidOperationException(
-                "The accepted General Replace capability has no retained execution plan.");
-        if (!plan.Admission.Draft.HasSameCompilationInputs(draft))
-        {
-            throw new InvalidOperationException(
-                "The accepted General Replace draft does not match its retained execution plan.");
-        }
-
-        RequireGeneralReplaceActionReadiness(request);
-        CompiledComposition composition = capability.CompiledComposition;
-        string referenceAddressSpaceId =
-            AcceptedSessionExecutionInputs.ResolveReferenceImageAddressSpaceId(composition);
-        (InputArtifactBinding[] bindings, IReadOnlyDictionary<string, byte[]> artifacts) =
-            AcceptedSessionExecutionInputs.CreateGeneralReplaceBindings(
-                composition,
-                session,
-                plan.InputBindings,
-                plan.VirtualArtifacts,
-                referenceAddressSpaceId);
-        if (composition.Plan.OrderedOperations.Any(
-                static operation =>
-                    operation.Kind == CompositionOperationKind.RunExternalProcessor))
-        {
-            // General Replace compiles DP-only routes; a processor-backed plan is not supported and
-            // would first need the processor lease admission that CtrlRAM and AB use.
-            throw new InvalidOperationException(
-                "General Replace does not admit a processor-backed plan.");
-        }
-
-        return await RunCompiledCompositionAsync(
-                "ui-replace-general",
-                composition,
-                bindings,
-                bindings[0].ArtifactId,
-                request,
-                processorReadiness: null,
-                plan.IcNumberSelection ?? throw new InvalidOperationException(
-                    "The accepted General Replace plan has no IC-number selection."),
-                artifacts,
-                progress,
-                additionalProtectedPaths: [],
-                additionalDelivery: null,
-                advisoryIssues: null,
-                generalExecution: (plan.Admission, draft),
                 capability,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -518,26 +457,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             ? readiness
             : throw new InvalidOperationException(
                 "Processor-backed available action readiness requires a positive runtime generation.");
-    }
-
-    private static void RequireGeneralReplaceActionReadiness(AcceptedCompositionExecutionRequest request)
-    {
-        CapabilityActionReadinessSnapshot readiness = request.ActionReadiness ??
-            throw new InvalidOperationException(
-                "General Replace execution requires its exact typed action readiness.");
-        ActiveSessionSnapshot session = request.AcceptedSession;
-        if (!MatchesPublication(readiness, session))
-        {
-            throw new InvalidOperationException(
-                "General Replace action readiness does not match the accepted publication.");
-        }
-
-        RequireAvailableAction(request, readiness);
-        if (!request.Build && !readiness.Build.IsAvailable)
-        {
-            throw new InvalidOperationException(
-                "Plan-only General Replace Preview must consume its typed diagnostic outcome without executing bytes.");
-        }
     }
 
     private static bool MatchesPublication(CapabilityActionReadinessSnapshot readiness, ActiveSessionSnapshot session)

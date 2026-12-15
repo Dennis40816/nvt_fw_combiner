@@ -80,9 +80,6 @@ internal sealed partial class ShellTextResources
             ExperienceIds.CtrlRamReplace => SelectLanguage(
                 "Replace CtrlRAM payloads, then run combiner.exe postbuild for CRC/header refresh.",
                 "取代 CtrlRAM payload 後執行 combiner.exe postbuild 更新 CRC/header。"),
-            ExperienceIds.GeneralReplace => SelectLanguage(
-                "Author explicit profile-approved ranges; TP ranges require combiner.exe CRC/header refresh.",
-                "編輯 profile 核准的明確範圍；碰到 TP 範圍時必須執行 combiner.exe CRC/header 更新。"),
             _ => SelectLanguage("Select a replace mode.", "選擇一個 Replace 模式。"),
         };
     }
@@ -94,9 +91,6 @@ internal sealed partial class ShellTextResources
             ExperienceIds.CtrlRamReplace => SelectLanguage(
                 "Base firmware",
                 "基底韌體"),
-            ExperienceIds.GeneralReplace => SelectLanguage(
-                "Base firmware (FlashCode)",
-                "基底韌體 (FlashCode)"),
             _ => SelectLanguage("Base firmware", "基底韌體"),
         };
     }
@@ -113,9 +107,6 @@ internal sealed partial class ShellTextResources
             ExperienceIds.CtrlRamReplace => SelectLanguage(
                 "Complete FlashCode or TP FW recognized for this IC. Other regions remain unchanged.",
                 "此 IC 可辨識的完整 FlashCode 或 TP FW；其他區域保持不變。"),
-            ExperienceIds.GeneralReplace => SelectLanguage(
-                "Complete FlashCode or base image. Only approved mappings change.",
-                "完整 FlashCode 或基底映像；只變更核准的 mappings。"),
             _ => SelectLanguage("Complete source image cloned before replacement.", "Replace 前完整複製的來源映像。"),
         };
     }
@@ -333,14 +324,12 @@ internal sealed partial class ShellTextResources
     public string GetIcDetailRuntimeValue(
         bool standardMerge,
         bool abMerge,
-        bool ctrlRamReplace,
-        bool generalReplace)
+        bool ctrlRamReplace)
     {
         List<string> workflows = [];
         Add("Standard", standardMerge);
         Add("AB", abMerge);
         Add("CtrlRAM", ctrlRamReplace);
-        Add(SelectLanguage("Customized", "自訂"), generalReplace);
         return workflows.Count == 0
             ? SelectLanguage("No executable workflow", "目前沒有可執行流程")
             : string.Join(" · ", workflows);
@@ -355,51 +344,14 @@ internal sealed partial class ShellTextResources
     }
 
     public string GetIcDetailEvidenceValue(
-        CapabilityWorkflowReadiness ctrlRam,
-        CapabilityWorkflowReadiness general)
+        CapabilityWorkflowReadiness ctrlRam)
     {
         ArgumentNullException.ThrowIfNull(ctrlRam);
-        ArgumentNullException.ThrowIfNull(general);
-
-        List<string> verified = [];
-        List<string> open = [];
-        List<string> unavailable = [];
-        Add("CtrlRAM", ctrlRam);
-        Add(SelectLanguage("Customized", "自訂"), general);
-
-        List<string> summaries = [];
-        if (verified.Count > 0)
-        {
-            summaries.Add(SelectLanguage(
-                $"✓ Verified: {string.Join(", ", verified)}",
-                $"✓ 已驗證：{string.Join("、", verified)}"));
-        }
-
-        if (open.Count > 0)
-        {
-            summaries.Add(SelectLanguage(
-                $"! {VerificationText.Unverified(this)}: {string.Join(", ", open)}",
-                $"! {VerificationText.Unverified(this)}：{string.Join("、", open)}"));
-        }
-
-        if (unavailable.Count > 0)
-        {
-            summaries.Add(SelectLanguage(
-                $"— Unavailable: {string.Join(", ", unavailable)}",
-                $"— 未開放：{string.Join("、", unavailable)}"));
-        }
-
-        return string.Join(" · ", summaries);
-
-        void Add(string label, CapabilityWorkflowReadiness readiness)
-        {
-            List<string> destination = !readiness.IsAvailable
-                ? unavailable
-                : readiness.HasReviewedEvidence
-                ? verified
-                : open;
-            destination.Add(label);
-        }
+        return !ctrlRam.IsAvailable
+            ? SelectLanguage("— Unavailable: CtrlRAM", "— 未開放：CtrlRAM")
+            : ctrlRam.HasReviewedEvidence
+                ? SelectLanguage("✓ Verified: CtrlRAM", "✓ 已驗證：CtrlRAM")
+                : SelectLanguage($"! {VerificationText.Unverified(this)}: CtrlRAM", $"! {VerificationText.Unverified(this)}：CtrlRAM");
     }
 
     public string GetIcDetailSupportValue(bool abMerge)
@@ -427,9 +379,6 @@ internal sealed partial class ShellTextResources
             ExperienceIds.CtrlRamReplace => SelectLanguage(
                 "Solid colors identify selected CtrlRAM regions; diagonal hatching means bytes remain from the base firmware.",
                 "實色標示已選取的 CtrlRAM 區域；斜線表示資料仍保留自基礎韌體。"),
-            ExperienceIds.GeneralReplace => SelectLanguage(
-                "Base flash stays unchanged except approved explicit replacement ranges.",
-                "除核准的明確取代範圍外，基礎 Flash 內容保持不變。"),
             _ => SelectLanguage(
                 "Select a replace mode to inspect its target ranges.",
                 "選擇 Replace 模式後查看目標範圍。"),
@@ -446,12 +395,6 @@ internal sealed partial class ShellTextResources
             ExperienceIds.CtrlRamReplace => SelectLanguage(
                 "CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.",
                 "CtrlRAM Replace 尚未就緒，請檢查基底 BIN、CtrlRAM 輸入及 Build 狀態。"),
-            ExperienceIds.GeneralReplace when canRun => SelectLanguage(
-                "Ready: Build will compile explicit mappings and run postbuild when TP ranges are touched.",
-                "已就緒：Build 會編譯明確對應；寫入 TP 範圍時會執行 postbuild。"),
-            ExperienceIds.GeneralReplace => SelectLanguage(
-                "Customized Replace is not ready; check the base BIN, mappings, and Build status.",
-                "自訂取代尚未就緒，請檢查基底 BIN、對應及 Build 狀態。"),
             _ => SelectLanguage("Build blocked: select a Replace mode.", "無法 Build：請選擇 Replace 模式。"),
         };
     }

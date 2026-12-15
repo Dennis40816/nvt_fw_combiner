@@ -64,15 +64,9 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 {
                     _merge.RefreshMergeMemoryMapState();
                 }
-                else
-                {
-                    _replace.RefreshReplaceMemoryMapState();
-                }
             }
 
-            WorkflowInspectionSet inspections = context.IsMerge
-                ? _merge.InspectionLifecycles : _replace.InspectionLifecycles;
-            await inspections[context.Mode].ActiveTask.WaitAsync(cancellationToken);
+            await _merge.InspectionLifecycles[context.Mode].ActiveTask.WaitAsync(cancellationToken);
             RecordInputSelected(context, mapping.MappingId);
             return;
         }
@@ -135,7 +129,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             { IsCtrlRamReplace: true } =>
                 ReplaceSlots.Append(ReplaceBaseSlot).Distinct(),
             { IsGeneralMerge: true } => [],
-            { IsGeneralReplace: true } => [ReplaceBaseSlot],
             _ => [],
         };
     }

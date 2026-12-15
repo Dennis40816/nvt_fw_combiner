@@ -15,14 +15,14 @@ public sealed class CompositionProfileV2HeaderTests
     {
         (string ExperienceId, LayoutPolicy LayoutPolicy, InputPolicy InputPolicy) experience =
             CompositionProfileNormalizer.NormalizeExperience(new CompositionProfileExperienceDocument(
-                "general-replace",
+                "general-merge",
                 "advanced",
                 "user-defined",
                 "extensible",
                 "exact-count",
-                "experience.general-replace"));
+                "experience.general-merge"));
 
-        Assert.Equal("general-replace", experience.ExperienceId);
+        Assert.Equal("general-merge", experience.ExperienceId);
         Assert.Equal(LayoutPolicy.UserDefined, experience.LayoutPolicy);
         Assert.Equal(InputPolicy.Extensible, experience.InputPolicy);
     }
@@ -92,12 +92,12 @@ public sealed class CompositionProfileV2HeaderTests
     {
         _ = Assert.Throws<CompositionProfileNormalizationException>(() =>
             CompositionProfileNormalizer.NormalizeExperience(new CompositionProfileExperienceDocument(
-                "general_replace",
+                "general_merge",
                 "advanced",
                 "user-defined",
                 "extensible",
                 "exact-count",
-                "experience.general-replace")));
+                "experience.general-merge")));
 
         CompositionProfileMapBinding binding = Binding(familyVersion: "1.2.3-rc.1+build.5");
         Assert.Equal("1.2.3-rc.1+build.5", binding.FamilyVersion);

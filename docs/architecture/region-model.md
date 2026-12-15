@@ -76,8 +76,7 @@ reason
 - DP Replace may expose DP whole regions or declared DP subregions.
 - CtrlRAM Replace may expose only regions with `owner = tp` and `kind = ctrlram`, or approved groups
   composed entirely of those regions.
-- General Replace may expose explicit ranges only inside the intersection of physical constraints
-  and profile access. Protected/checksum/header behavior remains processor and validation policy.
+- Protected ranges, checksum handling and header writes remain subject to processor and validation policy.
 
 Access rules, processor requirements, operation order, UI visibility, and promotion are profile
 facts. They never appear in a family region declaration.

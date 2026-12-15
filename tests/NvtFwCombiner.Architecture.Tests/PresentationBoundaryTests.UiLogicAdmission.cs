@@ -9,8 +9,8 @@ public sealed partial class PresentationBoundaryTests
     {
         (string Path, string Symbol, int Count)[] allowed = UiAdmissionLogicAllowances;
 
-        Assert.InRange(allowed.Length, 0, 66);
-        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 163);
+        Assert.InRange(allowed.Length, 0, 61);
+        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 153);
         Assert.Empty(UiLogicMismatchMessages(allowed, ReadUiLogicReferences(UiAdmissionLogicRule())));
     }
 
@@ -83,7 +83,7 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ShellPreloadSession.cs",
             "ValidateProgress", 3),
         (UiLogicSourceDirectory + "/ViewModels/CompositionRunPresentationViewModel.cs",
-            "CanPublish", 10),
+            "CanPublish", 9),
         (UiLogicSourceDirectory + "/ViewModels/CompositionRunPresentationViewModel.cs",
             "TryGetCommittedBuildOutput", 3),
         (UiLogicSourceDirectory + "/ViewModels/CtrlRamFirmwareVersionEditorViewModel.cs",
@@ -126,14 +126,8 @@ public sealed partial class PresentationBoundaryTests
             "CanRunCompiledReplaceSession", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.Execution.cs",
             "CanRunReplace", 2),
-        (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.General.cs",
-            "GeneralAuthoring.GetReplaceAdmission", 2),
-        (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.General.cs",
-            "ValidateGeneralReplaceContextRefresh", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.Memory.cs",
             "ValidateContextRefresh", 1),
-        (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.Memory.cs",
-            "ValidateGeneralReplaceContextRefresh", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.Selection.cs",
             "CanRunReplace", 2),
         (UiLogicSourceDirectory + "/ViewModels/ReplacePresentationViewModel.State.cs",
@@ -155,7 +149,7 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ViewModels/WorkflowNavigationTransaction.cs",
             "replace.ValidateContextRefresh", 1),
         (UiLogicSourceDirectory + "/ViewModels/WorkflowSessionPresentationViewModel.DeviceContext.cs",
-            "Capabilities.GetReplaceWorkflowReadiness", 2),
+            "Capabilities.GetReplaceWorkflowReadiness", 1),
         (UiLogicSourceDirectory + "/ViewModels/WorkflowSessionPresentationViewModel.DeviceContext.cs",
             "ValidateWorkflowContextRefresh", 1),
         (UiLogicSourceDirectory + "/ViewModels/WorkflowSessionPresentationViewModel.SelectorPublication.cs",

@@ -20,7 +20,6 @@ public sealed partial class IcRuleRouteComparisonTests
         cases.Add(["list", "--unknown", "value"]);
         cases.Add(["list", "--workflow", "unknown"]);
         cases.Add(["list", "--workflow", "general-merge"]);
-        cases.Add(["list", "--workflow", "general-replace"]);
         string[] workflows = ["standard-merge", "ab-merge", "ctrlram-replace"];
         string[] ics = ["NT51917", "NT51919", "NT51923", "NT51925", "NT51926", "NT51927",
             "NT51928", "NT51929", "NT51932", "NT51950", "NT51951"];

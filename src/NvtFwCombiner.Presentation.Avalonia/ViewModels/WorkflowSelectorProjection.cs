@@ -58,11 +58,9 @@ internal static class WorkflowSelectorProjection
 
     internal static string? NumberWorkflowScope(string? workflowId)
     {
-        return workflowId is ExperienceIds.AbMerge or
-            ExperienceIds.CtrlRamReplace or
-            ExperienceIds.GeneralReplace
-                ? workflowId
-                : null;
+        return workflowId is ExperienceIds.AbMerge or ExperienceIds.CtrlRamReplace
+            ? workflowId
+            : null;
     }
 
     internal static string ContextIc(
@@ -95,7 +93,6 @@ internal static class WorkflowPageModeCatalog
     private static readonly ReadOnlyCollection<string> s_replace = Array.AsReadOnly(
     [
         ExperienceIds.CtrlRamReplace,
-        ExperienceIds.GeneralReplace,
     ]);
 
     internal static ReadOnlyCollection<string> ForPage(ShellPage page)

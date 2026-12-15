@@ -199,13 +199,12 @@ explicit source authority described above. It adds no firmware relationships,
 execution support, or runtime registrations. The current built-in candidate uses
 schema `1.5`; applicable external owner attestation remains required before integration.
 
-Schema `1.5` retires DP Replace runtime admission. The active workflow set is
-exactly `standard-merge`, `ab-merge`, `ctrlram-replace`, `general-merge`, and
-`general-replace`; old schema `1.4`, `dp-replace`, and unknown registrations
-are rejected by both runtime loading and build materialization. The built-in
-index `1.1.10.3` admits 24 bundles and 54 runtime registrations. Its eight
+The active workflow set for schema `1.5` is `standard-merge`, `ab-merge`,
+`ctrlram-replace` and `general-merge`. Runtime loading and build materialization
+reject schema `1.4` and registrations outside this set. The earlier built-in
+index `1.1.10.3` admitted 24 bundles and 54 runtime registrations. Its eight
 metadata-provider admissions and one family-disclosure admission remain
-unchanged. Retirement removes five manifests and ten profiles, while all
-surviving bundle, family, profile and manifest bytes retain their existing pins.
+unchanged. DP retirement removed five manifests and ten profiles. The current
+catalog also removes one NT51926 registration and rebinds the affected bundle.
 Shared full-image metadata and Perfect disclosure retain their independent
 provider authority and do not require a DP runtime registration.

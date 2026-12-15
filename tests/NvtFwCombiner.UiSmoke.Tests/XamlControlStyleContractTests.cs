@@ -92,28 +92,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("ScrollViewer.VerticalScrollBarVisibility\" Value=\"Auto\"", controlStyles, StringComparison.Ordinal);
     }
 
-    /// <summary>Ensures General mapping rows use shared surface roles instead of repeating visual setters.</summary>
-    [Fact]
-    public void GeneralMappingRowsUseSharedSurfaceTokens()
-    {
-        string styles = ReadPresentationFile("Styles/MainWindowControlStyles.axaml");
-        string mappingRow = ReadPresentationFile("Views/GeneralMappingRow.axaml");
-
-        _ = ExtractStyle(styles, "Border.fileDropZone");
-        Assert.Contains("Classes=\"subtleSurface\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"fileDropZone\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"fileRevealAction\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("ToolTip.Placement=\"BottomEdgeAlignedLeft\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("ToolTip.VerticalOffset=\"8\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("ToolTip.BetweenShowDelay=\"-1\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("ToolTip.Tip=\"{Binding DisplayDetail}\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{ReflectionBinding $parent[Window].DataContext.RevealFileCommand}\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("CommandParameter=\"{Binding FilePath}\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.Name=\"{Binding SelectBinTooltip, ElementName=Root}\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.Name=\"{Binding RemoveMappingTooltip, ElementName=Root}\"", mappingRow, StringComparison.Ordinal);
-        Assert.DoesNotContain("Background=\"#F8FAFC\"", mappingRow, StringComparison.Ordinal);
-    }
-
     /// <summary>Ensures application resources expose the shared control style library to all views.</summary>
     [Fact]
     public void SharedControlStyleLibraryIsIncludedByTheApplication()
@@ -156,10 +134,6 @@ public sealed partial class XamlControlStyleContractTests
             "ToolTip.Tip=\"{Binding Display.DisplayDetail, ElementName=Root}\"",
             ReadPresentationFile("Views/FirmwareSlotCard.axaml"),
             StringComparison.Ordinal);
-        Assert.Contains(
-            "ToolTip.Tip=\"{Binding DisplayDetail}\"",
-            ReadPresentationFile("Views/GeneralMappingRow.axaml"),
-            StringComparison.Ordinal);
         (Control View, object Context)[] cases =
         [
             (
@@ -169,8 +143,8 @@ public sealed partial class XamlControlStyleContractTests
                     FilePath = selectedPath,
                 }),
             (
-                new GeneralMappingRow(),
-                new GeneralReplaceMappingViewModel("source-1", 1, ShellTextResources.For(ShellLanguage.English))
+                new FirmwareSlotCard(),
+                new GeneralMergeMappingViewModel("source-1", 1, ShellTextResources.For(ShellLanguage.English))
                 {
                     FilePath = selectedPath,
                 }),
