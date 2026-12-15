@@ -24,6 +24,13 @@ RENAMED = (("13-general-merge", "16-customized-merge"), ("general-merge", "custo
            ("General Merge", "Customized Merge"))
 
 
+# The 2026-12-15 owner decision changed the NT51950/NT51951 Standard Merge steps (DP base, TP and LDC replace). These
+# sources and the Standard Merge routes of those two ICs are no longer frozen at BASE; every other source still is.
+REPLACED_SOURCES = ("ic/nt51950.yaml", "ic/nt51951.yaml", "rules/standard-merge.yaml",
+                    "catalog/routes-nt51950-part1.yaml", "catalog/routes-nt51951-part1.yaml")
+REPLACED_ROUTE_PREFIXES = ("route-7-nt51950-14-standard-merge-", "route-7-nt51951-14-standard-merge-")
+
+
 def renamed(raw):
     for old, new in RENAMED:
         raw = raw.replace(old.encode(), new.encode())
@@ -135,10 +142,13 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
     checker.expand_sources(frozen)
     frozen = {path: document.root.plain() for path, document in frozen.items()}
     for path, document in frozen.items():
-        assert removal_only(comparable(baseline.documents[path]), comparable(document)), path
+        if path not in REPLACED_SOURCES:
+            assert removal_only(comparable(baseline.documents[path]), comparable(document)), path
     routes = catalog_routes(baseline.documents)
     retired = [route for route in catalog_routes(frozen) if route["workflow"] == RETIRED_WORKFLOW]
-    assert [route for route in catalog_routes(frozen) if route["workflow"] != RETIRED_WORKFLOW] == routes
+    kept = [route for route in routes if not route["route-id"].startswith(REPLACED_ROUTE_PREFIXES)]
+    assert [route for route in catalog_routes(frozen) if route["workflow"] != RETIRED_WORKFLOW
+            and not route["route-id"].startswith(REPLACED_ROUTE_PREFIXES)] == kept
     assert len(retired) == 1
     baseline.layout_cache = {}
     assert len(routes) == 93
