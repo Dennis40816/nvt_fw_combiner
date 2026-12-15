@@ -144,16 +144,13 @@ public sealed partial class CanonicalCatalogBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MergePresentationViewModel.Requirements.cs");
         string replaceState = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.State.cs");
-        string replaceGeneral = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.General.cs");
         string selectorConsumers = string.Join(
             Environment.NewLine,
             deviceContext,
             selectorProjection,
             mergeState,
             mergeRequirements,
-            replaceState,
-            replaceGeneral);
+            replaceState);
         string presentation = ReadPresentationSources();
         string production = ReadProductionSources();
 

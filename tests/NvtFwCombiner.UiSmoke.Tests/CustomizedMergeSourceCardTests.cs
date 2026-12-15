@@ -49,7 +49,6 @@ public sealed class CustomizedMergeSourceCardTests
         Assert.Contains(loaded.GetVisualDescendants().OfType<Button>(), button =>
             button.Classes.Contains("fileRevealAction") && button.IsVisible);
         AssertActions(loaded);
-        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<GeneralMappingRow>(), row => row.IsEffectivelyVisible);
         MergeWorkspace merge = Assert.Single(host.Window.GetVisualDescendants().OfType<MergeWorkspace>());
         IssueList issues = merge.FindControl<IssueList>("MergeIssues")!;
         Assert.True(host.Shell.Merge.CanBuildMerge);

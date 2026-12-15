@@ -115,19 +115,6 @@ internal static class OutputLayoutVisuals
         return label;
     }
 
-    internal static Border ZoomFill(CtrlRamZoomFill fill)
-    {
-        var block = new Border { DataContext = fill };
-        Resource(block, Border.BackgroundProperty, fill.ResourceKey);
-        if (fill.IsKept)
-        {
-            var hatch = new Border();
-            Resource(hatch, Border.BackgroundProperty, "LayoutPartKeptHatch");
-            block.Child = hatch;
-        }
-        return block;
-    }
-
     internal static Border Block(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
     {
         // Supporting regions keep their place on the scale but stay blank.
@@ -180,17 +167,22 @@ internal static class OutputLayoutVisuals
             return swatch;
         }
 
+        swatch.ClipToBounds = true;
+        swatch.Child = FillParts(owner, segment);
+        return swatch;
+    }
+
+    internal static ProportionalStackPanel FillParts(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
+    {
         var parts = new ProportionalStackPanel { IsHitTestVisible = false };
         foreach (MemoryCoverageSegmentViewModel part in segment.Parts)
         {
             Control fill = Fill(owner, part);
             fill.Height = double.NaN;
-            ProportionalStackPanel.SetWeight(fill, part.BarWidth);
+            ProportionalStackPanel.SetWeight(fill, (part.RangeEndExclusive - part.RangeStart) ?? part.BarWidth);
             parts.Children.Add(fill);
         }
-        swatch.ClipToBounds = true;
-        swatch.Child = parts;
-        return swatch;
+        return parts;
     }
 
     internal static Control Indent(Control child)

@@ -12,24 +12,6 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>General rows expose prerequisite blocking and typed inspection failures without local firmware rules.</summary>
-    [Fact]
-    public void GeneralMappingRowBindsCanonicalSelectionAndInspectionState()
-    {
-        string row = ReadPresentationFile("Views/GeneralMappingRow.axaml");
-        string codeBehind = ReadPresentationFile("Views/GeneralMappingRow.axaml.cs");
-
-        Assert.Contains("DragDrop.AllowDrop=\"{Binding CanSelectFile}\"", row, StringComparison.Ordinal);
-        Assert.Contains("IsEnabled=\"{Binding CanSelectFile}\"", row, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"firmwareSlotFact pendingInput\"", row, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding FileSelectionAvailabilityMessage}\"", row, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"firmwareSlotFact error\"", row, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding IssueMessage}\"", row, StringComparison.Ordinal);
-        Assert.Contains("CanSelectFile: true", codeBehind, StringComparison.Ordinal);
-        Assert.DoesNotContain("replace-base", row, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("replace-base", codeBehind, StringComparison.OrdinalIgnoreCase);
-    }
-
     /// <summary>Keeps typed firmware fact state in the ViewModel while shared styles own each presentation.</summary>
     [Fact]
     public void FirmwareSlotFactsUseSharedNormalAndWarningVisualStates()

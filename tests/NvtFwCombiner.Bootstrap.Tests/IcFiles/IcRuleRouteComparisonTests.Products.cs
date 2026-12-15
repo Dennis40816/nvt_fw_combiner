@@ -46,11 +46,4 @@ public sealed partial class IcRuleRouteComparisonTests
                 new V2LogicalOutputCompileRequest(new GeneralMergeOutputInitializer(capacity, fillByte),
                     [new V2ExplicitMappingInputBinding("source-1", "source", 2)], [mapping])));
     }
-
-    private V2CompositionPlanCompileResult CompileGeneralReplaceProduct(string icId, long capacity,
-        AddressSpace[] spaces, ExplicitMapping[] mappings)
-    {
-        return products.GetOrCompile("general-replace", new { icId, capacity, spaces, mappings },
-            () => BuiltInV2RegistrationRegistry.GeneralReplaceByIc[icId].Compile(capacity, spaces, mappings));
-    }
 }

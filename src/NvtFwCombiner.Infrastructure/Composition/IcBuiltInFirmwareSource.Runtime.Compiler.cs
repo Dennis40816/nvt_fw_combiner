@@ -94,7 +94,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
 
     internal static bool IsRuntimeDynamic(IcPublishedRoute row, IcCatalogRouteFacts facts)
     {
-        return facts.Axes.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace or ExperienceIds.CtrlRamReplace ||
+        return facts.Axes.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.CtrlRamReplace ||
             facts.Selections.Length != 1 || row.Profiles.Any(static profile => profile.SourceEnvelopeScope == "profile") ||
             facts.Selections[0].Selection.Contract is { Groups.IsEmpty: false };
     }

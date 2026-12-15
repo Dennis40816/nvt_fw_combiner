@@ -23,7 +23,7 @@ internal sealed class WorkflowInspectionSet(
     Action statusChanged,
     string primaryMode,
     string secondaryMode,
-    string tertiaryMode)
+    string? tertiaryMode = null)
 {
     private readonly WorkflowInspectionLifecycle[] _lifecycles =
     [

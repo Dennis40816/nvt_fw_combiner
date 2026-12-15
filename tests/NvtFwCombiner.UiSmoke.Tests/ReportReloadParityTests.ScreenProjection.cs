@@ -119,11 +119,6 @@ public sealed partial class ReportReloadParityTests
             model.Replace.OutputLayout.Current.Rows,
             model.Replace.OutputLayout.Current.CoverageSegments,
             model.Replace.OutputLayout.Current.Panel,
-            PreparedZoom = model.Replace.OutputLayout.Current.Panel?.LaneLinks.Select(static link => new
-            {
-                link.Row,
-                Data = ZoomScreenData(link.Zoom),
-            }),
         }));
     }
 

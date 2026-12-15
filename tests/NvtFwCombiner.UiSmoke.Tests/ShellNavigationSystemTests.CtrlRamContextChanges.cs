@@ -13,8 +13,6 @@ public sealed partial class ShellNavigationSystemTests
 {
     /// <summary>Context rebuilds revoke held output and preserve the existing reselection flow.</summary>
     [Theory]
-    [InlineData(false, "mode")]
-    [InlineData(true, "mode")]
     [InlineData(false, "ic")]
     [InlineData(true, "ic")]
     [InlineData(false, "number")]
@@ -35,17 +33,10 @@ public sealed partial class ShellNavigationSystemTests
         (_, MainWindowViewModel shell, BlockingInspectionReader reader) =
             CreateCatalogInspectionViewModel("ctrlram-context-change", configured);
         OpenReplace(shell, ExperienceIds.CtrlRamReplace);
-        if (change == "mode")
-        {
-            await LoadTakeoverCtrlRamInputsAsync(shell, startup: false, "NT51926");
-        }
-        else
-        {
-            await (ab
-                ? ReplaceOutputLayoutScenarios.LoadAbAsync(shell, AbCtrlRamBankSelection.Both)
-                : XamlControlStyleContractTests.LoadNt51950GoldenCtrlRamInputsAsync(
-                    shell, TestContext.Current.CancellationToken));
-        }
+        await (ab
+            ? ReplaceOutputLayoutScenarios.LoadAbAsync(shell, AbCtrlRamBankSelection.Both)
+            : XamlControlStyleContractTests.LoadNt51950GoldenCtrlRamInputsAsync(
+                shell, TestContext.Current.CancellationToken));
         Assert.True(shell.Replace.CanBuildReplace, shell.Replace.ReplaceReadinessStatus);
         string originalIc = shell.WorkflowSession.SelectedIc;
         CompositionRunContext captured = shell.Replace.CaptureRunContext(ExperienceIds.CtrlRamReplace);
@@ -61,18 +52,6 @@ public sealed partial class ShellNavigationSystemTests
             reader.BlockNextBatch();
             switch (change)
             {
-                case "mode":
-                    if (ab)
-                    {
-                        ConfirmReplaceTakeover(shell, ExperienceIds.GeneralReplace, originalIc, "single");
-                    }
-                    else
-                    {
-                        shell.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-                    }
-                    Assert.Equal(ExperienceIds.GeneralReplace, shell.Replace.SelectedReplaceMode);
-                    shell.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
-                    break;
                 case "ic":
                     shell.WorkflowSession.SelectedIc = "NT51926";
                     shell.WorkflowSession.SelectedIc = originalIc;

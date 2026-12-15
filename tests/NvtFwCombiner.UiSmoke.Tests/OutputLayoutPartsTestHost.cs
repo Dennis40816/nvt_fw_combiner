@@ -18,10 +18,10 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Hosts only standalone layout parts and synthetic host fallbacks in the shared Avalonia session.</summary>
 internal sealed class OutputLayoutPartsTestHost : IDisposable
 {
-    internal OutputLayoutPartsTestHost(CtrlRamZoomData? data, int width = 960, bool dark = false, bool chinese = false)
+    internal OutputLayoutPartsTestHost(MemoryFocusLaneViewModel? lane, int width = 960, bool dark = false, bool chinese = false)
     {
         var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
-        Zoom = new CtrlRamZoomBar { Data = data, Labels = text };
+        Zoom = new CtrlRamZoomBar(new OutputLayoutPanel()) { Lane = lane, Labels = text };
         Banks = new OutputLayoutBankSwitch
         {
             CanSwitchBanks = true,

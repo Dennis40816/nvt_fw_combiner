@@ -64,7 +64,7 @@ public sealed partial class IcPhysicalMapCompilationContext
     private static string[] SnapshotProcessorWriteViews(string modeId, FirmwareMapGeometry geometry,
         SourceEnvelopeExtent? sourceEnvelope, bool allowsConditionalProcessor, IEnumerable<string>? processorWriteViewIds)
     {
-        bool runtimeReference = modeId is ExperienceIds.GeneralReplace or ExperienceIds.CtrlRamReplace;
+        bool runtimeReference = modeId is ExperienceIds.CtrlRamReplace;
         if (!runtimeReference && sourceEnvelope is not null && !geometry.Regions.Any(region =>
             region.RegionId == sourceEnvelope.RootRegionId && region.Range == new ByteRange(0, geometry.CapacityBytes)))
         {

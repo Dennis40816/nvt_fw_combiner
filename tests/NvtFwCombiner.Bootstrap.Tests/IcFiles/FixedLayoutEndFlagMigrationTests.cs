@@ -22,7 +22,7 @@ public sealed partial class FixedLayoutEndFlagMigrationTests(IcRuleComparisonPro
         rows.Add("nt51923-nt51926", "1.2.1", 0x3BFFC, 2);
         rows.Add("nt51923-nt51926", "1.3.2", 0x3BFFC, 2);
         rows.Add("nt51923-ctrlram-replace", "0.4.1", 0x3BFFC, 4);
-        rows.Add("nt51926-ctrlram-replace", "0.7.1", 0x3BFFC, 5);
+        rows.Add("nt51926-ctrlram-replace", "0.7.1", 0x3BFFC, 4);
         rows.Add("nt51927-ctrlram-replace", "0.6.1", 0x34FFC, 6);
         rows.Add("nt51928-ctrlram-replace", "0.4.1", 0x34FFC, 6);
         return rows;
@@ -107,27 +107,6 @@ public sealed partial class FixedLayoutEndFlagMigrationTests(IcRuleComparisonPro
 
         Assert.NotEmpty(locators);
         Assert.All(locators, locator => Assert.Equal(new FirmwareAddressedRange("flash", new ByteRange(start, 4)), locator.SearchRange));
-    }
-
-    /// <summary>General Replace selects the existing declaration without resolving unrequested metadata.</summary>
-    [Fact]
-    public void GeneralReplaceSelectsTheExistingEndFlagWithoutReadingReferenceBytes()
-    {
-        IcPublishedRoute route = Assert.Single(products.Catalog.PublishedRoutes,
-            static route => route.Publication.Axes.IcId == "NT51926" &&
-                route.Publication.Axes.WorkflowId == ExperienceIds.GeneralReplace);
-        CapabilityRouteIdentity identity = Assert.Single(products.Policy.Routes,
-            row => row.Identity.RouteId == route.RouteId).Identity;
-        IcCatalogSelectionDeclaration declaration = route.Publication.Selections[0];
-        IcBuiltInFirmwareRouteCompilation compiler = new(products.DynamicSource);
-        IcRuleSelection selection = compiler.SelectDynamicDeclaration(identity, declaration, declaration.Facts, out _).Require();
-
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap map = compiler.ReadDynamicPhysicalFacts(
-            identity, selection, [], null, declarationOnly: true).Require();
-
-        Assert.Equal(new FirmwareAddressedRange("flash", new ByteRange(0x3BFFC, 4)),
-            Assert.IsType<FirmwareNvtEndFlag>(map.NvtEndFlagResolution.EndFlag).Position);
-        Assert.Empty(map.ResolvedMetadataStructures);
     }
 
     /// <summary>Retained V2 keeps its successful compatibility read while IC uses its explicit declaration.</summary>

@@ -4,28 +4,24 @@ This document expands the product rules summarized in `SPEC.md` section 7.5. The
 
 ## Replace and Merge Authoring
 
-- **DP Replace**: DP may be whole or profile-declared partitions. LDC
-  replacement belongs to DP Replace and may use a separate `ldc-replacement`
-  slot. TP-specific replace personas are not exposed.
+- **Standard Merge** and **AB Merge** apply profile-defined mappings to a blank image. AB Merge also applies its declared relocation and integrity stages.
 - **CtrlRAM Replace**: only named physical regions with owner `tp` and kind `ctrlram`, or approved
   groups composed only of those regions, are replaceable.
-- **General Replace**: explicit mappings are available only in profile `explicit-range` access. Protected regions remain blocked. A TP-classified mapping must select an approved legacy Combiner CRC/header refresh after mutation or fail closed.
 - **General Merge**: input cardinality is extensible and every mapping compiles to standard operations over a blank image.
 - **Hex Editor**: follows ADR 0014. It is a raw in-memory BIN utility with no firmware support claim.
 
 An explicitly declared selection group may contain individually optional
 `zero-or-one` slots while requiring a minimum and maximum selected count across
 the applicable members. This does not make unrelated multi-input workflows
-optional. NT51928 DP Replace uses one Initial Code/LDC group with selected count
+optional. The retired NT51928 DP Replace workflow used one Initial Code/LDC group with selected count
 `1..2`; after a `0x40000` Reference resolves LDC as `NotApplicable`, Initial
 Code is the only applicable member and is therefore required.
 
-NT51928 Standard Merge and DP Replace each remain one public capability with
+NT51928 Standard Merge remains one public capability with
 two declared map variants. For Standard Merge, LDC absence selects the shared
 Initial-Code/TP-only `0x40000` candidate; supplied LDC selects the NT51928
 `0x80000` candidate and must then pass structural validation. Failure blocks
-and never falls back to absence. DP Replace resolves the variant from the
-accepted Reference length.
+and never falls back to absence.
 
 Built-in Initial Code, DP, TP, LDC, TPA, and TPB slots are address-bearing
 section sources. Their outer file length is not an exact gate when every
@@ -44,7 +40,7 @@ source warns without blocking, ignores only the trailing bytes and preserves
 the same output; an incomplete required view remains blocking without padding.
 This profile-declared exception does not relax Common AB or Replace Reference
 capacity checks. Dummy DP supplies no DP input and gets no size warning.
-General Merge/Replace may explicitly author From File Start as a user mapping
+General Merge may explicitly author From File Start as a user mapping
 preset; that does not create another built-in firmware rule.
 
 FlashCode classification requires a resolved complete-container variant with
@@ -127,9 +123,3 @@ Inventory data may be `unknown`, but a supported profile may not. A transform ma
   attempts Preview with a runtime blocker, the headless workflow may return a
   blocked Preview report; Build remains unavailable until every execution gate
   is current.
-- For General Replace whose accepted targets require POSTBUILD, a missing
-  Parent stage or runtime dependency permits only a plan-only Diagnostic
-  Preview. It reports accepted/compiled mappings, projected coverage, the
-  required stage when compiled, and the blocker. It executes no mappings or
-  processor, emits no output BIN, and makes no final Header/CRC/hash claim.
-  Missing Parent authority and a missing runtime tool remain distinct issues.

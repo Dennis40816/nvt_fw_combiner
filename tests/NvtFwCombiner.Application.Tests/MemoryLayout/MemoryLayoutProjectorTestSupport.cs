@@ -128,9 +128,7 @@ internal static class MemoryLayoutProjectorTestSupport
         var route = new CapabilityRouteIdentity(
             "NT-SYNTHETIC",
             workflowId,
-            StringComparer.Ordinal.Equals(workflowId, ExperienceIds.GeneralReplace)
-                ? "1-ic"
-                : "selector-free",
+            "selector-free",
             resolvedMap.ImageMap.MapId);
         ResolvedCapability capability = Capability(route, composition);
         return new ProjectionFixture(

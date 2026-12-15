@@ -15,7 +15,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>.Refused refused =
             _source.Missing<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>(
                 "Dynamic.Physical.CapturedMetadata." + result.Status + "." + result.RejectionKind);
-        return identity.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralReplace
+        return identity.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.CtrlRamReplace
             ? new(refused.Refusal with
             {
                 CompilationIssues = [.. MapResolutionAdmission.MapResolutionIssues(result.RejectionKind)],

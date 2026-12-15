@@ -105,15 +105,6 @@ internal static class BuiltInCommonFwSelector
             BuiltInTpFlashMapCatalog.IcIds.Contains(IcIdentifier.Normalize(icId), StringComparer.Ordinal);
     }
 
-    /// <summary>
-    /// Finds the TP flash map for a display that must stay available while an input is incomplete. A refusal
-    /// shows no map instead of an unverified one, except that an IC with exactly one map keeps it.
-    /// </summary>
-    internal static TpFlashMapProfile? FindTpFlashMap(string icId, string? commonFwVersion)
-    {
-        return FindTpFlashMap(icId, commonFwVersion, out _);
-    }
-
     internal static TpFlashMapProfile? FindTpFlashMap(
         string icId,
         string? commonFwVersion,

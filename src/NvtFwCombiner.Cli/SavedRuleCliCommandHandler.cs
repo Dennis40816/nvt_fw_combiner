@@ -1,6 +1,5 @@
 using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Cli;
 
@@ -55,14 +54,8 @@ internal static partial class SavedRuleCliCommandHandler
         await output.WriteLineAsync("CLI mapping fragments:").ConfigureAwait(false);
         foreach (GeneralMappingDraftRow row in draft.Rows)
         {
-            string fragment = row.OperationKind switch
-            {
-                ExplicitMappingOperationKind.CopyRange => string.Create(CultureInfo.InvariantCulture,
-                    $"--mapping 0x{row.SourceRange.Start:X}+0x{row.TargetRange.Start:X}+0x{row.TargetRange.Length:X}=<{row.Source.Reference}>"),
-                ExplicitMappingOperationKind.ReplaceRange => string.Create(CultureInfo.InvariantCulture,
-                    $"--mapping 0x{row.TargetRange.Start:X}+0x{row.TargetRange.Length:X}=<{row.Source.Reference}>"),
-                _ => throw new InvalidOperationException($"Unsupported General mapping operation kind '{row.OperationKind}'."),
-            };
+            string fragment = string.Create(CultureInfo.InvariantCulture,
+                $"--mapping 0x{row.SourceRange.Start:X}+0x{row.TargetRange.Start:X}+0x{row.TargetRange.Length:X}=<{row.Source.Reference}>");
             await output.WriteLineAsync($"  {fragment}").ConfigureAwait(false);
         }
     }

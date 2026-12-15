@@ -994,10 +994,6 @@ public sealed partial class FirmwareInspectionSnapshotTests
             "NT51926",
             [new("general-merge", "general-merge.bin")],
             Images(("general-merge.bin", 0x40000)));
-        yield return (
-            "NT51926",
-            [new("general-replace", "general-replace.bin")],
-            Images(("general-replace.bin", 0x40000)));
     }
 
     private static Dictionary<string, byte[]> Images(params (string Path, int Length)[] definitions)

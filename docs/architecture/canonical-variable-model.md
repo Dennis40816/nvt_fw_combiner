@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This is the stable vocabulary for Standard Merge, AB Merge, General Merge, DP Replace, CtrlRAM Replace, and General Replace. New features extend these orthogonal variables instead of adding workflow-specific flags or executors.
+This is the stable vocabulary for Standard Merge, AB Merge, General Merge, and CtrlRAM Replace. New features extend these orthogonal variables instead of adding workflow-specific flags or executors.
 
 ## Three model layers
 
@@ -56,9 +56,7 @@ Baseline experience identifiers are Domain-owned constants and are selected only
 standard-merge
 ab-merge
 general-merge
-dp-replace
 ctrlram-replace
-general-replace
 ```
 
 ## Address spaces
@@ -99,11 +97,8 @@ access: hidden | read-only | whole | parts | explicit-range
 reason
 ```
 
-Deny by default. DP Replace may edit DP whole/declared parts. CtrlRAM Replace may edit only physical
+Deny by default. CtrlRAM Replace may edit only physical
 regions with `owner = tp` and `kind = ctrlram`, or approved groups composed only of those regions.
-General Replace may use explicit ranges only where explicitly enabled and never through protected
-regions. Its enabled envelope is independent of the DP and CtrlRAM persona categories; a profile
-may authorize any reviewed physical range without introducing a workflow-specific executor.
 
 ## Inputs
 
@@ -134,7 +129,7 @@ Reference or another explicitly complete container.
 ```text
 mappingId
 sequence
-operationKind: copy-range | replace-range
+operationKind: copy-range
 sourceBindingId
 sourceRange
 targetRegionId
@@ -144,11 +139,10 @@ reason
 ```
 
 - General Merge uses `copy-range` over blank initialization.
-- General Replace uses `replace-range` over reference initialization.
 - One BIN can provide many mappings; many BINs can contribute to one output.
 - Canvas drag and exact table/manual entry edit the same mapping object; the normalized numeric model is authoritative.
 - The wider operation algebra retains reviewed overlap policies for built-in
-  profiles, but current General Merge/General Replace authoring admits only
+  profiles, but current General Merge authoring admits only
   `reject`; any two user-authored target writers that intersect are blocked.
 
 ## Source projections and complete containers

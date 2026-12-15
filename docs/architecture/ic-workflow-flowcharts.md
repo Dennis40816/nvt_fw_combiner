@@ -32,7 +32,7 @@ This document is an index for the current Merge and Replace flows by IC. It is n
 
 Update this document in the same change when any of these sources change:
 
-- `profiles/built-in/package-trust-index.json`; this owns hash-pinned bundle materialization and runtime admission for Standard Merge, AB Merge, General Merge, General Replace, and CtrlRAM Replace.
+- `profiles/built-in/package-trust-index.json`; this owns hash-pinned bundle materialization and runtime admission for Standard Merge, AB Merge, General Merge, and CtrlRAM Replace.
 - `src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs`; this generically projects non-CtrlRAM registrations from the package trust index without IC route literals.
 - `src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2Bundle.cs`; production profiles are manifest-pinned V2 bundles admitted by the package trust index. Synthetic compiler fixtures remain test-only under `tests/NvtFwCombiner.TestSupport/`.
 - `src/NvtFwCombiner.Infrastructure/Composition/CtrlRamV2RouteRegistry.cs`; this generically projects each admitted runtime postbuild profile and typed Number plan from the same trust index.
@@ -66,7 +66,7 @@ Availability and certification remain the Support Matrix's facts; this index
 does not turn a candidate or golden-pending route into a support claim.
 
 Historical Mermaid Live permalink (generated on 2026-07-23, before DP
-retirement). The editable source below is the current five-workflow index:
+retirement). The editable source below is the current four-workflow index:
 
 https://mermaid.live/edit#pako:eNptkk1PAjEQhv_KpGeIovEgJhrYVfRgYsSb66G0s9Ck29ZpVyGE_-6w68IG7aHJfDzvfGS2QnmNYixK67_VSlKCt7xwwG_yXohs5X1EIPysMSbU8JSBdBoqhgrxAcPhLUy3hXhGWiJ4glcMViq8K8SuVZk2ORlrzROTkjQ0yWMI5EtjcRjRovrVJl8njKzch3OGJ9MOuxpdj67P-L9o_ssLKM0a9c0-cHUO0bilxTMlo5IaW-8I2hqehiUhnsjfs_wMHZK0XQ1cB2uUSVDJEFgwgnd2c8I9MJe_dBP_Mw8Hm3lOuNl-r4ns6-T5CKdNYMLV1QIJ2OeaNXN18l8cCD6mRW2sPtF67PV-0Prb_bdJK-MgyhLTBtB9ofXh2FfWaD3t-_JV4Bl0NwywP_JVsAfXqGpe4d5FGDylA5-3fGvc942HvjHrG4-dIQaiQqqk0XyFfEpphRW3Ni6ExlLWlsvsOEdy7fnGKTFOVONA1EHLhLmRS5JV69z9AJ8o4Cc
 
@@ -77,12 +77,10 @@ flowchart TD
     B --> D["AB Merge: 51919/51929/51932 fixed; 51950 single/cascade; 51951 selector-free"]
     B --> E["General Merge: explicit mappings only"]
     B --> G["CtrlRAM Replace: typed number plan and approved postbuild"]
-    B --> H["General Replace: explicit mappings within safety envelope"]
     C --> I["Compiled profile -> shared executor -> report"]
     D --> I
     E --> I
     G --> I
-    H --> I
 ```
 
 The release handoff records this file revision and permalink, plus the
@@ -93,19 +91,19 @@ convergence.
 
 ## Per-IC flow index
 
-| IC | Standard Merge flow | CtrlRAM Replace flow | General Replace flow | Current status notes |
-| --- | --- | --- | --- | --- |
-| NT51917 | `SM-GENFLASH-V2-ALIAS`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor; map-bound alias of NT51927. | `R-CTRLRAM-927-V2-ALIAS`: one `[1.0.0, infinity)` runtime profile exposes single, exact 2-chip, and exact 3-chip V2 plans. | `R-GENERAL-POSTBUILD`: non-exact General Replace shapes fail closed. | Exact FW/PID/SHA values identify regression cases only. The NT51917 staged identity and 7/10/13-command plans remain support-neutral. |
-| NT51919 | `SM-GENFLASH-V2-ALIAS`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor; map-bound alias of NT51929. | `R-CTRLRAM-51929-ALIAS`: the `[1.0.0, infinity)` single and bounded `2–8 IC` cascade plans are V2-routed; cascade authorizes DLM CRC 1–7 at `[0x7128,0x7144)`. | `R-GENERAL-POSTBUILD`: non-exact General Replace shapes fail closed. | `AB-51929-FAMILY-PILOT` is runtime/CLI routed through the approved NT51929 fact scope; UI and release gates remain open. |
-| NT51923 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-LEGACY-NORMAL`: one `[1.0.0, infinity)` profile; single and generic cascade are V2-routed, with DiffDLM only in cascade. | `R-GENERAL-POSTBUILD`: explicit mappings use protected-range gates; TP/CtrlRAM mappings run selected postbuild when available. | Golden values are regression evidence; firmware-owner review remains required before support promotion. |
-| NT51925 | `SM-GENFLASH-V2-CANDIDATE`: authorable unverified candidate; exact map selected by TP Common FW version. | `R-CTRLRAM-LEGACY-NORMAL-CANDIDATE`: authorable unverified 1.x/2.0.0 Single/Cascade candidates. | Not declared. | Available/Candidate/ContractOnly under ADR 0084. `_UNVERIFIED` names and all promotion blockers remain; no support or release promotion. See the support matrix for evidence limits. |
-| NT51926 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-LEGACY-NORMAL`: `[1.0.0,2.0.0)` uses the 1.4.1-sourced profile and `[2.0.0,infinity)` uses the 2.0.0-sourced profile; both expose single and generic cascade V2 plans. | `R-GENERAL-V2-DP-SLICE`: single/full-Flash/file-backed DP-only mappings use V2; TP/CtrlRAM, patches/fills, other counts and shapes fail closed. | Missing Common FW blocks only because two runtime intervals exist. Exact golden versions do not narrow either interval; support remains neutral. |
-| NT51927 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-927`: one `[1.0.0, infinity)` profile exposes single, exact 2-chip, and exact 3-chip V2 plans. | `R-GENERAL-POSTBUILD`: non-exact General Replace shapes fail closed. | PID, exact Common FW, and whole-reference SHA are evidence only; command-plan distinctions come from owner-provided single/2/3 plans. |
-| NT51928 | `SM-GENFLASH-LDC-VARIANT`: one capability; absent LDC selects the shared NT51927-compatible `0x40000` candidate, while supplied structurally valid LDC selects `0x80000`; invalid supplied LDC blocks without fallback. | `R-CTRLRAM-927-PARTIAL`: separately declared owner-approved non-NB single, exact 2-chip, and exact 3-chip profiles reference their matching TP/postbuild facts inside the NT51928 container; this authority is not inherited from the Initial Code/TP shared-fact relationship. | `R-GENERAL-POSTBUILD`: non-exact General Replace shapes fail closed. | NT51928 NB remains excluded; #239 owns the dual-capacity headless migration, while existing CtrlRAM evidence and support gates remain separate. |
-| NT51929 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-51932`: the `[1.0.0, infinity)` single and bounded `2–8 IC` cascade plans are V2-routed; cascade authorizes DLM CRC 1–7 at `[0x7128,0x7144)`. | `R-GENERAL-POSTBUILD`: non-exact General Replace shapes fail closed. | `AB-51929-FAMILY-PILOT` has direct golden parity and runtime/CLI routing. UI, final firmware confirmation, and release gates remain open. |
-| NT51932 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-51932`: the `[1.0.0, infinity)` single and bounded `2–8 IC` cascade plans are V2-routed; cascade authorizes DLM CRC 1–7 at `[0x7128,0x7144)`. | `R-GENERAL-POSTBUILD`: explicit mappings use protected-range gates; TP/CtrlRAM mappings run selected postbuild when available. | `AB-51929-FAMILY-PILOT` is runtime/CLI routed through the approved NT51929 fact scope; UI and release gates remain open. |
-| NT51950 | `SM-950-951-DP-PERSPECTIVE-V2`: packaged canonical V2 maps select the submitted DP capacity. | `R-CTRLRAM-51950`: the `[1.0.0, infinity)` single and current 2-IC cascade plans are V2-routed; cascade writes Diff CtrlRAM `[0x33200,0x33B10)`, preserves Diff NF `[0x33B10,0x34600)`, ignores inactive AE dummy content, and authorizes DLM CRC 1–19 `[0xA134,0xA180)`. | `R-GENERAL-POSTBUILD`: non-exact General Replace shapes fail closed. | Single/cascade share the TP layout and postbuild offsets inside the `0x40000` container. Wider counts and NT51929-family FWConfig placement are not inferred. Exact PID/version/SHA values remain evidence only; AB is separate and no support promotion is claimed. |
-| NT51951 | `SM-950-951-DP-PERSPECTIVE-V2`: packaged canonical V2 maps select the submitted DP capacity. | `R-CTRLRAM-51950`: the `[1.0.0, infinity)` single and current 2-IC cascade plans are V2-routed; cascade writes Diff CtrlRAM `[0x33200,0x33B10)`, preserves Diff NF `[0x33B10,0x34600)`, ignores inactive AE dummy content, and authorizes DLM CRC 1–19 `[0xA134,0xA180)`. | `R-GENERAL-POSTBUILD`: explicit mappings use protected-range gates; TP/CtrlRAM mappings run selected postbuild when available. | TP layout/postbuild offsets match NT51950 inside the distinct `0x80000` container; the extra tail remains preserved. Wider counts and NT51929-family FWConfig placement are not inferred. AB and firmware-owner promotion remain separate. |
+| IC | Standard Merge flow | CtrlRAM Replace flow | Current status notes |
+| --- | --- | --- | --- |
+| NT51917 | `SM-GENFLASH-V2-ALIAS`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor; map-bound alias of NT51927. | `R-CTRLRAM-927-V2-ALIAS`: one `[1.0.0, infinity)` runtime profile exposes single, exact 2-chip, and exact 3-chip V2 plans. | Exact FW/PID/SHA values identify regression cases only. The NT51917 staged identity and 7/10/13-command plans remain support-neutral. |
+| NT51919 | `SM-GENFLASH-V2-ALIAS`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor; map-bound alias of NT51929. | `R-CTRLRAM-51929-ALIAS`: the `[1.0.0, infinity)` single and bounded `2–8 IC` cascade plans are V2-routed; cascade authorizes DLM CRC 1–7 at `[0x7128,0x7144)`. | `AB-51929-FAMILY-PILOT` is runtime/CLI routed through the approved NT51929 fact scope; UI and release gates remain open. |
+| NT51923 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-LEGACY-NORMAL`: one `[1.0.0, infinity)` profile; single and generic cascade are V2-routed, with DiffDLM only in cascade. | Golden values are regression evidence; firmware-owner review remains required before support promotion. |
+| NT51925 | `SM-GENFLASH-V2-CANDIDATE`: authorable unverified candidate; exact map selected by TP Common FW version. | `R-CTRLRAM-LEGACY-NORMAL-CANDIDATE`: authorable unverified 1.x/2.0.0 Single/Cascade candidates. | Available/Candidate/ContractOnly under ADR 0084. `_UNVERIFIED` names and all promotion blockers remain; no support or release promotion. See the support matrix for evidence limits. |
+| NT51926 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-LEGACY-NORMAL`: `[1.0.0,2.0.0)` uses the 1.4.1-sourced profile and `[2.0.0,infinity)` uses the 2.0.0-sourced profile; both expose single and generic cascade V2 plans. | Missing Common FW blocks only because two runtime intervals exist. Exact golden versions do not narrow either interval; support remains neutral. |
+| NT51927 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-927`: one `[1.0.0, infinity)` profile exposes single, exact 2-chip, and exact 3-chip V2 plans. | PID, exact Common FW, and whole-reference SHA are evidence only; command-plan distinctions come from owner-provided single/2/3 plans. |
+| NT51928 | `SM-GENFLASH-LDC-VARIANT`: one capability; absent LDC selects the shared NT51927-compatible `0x40000` candidate, while supplied structurally valid LDC selects `0x80000`; invalid supplied LDC blocks without fallback. | `R-CTRLRAM-927-PARTIAL`: separately declared owner-approved non-NB single, exact 2-chip, and exact 3-chip profiles reference their matching TP/postbuild facts inside the NT51928 container; this authority is not inherited from the Initial Code/TP shared-fact relationship. | NT51928 NB remains excluded; #239 owns the dual-capacity headless migration, while existing CtrlRAM evidence and support gates remain separate. |
+| NT51929 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-51932`: the `[1.0.0, infinity)` single and bounded `2–8 IC` cascade plans are V2-routed; cascade authorizes DLM CRC 1–7 at `[0x7128,0x7144)`. | `AB-51929-FAMILY-PILOT` has direct golden parity and runtime/CLI routing. UI, final firmware confirmation, and release gates remain open. |
+| NT51932 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-51932`: the `[1.0.0, infinity)` single and bounded `2–8 IC` cascade plans are V2-routed; cascade authorizes DLM CRC 1–7 at `[0x7128,0x7144)`. | `AB-51929-FAMILY-PILOT` is runtime/CLI routed through the approved NT51929 fact scope; UI and release gates remain open. |
+| NT51950 | `SM-950-951-DP-PERSPECTIVE-V2`: packaged canonical V2 maps select the submitted DP capacity. | `R-CTRLRAM-51950`: the `[1.0.0, infinity)` single and current 2-IC cascade plans are V2-routed; cascade writes Diff CtrlRAM `[0x33200,0x33B10)`, preserves Diff NF `[0x33B10,0x34600)`, ignores inactive AE dummy content, and authorizes DLM CRC 1–19 `[0xA134,0xA180)`. | Single/cascade share the TP layout and postbuild offsets inside the `0x40000` container. Wider counts and NT51929-family FWConfig placement are not inferred. Exact PID/version/SHA values remain evidence only; AB is separate and no support promotion is claimed. |
+| NT51951 | `SM-950-951-DP-PERSPECTIVE-V2`: packaged canonical V2 maps select the submitted DP capacity. | `R-CTRLRAM-51950`: the `[1.0.0, infinity)` single and current 2-IC cascade plans are V2-routed; cascade writes Diff CtrlRAM `[0x33200,0x33B10)`, preserves Diff NF `[0x33B10,0x34600)`, ignores inactive AE dummy content, and authorizes DLM CRC 1–19 `[0xA134,0xA180)`. | TP layout/postbuild offsets match NT51950 inside the distinct `0x80000` container; the extra tail remains preserved. Wider counts and NT51929-family FWConfig placement are not inferred. AB and firmware-owner promotion remain separate. |
 
 ## AB Initializer Policy
 
@@ -164,15 +162,15 @@ optional diagnostic. A compatible same-IC FlashCode may provide either section.
 Replace Reference and complete DP AB inputs remain exact declared container
 variants.
 
-| IC | Output size | TP range | DP range | Observed fixture length (diagnostic only) |
-| --- | ---: | --- | --- | --- |
-| NT51917 | `0x40000` | `[0x00000, 0x35000)` | `[0x3C000, 0x40000)` | Owner-confirmed alias of NT51927; declared source length `0x200000`; alias golden regression uses NT51927 fixtures. |
-| NT51919 | `0x40000` | `[0x07000, 0x40000)` | `[0x00000, 0x06000)` | Owner-confirmed alias of NT51929; declared source length `0x40000`; alias golden regression uses NT51929 fixtures. |
-| NT51923 | `0x40000` | `[0x00000, 0x3C000)` | `[0x3E000, 0x40000)` | Source length equals range end. |
-| NT51926 | `0x40000` | `[0x00000, 0x3C000)` | `[0x3E000, 0x40000)` | Source length equals range end. |
-| NT51927 | `0x40000` | `[0x00000, 0x35000)` | `[0x3C000, 0x40000)` | Declared source length `0x200000`. |
-| NT51929 | `0x40000` | `[0x07000, 0x40000)` | `[0x00000, 0x06000)` | Declared source length `0x40000`. |
-| NT51932 | `0x40000` | `[0x07000, 0x40000)` | `[0x00000, 0x06000)` | Declared source length `0x40000`. |
+| IC | Output size | TP range | Observed fixture length (diagnostic only) |
+| --- | ---: | --- | --- |
+| NT51917 | `0x40000` | `[0x00000, 0x35000)` | Owner-confirmed alias of NT51927; declared source length `0x200000`; alias golden regression uses NT51927 fixtures. |
+| NT51919 | `0x40000` | `[0x07000, 0x40000)` | Owner-confirmed alias of NT51929; declared source length `0x40000`; alias golden regression uses NT51929 fixtures. |
+| NT51923 | `0x40000` | `[0x00000, 0x3C000)` | Source length equals range end. |
+| NT51926 | `0x40000` | `[0x00000, 0x3C000)` | Source length equals range end. |
+| NT51927 | `0x40000` | `[0x00000, 0x35000)` | Declared source length `0x200000`. |
+| NT51929 | `0x40000` | `[0x07000, 0x40000)` | Declared source length `0x40000`. |
+| NT51932 | `0x40000` | `[0x07000, 0x40000)` | Declared source length `0x40000`. |
 
 ### Historical (retired): SM-FLASHMAP-V2
 
@@ -188,9 +186,9 @@ flowchart TD
     E --> F["Preview/Build report"]
 ```
 
-| IC | Output size | TP range | DP range | Evidence note |
-| --- | ---: | --- | --- | --- |
-| NT51930 | `0x40000` | `[0x07000, 0x40000)` | `[0x00000, 0x06000)` | Derived from `IC_FlashMap.xlsx 51930 TP Flashmap`; owner golden added from `merge_bin.7z`. |
+| IC | Output size | TP range | Evidence note |
+| --- | ---: | --- | --- |
+| NT51930 | `0x40000` | `[0x07000, 0x40000)` | Derived from `IC_FlashMap.xlsx 51930 TP Flashmap`; owner golden added from `merge_bin.7z`. |
 
 ### SM-GENFLASH-LDC-VARIANT
 
@@ -438,25 +436,5 @@ flowchart TD
     F --> G
     G --> H["Run Combiner.exe commands in order"]
     H --> I["Validate changed ranges and fixed FWConfig Backup at 0x36000"]
-    I --> J["Preview/Build report and history entry"]
-```
-
-## General Replace flowchart
-
-### R-GENERAL
-
-General Replace is available as a generic composition model. It becomes safe for a production IC only after protected ranges, allowed explicit-map areas, alignment rules, and processor triggers are known.
-
-```mermaid
-flowchart TD
-    A["Load reference/base firmware"] --> B["Clone to mutable work image"]
-    B --> C["User creates explicit source-to-target mappings"]
-    C --> D{"Mappings avoid protected ranges, invalid overlap, and out-of-bounds writes?"}
-    D -- "no" --> E["Reject before execution"]
-    D -- "yes" --> F["Apply mappings in declared operation order"]
-    F --> G{"Profile declares post-processing?"}
-    G -- "yes" --> H["Run approved processor and validate changed ranges"]
-    G -- "no" --> I["Write output artifact"]
-    H --> I
     I --> J["Preview/Build report and history entry"]
 ```

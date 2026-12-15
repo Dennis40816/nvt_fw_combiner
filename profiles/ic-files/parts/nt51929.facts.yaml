@@ -366,15 +366,6 @@ fact-sets:
         too-long: "truncate-warning"
         count:
           min: 1
-      -
-        id: "source"
-        kind: "source"
-        required: true
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 1
     integrity:
       -
         id: "header-crc"
@@ -1653,39 +1644,6 @@ fact-sets:
         start: "0x33500"
         end: "0x34090"
         origin: "operation"
-  -
-    id: "shared-checks-header-crc-7100"
-    checks:
-      -
-        id: "header-crc-7100"
-        stored-at:
-          space: "output-image"
-          start: "0x7100"
-          end: "0x7104"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
-      -
-        id: "header-crc-7118"
-        stored-at:
-          space: "output-image"
-          start: "0x7118"
-          end: "0x711C"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
-  -
-    id: "shared-checks-header-dlm-crc-offset7128-offset7144"
-    checks:
-      -
-        id: "header-dlm-crc-offset7128-offset7144"
-        stored-at:
-          space: "output-image"
-          start: "0x7128"
-          end: "0x7144"
-        covers: "unknown"
-        algorithm: "unknown"
-        reason: "Not declared by the Legacy Combiner catalog or family. A command mode/CRC argument and processor read envelope do not specify CRC coverage or algorithm."
   -
     id: "shared-regions-postbuild-nf-ctrlram"
     regions:

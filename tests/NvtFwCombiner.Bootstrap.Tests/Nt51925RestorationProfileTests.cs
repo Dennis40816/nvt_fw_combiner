@@ -33,7 +33,6 @@ public sealed class Nt51925RestorationProfileTests
         Assert.Contains("NT51925", BootstrapTestHost.Canonical.Projection.GetIcIds());
         Assert.DoesNotContain(BuiltInV2RegistrationRegistry.AbMerge, static row => row.IcId == "NT51925");
         Assert.False(BuiltInV2RegistrationRegistry.GeneralMergeByIc.ContainsKey("NT51925"));
-        Assert.False(BuiltInV2RegistrationRegistry.GeneralReplaceByIc.ContainsKey("NT51925"));
     }
 
     /// <summary>Declared effective intervals and typed topology plans select the prepared profiles.</summary>
@@ -204,7 +203,7 @@ public sealed class Nt51925RestorationProfileTests
     [Theory]
     [InlineData(ExperienceIds.AbMerge)]
     [InlineData(ExperienceIds.GeneralMerge)]
-    [InlineData(ExperienceIds.GeneralReplace)]
+    [InlineData("general-replace")]
     [InlineData(ExperienceIds.DpReplace)]
     public void UnrequestedWorkflowsRemainUnavailable(string workflow)
     {

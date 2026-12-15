@@ -100,8 +100,6 @@ public static class GeneralAuthoringAdmissionUseCase
             technical.MaximumFileBytes,
             technical.MaximumSafeMaterializationBytes,
             mappingDraft.Rows
-                .Where(static row =>
-                    row.Source.Kind == GeneralMappingSourceKind.FileArtifact)
                 .Select(static row => new GeneralSlotLengthLimits(
                     row.MappingId,
                     minimumBytes: 1,
@@ -145,7 +143,6 @@ public static class GeneralAuthoringAdmissionUseCase
         GeneralInputResource[] resources =
         [
             .. request.Draft.Rows
-                .Where(static row => row.Source.Kind == GeneralMappingSourceKind.FileArtifact)
                 .Select(row => new GeneralInputResource(
                     row.MappingId,
                     row.Source.AcceptedFileStamp?.AcceptedLength ??

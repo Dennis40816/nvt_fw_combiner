@@ -80,7 +80,7 @@ internal static partial class SavedCompositionRuleV2Admission
         ValidateSlotNarrowing(root, context, issues);
         ValidateParentReferences(root, context, issues);
         ValidateSourceSlotReferences(root, context, issues);
-        ValidateAccessNarrowing(root, targetRegions: null, issues);
+        ValidateAccessNarrowing(root, issues);
 
         return new SavedCompositionRuleV2AdmissionResult(
             parentBinding,
@@ -380,7 +380,6 @@ internal static partial class SavedCompositionRuleV2Admission
 
     private static void ValidateAccessNarrowing(
         JsonElement root,
-        IReadOnlyDictionary<string, ByteRange>? targetRegions,
         List<SavedRuleValidationIssue> issues)
     {
         JsonElement envelope = root.GetProperty("accessEnvelope");
@@ -389,24 +388,12 @@ internal static partial class SavedCompositionRuleV2Admission
             .EnumerateArray()
             .Select(static item => item.GetString()!)
             .ToHashSet(StringComparer.Ordinal);
-        if (targetRegions is null &&
-            !allowedRegions.SetEquals([GeneralMergeIds.OutputRegionId]))
+        if (!allowedRegions.SetEquals([GeneralMergeIds.OutputRegionId]))
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.MappingRowTargetRegionUnsupported,
                 $"General Merge Saved Rule v2 accessEnvelope must close over only '{GeneralMergeIds.OutputRegionId}'.",
                 "$.accessEnvelope.allowedRegionIds"));
-        }
-        else if (targetRegions is not null)
-        {
-            foreach (string regionId in allowedRegions.Where(
-                         regionId => !targetRegions.ContainsKey(regionId)))
-            {
-                issues.Add(Issue(
-                    SavedRuleIssueCodes.V2ParentNarrowingInvalid,
-                    $"General Replace Saved Rule region '{regionId}' is not writable by its exact Parent.",
-                    "$.accessEnvelope.allowedRegionIds"));
-            }
         }
 
         JsonElement fragments = root.GetProperty("mappingFragments");
@@ -417,10 +404,7 @@ internal static partial class SavedCompositionRuleV2Admission
             string path = $"$.mappingFragments[{index}]";
             string targetRegionId =
                 fragment.GetProperty("targetRegionId").GetString()!;
-            bool parentAllowsTarget = targetRegions is null ||
-                targetRegions.ContainsKey(targetRegionId);
-            if (!allowedRegions.Contains(targetRegionId) ||
-                !parentAllowsTarget)
+            if (!allowedRegions.Contains(targetRegionId))
             {
                 issues.Add(Issue(
                     SavedRuleIssueCodes.MappingRowTargetRegionUnsupported,
@@ -442,31 +426,9 @@ internal static partial class SavedCompositionRuleV2Admission
             {
                 try
                 {
-                    if (targetRegions is not null &&
-                        targetRegions.TryGetValue(
-                            targetRegionId,
-                            out ByteRange targetRegion))
-                    {
-                        long offset = fragment
-                            .GetProperty("targetOffset")
-                            .GetInt64();
-                        ByteRange target = new(
-                            checked(targetRegion.Start + offset),
-                            length);
-                        if (!targetRegion.Contains(target))
-                        {
-                            issues.Add(Issue(
-                                SavedRuleIssueCodes.MappingRowTargetRegionUnsupported,
-                                $"General Replace Saved Rule target range is outside canonical region '{targetRegionId}'.",
-                                $"{path}.targetOffset"));
-                        }
-                    }
-
                     totalWriteBytes = checked(totalWriteBytes + length);
                 }
-                catch (Exception exception) when (
-                    exception is ArgumentOutOfRangeException or
-                    OverflowException)
+                catch (OverflowException)
                 {
                     issues.Add(Issue(
                         SavedRuleIssueCodes.RangeOverflow,

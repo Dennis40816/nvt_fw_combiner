@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Application.Authoring;
 /// <summary>Closed authoring-draft contracts admitted by session policy.</summary>
 public enum AuthoringDraftKind
 {
-    /// <summary>One typed General Merge/Replace explicit-mapping draft.</summary>
+    /// <summary>One typed General Merge explicit-mapping draft.</summary>
     GeneralMapping,
     /// <summary>One exact General Merge initializer plus shared mapping draft.</summary>
     GeneralMerge,

@@ -46,7 +46,7 @@ public sealed class IcBankContextRefusalTests
 
         _ = Assert.Throws<ArgumentException>(() => new IcPhysicalMapCompilationContext(
             changedFact == "identity" ? IcCompilationContractTestFixture.Identity("ab-layout", 'b') : original.IcIdentity!,
-            changedFact == "mode" ? ExperienceIds.GeneralReplace : original.ModeId,
+            changedFact == "mode" ? ExperienceIds.StandardMerge : original.ModeId,
             changedFact == "map" ? "other" : original.MapId,
             changedFact == "geometry" ? new FirmwareMapGeometry("flash", 8, layout.Geometry.Regions) : layout.Geometry,
             changedFact == "banks" ? [] : layout.BankInstances,
@@ -195,11 +195,12 @@ public sealed class IcBankContextRefusalTests
 
     private static CompiledComposition ChangedLocal(CompiledComposition local, string changedFact)
     {
+        IcPhysicalMapCompilationContext physical = (IcPhysicalMapCompilationContext)local.V2Details.Provenance.Context;
         if (changedFact == "local-mode")
         {
-            return IcCompilationContractTestFixture.Runtime(ExperienceIds.GeneralReplace);
+            return IcCompilationContractTestFixture.Recontextualize(local, new IcPhysicalMapCompilationContext(
+                physical.IcIdentity!, ExperienceIds.StandardMerge, physical.MapId, physical.Geometry, physical.BankInstances));
         }
-        IcPhysicalMapCompilationContext physical = (IcPhysicalMapCompilationContext)local.V2Details.Provenance.Context;
         IcCompilationIdentity identity = changedFact == "local-source"
             ? IcCompilationContractTestFixture.Identity(receipt: 'b') : physical.IcIdentity!;
         FirmwareMapGeometry geometry = changedFact == "local-capacity"

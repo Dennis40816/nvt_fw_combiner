@@ -31,8 +31,6 @@ public sealed partial class PresentationBoundaryTests
         XElement source = markup.Single(file => file.Path == "Views/GeneralMergeSources.axaml").Document.Root!;
         _ = Assert.Single(source.Descendants(), element => element.Name.LocalName == "FirmwareSlotCard");
         Assert.DoesNotContain(source.Descendants(), element => element.Name.LocalName == "GeneralMappingRow");
-        Assert.DoesNotContain(markup.Single(file => file.Path == "Views/GeneralMappingRow.axaml").Document.Descendants(),
-            element => ((string?)element.Attribute("DataType"))?.Contains("GeneralMergeMappingViewModel", StringComparison.Ordinal) == true);
         Assert.Contains(markup.Where(file => file.Path.StartsWith("Resources/", StringComparison.Ordinal))
             .SelectMany(file => file.Document.Descendants()), element => element.Name.LocalName == "FirmwareSlotCard");
         Assert.DoesNotContain(markup.Single(file => file.Path == "Views/GeneralMergeSourceFields.axaml").Document.Descendants(),

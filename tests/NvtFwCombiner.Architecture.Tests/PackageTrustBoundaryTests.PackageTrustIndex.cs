@@ -245,7 +245,7 @@ public sealed partial class PackageTrustBoundaryTests
         });
 
         Assert.Equal(
-            57,
+            56,
             bundles.Sum(static bundle =>
                 bundle.GetProperty("runtimeRegistrations").GetArrayLength()));
         JsonElement abBundle = Assert.Single(bundles, static bundle =>
@@ -262,13 +262,6 @@ public sealed partial class PackageTrustBoundaryTests
             .Order(StringComparer.Ordinal));
         Assert.All(abBundle.GetProperty("runtimeRegistrations").EnumerateArray(), registration =>
             Assert.Equal("ab-merge", registration.GetProperty("workflowId").GetString()));
-        JsonElement generalReplace = bundles
-            .SelectMany(static bundle =>
-                bundle.GetProperty("runtimeRegistrations").EnumerateArray())
-            .Single(static registration =>
-                registration.GetProperty("workflowId").GetString() ==
-                    "general-replace");
-        Assert.Equal("NT51926", generalReplace.GetProperty("icId").GetString());
         Assert.Equal(
             8,
             bundles.SelectMany(static bundle =>
@@ -299,8 +292,6 @@ public sealed partial class PackageTrustBoundaryTests
             "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCanonicalMetadataDefinitionResolver.cs");
         string trustIndexLoader = ReadText(
             "src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundlePackageTrustIndex.cs");
-        string generalReplaceSource = ReadText(
-            "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
         Assert.DoesNotContain("new (string Directory, string ContentHash)[]", registry, StringComparison.Ordinal);
         Assert.DoesNotContain("new BuiltInV2Registration(\"NT", registrations, StringComparison.Ordinal);
         Assert.DoesNotContain("new(\"NT", registrations, StringComparison.Ordinal);
@@ -314,7 +305,6 @@ public sealed partial class PackageTrustBoundaryTests
         Assert.DoesNotContain("nt51927-standard-merge", metadataResolver, StringComparison.Ordinal);
         Assert.DoesNotContain("nt51929-dp-replace", metadataResolver, StringComparison.Ordinal);
         Assert.Contains("BuiltInV2BundleRegistry.TrustIndex.Bundles", metadataResolver, StringComparison.Ordinal);
-        Assert.Contains("GeneralReplaceByIc", registrations, StringComparison.Ordinal);
         Assert.DoesNotContain("<BuiltInProfileBundle Include=", project, StringComparison.Ordinal);
         Assert.Contains("package-trust-index.json", project, StringComparison.Ordinal);
         Assert.Contains("TrustIndexSchemaPath", project, StringComparison.Ordinal);
@@ -342,10 +332,6 @@ public sealed partial class PackageTrustBoundaryTests
         Assert.Contains("$TrustIndex.bundles", packager, StringComparison.Ordinal);
         Assert.DoesNotContain("File.ReadAllBytes(path)", trustIndexLoader, StringComparison.Ordinal);
         Assert.Contains("ReadBoundedSnapshot(path)", trustIndexLoader, StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "GeneralReplaceByIc.Values.Single()",
-            generalReplaceSource,
-            StringComparison.Ordinal);
         string trustIndexHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(trustIndexPath)))
             .ToLowerInvariant();
         Assert.Contains(trustIndexHash, releaseSmoke, StringComparison.Ordinal);

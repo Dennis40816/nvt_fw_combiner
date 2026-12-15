@@ -1,6 +1,6 @@
 # ADR 0027: Preserve firmware evidence during end-to-end performance remediation
 
-- Status: Accepted program for `v0.9.10`; R3 processor phases remain gated
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted program for `v0.9.10`; R3 processor phases remain gated
 - Date: 2026-07-18
 - Owners: Product owner + architecture owner + firmware/process reviewer + UI reviewer
 - Amends: ADR 0009's General Replace Build-orchestration clause; validation remains mandatory inside one authoritative Build execution

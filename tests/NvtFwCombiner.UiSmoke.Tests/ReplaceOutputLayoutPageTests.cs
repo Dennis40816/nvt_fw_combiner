@@ -7,7 +7,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -20,7 +19,6 @@ public sealed class ReplaceOutputLayoutPageTests
 {
     /// <summary>Waiting notices retain the canonical reason and acquire no geometry during language changes.</summary>
     [AvaloniaTheory]
-    [InlineData(ExperienceIds.GeneralReplace)]
     [InlineData(ExperienceIds.CtrlRamReplace)]
     public async Task WaitingAndLanguageSwitchUseOneCompletePublication(string mode)
     {
@@ -47,14 +45,13 @@ public sealed class ReplaceOutputLayoutPageTests
         Assert.False(host.Panel.FindControl<StackPanel>("LayoutMap")!.IsVisible);
     }
 
-    /// <summary>Loaded details and physical facts survive relocalization while a mode round trip replaces every display input.</summary>
-    [AvaloniaTheory]
-    [InlineData(ExperienceIds.CtrlRamReplace)]
-    public async Task LoadedModeAndLanguageRoundTripNeverReusesAnotherModesDisplay(string mode)
+    /// <summary>Loaded details and physical facts survive relocalization.</summary>
+    [AvaloniaFact]
+    public async Task LoadedCtrlRamLayoutSurvivesLanguageRoundTrip()
     {
         using var workspace = TempWorkspace.Create("replace-layout-round-trip");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
-        await ReplaceOutputLayoutScenarios.LoadAsync(host, workspace, mode);
+        await ReplaceOutputLayoutScenarios.LoadAsync(host);
         OutputLayoutPanelModel loaded = host.Model;
         Assert.Null(loaded.Notice);
         Assert.Same(host.Shell.Replace.OutputLayout.Current.Panel, loaded);
@@ -66,14 +63,8 @@ public sealed class ReplaceOutputLayoutPageTests
         Assert.NotSame(loaded, host.Model);
         Assert.Equal(loaded.RowSegments.Select(OutputLayoutRowIdentity.For), host.Model.RowSegments.Select(OutputLayoutRowIdentity.For));
         Assert.NotEqual(loaded.SummaryText, host.Model.SummaryText);
-        host.Shell.Replace.SelectedReplaceMode = mode == ExperienceIds.GeneralReplace ? ExperienceIds.CtrlRamReplace : ExperienceIds.GeneralReplace;
-        await host.SettleAsync();
-        Assert.NotSame(loaded, host.Model);
-        Assert.Null(host.Model.Bank);
-        Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<CtrlRamZoomBar>(), static zoom => zoom.IsEffectivelyVisible);
-        host.Shell.Replace.SelectedReplaceMode = mode;
-        await host.SettleAsync();
-        await ReplaceOutputLayoutScenarios.LoadAsync(host, workspace, mode);
+        host.Shell.SelectedLanguage = "English";
+        host.Render();
         Assert.Null(host.Model.Notice);
         Assert.Equal(loaded.StartAddress, host.Model.StartAddress);
         Assert.Equal(loaded.EndAddress, host.Model.EndAddress);
@@ -81,37 +72,20 @@ public sealed class ReplaceOutputLayoutPageTests
     }
 
     /// <summary>A rejected Reference drops geometry and uses Issues when available, otherwise its canonical notice.</summary>
-    [AvaloniaTheory]
-    [InlineData(ExperienceIds.GeneralReplace)]
-    [InlineData(ExperienceIds.CtrlRamReplace)]
-    public async Task BlockedInputDropsThePreviousRowsBankAndZoom(string mode)
+    [AvaloniaFact]
+    public async Task BlockedInputDropsThePreviousRowsBankAndZoom()
     {
         using var workspace = TempWorkspace.Create("replace-layout-blocked");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
-        await ReplaceOutputLayoutScenarios.LoadAsync(host, workspace, mode);
+        await ReplaceOutputLayoutScenarios.LoadAsync(host);
         OutputLayoutPanelModel previous = host.Model;
         await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
             workspace.Write("invalid-reference.bin", [0]), TestContext.Current.CancellationToken);
         await host.SettleAsync();
         Assert.NotSame(previous, host.Model);
-        if (mode == ExperienceIds.CtrlRamReplace)
-        {
-            Assert.Equal(1, host.Shell.Replace.Issues.Projection.Model!.ErrorCount);
-            Assert.Equal(1, host.Model.ErrorCount);
-            Assert.Null(host.Model.Notice);
-        }
-        else if (host.Shell.Replace.GeneralReplaceAdmission is { IsAdmitted: false } admission)
-        {
-            Assert.Null(host.Shell.Replace.Issues.Projection.Model);
-            Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
-            Assert.Equal(host.Shell.ReplaceBuildBlockerCard.AutomationText, host.Model.Notice.Reason);
-            Assert.Equal(admission.Issues.Count, host.Model.ErrorCount);
-        }
-        else
-        {
-            Assert.Equal(Assert.Single(host.Shell.Replace.OutputLayout.Current.Rows).Detail, host.Model.Notice!.Reason);
-            Assert.Equal(host.Shell.Replace.ReplaceBaseSlot.IsSemanticStateError ? 1 : 0, host.Model.ErrorCount);
-        }
+        Assert.Equal(1, host.Shell.Replace.Issues.Projection.Model!.ErrorCount);
+        Assert.Equal(1, host.Model.ErrorCount);
+        Assert.Null(host.Model.Notice);
         Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
         Assert.Empty(host.Panel.FindControl<StackPanel>("LayoutGroups")!.Children);
         Assert.Null(host.Model.Bank);
@@ -121,38 +95,11 @@ public sealed class ReplaceOutputLayoutPageTests
         {
             host.Shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
             host.Render();
-            if (mode == ExperienceIds.CtrlRamReplace)
-            {
-                Assert.Equal(1, host.Shell.Replace.Issues.Projection.Model!.ErrorCount);
-                Assert.Equal(1, host.Model.ErrorCount);
-                Assert.Null(host.Model.Notice);
-                Assert.Equal(host.Shell.Replace.ReplaceReadinessStatus, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
-            }
-            else
-            {
-                Assert.Null(host.Shell.Replace.Issues.Projection.Model);
-                Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
-                Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
-                    text => text.IsEffectivelyVisible && text.Text == host.Model.Notice.Reason);
-            }
+            Assert.Equal(1, host.Shell.Replace.Issues.Projection.Model!.ErrorCount);
+            Assert.Equal(1, host.Model.ErrorCount);
+            Assert.Null(host.Model.Notice);
+            Assert.Equal(host.Shell.Replace.ReplaceReadinessStatus, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
         }
-    }
-
-    /// <summary>General Replace has no Issues list, so an invalid Reference keeps its reason on the Base card.</summary>
-    [AvaloniaFact]
-    public async Task GeneralInvalidReferenceKeepsItsReasonOnTheBaseCard()
-    {
-        using var workspace = TempWorkspace.Create("replace-layout-general-invalid");
-        await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
-        await host.LoadGeneralAsync(workspace);
-        FirmwareSlotViewModel reference = host.Shell.Replace.ReplaceBaseSlot;
-        // A changed Reference is not read again. General Replace has no Issues list for it.
-        reference.SetInputInspection(FirmwareInputInspectionSeverity.Blocking, "Reference changed while it was checked.",
-            availabilityIssue: MemoryInputAvailabilityIssue.ContentChanged);
-        host.Shell.Replace.RefreshReplaceMemoryMapState(refreshAuthoring: false);
-        host.Render();
-        Assert.Null(host.Shell.Replace.Issues.Projection.Model);
-        FirmwareSlotCardAssertions.ReasonShown(host.Window, reference);
     }
 
     /// <summary>One completion publishes the trailing-byte warning and retains exact Reference geometry in either language.</summary>
@@ -161,7 +108,7 @@ public sealed class ReplaceOutputLayoutPageTests
     [InlineData(true)]
     public async Task TrailingReplacementWarningKeepsTheExactLayoutAndItsDiagnostic(bool chinese)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("replace-layout-blocked-replacement");
+        using var workspace = TempWorkspace.Create("replace-layout-blocked-replacement");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace, chinese: chinese);
         host.Shell.WorkflowSession.SelectedIc = "NT51950";
         host.Shell.WorkflowSession.SelectedNumber = "single";
@@ -282,13 +229,13 @@ public sealed class ReplaceOutputLayoutPageTests
         using var workspace = TempWorkspace.Create("replace-layout-zoom");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadCtrlRamAsync();
-        OutputLayoutPreparedLaneLink link = host.Model.LaneLinks[0];
+        OutputLayoutLaneLink link = host.Model.LaneLinks[0];
         MemoryCoverageSegmentViewModel member = link.Lane.Ranges.First(range => OutputLayoutRowIdentity.For(range) == link.Row);
         host.Open(member);
         CtrlRamZoomBar zoom = Assert.Single(OutputLayoutPanelTestHost.Body(host.RowFor(member)).GetVisualDescendants().OfType<CtrlRamZoomBar>());
-        Assert.Same(link.Zoom, zoom.Data);
-        Assert.Equal(link.Lane.Start, zoom.Data!.Start);
-        Assert.Equal(link.Lane.EndExclusive, zoom.Data.EndExclusive);
+        Assert.Same(link.Lane, zoom.Lane);
+        Assert.Equal(link.Lane.Start, zoom.Lane!.Start);
+        Assert.Equal(link.Lane.EndExclusive, zoom.Lane.EndExclusive);
         Button target = Assert.Single(zoom.GetVisualDescendants().OfType<Button>(),
             static button => AutomationProperties.GetAutomationId(button) == "CtrlRamZoom.Slice.0");
         target.Command!.Execute(0);
@@ -310,7 +257,7 @@ public sealed class ReplaceOutputLayoutPageTests
                 .Where(static stack => stack.Children.Count == 2 && stack.Children[0] is Button { DataContext: OutputLayoutPanelRow })
                 .Select(static stack => (Button)stack.Children[0]).First();
             MemoryCoverageSegmentViewModel displayed = Assert.IsType<OutputLayoutPanelRow>(row.DataContext).Members[0];
-            OutputLayoutPreparedLaneLink currentLink = host.Model.LaneLinks.First(item => ReferenceEquals(item.Zoom, current.Data));
+            OutputLayoutLaneLink currentLink = host.Model.LaneLinks.First(item => ReferenceEquals(item.Lane, current.Lane));
             Assert.InRange(current.SelectedIndex, 0, currentLink.Lane.Ranges.Count - 1);
             Assert.Equal(OutputLayoutRowIdentity.For(displayed), OutputLayoutRowIdentity.For(currentLink.Lane.Ranges[current.SelectedIndex]));
         });
@@ -338,43 +285,16 @@ public sealed class ReplaceOutputLayoutPageTests
     }
 
     /// <summary>Publication counts use the same typed input states as the loaded page, without multiplying output slices.</summary>
-    [AvaloniaTheory]
-    [InlineData(ExperienceIds.GeneralReplace)]
-    [InlineData(ExperienceIds.CtrlRamReplace)]
-    public async Task LoadedCountsUseTheExistingInputFacts(string mode)
+    [AvaloniaFact]
+    public async Task LoadedCountsUseTheExistingInputFacts()
     {
         using var workspace = TempWorkspace.Create("replace-layout-counts");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
-        await ReplaceOutputLayoutScenarios.LoadAsync(host, workspace, mode);
-        FirmwareSlotViewModel[] slots = mode == ExperienceIds.GeneralReplace
-            ? [host.Shell.Replace.ReplaceBaseSlot] : [.. host.Shell.Replace.ReplaceSlots];
+        await ReplaceOutputLayoutScenarios.LoadAsync(host);
+        FirmwareSlotViewModel[] slots = [.. host.Shell.Replace.ReplaceSlots];
         Assert.Equal(slots.Count(static slot => slot.IsInputInspectionWarning), host.Model.WarningCount);
         Assert.Equal(slots.Count(static slot => slot.IsSemanticStateError), host.Model.ErrorCount);
         Assert.False(host.Model.CanRequestIssue);
-    }
-
-    /// <summary>Two mappings that overlap outside the base image block the page without breaking the panel.</summary>
-    [AvaloniaFact]
-    public async Task GeneralOverlapOutsideTheBaseImageShowsTheBlockedReason()
-    {
-        using var workspace = TempWorkspace.Create("replace-layout-outside-overlap");
-        await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
-        await host.LoadGeneralAsync(workspace);
-        host.Shell.Replace.AddGeneralReplaceMappingCommand.Execute(null);
-        GeneralReplaceMappingViewModel second = host.Shell.Replace.GeneralReplaceMappings[1];
-        second.Length = "0x4";
-        await host.Shell.WorkflowSession.SetSlotFileAsync(second.MappingId,
-            workspace.Write("outside.bin", [0x20, 0x21, 0x22, 0x23]), TestContext.Current.CancellationToken);
-
-        host.Shell.Replace.GeneralReplaceMappings[0].TargetStartAddress = "0x50000";
-        second.TargetStartAddress = "0x50000";
-        await host.SettleAsync();
-
-        Assert.Contains(host.Shell.Replace.GeneralReplaceAdmission!.Issues,
-            static issue => issue.Intersection is not null);
-        Assert.False(host.Shell.Replace.CanBuildReplace);
-        Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
-        Assert.Equal(host.Shell.Replace.GeneralReplaceAdmission!.Issues.Count, host.Model.ErrorCount);
     }
 
     /// <summary>Finds one bank choice on the currently published panel.</summary>

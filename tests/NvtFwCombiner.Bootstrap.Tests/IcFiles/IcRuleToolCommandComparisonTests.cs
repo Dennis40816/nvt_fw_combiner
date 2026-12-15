@@ -76,7 +76,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
     {
         SourceMark mark = new(1, 1);
         return new IcLayout("synthetic", new IcExtent(32, null, null),
-            [], [], [], [], [], [], [], [], null, [], mark);
+            [], [], [], [], [], [], [], [], [], mark);
     }
 
     private static IcExternalInvocation Declaration(

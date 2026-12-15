@@ -81,7 +81,7 @@ public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixtu
         }
     }
 
-    /// <summary>IC source classification must equal the existing V2 source on all 94 published routes.</summary>
+    /// <summary>IC source classification must equal the existing V2 source on all 93 published routes.</summary>
     [Fact]
     public void StaticAndDynamicCensusMatchesV2Declarations()
     {
@@ -91,7 +91,7 @@ public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixtu
 
         List<string> differences = CensusDifferences(bindings, routes);
 
-        Assert.Equal(94, routes.Length);
+        Assert.Equal(93, routes.Length);
         Assert.Empty(differences);
     }
 

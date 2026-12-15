@@ -1,8 +1,9 @@
-using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using System.Collections;
+using Nvt.Core.ReportList;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Concurrency regression coverage for indexed report row projections.</summary>
+/// <summary>Regression coverage for indexed report row projections.</summary>
 public sealed class ReportIndexedReadOnlyListsTests
 {
     /// <summary>Unopened report rows retain only the index array rather than one Lazy and closure per row.</summary>
@@ -27,6 +28,18 @@ public sealed class ReportIndexedReadOnlyListsTests
         Assert.InRange(allocated, (long)rowCount * IntPtr.Size, ((long)rowCount * IntPtr.Size) + 32_768);
     }
 
+    /// <summary>Selection finds the visible position without creating other report rows.</summary>
+    [Fact]
+    public void IndexOfUsesViewOrderWithoutMaterializingUnopenedRows()
+    {
+        var rows = new MemoizedIndexedReadOnlyList<object>(3, _ => new object());
+        IList view = new IndexedReadOnlyList<object>(rows, [2, 0, 1]);
+
+        Assert.Equal(1, view.IndexOf(rows[0]));
+        Assert.Equal(-1, view.IndexOf(new object()));
+        Assert.Equal(1, rows.MaterializedCount);
+    }
+
     /// <summary>A failed row factory remains single-execution and rethrows the same cached failure.</summary>
     [Fact]
     public void MemoizedIndexCachesFactoryFailure()
@@ -41,8 +54,8 @@ public sealed class ReportIndexedReadOnlyListsTests
                 throw expected;
             });
 
-        InvalidOperationException first = Assert.Throws<InvalidOperationException>(() => rows[0]);
-        InvalidOperationException second = Assert.Throws<InvalidOperationException>(() => rows[0]);
+        Exception? first = Record.Exception(() => rows[0]);
+        Exception? second = Record.Exception(() => rows[0]);
 
         Assert.Same(expected, first);
         Assert.Same(expected, second);

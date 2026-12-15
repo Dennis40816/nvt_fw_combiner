@@ -11,6 +11,7 @@
     "displayName",
     "compositionKind",
     "sourceExperienceId",
+    "imageInitialization",
     "parentBinding",
     "promotion",
     "slotTemplates",
@@ -28,8 +29,8 @@
     "ruleVersion": { "$ref": "#/$defs/semver" },
     "displayName": { "type": "string", "minLength": 1 },
     "description": { "type": "string", "minLength": 1 },
-    "compositionKind": { "enum": ["merge", "replace"] },
-    "sourceExperienceId": { "enum": ["general-merge", "general-replace"] },
+    "compositionKind": { "const": "merge" },
+    "sourceExperienceId": { "const": "general-merge" },
     "imageInitialization": { "$ref": "#/$defs/generalMergeInitialization" },
     "parentBinding": { "$ref": "#/$defs/parentBinding" },
     "promotion": { "$ref": "#/$defs/promotion" },
@@ -66,42 +67,6 @@
       "items": { "$ref": "#/$defs/id" }
     }
   },
-  "allOf": [
-    {
-      "if": {
-        "properties": { "compositionKind": { "const": "merge" } },
-        "required": ["compositionKind"]
-      },
-      "then": {
-        "required": ["imageInitialization"],
-        "properties": {
-          "sourceExperienceId": { "const": "general-merge" },
-          "mappingFragments": {
-            "items": {
-              "properties": { "operationKind": { "const": "copy-range" } }
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": { "compositionKind": { "const": "replace" } },
-        "required": ["compositionKind"]
-      },
-      "then": {
-        "not": { "required": ["imageInitialization"] },
-        "properties": {
-          "sourceExperienceId": { "const": "general-replace" },
-          "mappingFragments": {
-            "items": {
-              "properties": { "operationKind": { "const": "replace-range" } }
-            }
-          }
-        }
-      }
-    }
-  ],
   "$defs": {
     "id": {
       "type": "string",
@@ -275,7 +240,7 @@
       ],
       "properties": {
         "fragmentId": { "$ref": "#/$defs/id" },
-        "operationKind": { "enum": ["copy-range", "replace-range"] },
+        "operationKind": { "const": "copy-range" },
         "sourceSlot": { "$ref": "#/$defs/sourceSlotRef" },
         "sourceRange": { "$ref": "#/$defs/byteRange" },
         "targetRegionId": { "$ref": "#/$defs/id" },

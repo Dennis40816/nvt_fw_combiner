@@ -1,18 +1,15 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Shared real-page authoring scenarios for Replace behavior and full-window captures.</summary>
 internal static partial class ReplaceOutputLayoutScenarios
 {
-    /// <summary>Uses the IC that exposes both Replace modes for meaningful mode round trips.</summary>
-    internal static Task LoadAsync(ReplaceOutputLayoutTestHost host, TempWorkspace workspace, string mode)
+    /// <summary>Loads the single-chip NT51926 CtrlRAM fixture.</summary>
+    internal static Task LoadAsync(ReplaceOutputLayoutTestHost host)
     {
-        return mode == ExperienceIds.GeneralReplace ? host.LoadGeneralAsync(workspace) :
-            host.LoadCtrlRamAsync("NT51926", "nt51926-fw200-single-auto-prj-597-20260718");
+        return host.LoadCtrlRamAsync("NT51926", "nt51926-fw200-single-auto-prj-597-20260718");
     }
 
     /// <summary>Loads a real AB Reference and NF input through the existing bank-scope authoring command.</summary>

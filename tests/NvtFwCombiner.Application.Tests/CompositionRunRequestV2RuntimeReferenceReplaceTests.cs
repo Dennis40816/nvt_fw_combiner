@@ -13,22 +13,6 @@ namespace NvtFwCombiner.Application.Tests;
 [Collection(nameof(CompositionRunRequestV2SerialGroup))]
 public sealed partial class CompositionRunRequestV2RuntimeReferenceReplaceTests
 {
-    /// <summary>A typed CtrlRAM Replace choice cannot bind a differently shaped compiler result.</summary>
-    [Fact]
-    public void RuntimeReferenceCompilationRejectsRouteSelectorModeDrift()
-    {
-        CompiledComposition composition = CreateRuntimeReferenceCandidate();
-        var choice = new CapabilityNumberChoice(
-            IcNumberSelectionTokens.Cascade,
-            "Cascade");
-
-        ArgumentException exception = Assert.Throws<ArgumentException>(() =>
-            WorkflowIcNumberChoiceProjection.ValidateCompilation(choice, composition));
-
-        Assert.Equal("composition", exception.ParamName);
-        Assert.Contains("IC-number mode", exception.Message, StringComparison.Ordinal);
-    }
-
     /// <summary>The final run-request boundary rejects a stale selector mode independently of UI reconciliation.</summary>
     [Fact]
     public void RuntimeReferenceCandidateRejectsIncompatibleIcNumberMode()
@@ -365,8 +349,8 @@ public sealed partial class CompositionRunRequestV2RuntimeReferenceReplaceTests
     {
         // Historical synthetic fingerprint vector; it does not prepare or execute a retired workflow.
         CompiledComposition candidate = CreateRuntimeReferenceCandidate(
-            modeId: ExperienceIds.GeneralReplace,
-            experienceId: ExperienceIds.GeneralReplace,
+            modeId: "general-replace",
+            experienceId: "general-replace",
             sourceArtifactClass: CompiledInputArtifactClass.Auxiliary);
         Assert.Equal(
             "2033ebd60caa4c4c058088533be283b044da14f463b2012ea3a998b3a10dbe3b",

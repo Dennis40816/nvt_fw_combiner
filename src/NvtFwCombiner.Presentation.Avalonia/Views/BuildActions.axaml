@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    xmlns:focus="using:Nvt.Core.Avalonia.Focus"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.BuildActions"
@@ -70,7 +70,7 @@
           Focusable="True"
           AutomationProperties.HelpText="{Binding BlockerText, ElementName=Root}"
           AutomationProperties.Name="{Binding BlockerText, ElementName=Root}"
-          behaviors:FocusToolTipBehavior.IsEnabled="True"
+          focus:FocusToolTipBehavior.IsEnabled="True"
           IsVisible="{Binding HasBlocker, ElementName=Root}"
           ToolTip.ShowDelay="250" ToolTip.Placement="TopEdgeAlignedRight" ToolTip.VerticalOffset="0">
         <ToolTip.Tip>

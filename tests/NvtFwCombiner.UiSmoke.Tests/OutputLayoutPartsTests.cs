@@ -98,7 +98,7 @@ public sealed partial class OutputLayoutPartsTests
     [AvaloniaFact]
     public void ZoomSelectionAndHoverExchangeValuesWithTheHost()
     {
-        using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane()));
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane());
         var selection = new OutputLayoutPartsSelection();
         using IDisposable selected = host.Zoom.Bind(CtrlRamZoomBar.SelectedIndexProperty,
             new Binding(nameof(selection.Index)) { Source = selection });
@@ -172,7 +172,7 @@ public sealed partial class OutputLayoutPartsTests
     public void TinyTargetsExposeOriginalDetailsToAutomationPeers()
     {
         MemoryFocusLaneViewModel lane = OutputLayoutPartsTestHost.Lane(tiny: true);
-        using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(lane));
+        using var host = new OutputLayoutPartsTestHost(lane);
         Button tiny = host.Find<Button>("CtrlRamZoom.Tiny.1");
         Assert.Equal(lane.Ranges[1].AccessibleDetail, ControlAutomationPeer.CreatePeerForElement(tiny).GetName());
         Assert.Null(ToolTip.GetTip(tiny));

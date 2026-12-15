@@ -7,28 +7,51 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Checks semantic admission using isolated mutations of the declared source tree.</summary>
 public sealed class IcFileTreeLoaderAdmissionTests
 {
-    private const string NonemptyCheckOrder =
-        "    check-order: [\"header-crc-022c\", \"header-crc-023c\", \"header-crc-024c\", \"header-crc-026c\", \"header-crc-027c\", \"header-crc-029c\", \"header-crc-02ac\"]";
+    // No shipped layout declares checks since General Replace retired, so
+    // these check-order tests add two synthetic checks to one layout.
+    private const string CheckLayout = "id: \"nt51927-ctrlram-fw132-twochip-tp-work-212k\"";
+    private const string NoChecks = "    checks: []\n    check-order: []";
+    private const string TwoChecks = "    checks:\n" +
+        "      -\n        id: \"synthetic-crc-b\"\n" +
+        "        stored-at:\n          space: \"output-image\"\n          start: \"0x22C\"\n          end: \"0x230\"\n" +
+        "        covers: \"unknown\"\n        algorithm: \"unknown\"\n        reason: \"Synthetic check.\"\n" +
+        "      -\n        id: \"synthetic-crc-a\"\n" +
+        "        stored-at:\n          space: \"output-image\"\n          start: \"0x23C\"\n          end: \"0x240\"\n" +
+        "        covers: \"unknown\"\n        algorithm: \"unknown\"\n        reason: \"Synthetic check.\"";
 
     /// <summary>Verifies an explicit empty check order cannot omit declared integrity checks.</summary>
     [Fact]
     public void ExplicitEmptyCheckOrderCannotOmitDeclaredChecks()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51917.yaml",
-            NonemptyCheckOrder, "    check-order: []");
-
-        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.DanglingReference);
+        IcFileError error = Reject("ic/nt51917.yaml", CheckLayout, NoChecks,
+            TwoChecks + "\n    check-order: []", IcFileErrorCode.DanglingReference);
 
         Assert.Equal("check-order", error.Subject);
     }
 
-    /// <summary>Verifies the declared source tree is admitted when check order is omitted.</summary>
+    /// <summary>Verifies a check order that names an undeclared check is rejected.</summary>
+    [Fact]
+    public void DanglingCheckOrderEntryIsRejected()
+    {
+        IcFileError error = Reject("ic/nt51917.yaml", CheckLayout, NoChecks,
+            TwoChecks + "\n    check-order: [\"synthetic-crc-a\", \"missing-check\"]", IcFileErrorCode.DanglingReference);
+
+        Assert.Equal("check-order", error.Subject);
+    }
+
+    /// <summary>Verifies the declaration order is kept when check order is omitted.</summary>
     [Fact]
     public void OmittedCheckOrderPreservesDeclarationOrder()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51917.yaml", NonemptyCheckOrder, "");
+        Assert.Equal<string>(["synthetic-crc-b", "synthetic-crc-a"], LoadedCheckIds(TwoChecks));
+    }
 
-        _ = IcFileAssertions.Success(IcFileTreeLoader.Load(sources));
+    /// <summary>Verifies an explicit check order sets the loaded check order.</summary>
+    [Fact]
+    public void ExplicitCheckOrderSetsLoadedOrder()
+    {
+        Assert.Equal<string>(["synthetic-crc-a", "synthetic-crc-b"],
+            LoadedCheckIds(TwoChecks + "\n    check-order: [\"synthetic-crc-a\", \"synthetic-crc-b\"]"));
     }
 
     /// <summary>Verifies loading preserves the declared initialization target address space.</summary>
@@ -241,23 +264,12 @@ public sealed class IcFileTreeLoaderAdmissionTests
             "finalize: \"missing-finalizer\"", IcFileErrorCode.DanglingReference);
     }
 
-    /// <summary>Verifies an unknown recompute rule reference is rejected.</summary>
+    /// <summary>The layout schema refuses the former recompute property.</summary>
     [Fact]
-    public void DanglingRecomputeRuleIsRejected()
+    public void RecomputeLayoutPropertyIsRejected()
     {
-        _ = Reject("ic/nt51950.yaml", "recompute:",
-            "rule: \"nt51950-ctrlram-replace-fw1x-cascade@nt51950-ctrlram-fw1x-cascade-full-flash\"",
-            "rule: \"missing-recompute-rule\"", IcFileErrorCode.DanglingReference);
-    }
-
-    /// <summary>Verifies a recompute reference cannot target the General Merge rule.</summary>
-    [Fact]
-    public void RecomputeRuleTargetingGeneralMergeIsRejected()
-    {
-        _ = Reject("ic/nt51950.yaml", "recompute:",
-            "rule: \"nt51950-ctrlram-replace-fw1x-cascade@nt51950-ctrlram-fw1x-cascade-full-flash\"",
-            "rule: \"general-merge\"",
-            IcFileErrorCode.DanglingReference);
+        _ = Reject("ic/nt51926.yaml", "id: \"nt51926-standard-merge-256k\"", "    banks: []",
+            "    banks: []\n    recompute:\n      rule: \"old-rule\"\n      run: \"old-run\"", IcFileErrorCode.UnknownField);
     }
 
     /// <summary>Verifies a placed write marker must use unique matching.</summary>
@@ -374,6 +386,14 @@ public sealed class IcFileTreeLoaderAdmissionTests
     {
         IcFileSource[] sources = Mutate(path, anchor, before, after);
         return IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), expectedCode);
+    }
+
+    private static string[] LoadedCheckIds(string checks)
+    {
+        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(
+            Mutate("ic/nt51917.yaml", CheckLayout, NoChecks, checks)));
+        return [.. catalog.Ics["ic/nt51917.yaml"].Layouts["nt51927-ctrlram-fw132-twochip-tp-work-212k"].Checks
+            .Select(static check => check.Id)];
     }
 
     private static IcFileSource[] Mutate(string path, string anchor, string before, string after)

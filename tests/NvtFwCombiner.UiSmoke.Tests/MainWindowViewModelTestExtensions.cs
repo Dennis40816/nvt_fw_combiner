@@ -29,9 +29,7 @@ internal static class MainWindowViewModelTestExtensions
                 slotId,
                 StringComparison.Ordinal) ||
             viewModel.Replace.ReplaceSlots.Any(slot =>
-                string.Equals(slot.SlotId, slotId, StringComparison.Ordinal)) ||
-            viewModel.Replace.GeneralReplaceMappings.Any(mapping =>
-                string.Equals(mapping.MappingId, slotId, StringComparison.Ordinal));
+                string.Equals(slot.SlotId, slotId, StringComparison.Ordinal));
         if (replaceSlot)
         {
             OpenReplace(viewModel, viewModel.Replace.SelectedReplaceMode);

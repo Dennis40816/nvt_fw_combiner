@@ -1,6 +1,6 @@
 # ADR 0044: Bind General selected files to content-authoritative snapshots
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-07-30
 - Accepted: 2026-07-30 through approved issue #248
 - Owners: Application architecture owner

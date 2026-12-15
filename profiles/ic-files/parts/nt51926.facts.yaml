@@ -45,15 +45,6 @@ fact-sets:
         too-long: "truncate-warning"
         count:
           min: 1
-      -
-        id: "source"
-        kind: "source"
-        required: true
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 1
     integrity:
       -
         id: "header-crc"
@@ -1228,27 +1219,3 @@ fact-sets:
       -
         id: "nt51926-fw200-single-runtime-combiner"
         run: "nt51926-fw200-single-runtime-combiner-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
-  -
-    copy-from: ["parts/nt51925.facts.yaml", "shared-checks-header-crc-18"]
-  -
-    id: "nt51926-general-replace-full-flash-tail"
-    regions:
-      -
-        id: "general-replace-full-flash-unmapped-gap"
-        space: "flash"
-        start: "0x3C000"
-        end: "0x3E000"
-        kind: "unmapped"
-        owner: "unknown"
-        access: "hidden"
-        origin: "map"
-      -
-        id: "general-replace-full-flash-dp-code"
-        space: "flash"
-        start: "0x3E000"
-        end: "0x40000"
-        kind: "code"
-        owner: "dp"
-        access: "explicit"
-        align: 1
-        origin: "map"

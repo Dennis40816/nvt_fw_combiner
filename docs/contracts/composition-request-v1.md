@@ -21,11 +21,11 @@ Each input binding has a stable `bindingId`, declared `slotId`, and host-local p
 
 ## Explicit mappings
 
-`explicitMappings[]` is the only runtime extension surface for General Merge and General Replace:
+`explicitMappings[]` is the only runtime extension surface for General Merge:
 
 ```text
 mappingId / sequence
-operationKind: copy-range | replace-range
+operationKind: copy-range
 sourceBindingId / sourceRange
 targetSpaceId / targetRegionId? / targetRange
 overlapPolicy

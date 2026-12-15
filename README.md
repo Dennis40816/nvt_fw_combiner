@@ -12,14 +12,10 @@ All workflows compile to one checked `CompositionEngine`:
 
 - **Merge** initializes a blank image and synthesizes a new output.
 - **Replace** clones one required reference BIN and modifies the clone.
-- **General Merge/Replace** use the same typed explicit-mapping model as fixed profiles; they do not execute arbitrary scripts.
+- **General Merge** compiles explicit source-to-target mappings into checked copy operations.
 
-Merge experiences are **Standard**, **AB Code**, and **General**. Replace experiences are:
-
-- **Display** — DP whole or declared partitions; TP is one atomic whole when offered.
-- **TP HW** — only named TP CtrlRAM regions/groups; DP is whole-only.
-- **TP FW** — declared non-CtrlRAM TP regions; DP is whole-only and CtrlRAM is blocked by default.
-- **General** — one or more BINs and explicit source-to-target mappings inside a profile-approved safety envelope.
+The three Merge workflows are **Standard Merge**, **AB Merge**, and **General Merge**.
+**CtrlRAM Replace** permits only named physical TP CtrlRAM regions and approved groups of those regions.
 
 The canonical specification is [`SPEC.md`](SPEC.md). The access matrix is documented in [`docs/architecture/experience-and-access-policy.md`](docs/architecture/experience-and-access-policy.md).
 

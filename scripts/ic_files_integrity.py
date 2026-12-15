@@ -65,7 +65,7 @@ def _proof(checker, tree, file, binding, link, declaration):
     if plan['kind'] == 'ctrlram-replace' and layout.get('bank-processing'):
         return bank_proof(checker, tree, file, binding, link, layout, plan, fail)
     if plan['kind'] == 'general-merge':
-        require(not layout.get('bank-processing') and not layout.get('recompute') and not layout['checks']
+        require(not layout.get('bank-processing') and not layout['checks']
                 and all('run' not in i for i in layout['integrity'])
                 and all(not plan[phase] for phase in ['pre', 'steps', 'post']),
                 'General Merge must have no automatic writers or processors' + fail)
@@ -240,7 +240,7 @@ def _proof(checker, tree, file, binding, link, declaration):
 def overlay_proof(layout, plan, declaration, fail):
     """Prove immutable provenance, not CRC correctness, for the selected overlay."""
     require(not layout['banks'] and not layout.get('bank-processing')
-            and not layout.get('recompute') and not layout['checks']
+            and not layout['checks']
             and all(step['kind'] == 'check-non-uniform' for step in plan['pre'])
             and plan['initial']['kind'] == 'blank' and int(plan['initial']['fill'], 16) == 0xFF
             and plan['initial']['length'] == {'inputs': 'longest'},
@@ -430,8 +430,7 @@ def bank_proof(checker, tree, file, binding, link, layout, plan, fail):
     """Follow the same local bindings and finalizer used by the shared bank compiler."""
     require(plan['initial'] == {'kind': 'clone', 'input': 'reference-base',
                               'length': {'extent': 'output'}}
-            and not plan['user-mappings'] and not plan['steps']
-            and not layout.get('recompute'), 'Unsupported AB reference initializer or writers' + fail)
+            and not plan['user-mappings'] and not plan['steps'], 'Unsupported AB reference initializer or writers' + fail)
     banks = layout['bank-processing']
     require(sorted(b['bank'] for b in banks) == ['a-bank', 'b-bank'],
             'Missing unique A/B bank processing' + fail)
@@ -445,7 +444,7 @@ def bank_proof(checker, tree, file, binding, link, layout, plan, fail):
         require(local_binding['plan-bindings'], 'Missing local plan' + fail)
         for local_link in local_binding['plan-bindings']:
             local = tree.layout(file, local_link['layout'])
-            require(not local.get('bank-processing') and not local.get('recompute'),
+            require(not local.get('bank-processing'),
                     'Recursive or unsupported local bank plan' + fail)
             effective = effective_layout(checker, tree, file, local_binding, local_link)
             require(all(i.get('kind') != 'unknown' for i in effective['integrity']),

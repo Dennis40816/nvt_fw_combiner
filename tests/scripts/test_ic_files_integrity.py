@@ -93,21 +93,6 @@ def test_preservation_cannot_be_declared_on_raw_layout(checker, route):
         checker.integrity_checks.effective_layout(checker, tree, FILE, binding, link)
 
 
-def test_general_replace_mapping_must_match_region_access_policy(checker):
-    tree = checker.Tree(checker.HERE)
-    binding = next(b for b in tree.documents[FILE]['rules'] if b['id'].split('@')[0] == 'nt51926-general-replace-dp-single-candidate')
-    link = binding['plan-bindings'][0]
-    raw = next(i for i in tree.layout(FILE, link['layout'])['integrity'] if i['id'] == 'header-crc')
-    declaration = copy.deepcopy(raw) | {'kind': 'preserve'}
-    sources, stages = checker.integrity_checks.proof(checker, tree, FILE, binding, link, declaration)
-    assert sources == ['reference-base']
-    assert stages == []
-    plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
-    plan['user-mappings'][0]['allowed-regions'].append('flash-image')
-    with pytest.raises(ValueError, match='Mapping access differs'):
-        checker.integrity_checks.proof(checker, tree, FILE, binding, link, declaration)
-
-
 def test_check_integrity_requires_the_exact_binding_proof(checker, route):
     tree, binding, link = route
     layout = tree.layout(FILE, link['layout'])
@@ -236,7 +221,7 @@ def preserved_routes():
 
 
 def test_exact_preserved_route_inventory():
-    assert len(preserved_routes()) == 68
+    assert len(preserved_routes()) == 67
 
 
 @pytest.mark.parametrize('route_id', preserved_routes())
