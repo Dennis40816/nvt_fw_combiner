@@ -1,6 +1,9 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Diagnostics;
+using System.Reflection;
 using Microsoft.Win32.SafeHandles;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.Platform.Files;
 
@@ -82,6 +85,26 @@ internal sealed class StagedArtifactFileLease : IDisposable
         {
             WindowsNoFollowPath.DisposeHandles(handles);
         }
+    }
+
+    // Core 0.9.13 has no public child-exit hook. Change only this invocation's observer,
+    // retaining its shared capacity, termination and output handling (ADR 0081).
+    internal SystemExternalProcessRunner BindToExit(SystemExternalProcessRunner runner)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        Type type = typeof(SystemExternalProcessRunner);
+        object original = type.GetField("_seams", flags)!.GetValue(runner)!;
+        Type seams = original.GetType();
+        object copy = seams.GetMethod("<Clone>$")!.Invoke(original, null)!;
+        seams.GetProperty("ObserveExit")!.SetValue(copy, (Func<Process, CancellationToken, Task>)ObserveExitAsync);
+        return (SystemExternalProcessRunner)type.GetConstructor(flags, null, [seams], null)!.Invoke([copy]);
+    }
+
+    private async Task ObserveExitAsync(Process child, CancellationToken stopObservation)
+    {
+        // The runner may stop waiting at its deadline. The child can still read the files.
+        using StagedArtifactFileLease held = Transfer();
+        await child.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
     }
 
     internal StagedArtifactFileLease Transfer()

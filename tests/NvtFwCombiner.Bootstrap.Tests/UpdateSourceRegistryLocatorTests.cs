@@ -1,4 +1,3 @@
-using System.Reflection;
 using NvtFwCombiner.Application.VersionManagement;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -80,18 +79,7 @@ public sealed class UpdateSourceRegistryLocatorTests
     [Fact]
     public void SingleLocatorCompositionUsesReplicatedTimeoutBoundary()
     {
-        using VersionManagementExperience experience =
-            Assert.IsType<VersionManagementExperience>(
-                CompositionHostServices.CreateVersionManagementExperience(
-                    "1.0.0",
-                    managedRoot: Path.Combine(Path.GetTempPath(), "nfc-managed-composition-probe"),
-                    statePath: Path.Combine(Path.GetTempPath(), "nfc-state-composition-probe.json"),
-                    updateSourceRegistryPaths: [@"G:\blocked\update-source-registry.json"]));
-        FieldInfo registryField = typeof(VersionManagementExperience).GetField(
-            "_sourceRegistry",
-            BindingFlags.Instance | BindingFlags.NonPublic) ??
-            throw new InvalidOperationException("Version Registry composition field is missing.");
-
-        _ = Assert.IsType<ReplicatedUpdateSourceRegistry>(registryField.GetValue(experience));
+        _ = Assert.IsType<ReplicatedUpdateSourceRegistry>(
+            CompositionHostServices.CreateUpdateSourceRegistry([@"G:\blocked\update-source-registry.json"]));
     }
 }

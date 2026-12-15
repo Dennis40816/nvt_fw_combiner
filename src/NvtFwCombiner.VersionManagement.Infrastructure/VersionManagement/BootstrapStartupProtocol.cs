@@ -4,8 +4,8 @@ using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
-using NvtFwCombiner.Platform.Processes;
 
+using Nvt.Core.Processes;
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
 internal enum BootstrapAdmissionInheritanceOutcome

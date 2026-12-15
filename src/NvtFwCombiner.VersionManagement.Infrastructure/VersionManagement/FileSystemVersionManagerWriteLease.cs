@@ -7,115 +7,49 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 /// <summary>OS-backed exclusive writer for one exact canonical state path.</summary>
 internal static class FileSystemVersionManagerWriteLease
 {
-    private static readonly TimeSpan RetryInterval = TimeSpan.FromMilliseconds(50);
-
     internal static async ValueTask<VersionManagerWriteLeaseResult> TryAcquireAsync(
         string statePath,
         TimeSpan waitTimeout,
         CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(statePath);
-        bool waitUntilAcquired = waitTimeout == Timeout.InfiniteTimeSpan;
-        if (!waitUntilAcquired)
+        Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseResult lease =
+            await Nvt.Core.Launcher.Persistence.FileSystemVersionManagerWriteLease.TryAcquireAsync(
+                statePath, waitTimeout, cancellationToken).ConfigureAwait(false);
+        if (lease.IsAcquired)
         {
-            ArgumentOutOfRangeException.ThrowIfLessThan(waitTimeout, TimeSpan.Zero);
-        }
-        string lockPath;
-        try
-        {
-            lockPath = GetLockPath(statePath);
-            _ = Directory.CreateDirectory(Path.GetDirectoryName(lockPath)!);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return new(VersionManagerWriteLeaseIssue.Unavailable);
-        }
-
-        TimeProvider time = TimeProvider.System;
-        long started = time.GetTimestamp();
-        while (true)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
-            {
 #pragma warning disable CA2000 // Ownership transfers to VersionManagerWriteLeaseResult.
-                FileStream stream = new(
-                    lockPath,
-                    FileMode.OpenOrCreate,
-                    FileAccess.ReadWrite,
-                    FileShare.None,
-                    bufferSize: 1,
-                    FileOptions.WriteThrough);
-                return new(
-                    VersionManagerWriteLeaseIssue.None,
-                    new FileSystemVersionManagerWriteLeaseCustody(statePath, stream));
+            return new(VersionManagerWriteLeaseIssue.None, new FileSystemVersionManagerWriteLeaseCustody(lease));
 #pragma warning restore CA2000
-            }
-            catch (UnauthorizedAccessException)
-            {
-                return new(VersionManagerWriteLeaseIssue.Unavailable);
-            }
-            catch (IOException exception) when (IsSharingViolation(exception))
-            {
-                TimeSpan remaining = waitUntilAcquired ? RetryInterval : waitTimeout - time.GetElapsedTime(started);
-                if (remaining <= TimeSpan.Zero)
-                {
-                    return new(VersionManagerWriteLeaseIssue.Busy);
-                }
-                await Task.Delay(
-                    remaining < RetryInterval ? remaining : RetryInterval,
-                    time,
-                    cancellationToken).ConfigureAwait(false);
-            }
-            catch (IOException)
-            {
-                return new(VersionManagerWriteLeaseIssue.Unavailable);
-            }
         }
+        lease.Dispose();
+        return new((VersionManagerWriteLeaseIssue)lease.Issue);
     }
 
+    // The parent derives its product Job name from the exact writer path.
     internal static string GetLockPath(string statePath)
     {
-        string identity = NormalizeIdentityPath(statePath);
+        string fullPath = Path.GetFullPath(statePath);
+        string full = Path.TrimEndingDirectorySeparator(fullPath);
+        string identity = OperatingSystem.IsWindows() ? full.ToUpperInvariant() : full;
         string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
-        string directory = Path.GetDirectoryName(Path.GetFullPath(statePath)) ??
+        string directory = Path.GetDirectoryName(fullPath) ??
             throw new ArgumentException("Version-manager state has no parent directory.", nameof(statePath));
         return Path.Combine(
             directory,
             $".{Path.GetFileName(statePath)}.{hash[..24]}.writer.lock");
     }
 
-    internal static string NormalizeIdentityPath(string path)
-    {
-        string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-        return OperatingSystem.IsWindows() ? full.ToUpperInvariant() : full;
-    }
-
     private sealed class FileSystemVersionManagerWriteLeaseCustody(
-        string statePath,
-        FileStream stream) : IVersionManagerWriteLeaseCustody
+        Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseResult lease) : IVersionManagerWriteLeaseCustody
     {
-        private readonly string _statePath = NormalizeIdentityPath(statePath);
-        private FileStream? _stream = stream ?? throw new ArgumentNullException(nameof(stream));
-
         public bool HoldsStatePath(string statePath)
         {
-            FileStream? current = Volatile.Read(ref _stream);
-            return current is not null &&
-                !current.SafeFileHandle.IsClosed &&
-                !current.SafeFileHandle.IsInvalid &&
-                string.Equals(_statePath, NormalizeIdentityPath(statePath), StringComparison.Ordinal);
+            return lease.HoldsStatePath(statePath);
         }
 
         public void Dispose()
         {
-            Interlocked.Exchange(ref _stream, null)?.Dispose();
+            lease.Dispose();
         }
-    }
-
-    private static bool IsSharingViolation(IOException exception)
-    {
-        int nativeCode = exception.HResult & 0xFFFF;
-        return nativeCode is 32 or 33;
     }
 }

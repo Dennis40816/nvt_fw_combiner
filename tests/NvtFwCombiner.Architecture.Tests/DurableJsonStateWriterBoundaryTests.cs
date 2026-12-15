@@ -9,23 +9,16 @@ public sealed class DurableJsonStateWriterBoundaryTests
     [Fact]
     public void DurableJsonStateWritingHasOneOwner()
     {
-        string infrastructureRoot = Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.VersionManagement.Infrastructure",
-            "VersionManagement");
-        string[] writerOwners =
-        [
-            .. Directory.EnumerateFiles(infrastructureRoot, "*.cs", SearchOption.AllDirectories)
-                .Select(path => (
-                    Path: Path.GetRelativePath(infrastructureRoot, path).Replace('\\', '/'),
-                    Source: File.ReadAllText(path)))
-                .Where(source => source.Source.Contains("FileOptions.WriteThrough", StringComparison.Ordinal) &&
-                    source.Source.Contains("File.Move(", StringComparison.Ordinal))
-                .Select(source => source.Path)
-                .Order(StringComparer.Ordinal),
-        ];
+        const string directory = "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/";
+        string[] stores = ["JsonVersionManagerStateStore.cs", "JsonLauncherBootstrapStateStore.cs"];
+        foreach (string store in stores)
+        {
+            string source = ReadText(directory + store);
+            AssertContainsAll(source, "using Nvt.Core.IO;", "await AtomicOutput.WriteBytesAsync(_path, bytes, cancellationToken)");
+            AssertDoesNotContainAny(source, "FileOptions.WriteThrough", "File.Write", "FileStream(");
+        }
 
-        Assert.Equal(["DurableJsonStateFileWriter.cs"], writerOwners);
+        AssertDoesNotContainAny(ReadProductionSources("NvtFwCombiner.VersionManagement.Infrastructure"),
+            "class AtomicOutput", "class DurableJsonStateFileWriter", "File.Move(");
     }
 }

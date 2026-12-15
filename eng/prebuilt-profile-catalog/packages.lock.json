@@ -46,7 +46,10 @@
         }
       },
       "nvtfwcombiner.platform": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Nvt.Core": "[0.9.13, 0.9.13]"
+        }
       },
       "nvtfwcombiner.profiles": {
         "type": "Project",
@@ -63,6 +66,12 @@
         "dependencies": {
           "JsonPointer.Net": "6.0.1"
         }
+      },
+      "Nvt.Core": {
+        "type": "CentralTransitive",
+        "requested": "[0.9.13, 0.9.13]",
+        "resolved": "0.9.13",
+        "contentHash": "QxDE5EqGvUd2UhlG9bd7ONeT65BtIRYADCzVLNV8KkFDdTy73GJ+bVdXPvMTwVvj118O+f82Okp41GoIN3CsJQ=="
       }
     },
     "net10.0/win-x64": {}

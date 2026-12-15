@@ -81,8 +81,6 @@ internal sealed class MemoryCoverageLogicalItemViewModel
 
     public bool HasMultipleRanges => Ranges.Count > 1;
 
-    public bool HasSingleRange => Ranges.Count == 1;
-
     public string RangeSummaryLabel { get; }
 
     public string AccessibleDetail { get; }

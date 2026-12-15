@@ -207,7 +207,10 @@
         }
       },
       "nvtfwcombiner.platform": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Nvt.Core": "[0.9.13, 0.9.13]"
+        }
       },
       "nvtfwcombiner.profiles": {
         "type": "Project",
@@ -230,6 +233,15 @@
           "NvtFwCombiner.Contracts": "[1.0.0, )"
         }
       },
+      "nvtfwcombiner.versionmanagement.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "JsonSchema.Net": "[8.0.5, )",
+          "NvtFwCombiner.Contracts": "[1.0.0, )",
+          "NvtFwCombiner.Platform": "[1.0.0, )",
+          "NvtFwCombiner.VersionManagement.Application": "[1.0.0, )"
+        }
+      },
       "JsonSchema.Net": {
         "type": "CentralTransitive",
         "requested": "[8.0.5, )",
@@ -238,6 +250,12 @@
         "dependencies": {
           "JsonPointer.Net": "6.0.1"
         }
+      },
+      "Nvt.Core": {
+        "type": "CentralTransitive",
+        "requested": "[0.9.13, 0.9.13]",
+        "resolved": "0.9.13",
+        "contentHash": "QxDE5EqGvUd2UhlG9bd7ONeT65BtIRYADCzVLNV8KkFDdTy73GJ+bVdXPvMTwVvj118O+f82Okp41GoIN3CsJQ=="
       }
     }
   }

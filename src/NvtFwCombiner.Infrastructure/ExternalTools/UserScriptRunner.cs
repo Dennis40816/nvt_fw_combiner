@@ -3,6 +3,7 @@
 using System.ComponentModel;
 using System.Text;
 using System.Text.Json;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
@@ -15,7 +16,7 @@ namespace NvtFwCombiner.Infrastructure.ExternalTools;
 public sealed class UserScriptRunner : IUserScriptHost
 {
     private readonly string _stagingRoot;
-    private readonly IExternalProcessRunner _processRunner;
+    private readonly Func<StagedArtifactFileLease?, IExternalProcessRunner> _processRunner;
     private readonly UserScriptProcessorAdapter _adapter;
 
     /// <summary>Uses the configured interpreters and the supplied staging root and process runner.</summary>
@@ -24,20 +25,23 @@ public sealed class UserScriptRunner : IUserScriptHost
         IExternalProcessRunner processRunner,
         UserScriptInterpreterSettings settings,
         TimeProvider? timeProvider = null)
-        : this(stagingRoot, processRunner, new UserScriptProcessorAdapter(
+        : this(stagingRoot, artifacts => artifacts is not null && processRunner is SystemExternalProcessRunner system
+            ? artifacts.BindToExit(system)
+            : processRunner, new UserScriptProcessorAdapter(
             settings ?? throw new ArgumentNullException(nameof(settings)),
             UserScriptInterpreterResolver.Production,
             timeProvider ?? TimeProvider.System))
     {
+        ArgumentNullException.ThrowIfNull(processRunner);
     }
 
     internal UserScriptRunner(
         string stagingRoot,
-        IExternalProcessRunner processRunner,
+        Func<StagedArtifactFileLease?, IExternalProcessRunner> processRunner,
         UserScriptProcessorAdapter userScriptAdapter)
     {
         _stagingRoot = ProtectedPathGuard.CombineFullPath(".", stagingRoot);
-        _processRunner = processRunner ?? throw new ArgumentNullException(nameof(processRunner));
+        _processRunner = processRunner;
         _adapter = userScriptAdapter;
     }
 
@@ -63,7 +67,7 @@ public sealed class UserScriptRunner : IUserScriptHost
                     "The selected interpreter could not be found. Configure its executable path in settings.");
             }
 
-            string runDirectory = FileSystemPathGuard.ResolveFileNameUnderRoot(request.RunId, _stagingRoot);
+            string runDirectory = Nvt.Core.Files.RootedPathGuard.ResolveFileNameUnderRoot(request.RunId, _stagingRoot);
 
             using ExternalStagingDirectory? staging = ExternalStagingDirectory.TryAcquire(runDirectory);
             if (staging is null)
@@ -105,14 +109,14 @@ public sealed class UserScriptRunner : IUserScriptHost
     {
         UserScriptProcessObservation version = await RunUserProcessAsync(
             request, interpreter, runDirectory, interpreter.VersionArguments(), cancellationToken).ConfigureAwait(false);
-        if (version.Result.UserScriptFailure is { } reason)
+        if (version.Result.UserScriptFailure() is { } reason)
         {
             return UserScriptOutcome.Unusable(request.Script, reason,
                 "Interpreter version probe failed." + ExternalProcessCleanupText.Suffix(version.Result),
                 CreateUserScriptAudit(request, version, null));
         }
 
-        string versionText = version.Result.InterpreterVersion;
+        string versionText = version.Result.InterpreterVersion();
         versionText = versionText.Length > 256 ? versionText[..256] : versionText;
         if (versionText.Length == 0)
         {
@@ -132,7 +136,7 @@ public sealed class UserScriptRunner : IUserScriptHost
         UserScriptProcessObservation execution = await RunUserProcessAsync(
             request, interpreter, runDirectory, interpreter.ScriptArguments(scriptPath), cancellationToken, artifacts).ConfigureAwait(false);
         UserScriptExecutionAudit audit = CreateUserScriptAudit(request, execution, versionText);
-        return execution.Result.UserScriptFailure is { } failureReason
+        return execution.Result.UserScriptFailure() is { } failureReason
             ? UserScriptOutcome.Unusable(request.Script, failureReason,
                 "User script did not complete successfully." + ExternalProcessCleanupText.Suffix(execution.Result), audit)
             : await ImportUserScriptOutputAsync(request, runDirectory, audit, cancellationToken).ConfigureAwait(false);
@@ -148,22 +152,11 @@ public sealed class UserScriptRunner : IUserScriptHost
     {
         cancellationToken.ThrowIfCancellationRequested();
         ExternalProcessStartInfo command = new(interpreter.ExecutablePath, runDirectory, arguments,
-            TimeSpan.FromSeconds(request.TimeoutSeconds), UserScriptEnvironment.Create(request.Language, runDirectory))
-        {
-            LaunchCustody = artifacts?.Transfer(),
-        };
+            TimeSpan.FromSeconds(request.TimeoutSeconds), UserScriptEnvironment.Create(request.Language, runDirectory));
         TimeProvider clock = _adapter.TimeProvider;
         long started = clock.GetTimestamp();
-        try
-        {
-            ExternalProcessResult result = await _processRunner.RunAsync(command, cancellationToken).ConfigureAwait(false);
-            return new(command, result, clock.GetElapsedTime(started));
-        }
-        finally
-        {
-            // A runner that accepts custody releases it after actual exit, including detached cleanup.
-            command.TakeLaunchCustody()?.Dispose();
-        }
+        ExternalProcessResult result = await _processRunner(artifacts).RunAsync(command, cancellationToken).ConfigureAwait(false);
+        return new(command, result, clock.GetElapsedTime(started));
     }
 
     private static UserScriptExecutionAudit CreateUserScriptAudit(

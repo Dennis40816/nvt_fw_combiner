@@ -185,16 +185,9 @@ public static class SavedRuleLifecycle
     public static SavedRuleLifecycleSnapshot Import(SavedRuleExecutionIdentity identity)
     {
         ArgumentNullException.ThrowIfNull(identity);
-        return Draft(identity, SavedRuleStorageKind.Imported);
-    }
-
-    private static SavedRuleLifecycleSnapshot Draft(
-        SavedRuleExecutionIdentity identity,
-        SavedRuleStorageKind storageKind)
-    {
         return new SavedRuleLifecycleSnapshot(
             identity,
-            storageKind,
+            SavedRuleStorageKind.Imported,
             SavedRuleLifecycleState.Draft,
             hasApproval: false,
             hasEvidence: false,

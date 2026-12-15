@@ -4,8 +4,8 @@ using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.VersionManagement;
-using NvtFwCombiner.Platform.Processes;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 

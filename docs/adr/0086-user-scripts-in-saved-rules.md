@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-11-30
-- Scope: 1.3.0 protocol, library, sequence and dormant RuleRun integration; no production route activation
+- Scope: 1.3.0 protocol, library and sequence. The owner retired the dormant RuleRun integration and IC YAML format on 2026-12-12.
 - Related: ADR 0002, ADR 0081, staged external processor host (#709)
 
 ## Context and owner authority
@@ -128,12 +128,11 @@ four-argument callers retain the null default; only `RunUserProcessAsync` suppli
 the whitelist. Process launch remains in `SystemExternalProcessRunner` and
 `StagedExternalProcessorHost` retains process orchestration and typed failures.
 
-The architecture guard permits environment access in exactly this repository
-path: `src/NvtFwCombiner.Infrastructure/UserScripts/UserScriptEnvironment.cs`.
-There is no filename, folder or wildcard exception. The guard scans production
-Infrastructure sources and has negative controls for a second file, the same
-filename elsewhere, nested directories and case/suffix variations. The runner
-delegates environment application to this file without moving process launch.
+The architecture guard requires the single allowlist owner at
+`src/NvtFwCombiner.Infrastructure/UserScripts/UserScriptEnvironment.cs`.
+Under the 2026-12-13 [ADR 0006 amendment](0006-external-combiner-tool-runner.md),
+the script host and interpreter catalog supply this snapshot to Core. No NFC
+Infrastructure file may manipulate the process environment collection directly.
 
 Implementation admission for `feature/1.3.0/script-env` (R2):
 
@@ -318,17 +317,14 @@ rule integration must supply canonical facts and use this host and the prepared
 library/settings stores, present warnings/audit evidence, and respect global
 ordering/skip settings without adding another execution model.
 
-## Dormant RuleRun integration (2026-11-30)
+## Historical RuleRun integration (2026-11-30)
 
-Status remains **Proposed**. This local R2 change integrates the previously
-prepared owners inside the unregistered rule service; it activates no CLI,
-GUI, Bootstrap, built-in or IC route. Host compilation, tests and independent
-review remain outstanding.
+The following proposal describes the retired service in [ADR 0087](0087-one-rule-run-service.md).
+It never activated a production route. [Saved Composition Rule v2](../contracts/saved-composition-rule-v2.md)
+supports inspection only and has no script steps.
 
 | Existing owner | Disposition | Extension |
 | --- | --- | --- |
-| `SavedRuleReader`, `SavedRuleWriter`, v1 schema | `extend-owner` | Add phase, hash, language, timeout, selected pre input and exact global skips; keep the original v1 fixture and migration version. |
-| `SavedRuleBinder.PrepareRunSelection` | `extend-owner` | Project built-in steps only into the same IC compiler; script references belong to the sequence. |
 | `RuleRunApplicationStages.ExecuteAsync` | `extend-owner` | User-only sequence with `CompositionEngine.ExecuteAsync` as its single mapping callback; preserve the no-script path. |
 | `UserScriptSequence` and staged host | `extend-owner` / `reuse` | Per-slot pre copies and request-local consent; retain host process, hash, diff and cleanup ownership. |
 | `IcRuleRunAdapter` | `extend-owner` | One request builder projects compiled geometry and canonical fields, delegating scalar decoding to `FirmwareMetadataField.TryDecode`. |
@@ -336,8 +332,8 @@ review remain outstanding.
 | `RuleRunRequest`, `RuleRunReport` | `extend-owner` | Run-local exact-hash consent and an optional script audit. |
 | Built-in/IC/production composition roots | `reject-duplicate` | No script dependency or registration is introduced. |
 
-The [saved-rule contract](../contracts/saved-rule-v1.md) owns positional phase
-defaults. Pre scripts replace only their explicitly selected invocation-local
+The retired YAML format supplied positional phase defaults.
+Pre scripts replace only their explicitly selected invocation-local
 input slot. Original snapshots remain immutable and are what `inputs/` copies
 describe. If a pre result changes length, the same adapter/compiler recompiles
 input geometry before the single mapping execution. Post/global scripts adopt
