@@ -8,10 +8,10 @@ using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Nvt.Core.Avalonia.Focus;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -31,7 +31,7 @@ public sealed class OutputDeliverySourceTooltipTests
     [InlineData(true, true)]
     public async Task PointerUsesOneCompleteSourceDetailsTooltip(bool chineseDark, bool hasWarning)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("output-source-tooltip-pointer");
+        using var workspace = TempWorkspace.Create("output-source-tooltip-pointer");
         OutputDeliveryConfirmationViewModel vm = await CreateViewModelAsync(workspace, chineseDark);
         var modal = new OutputDeliveryConfirmationModal { DataContext = vm, IsOpen = true };
         modal.FindControl<ItemsControl>("SourceFilesList")!.ItemsSource = vm.InputRows.Select(input =>
@@ -119,7 +119,7 @@ public sealed class OutputDeliverySourceTooltipTests
     [InlineData(true)]
     public async Task KeyboardFocusOpensDetailsWithoutDuplicateOrModalDismissal(bool chineseDark)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("output-source-tooltip-keyboard");
+        using var workspace = TempWorkspace.Create("output-source-tooltip-keyboard");
         OutputDeliveryConfirmationViewModel vm = await CreateViewModelAsync(workspace, chineseDark);
         var modal = new OutputDeliveryConfirmationModal { DataContext = vm, IsOpen = true };
         var window = new Window
@@ -177,7 +177,7 @@ public sealed class OutputDeliverySourceTooltipTests
 
     private static async Task<OutputDeliveryConfirmationViewModel> CreateViewModelAsync(TempWorkspace workspace, bool chineseDark)
     {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         string first = workspace.Write("source-with-a-long-filename-for-complete-delivery-details.bin", [0xA5, 0x5A]);
         string second = workspace.Write("second-source.bin", [0x12, 0x34, 0x56, 0x78]);
         var mappings = new GeneralMappingDraftState([

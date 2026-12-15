@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    xmlns:focus="using:Nvt.Core.Avalonia.Focus"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
 
 <DataTemplate x:Key="ReportAuditDetailsPanelTemplate" DataType="vm:ReportPresentationViewModel">
@@ -338,7 +339,7 @@
                   HorizontalAlignment="Right" VerticalAlignment="Top"
                   Margin="0,12,32,0"
                   AutomationProperties.Name="{Binding Text.CopyRawReportTooltip}"
-                  behaviors:FocusToolTipBehavior.IsEnabled="True"
+                  focus:FocusToolTipBehavior.IsEnabled="True"
                   behaviors:ReportCopyAction.Text="{Binding LoadedReportJson, Mode=OneWay}"
                   ToolTip.Tip="{Binding Text.CopyRawReportTooltip}"
                   ToolTip.Placement="BottomEdgeAlignedRight">

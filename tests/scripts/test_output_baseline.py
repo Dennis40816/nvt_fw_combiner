@@ -111,8 +111,8 @@ class OutputBaselineTests(unittest.TestCase):
         routes = baseline.load_routes()
         policy = json.loads((baseline.REPO / baseline.POLICY).read_bytes())
         self.assertEqual(routes, sorted(policy["routes"], key=lambda r: r["routeId"]))
-        self.assertEqual(len(routes), 94)
-        self.assertEqual(len({r["routeId"] for r in routes}), 94)
+        self.assertEqual(len(routes), 93)
+        self.assertEqual(len({r["routeId"] for r in routes}), 93)
 
     def test_canonical_standard_inputs_are_bound_by_route_evidence(self):
         catalog = baseline.CanonicalInputs()
@@ -208,7 +208,7 @@ class OutputBaselineTests(unittest.TestCase):
         routes = [r for r in baseline.load_routes()
                   if not recipes[r["routeId"]].get("missingInputs")
                   and not (r["icId"] == "NT51925" and r["workflowId"] == "ctrlram-replace")]
-        self.assertEqual(len(routes), 82)
+        self.assertEqual(len(routes), 81)
         executor = baseline.CliExecutor(Path("current.dll"), baseline.REPO.parent)
         work = baseline.REPO.parent / "fake-work"
         output_file = mock.Mock()
@@ -431,7 +431,7 @@ class BaselineRecipeTests(unittest.TestCase):
         self.assertEqual(set(recipes), set(self.routes))
         self.assertEqual({kind: sum(r["kind"] == kind for r in recipes.values())
                           for kind in baseline.INPUT_KINDS},
-                         {"native": 45, "derived": 22, "synthetic": 22, "private-native": 5})
+                         {"native": 45, "derived": 22, "synthetic": 21, "private-native": 5})
         for recipe in recipes.values():
             self.assertTrue(recipe["inventory"]["reason"])
             self.assertTrue(recipe["inventory"]["nativeReplacement"])
@@ -481,8 +481,8 @@ class BaselineRecipeTests(unittest.TestCase):
             return {"outputs": []}
 
         result = baseline.collect(list(self.routes.values()), self.catalog.prepare, capture, "a" * 40, "version")
-        self.assertEqual(result["header"]["counts"], {"ok": 82, "input-unavailable": 12, "failed": 0})
-        self.assertEqual(len(executed), 82)
+        self.assertEqual(result["header"]["counts"], {"ok": 81, "input-unavailable": 12, "failed": 0})
+        self.assertEqual(len(executed), 81)
         private = [row for row in result["routes"] if row["input_kind"] == "private-native"]
         self.assertTrue(all(row["input_kind"] == "private-native" and row["inputs"] == [] for row in private))
         self.assertTrue(all(self.routes[row["route_id"]]["icId"] == "NT51925" for row in private))
@@ -750,7 +750,7 @@ class BaselineRecipeTests(unittest.TestCase):
 
     def test_recipe_inventory_has_exact_policy_fingerprints_and_honest_evidence_bindings(self):
         recipes = self.catalog.recipes
-        self.assertEqual(len(recipes), 94)
+        self.assertEqual(len(recipes), 93)
         self.assertEqual(list(recipes), sorted(recipes))
         for route_id, recipe in recipes.items():
             with self.subTest(route=route_id):
@@ -852,7 +852,7 @@ class BaselineRecipeTests(unittest.TestCase):
             "size": 2, "sha256": hashlib.sha256(b"\x10\x11").hexdigest()})
 
     def test_synthetic_executor_materializes_in_test_area_and_detects_input_mutation(self):
-        route = self.recipe_route("synthetic", "general-replace")
+        route = self.recipe_route("synthetic", "general-merge")
         inputs = []
         request, _ = self.catalog.prepare(route, inputs)
         executor = baseline.CliExecutor(Path("current.dll"), baseline.REPO.parent)
@@ -870,11 +870,9 @@ class BaselineRecipeTests(unittest.TestCase):
                     self.assertEqual(actual_route, route)
                     self.assertEqual(final, work / "final")
                     self.assertEqual(arguments, [
-                        "general-replace", "build", "--profile", "NT51926", "--ic-num", "single",
-                        "--base", str(work / "reference.bin"),
-                        "--mapping", f"0x3e020+0x2={work / 'source.bin'}"])
-                    self.assertEqual(files[work / "source.bin"], b"\xA5\x5A")
-                    self.assertEqual(len(files[work / "reference.bin"]), 0x40000)
+                        "general-merge", "build", "--profile", route["icId"], "--size", "0x4", "--fill", "0x00",
+                        "--mapping", f"0x0+0x1+0x2={work / 'source.bin'}"])
+                    self.assertEqual(files[work / "source.bin"], b"\x10\x11")
                     if mutate:
                         files[work / "source.bin"] = b"changed"
                     return []
@@ -892,7 +890,7 @@ class BaselineRecipeTests(unittest.TestCase):
                     else:
                         self.assertEqual(executor(route, request, inputs), {"outputs": []})
                     temporary.assert_called_once_with(prefix="g0-baseline-", dir=executor.temp)
-                self.assertIn("<synthetic:reference.bin>", request["arguments"])
+                self.assertIn("0x0+0x1+0x2=<synthetic:source.bin>", request["arguments"])
                 self.assertTrue(all(row["path"].startswith("synthetic/") for row in inputs))
 
     def test_unsafe_or_duplicate_synthetic_names_fail_before_materialization(self):
@@ -922,16 +920,6 @@ class BaselineRecipeTests(unittest.TestCase):
         self.assertEqual(request["arguments"], [
             "general-merge", "build", "--profile", route["icId"], "--size", "0x4", "--fill", "0x00",
             "--mapping", f"0x0+0x1+0x2=<synthetic:source.bin>"])
-
-    def test_general_replace_constructs_immutable_base_and_dp_mapping_options(self):
-        route = self.recipe_route("synthetic", "general-replace")
-        request, missing = self.catalog.prepare(route, [])
-        self.assertEqual(missing, [])
-        self.assertEqual(request["arguments"], [
-            "general-replace", "build", "--profile", "NT51926", "--ic-num", "single",
-            "--base", "<synthetic:reference.bin>", "--mapping", "0x3e020+0x2=<synthetic:source.bin>"])
-        self.assertNotIn("--size", request["arguments"])
-        self.assertNotIn("--fill", request["arguments"])
 
     def test_synthetic_standard_declares_capacity_pattern_and_cli_metadata(self):
         route = self.recipe_route("synthetic", "standard-merge")

@@ -508,8 +508,6 @@ public sealed partial class AuthoringSessionState
         {
             ExperienceIds.GeneralMerge =>
                 draftKind is null or AuthoringDraftKind.GeneralMerge,
-            ExperienceIds.GeneralReplace =>
-                draftKind is null or AuthoringDraftKind.GeneralMapping,
             ExperienceIds.CtrlRamReplace =>
                 draftKind is null or AuthoringDraftKind.CtrlRamFirmwareVersionEdit or AuthoringDraftKind.AbCtrlRam,
             _ => draftKind is null,

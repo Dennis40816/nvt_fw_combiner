@@ -204,10 +204,8 @@ def test_read_revision_never_overwrites_a_retained_read_area():
         envelopes._expected_read_revision(retained)
 
 
-def test_general_read_revision_never_drops_retained_metadata_membership():
+def test_read_revision_preserves_ctrlram_metadata_membership():
     retained = json.loads((ROOT / "profiles/built-in" / READ_REVISION_SOURCES[6]).read_text(encoding="utf-8"))
-    general = next(image_map for image_map in retained["imageMaps"]
-                   if image_map["mapId"] == "nt51926-general-replace-full-flash-256k")
-    general["metadataSetIds"] = ["other"]
-    with pytest.raises(AssertionError, match="already selects metadata"):
-        envelopes._expected_read_revision(retained)
+    expected = envelopes._expected_read_revision(retained)
+    assert [row["metadataSetIds"] for row in expected["imageMaps"]] == [
+        row["metadataSetIds"] for row in retained["imageMaps"]]

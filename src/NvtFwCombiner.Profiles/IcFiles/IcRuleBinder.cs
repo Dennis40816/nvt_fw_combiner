@@ -428,7 +428,7 @@ internal static class IcRuleBinder
     {
         if (layout.Size.Length is not { } length || plan is not { Traits.IsStandard: true } ||
             layout.SourceEnvelope is { Reference: true } ||
-            !layout.Banks.IsEmpty || !layout.BankProcessing.IsEmpty || layout.Recompute is not null ||
+            !layout.Banks.IsEmpty || !layout.BankProcessing.IsEmpty ||
             !layout.Checks.IsEmpty || !preservation.ProcessorStages.IsEmpty ||
             !plan.UserMappings.IsEmpty || !plan.OptionDefaults.IsEmpty ||
             plan.Initial is not
@@ -541,10 +541,7 @@ internal static class IcRuleBinder
                 _ = Required(expanded, field);
             }
             IcViewContract contract = ViewContract(expanded);
-            if (!contracts.TryAdd(contract.Id, contract))
-            {
-                throw Error(declaration, IcFileErrorCode.DuplicateId, contract.Id);
-            }
+            contracts.Add(contract.Id, contract);
         }
         return contracts.ToImmutable();
     }

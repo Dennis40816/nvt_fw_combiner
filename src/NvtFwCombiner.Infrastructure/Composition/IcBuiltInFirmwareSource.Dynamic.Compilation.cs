@@ -35,33 +35,6 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             specializeLogicalOutput: specializeLogicalOutput);
     }
 
-    // General Replace's existing authoring adapter supplies lengths and mappings.
-    // The default is the selected declaration's physical capacity.
-    internal BuiltInFirmwareSourceResult<CompiledComposition> CompileGeneralReplace(
-        CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration, long? requestedMapCapacity,
-        IReadOnlyList<AddressSpace> sources, IReadOnlyList<ExplicitMapping> mappings)
-    {
-        ArgumentNullException.ThrowIfNull(identity);
-        ArgumentNullException.ThrowIfNull(declaration);
-        ArgumentNullException.ThrowIfNull(sources);
-        ArgumentNullException.ThrowIfNull(mappings);
-        BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, declaration.Facts, out (IcPublishedRoute Route, IcCatalogSelectionDeclaration Declaration) published);
-        if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
-        {
-            return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(refused.Refusal);
-        }
-        long? capacity = selected.Require().Layout.Size.Length;
-        return identity.WorkflowId != ExperienceIds.GeneralReplace || capacity is null
-            ? DynamicFailure<CompiledComposition>("profile.v2.runtime-reference-replace.binding-invalid")
-            : requestedMapCapacity is not null && requestedMapCapacity != capacity
-            ? DynamicFailure<CompiledComposition>(new CompositionIssue("profile.v2.compile.map-selection-invalid",
-                "The selected trusted V2 profile must identify a canonical image map for the requested runtime reference-replace capacity and topology."))
-            : CompileSelectedRequest(identity, published, selected.Require(), new IcRuleCompileRequest(
-                [new IcResolvedInput("reference-image", "reference-base", capacity.Value),
-                    .. sources.Select(static source => new IcResolvedInput(source.AddressSpaceId, "source", source.Length))],
-                [.. mappings], []));
-    }
-
     internal BuiltInFirmwareSourceResult<CompiledComposition> CompileRuntimeReferenceReplace(
         CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration,
         IReadOnlyList<FirmwareArtifactPayload> capturedReferences, V2RuntimeReferenceReplaceCompileRequest request,
@@ -71,14 +44,9 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         ArgumentNullException.ThrowIfNull(declaration);
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(capturedReferences);
-        if (identity.WorkflowId is not (ExperienceIds.GeneralReplace or ExperienceIds.CtrlRamReplace))
+        if (identity.WorkflowId != ExperienceIds.CtrlRamReplace)
         {
             return _source.Missing<CompiledComposition>("Dynamic.ReferenceReplace.Workflow");
-        }
-        if (identity.WorkflowId == ExperienceIds.GeneralReplace && topology is not null)
-        {
-            return DynamicFailure<CompiledComposition>(new CompositionIssue("profile.v2.runtime-reference-replace.topology-not-admitted",
-                "Only a topology-disambiguating runtime reference-replace profile can use an explicit topology selection."));
         }
         V2ExplicitMappingInputBinding[] references = [.. request.Bindings.Where(static binding => binding is not null &&
             binding.SlotId == CompositionAddressSpaceIds.ReferenceBase)];
@@ -87,7 +55,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             return DynamicFailure<CompiledComposition>(new CompositionIssue("profile.v2.runtime-reference-replace.reference-length-invalid",
                 "Runtime reference-replace compilation requires exactly one positive-length reference-image binding to select its canonical map."));
         }
-        if ((identity.WorkflowId == ExperienceIds.GeneralReplace && capturedReferences.Count != 0) || capturedReferences.Count > 1 ||
+        if (capturedReferences.Count > 1 ||
             (capturedReferences.Count == 1 && (capturedReferences[0].ArtifactId != reference.BindingId || capturedReferences[0].LengthBytes != reference.ExactLengthBytes)))
         {
             return DynamicFailure<CompiledComposition>(new CompositionIssue("profile.v2.runtime-reference-replace.resolution-artifact-invalid",
@@ -98,11 +66,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         {
             return DynamicFailure<CompiledComposition>(MapResolutionAdmission.CreateRuntimeReferenceEnvelopeMapSelectionIssue());
         }
-        if (request.FirmwareVersionEdit is not null && identity.WorkflowId != ExperienceIds.CtrlRamReplace)
-        {
-            return _source.Missing<CompiledComposition>("Dynamic.ReferenceReplace.FirmwareVersionEditDeclaration");
-        }
-        ImmutableDictionary<string, IcFactValue> runtimeFacts = identity.WorkflowId == ExperienceIds.CtrlRamReplace && topology is not null
+        ImmutableDictionary<string, IcFactValue> runtimeFacts = topology is not null
             ? declaration.Facts.SetItem("ic-count", IcFactValue.Integer(topology.ChipCount)) : declaration.Facts;
         BuiltInFirmwareSourceResult<IcRuleSelection> selectionResult = SelectDynamicDeclaration(identity, declaration, runtimeFacts, out (IcPublishedRoute Route, IcCatalogSelectionDeclaration Declaration) published);
         if (selectionResult is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)

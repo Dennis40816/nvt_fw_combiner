@@ -167,8 +167,7 @@ public sealed class CompositionRunReport(
         IReadOnlyList<OutputDifferenceSummary> outputDifferences,
         DateTimeOffset startedAtUtc,
         DateTimeOffset completedAtUtc,
-        bool committed,
-        string? outputFileName = null,
+        OutputArtifactSummary output,
         OutputNamingSummary? outputNaming = null,
         IReadOnlyList<DeliveryArtifactSummary>? deliveryArtifacts = null,
         IReadOnlyList<CompositionIssue>? additionalIssues = null,
@@ -197,13 +196,6 @@ public sealed class CompositionRunReport(
                 return OperationRunSummary.FromDeclaration(operation, status, executedCommands, operationsExecution.Issues);
             }),
         ];
-
-        ReadOnlyMemory<byte> outputBytes = execution.OutputBytes;
-        OutputArtifactSummary output = new(
-            outputFileName ?? request.OutputFileName,
-            outputBytes.Length,
-            CanonicalSha256.Compute(outputBytes.Span),
-            committed);
 
         MutationRunSummary[] mutations = [
             .. operationsExecution.Mutations.Select(ToMutationSummary),

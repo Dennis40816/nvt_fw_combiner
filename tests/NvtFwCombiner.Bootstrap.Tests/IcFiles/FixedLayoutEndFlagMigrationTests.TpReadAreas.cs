@@ -13,7 +13,7 @@ public sealed partial class FixedLayoutEndFlagMigrationTests
     {
         TheoryData<string, string, long, long, int> rows = [];
         rows.Add("nt51923-ctrlram-replace", "0.4.1", 0, 0x3C000, 4);
-        rows.Add("nt51926-ctrlram-replace", "0.7.1", 0, 0x3C000, 5);
+        rows.Add("nt51926-ctrlram-replace", "0.7.1", 0, 0x3C000, 4);
         rows.Add("nt51927-ctrlram-replace", "0.6.1", 0, 0x35000, 6);
         rows.Add("nt51928-ctrlram-replace", "0.4.1", 0, 0x35000, 6);
         rows.Add("nt51950-ctrlram-replace", "0.6.2", 0xA000, 0x37000, 4);

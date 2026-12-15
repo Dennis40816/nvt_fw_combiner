@@ -92,5 +92,3 @@ fact-sets:
       nt51917: "nt51927"
   -
     copy-from: ["parts/nt51917.facts.yaml", "shared-regions-and-fields-dpcmi"]
-  -
-    copy-from: ["parts/nt51917.facts.yaml", "shared-checks-header-crc-023c"]

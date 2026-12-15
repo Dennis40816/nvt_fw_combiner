@@ -88,7 +88,7 @@ internal static partial class IcRuleCompiler
 
         if (!selection.Plan.Traits.IsCtrlRam || selection.Plan.Initial.Kind != IcInitialKind.Clone ||
             selection.Plan.Initial.Input != CompositionAddressSpaceIds.ReferenceBase || selection.Layout.BankProcessing.IsEmpty ||
-            selection.Layout.Recompute is not null || !selection.Plan.UserMappings.IsEmpty ||
+            !selection.Plan.UserMappings.IsEmpty ||
             selection.Plan.Initial.Length != new IcExtent(null, "output", null) ||
             selection.Plan.Initial.Root is not null || selection.Plan.Initial.SizeWithoutSource is not null)
         {
@@ -242,7 +242,7 @@ internal static partial class IcRuleCompiler
             .SetItem("reference-base.length", IcFactValue.Integer(length))
             .SetItem("ic-count", IcFactValue.Integer(topology.ChipCount))));
         return local.Ic != selection.Ic || !local.Plan.Traits.IsCtrlRam ||
-            !local.Layout.Banks.IsEmpty || !local.Layout.BankProcessing.IsEmpty || local.Layout.Recompute is not null ||
+            !local.Layout.Banks.IsEmpty || !local.Layout.BankProcessing.IsEmpty ||
             local.Plan.Initial.Kind != IcInitialKind.Clone || local.Plan.Initial.Input != CompositionAddressSpaceIds.ReferenceBase
             ? throw selection.Error(IcFileErrorCode.UnsupportedPlan, "bank-local Replace parent")
             : local;
@@ -400,7 +400,7 @@ internal static partial class IcRuleCompiler
             throw selection.Error(IcFileErrorCode.UnsupportedPlan, selection.Plan.Kind);
         }
 
-        if (!selection.Layout.BankProcessing.IsEmpty || selection.Layout.Recompute is not null)
+        if (!selection.Layout.BankProcessing.IsEmpty)
         {
             // The V2 bank owner needs captured reference bytes and exact trusted
             // parent definitions. A lengths-only request cannot discharge that

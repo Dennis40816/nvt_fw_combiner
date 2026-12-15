@@ -233,7 +233,7 @@ internal sealed class OutputLayoutPanelModel
         bool fixedMerge = workflow is ExperienceIds.StandardMerge or ExperienceIds.AbMerge;
         bool focus = workflow == ExperienceIds.CtrlRamReplace || FocusLanes.Count > 0;
         // Mapping ids and published endpoint boundaries take precedence over adjacent artifact runs.
-        IReadOnlyList<MemoryCoverageSegmentViewModel> physical = focus || _mappingNumbers is not null || workflow == ExperienceIds.GeneralReplace
+        IReadOnlyList<MemoryCoverageSegmentViewModel> physical = focus || _mappingNumbers is not null
             ? remaining : MemoryCoverageBarProjection.CoalesceContent(remaining, Text);
         foreach (MemoryCoverageSegmentViewModel segment in physical)
         {

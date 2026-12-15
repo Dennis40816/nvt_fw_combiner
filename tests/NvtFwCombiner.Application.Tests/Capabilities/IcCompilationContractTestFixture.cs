@@ -34,8 +34,7 @@ internal static partial class IcCompilationContractTestFixture
     {
         return CompositionRunRequestV2TestSupport.CreateRuntimeReferenceCandidate(
             modeId: workflow, experienceId: workflow,
-            sourceArtifactClass: workflow == ExperienceIds.GeneralReplace
-                ? CompiledInputArtifactClass.Auxiliary : CompiledInputArtifactClass.CtrlRamReplacement,
+            sourceArtifactClass: CompiledInputArtifactClass.CtrlRamReplacement,
             processorId: "nfc.synthetic.postbuild",
             processorToolBindingId: changedFact == "tool" ? "foreign-tool" : "synthetic-postbuild-tool",
             processorWriteSectionId: changedFact == "section" ? "foreign-section" : null,
@@ -121,7 +120,7 @@ internal static partial class IcCompilationContractTestFixture
         IPhysicalCompilationContext? physical = composition.V2Details.Provenance.Context as IPhysicalCompilationContext;
         string semantic = logical ? CapabilityDefinitionFingerprint.LogicalOutputCompilerSemanticId
             : physical?.BankReference is not null ? CapabilityDefinitionFingerprint.RuntimeBankReplaceCompilerSemanticId
-            : workflow is ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralReplace
+            : workflow == ExperienceIds.CtrlRamReplace
                 ? CapabilityDefinitionFingerprint.RuntimeReferenceReplaceCompilerSemanticId
                 : CapabilityDefinitionFingerprint.MapBoundCompilerSemanticId;
         string countVariant = workflow == ExperienceIds.AbMerge && physical?.TopologySelection is null ? "selector-free" : "1-ic";
@@ -138,8 +137,7 @@ internal static partial class IcCompilationContractTestFixture
         return new(new CanonicalDynamicCapabilityDefinition(identity, fingerprint, contract,
             new("decision:authoring", identity.RouteId, fingerprint, CapabilityAuthoringAvailability.Available, "owner:synthetic-test"),
             new("decision:publication", identity.RouteId, fingerprint, CapabilityPublicationStatus.Candidate, "owner:synthetic-test"),
-            new("decision:evidence", identity.RouteId, fingerprint, CapabilityEvidenceStatus.ContractOnly, "owner:synthetic-test"),
-            numberChoice: workflow == ExperienceIds.GeneralReplace ? new CapabilityNumberChoice("single", "Single") : null),
+            new("decision:evidence", identity.RouteId, fingerprint, CapabilityEvidenceStatus.ContractOnly, "owner:synthetic-test")),
             new ResolutionToken("synthetic:ic-context"));
     }
 }

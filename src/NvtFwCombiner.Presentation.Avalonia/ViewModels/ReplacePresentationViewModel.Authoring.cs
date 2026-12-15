@@ -17,13 +17,8 @@ internal sealed partial class ReplacePresentationViewModel
     internal void InvalidateCanonicalCatalogSessions()
     {
         _ctrlRamReplaceSession.InvalidateCanonicalPublication();
-        _generalReplaceSession.InvalidateCanonicalPublication();
         ClearCtrlRamActionReadiness();
-        _generalReplaceAdmission = null;
-        _generalReplaceActionReadiness = null;
-        _generalReplaceDiagnosticPreviewReport = null;
         InspectionLifecycles[CtrlRamReplaceMode].Invalidate();
-        InspectionLifecycles[GeneralReplaceMode].Invalidate();
     }
 
     private AuthoringSessionState? CurrentReplaceInputSession => SelectedReplaceMode switch

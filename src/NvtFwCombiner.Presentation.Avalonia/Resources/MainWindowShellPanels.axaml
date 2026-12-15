@@ -1,7 +1,7 @@
 <ResourceDictionary
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    xmlns:focus="using:Nvt.Core.Avalonia.Focus"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels">
 
@@ -57,7 +57,7 @@
             IsVisible="{Binding WorkflowSession.IsDeviceContextSelectionVisible}"
             AutomationProperties.Name="{Binding WorkflowSession.SelectedIc}"
             AutomationProperties.HelpText="{Binding WorkflowSession.SelectedIcDetailAutomationText}"
-            behaviors:FocusToolTipBehavior.IsEnabled="True"
+            focus:FocusToolTipBehavior.IsEnabled="True"
             ItemsSource="{Binding WorkflowSession.IcChoices}"
             SelectedItem="{Binding WorkflowSession.SelectedIc, Mode=TwoWay}"
             ToolTip.Placement="BottomEdgeAlignedLeft"

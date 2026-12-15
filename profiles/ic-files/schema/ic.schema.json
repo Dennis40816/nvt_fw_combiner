@@ -1134,24 +1134,6 @@
             "$ref": "#/$defs/bankProcessing"
           }
         },
-        "recompute": {
-          "type": "object",
-          "properties": {
-            "rule": {
-              "type": "string",
-              "minLength": 1
-            },
-            "run": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "required": [
-            "rule",
-            "run"
-          ],
-          "additionalProperties": false
-        },
         "include": {
           "type": "array",
           "items": {

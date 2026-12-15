@@ -98,6 +98,16 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Same(request, inputs.Request);
             Assert.True(inputs.Matches(published, projected));
+
+            IcTreeSourceIdentity tree = source.Capture.Capture!.Identity;
+            IcCatalogSelectionDeclaration declaration = Assert.Single(row.Publication.Selections);
+            (IcCompiledRulePlan plan, IcPublishedPlanBinding binding) = IcDocument.Value(IcPublishedPlanBinding.Admit(
+                row, declaration, source.Catalog.Require(), tree,
+                new IcRuntimePlanAuthority(IcRuntimePlanKind.Reference, tree.TreeDigest, row.RouteId), projected));
+
+            Assert.Equal(CompiledComposition.FingerprintRulePlan(plan.Plan), binding.PlanFingerprint);
+            Assert.Equal(IcPublishedPlanRefusalKind.FingerprintMismatch,
+                Assert.IsType<IcPublishedPlanRefusal>(IcPublishedPlanBinding.Admit(row, declaration, plan.Plan).Refusal).Kind);
         }
 
         /// <summary>Changing only an ignored source tail leaves the complete preview equal to the V2 control.</summary>

@@ -13,7 +13,7 @@ public sealed class IcWriteConstraintTests
     [InlineData("ic/nt51917.yaml", "nt51927-ctrlram-fw141-single-tp-work-212k", "header-crc-023c")]
     [InlineData("ic/nt51923.yaml", "nt51923-ctrlram-fw141-single-tp-work-240k", "header-crc-0018")]
     [InlineData("ic/nt51925.yaml", "nt51925-ctrlram-fw141-single-tp-work-192k", "header-crc-18")]
-    [InlineData("ic/nt51926.yaml", "nt51926-general-replace-full-flash-256k", "header-crc-18")]
+    [InlineData("ic/nt51926.yaml", "nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count1", "header-crc-18")]
     [InlineData("ic/nt51927.yaml", "nt51927-ctrlram-fw141-single-tp-work-212k", "header-crc-023c")]
     [InlineData("ic/nt51928.yaml", "nt51928-ctrlram-fw141-single-tp-work-212k", "header-crc-023c")]
     [InlineData("ic/nt51929.yaml", "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929", "header-crc-7100")]
@@ -61,6 +61,6 @@ public sealed class IcWriteConstraintTests
     private static IcRegion Header()
     {
         return IcRuleRouteComparisonFixture.LoadCatalog().Ics["ic/nt51926.yaml"]
-            .Layouts["nt51926-general-replace-full-flash-256k"].Regions["header-crc-18"];
+            .Layouts["nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count1"].Regions["header-crc-18"];
     }
 }

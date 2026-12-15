@@ -1,6 +1,6 @@
 # ADR 0003: Use one composition engine for Merge and Replace
 
-- Status: Accepted for repository bootstrap
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted for repository bootstrap
 - Date: 2026-06-25
 - Owners: Product owner + architecture owner + firmware reviewer
 - Amended by: ADR 0015; issue #253 plan-only readiness exception

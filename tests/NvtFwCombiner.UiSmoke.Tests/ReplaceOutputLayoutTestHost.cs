@@ -8,7 +8,6 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Bootstrap;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -62,22 +61,6 @@ internal sealed class ReplaceOutputLayoutTestHost(MainWindow window) : IAsyncDis
                 window.Dispose();
             }
         }
-    }
-
-    /// <summary>Authors a small General replacement through the real input and inspection path.</summary>
-    internal async Task LoadGeneralAsync(TempWorkspace workspace)
-    {
-        Shell.WorkflowSession.SelectedIc = "NT51926";
-        Shell.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-        using var golden = StandardMergeGoldenManifest.Load();
-        await Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
-            golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash")), TestContext.Current.CancellationToken);
-        GeneralReplaceMappingViewModel mapping = Assert.Single(Shell.Replace.GeneralReplaceMappings);
-        mapping.TargetStartAddress = "0x3E020";
-        mapping.Length = "0x4";
-        await Shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
-            workspace.Write("replacement.bin", [0x10, 0x11, 0x12, 0x13]), TestContext.Current.CancellationToken);
-        await SettleAsync();
     }
 
     /// <summary>Loads a canonical CtrlRAM replacement through the production launch path.</summary>

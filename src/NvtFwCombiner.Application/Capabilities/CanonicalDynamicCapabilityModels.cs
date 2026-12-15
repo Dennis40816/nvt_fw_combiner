@@ -14,7 +14,6 @@ public sealed record CanonicalDynamicCapabilityDefinition
         PinnedCapabilityDecision<CapabilityAuthoringAvailability> authoring,
         PinnedCapabilityDecision<CapabilityPublicationStatus> publication,
         PinnedCapabilityDecision<CapabilityEvidenceStatus> evidence,
-        CapabilityNumberChoice? numberChoice = null,
         CapabilityTopologyChoice? abMergeTopologyChoice = null,
         MemoryLayout.MemoryLayoutContextMap? memoryLayoutContext = null)
     {
@@ -39,23 +38,6 @@ public sealed record CanonicalDynamicCapabilityDefinition
         }
 
         CapabilityPublicationCoherence.ValidateDecisions(identity, capabilityFingerprint, authoring, publication, evidence);
-        bool requiresNumberChoice = StringComparer.Ordinal.Equals(
-            identity.WorkflowId,
-            ExperienceIds.GeneralReplace);
-        if (requiresNumberChoice != (numberChoice is not null))
-        {
-            throw new ArgumentException(
-                "Only General Replace dynamic routes require one typed IC-number choice.",
-                nameof(numberChoice));
-        }
-        if (numberChoice is not null &&
-            (string.IsNullOrWhiteSpace(numberChoice.Token) ||
-             string.IsNullOrWhiteSpace(numberChoice.DisplayLabel)))
-        {
-            throw new ArgumentException(
-                "A dynamic route IC-number choice requires a token and display label.",
-                nameof(numberChoice));
-        }
         AbMergeTopologyChoiceProjection.ValidateDefinition(identity, abMergeTopologyChoice);
         MemoryLayout.MemoryLayoutContextMap.ValidateBinding(identity, compilationContract, memoryLayoutContext);
         MemoryLayoutContext = memoryLayoutContext;
@@ -66,7 +48,6 @@ public sealed record CanonicalDynamicCapabilityDefinition
         Authoring = authoring;
         Publication = publication;
         Evidence = evidence;
-        NumberChoice = numberChoice;
     }
 
     /// <summary>Stable exact route identity.</summary>
@@ -86,9 +67,6 @@ public sealed record CanonicalDynamicCapabilityDefinition
 
     /// <summary>Independent evidence decision.</summary>
     public PinnedCapabilityDecision<CapabilityEvidenceStatus> Evidence { get; }
-
-    /// <summary>Typed workflow-scoped count choice, when the route requires one.</summary>
-    public CapabilityNumberChoice? NumberChoice { get; }
 
     /// <summary>Profile-derived AB topology choice; null for selector-free or non-AB routes.</summary>
     public CapabilityTopologyChoice? AbMergeTopologyChoice { get; }
@@ -123,7 +101,6 @@ public sealed record ResolvedCapabilityRoute
         Authoring = definition.Authoring;
         Publication = definition.Publication;
         Evidence = definition.Evidence;
-        NumberChoice = definition.NumberChoice;
         AbMergeTopologyChoice = definition.AbMergeTopologyChoice;
         MemoryLayoutContext = definition.MemoryLayoutContext;
         ResolutionToken = resolutionToken;
@@ -146,9 +123,6 @@ public sealed record ResolvedCapabilityRoute
 
     /// <summary>Independent evidence decision.</summary>
     public PinnedCapabilityDecision<CapabilityEvidenceStatus> Evidence { get; }
-
-    /// <summary>Typed workflow-scoped count choice, when the route requires one.</summary>
-    public CapabilityNumberChoice? NumberChoice { get; }
 
     /// <summary>Profile-derived AB topology disclosure from this exact publication.</summary>
     public CapabilityTopologyChoice? AbMergeTopologyChoice { get; }

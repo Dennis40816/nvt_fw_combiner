@@ -1,6 +1,6 @@
 # ADR 0055: Runtime Reference-Replace Supported Admission
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-08-25
 - Owners: Repository owner + architecture owner + firmware owner
 - Amends: ADR 0020 and ADR 0024

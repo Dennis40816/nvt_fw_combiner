@@ -1,4 +1,3 @@
-using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 
@@ -7,39 +6,6 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Shared runtime and display gates over the canonical capability publication.</summary>
 public sealed class CanonicalCapabilityProjectionPolicyTests
 {
-    /// <summary>Retired NT51931 fails closed before input or processor planning.</summary>
-    [Fact]
-    public async Task Nt51931GeneralReplaceFailsClosedWithStableIssue()
-    {
-        GeneralAuthoringSessionPreparation prepared =
-            await GeneralWorkflowTestSupport.PrepareGeneralReplaceAsync(
-            BootstrapTestHost.Canonical,
-            "NT51931",
-            "single",
-            new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                [CompositionSlotIds.ReplaceBase] = "\0must-not-be-resolved.bin",
-            },
-            new GeneralMappingDraftState([]),
-            TestContext.Current.CancellationToken);
-
-        Assert.False(prepared.Succeeded);
-        Assert.Null(prepared.AcceptedSession);
-        CompositionIssue issue = Assert.Single(prepared.Issues);
-        Assert.Equal(CompositionPlanningIssueCodes.ReplaceWorkflowNotSupported, issue.Code);
-        Assert.Contains("Not available", issue.Message, StringComparison.Ordinal);
-    }
-
-    /// <summary>Retired NT51931 projections expose a blocked state without a compatibility route.</summary>
-    [Fact]
-    public void Nt51931GeneralReplaceIsExplicitlyNotSupported()
-    {
-        Assert.False(BootstrapTestHost.Canonical.Projection.IsReplaceWorkflowAvailable("NT51931", ExperienceIds.GeneralReplace));
-        Assert.False(BootstrapTestHost.Canonical.Projection
-            .GetReplaceWorkflowReadiness("NT51931", ExperienceIds.GeneralReplace)
-            .HasExactRoute);
-    }
-
     /// <summary>Replace exposure follows only routes declared by the canonical publication.</summary>
     [Fact]
     public void OtherIcReplaceExposureIsCanonicalPublicationDriven()
@@ -50,12 +16,9 @@ public sealed class CanonicalCapabilityProjectionPolicyTests
         Assert.True(reload.Succeeded);
 
         Assert.True(host.Canonical.Projection.IsReplaceWorkflowAvailable("NT51932", ExperienceIds.CtrlRamReplace));
-        Assert.False(host.Canonical.Projection.IsReplaceWorkflowAvailable("NT51932", ExperienceIds.GeneralReplace));
         Assert.False(BootstrapTestHost.ProductCanonical.Projection.IsReplaceWorkflowAvailable("NT51932", ExperienceIds.DpReplace));
-        Assert.True(host.Canonical.Projection.IsReplaceWorkflowAvailable("NT51926", ExperienceIds.GeneralReplace));
-        Assert.False(host.Canonical.Projection.GetReplaceWorkflowReadiness("NT51932", ExperienceIds.GeneralReplace)
-            .HasExactRoute);
-        Assert.True(host.Canonical.Projection.GetReplaceWorkflowReadiness("NT51926", ExperienceIds.GeneralReplace)
+        Assert.False(host.Canonical.Projection.IsReplaceWorkflowAvailable("NT51926", "general-replace"));
+        Assert.False(host.Canonical.Projection.GetReplaceWorkflowReadiness("NT51926", "general-replace")
             .HasExactRoute);
     }
 

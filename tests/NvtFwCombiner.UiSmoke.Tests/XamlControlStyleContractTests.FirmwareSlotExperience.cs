@@ -33,7 +33,7 @@ public sealed partial class XamlControlStyleContractTests
 
         Assert.Contains("Styles/FirmwareSlotExperienceStyles.axaml", app, StringComparison.Ordinal);
         Assert.Contains(
-            "xmlns:behaviors=\"using:NvtFwCombiner.Presentation.Avalonia.Behaviors\"",
+            "xmlns:focus=\"using:Nvt.Core.Avalonia.Focus\"",
             slotCard,
             StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding Display.IsRequirementLabelVisible, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
@@ -41,7 +41,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("IsVisible=\"{Binding Display.HasSemanticState, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("IsChecked=\"{Binding Display.Slot.IsSemanticStateDetailExpanded, ElementName=Root, Mode=TwoWay}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Focusable=\"{Binding !Display.IsSource, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("behaviors:FocusToolTipBehavior.IsEnabled=\"True\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("focus:FocusToolTipBehavior.IsEnabled=\"True\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("<views:IssueDetailsCard DataContext=\"{Binding IssueCard}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains(
             "AutomationProperties.Name=\"{Binding Display.SemanticStateAutomationText, ElementName=Root}\"",
@@ -233,11 +233,8 @@ public sealed partial class XamlControlStyleContractTests
         string[] localizedGuidance =
         [
             text.GetReplaceMemorySummary(ExperienceIds.CtrlRamReplace),
-            text.GetReplaceMemorySummary(ExperienceIds.GeneralReplace),
             text.GetReplaceReadinessStatus(ExperienceIds.CtrlRamReplace, canRun: true),
             text.GetReplaceReadinessStatus(ExperienceIds.CtrlRamReplace, canRun: false),
-            text.GetReplaceReadinessStatus(ExperienceIds.GeneralReplace, canRun: true),
-            text.GetReplaceReadinessStatus(ExperienceIds.GeneralReplace, canRun: false),
             text.GetMergeMemorySummary(
                 ExperienceIds.StandardMerge,
                 isStandardMergeSupported: true,

@@ -48,34 +48,16 @@ public sealed partial class IcRuleRouteComparisonTests
     private IcRuleRouteComparisonResult CompareGeneral(
         IcRuleCatalog catalog, IcRuleInventoryRoute route, IcRuleSelection rule, bool compareComposition = false)
     {
-        CompiledComposition? existing;
-        IcRuleCompileRequest request;
-        if (rule.Plan.Kind == ExperienceIds.GeneralMerge)
-        {
-            long capacity = checked((long)((IcFileResult<ulong>.Success)HexRangeParser.ParseUnsigned(
-                rule.Facts["setting.requested-output-length"].Text, rule.Plan.Mark)).Value);
-            ExplicitMapping mapping = GeneralMapping(ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 2));
-            V2CompositionPlanCompileResult result = CompileGeneralMergeProduct(route.IcId, capacity, mapping);
-            existing = result.CompiledComposition;
-            request = new IcRuleCompileRequest([new IcResolvedInput("source-1", "source", 2)], [mapping], []);
-        }
-        else
-        {
-            GeneralReplaceV2Registration registration = BuiltInV2RegistrationRegistry.GeneralReplaceByIc[route.IcId];
-            FirmwareImageMap map = registration.GetMapVariants(out _, out _).First(candidate => candidate.MapId == rule.Layout.Id);
-            FirmwareRegion dp = map.Regions.First(static region => region.Owner == FirmwareRegionOwner.Dp &&
-                region.WriteConstraint == FirmwareWriteConstraint.ExplicitRange);
-            ExplicitMapping mapping = GeneralMapping(ExplicitMappingOperationKind.ReplaceRange, new ByteRange(dp.Range.Start, 2));
-            existing = CompileGeneralReplaceProduct(route.IcId, map.CapacityBytes,
-                [new AddressSpace("source-1", 2, AddressSpaceMutability.Immutable)], [mapping]).CompiledComposition;
-            request = new IcRuleCompileRequest(
-                [new IcResolvedInput(GeneralReplaceV2Registration.ReferenceAddressSpaceId, "reference-base", map.CapacityBytes),
-                 new IcResolvedInput("source-1", "source", 2)], [mapping], []);
-        }
+        long capacity = checked((long)((IcFileResult<ulong>.Success)HexRangeParser.ParseUnsigned(
+            rule.Facts["setting.requested-output-length"].Text, rule.Plan.Mark)).Value);
+        ExplicitMapping mapping = GeneralMapping(ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 2));
+        V2CompositionPlanCompileResult result = CompileGeneralMergeProduct(route.IcId, capacity, mapping);
+        CompiledComposition? existing = result.CompiledComposition;
+        IcRuleCompileRequest request = new([new IcResolvedInput("source-1", "source", 2)], [mapping], []);
         IcRuleRouteComparisonResult comparison = existing is null
             ? new IcRuleRouteComparisonResult("BLOCKED", false, "existing General compiler rejected the shared typed mapping")
             : CompareCompiled(existing, rule, IcRuleCompiler.Compile(catalog, rule, request),
-                expandedIcId: rule.Plan.Kind == ExperienceIds.GeneralMerge ? route.IcId : null, inputs: request.Inputs);
+                expandedIcId: route.IcId, inputs: request.Inputs);
         return compareComposition && existing is not null
             ? AppendDynamicProductComparison(comparison, existing, RouteIdentity(route.RouteId), rule, request)
             : comparison;

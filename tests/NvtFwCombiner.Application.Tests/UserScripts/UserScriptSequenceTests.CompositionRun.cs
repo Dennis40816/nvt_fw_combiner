@@ -208,6 +208,27 @@ public sealed partial class UserScriptSequenceTests
         Assert.True(writer.WasCalled);
     }
 
+    /// <summary>Globals see a bundle's prepared output name, including an explicit override, else the run's name.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CompositionRunShowsGlobalsTheBundleOutputName(bool bundleOverride)
+    {
+        Host host = new();
+        (CompositionRunService service, CompositionRunRequest request, _, _, _) = CompositionRun(host, [Step("first.py")]);
+        string expected = request.OutputFileName;
+        if (bundleOverride)
+        {
+            expected = "bundle-override.bin";
+            request.PreparedOutputName = OutputNameResolution.Static(expected);
+        }
+
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(expected, Assert.Single(host.Requests).Rule.FileName);
+    }
+
     /// <summary>Source failures remain typed and cannot trigger mapping or publication.</summary>
     [Fact]
     public async Task CompositionRunSourceRefusalPublishesNothing()
@@ -319,7 +340,6 @@ public sealed partial class UserScriptSequenceTests
     [InlineData(ExperienceIds.StandardMerge)]
     [InlineData(ExperienceIds.AbMerge)]
     [InlineData(ExperienceIds.CtrlRamReplace)]
-    [InlineData(ExperienceIds.GeneralReplace)]
     public async Task CompositionRunRejectsScriptsOutsideCustomizedMerge(string experience)
     {
         ArgumentNullException.ThrowIfNull(experience);

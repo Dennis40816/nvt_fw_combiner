@@ -51,18 +51,19 @@ class BuildReceiptTests(unittest.TestCase):
             if path.is_file():
                 path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
         self.assertEqual(lf, self.generate())
-        self.assertEqual(86, len(lf["Files"]))
+        self.assertEqual(85, len(lf["Files"]))
         self.assertEqual(1, lf["SchemaVersion"])
         self.assertEqual(build_receipt.loader_version(build_receipt.VERSION_CONFIG), lf["LoaderSemanticVersion"])
 
     def test_expansion_preserves_every_embedded_path_and_byte(self):
-        # Expanded UTF-8/LF tree including the lock, schemas, customizations and vendor options.
+        # Expanded UTF-8/LF tree including the lock, schemas, customizations and vendor options,
+        # minus the General Replace files that item 44 removed.
         embedded = Path(self.workspace.name) / "embedded"
         build_receipt.generate(self.root, self.output, embedded)
         files = sorted((p.relative_to(embedded).as_posix(), p.read_bytes())
                        for p in embedded.rglob("*") if p.is_file())
         payload = b"".join(name.encode() + b"\0" + raw + b"\0" for name, raw in files)
-        self.assertEqual("d0d1ab6cb890187d0a21e0b7e4357075092710ca5553928fb388759b16a75ec3",
+        self.assertEqual("8adc6ceffdbb0f3f6c106ebdb305fb2ec52fe0c7aefb8d2ef1d979866e5f9600",
                          hashlib.sha256(payload).hexdigest())
 
     def test_unknown_source_loader_version_stops_before_embedding(self):

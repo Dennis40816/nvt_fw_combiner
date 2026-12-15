@@ -267,7 +267,7 @@ public sealed partial class IcRuleOverlayTests
                 "image", "dp", null, null, null, "map", mark)),
             inputs.ToImmutableDictionary(static input => input.SlotId, static input => new IcInput(input.SlotId, "source", true,
                 [], 1, null, "reject", null, "coverage-warning", 1, 1, [16]), StringComparer.Ordinal),
-            [], [], [], [], [], [], null, [], mark)
+            [], [], [], [], [], [], [], mark)
         {
             SourceEnvelope = new IcSourceEnvelope(new SourceEnvelopeProfileBinding("source-0", "synthetic-map", "root", false,
                 [16, 32, 64], "SYNTHETIC_LENGTH_WARNING"), false, mark),

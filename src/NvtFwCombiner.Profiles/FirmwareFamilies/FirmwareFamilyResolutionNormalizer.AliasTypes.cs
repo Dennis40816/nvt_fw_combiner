@@ -12,7 +12,6 @@ internal static partial class FirmwareFamilyResolutionNormalizer
     }
 
     private sealed record AliasDeclaration(
-        int Index,
         string Path,
         FirmwareFactAliasDocument Document,
         FirmwareMapFactKey TargetKey,
@@ -20,85 +19,52 @@ internal static partial class FirmwareFamilyResolutionNormalizer
 
     private sealed record ResolvedFact<TFact>(
         FirmwareMapFactKey EffectiveKey,
-        FirmwareMapFactKey DirectSourceKey,
         TFact Value,
         IReadOnlyList<AliasDeclaration> AliasChain)
         where TFact : class, IFirmwareMapFact;
 
-    private sealed class FactAliasResolver<TFact>
+    private static Dictionary<FirmwareMapFactKey, ResolvedFact<TFact>> ResolveFacts<TFact>(
+        Dictionary<FirmwareMapFactKey, TFact> direct,
+        Dictionary<FirmwareMapFactKey, AliasDeclaration> aliases,
+        IEnumerable<FirmwareMapFactKey> expected)
         where TFact : class, IFirmwareMapFact
     {
-        private readonly IReadOnlyDictionary<FirmwareMapFactKey, TFact> _direct;
-        private readonly IReadOnlyDictionary<FirmwareMapFactKey, AliasDeclaration> _aliases;
-        private readonly Dictionary<FirmwareMapFactKey, ResolvedFact<TFact>> _resolved = [];
-
-        internal FactAliasResolver(
-            IReadOnlyDictionary<FirmwareMapFactKey, TFact> direct,
-            IEnumerable<AliasDeclaration> aliases)
+        foreach (AliasDeclaration alias in aliases.Values)
         {
-            ArgumentNullException.ThrowIfNull(direct);
-            ArgumentNullException.ThrowIfNull(aliases);
-            _direct = direct;
-            _aliases = aliases.ToDictionary(static alias => alias.TargetKey);
-            foreach (FirmwareMapFactKey target in _aliases.Keys)
+            if (direct.ContainsKey(alias.TargetKey))
             {
-                if (_direct.ContainsKey(target))
-                {
-                    AliasDeclaration alias = _aliases[target];
-                    throw Error(alias.Path, $"Alias target '{DescribeKey(target)}' also has a direct provider.");
-                }
+                throw Error(alias.Path, $"Alias target '{DescribeKey(alias.TargetKey)}' also has a direct provider.");
             }
         }
 
-        internal Dictionary<FirmwareMapFactKey, ResolvedFact<TFact>> ResolveAll(
-            IEnumerable<FirmwareMapFactKey> expected)
+        foreach (AliasDeclaration alias in aliases.Values)
         {
-            ArgumentNullException.ThrowIfNull(expected);
-            FirmwareMapFactKey[] required = [.. expected];
-            foreach (FirmwareMapFactKey key in required)
+            if (!direct.ContainsKey(alias.SourceKey) && !aliases.ContainsKey(alias.SourceKey))
             {
-                RequireProvider(key, "imageMaps");
+                throw Error($"{alias.Path}.source", $"Fact '{DescribeKey(alias.SourceKey)}' has no direct provider or alias.");
             }
-
-            foreach (AliasDeclaration alias in _aliases.Values)
-            {
-                RequireProvider(alias.SourceKey, $"{alias.Path}.source");
-            }
-
-            FirmwareMapFactKey[] ordered = AcyclicDependencyGraph.Sort(
-                required.Concat(_aliases.Keys),
-                key => _aliases.TryGetValue(key, out AliasDeclaration? alias)
-                    ? [alias.SourceKey]
-                    : [],
-                (sourceKey, cycleKey) => Error(
-                    $"{_aliases[sourceKey].Path}.source",
-                    $"Fact alias cycle includes '{DescribeKey(cycleKey)}'."));
-            foreach (FirmwareMapFactKey key in ordered)
-            {
-                if (_direct.TryGetValue(key, out TFact? value))
-                {
-                    _resolved.Add(key, new ResolvedFact<TFact>(key, key, value, []));
-                    continue;
-                }
-
-                AliasDeclaration alias = _aliases[key];
-                ResolvedFact<TFact> source = _resolved[alias.SourceKey];
-                _resolved.Add(key, new ResolvedFact<TFact>(
-                    key,
-                    source.DirectSourceKey,
-                    source.Value,
-                    [alias, .. source.AliasChain]));
-            }
-
-            return _resolved;
         }
 
-        private void RequireProvider(FirmwareMapFactKey key, string path)
+        FirmwareMapFactKey[] ordered = AcyclicDependencyGraph.Sort(
+            expected,
+            key => aliases.TryGetValue(key, out AliasDeclaration? alias) ? [alias.SourceKey] : [],
+            (sourceKey, cycleKey) => Error(
+                $"{aliases[sourceKey].Path}.source",
+                $"Fact alias cycle includes '{DescribeKey(cycleKey)}'."));
+        Dictionary<FirmwareMapFactKey, ResolvedFact<TFact>> resolved = [];
+        foreach (FirmwareMapFactKey key in ordered)
         {
-            if (!_direct.ContainsKey(key) && !_aliases.ContainsKey(key))
+            if (direct.TryGetValue(key, out TFact? value))
             {
-                throw Error(path, $"Fact '{DescribeKey(key)}' has no direct provider or alias.");
+                resolved.Add(key, new ResolvedFact<TFact>(key, value, []));
+                continue;
             }
+
+            AliasDeclaration alias = aliases[key];
+            ResolvedFact<TFact> source = resolved[alias.SourceKey];
+            resolved.Add(key, new ResolvedFact<TFact>(key, source.Value, [alias, .. source.AliasChain]));
         }
+
+        return resolved;
     }
 }

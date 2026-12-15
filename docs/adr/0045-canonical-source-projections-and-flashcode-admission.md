@@ -1,6 +1,6 @@
 # ADR 0045: Canonical source projections and FlashCode admission
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-07-30
 - Accepted: 2026-07-30 by the product, architecture, and firmware owner
 - Owners: Product owner + architecture owner + firmware owner

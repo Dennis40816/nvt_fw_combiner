@@ -7,9 +7,9 @@ public sealed partial class CompiledCompositionTests
 {
     /// <summary>Verifies every supported Replace IC-number policy is represented without null or unknown states.</summary>
     [Theory]
-    [InlineData(IcNumberInputMode.SingleSelector, "00d8b5220f887fc1dc44044d8616b8f42e56eb320735809a25de64bed8f00df0")]
-    [InlineData(IcNumberInputMode.CascadeSelector, "a987c5ae6c9e4150b5ad2e15c213ee109a94070c6b5602da9ea4fed1ab226b3d")]
-    [InlineData(IcNumberInputMode.NumericSelector, "b2055f1234aadce751122f44033521ef7c2c78379b0515412eaeef82466ceb19")]
+    [InlineData(IcNumberInputMode.SingleSelector, "04b137325e8a390f7d5d8bfc88bb9a3f6fb4b5aacb493edba6246e9c5f903a78")]
+    [InlineData(IcNumberInputMode.CascadeSelector, "13a1ca29348fb58c160bc26830b2bf18262a081016ee472042bc175f1f91fbe4")]
+    [InlineData(IcNumberInputMode.NumericSelector, "caa7f5479911154e375f52b290255f111f9d9e53f9617ef8c1d16025c67abb2f")]
     public void ReplaceAcceptsExplicitIcNumberPolicies(
         IcNumberInputMode inputMode,
         string expectedFingerprint)
@@ -431,7 +431,7 @@ public sealed partial class CompiledCompositionTests
                 modeId: "replace"),
             plan: plan,
             modeId: "replace",
-            experienceId: "general-replace",
+            experienceId: "ctrlram-replace",
             compositionKind: CompositionKind.Replace,
             icNumberInputMode: inputMode,
             profileId: "replace-profile",

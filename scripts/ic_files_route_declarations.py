@@ -57,8 +57,8 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
     ids = [row["route-id"] for row in declared]
     policies = {row["routeId"]: row for row in policy}
     require(len(ids) == len(set(ids)), "Duplicate declared route id")
-    require(set(ids) == set(policies) and len(ids) == 94,
-            "IC declaration must cover 94 exact canonical routes")
+    require(set(ids) == set(policies) and len(ids) == 93,
+            "IC declaration must cover 93 exact canonical routes")
     copied = {row["routeId"]: row for row in checked_copy["routes"] if "routeId" in row}
     require(set(copied) == set(ids), "Checked route copy membership differs from IC declaration")
     profiles = {p["profileId"]: p for p in builtin_documents
@@ -136,7 +136,7 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
         for profile in row["profiles"]:
             require(profile["profile-id"] in profiles, "Missing V2 profile: " + identity)
             require(profile == profile_value(profiles[profile["profile-id"]], row["map-variant"],
-                dynamic=row["workflow"] in ("ctrlram-replace", "general-replace", "general-merge"),
+                dynamic=row["workflow"] in ("ctrlram-replace", "general-merge"),
                 publish_static=static_trace.required({**row, "selections": copied[identity]["selections"]}, profiles[profile["profile-id"]]),
                 trace_layouts=static_trace.layout_plans(row, documents),
                 include_native="definitions/ldc-version.yaml" in documents),

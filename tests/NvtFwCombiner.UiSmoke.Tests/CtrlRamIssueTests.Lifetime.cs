@@ -13,7 +13,6 @@ public sealed partial class CtrlRamIssueTests
     [AvaloniaTheory]
     [InlineData("selection")]
     [InlineData("file")]
-    [InlineData("mode")]
     [InlineData("route")]
     [InlineData("publication")]
     [InlineData("home")]
@@ -22,7 +21,7 @@ public sealed partial class CtrlRamIssueTests
     {
         using var workspace = TempWorkspace.CreateShort();
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
-        await LoadIssuesAsync(host, workspace, change == "mode" ? "NT51926" : "NT51950");
+        await LoadIssuesAsync(host, workspace, "NT51950");
         MergeIssueProjection projection = host.Shell.Replace.Issues.Projection;
         Assert.True(projection.Model is not null,
             $"AcceptedSession={host.Shell.Replace.CaptureRunContext(ExperienceIds.CtrlRamReplace).AcceptedSession is not null}; " +
@@ -37,11 +36,6 @@ public sealed partial class CtrlRamIssueTests
             case "file":
                 await host.Shell.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf",
                     workspace.Write("other.bin", CreateHexPattern(0x5000)), TestContext.Current.CancellationToken);
-                break;
-            case "mode":
-                Assert.Contains(ExperienceIds.GeneralReplace, host.Shell.Replace.ReplaceModeChoices);
-                host.Shell.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-                Assert.Null(projection.Model);
                 break;
             case "route": host.Shell.WorkflowSession.SelectedIc = "NT51926"; break;
             case "publication":

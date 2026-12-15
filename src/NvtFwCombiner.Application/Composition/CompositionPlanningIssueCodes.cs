@@ -38,24 +38,6 @@ public static class CompositionPlanningIssueCodes
     /// <summary>Standard Merge DP Perspective input length is not approved by the profile.</summary>
     public const string StandardMergeDpLengthUnsupported = "standard-merge.dp-length-unsupported";
 
-    /// <summary>General Replace mapping range text is invalid.</summary>
-    public const string GeneralReplaceRangeInvalid = "ui.general-replace.range-invalid";
-
-    /// <summary>General Replace patch id cannot be safely shown in reports.</summary>
-    public const string GeneralReplacePatchIdInvalid = "ui.general-replace.patch-id-invalid";
-
-    /// <summary>General Replace patch ids must be unique across mappings and patches.</summary>
-    public const string GeneralReplacePatchIdDuplicate = "ui.general-replace.patch-id-duplicate";
-
-    /// <summary>General Replace overwrite bytes are not valid hexadecimal byte pairs.</summary>
-    public const string GeneralReplacePatchHexInvalid = "ui.general-replace.patch-hex-invalid";
-
-    /// <summary>General Replace overwrite bytes must exactly cover the selected target range.</summary>
-    public const string GeneralReplacePatchLengthMismatch = "ui.general-replace.patch-length-mismatch";
-
-    /// <summary>General Replace fill values must contain exactly one hexadecimal byte.</summary>
-    public const string GeneralReplacePatchFillByteInvalid = "ui.general-replace.patch-fill-byte-invalid";
-
     /// <summary>DP Replace profile is intentionally pending for the selected IC.</summary>
     public const string ReplaceDpProfilePending = "replace.dp.profile-pending";
 
@@ -118,10 +100,4 @@ public static class CompositionPlanningIssueCodes
 
     /// <summary>CtrlRAM Replace postbuild did not propagate the confirmed TP FW version to the canonical Backup.</summary>
     public const string ReplaceCtrlRamFirmwareVersionOutputMismatch = "replace.ctrlram.fw-version-output-mismatch";
-
-    /// <summary>General Replace IC-number selection is unsupported by the selected postbuild profile.</summary>
-    public const string ReplaceGeneralIcNumberUnsupported = "replace.general.ic-number-unsupported";
-
-    /// <summary>General Replace TP-touching postbuild planner did not expose an approved write range.</summary>
-    public const string ReplaceGeneralPostbuildWriteRangeMissing = "replace.general.postbuild-write-range-missing";
 }

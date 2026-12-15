@@ -329,7 +329,7 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
                 0x80000));
     }
 
-    /// <summary>Locks General Replace postbuild refresh writes to firmware-owned header/integrity ranges.</summary>
+    /// <summary>Locks CtrlRAM postbuild refresh writes to firmware-owned header/integrity ranges.</summary>
     [Fact]
     public void PostbuildPlannerInPlaceRefreshExcludesStagedFileBlocks()
     {

@@ -1,6 +1,12 @@
 {
   "sourceCommit": "81fcebd3f",
-  "retired": [],
+  "retired": [
+    {
+      "RouteId": "route-7-nt51926-15-general-replace-4-1-ic-39-nt51926-general-replace-full-flash-256k",
+      "SelectionIndex": 0,
+      "Approval": "Owner approval 2026-12-12 14:09, General Replace retirement, item 44."
+    }
+  ],
   "rows": [
     {"RouteId": "route-7-nt51917-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash", "SelectionIndex": 0, "Binding": "nt51917-ctrlram-replace-fw141-single@nt51927-ctrlram-fw141-single-full-flash", "Layout": "nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace", "Plan": "ctrlram-replace-for-nt51927-ctrlram-fw141-single-tp-work-212k", "Fingerprint": "86b293f7eb62b4b1e9652d27c9cb51ed02e98c7960eb789f9c79039491f4337e", "Status": "PASS"},
     {"RouteId": "route-7-nt51917-15-ctrlram-replace-4-1-ic-41-nt51927-ctrlram-fw141-single-tp-work-212k", "SelectionIndex": 0, "Binding": "nt51917-ctrlram-replace-fw141-single@nt51927-ctrlram-fw141-single-tp-work-212k", "Layout": "nt51927-ctrlram-fw141-single-tp-work-212k", "Plan": "ctrlram-replace-for-nt51927-ctrlram-fw141-single-tp-work-212k", "Fingerprint": "b580f0533b62da629c671abc4db5285e1319326bc9a543f73a255e1355999847", "Status": "PASS"},

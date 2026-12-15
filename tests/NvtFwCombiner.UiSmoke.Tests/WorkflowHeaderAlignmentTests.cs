@@ -5,7 +5,6 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -50,8 +49,7 @@ public sealed class WorkflowHeaderAlignmentTests
         if (replace)
         {
             host.Shell.ShowReplaceCommand.Execute(null);
-            // NT51926 admits General Replace; NT51929 only admits CtrlRAM Replace.
-            host.Shell.WorkflowSession.SelectedIc = mode == ExperienceIds.GeneralReplace ? "NT51926" : "NT51929";
+            host.Shell.WorkflowSession.SelectedIc = "NT51929";
             host.Shell.Replace.SelectedReplaceMode = mode;
             Assert.Equal(mode, host.Shell.Replace.SelectedReplaceMode);
         }

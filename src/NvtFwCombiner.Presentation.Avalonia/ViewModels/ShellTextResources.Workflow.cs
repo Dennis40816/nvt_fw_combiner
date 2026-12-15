@@ -19,15 +19,7 @@ internal sealed partial class ShellTextResources
 
     public string OutputLayoutKeptStateLabel { get; private init; } = string.Empty;
 
-    public string ValidationTitle { get; private init; } = string.Empty;
-
-    public string GeneralReplaceMappingTitle { get; private init; } = string.Empty;
-
     public string GeneralMergeMappingTitle { get; private init; } = string.Empty;
-
-    public string ExplicitMappingsTitle { get; private init; } = string.Empty;
-
-    public string AddRangeLabel { get; private init; } = string.Empty;
 
     public string StartLabel { get; private init; } = string.Empty;
 
@@ -125,41 +117,7 @@ internal sealed partial class ShellTextResources
 
     public string DpReplacementBinTitle { get; private init; } = string.Empty;
 
-    public string SelectReplacementBinTooltip { get; private init; } = string.Empty;
-
-    public string RemoveRangeTooltip { get; private init; } = string.Empty;
-
     public string RemoveMappingTooltip { get; private init; } = string.Empty;
-
-    public string GeneralReplaceRuleBaseTitle { get; private init; } = string.Empty;
-
-    public string GeneralReplaceRuleBaseDetail { get; private init; } = string.Empty;
-
-    public string GeneralReplaceRuleBoundsTitle { get; private init; } = string.Empty;
-
-    public string GeneralReplaceRuleBoundsDetail { get; private init; } = string.Empty;
-
-    public string GeneralReplaceRuleLengthTitle { get; private init; } = string.Empty;
-
-    public string GeneralReplaceRuleLengthDetail { get; private init; } = string.Empty;
-
-    public string GeneralReplaceValidationDetail { get; private init; } = string.Empty;
-
-    public string GeneralReplaceMappingsDetail { get; private init; } = string.Empty;
-
-    public string GeneralSourceKindLabel { get; private init; } = string.Empty;
-
-    public string GeneralSourceValueLabel { get; private init; } = string.Empty;
-
-    public string GeneralFileSourceLabel { get; private init; } = string.Empty;
-
-    public string GeneralHexOverwriteSourceLabel { get; private init; } = string.Empty;
-
-    public string GeneralHexFillSourceLabel { get; private init; } = string.Empty;
-
-    public string GeneralInlineHexPlaceholder { get; private init; } = string.Empty;
-
-    public string GeneralInlineHexGuidance { get; private init; } = string.Empty;
 
     public string HexEditorSaveAsLabel { get; private init; } = string.Empty;
 
