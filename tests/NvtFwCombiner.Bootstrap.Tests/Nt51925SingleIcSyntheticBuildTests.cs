@@ -43,7 +43,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot);
         AssertAcceptedCandidate(accepted, session);
         CompositionPlan plan = accepted.ExactCapability!.CompiledComposition.Plan;
-        Assert.Equal(expectedMapId, accepted.ExactCapability.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+        Assert.Equal(expectedMapId, accepted.ExactCapability.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
         Assert.Equal(ImageInitializationKind.Blank, plan.OutputInitialization.Kind);
         Assert.Equal((byte)0, plan.OutputInitialization.FillByte);
         Assert.Equal([new ByteRange(0, 0x30000), new ByteRange(0x3E000, 0x2000)],
@@ -86,7 +86,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         AssertAcceptedCandidate(accepted, session);
         CompiledComposition composition = accepted.ExactCapability!.CompiledComposition;
         Assert.Equal(ProfileId(major, "single"), composition.V2Details.ProfileId);
-        Assert.Equal(expectedMapId, composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+        Assert.Equal(expectedMapId, composition.V2Details.Provenance.PhysicalContext.MapId);
         ByteRange[] writes = AssertReplacementPlan(composition.Plan, map, major);
         CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
             await BootstrapTestHost.Canonical.CtrlRamAuthoring.GetActionReadinessAsync(
@@ -174,10 +174,10 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
 
     internal static FirmwareImageMap GetMap(byte major, int capacity, string topology)
     {
-        IReadOnlyList<FirmwareImageMap> maps = BuiltInV2BundleRegistry.All["nt51925-ctrlram-replace-candidate"].GetMapVariants(
-            ProfileId(major, topology), "0.1.0", "NT51925", ExperienceIds.CtrlRamReplace, out IReadOnlyList<CompositionIssue> issues);
-        Assert.Empty(issues);
-        return Assert.Single(maps, map => map.CapacityBytes == capacity);
+        FirmwareFamilyResolutionDefinition family = BootstrapTestHost.ReadMetadataFamily("nt51925-ctrlram-replace");
+        string prefix = $"nt51925-ctrlram-fw{(major == 1 ? "141" : "200")}-{topology}-";
+        return Assert.Single(family.ImageMaps, map => map.CapacityBytes == capacity && map.MapId.StartsWith(prefix, StringComparison.Ordinal));
+
     }
 
     private static string ProfileId(byte major, string topology)

@@ -2,7 +2,6 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Infrastructure.Bundles;
 using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Profiles.IcFiles;
 
@@ -161,7 +160,7 @@ public sealed class CanonicalFullImageMetadataTests
         Assert.False(DpcmiMetadataProjector.TryProject(snapshot, out _));
     }
 
-    /// <summary>Provider mismatches fail the entire load while an exact provider without views grants nothing.</summary>
+    /// <summary>IC provider mismatches fail the entire reload and retain the exact previous metadata publication.</summary>
     [Theory]
     [InlineData("family")]
     [InlineData("version")]
@@ -214,9 +213,6 @@ public sealed class CanonicalFullImageMetadataTests
         Assert.Same(accepted, catalog.ResolveFullImageMetadataPlan("NT51929", 0x40000).MetadataPlan);
         CanonicalCapabilityCatalog cold = new(CreateSource(() => throw new InvalidDataException("Bad provider.")));
         Assert.Equal(CapabilityCatalogIssueCodes.CatalogUnavailable, cold.ResolveFullImageMetadataPlan("NT51929", 0x40000).Issue!.Code);
-        ProfileBundlePackageTrustEntry noViews = BuiltInV2BundleRegistry.TrustIndex.Bundles.First(bundle =>
-            bundle.MetadataProviderFamilies.Count > 0 && CanonicalFullImageMetadataInventory.Create([bundle]).Count == 0);
-        Assert.Empty(CanonicalFullImageMetadataInventory.Create([noViews]));
     }
 
     private static ResolvedMetadataPlan Resolve(string ic)

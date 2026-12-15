@@ -2,12 +2,11 @@
 
 namespace NvtFwCombiner.Architecture.Tests;
 
-/// <summary>Prevents the shared V2 report comparison owners from being copied back into consumers.</summary>
+/// <summary>Prevents shared report comparison owners from being copied back into consumers.</summary>
 public sealed class ReportReloadReuseTests
 {
     /// <summary>Each moved implementation has one source owner; adding a second occurrence exceeds its cap.</summary>
     [Theory]
-    [InlineData("BuiltInFirmwareComparisonTestSupport.Rebinding.cs", "Authoring = Rebind(row.Authoring, fingerprint),")]
     [InlineData("BuiltInFirmwareComparisonTestSupport.cs", "string state = IsolatedLocalState.CreateDirectory(\"ctrlram-host\");")]
     [InlineData("DeliveredReportComparison.cs", "NormalizeRecordedString(report, \"StartedAtUtc\", \"<instant>\");")]
     public void MovedReportComparisonImplementationsKeepOneSourceOwner(string ownerFile, string fragment)

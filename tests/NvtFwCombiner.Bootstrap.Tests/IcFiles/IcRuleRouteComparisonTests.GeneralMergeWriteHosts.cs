@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
@@ -7,32 +8,39 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Replays the existing header and final-byte request through both public General Merge hosts.</summary>
+/// <summary>Replays the existing header and final-byte request through the IC public General Merge host.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
     private async Task AssertGeneralMergeWriteHostsEqualAsync(BuiltInGeneralMergeContractRequest request,
-        byte[] source, ReadOnlyMemory<byte> expectedBytes)
+        byte[] source, ReadOnlyMemory<byte> expectedBytes, JsonObject stored)
     {
-        using var workspace = TempWorkspace.Create("general-merge-header-writes");
+        using TempWorkspace workspace = TempWorkspace.Create("general-merge-header-writes");
         string sourcePath = workspace.Write("source.bin", source);
         GeneralMergeDraftState draft = new(request.Initializer, new GeneralMappingDraftState(
             [.. request.Mappings.Select(mapping => new GeneralMappingDraftRow(mapping.MappingId,
                 mapping.OperationKind, GeneralMappingSource.File(sourcePath), mapping.SourceRange,
                 mapping.TargetSpaceId, mapping.TargetRange, mapping.OverlapPolicy, mapping.Alignment,
                 mapping.Reason, mapping.TargetRegionId, mapping.Provenance))]));
-        CompositionHostServices v2 = await CtrlRamHostAsync(false);
-        CompositionHostServices current = await CtrlRamHostAsync(true);
-        GeneralAuthoringSessionPreparation expected = await PrepareGeneralMergeWriteHostAsync(v2, request.IcId, draft);
+        CompositionHostServices current = await CtrlRamHostAsync();
         GeneralAuthoringSessionPreparation actual = await PrepareGeneralMergeWriteHostAsync(current, request.IcId, draft);
-        ActiveSessionSnapshot expectedSession = Assert.IsType<ActiveSessionSnapshot>(expected.AcceptedSession);
         ActiveSessionSnapshot actualSession = Assert.IsType<ActiveSessionSnapshot>(actual.AcceptedSession);
-
-        (CompositionRunResult preview, CompositionRunResult build) = await AssertMeasuredAcceptedRunsEqualAsync(
-            v2, expectedSession, current, actualSession, workspace,
-            Assert.IsType<CapabilityActionReadinessSnapshot>(expected.Readiness),
-            Assert.IsType<CapabilityActionReadinessSnapshot>(actual.Readiness));
+        CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(actual.Readiness);
+        CompositionRunResult preview = await current.CompositionExecution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(actualSession, false, actionReadiness: readiness),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        string directory = workspace.PathFor("ic");
+        _ = Directory.CreateDirectory(directory);
+        CompositionRunResult build = await current.CompositionExecution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(actualSession, true,
+                automaticOutputDirectory: directory, actionReadiness: readiness),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        ResolvedCapability publication = Assert.IsType<ResolvedCapability>(actualSession.ExactCapability);
+        IcStoredGeneralMergeDeliveryExpectations.AssertRun(stored["preview"]!.AsObject(), preview, publication);
+        IcStoredGeneralMergeDeliveryExpectations.AssertRun(stored["build"]!.AsObject(), build, publication);
 
         Assert.Equal(expectedBytes.ToArray(), preview.OutputBytes.ToArray());
+        Assert.Equal(expectedBytes.ToArray(), build.OutputBytes.ToArray());
+        Assert.Equal(expectedBytes.ToArray(), IcRuleGoldenExecutionTests.ReadPath(Path.Combine(directory, build.OutputFileName)));
         CompositionRunResult[] runs = [preview, build];
         Assert.All(runs, static run =>
         {

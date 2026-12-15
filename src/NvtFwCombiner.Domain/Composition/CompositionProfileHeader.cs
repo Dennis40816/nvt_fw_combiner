@@ -1,20 +1,5 @@
 namespace NvtFwCombiner.Domain.Composition;
 
-/// <summary>Canonical normalized header facts retained by one profile definition.</summary>
-internal sealed record CompositionProfileHeader(
-    string ExperienceId,
-    LayoutPolicy LayoutPolicy,
-    InputPolicy InputPolicy,
-    V2CompilationContextKind CompilationContextKind,
-    CompositionProfileMapBinding? MapBinding,
-    string FamilyId,
-    string FamilyVersion,
-    string FamilyContentHash,
-    IReadOnlyList<string> LogicalOutputMemberIds,
-    bool AllowsConditionalProcessor,
-    SourceEnvelopeProfileBinding? SourceEnvelopeBinding = null,
-    AbCodeDefinition? Ab = null);
-
 /// <summary>Profile-owned existing layout template and advisory facts for one complete DP source.</summary>
 internal sealed record SourceEnvelopeProfileBinding
 {

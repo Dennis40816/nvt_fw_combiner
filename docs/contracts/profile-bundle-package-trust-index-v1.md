@@ -9,7 +9,7 @@ Status: normative `0.10.x` runtime and packaging contract.
 Normative schema:
 [`profile-bundle-package-trust-index-v1.schema.json`](profile-bundle-package-trust-index-v1.schema.json).
 The checked-in built-in instance is
-[`../../profiles/built-in/package-trust-index.json`](../../profiles/built-in/package-trust-index.json).
+[`../../profiles/built-in/package-trust-index.json`](https://github.com/Dennis40816/nvt_fw_combiner/blob/ff7b541191906e642c9a391ee4b2919918a64fb6/profiles/built-in/package-trust-index.json).
 
 ## Purpose and authority
 

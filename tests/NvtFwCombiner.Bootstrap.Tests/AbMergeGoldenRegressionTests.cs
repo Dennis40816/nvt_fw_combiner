@@ -4,9 +4,7 @@ using System.Text.Json;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Contracts.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.ExternalTools;
-using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -14,10 +12,6 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Owner-approved AB fixture evidence for supported and retained candidate profiles.</summary>
 public sealed partial class AbMergeGoldenRegressionTests
 {
-    private const string Nt51929BundleDirectory = "nt51919-nt51929-nt51932-ab-merge";
-    private const string Nt51929BundleContentHash = "f082c1b93f895aedd8b1614c860c7da4d1e93c5a2a91366b9b4348cc71b1ca39";
-    private const string Nt51950BundleDirectory = "nt51950-ab-merge";
-    private const string Nt51950BundleContentHash = "ca9e992249652028db9666e1f02197d5b92a5f9a017854ab41c14a2774e108a1";
 
     /// <summary>Verifies the supported NT51929 profile reproduces the supplied AB output byte-for-byte.</summary>
     [Fact]
@@ -25,7 +19,6 @@ public sealed partial class AbMergeGoldenRegressionTests
     {
         JsonElement goldenCase = ReadGoldenCase("nt51929-ab-t05-d06");
         CompiledComposition composition = CompileProfile(
-            V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(Nt51929BundleDirectory, Nt51929BundleContentHash),
             goldenCase,
             "NT51929");
 
@@ -82,7 +75,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         Assert.Equal("nt51929-ab-t05-d06", alias.SourceCaseId);
         Assert.Equal("NT51929", alias.SourceIc);
         CompiledComposition composition = CompileProfile(
-            V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(Nt51929BundleDirectory, Nt51929BundleContentHash),
             goldenCase,
             icId,
             profileId);
@@ -135,7 +127,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         const string expectedSha256 = "cd54e124b02f2a91a5f43836ab49cc28db811a4a8e1ff407eb98e47437de10ce";
 
         CompiledComposition composition = CompileProfile(
-            V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(Nt51929BundleDirectory, Nt51929BundleContentHash),
             profileId,
             "0.4.0",
             icId,
@@ -192,10 +183,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         Assert.Equal("NT51950", alias.SourceIc);
         using var workspace = TempWorkspace.Create($"nfc-{caseId}");
         CompiledComposition composition = CompileProfile(
-            AbMergeCandidateTestSupport.LoadSourceCandidateCatalog(
-                workspace,
-                Nt51950BundleDirectory,
-                Nt51950BundleContentHash),
             "nt51950-ab-merge",
             "0.8.0",
             "NT51950",
@@ -308,10 +295,6 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         using var workspace = TempWorkspace.Create("nfc-nt51951-ab-topology");
         CompiledComposition composition = CompileProfile(
-            AbMergeCandidateTestSupport.LoadSourceCandidateCatalog(
-                workspace,
-                Nt51950BundleDirectory,
-                Nt51950BundleContentHash),
             "nt51951-ab-merge",
             "0.7.0",
             "NT51951",
@@ -410,23 +393,17 @@ public sealed partial class AbMergeGoldenRegressionTests
     }
 
     private static CompiledComposition CompileProfile(
-        TrustedProfileBundleCatalog catalog,
         JsonElement goldenCase,
         string icId,
         string? profileId = null)
     {
         string requestedProfileId =
             profileId ?? goldenCase.GetProperty("profileId").GetString()!;
-        string requestedProfileVersion = requestedProfileId is
-            "nt51919-ab-merge-alias" or
-            "nt51929-ab-merge" or
-            "nt51932-ab-merge"
-                // The 0.4.0 bump derives symmetric-bank coordinates from
-                // family geometry; the independently owned 0.2.0 bytes remain unchanged.
-                ? "0.4.0"
-                : goldenCase.GetProperty("profileVersion").GetString()!;
+        // The 0.4.0 geometry bump preserves the independently owned 0.2.0 bytes.
+        string requestedProfileVersion = requestedProfileId is "nt51919-ab-merge-alias" or "nt51929-ab-merge" or "nt51932-ab-merge"
+            ? "0.4.0"
+            : goldenCase.GetProperty("profileVersion").GetString()!;
         return CompileProfile(
-            catalog,
             requestedProfileId,
             requestedProfileVersion,
             icId,
@@ -434,29 +411,17 @@ public sealed partial class AbMergeGoldenRegressionTests
     }
 
     private static CompiledComposition CompileProfile(
-        TrustedProfileBundleCatalog catalog,
         string profileId,
         string profileVersion,
         string icId,
         long mapCapacity)
     {
-        V2CompositionPlanCompileResult compilation = StringComparer.Ordinal.Equals(icId, "NT51950")
-            ? catalog.Compile(
-                profileId,
-                profileVersion,
-                icId,
-                ExperienceIds.AbMerge,
-                mapCapacity,
-                new TopologySelection(1, "1 IC", TopologySelectionSource.Requested, "test"),
-                [], selectedInputSlotIds: ["dp-ab-input"])
-            : catalog.Compile(
-                profileId,
-                profileVersion,
-                icId,
-                ExperienceIds.AbMerge,
-                mapCapacity, null, [], selectedInputSlotIds: ["dp-ab-input"]);
-        Assert.True(compilation.IsCompiled, FormatIssues(compilation.Issues));
-        return Assert.IsType<CompiledComposition>(compilation.CompiledComposition);
+        CompiledComposition compiled = BootstrapTestHost.CompileAbDeclaration(icId,
+            icId == "NT51950" ? 1 : 0, mapCapacity, dummy: false).Composition;
+        Assert.Equal(profileId, compiled.V2Details.ProfileId);
+        Assert.Equal(profileVersion, compiled.V2Details.ProfileVersion);
+        Assert.Equal(mapCapacity, compiled.Plan.OutputInitialization.Capacity);
+        return compiled;
     }
 
     private static JsonElement ReadGoldenCase(string caseId)
@@ -590,10 +555,4 @@ public sealed partial class AbMergeGoldenRegressionTests
         return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
     }
 
-    private static string FormatIssues(IEnumerable<CompositionIssue> issues)
-    {
-        return string.Join(
-        Environment.NewLine,
-        issues.Select(static issue => $"{issue.Code}: {issue.Message}"));
-    }
 }

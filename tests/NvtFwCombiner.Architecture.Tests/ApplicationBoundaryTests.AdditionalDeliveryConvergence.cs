@@ -14,7 +14,7 @@ public sealed partial class ApplicationBoundaryTests
 
         string production = ReadProductionSources();
         string compiler = ReadText("src/NvtFwCombiner.Profiles/AbAdditionalDeliveryCompiler.cs");
-        string profileCompiler = ReadText("src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.ContractLowering.cs");
+        string profileCompiler = ReadText("src/NvtFwCombiner.Profiles/IcFiles/IcContractProjector.Dynamic.BankDefinition.cs");
         string runService = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionRunService.cs");
         string abAdapter = ReadText(

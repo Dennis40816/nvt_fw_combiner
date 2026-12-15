@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using NvtFwCombiner.Contracts.Firmware;
 using NvtFwCombiner.Domain;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;

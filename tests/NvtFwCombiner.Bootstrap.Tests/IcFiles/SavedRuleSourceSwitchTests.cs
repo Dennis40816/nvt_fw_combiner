@@ -4,10 +4,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -30,75 +27,6 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
         Assert.False(inspected.IsValid);
         Assert.Contains(inspected.Issues, static issue => issue.Code == SavedRuleIssueCodes.V2ParentNarrowingInvalid);
         Assert.Null(inspected.Identity);
-    }
-
-    /// <summary>A V2 source pin cannot silently authorize the newly published IC identity.</summary>
-    [Fact]
-    public void V2PolicyCannotAuthorizeTheIcPublication()
-    {
-        CapabilityCatalogLoadResult result = CompositionHostServices.CreateCanonicalCapabilityCatalogSource(
-            fixture.IcSource, () => fixture.V2Policy).Load(TestContext.Current.CancellationToken);
-
-        Assert.False(result.Succeeded);
-        Assert.Equal(CapabilityCatalogIssueCodes.SourceInvalid, Assert.Single(result.Issues).Code);
-    }
-
-    /// <summary>The shared contract accepts an IC artifact and refuses it under V2 before identity comparison.</summary>
-    [Fact]
-    public void IcArtifactCannotBindToV2Publication()
-    {
-        IcBuiltInFirmwareSource source = Assert.IsType<IcBuiltInFirmwareSource>(fixture.IcSource);
-        CapabilityRouteIdentity identity = MergeIdentity();
-        IcCatalogSelectionDeclaration declaration = Assert.Single(
-            source.Catalog.Require().PublishedRoutes.First(row => row.RouteId == identity.RouteId).Publication.Selections);
-        V2LogicalOutputCompileRequest request = new(new GeneralMergeOutputInitializer(4, 0),
-            [new V2ExplicitMappingInputBinding("source-1", "source", 1)],
-            [new ExplicitMapping("source-map", 1, ExplicitMappingOperationKind.CopyRange,
-                "source-1", new ByteRange(0, 1), CompositionAddressSpaceIds.OutputImage, new ByteRange(1, 1),
-                OverlapPolicy.Reject, 1, "Synthetic source binding check.")]);
-        BuiltInFirmwareSourceRefusal noncanonical = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-            source.Compilation.CompileLogicalOutput(identity, declaration, request)).Refusal;
-        Assert.Equal(IcPublishedPlanRefusalKind.FingerprintMismatch,
-            Assert.IsType<IcPublishedPlanRefusal>(noncanonical.PlanBindingRefusal).Kind);
-        V2LogicalOutputCompileRequest canonical = new(request.OutputInitializer,
-            [new V2ExplicitMappingInputBinding("source-1", "source", 2)],
-            [IcRuleRouteComparisonTests.GeneralMapping(ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 2))]);
-        CompiledComposition compiled = source.Compilation.CompileLogicalOutput(identity, declaration, canonical).Require();
-        CanonicalCapabilityCompilationContract ic = source.ReadDynamicRoute(identity).Require().CompilationContract;
-        ic.ValidateCompilation(identity, compiled, MetadataPlanDefinition.Empty, null);
-        ResolvedCapabilityRoute v2 = Assert.IsType<ResolvedCapabilityRoute>(fixture.V2.Catalog.ResolveDynamicRoute(identity.RouteId).Route);
-        ResolvedCapabilityRoute current = Assert.IsType<ResolvedCapabilityRoute>(fixture.Production.Catalog.ResolveDynamicRoute(identity.RouteId).Route);
-        ResolvedCapability accepted = current.BindCompilation(compiled);
-
-        CompilationContextRefusalException refusal = Assert.Throws<CompilationContextRefusalException>(() => v2.BindCompilation(accepted.CompiledComposition));
-
-        Assert.Equal(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode, refusal.Code);
-        Assert.Equal(compiled.V2Details.Provenance.IcIdentity!.Tree, ic.IcSourceTree);
-        Assert.Null(v2.CompilationContract.IcSourceTree);
-    }
-
-    private async Task AssertRetainedV2CompilationRefusedAsync(
-        ActiveSessionSnapshot oldSession,
-        GeneralMergeDraftState retainedDraft,
-        CompositionHostServices icHost)
-    {
-        ResolvedCapability oldCapability = Assert.IsType<ResolvedCapability>(oldSession.ExactCapability);
-        CompositionRunResult oldRun = await fixture.V2.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(oldSession,
-                build: false),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-        Assert.True(oldRun.Succeeded, CompositionRunReportJson.Serialize(oldRun));
-        ResolvedCapabilityRoute icRoute = Assert.IsType<ResolvedCapabilityRoute>(icHost.Catalog.ResolveDynamicRoute(MergeIdentity().RouteId).Route);
-        CompilationContextRefusalException boundRefusal = Assert.Throws<CompilationContextRefusalException>(
-            () => icRoute.BindCompilation(oldCapability.CompiledComposition));
-        Assert.Equal(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode, boundRefusal.Code);
-        Assert.Null(icHost.Catalog.ResolveCurrentCompilation(oldCapability.CompiledComposition, oldCapability));
-        BuiltInGeneralAuthoringPlanner planner = new(fixture.IcSource, icHost.Catalog, icHost.Compiler,
-            icHost.CompositionCapabilityExperience);
-        GeneralMergeAuthoringPlanResult retained = planner.PlanGeneralMerge("NT51950", retainedDraft,
-            retainedDraft.Mappings.Rows.ToDictionary(static row => row.MappingId, static _ => 1L, StringComparer.Ordinal), oldCapability);
-        Assert.Null(retained.Plan);
-        Assert.Equal("general-merge.v2-candidate.compilation-unexpected", Assert.Single(retained.Issues).Code);
     }
 
     private static async Task<(string Path, SavedRuleExecutionIdentity Identity)> SaveRuleAsync(

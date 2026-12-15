@@ -3,7 +3,7 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -99,7 +99,7 @@ internal static partial class IcContractProjector
                 provenance, ((IcFileResult<CompiledInputContract>.Success)projection.InputContract).Value,
                 access, ((IcFileResult<CompiledOutputNamingRequirement>.Success)projection.OutputNamingRequirement).Value,
                 profile.IcNumberInputMode, additionalDeliveries: deliveries, ab: profile.Ab);
-            return new IcFileResult<CompiledComposition>.Success(V2CompositionPlanCompiler.MaterializeComposition(compiled.Plan, details,
+            return new IcFileResult<CompiledComposition>.Success(CompositionOperationAdmission.MaterializeComposition(compiled.Plan, details,
                 promotion.Stage == CompiledProfilePromotionStage.Supported));
         });
     }

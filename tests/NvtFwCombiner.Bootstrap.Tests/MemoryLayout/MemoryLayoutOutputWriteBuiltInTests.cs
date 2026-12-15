@@ -181,8 +181,7 @@ public sealed class MemoryLayoutOutputWriteBuiltInTests
 
     private static ProjectionFixture Fixture((CompiledComposition Composition, MetadataPlanDefinition MetadataPlan) profile)
     {
-        MapBoundV2CompilationContext context = Assert.IsType<MapBoundV2CompilationContext>(profile.Composition.V2Details.Provenance.Context, exactMatch: false);
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = context.ResolvedMap;
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = BuiltInCompositionTestProfiles.ReadFixtureMetadataMap(profile.Composition);
         CapabilityRouteIdentity route = new(resolved.MemberId, profile.Composition.V2Details.ExperienceId,
             profile.Composition.V2Details.IcNumberInputMode is null ? "selector-free" : "1-ic", resolved.ImageMap.MapId);
         ResolvedCapability capability = Capability(route, profile.Composition, profile.MetadataPlan);

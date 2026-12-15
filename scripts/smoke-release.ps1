@@ -952,11 +952,13 @@ try {
     else { $null }
     $RequiresCombinerRuntime = $false
     $RequiresPrebuiltCatalog = $false
+    $RequiresCatalogProbe = $false
     $ProductVersion = $null
     if ($null -ne $ManifestVersion -or $manifest.PSObject.Properties.Name -contains 'sourceTag') {
         $ProductVersion = Get-ReleaseProductVersion $manifest
         $RequiresCombinerRuntime = $ProductVersion -ge [version]'1.1.8'
-        $RequiresPrebuiltCatalog = $ProductVersion -ge [version]'1.1.13'
+        $RequiresCatalogProbe = $ProductVersion -ge [version]'1.1.13'
+        $RequiresPrebuiltCatalog = $RequiresCatalogProbe -and $ProductVersion -lt [version]'1.3.0'
         # Every published package (up to 1.2.1) predates the public confidential-reference manifest.
         if ($ProductVersion -ge [version]'1.2.2') {
             Assert-PublicReferenceInventory -Manifest $manifest -ProductVersion $ProductVersion
@@ -1097,76 +1099,84 @@ try {
     if ($RequiresPrebuiltCatalog) {
         Assert-PrebuiltCatalogManifestEntry -Entries @($manifest.files)
     }
-    $PackageTrustIndexEntries = @(
-        $DeclaredBuiltInProfileEntries | Where-Object {
-            ([string]$_.path) -eq $PackageTrustIndexPackagePath
+    if ($null -eq $ProductVersion -or $ProductVersion -lt [version]'1.3.0') {
+        $PackageTrustIndexEntries = @(
+            $DeclaredBuiltInProfileEntries | Where-Object {
+                ([string]$_.path) -eq $PackageTrustIndexPackagePath
+            }
+        )
+        if ($PackageTrustIndexEntries.Count -ne 1) {
+            throw 'Release manifest must contain exactly one package trust index.'
         }
-    )
-    if ($PackageTrustIndexEntries.Count -ne 1) {
-        throw 'Release manifest must contain exactly one package trust index.'
-    }
-    $PackageTrustIndexPath = Join-Path $packageRoot $PackageTrustIndexPackagePath
-    if ((Get-LowerSha256 -Path $PackageTrustIndexPath) -ne $ApprovedPackageTrustIndexSha256) {
-        throw 'Release package trust index does not match the exact reviewed identity.'
-    }
-    $PackageTrustIndex = Get-Content -LiteralPath $PackageTrustIndexPath -Raw |
-        ConvertFrom-Json -Depth 32
-    if ([string]$PackageTrustIndex.schemaVersion -ne '1.5' -or
-        [string]$PackageTrustIndex.trustAnchorBindingId -ne 'built-in-profile-bundle-v2') {
-        throw 'Release package trust index has an unsupported schema or trust anchor.'
-    }
-    $BuiltInProfileBundleManifests = @(
-        $DeclaredBuiltInProfileEntries | Where-Object {
-            ([string]$_.path) -match '^profiles/built-in/[^/]+/profile-bundle\.json$'
+        $PackageTrustIndexPath = Join-Path $packageRoot $PackageTrustIndexPackagePath
+        if ((Get-LowerSha256 -Path $PackageTrustIndexPath) -ne $ApprovedPackageTrustIndexSha256) {
+            throw 'Release package trust index does not match the exact reviewed identity.'
         }
-    )
-    if ($BuiltInProfileBundleManifests.Count -eq 0) {
-        throw 'Release manifest has no built-in profile bundle manifest.'
-    }
-    $IndexedManifestPaths = @(
-        @($PackageTrustIndex.bundles) | ForEach-Object {
-            "profiles/built-in/$([string]$_.bundleDirectory)/profile-bundle.json"
-        } | Sort-Object
-    )
-    $DeclaredManifestPaths = @(
-        $BuiltInProfileBundleManifests | ForEach-Object { [string]$_.path } | Sort-Object
-    )
-    if (Compare-Object -ReferenceObject $IndexedManifestPaths -DifferenceObject $DeclaredManifestPaths) {
-        throw 'Release package trust index and bundle manifest inventory differ.'
-    }
-    foreach ($TrustEntry in @($PackageTrustIndex.bundles)) {
-        $BundleDirectory = [string]$TrustEntry.bundleDirectory
-        if ($BundleDirectory -notmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$') {
-            throw "Release package trust index has an unsafe bundle directory '$BundleDirectory'."
+        $PackageTrustIndex = Get-Content -LiteralPath $PackageTrustIndexPath -Raw |
+            ConvertFrom-Json -Depth 32
+        if ([string]$PackageTrustIndex.schemaVersion -ne '1.5' -or
+            [string]$PackageTrustIndex.trustAnchorBindingId -ne 'built-in-profile-bundle-v2') {
+            throw 'Release package trust index has an unsupported schema or trust anchor.'
         }
-        $BundleRoot = Join-Path $packageRoot "profiles/built-in/$BundleDirectory"
-        $BundleManifestPath = Join-Path $BundleRoot 'profile-bundle.json'
-        $BundleManifest = Get-Content -LiteralPath $BundleManifestPath -Raw | ConvertFrom-Json
-        $BundleEntries = @($BundleManifest.entries)
-        if ($BundleEntries.Count -eq 0 -or
-            [string]$BundleManifest.schemaVersion -ne [string]$TrustEntry.bundleSchemaVersion -or
-            [string]$BundleManifest.bundleVersion -ne [string]$TrustEntry.bundleVersion -or
-            [string]$BundleManifest.contentHash -ne [string]$TrustEntry.contentHash -or
-            [string]$BundleManifest.trustAnchorBindingId -ne [string]$PackageTrustIndex.trustAnchorBindingId -or
-            [string]$BundleManifest.hashAlgorithm -ne 'sha256-rfc8785-entry-array-v1' -or
-            (Get-ProfileBundleEntryArrayHash -Entries $BundleEntries) -ne [string]$BundleManifest.contentHash) {
-            throw "Release built-in profile bundle '$BundleDirectory' differs from its trust-index identity."
+        $BuiltInProfileBundleManifests = @(
+            $DeclaredBuiltInProfileEntries | Where-Object {
+                ([string]$_.path) -match '^profiles/built-in/[^/]+/profile-bundle\.json$'
+            }
+        )
+        if ($BuiltInProfileBundleManifests.Count -eq 0) {
+            throw 'Release manifest has no built-in profile bundle manifest.'
         }
-        foreach ($BundleEntry in $BundleEntries) {
-            $EntryPath = [string]$BundleEntry.path
-            Assert-SafeProfileBundlePath -RelativePath $EntryPath
-            $EntryFile = Join-Path $BundleRoot $EntryPath.Replace('/', [IO.Path]::DirectorySeparatorChar)
-            if (-not (Test-Path -LiteralPath $EntryFile -PathType Leaf) -or
-                [string]$BundleEntry.contentHash -notmatch '^[0-9a-f]{64}$' -or
-                (Get-LowerSha256 -Path $EntryFile) -ne [string]$BundleEntry.contentHash) {
-                throw "Release built-in profile bundle file hash differs: $BundleDirectory/$EntryPath"
+        $IndexedManifestPaths = @(
+            @($PackageTrustIndex.bundles) | ForEach-Object {
+                "profiles/built-in/$([string]$_.bundleDirectory)/profile-bundle.json"
+            } | Sort-Object
+        )
+        $DeclaredManifestPaths = @(
+            $BuiltInProfileBundleManifests | ForEach-Object { [string]$_.path } | Sort-Object
+        )
+        if (Compare-Object -ReferenceObject $IndexedManifestPaths -DifferenceObject $DeclaredManifestPaths) {
+            throw 'Release package trust index and bundle manifest inventory differ.'
+        }
+        foreach ($TrustEntry in @($PackageTrustIndex.bundles)) {
+            $BundleDirectory = [string]$TrustEntry.bundleDirectory
+            if ($BundleDirectory -notmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$') {
+                throw "Release package trust index has an unsafe bundle directory '$BundleDirectory'."
+            }
+            $BundleRoot = Join-Path $packageRoot "profiles/built-in/$BundleDirectory"
+            $BundleManifestPath = Join-Path $BundleRoot 'profile-bundle.json'
+            $BundleManifest = Get-Content -LiteralPath $BundleManifestPath -Raw | ConvertFrom-Json
+            $BundleEntries = @($BundleManifest.entries)
+            if ($BundleEntries.Count -eq 0 -or
+                [string]$BundleManifest.schemaVersion -ne [string]$TrustEntry.bundleSchemaVersion -or
+                [string]$BundleManifest.bundleVersion -ne [string]$TrustEntry.bundleVersion -or
+                [string]$BundleManifest.contentHash -ne [string]$TrustEntry.contentHash -or
+                [string]$BundleManifest.trustAnchorBindingId -ne [string]$PackageTrustIndex.trustAnchorBindingId -or
+                [string]$BundleManifest.hashAlgorithm -ne 'sha256-rfc8785-entry-array-v1' -or
+                (Get-ProfileBundleEntryArrayHash -Entries $BundleEntries) -ne [string]$BundleManifest.contentHash) {
+                throw "Release built-in profile bundle '$BundleDirectory' differs from its trust-index identity."
+            }
+            foreach ($BundleEntry in $BundleEntries) {
+                $EntryPath = [string]$BundleEntry.path
+                Assert-SafeProfileBundlePath -RelativePath $EntryPath
+                $EntryFile = Join-Path $BundleRoot $EntryPath.Replace('/', [IO.Path]::DirectorySeparatorChar)
+                if (-not (Test-Path -LiteralPath $EntryFile -PathType Leaf) -or
+                    [string]$BundleEntry.contentHash -notmatch '^[0-9a-f]{64}$' -or
+                    (Get-LowerSha256 -Path $EntryFile) -ne [string]$BundleEntry.contentHash) {
+                    throw "Release built-in profile bundle file hash differs: $BundleDirectory/$EntryPath"
+                }
             }
         }
+        if ($RequiresPrebuiltCatalog) {
+            Assert-PackagedPrebuiltCatalog `
+                -PackageRoot $packageRoot `
+                -ApprovedTrustIndexSha256 $ApprovedPackageTrustIndexSha256
+        }
     }
-    if ($RequiresPrebuiltCatalog) {
-        Assert-PackagedPrebuiltCatalog `
-            -PackageRoot $packageRoot `
-            -ApprovedTrustIndexSha256 $ApprovedPackageTrustIndexSha256
+    else {
+        $DeclaredProfilePaths = @($DeclaredBuiltInProfileEntries | ForEach-Object { [string]$_.path } | Sort-Object)
+        if (Compare-Object -ReferenceObject $ApprovedRuntimeCatalogPackagePaths -DifferenceObject $DeclaredProfilePaths) {
+            throw 'Release manifest built-in runtime catalog files differ from the approved allowlist.'
+        }
     }
     $DeclaredRuntimeCatalogPaths = @(
         $DeclaredBuiltInProfileEntries |
@@ -1231,7 +1241,7 @@ try {
         -Provenance (Get-Content -LiteralPath $receiptProvenancePath -Raw | ConvertFrom-Json) `
         -ApplicationPath $applicationPath -StagingRoot $smokeRoot
 
-    if ($RequiresPrebuiltCatalog) {
+    if ($RequiresCatalogProbe) {
         $ProbeOutputPath = Join-Path $smokeRoot 'profile-catalog-probe.stdout'
         $ProbeErrorPath = Join-Path $smokeRoot 'profile-catalog-probe.stderr'
         $ProbeProcess = Start-Process -FilePath $applicationPath `

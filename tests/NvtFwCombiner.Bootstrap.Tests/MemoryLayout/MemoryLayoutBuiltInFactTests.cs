@@ -173,19 +173,26 @@ public sealed class MemoryLayoutBuiltInFactTests
     private static ProjectionFixture BuiltInFixture(
         (CompiledComposition Composition, MetadataPlanDefinition MetadataPlan) profile)
     {
-        MapBoundV2CompilationContext context = Assert.IsType<MapBoundV2CompilationContext>(
-            profile.Composition.V2Details.Provenance.Context, exactMatch: false);
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = context.ResolvedMap;
-        var route = new CapabilityRouteIdentity(resolved.MemberId, profile.Composition.V2Details.ExperienceId,
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = BuiltInCompositionTestProfiles.ReadFixtureMetadataMap(profile.Composition);
+        CapabilityRouteIdentity route = new(resolved.MemberId, profile.Composition.V2Details.ExperienceId,
             profile.Composition.V2Details.IcNumberInputMode is null ? "selector-free" : "1-ic", resolved.ImageMap.MapId);
-        CanonicalCapabilityCompilationContract? contract = context is RuntimeReferenceReplaceV2CompilationContext
-            ? new CanonicalCapabilityCompilationContract(profile.Composition.V2Details.ProfileId,
-                profile.Composition.V2Details.ProfileVersion, profile.Composition.V2Details.Provenance.Bundle.ContentHash,
-                [resolved.ImageMap.MapId], CapabilityDefinitionFingerprint.RuntimeReferenceReplaceCompilerSemanticId,
-                profile.Composition.Plan.OrderedOperations
-                    .Where(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor)
-                    .Select(static operation => $"postbuild-processor:{operation.ExternalProcessorInvocation!.ProcessorId}"))
-            : null;
+        CanonicalCapabilityCompilationContract? contract = null;
+        if (profile.Composition.V2Details.ExperienceId == ExperienceIds.CtrlRamReplace)
+        {
+            V2CompiledCompositionDetails details = profile.Composition.V2Details;
+            MetadataPlanSourceIdentity source = Assert.IsType<MetadataPlanSourceIdentity>(profile.MetadataPlan.SourceIdentity);
+            contract = new CanonicalCapabilityCompilationContract(details.ProfileId, details.ProfileVersion,
+                details.Provenance.DefinitionContentHash, [resolved.ImageMap.MapId],
+                CapabilityDefinitionFingerprint.RuntimeReferenceReplaceCompilerSemanticId,
+                ["postbuild-processor:nfc.nt51923.ctrlram-postbuild-v1",
+                    "report-metadata-map:nt51923-standard-merge-256k",
+                    $"report-metadata-profile:{source.ProfileId}@{source.ProfileVersion}",
+                    $"report-metadata-bundle:{source.TrustedDefinitionSha256}",
+                    "report-metadata-slot:tp-input<-reference-base"])
+            {
+                IcSourceTree = details.Provenance.IcIdentity?.Tree,
+            };
+        }
         ResolvedCapability capability = Capability(route, profile.Composition, profile.MetadataPlan, contract);
         return new ProjectionFixture(route, capability, capability.CompiledComposition, resolved,
             resolved.ImageMap.Regions[0], resolved.ImageMap.Regions[^1]);

@@ -49,10 +49,10 @@ public sealed partial class IcFileDeclarationBoundaryTests
             "new ByteRange(0, region.Range.Length); byte fill = 0xFF;"));
     }
 
-    /// <summary>V2 callers reuse native compatibility admission instead of rebuilding its geometry.</summary>
+    /// <summary>IC callers reuse native compatibility admission instead of rebuilding its geometry.</summary>
     [Theory]
-    [InlineData("src/NvtFwCombiner.Profiles/V2/TrustedProfileBundleCatalog.BankDefinitions.cs")]
-    [InlineData("src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.RuntimeReferenceReplace.Banks.cs")]
+    [InlineData("src/NvtFwCombiner.Profiles/IcFiles/IcRuleCompiler.BankReplace.cs")]
+    [InlineData("src/NvtFwCombiner.Profiles/IcFiles/IcRuleCompiler.BankReplace.Reference.cs")]
     public void NativeFirmwareConfigGeometryStaysInItsAdmissionOwner(string path)
     {
         ArgumentNullException.ThrowIfNull(path);

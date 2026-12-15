@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -29,7 +29,7 @@ internal static partial class IcContractProjector
                 selection.Plan.Mark, "rule.compile.current-plan-mismatch"));
         }
         CompositionPlan plan = ((IcFileResult<IcCompiledRulePlan>.Success)enabled).Value.Plan;
-        CompiledComposition composition = V2CompositionPlanCompiler.MaterializeComposition(plan, admitted.V2Details,
+        CompiledComposition composition = CompositionOperationAdmission.MaterializeComposition(plan, admitted.V2Details,
             admitted.Eligibility == CompiledCompositionEligibility.V2RuntimeExecutable);
         if (admitted.Eligibility == CompiledCompositionEligibility.InputInspectionOnly)
         {

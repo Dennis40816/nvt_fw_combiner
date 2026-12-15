@@ -7,6 +7,7 @@ import pytest
 
 from scripts.check_ic_files import HERE, ROOT, Tree, fallback_schema_check, load_documents
 from scripts.ic_files import Schemas
+from scripts.ic_files_metadata_envelopes import frozen_values
 
 
 def _canonical_key(region, space):
@@ -23,8 +24,9 @@ def _source_key(region, aliases):
 
 def test_ic_files_physical_constraints_match_complete_family_geometry():
     canonical = defaultdict(list)
-    for path in (ROOT / "profiles/built-in").glob("**/families/*.json"):
-        family = json.loads(path.read_text(encoding="utf-8-sig"))
+    for path, family in frozen_values(ROOT)["documents"].items():
+        if "/families/" not in path:
+            continue
         sets = {item["regionSetId"]: item for item in family.get("regionSets", [])}
         for image in family.get("imageMaps", []):
             # Family aliases and template instances are resolved by the product compiler.

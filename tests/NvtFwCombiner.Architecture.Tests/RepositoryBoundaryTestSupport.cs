@@ -31,13 +31,11 @@ internal static partial class RepositoryBoundaryTestSupport
 
     internal static string[] ReadPackageRegistrationIcIds(string workflowId)
     {
-        using var index = JsonDocument.Parse(
-            ReadText("profiles/built-in/package-trust-index.json"));
+        using JsonDocument index = JsonDocument.Parse(
+            ReadText("docs/contracts/canonical-capability-policy-v1.json"));
         return
         [
-            .. index.RootElement.GetProperty("bundles")
-                .EnumerateArray()
-                .SelectMany(static bundle => bundle.GetProperty("runtimeRegistrations").EnumerateArray())
+            .. index.RootElement.GetProperty("routes").EnumerateArray()
                 .Where(registration => StringComparer.Ordinal.Equals(
                     registration.GetProperty("workflowId").GetString(),
                     workflowId))

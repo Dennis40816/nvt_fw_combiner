@@ -13,8 +13,6 @@ public sealed partial class IcRuleRouteComparisonTests
     private const string LdcPublicationAbKey = "Publication|route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k";
     private const string LdcAbWithoutDpKey = "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|without=dp-ab-input";
 
-    private const string LdcPaste512Route = "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k";
-    private const string LdcPaste1024Route = "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k";
 
     // Commit d1222b7cf: the 512k/1024k plan pastes the primary LDC windows after the DP/TP overlay, with or
     // without a selected LDC, so its access requirement states that plan instead of the V2 overlay-only text.
@@ -22,11 +20,6 @@ public sealed partial class IcRuleRouteComparisonTests
         "Owner-approved DP Perspective merge writes the full DP container, then the declared TP overlay only.",
         "Overlay the whole DP and declared TP window, then paste optional primary LDC windows at the same flash addresses. " +
         "TP [0xA000, 0x37000) and LDC windows are disjoint, so this equals DP then LDC then TP; the 0x37000 page stays DP.");
-
-    private static PlanDifference[] LdcPasteAccessDifferences(string routeId)
-    {
-        return routeId is LdcPaste512Route or LdcPaste1024Route ? [LdcPasteAccessReason] : [];
-    }
 
     private static PlanDifference[] ExpectedLdcDifferences(string key)
     {

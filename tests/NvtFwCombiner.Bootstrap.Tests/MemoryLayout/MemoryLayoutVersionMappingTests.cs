@@ -79,8 +79,7 @@ public sealed class MemoryLayoutVersionMappingTests
         }
         var plan = new CompositionPlan(baseline.OutputInitialization, baseline.AddressSpaces, operations);
         var composition = CompiledComposition.CreateV2RuntimeExecutable(plan, original.V2Details);
-        var context = (MapBoundV2CompilationContext)composition.V2Details.Provenance.Context;
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = context.ResolvedMap;
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = BuiltInCompositionTestProfiles.ReadFixtureMetadataMap(composition);
         var route = new CapabilityRouteIdentity(resolved.MemberId, composition.V2Details.ExperienceId,
             "selector-free", resolved.ImageMap.MapId);
         ResolvedCapability capability = Capability(route, composition, metadata);

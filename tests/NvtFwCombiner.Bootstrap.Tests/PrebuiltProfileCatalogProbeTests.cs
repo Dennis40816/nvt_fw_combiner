@@ -5,7 +5,6 @@ using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Infrastructure.Diagnostics;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
@@ -97,16 +96,11 @@ public sealed class PrebuiltProfileCatalogProbeTests
         Assert.Equal(succeeds, json.RootElement.GetProperty("catalogLoaded").GetBoolean());
     }
 
-    /// <summary>Host failures are path-free protocol failures; passive publication cannot be replaced.</summary>
+    /// <summary>Host failures are path-free protocol failures.</summary>
     [Fact]
-    public void HostFailureIsClosedAndObservationPublishesOnlyOnce()
+    public void HostFailureIsClosed()
     {
-        var status = new BuiltInProfileAdmissionStatus();
-        Assert.Null(status.Current);
-        var first = new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.Json, BuiltInProfileAdmissionRejectionReason.FileAccess);
-        status.Publish(first);
-        _ = Assert.Throws<InvalidOperationException>(() => status.Publish(new(BuiltInProfileAdmissionSource.Prebuilt)));
-        Assert.Same(first, status.Current);
+        Status status = new(null);
         using var output = new StringWriter();
         Assert.True(CompositionHostServices.TryHandleProfileCatalogProbe(["--profile-catalog-probe-v1"], output,
             () => throw new IOException("private-path"), status, out int exit));

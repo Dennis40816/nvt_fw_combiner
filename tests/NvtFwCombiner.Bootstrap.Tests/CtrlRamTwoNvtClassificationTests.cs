@@ -268,7 +268,7 @@ public sealed partial class CtrlRamTwoNvtClassificationTests
             {
                 continue;
             }
-            int[] counts = [.. layout.V2Details.Provenance.ResolvedMap.ImageMap.Regions
+            int[] counts = [.. layout.V2Details.Provenance.PhysicalContext.Geometry.Regions
                 .Where(static region => region.RegionId is "a-bank" or "b-bank")
                 .OrderBy(static region => region.Range.Start)
                 .Select(region => BankMarkerCount(layout, reference, region.Range))];

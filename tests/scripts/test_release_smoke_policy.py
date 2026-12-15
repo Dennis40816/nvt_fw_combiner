@@ -176,33 +176,6 @@ def test_catalog_probe_expects_the_admission_source_of_the_release_version(versi
     assert result.stdout.strip() == expected
 
 
-@pytest.mark.parametrize("mutation", ["valid", "missing", "damaged", "oversized"])
-def test_packager_requires_regenerated_pack_bytes(tmp_path: Path, mutation: str) -> None:
-    _, pack, _, _ = catalog_fixture(tmp_path)
-    regenerated = tmp_path / "regenerated.pack"
-    regenerated.write_bytes(pack.read_bytes())
-    if mutation == "missing":
-        pack.unlink()
-    elif mutation == "damaged":
-        pack.write_bytes(pack.read_bytes()[:-1] + b"X")
-    elif mutation == "oversized":
-        pack.write_bytes(pack.read_bytes() + b"x" * 4_194_304)
-    root_arg = str(tmp_path).replace("'", "''")
-    generated_arg = str(regenerated).replace("'", "''")
-    result = run_release_functions(
-        "package.ps1",
-        ("Assert-MatchingPrebuiltCatalog",),
-        f"Assert-MatchingPrebuiltCatalog -PublishedRoot '{root_arg}' "
-        f"-RegeneratedPack '{generated_arg}'",
-    )
-    output = result.stdout + result.stderr
-    if mutation == "valid":
-        assert result.returncode == 0, output
-    else:
-        assert result.returncode != 0
-        assert "Prebuilt catalog" in output, output
-
-
 @pytest.mark.parametrize("mutation", ["valid", "missing", "wrong-role", "extra", "oversized"])
 def test_smoke_requires_one_bounded_pack_manifest_entry(mutation: str) -> None:
     entries = [

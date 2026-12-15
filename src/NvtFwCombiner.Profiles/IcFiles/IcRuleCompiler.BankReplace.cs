@@ -4,7 +4,6 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.Composition;
-using NvtFwCombiner.Profiles.V2;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
@@ -278,13 +277,13 @@ internal static partial class IcRuleCompiler
             transform, OverlapPolicy.ReplaceExisting, "Declared IC bank-local address rebase."))];
         if (declaration is null)
         {
-            return V2BankReferenceStages.AssembleBankReferencePlan(request.Reference, banks, capacity, delta, relocation);
+            return BankReferenceAdmission.AssembleBankReferencePlan(request.Reference, banks, capacity, delta, relocation);
         }
 
         if (!banks.Any(static bank => bank.BankInstanceId == "b-bank"))
         {
             // The shared assembly never appends a finalizer for A-only. No command is synthesized.
-            return V2BankReferenceStages.AssembleBankReferencePlan(request.Reference, banks, capacity, delta, [], partialSliceTrace: true);
+            return BankReferenceAdmission.AssembleBankReferencePlan(request.Reference, banks, capacity, delta, [], partialSliceTrace: true);
         }
 
         if (!request.BaseRequest.Processors.TryGetValue(declaration.Id, out IcResolvedProcessor? processor))
@@ -306,7 +305,7 @@ internal static partial class IcRuleCompiler
         BankReferenceAdmission.ValidatePartialBankFinalizer(finalizer, delta, selection.Layout.Size.Length!.Value);
         // Reference admission identified exactly one DIFF address to restore.
         CompositionOperation diff = relocation.Where((_, index) => rebases[index].Restore).First();
-        return V2BankReferenceStages.AssemblePartialBankReferencePlan(request.Reference, banks, capacity, delta, diff,
+        return BankReferenceAdmission.AssemblePartialBankReferencePlan(request.Reference, banks, capacity, delta, diff,
             finalizer, [.. rebases.Where(static item => !item.Restore).Select(static item => item.LocalRange)]);
 
         string InstanceId(string bankId)

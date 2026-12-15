@@ -825,10 +825,10 @@ class CoveragePolicyTests(unittest.TestCase):
         )
 
     def test_resolves_build_tool_sources_under_eng(self) -> None:
-        # ADR 0077 B2 builds the catalog generator under eng/; its sources join coverage reports.
+        # Build-tool source paths remain repository-relative even when a tool has no product project.
         self.assertEqual(
-            "eng/prebuilt-profile-catalog/Program.cs",
-            _relative_source_path("eng/prebuilt-profile-catalog/Program.cs", self.root),
+            "eng/example/Program.cs",
+            _relative_source_path("eng/example/Program.cs", self.root),
         )
         with self.assertRaisesRegex(ValueError, "outside the repository root"):
             _relative_source_path("eng/../../outside.cs", self.root)

@@ -50,7 +50,7 @@
           "causeVerification": "not-independently-verified",
           "evidence": [
             "testdata/golden/canonical/NT51951/ctrlram-replace/fw2.0.0/cascade-2/nt51951-fw200-cascade2-auto-prj-599-20260731/provenance/case.json#allowedByteDifferenceContract",
-            "profiles/built-in/nt51950-ctrlram-replace-candidate/families/nt51950-ctrlram-replace.json#header-crc-a11c"
+            "profiles/ic-files/ic/nt51950.yaml#header-crc-a11c"
           ]
         },
         {
@@ -61,7 +61,7 @@
           "causeVerification": "not-independently-verified",
           "evidence": [
             "testdata/golden/canonical/NT51951/ctrlram-replace/fw2.0.0/cascade-2/nt51951-fw200-cascade2-auto-prj-599-20260731/provenance/case.json#allowedByteDifferenceContract",
-            "profiles/built-in/nt51950-ctrlram-replace-candidate/families/nt51950-ctrlram-replace.json#header-crc-a130"
+            "profiles/ic-files/ic/nt51950.yaml#header-crc-a130"
           ]
         },
         {
@@ -72,7 +72,7 @@
           "causeVerification": "not-independently-verified",
           "evidence": [
             "testdata/golden/canonical/NT51951/ctrlram-replace/fw2.0.0/cascade-2/nt51951-fw200-cascade2-auto-prj-599-20260731/provenance/case.json#allowedByteDifferenceContract",
-            "profiles/built-in/nt51950-ctrlram-replace-candidate/families/nt51950-ctrlram-replace.json#header-copy"
+            "profiles/ic-files/ic/nt51950.yaml#header-copy"
           ]
         },
         {
@@ -83,7 +83,7 @@
           "causeVerification": "not-independently-verified",
           "evidence": [
             "testdata/golden/canonical/NT51951/ctrlram-replace/fw2.0.0/cascade-2/nt51951-fw200-cascade2-auto-prj-599-20260731/provenance/case.json#allowedByteDifferenceContract",
-            "profiles/built-in/nt51950-ctrlram-replace-candidate/families/nt51950-ctrlram-replace.json#header-copy"
+            "profiles/ic-files/ic/nt51950.yaml#header-copy"
           ]
         },
         {
@@ -94,7 +94,7 @@
           "causeVerification": "supported-by-cited-evidence",
           "evidence": [
             "testdata/golden/canonical/NT51950/ctrlram-replace/fw2.0.0/cascade-2/nt51950-cascade2-geometry-nt51951-auto-prj-599-alias/provenance/case.json#alias.factScope",
-            "profiles/built-in/nt51950-ctrlram-replace-candidate/families/nt51950-ctrlram-replace.json#diff-ctrlram",
+            "profiles/ic-files/ic/nt51950.yaml#diff-ctrlram",
             "docs/handoff/1.1.12/parity/explanations.json"
           ]
         }

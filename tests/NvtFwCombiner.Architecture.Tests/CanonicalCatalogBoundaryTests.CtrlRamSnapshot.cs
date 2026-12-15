@@ -7,7 +7,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
     public void CtrlRamRuntimeReferenceRouteReusesItsCompilationBaseSnapshot()
     {
         string context = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Context.cs");
-        string v2 = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.V2.cs");
         string source = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Source.cs");
         string ic = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Ic.cs");
         string icAb = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Ic.Ab.cs");
@@ -42,7 +41,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
             StringComparison.Ordinal);
         Assert.Contains("FirmwareArtifactPayload referencePayload", ic, StringComparison.Ordinal);
         Assert.Contains("new(CompositionAddressSpaceIds.ReferenceBase, context.BaseBytes)", source, StringComparison.Ordinal);
-        foreach (string adapter in new[] { v2, source, ic, icAb })
+        foreach (string adapter in new[] { source, ic, icAb })
         {
             Assert.DoesNotContain("File.ReadAllBytes", adapter, StringComparison.Ordinal);
         }

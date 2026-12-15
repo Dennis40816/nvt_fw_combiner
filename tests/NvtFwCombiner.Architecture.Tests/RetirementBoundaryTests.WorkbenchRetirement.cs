@@ -176,13 +176,8 @@ public sealed partial class RetirementBoundaryTests
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal),
         ];
-        // IcRuleCompiler is the approved 1.3.0 migration seam to one rule pipeline.
-        // Move shared V2BankReferenceStages out of V2 before removing Profiles/V2.
-        // Remove V2CompositionPlanCompiler from this list and delete the seam gate.
-        // IcRuleInputGeometry is the temporary IC declaration path parallel to V2
-        // input geometry; delete the V2 path when its last declaration caller retires.
         Assert.Equal(
-            ["AbAdditionalDeliveryCompiler", "IcRuleCompiler", "LegacyCombinerPostbuildPlanCompiler", "V2CompositionPlanCompiler"],
+            ["AbAdditionalDeliveryCompiler", "IcRuleCompiler", "LegacyCombinerPostbuildPlanCompiler"],
             compilerTypes);
 
         Assert.Empty(WorkflowSpecificExecutionTypeRegex().Matches(production));
@@ -197,22 +192,6 @@ public sealed partial class RetirementBoundaryTests
         Assert.Equal(
             ["BuiltInCanonicalCapabilityPolicy", "CanonicalCapabilityCatalog"],
             capabilityFactOwners);
-    }
-
-    /// <summary>Keeps the second rule compiler unreachable from production until the V2 compiler is deleted.</summary>
-    [Fact]
-    public void IcRuleCompilerStaysInsideItsMigrationSeam()
-    {
-        string[] seamOwners = ["IcRuleCompiler", "IcFileTreeLoader", "IcRuleSelector"];
-        string[] callers =
-        [
-            .. Directory.GetFiles(Path.Combine(Root.FullName, "src"), "*.cs", SearchOption.AllDirectories)
-                .Where(static path => !HasPathSegment(path, "obj"))
-                .Where(path => seamOwners.Any(owner => File.ReadAllText(path).Contains(owner, StringComparison.Ordinal)))
-                .Where(path => !IsAllowedRuleSeamCaller(Path.GetRelativePath(Root.FullName, path))),
-        ];
-
-        Assert.Empty(callers);
     }
 
     [System.Text.RegularExpressions.GeneratedRegex(

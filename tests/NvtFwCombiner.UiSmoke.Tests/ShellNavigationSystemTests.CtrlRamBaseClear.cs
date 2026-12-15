@@ -1,7 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
@@ -20,8 +19,7 @@ public sealed partial class ShellNavigationSystemTests
     public async Task CtrlRamClearDuringOutputPreparationRejectsLateOpen(
         bool ab, bool preserveOtherSelections)
     {
-        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
-            true, BuiltInCanonicalCapabilityPolicy.Load(), TestContext.Current.CancellationToken);
+        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(TestContext.Current.CancellationToken);
         HeldOutputPreparation naming = new(host.CompositionOutputNaming);
         PresentationHostServices services = PresentationTestHost.CreateServices(
             "test", host, static authoring => authoring, outputNaming: naming);

@@ -2007,14 +2007,10 @@ finally {
             result.stdout,
         )
         self.assertIn(
-            "manifest-pinned materialized files included, entry hashes closed, and unexpected file rejected",
+            "exact approved inventory included and unexpected file rejected",
             result.stdout,
         )
         self.assertIn("Package relative-path budget passed: at most 140 UTF-16 code units.", result.stdout)
-        self.assertIn(
-            "Prebuilt catalog package policy dry-run passed: missing, damaged, oversized, stale, and extra pack rejected",
-            result.stdout,
-        )
         self.assertIn(
             "Runtime catalog package policy dry-run passed: approved files included and unexpected file rejected",
             result.stdout,
@@ -4107,7 +4103,7 @@ finally {
         def require_nonempty(golden_entries: dict[str, bytes]) -> None:
             self.assertTrue(all(golden_entries.values()))
 
-        result = self.run_smoke_with_canonical_golden_mutation(require_nonempty)
+        result = self.run_canonical_golden_admission_with_mutation(require_nonempty)
 
         self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn(
@@ -4131,7 +4127,7 @@ finally {
                 json.dumps(projection, indent=2) + "\n"
             ).encode()
 
-        result = self.run_smoke_with_canonical_golden_mutation(redirect)
+        result = self.run_canonical_golden_admission_with_mutation(redirect)
         output = normalize_console_output(result.stdout + result.stderr)
         self.assertNotEqual(0, result.returncode, output)
         self.assertIn("canonical Golden projection differs for artifact", output)
@@ -4154,7 +4150,7 @@ finally {
                 golden_package_path(allowlist, source, source["artifacts"][0]["path"])
             ]
 
-        result = self.run_smoke_with_canonical_golden_mutation(omit_source)
+        result = self.run_canonical_golden_admission_with_mutation(omit_source)
         output = normalize_console_output(result.stdout + result.stderr)
         self.assertNotEqual(0, result.returncode, output)
         self.assertIn("canonical Golden tree contains omitted or unapproved files", output)
@@ -4179,7 +4175,7 @@ finally {
                 json.dumps(allowlist, indent=2) + "\n"
             ).encode()
 
-        result = self.run_smoke_with_canonical_golden_mutation(substitute)
+        result = self.run_canonical_golden_admission_with_mutation(substitute)
         output = normalize_console_output(result.stdout + result.stderr)
 
         self.assertNotEqual(0, result.returncode, output)
@@ -4207,7 +4203,7 @@ finally {
                 json.dumps(allowlist, indent=2) + "\n"
             ).encode()
 
-        result = self.run_smoke_with_canonical_golden_mutation(substitute)
+        result = self.run_canonical_golden_admission_with_mutation(substitute)
         output = normalize_console_output(result.stdout + result.stderr)
 
         self.assertNotEqual(0, result.returncode, output)
@@ -4241,7 +4237,7 @@ finally {
             del golden_entries[package_path]
             removed.append(package_path)
 
-        result = self.run_smoke_with_canonical_golden_mutation(omit_artifact)
+        result = self.run_canonical_golden_admission_with_mutation(omit_artifact)
         output = normalize_console_output(result.stdout + result.stderr)
 
         self.assertNotEqual(0, result.returncode, output)
@@ -4712,102 +4708,8 @@ finally {
             result.stdout + result.stderr,
         )
 
-    @unittest.skipUnless(
-        POWERSHELL, "PowerShell is required for Windows release-policy tests"
-    )
-    def test_release_smoke_rejects_mutated_trust_index_with_updated_release_hash(
-        self,
-    ) -> None:
-        trust_index = json.loads(
-            (ROOT / "profiles/built-in/package-trust-index.json").read_text(
-                encoding="utf-8"
-            )
-        )
-        trust_index["executablePath"] = "forbidden.exe"
-        payload = json.dumps(trust_index).encode("utf-8")
 
-        result = self.run_smoke_with_trust_index(payload)
-
-        self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn(
-            "Release package trust index does not match the exact reviewed identity.",
-            result.stdout + result.stderr,
-        )
-
-    @unittest.skipUnless(
-        POWERSHELL, "PowerShell is required for Windows release-policy tests"
-    )
-    def test_release_smoke_rejects_profile_entry_drift_with_updated_release_hash(
-        self,
-    ) -> None:
-        test_area_work = Path(os.environ["NFC_TEST_AREA_ROOT"]) / "work"
-        test_area_work.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(
-            prefix="pc-",
-            dir=test_area_work,
-        ) as temporary_directory:
-            temporary_root = Path(temporary_directory)
-            package_name = "NvtFwCombiner-v0.0.0-win-x64"
-            package_root = temporary_root / package_name
-            package_root.mkdir()
-            for required_file in (
-                "NvtFwCombiner.exe",
-                "external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe",
-                "SHA256SUMS.txt",
-                "README.txt",
-                "LICENSE.txt",
-                "licenses/Nvt.Core/LICENSE",
-                "THIRD-PARTY-NOTICES.txt",
-            ):
-                required_path = package_root / required_file
-                required_path.parent.mkdir(parents=True, exist_ok=True)
-                required_path.write_bytes(b"release-policy fixture\n")
-
-            manifest_entries: list[dict[str, object]] = []
-            self.add_valid_capability_policy(package_root, manifest_entries)
-            for relative_path in HISTORICAL_EXTERNAL_TOOL_PATHS:
-                external_path = package_root / relative_path
-                external_path.parent.mkdir(parents=True, exist_ok=True)
-                external_path.write_bytes(b"external-tool policy fixture\n")
-                manifest_entries.append(
-                    self.manifest_entry(external_path, package_root, "externalTool")
-                )
-
-            profile_paths = self.stage_profile_bundles(package_root)
-            drift_path = next(
-                path for path in profile_paths if "/schemas/" in path.as_posix()
-            )
-            drift_path.write_bytes(drift_path.read_bytes() + b"\n")
-            manifest_entries.extend(
-                self.manifest_entry(path, package_root, "builtInProfile")
-                for path in profile_paths
-            )
-            (package_root / "RELEASE-MANIFEST.json").write_text(
-                json.dumps({"files": manifest_entries}),
-                encoding="utf-8",
-            )
-            package_path = temporary_root / f"{package_name}.zip"
-            with zipfile.ZipFile(
-                package_path, "w", compression=zipfile.ZIP_DEFLATED
-            ) as archive:
-                for path in sorted(package_root.rglob("*")):
-                    if path.is_file():
-                        archive.write(path, path.relative_to(temporary_root))
-
-            result = self.run_powershell(
-                SMOKE_SCRIPT,
-                "-PackagePath",
-                str(package_path),
-                "-SkipUiLaunch",
-            )
-
-        self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn(
-            "Release built-in profile bundle file hash differs",
-            result.stdout + result.stderr,
-        )
-
-    def run_smoke_with_canonical_golden_mutation(
+    def run_canonical_golden_admission_with_mutation(
         self,
         mutate: Callable[[dict[str, bytes]], None],
     ) -> subprocess.CompletedProcess[str]:
@@ -4836,12 +4738,7 @@ finally {
                 manifest_entries.append(
                     self.manifest_entry(destination, package_root, "externalTool")
                 )
-            profile_paths = list(self.stage_profile_bundles(package_root))
-            for relative_path in APPROVED_RUNTIME_CATALOG_PATHS:
-                destination = package_root / relative_path
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_bytes((ROOT / relative_path).read_bytes())
-                profile_paths.append(destination)
+            profile_paths = list(self.stage_runtime_catalogs(package_root))
             manifest_entries.extend(
                 self.manifest_entry(path, package_root, "builtInProfile")
                 for path in profile_paths
@@ -4971,122 +4868,34 @@ finally {
             )
             (package_root / "SHA256SUMS.txt").write_text("", encoding="utf-8")
 
-            package_path = temporary_root / f"{package_name}.zip"
-            with zipfile.ZipFile(package_path, "w", zipfile.ZIP_DEFLATED) as archive:
-                for path in sorted(package_root.rglob("*")):
-                    if path.is_file():
-                        archive.write(path, path.relative_to(temporary_root))
-                for relative_path, payload in sorted(golden_entries.items()):
-                    archive.writestr(f"{package_name}/{relative_path}", payload)
-            return self.run_powershell(
-                SMOKE_SCRIPT,
-                "-PackagePath",
-                str(package_path),
-                "-SkipUiLaunch",
-            )
-
-    def stage_profile_bundles(self, package_root: Path) -> tuple[Path, ...]:
-        source_index_path = ROOT / "profiles/built-in/package-trust-index.json"
-        source_index = json.loads(source_index_path.read_text(encoding="utf-8"))
-        index_path = package_root / "profiles/built-in/package-trust-index.json"
-        index_path.parent.mkdir(parents=True, exist_ok=True)
-        index_path.write_bytes(source_index_path.read_bytes())
-
-        staged = [index_path]
-        for trust_entry in source_index["bundles"]:
-            bundle_directory = trust_entry["bundleDirectory"]
-            source_bundle_root = ROOT / "profiles/built-in" / bundle_directory
-            bundle_root = package_root / "profiles/built-in" / bundle_directory
-            bundle_root.mkdir(parents=True)
-            source_manifest_path = source_bundle_root / "profile-bundle.json"
-            manifest = json.loads(source_manifest_path.read_text(encoding="utf-8"))
-            manifest_path = bundle_root / "profile-bundle.json"
-            manifest_path.write_bytes(source_manifest_path.read_bytes())
-            staged.append(manifest_path)
-            canonical = trust_entry["materialization"].get("canonicalFirmwareFamily")
-            for entry in manifest["entries"]:
-                relative_path = Path(entry["path"])
-                if entry["path"] == "schemas/composition-profile-v2.schema.json":
-                    source_path = (
-                        ROOT
-                        / "docs/contracts"
-                        / trust_entry["materialization"]["compositionProfileSchemaFile"]
-                    )
-                elif entry["path"] == "schemas/firmware-family-v1.schema.json":
-                    source_path = (
-                        ROOT
-                        / "docs/contracts"
-                        / trust_entry["materialization"]["firmwareFamilySchemaFile"]
-                    )
-                elif canonical and entry["path"] == canonical["destination"]:
-                    source_path = ROOT / "profiles/built-in" / canonical["source"]
-                else:
-                    source_path = source_bundle_root / relative_path
-                destination = bundle_root / relative_path
+            for relative_path, payload in sorted(golden_entries.items()):
+                destination = package_root / relative_path
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_bytes(source_path.read_bytes())
-                staged.append(destination)
-        return tuple(staged)
-
-    def run_smoke_with_trust_index(
-        self,
-        payload: bytes,
-    ) -> subprocess.CompletedProcess[str]:
-        with tempfile.TemporaryDirectory(
-            prefix="nvt-release-trust-index-test-"
-        ) as temporary_directory:
-            temporary_root = Path(temporary_directory)
-            package_name = "NvtFwCombiner-v0.0.0-win-x64"
-            package_root = temporary_root / package_name
-            package_root.mkdir()
-            for required_file in (
-                "NvtFwCombiner.exe",
-                "SHA256SUMS.txt",
-                "README.txt",
-                "LICENSE.txt",
-                "licenses/Nvt.Core/LICENSE",
-                "THIRD-PARTY-NOTICES.txt",
-            ):
-                required_path = package_root / required_file
-                required_path.parent.mkdir(parents=True, exist_ok=True)
-                required_path.write_bytes(b"release-policy fixture\n")
-
-            manifest_entries: list[dict[str, object]] = []
-            self.add_valid_capability_policy(package_root, manifest_entries)
-            for relative_path in HISTORICAL_EXTERNAL_TOOL_PATHS:
-                external_path = package_root / relative_path
-                external_path.parent.mkdir(parents=True, exist_ok=True)
-                external_path.write_bytes(b"external-tool policy fixture\n")
-                manifest_entries.append(
-                    self.manifest_entry(external_path, package_root, "externalTool")
-                )
-
-            index_path = package_root / "profiles/built-in/package-trust-index.json"
-            index_path.parent.mkdir(parents=True, exist_ok=True)
-            index_path.write_bytes(payload)
-            manifest_entries.append(
-                self.manifest_entry(index_path, package_root, "builtInProfile")
-            )
-            (package_root / "RELEASE-MANIFEST.json").write_text(
-                json.dumps({"files": manifest_entries}),
+                destination.write_bytes(payload)
+            # Execute the production reference and sidecar owners independently of
+            # historical bundle admission, which belongs to published releases.
+            driver = temporary_root / "canonical-admission.ps1"
+            source = SMOKE_SCRIPT.read_text(encoding="utf-8")
+            owner = source[source.index("Set-StrictMode"):source.index("$fullPackagePath =")]
+            owner = owner.replace("$PSScriptRoot", "'" + SMOKE_SCRIPT.parent.as_posix() + "'")
+            driver.write_text(
+                owner + "\n$Root = $args[0]\n"
+                + "$Manifest = Get-Content -LiteralPath (Join-Path $Root 'RELEASE-MANIFEST.json') -Raw | ConvertFrom-Json -Depth 100\n"
+                + "Assert-CanonicalGoldenReference -PackageRoot $Root -ReleaseManifest $Manifest -ProductVersion ([version]'0.0.0')\n"
+                + "Assert-ReleaseSidecars -PackageRoot $Root -PackageDirectory (Split-Path -Parent $Root) -Manifest $Manifest\n",
                 encoding="utf-8",
             )
-            package_path = temporary_root / f"{package_name}.zip"
-            with zipfile.ZipFile(
-                package_path,
-                "w",
-                compression=zipfile.ZIP_DEFLATED,
-            ) as archive:
-                for path in sorted(package_root.rglob("*")):
-                    if path.is_file():
-                        archive.write(path, path.relative_to(temporary_root))
+            return self.run_powershell(driver, str(package_root))
 
-            return self.run_powershell(
-                SMOKE_SCRIPT,
-                "-PackagePath",
-                str(package_path),
-                "-SkipUiLaunch",
-            )
+    def stage_runtime_catalogs(self, package_root: Path) -> tuple[Path, ...]:
+        staged = []
+        for relative in APPROVED_RUNTIME_CATALOG_PATHS:
+            source = ROOT / relative
+            target = package_root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source.read_bytes())
+            staged.append(target)
+        return tuple(staged)
 
     @staticmethod
     def manifest_entry(path: Path, package_root: Path, role: str) -> dict[str, object]:

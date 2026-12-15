@@ -11,7 +11,6 @@
              Link="UserScripts\Shared\%(Filename)%(Extension)" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\IUserScriptCatalogContractFixture.cs"
              Link="UserScripts\Shared\IUserScriptCatalogContractFixture.cs" />
-    <ProjectReference Include="..\..\eng\prebuilt-profile-catalog\NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj" />
     <Compile Include="..\NvtFwCombiner.TestSupport\LegacyCombinerPostbuildCatalogAlias.cs"
              Link="LegacyCombinerPostbuildCatalogAlias.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\VersionManagement\ManualTimeProvider.cs"

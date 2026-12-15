@@ -27,9 +27,7 @@ public sealed class MemoryLayoutAbVersionCarrierTests
     {
         (CompiledComposition composition, MetadataPlanDefinition metadata) =
             BuiltInCompositionTestProfiles.AbMerge(icId, mapVariantSetId, capacity, topologyCount);
-        MapBoundV2CompilationContext context = Assert.IsType<MapBoundV2CompilationContext>(
-            composition.V2Details.Provenance.Context, exactMatch: false);
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = context.ResolvedMap;
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = BuiltInCompositionTestProfiles.ReadFixtureMetadataMap(composition);
         var route = new CapabilityRouteIdentity(icId, ExperienceIds.AbMerge, "selector-free", resolved.ImageMap.MapId);
         ResolvedCapability capability = Capability(route, composition, metadata);
         var fixture = new ProjectionFixture(route, capability, capability.CompiledComposition, resolved,

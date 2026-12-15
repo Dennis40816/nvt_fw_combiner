@@ -7,7 +7,6 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
@@ -62,7 +61,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 "Only a topology-disambiguating runtime reference-replace profile may supply one immutable map-resolution artifact matching the reference binding identity and length."));
         }
         if (request.SourceEnvelope is { } envelope &&
-            !V2RuntimeReferenceAdmission.IsEnvelopeLengthValid(reference.ExactLengthBytes, envelope.LayoutTemplateCapacity))
+            !RuntimeReferenceMappingAdmission.IsEnvelopeLengthValid(reference.ExactLengthBytes, envelope.LayoutTemplateCapacity))
         {
             return DynamicFailure<CompiledComposition>(MapResolutionAdmission.CreateRuntimeReferenceEnvelopeMapSelectionIssue());
         }

@@ -7,20 +7,22 @@ import hashlib
 import json
 from pathlib import Path
 
+if __package__:
+    from .ic_files_metadata_envelopes import frozen_values
+else:
+    from ic_files_metadata_envelopes import frozen_values
+
 
 def validate(documents: dict, repository: Path, contracts: dict) -> None:
     owners = repository / "profiles" / "built-in"
-    trust = json.loads((owners / "package-trust-index.json").read_text(encoding="utf-8"))
+    frozen = frozen_values(repository)
     original = (owners / "ctrlram-postbuild-v2" / "catalog.json").read_bytes()
     postbuild = json.loads(original)
-    registrations = [r for b in trust["bundles"] for r in b.get("runtimeRegistrations", [])
+    registrations = [r for b in frozen["bundles"] for r in b.get("runtimeRegistrations", [])
                      if r["workflowId"] in ("standard-merge", "ab-merge")]
-    profiles = {p["profileId"]: p for b in trust["bundles"]
-                for path in (owners / b["bundleDirectory"] / "profiles").glob("*.json")
-                for p in [json.loads(path.read_text(encoding="utf-8"))]}
-    families = {family["familyId"]: family for b in trust["bundles"]
-                for path in (owners / b["bundleDirectory"] / "families").glob("*.json")
-                for family in [json.loads(path.read_text(encoding="utf-8"))]}
+    profiles = {p["profileId"]: p for p in frozen["documents"].values() if "profileId" in p}
+    families = {family["familyId"]: family for family in frozen["documents"].values()
+                if "familyId" in family}
     envelope_profiles = {identity for identity, profile in profiles.items()
                          if profile.get("sourceEnvelopeBinding") is not None}
     version_profiles = {identity for identity, profile in profiles.items()

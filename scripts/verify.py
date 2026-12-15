@@ -664,8 +664,6 @@ CI_BOOTSTRAP_PARTS["bootstrap-catalog-cli"] = tuple(
     f"NvtFwCombiner.Bootstrap.Tests.{type_name}."
     for type_name in (
         "IcFiles.IcRuleToolCommandComparisonTests",
-        "PrebuiltProfileCatalogEquivalenceTests",
-        "PrebuiltProfileCatalogRejectionTests",
         "AbMergeFormatRuntimeTests",
         "ReplaceCliCommandTests",
         "SavedRuleCliCommandTests",
@@ -1527,7 +1525,6 @@ def verify_confidential_reference_paths() -> None:
             "confidential reference files must be held privately: "
             + ", ".join(blocked)
         )
-
 
 
 def verify_confidential_reference_manifest() -> None:
@@ -3190,8 +3187,7 @@ def solution_package_lock_paths(
             relative.is_absolute()
             or relative.as_posix() != relative_text
             or not relative.parts
-            or (relative.parts[0] not in {"src", "tests"} and relative_text !=
-                "eng/prebuilt-profile-catalog/NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj")
+            or relative.parts[0] not in {"src", "tests"}
             or any(part in {"", ".", ".."} for part in relative_text.split("/"))
             or relative.suffix.casefold() != ".csproj"
         ):
@@ -3212,9 +3208,9 @@ def solution_package_lock_paths(
         if lock in paths:
             raise RuntimeError(f"duplicate solution package lock: {lock}")
         paths.append(lock)
-    if len(projects) != 27 or len(paths) != 27:
+    if len(projects) != 26 or len(paths) != 26:
         raise RuntimeError(
-            "solution package-lock inventory must contain exactly 27 projects and locks"
+            "solution package-lock inventory must contain exactly 26 projects and locks"
         )
     return tuple(paths)
 

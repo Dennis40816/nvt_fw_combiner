@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Composition;
+using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
 
@@ -61,8 +62,11 @@ public sealed class IcBuiltInFirmwareToolsRefusalTests
         Assert.Equal(expected, Refusal(source.ReadExternalInvocation("nfc-nt51950-ab-merge-combiner-v1")));
         Assert.Equal(expected, Refusal(source.ReadPostbuildProfile("nfc.nt51925.ctrlram-postbuild-v1")));
         Assert.Equal(expected, Refusal(source.ReadTpFlashMap("NT51925", "2.0.0")));
-        Assert.Equal(expected, Refusal(source.ReadCtrlRamRoute(new CtrlRamV2RouteKey(
-            "NT51925", "nfc.nt51925.ctrlram-postbuild-v1", LegacyCombinerPostbuildBranch.SingleChip))));
+        LegacyCombinerPostbuildProfile profile = Assert.Single(BuiltInPostbuildProfileCatalog.GetProfiles("NT51925"),
+            static candidate => candidate.ProcessorId == "nfc.nt51925.ctrlram-postbuild-v1");
+        LegacyCombinerPostbuildPlanSelector selector = Assert.Single(profile.PlanSelectors,
+            static candidate => candidate.Branch == LegacyCombinerPostbuildBranch.SingleChip);
+        Assert.Equal(expected, Refusal(source.ReadCtrlRamRoute(profile.ResolvePlan(selector, 1), 262144)));
         Assert.Equal(expected, Refusal(source.ReadToolFacts(new BuiltInFirmwareToolRequest(
             "NT51925", "unknown", []))));
         Assert.Equal(1, resources.ReadCount);

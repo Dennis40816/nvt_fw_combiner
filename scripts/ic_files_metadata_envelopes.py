@@ -4,9 +4,13 @@
 from __future__ import annotations
 
 import copy
-import hashlib
 import json
 from pathlib import Path
+
+
+def frozen_values(repository: Path) -> dict:
+    """Read independent expectations generated from the corrected pre-53 base."""
+    return json.loads((repository / "scripts/ic_files_v2_frozen.json").read_text(encoding="utf-8"))
 
 
 # ADR 0076 keeps V2 declarations frozen. These exact, version-bound read
@@ -52,28 +56,26 @@ def _expected_read_revision(retained: dict) -> dict:
 
 
 def validate(documents: dict, repository: Path) -> None:
-    owners = repository / "profiles" / "built-in"
-    trust = json.loads((owners / "package-trust-index.json").read_text(encoding="utf-8"))
-    profiles = {profile["profileId"]: profile for bundle in trust["bundles"]
-                for path in (owners / bundle["bundleDirectory"] / "profiles").glob("*.json")
-                for profile in [json.loads(path.read_text(encoding="utf-8"))]}
+    frozen = frozen_values(repository)
+    profiles = {profile["profileId"]: profile for profile in frozen["documents"].values()
+                if "profileId" in profile}
     # Physical capture and AB context use the profile-bound family even when it
     # has no provider role. Requiring that copy grants no new provider authority.
     required = {(binding["familyId"], binding["familyVersion"])
-                for bundle in trust["bundles"] for row in bundle.get("runtimeRegistrations", [])
+                for bundle in frozen["bundles"] for row in bundle.get("runtimeRegistrations", [])
                 if row["workflowId"] in ("ctrlram-replace", "ab-merge")
                 for binding in [profiles[row["profileId"]]["mapBinding"]]}
     expected = {}
     configuration = "nt51950-ab-merge/families/nt51950-ab-merge.json"
-    for bundle in trust["bundles"]:
-        for path in sorted((owners / bundle["bundleDirectory"] / "families").glob("*.json")):
-            family = json.loads(path.read_text(encoding="utf-8"))
+    for bundle in frozen["bundles"]:
+        for relative, family in frozen["documents"].items():
+            if not relative.startswith(bundle["bundleDirectory"] + "/families/"):
+                continue
             identity = {"familyId": family["familyId"], "familyVersion": family["familyVersion"]}
-            relative = path.relative_to(owners).as_posix()
             roles = (identity in bundle.get("metadataProviderFamilies", []),
                      identity in bundle.get("familyDisclosureFamilies", []), relative == configuration)
             if any(roles) or (family["familyId"], family["familyVersion"]) in required:
-                expected[relative] = (family, roles, hashlib.sha256(path.read_bytes()).hexdigest())
+                expected[relative] = (family, roles, frozen["familyHashes"][relative])
     found = set()
     identities = set()
     for path, document in documents.items():

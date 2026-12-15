@@ -4,7 +4,6 @@ using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
@@ -23,8 +22,7 @@ public sealed partial class ShellNavigationSystemTests
     public async Task CtrlRamSamePageTakeoverRejectsHeldOutput(bool startup, string change)
     {
         ArgumentNullException.ThrowIfNull(change);
-        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
-            true, BuiltInCanonicalCapabilityPolicy.Load(), TestContext.Current.CancellationToken);
+        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(TestContext.Current.CancellationToken);
         HeldOutputPreparation naming = new(host.CompositionOutputNaming);
         PresentationHostServices services = PresentationTestHost.CreateServices(
             "test", host, static authoring => authoring, outputNaming: naming);
@@ -70,8 +68,7 @@ public sealed partial class ShellNavigationSystemTests
     public async Task CtrlRamSamePageUnchangedTakeoverRetainsBuildAndCompleteBytes(bool ab)
     {
         using TempWorkspace workspace = TempWorkspace.Create("ctrlram-unchanged-takeover");
-        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
-            true, BuiltInCanonicalCapabilityPolicy.Load(), TestContext.Current.CancellationToken);
+        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(TestContext.Current.CancellationToken);
         R12H2CtrlRamCancelTests.R12H2NamingGate naming = new(host.CompositionOutputNaming);
         PresentationHostServices services = PresentationTestHost.CreateServices(
             "test", host, static authoring => authoring, outputNaming: naming);

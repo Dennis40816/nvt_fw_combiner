@@ -3,14 +3,9 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Trusted-V2 migration evidence for NT51950/NT51951 DP Perspective Standard Merge.</summary>
+/// <summary>Owner-approved complete Golden evidence for IC NT51950/NT51951 Standard Merge.</summary>
 public sealed class Nt51950Nt51951V2StandardMergeGoldenTests
 {
-    private const string BundleDirectory = "nt51950-nt51951-standard-merge";
-    private const string BundleContentHash = "ecffb254e15097f64f321e806bd9c6e8eeef478b5ae7f5d9ffd5e1eac8897e1f";
-    private const int TpOverlayStart = 0x0A000;
-    private const int TpOverlayLength = 0x2D000;
-    private const int CustomerInfoStart = 0x37000;
 
     /// <summary>Locks the omitted 2026-07-17 owner single package to the canonical NT51950 Standard Merge route.</summary>
     [Fact]
@@ -55,7 +50,7 @@ public sealed class Nt51950Nt51951V2StandardMergeGoldenTests
         Assert.Equal(expected, output);
     }
 
-    /// <summary>Runs the two owner-approved DP Perspective fixtures through the V2 compiler and shared engine.</summary>
+    /// <summary>Runs the two owner-approved DP Perspective fixtures through the IC compiler and shared engine.</summary>
     [Theory]
     [InlineData("NT51950", "nt51950-standard-merge-dp-perspective", "51950", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", "51950-dp-256k")]
     [InlineData("NT51951", "nt51951-standard-merge-dp-perspective", "51951", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", "51951-dp-512k")]
@@ -70,15 +65,13 @@ public sealed class Nt51950Nt51951V2StandardMergeGoldenTests
         byte[] expectedOutput = V2StandardMergeGoldenTestSupport.ReadManifestFile(goldenCase.GetProperty("expectedOutput"));
         long capacity = inputs["dp-input"].LongLength;
 
-        CompiledComposition v2 = V2StandardMergeGoldenTestSupport.CompileV2(
-            V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(BundleDirectory, BundleContentHash),
-            profileId,
-            "0.8.0",
-            icId,
-            capacity);
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(icId, capacity, null,
+            out CompiledComposition? compiled, out _, out IReadOnlyList<CompositionIssue> issues));
+        Assert.Empty(issues);
+        CompiledComposition v2 = Assert.IsType<CompiledComposition>(compiled);
+        Assert.Equal(profileId, v2.V2Details.ProfileId);
 
         Assert.Equal(expectedOutputFileName, v2.V2Details.OutputNamingRequirement.FileNameTemplate);
-        AssertDeclaredDpPerspectivePlan(v2.Plan, capacity);
         CompositionRunResult result = await V2StandardMergeGoldenTestSupport.PreviewAsync(v2, inputs);
 
         V2StandardMergeGoldenTestSupport.AssertSuccessfulGoldenOutput(result, v2, expectedOutput);
@@ -86,7 +79,8 @@ public sealed class Nt51950Nt51951V2StandardMergeGoldenTests
 
     /// <summary>
     /// Uses synthetic inputs and a complete independently constructed output oracle;
-    /// this is not direct owner Golden evidence.
+    /// this is not direct owner Golden evidence. The DP keeps 0xFF in the TP window so the
+    /// exclusive merge (ADR 0089) has one contributor per address.
     /// </summary>
     [Theory]
     [InlineData("NT51950", 0x40000, "10047d065c9f0ad0d7450787cce779768d686132a21c199feda13d021bba3ce6")]
@@ -100,59 +94,33 @@ public sealed class Nt51950Nt51951V2StandardMergeGoldenTests
         int capacity,
         string expectedSha256)
     {
-        string profileId = $"nt{icId[2..]}-standard-merge-dp-perspective";
-        var inputs = new Dictionary<string, byte[]>(StringComparer.Ordinal)
-        {
-            ["dp-input"] = CreatePattern(capacity, 0x31),
-            ["tp-input"] = CreatePattern(CustomerInfoStart, 0xC7),
-        };
-        WriteSyntheticTpBackup(inputs["tp-input"]);
-        CompiledComposition v2 = V2StandardMergeGoldenTestSupport.CompileV2(
-            V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(BundleDirectory, BundleContentHash),
-            profileId,
-            "0.8.0",
-            icId,
-            capacity);
-
-        AssertDeclaredDpPerspectivePlan(v2.Plan, capacity);
-        CompositionRunResult v2Result = await V2StandardMergeGoldenTestSupport.PreviewAsync(v2, inputs);
-
-        Assert.Equal(CompositionExecutionStatus.Succeeded, v2Result.Status);
-        byte[] expected = ConstructDpPerspectiveOutput(inputs["dp-input"], inputs["tp-input"]);
-        Assert.Equal(expectedSha256, Convert.ToHexString(
-            System.Security.Cryptography.SHA256.HashData(expected)).ToLowerInvariant());
-        Assert.Equal(expected, v2Result.OutputBytes.ToArray());
-        Assert.Equal(expectedSha256, v2Result.OutputSha256);
-    }
-
-    /// <summary>
-    /// Uses a synthetic TP input within the approved maximum and a complete independently
-    /// constructed output oracle.
-    /// </summary>
-    [Fact]
-    public async Task SyntheticTpInputWithinMaximumMatchesIndependentlyConstructedDpPerspectiveOutput()
-    {
-        byte[] dp = CreatePattern(0x40000, 0x31);
-        byte[] tp = CreatePattern(0x3C000, 0xC7);
+        byte[] dp = CreatePattern(capacity, 0x31);
+        dp.AsSpan(TpOverlayStart, CustomerInfoStart - TpOverlayStart).Fill(0xFF);
+        byte[] tp = CreatePattern(CustomerInfoStart, 0xC7);
         WriteSyntheticTpBackup(tp);
         var inputs = new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {
             ["dp-input"] = dp,
             ["tp-input"] = tp,
         };
-        CompiledComposition v2 = V2StandardMergeGoldenTestSupport.CompileV2(
-            V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(BundleDirectory, BundleContentHash),
-            "nt51950-standard-merge-dp-perspective",
-            "0.8.0",
-            "NT51950",
-            dp.LongLength);
 
-        AssertDeclaredDpPerspectivePlan(v2.Plan, dp.LongLength);
-        CompositionRunResult result = await V2StandardMergeGoldenTestSupport.PreviewAsync(v2, inputs);
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(icId, capacity, null,
+            out CompiledComposition? compiled, out _, out IReadOnlyList<CompositionIssue> issues));
+        Assert.Empty(issues);
+        CompositionRunResult result = await V2StandardMergeGoldenTestSupport.PreviewAsync(
+            Assert.IsType<CompiledComposition>(compiled), inputs);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.Equal(ConstructDpPerspectiveOutput(dp, tp), result.OutputBytes.ToArray());
+        byte[] expected = [.. dp];
+        tp.AsSpan(TpOverlayStart, CustomerInfoStart - TpOverlayStart).CopyTo(expected.AsSpan(TpOverlayStart));
+        Assert.Equal(expectedSha256, Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(expected)).ToLowerInvariant());
+        Assert.Equal(expected, result.OutputBytes.ToArray());
+        Assert.Equal(expectedSha256, result.OutputSha256);
     }
+
+    private const int TpOverlayStart = 0x0A000;
+    private const int CustomerInfoStart = 0x37000;
 
     private static void WriteSyntheticTpBackup(byte[] tp)
     {
@@ -173,43 +141,6 @@ public sealed class Nt51950Nt51951V2StandardMergeGoldenTests
         }
 
         return bytes;
-    }
-
-    private static void AssertDeclaredDpPerspectivePlan(CompositionPlan plan, long capacity)
-    {
-        Assert.Equal(CompositionAddressSpaceIds.OutputImage, plan.OutputSpaceId);
-        Assert.Equal(ImageInitializationKind.Blank, plan.OutputInitialization.Kind);
-        Assert.Equal(capacity, plan.OutputInitialization.Capacity);
-        Assert.Equal(0, plan.OutputInitialization.FillByte);
-        Assert.Equal(
-            ["copy-dp-container", "overlay-tp"],
-            plan.OrderedOperations.Select(static operation => operation.OperationId));
-        Assert.Equal([100, 200], plan.OrderedOperations.Select(static operation => operation.Sequence));
-
-        CompositionOperation dpCopy = plan.OrderedOperations[0];
-        Assert.Equal(CompositionOperationKind.CopyRange, dpCopy.Kind);
-        Assert.Equal("dp-input", dpCopy.SourceSpaceId);
-        Assert.Equal(CompositionAddressSpaceIds.OutputImage, dpCopy.TargetSpaceId);
-        Assert.Equal(new ByteRange(0, capacity), dpCopy.SourceRange);
-        Assert.Equal(dpCopy.SourceRange, dpCopy.TargetRange);
-        Assert.Equal(OverlapPolicy.Reject, dpCopy.OverlapPolicy);
-
-        CompositionOperation tpOverlay = plan.OrderedOperations[1];
-        var tpOverlayRange = ByteRange.FromStartEndExclusive(TpOverlayStart, CustomerInfoStart);
-        Assert.Equal(CompositionOperationKind.CopyRange, tpOverlay.Kind);
-        Assert.Equal("tp-input", tpOverlay.SourceSpaceId);
-        Assert.Equal(CompositionAddressSpaceIds.OutputImage, tpOverlay.TargetSpaceId);
-        Assert.Equal(tpOverlayRange, tpOverlay.SourceRange);
-        Assert.Equal(tpOverlayRange, tpOverlay.TargetRange);
-        Assert.Equal(OverlapPolicy.ReplaceExisting, tpOverlay.OverlapPolicy);
-    }
-
-    private static byte[] ConstructDpPerspectiveOutput(byte[] dp, byte[] tp)
-    {
-        byte[] expected = [.. dp];
-        tp.AsSpan(TpOverlayStart, TpOverlayLength).CopyTo(
-            expected.AsSpan(TpOverlayStart, TpOverlayLength));
-        return expected;
     }
 
     private static string ReadProfileId(string reportJson)

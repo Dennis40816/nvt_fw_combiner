@@ -11,6 +11,12 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group06
     {
+
+    }
+
+    /// <summary>Retains declared region-instance custody at the IC compiler boundary.</summary>
+    public sealed partial class Group06
+    {
         /// <summary>A relocation that names the bank instead of its declared instance does not compile.</summary>
         [Theory]
         [MemberData(nameof(PartialAbMergeRows), MemberType = typeof(IcRuleRouteComparisonTests))]
@@ -30,10 +36,11 @@ public sealed partial class IcRuleRouteComparisonTests
                 },
             };
 
-            IcRuleRouteComparisonResult comparison = Comparison.CompareAbMerge(catalog, Comparison.RouteIdentity(routeId), rule);
+            IcFileError error = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(
+                IcRuleCompiler.Compile(catalog, rule, AbEnvelopeRequest(catalog, rule, checked((int)rule.Layout.Size.Length!.Value)))).Error;
 
-            Assert.NotEqual("PASS", comparison.Status);
-            Assert.Contains("a-bank", comparison.Detail, StringComparison.Ordinal);
+            Assert.Equal(IcFileErrorCode.MissingFact, error.Code);
+            Assert.Contains("a-bank", error.Subject, StringComparison.Ordinal);
         }
 
         /// <summary>A bank that loses its declared instance cannot satisfy the relocation.</summary>
@@ -45,10 +52,11 @@ public sealed partial class IcRuleRouteComparisonTests
             IcRuleSelection rule = PartialAbMergeRule(catalog, routeId, binding, includeLdc);
             rule = rule with { Layout = rule.Layout with { Banks = [.. rule.Layout.Banks.Select(static bank => bank with { RegionInstance = null })] } };
 
-            IcRuleRouteComparisonResult comparison = Comparison.CompareAbMerge(catalog, Comparison.RouteIdentity(routeId), rule);
+            IcFileError error = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(
+                IcRuleCompiler.Compile(catalog, rule, AbEnvelopeRequest(catalog, rule, checked((int)rule.Layout.Size.Length!.Value)))).Error;
 
-            Assert.NotEqual("PASS", comparison.Status);
-            Assert.Contains("a-tp-placement", comparison.Detail, StringComparison.Ordinal);
+            Assert.Equal(IcFileErrorCode.MissingFact, error.Code);
+            Assert.Contains("a-tp-placement", error.Subject, StringComparison.Ordinal);
         }
     }
 

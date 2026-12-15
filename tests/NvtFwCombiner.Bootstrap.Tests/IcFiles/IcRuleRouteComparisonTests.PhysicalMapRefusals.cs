@@ -7,10 +7,10 @@ using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Preserves shared physical-map refusals outside the Standard Common FW diagnostic projection.</summary>
+/// <summary>Preserves shared IC physical-map refusals for unmatched capacities.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    /// <summary>Runs physical-map safety cases through the shared IC fixture.</summary>
     public sealed partial class Group04
     {
         /// <summary>Unmatched physical capacities keep their complete MissingFact refusal for every consuming workflow.</summary>
@@ -48,46 +48,15 @@ public sealed partial class IcRuleRouteComparisonTests
             const string fact = "Dynamic.Physical.CapturedMetadata.Rejected.NoMatchingMap";
             BuiltInFirmwareSourceRefusal expected = new(BuiltInFirmwareSourceRefusalKind.MissingFact, fact);
             // Compare every value: record equality includes ImmutableArray backing identity, and issues are reference types.
-            Assert.Empty(IcContractStructuralComparer.AllDifferences(expected, refusal, "Physical.Refusal"));
+            Assert.Equivalent(expected, refusal, strict: true);
             // The shared comparer reads public properties; retain all internal refusal fields explicitly.
             Assert.Empty(refusal.CompilationIssues);
             Assert.Null(refusal.CatalogIssue);
             Assert.Empty(refusal.MetadataItems);
             Assert.Null(refusal.PlanBindingRefusal);
-            Assert.Empty(IcContractStructuralComparer.AllDifferences(
+            Assert.Equivalent(
                 new CompositionIssue(CapabilityCatalogIssueCodes.RouteUnavailable, "MissingFact: " + fact),
-                Assert.Single(actual.GetIssues()), "Physical.Issue"));
-        }
-
-        /// <summary>CtrlRAM's declaration-only metadata consumer still resolves without capturing reference bytes.</summary>
-        [Theory]
-        [InlineData("NT51925")]
-        [InlineData("NT51929")]
-        public void CtrlRamDeclaredEndFlagWithoutCaptureStillMatchesV2(string icId)
-        {
-            ArgumentNullException.ThrowIfNull(icId);
-            V2BuiltInFirmwareSource v2 = new();
-            BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> expected = v2.ReadCtrlRamBaseNvtEndFlag(icId);
-
-            BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> actual =
-                Comparison.Products.DynamicSource.ReadCtrlRamBaseNvtEndFlag(icId);
-
-            _ = Assert.IsType<BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Available>(expected);
-            _ = Assert.IsType<BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Available>(actual);
-            Assert.Empty(IcContractStructuralComparer.AllDifferences(expected, actual, "CtrlRam.BaseNvtEndFlag"));
-        }
-
-        /// <summary>The fixed NT51926 declaration coexists with the successful retained V2 compatibility read.</summary>
-        [Fact]
-        public void Nt51926DeclaredEndFlagRetainsV2CompatibilityRead()
-        {
-            FirmwareNvtEndFlagResolution retained = new V2BuiltInFirmwareSource().ReadCtrlRamBaseNvtEndFlag("NT51926").Require();
-            FirmwareNvtEndFlagResolution current = Comparison.Products.DynamicSource.ReadCtrlRamBaseNvtEndFlag("NT51926").Require();
-
-            Assert.True(retained.UsesLegacyCompatibilityRead);
-            FirmwareNvtEndFlag flag = Assert.IsType<FirmwareNvtEndFlag>(current.EndFlag);
-            Assert.Equal(new FirmwareAddressedRange("flash", new ByteRange(0x3BFFC, 4)), flag.Position);
-            Assert.Equal(new FirmwareAddressedRange("flash", new ByteRange(0, 0x3C000)), flag.TouchRange);
+                Assert.Single(actual.GetIssues()), strict: true);
         }
     }
 }

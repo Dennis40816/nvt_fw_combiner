@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
-using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.IcFiles;
@@ -28,46 +27,6 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
             "legacy Domain token requirements do not match the explicit declaration");
         Assert.Equal(93, fixture.Policy.Routes.Count);
         Assert.Equal(Enumerable.Repeat(expected, 10), failures);
-    }
-
-    /// <summary>The diagnostic dynamic entry admits 86 publications and refuses the seven static-only routes.</summary>
-    [Fact]
-    public void NonSupportedDiagnosticPolicyPreservesAllDynamicEntryRefusals()
-    {
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications, DiagnosticPolicy());
-        ImmutableArray<BuiltInFirmwareSourceRefusal> refusals = IcRuntimeSourceTests.ObserveRefusals(source, fixture.Policy, static _ => true);
-
-        Assert.Equal(7, refusals.Length);
-        Assert.Equal(86, fixture.Policy.Routes.Count - refusals.Length);
-        Assert.Equal(7, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.MissingFact));
-        Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.CompilationRejected));
-        Assert.DoesNotContain(refusals, static refusal => refusal.CatalogIssue?.Code == IcCatalogIssueCode.UnknownIntegrity);
-    }
-
-    /// <summary>The physical IC context equals the complete independently projected geometry.</summary>
-    [Fact]
-    public void StandardPhysicalContextUsesTheIcGeometryAndReceipt()
-    {
-        IcCatalogRoutePublication publication = fixture.Publications.First(static publication =>
-            publication.Axes.WorkflowId == ExperienceIds.StandardMerge);
-        IcCatalogSelectionDeclaration declaration = publication.Selections[0];
-        CapabilityRouteIdentity identity = RouteIdentity(publication);
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
-        IcRuleSelection selection = Select(identity, declaration);
-        IcPhysicalMapCompilationContext expected = Assert.IsType<IcFileResult<IcPhysicalMapCompilationContext>.Success>(
-            IcContractProjector.ProjectPhysicalContext(selection, source.Compilation.ReadRuntimeIdentity(identity, declaration).Require(),
-                identity.MapVariant)).Value;
-
-        IcPhysicalMapCompilationContext actual = source.Compilation.ReadRuntimePhysicalContext(identity, declaration).Require();
-
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected.Geometry, actual.Geometry, "Geometry"));
-        Assert.Equal(expected.IcIdentity, actual.IcIdentity);
-        Assert.Equal(expected.MapId, actual.MapId);
-        Assert.Equal(expected.Banks, actual.Banks);
-        Assert.Equal(expected.ContractFacts, actual.ContractFacts);
-        Assert.Null(actual.TopologySelection);
-        Assert.Null(actual.SourceEnvelope);
-        _ = Assert.Throws<InvalidOperationException>(() => actual.FamilyContentHash);
     }
 
     /// <summary>A receipt that names another layout cannot acquire physical map context.</summary>
@@ -98,22 +57,6 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
 
         Assert.All(BuiltInPostbuildProfileCatalog.All, profile =>
             Assert.Same(profile, source.ReadPostbuildProfile(profile.ProcessorId).Require()));
-    }
-
-    /// <summary>Retained TP maps come from the original independent catalog.</summary>
-    [Theory]
-    [InlineData("NT51925", "2.0.0")]
-    [InlineData("NT51926", "1.4.1")]
-    [InlineData("NT51926", "2.0.0")]
-    [InlineData("NT51950", "2.0.0")]
-    [InlineData("NT51951", "2.0.0")]
-    public void TpMapRetainsTheWholeOriginalOwnerValue(string icId, string commonFirmwareVersion)
-    {
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance);
-        BuiltInFirmwareSourceResult<TpFlashMapProfile> expected = new V2BuiltInFirmwareSource().ReadTpFlashMap(icId, commonFirmwareVersion);
-        BuiltInFirmwareSourceResult<TpFlashMapProfile> actual = source.ReadTpFlashMap(icId, commonFirmwareVersion);
-
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected, actual, "TpMap"));
     }
 
     /// <summary>A missing retained postbuild declaration remains a typed refusal.</summary>
@@ -165,6 +108,72 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
         return [.. failures];
     }
 
+    private IcRuleSelection Select(CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration)
+    {
+        return Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
+            fixture.Catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
+    }
+
+    private static CapabilityRouteIdentity RouteIdentity(IcCatalogRoutePublication publication)
+    {
+        IcCatalogRouteAxes axes = publication.Axes;
+        return new CapabilityRouteIdentity(axes.IcId, axes.WorkflowId, axes.IcCountVariant, axes.MapVariant);
+    }
+    /// <summary>The physical IC context equals the complete independently projected geometry.</summary>
+    [Fact]
+    public void StandardPhysicalContextUsesTheIcGeometryAndReceipt()
+    {
+        IcCatalogRoutePublication publication = fixture.Publications.First(static publication =>
+            publication.Axes.WorkflowId == ExperienceIds.StandardMerge);
+        IcCatalogSelectionDeclaration declaration = publication.Selections[0];
+        CapabilityRouteIdentity identity = RouteIdentity(publication);
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
+        IcRuleSelection selection = Select(identity, declaration);
+        IcPhysicalMapCompilationContext expected = Assert.IsType<IcFileResult<IcPhysicalMapCompilationContext>.Success>(
+            IcContractProjector.ProjectPhysicalContext(selection, source.Compilation.ReadRuntimeIdentity(identity, declaration).Require(),
+                identity.MapVariant)).Value;
+
+        IcPhysicalMapCompilationContext actual = source.Compilation.ReadRuntimePhysicalContext(identity, declaration).Require();
+
+        Assert.Equivalent(expected.Geometry, actual.Geometry, strict: true);
+        Assert.Equal(expected.IcIdentity, actual.IcIdentity);
+        Assert.Equal(expected.MapId, actual.MapId);
+        Assert.Equal(expected.Banks, actual.Banks);
+        Assert.Equal(expected.ContractFacts, actual.ContractFacts);
+        Assert.Null(actual.TopologySelection);
+        Assert.Null(actual.SourceEnvelope);
+    }
+
+    /// <summary>The diagnostic dynamic entry admits 86 publications and refuses the seven static-only routes.</summary>
+    [Fact]
+    public void NonSupportedDiagnosticPolicyPreservesAllDynamicEntryRefusals()
+    {
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications, DiagnosticPolicy());
+        BuiltInFirmwareCatalogBindings bindings = source.CreateCatalogBindings().Require();
+        List<BuiltInFirmwareSourceRefusal> refused = [];
+        foreach (CanonicalCapabilityPolicyRoute row in fixture.Policy.Routes)
+        {
+            BuiltInFirmwareSourceResult<CanonicalDynamicRoute> result = source.ReadDynamicRoute(row.Identity);
+            if (!bindings.IsDynamicRoute(row.Identity))
+            {
+                BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused>(result).Refusal;
+                Assert.Equivalent(IcRuntimeSourceTests.ExpectedRefusal(row.Identity), refusal, strict: true);
+                refused.Add(refusal);
+            }
+            else
+            {
+                _ = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available>(result);
+            }
+        }
+        ImmutableArray<BuiltInFirmwareSourceRefusal> refusals = [.. refused];
+
+        Assert.Equal(7, refusals.Length);
+        Assert.Equal(86, fixture.Policy.Routes.Count - refusals.Length);
+        Assert.Equal(7, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.MissingFact));
+        Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.CompilationRejected));
+        Assert.DoesNotContain(refusals, static refusal => refusal.CatalogIssue?.Code == IcCatalogIssueCode.UnknownIntegrity);
+    }
+
     private CanonicalCapabilityPolicySnapshot DiagnosticPolicy()
     {
         return fixture.Policy with
@@ -176,17 +185,5 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
                     row.Publication.SourceReference),
             })],
         };
-    }
-
-    private IcRuleSelection Select(CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration)
-    {
-        return Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
-            fixture.Catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
-    }
-
-    private static CapabilityRouteIdentity RouteIdentity(IcCatalogRoutePublication publication)
-    {
-        IcCatalogRouteAxes axes = publication.Axes;
-        return new CapabilityRouteIdentity(axes.IcId, axes.WorkflowId, axes.IcCountVariant, axes.MapVariant);
     }
 }

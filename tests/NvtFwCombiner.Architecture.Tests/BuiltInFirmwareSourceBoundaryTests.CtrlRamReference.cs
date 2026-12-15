@@ -10,8 +10,6 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
     [InlineData("IcBuiltInFirmwareSource.CtrlRam.cs", "matches.Max(")]
     [InlineData("IcBuiltInFirmwareSource.CtrlRam.cs", "match.Selection.Layout.Size.Length == referenceLength")]
     [InlineData("IcBuiltInFirmwareSource.CtrlRam.cs", "CtrlRAM reference requires one declared branch")]
-    [InlineData("CanonicalDynamicRouteInventory.cs", "maps.Max(")]
-    [InlineData("CanonicalDynamicRouteInventory.cs", "candidate.CapacityBytes == referenceLength")]
     public void CtrlRamSourcesCannotRestoreInlineReferenceLengthSelection(string fileName, string removedCopy)
     {
         ArgumentNullException.ThrowIfNull(fileName);

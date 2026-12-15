@@ -1,5 +1,4 @@
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -26,27 +25,6 @@ public sealed class AbMergeExactRouteTests
             out IReadOnlyList<CompositionIssue> issues));
         Assert.Null(composition);
         Assert.Null(capability);
-        Assert.Equal(CapabilityCatalogIssueCodes.RouteUnavailable, Assert.Single(issues).Code);
-    }
-
-    /// <summary>An unknown map-set is not a registered dynamic route, even for a known IC.</summary>
-    [Theory]
-    [InlineData("NT51950", "1-ic")]
-    [InlineData("NT51950", "2-plus-ic")]
-    [InlineData("NT51951", "selector-free")]
-    public void UnknownMapSetDoesNotAcquireDynamicRegistration(string icId, string countVariant)
-    {
-        var identity = new CapabilityRouteIdentity(
-            icId, ExperienceIds.AbMerge, countVariant, "unregistered-map-set");
-
-        Assert.False(CanonicalDynamicRouteInventory.IsDynamic(identity));
-        _ = Assert.Throws<InvalidDataException>(() => CanonicalDynamicRouteInventory.Resolve(identity));
-
-        var adapter = new BuiltInV2DynamicCompilationAdapter();
-        adapter.Compile(identity, null, [], out CompiledComposition? composition,
-            out MetadataPlanDefinition? metadata, out IReadOnlyList<CompositionIssue> issues);
-        Assert.Null(composition);
-        Assert.Null(metadata);
         Assert.Equal(CapabilityCatalogIssueCodes.RouteUnavailable, Assert.Single(issues).Code);
     }
 
@@ -78,29 +56,4 @@ public sealed class AbMergeExactRouteTests
             route.CompilationContract.AllowedMapVariantIds);
     }
 
-    /// <summary>A static registration retains its exact individual map identity, not just matching capacity.</summary>
-    [Theory]
-    [InlineData("nt51929-standard-merge-256k", true)]
-    [InlineData("unregistered-static-map", false)]
-    public void StaticRegistrationValidatesExactMapAfterCompilation(string mapId, bool accepted)
-    {
-        var identity = new CapabilityRouteIdentity("NT51929", ExperienceIds.StandardMerge, "selector-free", mapId);
-        var adapter = new BuiltInV2DynamicCompilationAdapter();
-        adapter.Compile(identity, 0x40000, null, out CompiledComposition? composition,
-            out MetadataPlanDefinition? metadata, out IReadOnlyList<CompositionIssue> issues);
-
-        if (accepted)
-        {
-            Assert.Empty(issues);
-            Assert.NotNull(composition);
-            Assert.NotNull(metadata);
-            Assert.Equal(mapId, composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
-        }
-        else
-        {
-            Assert.Null(composition);
-            Assert.Null(metadata);
-            Assert.Equal(CapabilityCatalogIssueCodes.RouteUnavailable, Assert.Single(issues).Code);
-        }
-    }
 }

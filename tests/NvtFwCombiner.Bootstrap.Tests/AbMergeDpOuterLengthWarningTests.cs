@@ -127,23 +127,6 @@ public sealed class AbMergeDpOuterLengthWarningTests
         Assert.Equal(dummy ? "desay" : "common", result.Report.AbMergeFormat!.FormatId);
     }
 
-    /// <summary>All enclosing-bundle route pins remain exact, without changing publication/evidence decisions.</summary>
-    [Fact]
-    public void AffectedBundleRoutePinsMatchCanonicalSource()
-    {
-        CanonicalCapabilityPolicyRoute[] routes = [.. CanonicalCapabilityCatalogMigrationTests.LoadV2Policy().Routes.Where(route =>
-            (route.Identity.WorkflowId is ExperienceIds.AbMerge or ExperienceIds.StandardMerge or ExperienceIds.CtrlRamReplace) &&
-            (route.Identity.IcId is "NT51950" or "NT51951"))];
-        Assert.NotEmpty(routes);
-        (CanonicalCapabilityPolicyRoute Policy, CanonicalDynamicRoute Actual)[] pairs =
-            [.. routes.Select(route => (route, CanonicalDynamicRouteInventory.Resolve(route.Identity)))];
-        foreach ((CanonicalCapabilityPolicyRoute policy, CanonicalDynamicRoute actual) in pairs)
-        {
-            TestContext.Current.TestOutputHelper!.WriteLine($"PIN {policy.Identity.RouteId} {actual.CapabilityFingerprint}");
-        }
-        Assert.All(pairs, pair => Assert.Equal(pair.Policy.CapabilityFingerprint, pair.Actual.CapabilityFingerprint));
-    }
-
     private static async Task<CompositionHostServices> CreateHostAsync(TempWorkspace workspace)
     {
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));

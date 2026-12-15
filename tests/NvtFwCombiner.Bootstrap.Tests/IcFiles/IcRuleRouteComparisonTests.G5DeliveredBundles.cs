@@ -75,22 +75,4 @@ public sealed partial class IcRuleRouteComparisonTests
         return (report, publication);
     }
 
-    private async Task<JsonObject> AssertG5WorkflowDeliveryAsync(TempWorkspace workspace, string workflow,
-        string[] options, bool automatic)
-    {
-        CompositionHostServices v2 = await CtrlRamHostAsync(false);
-        CompositionHostServices current = await CtrlRamHostAsync(true);
-        (JsonObject expected, ResolvedCapability expectedPublication) = automatic
-            ? await BuildAutomaticWorkflowDeliveryAsync(v2, workspace, "v2", workflow, options)
-            : await BuildWorkflowDeliveryAsync(v2, workspace, "v2", workflow, options);
-        (JsonObject actual, ResolvedCapability actualPublication) = automatic
-            ? await BuildAutomaticWorkflowDeliveryAsync(current, workspace, "ic", workflow, options)
-            : await BuildWorkflowDeliveryAsync(current, workspace, "ic", workflow, options);
-
-        Assert.Equal(Path.GetFileName(expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()),
-            Path.GetFileName(actual["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()));
-        AssertReportProjectionEqual(expected, actual, expectedPublication, actualPublication);
-        DeliveredReportComparison.AssertDeliveredBundlesEqual(expected, actual);
-        return actual;
-    }
 }

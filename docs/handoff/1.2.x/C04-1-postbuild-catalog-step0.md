@@ -94,9 +94,9 @@ commands／blocks 合計四種宣告 branch；不是任何一次 processor 的�
 將 dynamic resolver／disclosure adapters 交給
 [`CanonicalCapabilityCatalogSource.cs`](../../../src/NvtFwCombiner.Application/Capabilities/CanonicalCapabilityCatalogSource.cs)
 第 93–104 行；
-[`CanonicalDynamicRouteInventory.cs`](../../../src/NvtFwCombiner.Infrastructure/Composition/CanonicalDynamicRouteInventory.cs)
+[`CanonicalDynamicRouteInventory.cs`](https://github.com/Dennis40816/nvt_fw_combiner/blob/ff7b541191906e642c9a391ee4b2919918a64fb6/src/NvtFwCombiner.Infrastructure/Composition/CanonicalDynamicRouteInventory.cs)
 第 397–407 行和
-[`CanonicalCapabilityDisclosureInventory.cs`](../../../src/NvtFwCombiner.Infrastructure/Composition/CanonicalCapabilityDisclosureInventory.cs)
+[`CanonicalCapabilityDisclosureInventory.cs`](https://github.com/Dennis40816/nvt_fw_combiner/blob/ff7b541191906e642c9a391ee4b2919918a64fb6/src/NvtFwCombiner.Infrastructure/Composition/CanonicalCapabilityDisclosureInventory.cs)
 第 55–64 行均呼叫 `GetProfiles → All`。
 它也有 inspection／authoring consumers，但同一正常程序成功初始化後不會重新讀檔、hash 或 decode。
 catalog reload 建立新的 dynamic resolver Lazy，不會重設這個 static postbuild Lazy。

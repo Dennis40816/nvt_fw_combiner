@@ -46,7 +46,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(true, 0x84, "common", "nt51951-ab-merge-1024k")]
     public async Task PersistedConfigurationIsAcceptedByFormatAdmissionAsync(bool reload, byte raw, string format, string map)
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
+        FirmwareFamilyResolutionDefinition family = Family();
         FirmwareAbFormatPolicy policy = Assert.IsType<FirmwareAbFormatPolicy>(family.AbFormatPolicy);
         EventBufferFormatIdentity[] identities = [.. policy.Formats.Select(item =>
             new EventBufferFormatIdentity(item.UniqueId, item.DisplayName))];
@@ -83,7 +83,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(0x84, "customer alias", "common", "Common")]
     public void ConfigurationValuesAndDisplayAliasHaveSeparateAuthority(byte recognition, string alias, string expectedFormat, string label)
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
+        FirmwareFamilyResolutionDefinition family = Family();
         AbMergeFormatAdmissionResult result = AssessFormat(family, "NT51951",
             Configuration(family, values: [recognition], alias: alias), null, Artifacts(Tp(0x97), Tp(0x97)));
         Assert.True(result.Succeeded);
@@ -97,7 +97,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(true)]
     public void InvalidOrTruncatedPrimaryBlocks(bool truncate)
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
+        FirmwareFamilyResolutionDefinition family = Family();
         byte[] tpA = Tp(0x84);
         if (truncate)
         {
@@ -120,7 +120,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(3)]
     public void ConfigurationFailureNeverFallsBack(int failure)
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
+        FirmwareFamilyResolutionDefinition family = Family();
         EventBufferFormatConfigurationState saved = Configuration(family);
         EventBufferFormatConfigurationState? state = failure switch
         {
@@ -137,7 +137,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [Fact]
     public void TopologyFailurePrecedesExactOverride()
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51950", 1);
+        FirmwareFamilyResolutionDefinition family = Family();
         byte[] a = Tp(0x84, 2);
         byte[] b = Tp(0x84, 2);
         TopologySelection topology = Topology(1)!;
@@ -149,7 +149,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [Fact]
     public void StaleConfigurationCatalogIsRejected()
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
+        FirmwareFamilyResolutionDefinition family = Family();
         EventBufferFormatConfigurationState state = Configuration(family);
         EventBufferFormatConfiguration stale = EventBufferFormatConfigurationAdmission.Admit(
             state.Configuration!.ScopeId, [new("unknown-vendor", "Old vendor")],
@@ -164,8 +164,8 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(2, 1)]
     public void OldTopologySuccessCannotAuthorizeAnotherInputOrSelector(byte currentCount, int selectedCount)
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51950", selectedCount);
-        FirmwareFamilyResolutionDefinition oldFamily = Family("NT51950", 2);
+        FirmwareFamilyResolutionDefinition family = Family();
+        FirmwareFamilyResolutionDefinition oldFamily = Family();
         AbMergeFormatAdmissionResult previous = AssessFormat(oldFamily, "NT51950", Configuration(oldFamily),
             Topology(2), Artifacts(Tp(0x84, 2), Tp(0x84, 2)));
         Assert.True(previous.Succeeded);
@@ -187,7 +187,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [Fact]
     public void CurrentPayloadDeterminesPrimaryIdentity()
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51950", 2);
+        FirmwareFamilyResolutionDefinition family = Family();
         byte[] a = Tp(0x84, 2);
         byte[] b = Tp(0x84, 2);
         a[0x10] ^= 1;
@@ -207,7 +207,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(2)]
     public void MissingOrDuplicatePayloadBlocks(int mutation)
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51950", 2);
+        FirmwareFamilyResolutionDefinition family = Family();
         FirmwareBinInspectionArtifact[] pair = Artifacts(Tp(0x84), Tp(0x84));
         FirmwareBinInspectionArtifact[]? artifacts = mutation switch
         {
@@ -242,12 +242,9 @@ public sealed partial class AbMergeFormatAdmissionTests
         return new(1, EventBufferFormatConfigurationStatus.Ready, configuration, ConfigHash, configuration, ConfigHash);
     }
 
-    private static FirmwareFamilyResolutionDefinition Family(string ic, int count)
+    private static FirmwareFamilyResolutionDefinition Family()
     {
-        string variant = ic == "NT51950"
-            ? count == 1 ? "nt51950-ab-merge-maps" : "nt51950-ab-cascade-maps"
-            : "nt51951-ab-merge-1024k";
-        return BuiltInV2RegistrationRegistry.FindAbMergeRegistration(ic, variant)!.GetFirmwareFamily();
+        return CompositionHostServices.CreateBuiltInFirmwareSource().LoadConfigurationFamily().Require();
     }
 
     private static TopologySelection? Topology(int count)

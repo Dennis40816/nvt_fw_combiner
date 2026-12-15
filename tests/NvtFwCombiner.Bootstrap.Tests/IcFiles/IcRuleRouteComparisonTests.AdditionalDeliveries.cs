@@ -12,24 +12,6 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group03
     {
-        /// <summary>Partial AB declarations materialize the same empty delivery set as V2.</summary>
-        [Theory]
-        [InlineData("NT51950", "nt51950-ab-merge-512k-ab-merge-banks")]
-        [InlineData("NT51950", "nt51950-ab-merge-1024k-ab-merge-banks")]
-        [InlineData("NT51951", "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks")]
-        public void DeclaredEmptyAdditionalDeliveriesMatchV2(string ic, string layout)
-        {
-            (IcRuleInventoryRoute route, IcRuleInventorySelection _) = InventorySelection(ic, layout);
-            (IcRuleCatalog _, IcRuleSelection rule) = Comparison.EnvelopeSelection(ic, layout);
-            CompiledComposition expected = Comparison.CompileSelectedAb(Comparison.RouteIdentity(route.RouteId), rule,
-                checked((int)rule.Layout.Size.Length!.Value));
-
-            CompiledComposition actual = Assert.IsType<IcFileResult<CompiledComposition>.Success>(
-                Comparison.ProjectAbDeliveryComposition(ic, layout)).Value;
-
-            Assert.Empty(expected.V2Details.AdditionalDeliveries);
-            Assert.Empty(actual.V2Details.AdditionalDeliveries);
-        }
 
         /// <summary>Requiring an A-bank delivery still refuses a map without its declared geometry.</summary>
         [Fact]

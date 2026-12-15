@@ -3,9 +3,8 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -15,26 +14,6 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group05
     {
-        /// <summary>A foreign captured reference has the same refusal code as the independent V2 entry point.</summary>
-        [Fact]
-        public void ChangedReferenceCaptureUsesV2RefusalCode()
-        {
-            (CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration, long capacity) = Comparison.DynamicRefusalCase(ExperienceIds.CtrlRamReplace);
-            V2RuntimeReferenceReplaceCompileRequest request = new([new V2ExplicitMappingInputBinding("reference-base", "reference-base", capacity)], []);
-            FirmwareArtifactPayload[] captures = [new FirmwareArtifactPayload("foreign-reference", new byte[checked((int)capacity)])];
-
-            Comparison.AssertCtrlRamRefusalMatchesV2(identity, declaration, request, captures, "profile.v2.runtime-reference-replace.resolution-artifact-invalid");
-        }
-
-        /// <summary>A request without its reference binding retains the V2 length-selection refusal.</summary>
-        [Fact]
-        public void MissingReferenceBindingUsesV2RefusalCode()
-        {
-            (CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration, long _) = Comparison.DynamicRefusalCase(ExperienceIds.CtrlRamReplace);
-            V2RuntimeReferenceReplaceCompileRequest request = new([new V2ExplicitMappingInputBinding("source-1", "source", 2)], []);
-
-            Comparison.AssertCtrlRamRefusalMatchesV2(identity, declaration, request, [], "profile.v2.runtime-reference-replace.reference-length-invalid");
-        }
 
         /// <summary>A foreign declaration remains stale even when its other selection fields match.</summary>
         [Fact]
@@ -87,18 +66,4 @@ public sealed partial class IcRuleRouteComparisonTests
         return (identity, declaration, capacity);
     }
 
-    private void AssertCtrlRamRefusalMatchesV2(CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration,
-        V2RuntimeReferenceReplaceCompileRequest request, FirmwareArtifactPayload[] captures, string code)
-    {
-        CanonicalCtrlRamDefinition definition = products.FindCtrlRamDefinition(identity) ?? throw new InvalidOperationException("No canonical CtrlRAM definition.");
-        TopologySelection topology = new(checked((int)IcRuleSelector.ParseInteger(declaration.Facts["ic-count"])),
-            declaration.Facts["ic-count"].Text, TopologySelectionSource.Requested, "ic-count");
-        V2CompositionPlanCompileResult expected = BuiltInV2BundleRegistry.All[definition.Route.BundleId].CompileRuntimeReferenceReplace(
-            definition.Route.ProfileId, definition.Route.ProfileVersion, identity.IcId, identity.WorkflowId, topology, captures, request);
-        BuiltInFirmwareSourceRefusal actual = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-            products.DynamicSource.Compilation.CompileRuntimeReferenceReplace(identity, declaration, captures, request, topology)).Refusal;
-        Assert.Equal(code, Assert.Single(expected.Issues).Code);
-        Assert.Equal(Assert.Single(expected.Issues).Code, Assert.Single(actual.CompilationIssues).Code);
-        Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Issues, actual.CompilationIssues, "CompilationIssues"));
-    }
 }

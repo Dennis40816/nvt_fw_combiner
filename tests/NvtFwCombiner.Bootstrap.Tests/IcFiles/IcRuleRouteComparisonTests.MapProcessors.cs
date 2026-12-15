@@ -61,19 +61,5 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal("undeclared-host-command", error.Error.RelatedSubject);
         }
 
-        /// <summary>A, B and Both materialize equal compositions with identical Application proof outcomes.</summary>
-        [Theory]
-        [MemberData(nameof(PartialAbReplaceRows), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public void PartialBankPublicationRetainsTheCompleteProductForEveryBankSelection(string routeId, string binding, string banks)
-        {
-            (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = ManifestRow(routeId, binding);
-            IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
-                Comparison.Products.Catalog, route.IcId, binding, inventory.Facts.SetItem("setting.banks", IcFactValue.String(banks)))).Value;
-
-            IcRuleRouteComparisonResult result = Comparison.CompareBankReplace(Comparison.Products.Catalog, Comparison.RouteIdentity(routeId), selection, compareComposition: true);
-
-            Assert.True(result.Status == "PASS", result.Detail);
-            Assert.True(result.Compared, result.Detail);
-        }
     }
 }

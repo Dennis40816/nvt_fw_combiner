@@ -3,7 +3,7 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -19,7 +19,7 @@ internal static partial class IcContractProjector
         List<CompiledInputSlotRequirement> slots = [];
         foreach (CompositionInputSlotDefinition input in contract.Inputs.Where(input => active.Contains(input.SlotId)))
         {
-            CompiledInputLengthRequirement length = V2CompositionPlanCompiler.ResolveInputLengthRequirement(input.LengthRequirement, capacity);
+            CompiledInputLengthRequirement length = CompositionProfileNormalizer.ResolveInputLengthRequirement(input.LengthRequirement, capacity);
             CompiledInputSlotRequirement slot = new(input, length, forceRequired: !input.Required);
             if (input.ArtifactClass == CompiledInputArtifactClass.ReferenceImage && !selection.Layout.BankProcessing.IsEmpty)
             {

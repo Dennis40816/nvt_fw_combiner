@@ -2,7 +2,6 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.Composition;
-using NvtFwCombiner.Profiles.V2;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
@@ -16,7 +15,7 @@ internal static partial class IcRuleCompiler
             // Runtime mappings have already passed shared admission. Keep the IC processor declaration check at its original stage.
             if (selection.Plan.UsesRuntimeMappings && selection.ActiveIntegritySteps.FirstOrDefault() is { } processor)
             {
-                _ = CompositionOperationDefinition.RunProcessor(processor.Id ?? processor.Run!,
+                CompositionOperationDefinition.ValidateProcessorDeclaration(processor.Id ?? processor.Run!,
                     processor.Sequence ?? int.MaxValue, processor.Overlap ?? OverlapPolicy.Reject,
                     processor.Reason ?? selection.Plan.Id, processor.Run!);
             }
@@ -129,7 +128,7 @@ internal static partial class IcRuleCompiler
                 if (DeclaredProcessorSequence(step) is { } processorSequence)
                 {
                     List<CompositionIssue> issues = [];
-                    V2RuntimeReferenceAdmission.ValidateProcessorOrder(request.Mappings, processorSequence,
+                    RuntimeReferenceMappingAdmission.ValidateProcessorOrder(request.Mappings, processorSequence,
                         step.Id ?? step.Run ?? selection.Plan.Id, issues);
                     if (issues.Count != 0)
                     {

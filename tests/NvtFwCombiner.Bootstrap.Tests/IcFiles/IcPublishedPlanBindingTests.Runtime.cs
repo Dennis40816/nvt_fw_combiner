@@ -82,7 +82,7 @@ public sealed partial class IcPublishedPlanBindingTests
 
         Assert.Equal("profile.v2.logical.source-out-of-bounds", actual.Subject);
         Assert.Equal(expected with { CompilationIssues = actual.CompilationIssues }, actual);
-        Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.CompilationIssues, actual.CompilationIssues, "CompilationIssues"));
+        Assert.Equivalent(expected.CompilationIssues, actual.CompilationIssues, strict: true);
     }
 
     /// <summary>A composite publication derives bank authority and preserves the bank compiler's refusal.</summary>

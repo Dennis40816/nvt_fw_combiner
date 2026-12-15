@@ -73,6 +73,8 @@ public sealed partial class ReplaceCliCommandTests
         string vnPath = CanonicalGoldenTestData.ArtifactPath(fixture.VnArtifact);
         string expectedPath = CanonicalGoldenTestData.ArtifactPath(fixture.ExpectedArtifact);
         string previewReport = workspace.PathFor("preview-report.json");
+        byte[] baseBytes = File.ReadAllBytes(basePath);
+        byte[] vnBytes = File.ReadAllBytes(vnPath);
 
         CliRunResult preview = await RunCliAsync([
             "ctrlram-replace",
@@ -101,6 +103,8 @@ public sealed partial class ReplaceCliCommandTests
             fixture.Regression,
             fixture.BaseArtifact,
             fixture.ExpectedArtifact);
+        Assert.Equal(baseBytes, File.ReadAllBytes(basePath));
+        Assert.Equal(vnBytes, File.ReadAllBytes(vnPath));
 
         string outputPath = workspace.PathFor("nt51926-tp-base.bin");
         string buildReport = workspace.PathFor("build-report.json");
@@ -125,7 +129,6 @@ public sealed partial class ReplaceCliCommandTests
         Assert.Contains("Status: Succeeded", build.Output, StringComparison.Ordinal);
         Assert.Contains("Size: 245760 bytes", build.Output, StringComparison.Ordinal);
         Assert.Contains("changed=16", build.Output, StringComparison.Ordinal);
-        byte[] baseBytes = File.ReadAllBytes(basePath);
         byte[] outputBytes = File.ReadAllBytes(outputPath);
         byte[] expectedBytes = File.ReadAllBytes(expectedPath);
         Assert.Equal(0x3C000, outputBytes.Length);
@@ -149,6 +152,8 @@ public sealed partial class ReplaceCliCommandTests
             fixture.Regression,
             fixture.BaseArtifact,
             fixture.ExpectedArtifact);
+        Assert.Equal(baseBytes, File.ReadAllBytes(basePath));
+        Assert.Equal(vnBytes, File.ReadAllBytes(vnPath));
     }
 
     /// <summary>Locks one CtrlRAM Replace result across TP-only and full-Flash base containers.</summary>

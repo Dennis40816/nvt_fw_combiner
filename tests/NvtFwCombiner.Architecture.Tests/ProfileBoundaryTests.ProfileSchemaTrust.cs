@@ -37,44 +37,4 @@ public sealed partial class ProfileBoundaryTests
         AssertContainsAll(definition, "ValidateFamilyRelationships(", "HasMemberAlias(");
     }
 
-    /// <summary>Profiles consumes only schema-validated DTO shape and retains only semantic token lowering.</summary>
-    [Fact]
-    public void CompositionProfileShapeValidationStaysAtTheTrustedSchemaGateway()
-    {
-        string loader = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundleLoader.cs");
-        string projection = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Bundles/TrustedProfileBundleDocumentProjection.cs");
-        string normalizerRoot = Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Profiles",
-            "V2");
-        string normalizer = string.Join(
-            Environment.NewLine,
-            Directory.EnumerateFiles(normalizerRoot, "CompositionProfileNormalizer*.cs")
-                .OrderBy(static path => path, StringComparer.Ordinal)
-                .Select(File.ReadAllText));
-        int schemaValidation = loader.IndexOf(
-            "ProfileBundleSchemaValidator.ValidateEntries",
-            StringComparison.Ordinal);
-        int trustedBundle = loader.IndexOf(
-            "return new TrustedProfileBundle(",
-            StringComparison.Ordinal);
-
-        Assert.True(schemaValidation >= 0 && schemaValidation < trustedBundle);
-        Assert.Equal(2, CountOccurrences(loader, "return new TrustedProfileBundle("));
-        Assert.Contains("Load(AcceptedPrebuiltProfileCatalog accepted, string bundleDirectory)", loader, StringComparison.Ordinal);
-        AssertContainsAll(projection, "ValidateAndClone(");
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src/NvtFwCombiner.Profiles/V2/CompositionProfileValueRules.cs")));
-        AssertDoesNotContainAny(normalizer, "RequireConstant(", "RequireList(", "RequireObject(",
-            "RequireText(", "private static JsonElement Require(", "?? throw Error(", " is missing.");
-        Assert.DoesNotContain(
-            "requires composition-profile schema version",
-            normalizer,
-            StringComparison.OrdinalIgnoreCase);
-        AssertDoesNotContainAny(normalizer, "Expected composition-profile schema version");
-    }
 }

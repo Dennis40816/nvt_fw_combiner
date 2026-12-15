@@ -4,7 +4,6 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.Composition;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -61,7 +60,7 @@ internal static partial class IcContractProjector
             selection.Plan.Initial.Input!, selection.Plan.UserMappings[0].Input, CompositionAddressSpaceIds.OutputImage, request, issues);
         if (issues.Count != 0)
         {
-            return V2CompositionPlanCompileResult.Failed(issues).Issues;
+            return CompositionOperationAdmission.OrderIssues(issues);
         }
 
         if (request.SourceEnvelope is { } envelope &&
@@ -79,7 +78,7 @@ internal static partial class IcContractProjector
             CompositionAddressSpaceIds.OutputImage, selection.Plan.Traits.IsCtrlRam,
             processor?.Id ?? processor?.Run, processor?.Sequence ?? int.MaxValue, selection.Layout.Size.Length!.Value,
             [.. access.RegionsById.Values], request, bindings, access, issues);
-        return issues.Count == 0 ? [] : V2CompositionPlanCompileResult.Failed(issues).Issues;
+        return issues.Count == 0 ? [] : CompositionOperationAdmission.OrderIssues(issues);
     }
 
     // Admission consumes the same physical geometry and access projection as publication.
@@ -94,10 +93,7 @@ internal static partial class IcContractProjector
         // Successful physical access projection already admitted this geometry.
         FirmwareMapGeometry geometry = ((IcFileResult<FirmwareMapGeometry?>.Success)ProjectMemory(selection)).Value!;
         Dictionary<string, FirmwareRegion> regions = geometry.Regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal);
-        return new LoweredRegionAccess(access,
-            access.Requirements.ToDictionary(static requirement => requirement.RegionId,
-                requirement => new ResolvedRegionAccessRule(regions[requirement.RegionId], requirement), StringComparer.Ordinal),
-            regions);
+        return new LoweredRegionAccess(access, regions);
     }
 
     internal static CompositionOperation ProjectPostbuildAdmissionProcessor(

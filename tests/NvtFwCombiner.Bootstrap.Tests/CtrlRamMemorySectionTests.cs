@@ -97,7 +97,7 @@ public sealed class CtrlRamMemorySectionTests
             Assert.True(layout.SectionLocators[1].IsImageOverlay);
             Assert.True(layout.SectionLocators[2].IsImageContainer);
         }
-        Assert.Equal(capability.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.Regions, layout.CanonicalRegions);
+        Assert.Equal(capability.CompiledComposition.V2Details.Provenance.PhysicalContext.Geometry.Regions, layout.CanonicalRegions);
         Assert.Equal(layout.Capacity, layout.AfterSegments.Sum(segment => segment.Range.Length));
         Assert.Equal(layout.Capacity, layout.SectionLocators.Sum(section => section.Range.Length));
         ResolvedCapability Rebind(MemoryLayoutContextMap? candidate)

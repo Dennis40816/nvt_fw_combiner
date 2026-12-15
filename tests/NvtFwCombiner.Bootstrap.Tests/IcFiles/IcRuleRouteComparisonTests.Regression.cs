@@ -1,10 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Capabilities;
-using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
 using Xunit.Sdk;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -15,15 +11,6 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group08
     {
-        /// <summary>Requires the complete non-PASS route set and the declared reason for each failure.</summary>
-        [Fact]
-        public void NonPassRoutesAndReasonsRemainExplicitlyPinned()
-        {
-            Dictionary<string, (string Status, string Reason)> expected = ExpectedNonPassRows();
-            Dictionary<string, IcRuleRouteComparisonResult[]> actual = Comparison.NonPassSnapshot();
-
-            AssertNonPassSnapshot(expected, actual);
-        }
 
         /// <summary>Proves the snapshot assertion rejects a new fallback and a changed known reason.</summary>
         [Theory]
@@ -43,70 +30,6 @@ public sealed partial class IcRuleRouteComparisonTests
             _ = Assert.ThrowsAny<XunitException>(() => AssertNonPassSnapshot(expected, actual));
         }
 
-        /// <summary>Uses the same Common FW version or LDC selection for both actual compiler paths.</summary>
-        [Theory]
-        [InlineData("NT51925", "nt51925-standard-merge-256k", false)]
-        [InlineData("NT51925", "nt51925-standard-merge-fw2-256k", false)]
-        [InlineData("NT51928", "nt51928-standard-merge-256k", false)]
-        [InlineData("NT51928", "nt51928-standard-merge-512k", true)]
-        public void GroupedStandardRouteUsesItsExactTypedSelection(string icId, string layoutId, bool ldc)
-        {
-            (IcRuleInventoryRoute route, IcRuleInventorySelection selection) = InventorySelection(icId, layoutId);
-            IcRuleCatalog catalog = Comparison.Products.Catalog;
-            IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
-                IcRuleSelector.Select(catalog, route.IcId, selection.Binding, selection.Facts)).Value;
-            CapabilityRouteIdentity identity = Comparison.RouteIdentity(route.RouteId);
-
-            CompiledComposition existing = Comparison.CompileSelectedStandard(identity, rule);
-            IcRuleRouteComparisonResult comparison = Comparison.CompareSelection(catalog, identity, route, selection);
-
-            Assert.Equal(layoutId, existing.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
-            Assert.Equal(ldc, existing.Plan.AddressSpaces.Any(static space => space.AddressSpaceId == "ldc-input"));
-            Assert.True(comparison.Compared, comparison.Detail);
-        }
-
-        /// <summary>Runs a concrete mapping through every canonical logical-output General Merge route.</summary>
-        [Theory]
-        [InlineData("NT51917")]
-        [InlineData("NT51919")]
-        [InlineData("NT51923")]
-        [InlineData("NT51926")]
-        [InlineData("NT51927")]
-        [InlineData("NT51928")]
-        [InlineData("NT51929")]
-        [InlineData("NT51932")]
-        [InlineData("NT51950")]
-        [InlineData("NT51951")]
-        public void GeneralMergeRouteComparesConcreteMapping(string icId)
-        {
-            (IcRuleInventoryRoute route, IcRuleInventorySelection selection) = InventorySelection(icId, "logical-output");
-            IcRuleCatalog catalog = Comparison.Products.Catalog;
-
-            IcRuleRouteComparisonResult comparison = Comparison.CompareSelection(catalog, Comparison.RouteIdentity(route.RouteId), route, selection);
-
-            Assert.True(comparison.Status == "PASS", comparison.Detail);
-            Assert.True(comparison.Compared, comparison.Detail);
-        }
-
-        /// <summary>Both General Merge paths reject ReplaceRange rather than silently lowering a different operation.</summary>
-        [Fact]
-        public void GeneralMergeCompilersRejectReplaceMapping()
-        {
-            (IcRuleInventoryRoute route, IcRuleInventorySelection selection) = InventorySelection("NT51926", "logical-output");
-            IcRuleCatalog catalog = Comparison.Products.Catalog;
-            IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
-                IcRuleSelector.Select(catalog, route.IcId, selection.Binding, selection.Facts)).Value;
-            ExplicitMapping mapping = GeneralMapping(ExplicitMappingOperationKind.ReplaceRange, new ByteRange(0, 2));
-
-            V2CompositionPlanCompileResult old = Comparison.CompileGeneralMergeProduct(route.IcId, 4, mapping);
-            IcFileResult<IcCompiledRulePlan> candidate = IcRuleCompiler.Compile(catalog, rule,
-                new IcRuleCompileRequest([new IcResolvedInput("source-1", "source", 2)], [mapping], []));
-
-            Assert.Null(old.CompiledComposition);
-            Assert.Contains(old.Issues, static issue => issue.Code == "profile.v2.logical.mapping-invalid");
-            Assert.Equal("profile.v2.logical.mapping-invalid",
-                Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(candidate).Error.Subject);
-        }
     }
 
     private static (IcRuleInventoryRoute Route, IcRuleInventorySelection Selection) InventorySelection(string icId, string layoutId)
@@ -122,25 +45,6 @@ public sealed partial class IcRuleRouteComparisonTests
             .First(route => route.Identity.RouteId == routeId).Identity;
     }
 
-    private Dictionary<string, IcRuleRouteComparisonResult[]> NonPassSnapshot()
-    {
-        IcRuleCatalog catalog = products.Catalog;
-        Dictionary<string, CapabilityRouteIdentity> identities =
-            products.Policy.Routes
-                .ToDictionary(static route => route.Identity.RouteId, static route => route.Identity, StringComparer.Ordinal);
-        return IcRuleRouteComparisonFixture.LoadRoutes().ToDictionary(static route => route.RouteId,
-                route => CompareRouteNonPass(catalog, identities[route.RouteId], route), StringComparer.Ordinal)
-            .Where(static pair => pair.Value.Length != 0).ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
-    }
-
-    private IcRuleRouteComparisonResult[] CompareRouteNonPass(
-        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleInventoryRoute route)
-    {
-        return [.. route.Selections.Select(selection => CompareSelection(catalog, identity, route, selection))
-            .DefaultIfEmpty(new IcRuleRouteComparisonResult("BLOCKED", false, "no owner-inventory selections"))
-            .Where(static result => result.Status != "PASS")];
-    }
-
     private static void AssertNonPassSnapshot(Dictionary<string, (string Status, string Reason)> expected,
         Dictionary<string, IcRuleRouteComparisonResult[]> actual)
     {
@@ -154,19 +58,4 @@ public sealed partial class IcRuleRouteComparisonTests
         }));
     }
 
-    private static Dictionary<string, (string Status, string Reason)> ExpectedNonPassRows()
-    {
-        Dictionary<string, (string Status, string Reason)> rows = new(StringComparer.Ordinal);
-        foreach (CanonicalCapabilityPolicyRoute route in BuiltInCanonicalCapabilityPolicy.Load().Routes)
-        {
-            if (NeutralPlanComparison.StandardOverlayCapacity(route.Identity.RouteId) is { } length)
-            {
-                rows.Add(route.Identity.RouteId, ("DIFF", string.Join("; ",
-                    NeutralPlanComparison.StandardOverlayDifferences(length).Select(static difference =>
-                        $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}"))));
-            }
-        }
-        Assert.Equal(6, rows.Count);
-        return rows;
-    }
 }

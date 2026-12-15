@@ -2,7 +2,7 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class CanonicalCatalogBoundaryTests
 {
-    /// <summary>Normalized validations reuse Domain definitions and retain only unresolved source-view state.</summary>
+    /// <summary>Compiled validations reuse the canonical Domain definitions.</summary>
     [Fact]
     public void NormalizedValidationsUseDomainCanonicalDefinitions()
     {
@@ -19,6 +19,5 @@ public sealed partial class CanonicalCatalogBoundaryTests
         Assert.DoesNotContain("MetadataValueProfileValidation", profiles, StringComparison.Ordinal);
         Assert.DoesNotContain("ViewByteAssertionProfileValidation", profiles, StringComparison.Ordinal);
         Assert.Contains("ValidationRequirementDefinition", domain, StringComparison.Ordinal);
-        Assert.Contains("SourceViewNonUniformValidationDefinition", domain, StringComparison.Ordinal);
     }
 }

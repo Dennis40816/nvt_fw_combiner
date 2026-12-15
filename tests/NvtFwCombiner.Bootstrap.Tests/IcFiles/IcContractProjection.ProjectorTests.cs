@@ -66,23 +66,6 @@ public sealed class IcContractProjectionProjectorTests
         Assert.Equal("OutputNamingRequirement.TokenRequirements[ic].SourceKind", error.Subject);
     }
 
-    /// <summary>Static naming remains a complete Domain contract with unchanged override semantics.</summary>
-    [Fact]
-    public void StaticNamingUsesTheExistingDomainContract()
-    {
-        (IcRuleSelection selection, IcCompiledRulePlan compiled) = General();
-        IcNaming naming = new("literal", "literal.bin", true, []);
-        selection = selection with { Naming = naming };
-        compiled = compiled with { Naming = naming };
-
-        IcContractProjection projected = IcContractProjector.Project(selection, compiled);
-
-        CompiledOutputNamingRequirement actual = Assert.IsType<IcFileResult<CompiledOutputNamingRequirement>.Success>(
-            projected.OutputNamingRequirement).Value;
-        CompiledOutputNamingRequirement expected = new("literal.bin", false, CompiledOutputInvalidCharacterPolicy.Reject, []);
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected, actual, "OutputNamingRequirement"));
-    }
-
     private static (IcRuleSelection Selection, IcCompiledRulePlan Compiled) General()
     {
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();

@@ -233,7 +233,7 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
             snapshot.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection));
         Assert.Equal(
             expectedMapId,
-            capability.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+            capability.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
         ExpectedCapability expectedCapability = ExpectedCapabilities[(icId, number, expectedMapId)];
         Assert.Equal(expectedCapability.RouteId, capability.Identity.RouteId);
         Assert.Equal(expectedCapability.CapabilityFingerprint, capability.CapabilityFingerprint);

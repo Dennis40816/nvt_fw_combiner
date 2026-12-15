@@ -3,9 +3,6 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Infrastructure.Bundles;
-using NvtFwCombiner.Infrastructure.IcFiles;
-using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -21,60 +18,6 @@ public sealed class NvtEndFlagDeclarationTests
     private static readonly string[] MigratedIcIds = ["NT51950", "NT51951"];
     private static readonly string[] PendingIcIds =
         ["NT51919", "NT51929", "NT51932"];
-
-    /// <summary>Standard/DP Replace/General Merge, CtrlRAM Replace and AB Merge all declare 0x36FFC.</summary>
-    [Theory]
-    [InlineData("NT51950")]
-    [InlineData("NT51951")]
-    public void EveryNt5195xLayoutThatReadsTheMarkerDeclaresTheEndFlag(string icId)
-    {
-        (string Workflow, string FamilyId, string MapId, FirmwareNvtEndFlagResolution Resolution)[] declared =
-            DeclaredResolutions(icId);
-
-        Assert.Contains(declared, static entry => entry.Workflow == "standard-merge");
-        Assert.Contains(declared, static entry => entry.Workflow == "general-merge");
-        Assert.Contains(declared, static entry => entry.Workflow == "ctrlram-replace");
-        Assert.Contains(declared, static entry => entry.Workflow == "ab-merge");
-        Assert.All(declared, entry => Assert.Equal(Nt5195xEndFlag,
-            Assert.IsType<FirmwareNvtEndFlag>(entry.Resolution.EndFlag).Position));
-        Assert.Equal(Nt5195xEndFlag, Assert.IsType<FirmwareNvtEndFlag>(
-            BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), icId).EndFlag).Position);
-    }
-
-    /// <summary>
-    /// F-3 retained inventory: registered V2 families without a declaration are exactly the migration inventory.
-    /// IC declarations are audited from their current metadata families, independently of old V2 family versions.
-    /// </summary>
-    [Fact]
-    public void LegacyInventoryIsExactlyTheBuiltInFamiliesStillPending()
-    {
-        SortedSet<string> legacy = new(StringComparer.Ordinal);
-        foreach (ProfileBundlePackageTrustEntry bundle in BuiltInV2BundleRegistry.TrustIndex.Bundles)
-        {
-            foreach (ProfileBundleRuntimeRegistration registration in bundle.RuntimeRegistrations)
-            {
-                FirmwareFamilyResolutionDefinition family = BuiltInV2BundleRegistry.All[bundle.BundleDirectory]
-                    .GetFirmwareFamily(registration.ProfileId, registration.ProfileVersion);
-                foreach (FirmwareImageMap map in family.ImageMaps.Where(map =>
-                             map.Applicability.MemberIds.Contains(registration.IcId, StringComparer.Ordinal)))
-                {
-                    FirmwareNvtEndFlagResolution resolution = family.ResolveNvtEndFlag(map.MapId);
-                    Assert.True(resolution.Succeeded, $"{family.FamilyId}/{map.MapId} does not resolve its NVT end flag.");
-                    if (resolution.UsesLegacyCompatibilityRead)
-                    {
-                        Assert.DoesNotContain(registration.IcId, MigratedIcIds);
-                        _ = legacy.Add(family.FamilyId);
-                    }
-                }
-            }
-        }
-
-        Assert.Equal(FirmwareNvtEndFlagMigration.LegacyCompatibilityFamilyIds.Order(StringComparer.Ordinal), legacy);
-        foreach (string icId in PendingIcIds)
-        {
-            Assert.True(BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), icId).UsesLegacyCompatibilityRead);
-        }
-    }
 
     /// <summary>
     /// F-3 retirement gate: when the migration inventory is empty, the compatibility state and the no-declaration
@@ -93,33 +36,6 @@ public sealed class NvtEndFlagDeclarationTests
 
         Assert.True(FirmwareNvtEndFlagMigration.LegacyCompatibilityFamilyIds.Count > 0 ||
             !(compatibilityStateExists || undeclaredOverloadExists));
-    }
-
-    /// <summary>All six AB maps declare the TP A and TP B end flag through the one new metadata set.</summary>
-    [Fact]
-    public void AllSixAbMapsDeclareTheTpInputEndFlag()
-    {
-        ProfileBundlePackageTrustEntry bundle = BuiltInV2BundleRegistry.TrustIndex.Bundles.Single(static entry =>
-            entry.BundleDirectory == "nt51950-ab-merge");
-        ProfileBundleRuntimeRegistration registration = bundle.RuntimeRegistrations[0];
-        FirmwareFamilyResolutionDefinition family = BuiltInV2BundleRegistry.All[bundle.BundleDirectory]
-            .GetFirmwareFamily(registration.ProfileId, registration.ProfileVersion);
-
-        Assert.Equal(6, family.ImageMaps.Count);
-        Assert.All(family.ImageMaps, map =>
-        {
-            FirmwareMetadataStructure[] nvt =
-            [
-                .. family.GetStructuresForMap(map.MapId).Where(static structure =>
-                    structure.Locator is FirmwareMarkerRelativeLocator { MarkerBytes.Hex: "004e5654" }),
-            ];
-            Assert.Equal(["tp-a-fwconfig-backup", "tp-b-fwconfig-backup"],
-                nvt.Select(static structure => structure.StructureId).Order(StringComparer.Ordinal));
-            Assert.Equal([CompositionAddressSpaceIds.TpAInput, CompositionAddressSpaceIds.TpBInput],
-                nvt.Select(static structure => structure.ArtifactBindingId).Order(StringComparer.Ordinal));
-            Assert.Equal(Nt5195xEndFlag, Assert.IsType<FirmwareNvtEndFlag>(
-                family.ResolveNvtEndFlag(map.MapId).EndFlag).Position);
-        });
     }
 
     /// <summary>
@@ -192,35 +108,6 @@ public sealed class NvtEndFlagDeclarationTests
         }
 
         Assert.True(checkedMarkers > 0);
-    }
-
-    private static (string Workflow, string FamilyId, string MapId, FirmwareNvtEndFlagResolution Resolution)[]
-        DeclaredResolutions(string icId)
-    {
-        List<(string Workflow, string FamilyId, string MapId, FirmwareNvtEndFlagResolution Resolution)> declared = [];
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance);
-        IcProjectedMetadataFamily[] families = [.. source.ReadMetadataFamilies().Require()];
-        foreach (ProfileBundlePackageTrustEntry bundle in BuiltInV2BundleRegistry.TrustIndex.Bundles)
-        {
-            foreach (ProfileBundleRuntimeRegistration registration in bundle.RuntimeRegistrations.Where(
-                         registration => registration.IcId == icId))
-            {
-                FirmwareFamilyResolutionDefinition retained = BuiltInV2BundleRegistry.All[bundle.BundleDirectory]
-                    .GetFirmwareFamily(registration.ProfileId, registration.ProfileVersion);
-                FirmwareFamilyResolutionDefinition family = Assert.Single(families, item =>
-                    item.Family.FamilyId == retained.FamilyId && item.Family.FamilyVersion == retained.FamilyVersion).Family;
-                foreach (FirmwareImageMap map in family.ImageMaps.Where(map =>
-                             map.Applicability.MemberIds.Contains(icId, StringComparer.Ordinal) &&
-                             family.GetStructuresForMap(map.MapId).Any(static structure =>
-                                 structure.Locator is FirmwareMarkerRelativeLocator { MarkerBytes.Hex: "004e5654" })))
-                {
-                    declared.Add((registration.WorkflowId, family.FamilyId, map.MapId, family.ResolveNvtEndFlag(map.MapId)));
-                }
-            }
-        }
-
-        Assert.NotEmpty(declared);
-        return [.. declared];
     }
 
     private static List<int> MarkerOffsets(ReadOnlySpan<byte> bytes)

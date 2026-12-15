@@ -9,42 +9,6 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 public sealed class IcBuiltInFirmwareToolFactsTests(IcBuiltInFirmwareToolsFixture fixture)
     : IClassFixture<IcBuiltInFirmwareToolsFixture>
 {
-    /// <summary>Each concrete CtrlRAM selection is covered, including TP-core and full-image layouts.</summary>
-    public static TheoryData<string, string> CtrlRamRows()
-    {
-        TheoryData<string, string> rows = [];
-        foreach (IcRuleInventoryRoute route in CtrlRamRoutes())
-        {
-            foreach (IcRuleInventorySelection selection in route.Selections)
-            {
-                rows.Add(route.RouteId, selection.Binding);
-            }
-        }
-        Assert.Equal(52, rows.Count);
-        return rows;
-    }
-
-    /// <summary>The source retains full declarations, ordering, conditions, blocks and every resolved authority range.</summary>
-    [Theory]
-    [MemberData(nameof(CtrlRamRows))]
-    public void EverySelectedToolRetainsAllDeclaredFacts(string routeId, string binding)
-    {
-        IcRuleInventoryRoute route = Assert.Single(CtrlRamRoutes(), item => item.RouteId == routeId);
-        IcRuleInventorySelection inventory = Assert.Single(route.Selections, item => item.Binding == binding);
-        BuiltInFirmwareToolRequest request = new(route.IcId, binding, inventory.Facts);
-        BuiltInFirmwareToolFacts actual = fixture.Ic.ReadToolFacts(request).Require();
-        IcRuleSelection expected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
-            fixture.Catalog, route.IcId, binding, inventory.Facts)).Value;
-
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected, actual.Selection, "Selection"));
-        IcExternalInvocation[] declarations = [.. expected.Plan.Pre.Concat(expected.Plan.Steps).Concat(expected.Plan.Post)
-            .Where(step => step.Run is not null && IcRuleSelector.Matches(step.When, expected.Facts, step.Mark))
-            .Select(step => fixture.Catalog.Invocations[step.Run!]).OfType<IcExternalInvocation>()];
-        Assert.NotEmpty(declarations);
-        Assert.Equal(declarations.Length, actual.Invocations.Length);
-        Assert.All(actual.Invocations, item => AssertWholeInvocation(expected.Layout,
-            Assert.Single(declarations, declaration => declaration.Id == item.Declaration.Id), item));
-    }
 
     /// <summary>The older interval includes its lower edge and excludes the newer edge; no branch is guessed.</summary>
     [Theory]
@@ -138,13 +102,6 @@ public sealed class IcBuiltInFirmwareToolFactsTests(IcBuiltInFirmwareToolsFixtur
                 .Add("fields.common-fw-version", IcFactValue.String("1.0.0")));
     }
 
-    private static ImmutableArray<IcRuleInventoryRoute> CtrlRamRoutes()
-    {
-        return [.. IcRuleRouteComparisonFixture.LoadRoutes().Where(static route =>
-            route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal) &&
-            !route.Workflow.Contains("AB Replace", StringComparison.Ordinal))];
-    }
-
     private static void AssertSelectionRefused(BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts> result)
     {
         BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Refused>(result).Refusal;
@@ -155,26 +112,4 @@ public sealed class IcBuiltInFirmwareToolFactsTests(IcBuiltInFirmwareToolsFixtur
         _ = Assert.Throws<InvalidDataException>(result.Require);
     }
 
-    private static void AssertWholeInvocation(IcLayout layout, IcExternalInvocation expected, IcBuiltInInvocationFacts actual)
-    {
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected, actual.Declaration, "Declaration"));
-        Assert.Equal(IcRuleRanges.Resolve(layout, expected.Stage), actual.Stage);
-        Assert.Equal(expected.MayRead.Select(endpoint => IcRuleRanges.Resolve(layout, endpoint)), actual.MayRead);
-        Assert.Equal(expected.MayWrite.Select(endpoint => IcRuleRanges.Resolve(layout, endpoint)), actual.MayWrite);
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected.Commands.Select(static command => command.Parameters),
-            actual.Commands.Select(static command => command.Parameters), "Command.Parameters"));
-        Assert.Equal(expected.Commands.Select(static command => command.Id), actual.Commands.Select(static command => command.Id));
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected.Commands.SelectMany(static command => command.Blocks),
-            actual.Commands.SelectMany(static command => command.Blocks).Select(static block => block.Declaration), "Command.Blocks"));
-        Assert.Equal(expected.Commands.SelectMany(static command => command.Blocks)
-            .Select(block => block.From is null ? null : IcRuleRanges.Resolve(layout, block.From)),
-            actual.Commands.SelectMany(static command => command.Blocks).Select(static block => block.From));
-        Assert.Equal(expected.Commands.SelectMany(static command => command.Blocks)
-            .Select(block => block.To is null ? null : IcRuleRanges.Resolve(layout, block.To)),
-            actual.Commands.SelectMany(static command => command.Blocks).Select(static block => block.To));
-        Assert.Equal(expected.Artifacts.Select(static artifact => (artifact.Id, artifact.Basename)),
-            actual.Artifacts.Select(static artifact => (artifact.Id, artifact.Basename)));
-        Assert.Equal(expected.Artifacts.Select(artifact => IcRuleRanges.Resolve(layout, artifact.From)),
-            actual.Artifacts.Select(static artifact => artifact.From));
-    }
 }

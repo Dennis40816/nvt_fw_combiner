@@ -50,7 +50,7 @@ public sealed partial class IcRuleRouteComparisonTests
             }
             CompiledAuthoringSelectedInput[] inputs = [.. paths.Select(pair =>
                 new CompiledAuthoringSelectedInput(pair.Key, pair.Value, bytes[pair.Key]))];
-            CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
+            CompositionHostServices host = await Comparison.CtrlRamHostAsync();
 
             CompiledAuthoringSessionPreparation prepared = host.StandardMergeAuthoring.PrepareSession(
                 new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51951", inputs);
@@ -110,7 +110,7 @@ public sealed partial class IcRuleRouteComparisonTests
             }
             CompiledAuthoringSelectedInput[] inputs = [.. paths.Select(pair =>
                 new CompiledAuthoringSelectedInput(pair.Key, pair.Value, bytes[pair.Key]))];
-            CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
+            CompositionHostServices host = await Comparison.CtrlRamHostAsync();
 
             CompiledAuthoringSessionPreparation prepared = host.StandardMergeAuthoring.PrepareSession(
                 new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51951", inputs);
@@ -132,7 +132,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task Nt51951HistoricalNoSelectedInputChecksBlockPreviewAndBuild()
         {
             using var workspace = TempWorkspace.Create("nt51951-no-inputs");
-            CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
+            CompositionHostServices host = await Comparison.CtrlRamHostAsync();
             AuthoringSessionState session = new(ExperienceIds.StandardMerge);
 
             ArgumentException exception = Assert.Throws<ArgumentException>(() =>
@@ -154,7 +154,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Dictionary<string, byte[]> bytes = Nt51951CheckInputs("baseline");
             CompiledAuthoringSelectedInput[] inputs = [.. bytes.Select(pair =>
                 new CompiledAuthoringSelectedInput(pair.Key, pair.Key + ".bin", pair.Value))];
-            CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
+            CompositionHostServices host = await Comparison.CtrlRamHostAsync();
             CompiledAuthoringSessionPreparation prepared = host.StandardMergeAuthoring.PrepareSession(
                 new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51951", inputs);
             ActiveSessionSnapshot session = Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot);
@@ -180,7 +180,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
             CompiledAuthoringSelectedInput[] inputs = [.. paths.Select(pair =>
                 new CompiledAuthoringSelectedInput(pair.Key, pair.Value, bytes[pair.Key]))];
-            CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
+            CompositionHostServices host = await Comparison.CtrlRamHostAsync();
             CompiledAuthoringSessionPreparation prepared = host.StandardMergeAuthoring.PrepareSession(
                 new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51951", inputs);
             Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
@@ -226,7 +226,7 @@ public sealed partial class IcRuleRouteComparisonTests
             CompiledAuthoringSelectedInput[] inputs = [.. paths.Where(pair => unreadable || pair.Key != slot)
                 .Select(pair => new CompiledAuthoringSelectedInput(pair.Key, pair.Value,
                     unreadable && pair.Key == slot ? (ReadOnlyMemory<byte>?)null : new ReadOnlyMemory<byte>(bytes[pair.Key])))];
-            CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
+            CompositionHostServices host = await Comparison.CtrlRamHostAsync();
 
             CompiledAuthoringSessionPreparation prepared = host.StandardMergeAuthoring.PrepareSession(
                 new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51951", inputs);
@@ -251,7 +251,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Dictionary<string, byte[]> bytes = Nt51951CheckInputs(scenario);
             CompiledAuthoringSelectedInput[] inputs = [.. bytes.Select(pair =>
                 new CompiledAuthoringSelectedInput(pair.Key, pair.Key + ".bin", pair.Value))];
-            CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
+            CompositionHostServices host = await Comparison.CtrlRamHostAsync();
             AuthoringSessionState session = new(ExperienceIds.StandardMerge);
 
             _ = Assert.Throws<ArgumentException>(() => host.StandardMergeAuthoring.PrepareSession(session, "NT51951", inputs));
@@ -269,7 +269,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Dictionary<string, byte[]> bytes = Nt51951CheckInputs("baseline");
             using var workspace = TempWorkspace.Create("nt51951-duplicate-inputs");
             CompiledAuthoringSelectedInput selected = new(slot, slot + ".bin", bytes[slot]);
-            CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
+            CompositionHostServices host = await Comparison.CtrlRamHostAsync();
             AuthoringSessionState session = new(ExperienceIds.StandardMerge);
 
             ArgumentException exception = Assert.Throws<ArgumentException>(() => host.StandardMergeAuthoring.PrepareSession(

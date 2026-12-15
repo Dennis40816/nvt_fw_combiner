@@ -40,24 +40,12 @@ public sealed partial class IcRuleRouteComparisonTests
                 static slot => slot.SlotId == "ldc-input");
         }
 
-        /// <summary>Omitting LDC preserves its absent slot and complete overlay output; AB retains the V2 plan.</summary>
+        /// <summary>Omitting LDC preserves its absent slot and complete overlay output.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout)]
         [InlineData(LdcStandard1024Layout)]
-        [InlineData(LdcAbLayout)]
         public void LdcAbsentPreservesPublishedPlan(string layout)
         {
-            if (layout == LdcAbLayout)
-            {
-                (IcRuleSelection ab, IcRuleCompileRequest abRequest) = Comparison.LdcCase(layout, false);
-                (IcRuleInventoryRoute route, IcRuleInventorySelection _) = InventorySelection("NT51951", layout);
-                CompiledComposition existing = Comparison.CompileSelectedAb(Comparison.RouteIdentity(route.RouteId), ab);
-                IcCompiledRulePlan actual = Comparison.CompileLdcCase(ab, abRequest);
-                Assert.Empty(NeutralPlanComparison.Compare(existing.Plan, actual.Plan));
-                Assert.Empty(CompareNeutralExecution(TransportPlan(existing.Plan), TransportPlan(actual.Plan)));
-                return;
-            }
-
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, false);
             IcCompiledRulePlan candidate = Comparison.CompileLdcCase(rule, request);
             Dictionary<string, byte[]> inputs = LdcSyntheticInputs(request);

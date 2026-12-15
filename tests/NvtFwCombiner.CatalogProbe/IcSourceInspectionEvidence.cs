@@ -11,15 +11,6 @@ internal static class IcSourceInspectionEvidence
 {
     internal static JsonObject Capture()
     {
-        bool v2Refused = false;
-        try
-        {
-            _ = BuiltInV2BundleRegistry.All;
-        }
-        catch (TypeInitializationException)
-        {
-            v2Refused = true;
-        }
         IBuiltInFirmwareSource source = CompositionHostServices.CreateBuiltInFirmwareSource();
         JsonObject resolutions = [];
         string[] members =
@@ -39,6 +30,6 @@ internal static class IcSourceInspectionEvidence
                 ["length"] = resolution.EndFlag?.Position.Range.Length,
             };
         }
-        return new JsonObject { ["v2Refused"] = v2Refused, ["resolutions"] = resolutions };
+        return new JsonObject { ["resolutions"] = resolutions };
     }
 }

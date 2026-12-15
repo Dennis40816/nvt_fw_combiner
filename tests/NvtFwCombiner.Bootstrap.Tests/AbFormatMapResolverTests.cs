@@ -151,7 +151,7 @@ public sealed class AbFormatMapResolverTests
 
     private static FirmwareFamilyResolutionDefinition Family()
     {
-        return BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51950", "nt51950-ab-merge-maps")!.GetFirmwareFamily();
+        return CompositionHostServices.CreateBuiltInFirmwareSource().LoadConfigurationFamily().Require();
     }
 
     private static EventBufferFormatConfiguration Configuration(

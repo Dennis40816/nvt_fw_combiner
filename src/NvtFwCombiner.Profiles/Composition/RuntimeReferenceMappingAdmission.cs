@@ -1,8 +1,8 @@
+using System.Numerics;
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Profiles.Composition;
 
@@ -103,7 +103,7 @@ internal static class RuntimeReferenceMappingAdmission
             }
 
             _ = referencedSourceBindingIds.Add(source.BindingId);
-            V2RuntimeReferenceAdmission.ValidateRuntimeReferenceReplaceSourceRange(mapping, source.ExactLengthBytes, issues);
+            RuntimeReferenceMappingAdmission.ValidateRuntimeReferenceReplaceSourceRange(mapping, source.ExactLengthBytes, issues);
 
             if (mapping.TargetRange.EndExclusive > capacity)
             {
@@ -156,7 +156,7 @@ internal static class RuntimeReferenceMappingAdmission
 
         int sourceBindingCount = bindings.Values.Count(binding =>
             StringComparer.Ordinal.Equals(binding.SlotId, sourceSlotId));
-        V2RuntimeReferenceAdmission.ValidateMappingCoverage(request.Mappings.Count, referencedSourceBindingIds.Count, sourceBindingCount, issues);
+        RuntimeReferenceMappingAdmission.ValidateMappingCoverage(request.Mappings.Count, referencedSourceBindingIds.Count, sourceBindingCount, issues);
 
         if (touchesTp && processorId is null)
         {
@@ -167,9 +167,48 @@ internal static class RuntimeReferenceMappingAdmission
         }
         else if (touchesTp && processorId is not null)
         {
-            V2RuntimeReferenceAdmission.ValidateProcessorOrder(request.Mappings, processorSequence, processorId, issues);
+            RuntimeReferenceMappingAdmission.ValidateProcessorOrder(request.Mappings, processorSequence, processorId, issues);
         }
 
         return touchesTp;
+    }
+
+    internal const string RuntimeReferenceProcessorOrderInvalid = "profile.v2.runtime-reference-replace.processor-order-invalid";
+
+    private const string RuntimeReferenceSourceOutOfBounds = "profile.v2.runtime-reference-replace.source-out-of-bounds";
+
+    internal static bool IsEnvelopeLengthValid(long referenceLength, long templateCapacity)
+    {
+        return referenceLength > templateCapacity;
+    }
+
+    internal static void ValidateMappingCoverage(
+        int mappingCount, int referencedSourceCount, int sourceBindingCount, List<CompositionIssue> issues)
+    {
+        if (mappingCount == 0 || referencedSourceCount != sourceBindingCount)
+        {
+            issues.Add(new CompositionIssue(RuntimeReferenceMappingAdmission.RuntimeReferenceMappingInvalid,
+                "Runtime reference-replace compilation requires mappings for every concrete auxiliary source binding.", "mappings"));
+        }
+    }
+
+    internal static void ValidateProcessorOrder(
+        IReadOnlyList<ExplicitMapping> mappings, BigInteger processorSequence, string processorId, List<CompositionIssue> issues)
+    {
+        if (mappings.Any(mapping => mapping is not null && mapping.Sequence >= processorSequence))
+        {
+            issues.Add(new CompositionIssue(RuntimeReferenceProcessorOrderInvalid,
+                "Every runtime reference Replace mapping must run before the profile-owned Legacy Combiner refresh stage.", processorId));
+        }
+    }
+
+    internal static void ValidateRuntimeReferenceReplaceSourceRange(
+        ExplicitMapping mapping, long sourceLength, List<CompositionIssue> issues)
+    {
+        if (mapping.SourceRange.EndExclusive > sourceLength)
+        {
+            issues.Add(new CompositionIssue(RuntimeReferenceSourceOutOfBounds,
+                "Runtime reference-replace mapping source range escapes its concrete immutable binding.", mapping.MappingId));
+        }
     }
 }

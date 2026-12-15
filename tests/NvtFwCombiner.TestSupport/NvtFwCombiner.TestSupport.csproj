@@ -11,8 +11,6 @@
     <Compile Remove="LegacyCombinerPostbuildCatalogAlias.cs" />
     <Compile Remove="CompiledInputSlotTestFactory.cs" />
     <Compile Remove="BuiltInFirmwareComparisonTestSupport.cs" />
-    <Compile Remove="BuiltInFirmwareComparisonTestSupport.Rebinding.cs" />
-    <Compile Remove="BuiltInFirmwareComparisonTestSupport.TpFirmwareNaming.cs" />
     <Compile Remove="DeliveredReportComparison.cs" />
   </ItemGroup>
 </Project>

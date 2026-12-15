@@ -143,7 +143,7 @@ def test_read_revision_rejects_every_other_complete_family_change(documents, sou
                      for structure in metadata["structures"]
                      if structure["locator"].get("markerHex") == "004e5654")
     if fault == "retained":
-        family = json.loads((ROOT / "profiles/built-in" / source).read_text(encoding="utf-8"))
+        family = copy.deepcopy(envelopes.frozen_values(ROOT)["documents"][source])
     elif fault == "position":
         structure["locator"]["searchRange"]["start"] -= 1
     elif fault == "marker":
@@ -188,7 +188,7 @@ def test_read_area_revision_rejects_any_other_authority(documents, family_id, fa
 @pytest.mark.parametrize("source", READ_REVISION_SOURCES)
 def test_read_revision_rejects_a_changed_retained_locator(source):
     """Only the original V2 range may be replaced by the approved exact position."""
-    retained = json.loads((ROOT / "profiles/built-in" / source).read_text(encoding="utf-8"))
+    retained = copy.deepcopy(envelopes.frozen_values(ROOT)["documents"][source])
     structure = next(structure for metadata in retained["metadataSets"]
                      for structure in metadata["structures"]
                      if structure["locator"].get("markerHex") == "004e5654")
@@ -198,14 +198,14 @@ def test_read_revision_rejects_a_changed_retained_locator(source):
 
 
 def test_read_revision_never_overwrites_a_retained_read_area():
-    retained = json.loads((ROOT / "profiles/built-in" / READ_REVISION_SOURCES[5]).read_text(encoding="utf-8"))
+    retained = copy.deepcopy(envelopes.frozen_values(ROOT)["documents"][READ_REVISION_SOURCES[5]])
     retained["imageMaps"][0]["tpReadArea"] = {"addressSpaceId": "flash", "start": 1, "length": 2}
     with pytest.raises(AssertionError, match="already declares a TP read area"):
         envelopes._expected_read_revision(retained)
 
 
 def test_read_revision_preserves_ctrlram_metadata_membership():
-    retained = json.loads((ROOT / "profiles/built-in" / READ_REVISION_SOURCES[6]).read_text(encoding="utf-8"))
+    retained = copy.deepcopy(envelopes.frozen_values(ROOT)["documents"][READ_REVISION_SOURCES[6]])
     expected = envelopes._expected_read_revision(retained)
     assert [row["metadataSetIds"] for row in expected["imageMaps"]] == [
         row["metadataSetIds"] for row in retained["imageMaps"]]

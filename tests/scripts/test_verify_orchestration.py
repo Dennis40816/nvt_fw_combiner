@@ -4179,13 +4179,13 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 self.assertEqual(execute.call_args.args[0][0:2], [sys.executable, "-B"])
                 self.assertIn("core-packages: verification failed", log.read_text(encoding="utf-8"))
 
-    def test_solution_locks_include_only_the_exact_declared_generator(self) -> None:
+    def test_solution_locks_reject_build_tools_outside_src_and_tests(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             _, solution = self.create_solution_lock_fixture(root, b'{"version":2,"dependencies":{"net10.0":{}}}')
-            self.assertEqual(27, len(MODULE.solution_package_lock_paths(root, solution)))
+            self.assertEqual(26, len(MODULE.solution_package_lock_paths(root, solution)))
             solution.write_text(solution.read_text(encoding="utf-8").replace(
-                "eng/prebuilt-profile-catalog/NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj",
+                "src/Product24/Product24.csproj",
                 "eng/unlisted/Unlisted.csproj"), encoding="utf-8")
             with self.assertRaisesRegex(RuntimeError, "invalid solution project path"):
                 MODULE.solution_package_lock_paths(root, solution)
@@ -4194,11 +4194,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
         self, root: Path, lock_bytes: bytes
     ) -> tuple[Path, Path]:
         projects: list[Path] = []
-        for index in range(27):
+        for index in range(26):
             name = "Product" if index == 0 else f"Product{index:02d}"
-            project = (root / "eng/prebuilt-profile-catalog/NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj"
-                       if index == 25 else root / "src" / name / f"{name}.csproj")
-            if index == 26:
+            project = root / "src" / name / f"{name}.csproj"
+            if index == 25:
                 project = root / "tests/NvtFwCombiner.CatalogProbe/NvtFwCombiner.CatalogProbe.csproj"
             project.parent.mkdir(parents=True)
             project.write_text("<Project />", encoding="utf-8")
@@ -4219,7 +4218,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
 
     def test_solution_lock_inventory_includes_catalog_probe_and_rejects_omission(self) -> None:
         locks = MODULE.solution_package_lock_paths()
-        self.assertEqual(27, len(locks))
+        self.assertEqual(26, len(locks))
         self.assertIn(ROOT / "tests/NvtFwCombiner.CatalogProbe/packages.lock.json", locks)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -4227,7 +4226,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
             solution.write_text(solution.read_text(encoding="utf-8").replace(
                 '<Project Path="tests/NvtFwCombiner.CatalogProbe/NvtFwCombiner.CatalogProbe.csproj" />',
                 ''), encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "exactly 27 projects and locks"):
+            with self.assertRaisesRegex(RuntimeError, "exactly 26 projects and locks"):
                 MODULE.solution_package_lock_paths(root, solution)
 
     def test_solution_restore_rejects_invalid_or_duplicate_project_inventory(
@@ -8162,8 +8161,8 @@ class VerifyOrchestrationTests(unittest.TestCase):
             verify_coverage.assert_called_once_with("dotnet", coverage_root)
             self.assertEqual(["coverage"], events)
             self.assertEqual(
-                ".NET CI evidence: 8 projects, 57 active tests, 0 excluded skips, "
-                "57 discovered, GoldenRegression 5/5.\n",
+                ".NET CI evidence: 8 projects, 55 active tests, 0 excluded skips, "
+                "55 discovered, GoldenRegression 5/5.\n",
                 output.getvalue(),
             )
 

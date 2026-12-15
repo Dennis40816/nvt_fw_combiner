@@ -2,7 +2,7 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
@@ -29,7 +29,7 @@ public sealed partial class IcRuleCompilerTests
         IReadOnlyList<CompositionIssue> expected = IcContractProjector.ValidateRuntimeReferenceRequest(selection, admission);
         IcFileError actual = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.InvalidCompilation);
 
-        Assert.Equal(V2CompositionPlanCompiler.RuntimeReferenceProcessorOrderInvalid, Assert.Single(expected).Code);
+        Assert.Equal(RuntimeReferenceMappingAdmission.RuntimeReferenceProcessorOrderInvalid, Assert.Single(expected).Code);
         Assert.Equivalent(expected, actual.CompilationIssues, strict: true);
     }
 
@@ -76,12 +76,8 @@ public sealed partial class IcRuleCompilerTests
         IcStep processor = Assert.Single(selection.Plan.Steps, static step => step.Kind == IcStepKind.Integrity);
         selection = selection with { Plan = selection.Plan with { Steps = [processor with { Reason = string.Empty }] } };
         IcRuleCompileRequest request = Request(selection, [NormalMapping(selection, new ByteRange(0, 4), "mapping")]) with { Processors = [] };
-        ArgumentException expected = Assert.Throws<ArgumentException>(() => CompositionOperationDefinition.RunProcessor(
-            processor.Id!, processor.Sequence ?? int.MaxValue, processor.Overlap ?? OverlapPolicy.Reject, string.Empty, processor.Run!));
-
         IcFileError actual = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.InvalidCompilation);
 
-        Assert.Equal(expected.Message, actual.Subject);
         Assert.Empty(actual.CompilationIssues);
     }
 

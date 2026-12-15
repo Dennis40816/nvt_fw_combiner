@@ -1,6 +1,5 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
@@ -12,28 +11,6 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Accounts for every published route without confusing plan parity with runtime admission.</summary>
 public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixture) : IClassFixture<IcCatalogBaselineFixture>
 {
-    /// <summary>Bindings retain the complete canonical policy, independently of IC source admission.</summary>
-    [Fact]
-    public void AvailableBindingsRetainTheWholeV2Policy()
-    {
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
-        BuiltInFirmwareCatalogBindings actual = source.CreateCatalogBindings().Require();
-        BuiltInFirmwareCatalogBindings expected = new V2BuiltInFirmwareSource().CreateCatalogBindings().Require();
-
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected.LoadPolicy(), actual.LoadPolicy(), "Policy"));
-        _ = Assert.IsType<ICanonicalDynamicCompilationAdapter>(source.CreateDynamicCompiler().Require(), exactMatch: false);
-    }
-
-    /// <summary>Seven static and all 86 dynamic products publish independently of reviewed policy-pin admission.</summary>
-    [Fact]
-    public void AllPublishedRoutesPinAvailableProductsAndRemainingDynamicRefusals()
-    {
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
-        ImmutableArray<BuiltInFirmwareSourceRefusal> refusals = ObserveRefusals(source, fixture.Policy);
-
-        Assert.Equal(93, fixture.Policy.Routes.Count);
-        Assert.Empty(refusals);
-    }
 
     /// <summary>The one-argument source refuses each missing selection without rejecting its bindings.</summary>
     [Fact]
@@ -90,31 +67,6 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
         _ = Assert.IsType<BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings>.Available>(source.CreateCatalogBindings());
     }
 
-    /// <summary>Declared logical publication remains separate from the unavailable map-only compiler entry.</summary>
-    [Fact]
-    public void LogicalPublicationKeepsMapOnlyCompilationUnavailable()
-    {
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
-        CapabilityRouteIdentity identity = Identity(GeneralPublication());
-        ICanonicalDynamicCompilationAdapter compiler = source.CreateDynamicCompiler().Require();
-        CanonicalDynamicRoute publication = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available>(
-            source.ReadDynamicRoute(identity)).Value;
-        string? declaredFamily = fixture.Catalog.PublishedRoutes.First(route => route.RouteId == identity.RouteId)
-            .DynamicPublication?.LogicalFamilyId;
-        Assert.NotNull(declaredFamily);
-        Assert.Equal(declaredFamily, publication.CompilationContract.DeclaredLogicalFamilyId);
-
-        compiler.Compile(identity, null, null, out CompiledComposition? composition,
-            out MetadataPlanDefinition? metadata, out IReadOnlyList<CompositionIssue> issues);
-
-        Assert.Null(composition);
-        Assert.Null(metadata);
-        Assert.Null(IcContractStructuralComparer.FirstDifference(
-            new CompositionIssue(CapabilityCatalogIssueCodes.RouteUnavailable,
-                "IC compilation refused: " + CapabilityCatalogIssueCodes.RouteUnavailable),
-            Assert.Single(issues), "DynamicRefusal"));
-    }
-
     /// <summary>The IC source exposes the real receipt and exact selected dependency closure.</summary>
     [Fact]
     public void IdentityProjectionRetainsEveryAdmittedSourceField()
@@ -133,59 +85,6 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
         IcCompilationIdentity actual = source.Compilation.ReadRuntimeIdentity(identity, declaration).Require();
 
         Assert.Equal(expected, actual);
-    }
-
-    /// <summary>Diagnostic compilation reuses the IC compiler without claiming a runtime product.</summary>
-    [Fact]
-    public void DiagnosticPlanUsesTheOneIcCompiler()
-    {
-        IcCatalogRoutePublication publication = GeneralPublication();
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
-        CapabilityRouteIdentity identity = Identity(publication);
-        IcCatalogSelectionDeclaration declaration = publication.Selections[0];
-        IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
-            fixture.Catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
-        IcRuleCompileRequest request = new([new IcResolvedInput("source-1", "source", 1)],
-            [new ExplicitMapping("source-contract", 1, ExplicitMappingOperationKind.CopyRange,
-                "source-1", new ByteRange(0, 1), CompositionAddressSpaceIds.OutputImage, new ByteRange(0, 1),
-                OverlapPolicy.Reject, 1, "Synthetic IC compiler comparison")],
-            []);
-        IcCompiledRulePlan expected = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
-            IcRuleCompiler.Compile(fixture.Catalog, selected, request)).Value;
-
-        IcCompiledRulePlan actual = source.Compilation.CompileRuntimePlan(identity, declaration, request).Require();
-
-        Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, actual.Plan));
-        Assert.Null(IcContractStructuralComparer.FirstDifference(
-            expected.Plan.OrderedOperations.Select(static operation => new
-            {
-                operation.OperationId,
-                operation.Sequence,
-                operation.Reason,
-                operation.Provenance,
-            }), actual.Plan.OrderedOperations.Select(static operation => new
-            {
-                operation.OperationId,
-                operation.Sequence,
-                operation.Reason,
-                operation.Provenance,
-            }), "OperationIdentity"));
-        Assert.Null(IcContractStructuralComparer.FirstDifference(new
-        {
-            expected.Naming,
-            expected.SourceEnvelope,
-            expected.Validations,
-            expected.CapturedReferences,
-            expected.BankValidations,
-        }, new
-        {
-            actual.Naming,
-            actual.SourceEnvelope,
-            actual.Validations,
-            actual.CapturedReferences,
-            actual.BankValidations,
-        }, "IcCompiledRulePlanEnvelope"));
-        _ = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available>(source.ReadDynamicRoute(identity));
     }
 
     internal static BuiltInFirmwareSourceRefusal ExpectedRefusal(CapabilityRouteIdentity identity)
@@ -216,5 +115,82 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
     {
         IcCatalogRouteAxes axes = publication.Axes;
         return new CapabilityRouteIdentity(axes.IcId, axes.WorkflowId, axes.IcCountVariant, axes.MapVariant);
+    }
+    /// <summary>Declared logical publication remains separate from the unavailable map-only compiler entry.</summary>
+    [Fact]
+    public void LogicalPublicationKeepsMapOnlyCompilationUnavailable()
+    {
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
+        CapabilityRouteIdentity identity = Identity(GeneralPublication());
+        ICanonicalDynamicCompilationAdapter compiler = source.CreateDynamicCompiler().Require();
+        CanonicalDynamicRoute publication = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available>(
+            source.ReadDynamicRoute(identity)).Value;
+        string? declaredFamily = fixture.Catalog.PublishedRoutes.First(route => route.RouteId == identity.RouteId)
+            .DynamicPublication?.LogicalFamilyId;
+        Assert.NotNull(declaredFamily);
+        Assert.Equal(declaredFamily, publication.CompilationContract.DeclaredLogicalFamilyId);
+
+        compiler.Compile(identity, null, null, out CompiledComposition? composition,
+            out MetadataPlanDefinition? metadata, out IReadOnlyList<CompositionIssue> issues);
+
+        Assert.Null(composition);
+        Assert.Null(metadata);
+        Assert.Equivalent(
+            new CompositionIssue(CapabilityCatalogIssueCodes.RouteUnavailable,
+                "IC compilation refused: " + CapabilityCatalogIssueCodes.RouteUnavailable),
+            Assert.Single(issues), strict: true);
+    }
+
+    /// <summary>Diagnostic compilation reuses the IC compiler without claiming a runtime product.</summary>
+    [Fact]
+    public void DiagnosticPlanUsesTheOneIcCompiler()
+    {
+        IcCatalogRoutePublication publication = GeneralPublication();
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
+        CapabilityRouteIdentity identity = Identity(publication);
+        IcCatalogSelectionDeclaration declaration = publication.Selections[0];
+        IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
+            fixture.Catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
+        IcRuleCompileRequest request = new([new IcResolvedInput("source-1", "source", 1)],
+            [new ExplicitMapping("source-contract", 1, ExplicitMappingOperationKind.CopyRange,
+                "source-1", new ByteRange(0, 1), CompositionAddressSpaceIds.OutputImage, new ByteRange(0, 1),
+                OverlapPolicy.Reject, 1, "Synthetic IC compiler comparison")],
+            []);
+        IcCompiledRulePlan expected = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
+            IcRuleCompiler.Compile(fixture.Catalog, selected, request)).Value;
+
+        IcCompiledRulePlan actual = source.Compilation.CompileRuntimePlan(identity, declaration, request).Require();
+
+        Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, actual.Plan));
+        Assert.Equivalent(
+            expected.Plan.OrderedOperations.Select(static operation => new
+            {
+                operation.OperationId,
+                operation.Sequence,
+                operation.Reason,
+                operation.Provenance,
+            }), actual.Plan.OrderedOperations.Select(static operation => new
+            {
+                operation.OperationId,
+                operation.Sequence,
+                operation.Reason,
+                operation.Provenance,
+            }), strict: true);
+        Assert.Equivalent(new
+        {
+            expected.Naming,
+            expected.SourceEnvelope,
+            expected.Validations,
+            expected.CapturedReferences,
+            expected.BankValidations,
+        }, new
+        {
+            actual.Naming,
+            actual.SourceEnvelope,
+            actual.Validations,
+            actual.CapturedReferences,
+            actual.BankValidations,
+        }, strict: true);
+        _ = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available>(source.ReadDynamicRoute(identity));
     }
 }

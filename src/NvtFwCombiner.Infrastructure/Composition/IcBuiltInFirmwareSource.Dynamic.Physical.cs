@@ -6,7 +6,6 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.Profiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
@@ -16,7 +15,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     private static CompositionIssue[] MapBoundUnknownInputIssues(CanonicalDynamicRoute? publication, IcRuleSelection selection,
         IReadOnlyCollection<string>? slots)
     {
-        return publication is null || slots is null ? [] : V2CompositionPlanCompiler.UnknownInputSelectionIssues(
+        return publication is null || slots is null ? [] : CompositionOperationAdmission.UnknownInputSelectionIssues(
             publication.CompilationContract.OfferedSelectionGroupMemberSlotIds
                 .Concat(selection.Contract!.Inputs.Select(static input => input.SlotId)
                     .Except(publication.CompilationContract.SemanticBindingIds, StringComparer.Ordinal))

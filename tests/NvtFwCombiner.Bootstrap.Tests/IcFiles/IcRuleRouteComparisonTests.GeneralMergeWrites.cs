@@ -1,10 +1,12 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Text.Json.Nodes;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Compares Customized Merge writes across V2 and IC public hosts.</summary>
+/// <summary>Compares Customized Merge writes with the stored V2 results.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
@@ -43,7 +45,9 @@ public sealed partial class IcRuleRouteComparisonTests
             source.AsSpan(0x630, 0x100).CopyTo(expected.AsSpan(0xA100, 0x100));
             expected[^1] = source[0x740];
 
-            CompiledComposition compiled = new V2BuiltInFirmwareSource().CompileLogicalOutput(request).Require();
+            JsonObject stored = StoredGeneralMergeExpectations.Get(nameof(GeneralMergeHeaderAndLastBytePublicHostsMatchV2),
+                $"route={routeId};fill={fillByte}");
+            CompiledComposition compiled = Comparison.Products.DynamicSource.CompileLogicalOutput(request).Require();
             CompositionExecutionResult actual = CompositionEngine.Execute(compiled.Plan,
                 new CompositionExecutionInput(new Dictionary<string, byte[]>(StringComparer.Ordinal) { ["source-1"] = source }));
 
@@ -58,8 +62,20 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(mappings.Select(static mapping => (mapping.MappingId, mapping.TargetSpaceId, mapping.TargetRange)),
                 actual.Mutations.Select(static mutation => (mutation.OperationId, mutation.TargetSpaceId, mutation.TargetRange)));
             Assert.Equal(original, source);
+            StoredGeneralMergeExpectations.Equal(stored, "rulePlanFingerprint", CompiledComposition.FingerprintRulePlan(compiled.Plan));
+            StoredGeneralMergeExpectations.Equal(stored, "eligibility", compiled.Eligibility.ToString());
+            StoredGeneralMergeExpectations.Equal(stored, "icId", request.IcId);
+            StoredGeneralMergeExpectations.Equal(stored, "operationCount", compiled.Plan.OrderedOperations.Count);
+            StoredGeneralMergeExpectations.Equal(stored, "validationRequirementCount", compiled.V2Details.Provenance.ValidationRequirements.Count);
+            StoredGeneralMergeExpectations.Equal(stored, "engineStatus", actual.Status.ToString());
+            StoredGeneralMergeExpectations.Equal(stored, "engineOutput", new
+            {
+                length = actual.OutputBytes.Length,
+                sha256 = CanonicalSha256.Compute(actual.OutputBytes.Span),
+            });
+            StoredGeneralMergeExpectations.Equal(stored, "engineMutations", actual.Mutations);
 
-            await Comparison.AssertGeneralMergeWriteHostsEqualAsync(request, source, actual.OutputBytes);
+            await Comparison.AssertGeneralMergeWriteHostsEqualAsync(request, source, expected, stored);
         }
     }
 }

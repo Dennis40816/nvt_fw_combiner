@@ -174,7 +174,7 @@ public sealed class Nt51925MapClassificationTests
         Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
         ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot);
         Assert.Same(accepted, session.CurrentSnapshot);
-        Assert.Equal(expectedMap, accepted.ExactCapability!.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+        Assert.Equal(expectedMap, accepted.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
         CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted,
                 build: false),

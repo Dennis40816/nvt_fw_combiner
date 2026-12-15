@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using System.Globalization;
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -40,43 +39,6 @@ internal sealed record CanonicalRouteComparisonReport(
 
 internal static partial class NeutralPlanComparison
 {
-    internal static CanonicalRouteComparisonReport CompareCanonicalRoutes(
-        IReadOnlyList<CanonicalCapabilityPolicyRoute> routes)
-    {
-        Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolveDynamic =
-            CanonicalDynamicRouteInventory.CreateResolver();
-        ImmutableArray<RoutePlanComparison>.Builder comparisons = ImmutableArray.CreateBuilder<RoutePlanComparison>();
-        ImmutableArray<RouteRuntimeInputRequirement>.Builder requirements =
-            ImmutableArray.CreateBuilder<RouteRuntimeInputRequirement>();
-        foreach (CanonicalCapabilityPolicyRoute route in routes)
-        {
-            CapabilityRouteIdentity identity = route.Identity;
-            if (CanonicalDynamicRouteInventory.IsDynamic(identity))
-            {
-                CanonicalDynamicRoute definition = resolveDynamic(identity);
-                requirements.Add(new RouteRuntimeInputRequirement(identity.RouteId,
-                    ProjectRuntimeInputReason(definition.CompilationContract.CompilerSemanticId)));
-                continue;
-            }
-
-            CompositionPlan plan = CanonicalCompiledRouteInventory.Resolve(identity).Composition.Plan;
-            comparisons.AddRange(CompareRoutes([identity.RouteId], _ => plan, _ => plan));
-        }
-
-        return new CanonicalRouteComparisonReport(comparisons.ToImmutable(), requirements.ToImmutable());
-    }
-
-    private static RouteRuntimeInputReason ProjectRuntimeInputReason(string compilerSemanticId)
-    {
-        return compilerSemanticId switch
-        {
-            CapabilityDefinitionFingerprint.MapBoundCompilerSemanticId or
-            CapabilityDefinitionFingerprint.LogicalOutputCompilerSemanticId => RouteRuntimeInputReason.AuthoringRequest,
-            CapabilityDefinitionFingerprint.RuntimeReferenceReplaceCompilerSemanticId or
-            CapabilityDefinitionFingerprint.RuntimeBankReplaceCompilerSemanticId => RouteRuntimeInputReason.ReferenceFile,
-            _ => throw new InvalidOperationException("Unknown canonical compiler runtime-input contract."),
-        };
-    }
 
     // Callers supply the existing route compiler; this harness never selects routes or authoring inputs.
     internal static ImmutableArray<RoutePlanComparison> CompareRoutes(

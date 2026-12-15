@@ -1,10 +1,9 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Globalization;
+using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -12,11 +11,14 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fixture)
     : IClassFixture<BuiltInFirmwareSourceFixture>
 {
+    private static readonly string[] GeneralMergeMembers =
+        ["NT51917", "NT51919", "NT51923", "NT51926", "NT51927", "NT51928", "NT51929", "NT51932", "NT51950", "NT51951"];
+
     /// <summary>Every V2-admitted member is exercised with its default initializer and a custom mapping draft.</summary>
     public static TheoryData<string, bool> DraftCases()
     {
         TheoryData<string, bool> cases = [];
-        foreach (string icId in BuiltInV2RegistrationRegistry.GeneralMergeByIc.Keys)
+        foreach (string icId in GeneralMergeMembers)
         {
             cases.Add(icId, false);
             cases.Add(icId, true);
@@ -29,7 +31,7 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
     public void SelectedSourceAdmitsExactlyTheV2Members()
     {
         IcBuiltInFirmwareSource source = Assert.IsType<IcBuiltInFirmwareSource>(fixture.Ic);
-        Assert.Equal(BuiltInV2RegistrationRegistry.GeneralMergeByIc.Keys.Order(StringComparer.Ordinal),
+        Assert.Equal(GeneralMergeMembers,
             source.ReadGeneralMergeSavedRuleParents().Require().Keys.Order(StringComparer.Ordinal));
     }
 
@@ -39,73 +41,40 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
     public async Task DraftRetainsCompleteV2PlanAndOutput(string icId, bool custom)
     {
         ArgumentNullException.ThrowIfNull(icId);
-        GeneralMergeOutputInitializer initializer = fixture.V2General.GetGeneralMergeDefaultOutputInitializer(icId);
-        Assert.Equal(initializer, fixture.IcGeneral.GetGeneralMergeDefaultOutputInitializer(icId));
+        JsonObject expected = StoredGeneralMergeExpectations.Get(
+            nameof(DraftRetainsCompleteV2PlanAndOutput), $"ic={icId};custom={custom.ToString().ToLowerInvariant()}");
+        GeneralMergeOutputInitializer initializer = fixture.IcGeneral.GetGeneralMergeDefaultOutputInitializer(icId);
         GeneralMergeDraftState draft = Draft(custom ? new GeneralMergeOutputInitializer(32) : initializer, custom);
         Dictionary<string, long> lengths = draft.Mappings.Rows.ToDictionary(static row => row.MappingId, static _ => 8L);
-        GeneralMergeAuthoringPlanResult expected = fixture.V2General.PlanGeneralMerge(icId, draft, lengths, null);
         GeneralMergeAuthoringPlanResult actual = fixture.IcGeneral.PlanGeneralMerge(icId, draft, lengths, null);
-
-        Assert.Empty(expected.Issues);
-        Assert.Null(IcContractStructuralComparer.FirstDifference(
-            fixture.V2General.GetGeneralMergeAdmission(icId, draft),
-            fixture.IcGeneral.GetGeneralMergeAdmission(icId, draft), "admission"));
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected.Admission, actual.Admission, "planning.admission"));
-        GeneralMergeAuthoringPlan expectedPlan = Assert.IsType<GeneralMergeAuthoringPlan>(expected.Plan);
-        CompiledComposition v2 = expectedPlan.Capability.CompiledComposition;
+        GeneralMergeAuthoringPlan plan = Assert.IsType<GeneralMergeAuthoringPlan>(actual.Plan);
+        CompiledComposition compiled = plan.Capability.CompiledComposition;
+        StoredGeneralMergeExpectations.Equal(expected, "issueCodes", actual.Issues.Select(static issue => issue.Code).ToArray());
+        StoredGeneralMergeExpectations.Equal(expected, "admissionJsonSha256", StoredGeneralMergeExpectations.HashJson(actual.Admission));
+        StoredGeneralMergeExpectations.Equal(expected, "mappingDraftJsonSha256", StoredGeneralMergeExpectations.HashJson(plan.MappingDraft));
+        StoredGeneralMergeExpectations.Equal(expected, "inputResourcesJsonSha256", StoredGeneralMergeExpectations.HashJson(plan.InputResources));
+        StoredGeneralMergeExpectations.Equal(expected, "rulePlanFingerprint", CompiledComposition.FingerprintRulePlan(compiled.Plan));
+        StoredGeneralMergeExpectations.Equal(expected, "eligibility", compiled.Eligibility.ToString());
+        StoredGeneralMergeExpectations.Equal(expected, "operationCount", compiled.Plan.OrderedOperations.Count);
+        StoredGeneralMergeExpectations.Equal(expected, "validationRequirementCount", compiled.V2Details.Provenance.ValidationRequirements.Count);
+        StoredGeneralMergeExpectations.Equal(expected, "validationRequirementsJsonSha256",
+            StoredGeneralMergeExpectations.HashJson(compiled.V2Details.Provenance.ValidationRequirements));
+        StoredGeneralMergeExpectations.Equal(expected, "namingRequirementJsonSha256",
+            StoredGeneralMergeExpectations.HashJson(compiled.V2Details.OutputNamingRequirement));
         IcBuiltInFirmwareSource source = Assert.IsType<IcBuiltInFirmwareSource>(fixture.Ic);
         CapabilityRouteIdentity identity = new(icId, ExperienceIds.GeneralMerge, "not-applicable", "generic");
-        IcCatalogSelectionDeclaration declaration = Assert.Single(source.Publication.FindDynamicPublication(identity)!.Value.Route.Publication.Selections);
-        IcRuleSelection selection = source.Compilation.SelectDynamicDeclaration(identity, declaration,
-            declaration.Facts.SetItem("setting.requested-output-length", IcFactValue.String(
-                "0x" + draft.OutputInitializer.Capacity.ToString("X", CultureInfo.InvariantCulture))), out _).Require();
-        (IReadOnlyList<ExplicitMapping> mappings, IReadOnlyList<AddressSpace> spaces, _) =
-            BuiltInGeneralAuthoringPlanner.CreateGeneralMergeMappings(expected.Admission!);
-        Assert.All(expectedPlan.MappingDraft.Rows, static row => Assert.Equal(GeneralMergeIds.OutputRegionId, row.TargetRegionId));
-        Assert.All(mappings, static mapping => Assert.Null(mapping.TargetRegionId));
-        Assert.Equal<int>(custom ? [100, 110] : [100], mappings.Select(static mapping => mapping.Sequence));
-        Assert.Equal(draft.Mappings.Rows.Select(static row => (row.MappingId, row.SourceRange, row.TargetRange, row.Provenance)),
-            mappings.Select(static mapping => (mapping.MappingId, mapping.SourceRange, mapping.TargetRange, mapping.Provenance)));
-        Assert.All(spaces, static space => Assert.Equal(8L, space.Length));
-        IcRuleCompileRequest request = new([.. spaces.Select(static space =>
-            new IcResolvedInput(space.AddressSpaceId, "source", space.Length))], [.. mappings], []);
-        IcCompiledRulePlan compiled = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
-            IcRuleCompiler.Compile(source.Catalog.Require(), selection, request)).Value;
-
-        Assert.Empty(NeutralPlanComparison.Compare(v2.Plan, compiled.Plan));
-        Assert.Empty(NeutralPlanComparison.CompareValidations(v2.V2Details.Provenance.ValidationRequirements, compiled.Validations));
-        CompiledOutputNamingRequirement naming = Assert.IsType<IcFileResult<CompiledOutputNamingRequirement>.Success>(
-            IcContractProjector.ProjectNaming(selection, compiled, icId)).Value;
-        Assert.Null(IcContractStructuralComparer.FirstDifference(v2.V2Details.OutputNamingRequirement, naming, "naming"));
-        Assert.Equal(CompiledComposition.FingerprintRulePlan(v2.Plan), CompiledComposition.FingerprintRulePlan(compiled.Plan));
-        Assert.Empty(actual.Issues);
-        GeneralMergeAuthoringPlan actualPlan = Assert.IsType<GeneralMergeAuthoringPlan>(actual.Plan);
-        Assert.Equal(draft.Mappings.Rows.Select(static row => row.MappingId),
-            actualPlan.Capability.GeneralExecutionPlan!.InputBindings.Select(static binding => binding.BindingId));
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expectedPlan.MappingDraft, actualPlan.MappingDraft, "mappingDraft"));
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expectedPlan.InputResources, actualPlan.InputResources, "inputResources"));
-        CompiledComposition ic = actualPlan.Capability.CompiledComposition;
-        Assert.Equal(fixture.V2.CreateCatalogBindings().Require().CreateDynamicRouteResolver()(identity).CapabilityFingerprint,
-            v2.CapabilityFingerprint);
-        Assert.Equal(source.ReadDynamicRoute(identity).Require().CapabilityFingerprint, ic.CapabilityFingerprint);
-        Assert.Equal(v2.Eligibility, ic.Eligibility);
-        // Verify source-specific publication pins above, then compare every other composition field and execute both plans.
-        await IcRuleRouteComparisonTests.AssertReleasedCompositionAsync(
-            CompiledComposition.CreateV2(v2.Plan, v2.V2Details), CompiledComposition.CreateV2(ic.Plan, ic.V2Details),
-            GeneralMergeExecutionInput(spaces), null);
-    }
-
-    /// <summary>Runtime compilation preserves the full V2 plan, output bytes and mutation ranges for both draft shapes.</summary>
-    [Theory]
-    [MemberData(nameof(DraftCases))]
-    public async Task SelectedSourceRetainsCompleteV2RuntimeResults(string icId, bool custom)
-    {
-        ArgumentNullException.ThrowIfNull(icId);
-        BuiltInGeneralMergeContractRequest request = BuiltInFirmwareSourceFixture.Request(icId) with
+        Assert.Equal(source.ReadDynamicRoute(identity).Require().CapabilityFingerprint, compiled.CapabilityFingerprint);
+        Assert.NotEqual(expected["capabilityFingerprint"]!.GetValue<string>(), compiled.CapabilityFingerprint);
+        (_, IReadOnlyList<AddressSpace> spaces, _) = BuiltInGeneralAuthoringPlanner.CreateGeneralMergeMappings(actual.Admission!);
+        CompositionExecutionResult execution = await IcRuleGoldenExecutionTests.ExecutePlanAsync(
+            compiled.Plan, GeneralMergeExecutionInput(spaces), null, "stored-general-merge-draft");
+        StoredGeneralMergeExpectations.Equal(expected, "executionStatus", execution.Status.ToString());
+        StoredGeneralMergeExpectations.Equal(expected, "output", new
         {
-            Initializer = new GeneralMergeOutputInitializer(custom ? 32 : 256),
-        };
-        await AssertGeneralMergeRuntimeMatchesV2Async(request);
+            length = execution.OutputBytes.Length,
+            sha256 = NvtFwCombiner.Domain.CanonicalSha256.Compute(execution.OutputBytes.Span),
+        });
+        StoredGeneralMergeExpectations.Equal(expected, "mutations", execution.Mutations);
     }
 
     /// <summary>Unsupported membership remains a typed source fact and the existing planner issue code.</summary>
@@ -120,9 +89,6 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
 
         Assert.Null(result.Plan);
         Assert.Equal(CompositionPlanningIssueCodes.GeneralMergeMemberNotAdmitted, Assert.Single(result.Issues).Code);
-        GeneralMergeAuthoringPlanResult expected = fixture.V2General.PlanGeneralMerge("NT51925", draft,
-            new Dictionary<string, long>(StringComparer.Ordinal) { ["first"] = 8 }, null);
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected, result, "planning"));
         Assert.Equal(BuiltInFirmwareSourceRefusalKind.MissingFact, refusal.Kind);
         Assert.Equal("GeneralMerge.RoutePublication", refusal.Fact);
     }
@@ -136,33 +102,13 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
     {
         GeneralMergeDraftState draft = Draft(new GeneralMergeOutputInitializer(capacity), false);
         Dictionary<string, long> lengths = new(StringComparer.Ordinal) { ["first"] = fileLength };
-        GeneralMergeAuthoringPlanResult expected = fixture.V2General.PlanGeneralMerge("NT51950", draft, lengths, null);
+        JsonObject expected = StoredGeneralMergeExpectations.Get(
+            nameof(InvalidMappingOrResourceRetainsV2Refusal), $"capacity={capacity};fileLength={fileLength};code={code}");
         GeneralMergeAuthoringPlanResult actual = fixture.IcGeneral.PlanGeneralMerge("NT51950", draft, lengths, null);
-
-        Assert.Null(expected.Plan);
-        Assert.Null(actual.Plan);
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected.Admission, actual.Admission, "admission"));
-        Assert.Null(IcContractStructuralComparer.FirstDifference(expected.Issues, actual.Issues, "issues"));
-        Assert.Contains(actual.Issues, issue => issue.Code == code);
-    }
-
-    /// <summary>A requested nonzero fill retains the complete V2 plan, output bytes and mutation ranges.</summary>
-    [Fact]
-    public async Task RequestedFillRetainsCompleteV2RuntimeResults()
-    {
-        BuiltInGeneralMergeContractRequest request = BuiltInFirmwareSourceFixture.Request("NT51950") with
-        {
-            Initializer = new GeneralMergeOutputInitializer(256, 255),
-        };
-        await AssertGeneralMergeRuntimeMatchesV2Async(request);
-    }
-
-    private async Task AssertGeneralMergeRuntimeMatchesV2Async(BuiltInGeneralMergeContractRequest request)
-    {
-        CompiledComposition expected = fixture.V2.CompileLogicalOutput(request).Require();
-        CompiledComposition actual = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Available>(
-            fixture.Ic.CompileLogicalOutput(request)).Value;
-        await IcRuleRouteComparisonTests.AssertReleasedCompositionAsync(expected, actual, GeneralMergeExecutionInput(request.Sources), null);
+        StoredGeneralMergeExpectations.Equal(expected, "planIsNull", actual.Plan is null);
+        StoredGeneralMergeExpectations.Equal(expected, "issueCodesInOrder", actual.Issues.Select(static issue => issue.Code).ToArray());
+        StoredGeneralMergeExpectations.Equal(expected, "issuesJsonSha256", StoredGeneralMergeExpectations.HashJson(actual.Issues));
+        StoredGeneralMergeExpectations.Equal(expected, "admissionJsonSha256", StoredGeneralMergeExpectations.HashJson(actual.Admission));
     }
 
     private static CompositionExecutionInput GeneralMergeExecutionInput(IEnumerable<AddressSpace> spaces)

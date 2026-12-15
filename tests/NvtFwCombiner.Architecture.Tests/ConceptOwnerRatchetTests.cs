@@ -65,7 +65,6 @@ public sealed class ConceptOwnerRatchetTests
     /// <summary>Bank lowering cannot restore copies of the shared admission checks.</summary>
     [Theory]
     [InlineData("Selected banks must share the same source bindings.")]
-    [InlineData("Unsupported bank-local validation obligation.")]
     [InlineData("One or two selected banks are required.")]
     [InlineData("Selected banks must be unique canonical A/B instances.")]
     [InlineData("AB native IC count Read {(count is null ?")]
@@ -74,7 +73,7 @@ public sealed class ConceptOwnerRatchetTests
         ArgumentNullException.ThrowIfNull(diagnostic);
         string profiles = ReadProfileSources();
         Assert.DoesNotContain(diagnostic, ReadText(
-            "src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.RuntimeReferenceReplace.Banks.cs"),
+            "src/NvtFwCombiner.Profiles/IcFiles/IcRuleCompiler.BankReplace.Reference.cs"),
             StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(profiles, diagnostic));
         Assert.Equal(2, CountOccurrences(profiles + diagnostic, diagnostic));

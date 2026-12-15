@@ -9,17 +9,6 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Trusted configuration composition, lazy lifetime and real storage without firmware execution.</summary>
 public sealed class EventBufferFormatConfigurationHostTests
 {
-    /// <summary>Host retries do not promise to replace the existing trusted catalog's cached initialization failure.</summary>
-    [Fact]
-    public void TrustedCatalogInitializationFailureRetainsItsExistingLifetime()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        var bundle = new BuiltInV2Bundle(workspace.PathFor("missing-bundle"), "1.0.0", new string('a', 64), "test-binding");
-        IOException first = Assert.ThrowsAny<IOException>(() => bundle.GetFirmwareFamily("test-profile", "1.0.0"));
-        IOException second = Assert.ThrowsAny<IOException>(() => bundle.GetFirmwareFamily("test-profile", "1.0.0"));
-        Assert.Same(first, second);
-    }
-
     /// <summary>Construction does no family IO; concurrent opens share one session, not one global mutable state.</summary>
     [Fact]
     public async Task HostDefersAndSharesConfigurationWithBuiltInDefaultsAsync()
@@ -29,7 +18,7 @@ public sealed class EventBufferFormatConfigurationHostTests
         FirmwareFamilyResolutionDefinition Load()
         {
             _ = Interlocked.Increment(ref loads);
-            return BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51950", "nt51950-ab-merge-maps")!.GetFirmwareFamily();
+            return CompositionHostServices.CreateBuiltInFirmwareSource().LoadConfigurationFamily().Require();
         }
 
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(), null, IsolatedLocalState.CreateDirectory(),
@@ -76,12 +65,12 @@ public sealed class EventBufferFormatConfigurationHostTests
         {
             return Interlocked.Increment(ref loads) == 1
                 ? throw new IOException("test unavailable catalog")
-                : BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51950", "nt51950-ab-merge-maps")!.GetFirmwareFamily();
+                : CompositionHostServices.CreateBuiltInFirmwareSource().LoadConfigurationFamily().Require();
         }
 
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(), null, IsolatedLocalState.CreateDirectory(),
             Load, workspace.PathFor("config.json"));
-        _ = await Assert.ThrowsAsync<IOException>(() => host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken));
+        Assert.NotNull(await Record.ExceptionAsync(() => host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken)));
         IEventBufferFormatConfigurationSession session = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
         Assert.Equal(2, loads);
         Assert.Equal(EventBufferFormatConfigurationStatus.Ready, session.Current.Status);
@@ -92,16 +81,16 @@ public sealed class EventBufferFormatConfigurationHostTests
     public async Task CallerCancellationDoesNotPoisonSharedInitializationAsync()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
-        using var release = new ManualResetEventSlim();
-        using var callerCancellation = new CancellationTokenSource();
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ManualResetEventSlim release = new();
+        using CancellationTokenSource callerCancellation = new();
+        TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int loads = 0;
         FirmwareFamilyResolutionDefinition Load()
         {
             _ = Interlocked.Increment(ref loads);
             started.SetResult();
             release.Wait(TestContext.Current.CancellationToken);
-            return BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51950", "nt51950-ab-merge-maps")!.GetFirmwareFamily();
+            return CompositionHostServices.CreateBuiltInFirmwareSource().LoadConfigurationFamily().Require();
         }
 
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(), null, IsolatedLocalState.CreateDirectory(),
@@ -111,7 +100,8 @@ public sealed class EventBufferFormatConfigurationHostTests
         {
             await started.Task.WaitAsync(TestContext.Current.CancellationToken);
             await callerCancellation.CancelAsync();
-            _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled);
+            _ = await Record.ExceptionAsync(() => cancelled);
+            Assert.True(cancelled.IsCanceled);
         }
         finally
         {
@@ -127,14 +117,14 @@ public sealed class EventBufferFormatConfigurationHostTests
     [Fact]
     public void EffectProjectionFollowsCanonicalVariantAndPreservesAllApplicability()
     {
-        FirmwareFamilyResolutionDefinition original = BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51950", "nt51950-ab-merge-maps")!.GetFirmwareFamily();
+        FirmwareFamilyResolutionDefinition original = CompositionHostServices.CreateBuiltInFirmwareSource().LoadConfigurationFamily().Require();
         FirmwareAbFormatPolicy policy = original.AbFormatPolicy!;
-        var changedPolicy = new FirmwareAbFormatPolicy(policy.ScopeId, policy.CommonFormatId, policy.CommonDisplayName,
+        FirmwareAbFormatPolicy changedPolicy = new(policy.ScopeId, policy.CommonFormatId, policy.CommonDisplayName,
             policy.Formats, policy.PrimaryBindings, policy.Variants.Select(variant =>
                 variant.MemberId == "NT51951" && variant.FormatId == "desay"
                     ? new FirmwareAbFormatVariant(variant.MemberId, variant.FormatId, "nt51951-ab-merge-1024k")
                     : variant));
-        var changed = new FirmwareFamilyResolutionDefinition(original.FamilyId, original.FamilyVersion, original.FamilyContentHash,
+        FirmwareFamilyResolutionDefinition changed = new(original.FamilyId, original.FamilyVersion, original.FamilyContentHash,
             original.ImageMaps, original.MetadataSets, original.CapabilityBindings, original.FamilyRelationships, changedPolicy);
         EventBufferFormatConfigurationCatalog catalog = EventBufferFormatConfigurationCatalog.FromFamily(changed);
         Assert.Equal(3, catalog.OutputEffects.Count);

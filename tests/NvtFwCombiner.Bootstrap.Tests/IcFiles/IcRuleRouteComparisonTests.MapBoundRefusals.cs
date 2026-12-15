@@ -152,30 +152,6 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal("profile.v2.plan.input-selection-invalid", Assert.Single(issues).Code);
         }
 
-        /// <summary>Null and explicit Normal requests both keep the original present-DP plan.</summary>
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void MapBoundRuntimeRetainsNormalDpDefault(bool explicitSelection)
-        {
-            CapabilityRouteIdentity identity = new("NT51919", ExperienceIds.AbMerge, "selector-free", "nt51919-ab-merge-512k");
-            ICanonicalDynamicCompilationAdapter compiler = Comparison.Products.DynamicSource.CreateDynamicCompiler().Require();
-            string[]? slots = explicitSelection ? ["dp-ab-input", "tp-a-input", "tp-b-input"] : null;
-            BuiltInV2DynamicCompilationAdapter v2 = new();
-            v2.Compile(identity, 0x80000, [], slots, out CompiledComposition? expected, out _, out IReadOnlyList<CompositionIssue> expectedIssues);
-
-            compiler.Compile(identity, 0x80000, [], slots,
-                out CompiledComposition? composition, out NvtFwCombiner.Application.Metadata.MetadataPlanDefinition? metadata,
-                out IReadOnlyList<CompositionIssue> issues);
-
-            Assert.Empty(expectedIssues);
-            Assert.Empty(issues);
-            Assert.NotNull(expected);
-            Assert.NotNull(composition);
-            Assert.NotNull(metadata);
-            Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, composition.Plan));
-            Assert.Contains(composition.V2Details.InputContract.Slots, static slot => slot.SlotId == "dp-ab-input");
-        }
     }
 
     // A map only admits facts of its own scope, so a changed topology needs rebound facts.
