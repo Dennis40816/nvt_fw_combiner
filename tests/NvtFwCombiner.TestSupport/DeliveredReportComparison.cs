@@ -142,7 +142,7 @@ internal static class DeliveredReportComparison
     internal static void ApplyStandardOverlayReport(JsonObject expected, byte[] outputBytes)
     {
         const string id = "overlay-selected-inputs";
-        const string reason = "Overlay all selected immutable inputs at their own addresses.";
+        const string reason = "Exclusive merge of all selected immutable inputs at their own addresses.";
         JsonArray operations = expected["Operations"]!.AsArray();
         Assert.Equal(2, operations.Count);
         Assert.Equal("copy-dp-container", operations[0]!["OperationId"]!.GetValue<string>());

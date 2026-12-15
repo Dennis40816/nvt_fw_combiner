@@ -187,7 +187,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             NeutralPlanComparison.AssertStandardOverlayPlan(expected.Plan, actual.Plan);
             foreach (PlanDifference approved in NeutralPlanComparison.StandardOverlayDifferences(
-                expected.Plan.OutputInitialization.Capacity))
+                expected.Plan.OutputInitialization.Capacity, actual.Plan.OrderedOperations[0].Kind == CompositionOperationKind.ExclusiveMerge))
             {
                 Assert.True(differences.Remove(approved));
             }

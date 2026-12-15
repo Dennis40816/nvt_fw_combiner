@@ -5,10 +5,10 @@ using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Preserves the published template gate while overlay adoption remains an in-memory candidate.</summary>
+/// <summary>Preserves the published template gate while DP and TP copies use overwrite semantics.</summary>
 public sealed partial class IcPublishedPlanBindingTests
 {
-    /// <summary>A published overlay pin cannot admit a changed contributor contract.</summary>
+    /// <summary>A published copy-plan pin cannot admit a changed contributor contract.</summary>
     [Theory]
     [InlineData("NT51950", "nt51950-standard-merge-256k", 0x40000)]
     [InlineData("NT51951", "nt51951-standard-merge-512k", 0x80000)]
@@ -30,7 +30,7 @@ public sealed partial class IcPublishedPlanBindingTests
         {
             Plan = selection.Plan with
             {
-                Steps = [selection.Plan.Steps[0] with { OverlaySources = [selection.Plan.Steps[0].OverlaySources[0]] }],
+                Steps = [selection.Plan.Steps[0]],
             },
         };
 
@@ -72,7 +72,7 @@ public sealed partial class IcPublishedPlanBindingTests
         Assert.Equal(declaration.V2PlanFingerprint, fingerprint);
     }
 
-    /// <summary>Long TP cannot use preservation evidence to bypass a wrong template pin.</summary>
+    /// <summary>An admitted TP cannot use preservation evidence to bypass a wrong template pin.</summary>
     [Theory]
     [InlineData("NT51950", "nt51950-standard-merge-256k", 0x40000)]
     [InlineData("NT51950", "nt51950-standard-merge-512k", 0x80000)]
@@ -80,7 +80,7 @@ public sealed partial class IcPublishedPlanBindingTests
     [InlineData("NT51951", "nt51951-standard-merge-256k", 0x40000)]
     [InlineData("NT51951", "nt51951-standard-merge-512k", 0x80000)]
     [InlineData("NT51951", "nt51951-standard-merge-1024k", 0x100000)]
-    public void LongTpOverlayRejectsWrongTemplatePin(string icId, string mapId, long capacity)
+    public void DpLengthOverlayRejectsWrongTemplatePin(string icId, string mapId, long capacity)
     {
         ArgumentNullException.ThrowIfNull(icId);
         ArgumentNullException.ThrowIfNull(mapId);
@@ -96,7 +96,7 @@ public sealed partial class IcPublishedPlanBindingTests
         IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, icId, declaration.BindingId, declaration.Facts)).Value;
         IcRuleCompileRequest request = new(
-            [new IcResolvedInput("dp-input", "dp-input", capacity), new IcResolvedInput("tp-input", "tp-input", 0x110000)], [], []);
+            [new IcResolvedInput("dp-input", "dp-input", capacity), new IcResolvedInput("tp-input", "tp-input", capacity)], [], []);
 
         IcPublishedPlanAdmission admission = Assert.IsType<
             IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Success>(

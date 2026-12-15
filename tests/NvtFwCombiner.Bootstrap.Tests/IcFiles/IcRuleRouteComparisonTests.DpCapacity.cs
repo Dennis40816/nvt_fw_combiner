@@ -42,8 +42,9 @@ public sealed partial class IcRuleRouteComparisonTests
                     return;
                 }
                 Assert.Equal("DIFF", result.Status);
-                long length = catalog.Ics[selection.File].Layouts[selection.Layout].Size.Length!.Value;
-                Assert.Equal(string.Join("; ", NeutralPlanComparison.StandardOverlayDifferences(length).Select(
+                Assert.Equal(string.Join("; ", NeutralPlanComparison.StandardOverlayDifferences(
+                    catalog.Ics[selection.File].Layouts[selection.Layout].Size.Length!.Value,
+                    routeId == "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k").Select(
                     static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")), result.Detail);
             });
         }

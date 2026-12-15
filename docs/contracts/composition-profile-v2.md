@@ -77,11 +77,16 @@ direct normalizer calls do not form a supported intake path.
 ### Source envelope in schema 2.16
 
 This section defines the legacy profile-JSON contract. The 1.3.0 IC-source
-overlay candidate in [ADR 0089](../adr/0089-exclusive-merge-step.md#standard-merge-amendment-2026-12-05)
-uses the existing Domain executor with separate captured-source and output
-extents; it does not extend schema 2.16 or authorize changing legacy profile
-JSON. Its longest-selected-input initializer and whole-input endpoints require
-IC-source schema/declaration admission and publication identity evidence before
+absolute/replace plans and interim NT51951 256k exclusive plan in [ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md)
+use the existing Domain executor with separate captured-source and output
+extents; they do not extend schema 2.16 or authorize changing legacy profile
+JSON. Output has the same length as the DP; DP must be the longest input
+by effective length compared with TP (a flash-code tail such as an INX footer
+is not counted; raw input lengths are used until input-side detection exists).
+A longer TP is refused with both lengths. The existing `length.inputs: longest`
+token retains that admitted DP extent; only selected whole-file 256k LDC may
+extend it and is excluded from the DP-versus-TP check. The initializer and
+whole-input endpoints require IC-source schema/declaration admission and publication identity evidence before
 route adoption. Existing schema 2.16 source envelopes remain DP-bound below.
 
 `sourceEnvelopeBinding` is an opt-in resolved-map Merge declaration for one unnormalized DP
@@ -124,7 +129,7 @@ In schema 2.16, `ab-merge` may retain its existing static A/B naming block witho
 The compiler admits exactly one full DP source view, one full output target view, and the
 first `copy-range` seed over `[0,L)`; every later final-output write must stay inside one
 canonical TP-owned region. It rejects any mandatory read or write outside `L`, including TP
-overlay coverage, without fabricating missing customer information. A display-only
+TP replace coverage, without fabricating missing customer information. A display-only
 customer-information region may be clipped to `L`; Memory Layout projects an opaque preserved
 DP tail when `L` exceeds the template without presenting that tail as a canonical map region.
 No processor staging range, firmware byte rule, built-in profile, serialized report, or support

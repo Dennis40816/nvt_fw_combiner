@@ -9,14 +9,32 @@ internal static class IcRuleInputGeometry
 {
     internal static long LongestCapturedInputLength(IcRuleSelection selection, ImmutableArray<IcResolvedInput> inputs)
     {
+        if (inputs.FirstOrDefault(static input => input.SlotId == "dp-input") is { } dp &&
+            inputs.FirstOrDefault(static input => input.SlotId == "tp-input") is { } tp &&
+            EffectiveInputLength(tp) > EffectiveInputLength(dp))
+        {
+            string message = FormattableString.Invariant(
+                $"DP must be the longest input: DP effective length = 0x{EffectiveInputLength(dp):X} bytes; TP effective length = 0x{EffectiveInputLength(tp):X} bytes.");
+            throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, selection.Plan.Mark, "tp-input")
+            {
+                CompilationIssues = [new CompositionIssue(CompositionIssueCodes.InputAddressSpaceLengthMismatch, message, "tp-input")],
+            });
+        }
+
         long[] lengths = [.. inputs.Where(input =>
             selection.Layout.Inputs.TryGetValue(input.SlotId, out IcInput? declaration) &&
             (declaration.Required || (selection.Facts.ContainsKey(input.SlotId) &&
                 WholeInputTemplateLength(selection, input.SlotId) is not null)))
-            .Select(static input => input.Length)];
+            .Select(EffectiveInputLength)];
         return lengths.Length == 0
             ? throw new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact, selection.Plan.Mark, "length.inputs"))
             : lengths.Max();
+    }
+
+    private static long EffectiveInputLength(IcResolvedInput input)
+    {
+        // Use raw length until input-side detection can exclude flash-code tails such as INX footers.
+        return input.Length;
     }
 
     internal static long? WholeInputTemplateLength(IcRuleSelection selection, string source)

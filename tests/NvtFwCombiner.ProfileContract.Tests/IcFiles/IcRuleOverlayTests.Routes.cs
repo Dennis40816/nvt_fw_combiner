@@ -7,10 +7,10 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
-/// <summary>Measures declared overlay routes against independent full-output expectations.</summary>
+/// <summary>Measures declared absolute/replace and exclusive routes against independent full-output expectations.</summary>
 public sealed partial class IcRuleOverlayTests
 {
-    /// <summary>All six canonical capacities and dynamic lengths use the same operation and independent byte oracle.</summary>
+    /// <summary>All six canonical capacities and dynamic lengths match complete independent byte expectations.</summary>
     [Theory]
     [InlineData("NT51950", 0x40000, 0x37000, 0)]
     [InlineData("NT51950", 0x80000, 0x37000, 0)]
@@ -18,14 +18,22 @@ public sealed partial class IcRuleOverlayTests
     [InlineData("NT51951", 0x40000, 0x37000, 0)]
     [InlineData("NT51951", 0x80000, 0x37000, 0)]
     [InlineData("NT51951", 0x100000, 0x37000, 0)]
-    [InlineData("NT51950", 0x40001, 0x80000, 0)]
-    [InlineData("NT51951", 0x40001, 0x80000, 0)]
-    public void StandardOverlayCandidateMatchesCompleteIndependentOracle(string icId, int dpLength, int tpLength, int ldcLength)
+    [InlineData("NT51950", 0x40001, 0x37000, 0)]
+    [InlineData("NT51951", 0x40001, 0x37000, 0)]
+    [InlineData("NT51950", 0x40000, 0x40000, 0)]
+    [InlineData("NT51950", 0x80000, 0x80000, 0)]
+    [InlineData("NT51950", 0x100000, 0x100000, 0)]
+    [InlineData("NT51951", 0x40000, 0x40000, 0)]
+    [InlineData("NT51951", 0x80000, 0x80000, 0)]
+    [InlineData("NT51951", 0x100000, 0x100000, 0)]
+    [InlineData("NT51951", 0x40000, 0x37000, 0x5D000)]
+    public void StandardRoutesMatchCompleteIndependentOracle(string icId, int dpLength, int tpLength, int ldcLength)
     {
         ArgumentNullException.ThrowIfNull(icId);
         (IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request) = RouteExample(icId, dpLength, tpLength, ldcLength);
         Dictionary<string, byte[]> inputs = request.Inputs.ToDictionary(static input => input.BindingId,
             static input => EmptyBytes(checked((int)input.Length)), StringComparer.Ordinal);
+        bool exclusive = selection.Plan.Steps[0].Kind == IcStepKind.Overlay;
         inputs["dp-input"][0] = 0;
         inputs["dp-input"][^1] = 7;
         inputs["tp-input"][0xA000] = 1;
@@ -39,14 +47,31 @@ public sealed partial class IcRuleOverlayTests
             inputs["ldc-input"][^1] = 4;
             windows.Add((inputs["ldc-input"], 0, 0, ldcLength));
         }
-        byte[] expected = ExclusiveMergeByteOracle.Evaluate(Math.Max(dpLength, Math.Max(tpLength, ldcLength)), 0xFF, windows);
+        byte[] expected = ExclusiveMergeByteOracle.Evaluate(Math.Max(dpLength, ldcLength), 0xFF, windows);
+        if (!exclusive)
+        {
+            Array.Fill(inputs["dp-input"], (byte)0x11);
+            Array.Fill(inputs["tp-input"], (byte)0x22);
+            inputs["dp-input"].CopyTo(expected, 0);
+            inputs["tp-input"].AsSpan(0xA000, 0x2D000).CopyTo(expected.AsSpan(0xA000));
+        }
 
         IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection, request));
         CompositionExecutionResult result = CompositionEngine.Execute(compiled.Plan, new CompositionExecutionInput(inputs));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(expected, result.OutputBytes.ToArray());
-        Assert.Equal(CompositionOperationKind.ExclusiveMerge, Assert.Single(compiled.Plan.OrderedOperations).Kind);
+        if (exclusive)
+        {
+            Assert.Equal(CompositionOperationKind.ExclusiveMerge, Assert.Single(compiled.Plan.OrderedOperations).Kind);
+        }
+        else
+        {
+            Assert.Equal(2, compiled.Plan.OrderedOperations.Count);
+            Assert.All(compiled.Plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
+        }
+        Assert.DoesNotContain(result.Issues, static issue =>
+            issue.Code is CompositionIssueCodes.ExecutionExclusiveMergeOverlap or CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
         Assert.Equal(dpLength, compiled.SourceEnvelope?.ActualSourceLength ?? dpLength);
         Assert.Equal(expected.Length, compiled.SourceEnvelope?.ActualOutputLength ?? expected.Length);
         Assert.DoesNotContain(compiled.Plan.OrderedOperations, static operation =>
@@ -54,7 +79,7 @@ public sealed partial class IcRuleOverlayTests
     }
 
     /// <summary>
-    /// The 512k and 1024k LDC route overlays DP and the TP window, then pastes only the declared primary
+    /// The 512k and 1024k LDC route copies DP and replaces the TP window, then replaces only the declared primary
     /// LDC windows at the same flash addresses; a pasted window replaces DP bytes, blank bytes included.
     /// </summary>
     [Theory]
@@ -88,7 +113,9 @@ public sealed partial class IcRuleOverlayTests
         (int Start, int Length)[] ldcWindows = tpIcCount == 1
             ? [(0x41000, 0x1000), (0x43000, 0x1B000)]
             : [(0x41000, 0x1D000)];
-        byte[] expected = ExclusiveMergeByteOracle.Evaluate(dpLength, 0xFF, [(dp, 0, 0, dpLength), (tp, 0xA000, 0xA000, 0x2D000)]);
+        dp.AsSpan(0xA000, 0x2D000).Fill(0x11);
+        byte[] expected = [.. dp];
+        tp.AsSpan(0xA000, 0x2D000).CopyTo(expected.AsSpan(0xA000));
         foreach ((int start, int length) in ldcWindows)
         {
             Array.Copy(ldc, start, expected, start, length);
@@ -100,17 +127,39 @@ public sealed partial class IcRuleOverlayTests
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(expected, result.OutputBytes.ToArray());
         Assert.Equal(tpIcCount == 1 ? (byte)6 : (byte)8, expected[0x42000]);
-        Assert.Equal(1 + ldcWindows.Length, compiled.Plan.OrderedOperations.Count);
-        Assert.Equal(CompositionOperationKind.ExclusiveMerge, compiled.Plan.OrderedOperations[0].Kind);
+        Assert.Equal(2 + ldcWindows.Length, compiled.Plan.OrderedOperations.Count);
+        Assert.All(compiled.Plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
+        Assert.DoesNotContain(result.Issues, static issue =>
+            issue.Code is CompositionIssueCodes.ExecutionExclusiveMergeOverlap or CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
         Assert.DoesNotContain(compiled.Plan.OrderedOperations, static operation =>
             operation.Kind == CompositionOperationKind.RunExternalProcessor);
+    }
+
+    /// <summary>DP-versus-TP admission also applies with LDC selected and with nonstandard DP lengths.</summary>
+    [Theory]
+    [InlineData("NT51950", 0x40001, 0)]
+    [InlineData("NT51951", 0x40000, 0x5D000)]
+    [InlineData("NT51951", 0x80000, 0x5E000)]
+    [InlineData("NT51951", 0x100000, 0x5E000)]
+    public void LongerTpCannotExtendStandardOutput(string icId, int dpLength, int ldcLength)
+    {
+        ArgumentNullException.ThrowIfNull(icId);
+        (IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request) =
+            RouteExample(icId, dpLength, dpLength + 1, ldcLength, 1);
+
+        IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.InvalidField);
+
+        CompositionIssue issue = Assert.Single(error.CompilationIssues);
+        Assert.Equal(CompositionIssueCodes.InputAddressSpaceLengthMismatch, issue.Code);
+        Assert.Equal(FormattableString.Invariant(
+            $"DP must be the longest input: DP effective length = 0x{dpLength:X} bytes; TP effective length = 0x{dpLength + 1:X} bytes."), issue.Message);
     }
 
     /// <summary>The retained LDC minimum rejects a short file even when DP already covers the output.</summary>
     [Theory]
     [InlineData(0x80000)]
     [InlineData(0x100000)]
-    public void StandardOverlayCandidateRetainsLdcMinimum(int dpLength)
+    public void StandardCopiesRetainLdcMinimum(int dpLength)
     {
         (IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request) = RouteExample("NT51951", dpLength, 0x37000, 0x5CFFF);
 

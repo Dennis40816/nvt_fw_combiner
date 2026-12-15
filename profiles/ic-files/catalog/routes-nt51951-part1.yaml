@@ -628,21 +628,25 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-container"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy the selected NT51951 full DP Perspective container into the output image."
+            -
+              operation-id: "overlay-tp"
+              sequence: 200
+              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
             -
               operation-id: "copy-ldc-1ic-lsgn"
-              sequence: 200
-              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+              sequence: 300
+              reason: "Replace the optional primary LDC window after DP and TP."
             -
               operation-id: "copy-ldc-1ic-main"
-              sequence: 300
-              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+              sequence: 400
+              reason: "Replace the optional primary LDC window after DP and TP."
             -
               operation-id: "copy-ldc-2ic-main"
-              sequence: 400
-              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+              sequence: 500
+              reason: "Replace the optional primary LDC window after DP and TP."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -810,7 +814,7 @@ routes:
             -
               operation-id: "overlay-selected-inputs"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Exclusive merge of all selected immutable inputs at their own addresses."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -994,21 +998,25 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-container"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy the selected NT51951 full DP Perspective container into the output image."
+            -
+              operation-id: "overlay-tp"
+              sequence: 200
+              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
             -
               operation-id: "copy-ldc-1ic-lsgn"
-              sequence: 200
-              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+              sequence: 300
+              reason: "Replace the optional primary LDC window after DP and TP."
             -
               operation-id: "copy-ldc-1ic-main"
-              sequence: 300
-              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+              sequence: 400
+              reason: "Replace the optional primary LDC window after DP and TP."
             -
               operation-id: "copy-ldc-2ic-main"
-              sequence: 400
-              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+              sequence: 500
+              reason: "Replace the optional primary LDC window after DP and TP."
           validations:
             -
               rule-id: "dp-content-plausibility"

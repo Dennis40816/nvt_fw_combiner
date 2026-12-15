@@ -293,7 +293,7 @@
       "oneOf": [
         {
           "type": "object",
-          "properties": { "inputs": { "const": "longest" } },
+          "properties": { "inputs": { "const": "longest", "$comment": "Standard Merge uses DP, which must be at least as long as TP by effective input length (excluding extra flash-code tails such as INX footers; raw lengths until detection exists). A selected whole-file LDC may still extend the output." } },
           "required": ["inputs"],
           "additionalProperties": false
         },

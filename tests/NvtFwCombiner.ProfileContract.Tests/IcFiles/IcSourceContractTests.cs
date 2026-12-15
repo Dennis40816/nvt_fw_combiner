@@ -66,19 +66,18 @@ public sealed class IcSourceContractTests
         Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", source.UnexpectedInputLengthIssueCode);
     }
 
-    /// <summary>A longer selected TP supplies the output extent without extending the captured DP.</summary>
+    /// <summary>An equal-length TP retains the captured DP extent without an extra envelope.</summary>
     [Fact]
-    public void LongerTpSuppliesOutputExtentBeyondDp()
+    public void EqualTpRetainsDpExtent()
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = StandardSelection();
 
         IcRuleCompileRequest request = StandardRequest(0x40000);
-        request = request with { Inputs = request.Inputs.SetItem(1, request.Inputs[1] with { Length = 0x110000 }) };
+        request = request with { Inputs = request.Inputs.SetItem(1, request.Inputs[1] with { Length = 0x40000 }) };
         IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection, request));
 
-        Assert.Equal(0x110000, compiled.Plan.OutputInitialization.Capacity);
-        Assert.Equal(0x40000, compiled.SourceEnvelope?.ActualSourceLength);
-        Assert.Equal(0x110000, compiled.SourceEnvelope?.ActualOutputLength);
+        Assert.Equal(0x40000, compiled.Plan.OutputInitialization.Capacity);
+        Assert.Null(compiled.SourceEnvelope);
     }
 
     /// <summary>The complete active stride is required even when every writable DLM byte is present.</summary>

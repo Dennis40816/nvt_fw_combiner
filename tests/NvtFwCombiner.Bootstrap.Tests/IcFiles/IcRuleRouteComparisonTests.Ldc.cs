@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -35,12 +34,11 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
             Assert.Equal(0x29, result.OutputBytes.Span[0x41000]);
-            Assert.Equal(3, compiled.Plan.OrderedOperations.Count);
-            Assert.DoesNotContain(compiled.Plan.OrderedOperations[0].ExclusiveMergeSlots,
-                static slot => slot.SlotId == "ldc-input");
+            Assert.Equal(4, compiled.Plan.OrderedOperations.Count);
+            Assert.All(compiled.Plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
         }
 
-        /// <summary>Omitting LDC preserves its absent slot and complete overlay output; AB retains the V2 plan.</summary>
+        /// <summary>Omitting LDC preserves its absent slot and complete DP and TP output; AB retains the V2 plan.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout)]
         [InlineData(LdcStandard1024Layout)]
@@ -61,13 +59,15 @@ public sealed partial class IcRuleRouteComparisonTests
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, false);
             IcCompiledRulePlan candidate = Comparison.CompileLdcCase(rule, request);
             Dictionary<string, byte[]> inputs = LdcSyntheticInputs(request);
-            byte[] expected = ExclusiveMergeByteOracle.Evaluate(checked((int)candidate.Plan.OutputInitialization.Capacity), 0xFF,
-                [(inputs["dp-input"], 0, 0, inputs["dp-input"].Length), (inputs["tp-input"], 0xA000, 0xA000, 0x2D000)]);
+            byte[] expected = [.. inputs["dp-input"]];
+            inputs["tp-input"].AsSpan(0xA000, 0x2D000).CopyTo(expected.AsSpan(0xA000));
 
             CompositionExecutionResult result = CompositionEngine.Execute(candidate.Plan, new CompositionExecutionInput(inputs));
 
             Assert.Equal(expected, result.OutputBytes.ToArray());
-            Assert.Equal(CompositionOperationKind.ExclusiveMerge, Assert.Single(candidate.Plan.OrderedOperations).Kind);
+            Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
+            Assert.Equal(2, candidate.Plan.OrderedOperations.Count);
+            Assert.All(candidate.Plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
             Assert.DoesNotContain(candidate.Plan.AddressSpaces, static space => space.AddressSpaceId == "ldc-input");
             Assert.DoesNotContain(candidate.Validations, static validation => validation.IssueCode == "LDC_UNIFORM_CONTENT_WARNING");
         }
@@ -144,7 +144,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(IcFileErrorCode.NoVariant, refusal.Code);
         }
 
-        /// <summary>The nominal 256K layout keeps the 1.2.1 overlay and extends to the selected LDC whole-file length.</summary>
+        /// <summary>The nominal 256K layout keeps the whole-file LDC exclusive step and extends to the selected LDC whole-file length.</summary>
         [Fact]
         public void LdcStandard256SelectionExtendsOutput()
         {
@@ -164,7 +164,7 @@ public sealed partial class IcRuleRouteComparisonTests
         ImmutableDictionary<string, IcFactValue> facts = includeLdc
             ? seed.Facts.SetItem("ldc-input", IcFactValue.String("selected")) : seed.Facts.Remove("ldc-input");
         facts = includeDp ? facts : facts.Remove("dp-ab-input");
-        // 256k keeps the 1.2.1 whole-file overlay: no TP IC count fact and the 0x5D000 LDC container.
+        // 256k keeps the whole-file LDC exclusive step: no TP IC count fact and the 0x5D000 LDC container.
         facts = includeLdc && layout != LdcStandard256Layout
             ? facts.SetItem("tp-ic-count", IcFactValue.Integer(1)) : facts;
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(

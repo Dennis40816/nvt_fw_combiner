@@ -740,9 +740,13 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-container"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy the selected NT51950 full DP Perspective container into the output image."
+            -
+              operation-id: "overlay-tp"
+              sequence: 200
+              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -894,9 +898,13 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-container"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy the selected NT51950 full DP Perspective container into the output image."
+            -
+              operation-id: "overlay-tp"
+              sequence: 200
+              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -1048,9 +1056,13 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-container"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy the selected NT51950 full DP Perspective container into the output image."
+            -
+              operation-id: "overlay-tp"
+              sequence: 200
+              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
           validations:
             -
               rule-id: "dp-content-plausibility"

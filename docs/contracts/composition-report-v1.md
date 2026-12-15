@@ -91,16 +91,20 @@ frozen `composition-report-v1.schema.json`, firmware bytes, naming, or Build adm
 
 ### Captured DP source envelope (1.1.10 candidate)
 
-The 1.3.0 IC-source overlay candidate adds `ActualSourceLength` to this
+The 1.3.0 IC-source absolute/replace plans and interim NT51951 256k exclusive plan add `ActualSourceLength` to this
 Application summary, copied from the compiled `SourceEnvelopeExtent`. It is
 the captured DP length; `ActualOutputLength` is the independently compiled
-output extent and may be larger when another selected input is longer. An
-exact-capacity DP can therefore still have an envelope when output is extended.
+output extent. Standard Merge has the same length as DP; DP must be the
+longest input by effective length compared with TP (a flash-code tail such as
+an INX footer is not counted; raw lengths until input-side detection exists).
+A longer TP is refused with both lengths. Only selected whole-file NT51951
+256k LDC may extend output and is excluded from that check. An exact-capacity
+DP can therefore still have an envelope when that LDC extends output.
 No consumer may infer that DP bytes were padded or that the DP owns that extra
 tail. Legacy contexts default the source length to the output length, retaining
 their existing semantics. This additive DTO field changes no frozen report
 schema or public route gate. Adoption and complete output evidence remain
-separate gates under [ADR 0089](../adr/0089-exclusive-merge-step.md#standard-merge-amendment-2026-12-05).
+separate gates under [ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md).
 
 For a Standard Merge compiled from a nonstandard captured DP length, the
 Application run report adds optional `SourceEnvelope`. It records

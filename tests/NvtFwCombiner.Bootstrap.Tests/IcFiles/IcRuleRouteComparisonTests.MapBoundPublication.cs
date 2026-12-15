@@ -150,9 +150,10 @@ public sealed partial class IcRuleRouteComparisonTests
             {
                 Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, actual.Plan));
             }
-            IEnumerable<string> reasons = overlay ? ["Overlay all selected immutable inputs at their own addresses."]
+            bool exclusive = actual.Plan.OrderedOperations[0].Kind == CompositionOperationKind.ExclusiveMerge;
+            IEnumerable<string> reasons = exclusive ? ["Exclusive merge of all selected immutable inputs at their own addresses."]
                 : expected.Plan.OrderedOperations.Select(static operation => operation.Reason);
-            IEnumerable<int> sequences = overlay ? [100]
+            IEnumerable<int> sequences = exclusive ? [100]
                 : expected.Plan.OrderedOperations.Select(static operation => operation.Sequence);
             Assert.Equal(reasons, actual.Plan.OrderedOperations.Select(static operation => operation.Reason));
             Assert.Equal(sequences, actual.Plan.OrderedOperations.Select(static operation => operation.Sequence));

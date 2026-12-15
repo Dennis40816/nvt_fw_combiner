@@ -38,9 +38,11 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(0, group.MinimumSelected);
             Assert.Empty(group.SelectedSlotIds);
             NeutralPlanComparison.AssertStandardOverlayPlan(original.Plan, published.Composition.Plan);
-            CompositionOperation overlay = Assert.Single(published.Composition.Plan.OrderedOperations);
-            CompositionOperation missingTp = CompositionOperation.ExclusiveMerge(overlay.OperationId, overlay.Sequence,
-                overlay.TargetSpaceId, [overlay.ExclusiveMergeSlots[0]], overlay.OverlapPolicy, overlay.Reason);
+            CompositionOperation first = published.Composition.Plan.OrderedOperations[0];
+            CompositionOperation missingTp = first.Kind == CompositionOperationKind.ExclusiveMerge
+                ? CompositionOperation.ExclusiveMerge(first.OperationId, first.Sequence, first.TargetSpaceId,
+                    [first.ExclusiveMergeSlots[0]], first.OverlapPolicy, first.Reason)
+                : first;
             CompositionPlan unproved = new(published.Composition.Plan.Initializations, published.Composition.Plan.OutputSpaceId,
                 published.Composition.Plan.AddressSpaces, [missingTp]);
             _ = Assert.ThrowsAny<XunitException>(() => NeutralPlanComparison.AssertStandardOverlayPlan(original.Plan, unproved));

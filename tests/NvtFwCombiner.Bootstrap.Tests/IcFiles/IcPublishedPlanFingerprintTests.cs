@@ -28,7 +28,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
         });
     }
 
-    /// <summary>Every declaration pins its V2 product or the exact adopted overlay template; ungenerated declarations fail.</summary>
+    /// <summary>Every declaration pins its V2 product or the exact absolute/replace or exclusive template; ungenerated declarations fail.</summary>
     [Fact]
     public void EveryDeclaredPlanFingerprintEqualsCurrentV2Product()
     {
@@ -47,7 +47,9 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     }
 
     // The baseline keeps the original 94 routes and 118 plans for good. A plan leaves the in-use list
-    // only through an entry in "retired" that names the approval. Never edit or delete an original row.
+    // only through an entry in "retired" that names the approval. Never delete an original row.
+    // The owner decision of 2026-12-15 permits regenerating the NT51950/NT51951 Standard Merge
+    // fingerprints for absolute DP and replace TP/LDC, with the interim 256k exclusive plan; row identities remain frozen.
     private static FrozenBaseline LoadBaseline()
     {
         using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(RepositoryPaths.FromRepositoryRoot(

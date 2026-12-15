@@ -114,28 +114,37 @@ internal static partial class NeutralPlanComparison
         return [.. differences];
     }
 
-    internal static PlanDifference[] StandardOverlayDifferences(long length)
+    internal static PlanDifference[] StandardOverlayDifferences(long length, bool exclusive)
     {
-        return [new PlanDifference("initializations[0].fillByte", "0", "255"),
-            new PlanDifference("operations[0].kind", "CopyRange", "ExclusiveMerge"),
-            new PlanDifference("operations[0].sourceSpaceId", "dp-input", null),
-            new PlanDifference("operations[0].sourceRange", $"[0, {length})/{length}", null),
-            new PlanDifference("operations[1].operation", "CopyRange", null)];
+        return exclusive
+            ? [new PlanDifference("initializations[0].fillByte", "0", "255"),
+                new PlanDifference("operations[0].kind", "CopyRange", "ExclusiveMerge"),
+                new PlanDifference("operations[0].sourceSpaceId", "dp-input", null),
+                new PlanDifference("operations[0].sourceRange", $"[0, {length})/{length}", null),
+                new PlanDifference("operations[1].operation", "CopyRange", null)]
+            : [new PlanDifference("initializations[0].fillByte", "0", "255")];
     }
 
     internal static void AssertStandardOverlayPlan(CompositionPlan expected, CompositionPlan actual)
     {
         long length = expected.OutputInitialization.Capacity;
-        Assert.Equal(StandardOverlayDifferences(length), Compare(expected, actual));
-        CompositionOperation overlay = Assert.Single(actual.OrderedOperations);
-        Assert.Equal("overlay-selected-inputs", overlay.OperationId);
-        Assert.Equal(100, overlay.Sequence);
-        Assert.Equal("Overlay all selected immutable inputs at their own addresses.", overlay.Reason);
-        Assert.Equal(
-            [("dp-input", "dp-input", new ByteRange(0, length), new ByteRange(0, length)),
-             ("tp-input", "tp-input", new ByteRange(0xA000, 0x2D000), new ByteRange(0xA000, 0x2D000))],
-            overlay.ExclusiveMergeSlots.Select(static slot =>
-                (slot.SlotId, slot.SourceSpaceId, slot.SourceWindow, slot.DestinationRange)));
+        bool exclusive = actual.OrderedOperations[0].Kind == CompositionOperationKind.ExclusiveMerge;
+        Assert.Equal(StandardOverlayDifferences(length, exclusive), Compare(expected, actual));
+        if (exclusive)
+        {
+            CompositionOperation overlay = Assert.Single(actual.OrderedOperations);
+            Assert.Equal("overlay-selected-inputs", overlay.OperationId);
+            Assert.Equal(100, overlay.Sequence);
+            Assert.Equal("Exclusive merge of all selected immutable inputs at their own addresses.", overlay.Reason);
+            Assert.Equal(
+                [("dp-input", "dp-input", new ByteRange(0, length), new ByteRange(0, length)),
+                 ("tp-input", "tp-input", new ByteRange(0xA000, 0x2D000), new ByteRange(0xA000, 0x2D000))],
+                overlay.ExclusiveMergeSlots.Select(static slot =>
+                    (slot.SlotId, slot.SourceSpaceId, slot.SourceWindow, slot.DestinationRange)));
+            return;
+        }
+        Assert.Equal(["copy-dp-container", "overlay-tp"], actual.OrderedOperations.Select(static operation => operation.OperationId));
+        Assert.All(actual.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
     }
 
     internal static long? StandardOverlayCapacity(string routeId)
@@ -154,7 +163,7 @@ internal static partial class NeutralPlanComparison
 
     internal static string PublishedPlanFingerprint(string routeId, CompositionPlan expected, CompositionPlan actual)
     {
-        // ADR 0089 adopted these six templates; all other declarations retain the V2 product pin.
+        // These six templates retain FF initialization; all other declarations retain the V2 product pin.
         if (StandardOverlayCapacity(routeId) is not null)
         {
             AssertStandardOverlayPlan(expected, actual);

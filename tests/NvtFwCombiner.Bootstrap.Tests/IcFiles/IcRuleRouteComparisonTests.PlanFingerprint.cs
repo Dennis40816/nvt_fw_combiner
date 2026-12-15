@@ -25,10 +25,11 @@ public sealed partial class IcRuleRouteComparisonTests
         string? published = bindPublishedTemplate
             ? NeutralPlanComparison.PublishedPlanFingerprint(identity.RouteId, existing.Plan, compiled.Plan) : null;
         bool adoptedOverlay = bindPublishedTemplate &&
-            NeutralPlanComparison.StandardOverlayCapacity(identity.RouteId) is { } capacity &&
-            differences.SequenceEqual(NeutralPlanComparison.StandardOverlayDifferences(capacity));
+            NeutralPlanComparison.StandardOverlayCapacity(identity.RouteId) is not null &&
+            differences.SequenceEqual(NeutralPlanComparison.StandardOverlayDifferences(existing.Plan.OutputInitialization.Capacity,
+                compiled.Plan.OrderedOperations[0].Kind == CompositionOperationKind.ExclusiveMerge));
         return new IcRuleRouteComparisonResult(differences.IsEmpty || adoptedOverlay ? "PASS" : "DIFF", true,
-            adoptedOverlay ? "adopted overlay template; validations and naming template/override equal" :
+            adoptedOverlay ? "adopted Standard Merge template; validations and naming template/override equal" :
             differences.IsEmpty ? "operation/address-space contracts and naming template/override equal" : string.Join("; ", differences.Select(
                 static difference => $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}")))
         {

@@ -54,7 +54,7 @@ public sealed partial class IcRuleRouteComparisonTests
         CompositionExecutionResult productOutput = CompositionEngine.Execute(existing.Plan, new CompositionExecutionInput(inputs));
         CompositionExecutionResult icOutput = CompositionEngine.Execute(candidate.Plan, new CompositionExecutionInput(inputs));
 
-        Assert.Equal(NeutralPlanComparison.StandardOverlayDifferences(length), differences);
+        Assert.Equal(NeutralPlanComparison.StandardOverlayDifferences(length, candidate.Plan.OrderedOperations[0].Kind == CompositionOperationKind.ExclusiveMerge), differences);
         Assert.Empty(NeutralPlanComparison.CompareValidations(existing.V2Details.Provenance.ValidationRequirements, candidate.Validations));
         AssertEnvelopeMetadata(existing, candidate);
         Assert.Equal(CompositionExecutionStatus.Succeeded, productOutput.Status);

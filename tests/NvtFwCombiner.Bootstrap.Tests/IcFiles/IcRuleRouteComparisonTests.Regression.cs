@@ -162,7 +162,8 @@ public sealed partial class IcRuleRouteComparisonTests
             if (NeutralPlanComparison.StandardOverlayCapacity(route.Identity.RouteId) is { } length)
             {
                 rows.Add(route.Identity.RouteId, ("DIFF", string.Join("; ",
-                    NeutralPlanComparison.StandardOverlayDifferences(length).Select(static difference =>
+                    NeutralPlanComparison.StandardOverlayDifferences(length,
+                        route.Identity.RouteId == "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k").Select(static difference =>
                         $"{difference.Path}: expected={difference.Expected ?? "<null>"}, actual={difference.Actual ?? "<null>"}"))));
             }
         }

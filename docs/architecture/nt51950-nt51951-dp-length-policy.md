@@ -5,55 +5,59 @@ in the [1.1.10 delivery checklist](../ui/v1.1.10-delivery.md#dp-大小與-warnin
 on 2026-09-23. This document describes Standard Merge. AB Normal has its own
 bank operations and needs separate admission and output evidence.
 
-## Standard overlay amendment, 2026-12-05
+## Standard overwrite amendment, 2026-12-15
 
-The owner authorized one `ExclusiveMerge` over all selected inputs at their
-own addresses. Initialize output-image `[0, M)` to `0xFF`, with `M` the maximum
-captured whole-file length of all selected inputs, before normalization. DP
-participates as a complete file. TP participates in
-flash `[0xA000, 0x37000)` as the coordinator's interpretation; the owner did not
-state that range word for word. FF contributes no value, equal non-FF values
-warn, and different values fail atomically without output. No new CRC or
+The owner cancelled broad ADR 0089 adoption at 16:02. Except for NT51951 256k with LDC, use absolute DP and replace TP/LDC steps. Initialize output-image
+to `0xFF`, with the same length as the DP. The DP must be the longest input: its
+effective length must be at least the TP effective length. A flash-code tail
+such as an INX footer is not counted. Input-side footer detection is not yet
+available, so the single effective-length owner currently uses raw input lengths.
+A longer TP is refused with a message naming both lengths; it never extends output.
+Copy the complete DP first with `overlap: reject`, then copy
+TP flash `[0xA000, 0x37000)` with `replace-existing`. Selected NT51951 LDC
+copies run last. Every copied byte wins, including `0xFF`; equal and differing
+non-FF overlaps cause neither conflict failure nor warning. No new CRC or
 integrity step is introduced; AB Merge remains outside this change.
 
-The 2026-12-10 amendment of [ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md)
-removes LDC from this overlay for 512k and 1024k. There a selected NT51951
-LDC is pasted after it, at the same flash addresses, only in the primary
-windows chosen by the TP IC count. It does not extend the output, and its tail
-is ignored. The 256k route keeps the 1.2.1 rule: a selected LDC joins this
-overlay as a complete file and can extend the output.
+[ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md) retains the same-address
+primary LDC windows chosen by TP IC count for 512k and 1024k. That bounded
+LDC input does not extend the output, and its tail is ignored. The 256k plan retains one exclusive step for whole DP, the TP slice and whole selected LDC, including when LDC is omitted. It can extend output to the captured
+LDC length; this declared extending input is excluded from the DP-versus-TP
+check. Replacing the whole LDC capture would erase DP bytes with its `0xFF`;
+the paste decision remains with the owner. The existing `length.inputs: longest`
+token is retained: after admission, DP is the longest DP/TP input, with only
+the selected whole-file 256k LDC allowed to extend it.
 
 The three canonical DP capacities, nonstandard-DP template selection, input
 checks, naming and length warnings remain. The source envelope must distinguish
-captured DP length from actual output length: a longer TP does not make
-the DP longer. Necessary source reads must fit their own sources; output writes
-must fit `M`. The old DP-only `0x37000` output-target minimum does not apply
-when another selected input supplies the required output extent.
+captured DP length from actual output length when the selected whole-file
+256k LDC extends output. Necessary source reads must fit their own sources;
+output writes must fit the actual output extent. DP must cover its required
+source views; TP cannot supply missing DP coverage or output extent.
 
 For 512k and 1024k, a selected LDC must cover `0x5E000` bytes and has no
 uniform-content check; ADR 0090 records the windows and the refusals. The
 256k route keeps the 1.2.1 `0x5D000` minimum and fixed-window uniform check.
-Both existing Golden cases require
+All four real NT51950/NT51951 Golden cases require
 complete comparisons with unchanged expected bytes. Other capacities,
-nonstandard lengths, long TP, selected LDC and N-input tests use independent
+nonstandard lengths, admitted TP, selected LDC and N-input tests use independent
 complete-output oracles and confer no Golden certification. Closed public
 gates stay closed. Public authoring forwards the complete captured input batch
 to the same compiler after selecting its existing exact route. All six Standard
 routes without LDC carry the binding-scoped DP/TP preservation proof of
-[ADR 0089](../adr/0089-exclusive-merge-step.md), so a longer TP extends the
-output and keeps the input header and CRC content. The proof creates no
-verification or recomputation duty and claims no verified CRC. Raw layouts stay
+[ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md), and keep the input header
+and CRC content within the DP-length output. The proof creates no verification or recomputation duty and claims no verified CRC. Raw layouts stay
 `unknown`. A selected LDC joins the same preservation proof through its bounded
-same-address copies and is disclosed as unverified
+same-address replace copies or the 256k exclusive step and is disclosed as unverified
 ([ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md)). Metadata admission and
 the complete template plan pin remain mandatory. A DP that does not cover its required source views is
-still refused, whatever length the other inputs add to the output.
+still refused even when the selected whole-file 256k LDC extends output.
 
-The following describes the previous DP-only extent and last-writer TP policy;
-those parts are superseded by this amendment. The retained map selection,
+The following retains the DP-bound template policy; the selected whole-file
+256k LDC exception above qualifies its output-extent statements. The map selection,
 advisory, metadata and evidence rules continue to apply.
 
-## Previous DP-only policy
+## DP-bound template policy
 
 The canonical Standard maps retain the three confirmed DP container sizes
 `0x40000`, `0x80000`, and `0x100000` for each member. When the captured DP length
@@ -80,7 +84,7 @@ remain shared with the exact routes.
 An unexpected length is a nonblocking suspected-OSD advisory in accepted input
 and Output Settings, not an automatic inference that OSD is present. A DP that
 cannot cover a mandatory source read or output write remains an error with a
-checked half-open range; for this Standard overlay, a length below `0x37000`
+checked half-open range; for this Standard Merge, a length below `0x37000`
 cannot contain the TP target. The selected TP must independently cover its
 declared source range and pass its own IC Count and other input checks. Optional
 DP metadata such as DPCMI naming retains its existing missing policy, including
@@ -115,6 +119,9 @@ surviving declared experiences. See the
 - Compare complete synthetic nonstandard outputs: length equals captured DP;
   every byte outside TP `[0xA000, 0x37000)` equals that DP; TP bytes equal the
   selected TP source. Include both members and lengths just beyond exact maps.
+- Reject a TP longer than DP, with both effective lengths in the message.
+  Equal or shorter TP must keep the complete DP-length output. Verify the
+  extending 256k LDC exception and bounded 512k/1024k LDC separately.
 - Reject a DP shorter than a necessary source/output range. Verify captured
   nonstandard inputs show the warning before Build and exact inputs remain Ready.
 - Verify automatic naming with missing optional DPCMI, report provenance, and
