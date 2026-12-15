@@ -467,7 +467,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         string dependencies = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.cs");
         AssertContainsAll(dependencies, "ExecutableLease(A.IManagedExecutableLaunchLease source)",
-            "TryValidateForStart() => source.TryValidateForStart()");
+            "return source.TryValidateForStart();");
         Assert.Contains("new CoreExperienceDependencies.ExecutableLease(executableLease)", appProcess, StringComparison.Ordinal);
         Assert.Contains("TryValidateForStart", launcherProcess, StringComparison.Ordinal);
     }

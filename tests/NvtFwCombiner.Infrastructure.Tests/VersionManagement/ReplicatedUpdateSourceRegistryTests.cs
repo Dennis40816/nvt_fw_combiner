@@ -22,7 +22,7 @@ public sealed class ReplicatedUpdateSourceRegistryTests
         Assert.Equal(UpdateSourceRegistryLoadIssue.None, result.Issue);
         Assert.Equal<UpdateSourceRegistryReplicaObservation>(
             [new(1, UpdateSourceRegistryLoadIssue.None, 7, false), new(2, UpdateSourceRegistryLoadIssue.None, 8, true)],
-            result.Replicas!);
+            result.Replicas);
         Assert.Null(result.Replicas![0].BackupNumber);
         Assert.Equal(1, result.Replicas[1].BackupNumber);
     }
@@ -123,7 +123,7 @@ public sealed class ReplicatedUpdateSourceRegistryTests
         Assert.Same(primary, result.Snapshot);
         Assert.Equal<UpdateSourceRegistryReplicaObservation>(
             [new(1, UpdateSourceRegistryLoadIssue.None, 9, true), new(2, UpdateSourceRegistryLoadIssue.None, 9, false)],
-            result.Replicas!);
+            result.Replicas);
     }
 
     /// <summary>Equal revisions with different exact bytes are an authority conflict.</summary>
@@ -172,7 +172,7 @@ public sealed class ReplicatedUpdateSourceRegistryTests
         Assert.Equal(UpdateSourceRegistryLoadIssue.None, result.Issue);
         Assert.Equal<UpdateSourceRegistryReplicaObservation>(
             [new(1, UpdateSourceRegistryLoadIssue.None, 9, true), new(2, UpdateSourceRegistryLoadIssue.None, 9, true)],
-            result.Replicas!);
+            result.Replicas);
     }
 
     /// <summary>A transport failure remains a typed unavailable observation while a valid backup wins.</summary>
@@ -189,7 +189,7 @@ public sealed class ReplicatedUpdateSourceRegistryTests
         Assert.Equal(UpdateSourceRegistryLoadIssue.None, result.Issue);
         Assert.Equal<UpdateSourceRegistryReplicaObservation>(
             [new(1, UpdateSourceRegistryLoadIssue.RegistryUnavailable, null, false), new(2, UpdateSourceRegistryLoadIssue.None, 4, true)],
-            result.Replicas!);
+            result.Replicas);
     }
 
     private static UpdateSourceRegistrySnapshot Snapshot(long revision, char digestCharacter)
