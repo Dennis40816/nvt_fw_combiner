@@ -25,8 +25,8 @@ mapping. `Step` shows the operation kind and the source-label suffix.
 
 `Rule` uses `absolute` for `CopyRange`, `replace` for `ReplaceRange`, and
 `exclusive` for `ExclusiveMerge`; other kinds keep their operation kind names.
-`Conflict` shows the operation's overlap policy. For `replace` and `exclusive`,
-it also says `no conflict check`, as required for this report version.
+`Conflict` shows the operation's compiled overlap policy, as the plan validator
+applies it. It does not describe how a rule is meant to behave.
 `Source` is the rule YAML path. `Test` is empty until the evidence index is added.
 An unavailable plan produces a `BLOCKED` row with its reason, preserving the
 selection identity. A plan without operations also produces a `BLOCKED` row.

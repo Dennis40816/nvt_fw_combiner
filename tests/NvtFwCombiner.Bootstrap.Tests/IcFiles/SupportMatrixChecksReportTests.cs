@@ -175,8 +175,7 @@ public sealed class SupportMatrixChecksReportTests(ITestOutputHelper output, IcR
                     CompositionOperationKind.AppendVendorFooter => operation.Kind.ToString(),
                 _ => operation.Kind.ToString(),
             };
-            fields[12] = (operation.Kind is CompositionOperationKind.ReplaceRange or CompositionOperationKind.ExclusiveMerge
-                ? "no conflict check; " : "") + operation.OverlapPolicy;
+            fields[12] = operation.OverlapPolicy.ToString();
             rows.Add(new(operation.Kind, fields));
         }
     }
