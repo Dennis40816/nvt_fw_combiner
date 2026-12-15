@@ -388,7 +388,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         CanonicalDynamicRoute v2Bank = CanonicalDynamicRouteInventory.Resolve(bankRoute.Identity);
         string[] expectedV2BankBindings =
         [
-            "bank-definition:7fb8c7941abefc69eb731aecdc318136545cd2352244cae18bdbd50eb8554f50",
+            "bank-definition:35dbdc463ee9c7ff88a633783e005a0e8722478e3e1936e93cb18f9fdedd9953",
             "postbuild-plan:ee1c464e5efde7732aa6eaf2a4169780303aedf66c6ae0515f88dc2cd6838185",
             "postbuild-selector:single",
         ];
@@ -576,7 +576,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         ResolvedCapabilityRoute route = reload.Snapshot!.DynamicRoutes.Single(
             candidate =>
                 candidate.Identity.IcId == "NT51928" &&
-                candidate.Identity.WorkflowId == "general-merge");
+                candidate.Identity.WorkflowId == "customized-merge");
         GeneralMergeV2CandidateRegistration registration =
             BuiltInV2RegistrationRegistry.GeneralMergeByIc["NT51928"];
         V2CompositionPlanCompileResult compile = registration.Bundle.CompileLogicalOutput(

@@ -7,13 +7,13 @@ public sealed class CanonicalSourceProjectionBuiltInBundleTests
 {
     /// <summary>Each source bundle must satisfy its exact manifest, schema, and projection contract.</summary>
     [Theory]
-    [InlineData("nt51923-standard-merge", "26707141ccf58dc3da87e755f41b9851af44914c6a5b14e1dc81f7cd099dbbcd")]
-    [InlineData("nt51927-standard-merge", "59b51e5357fd7567315c6cc85289e2d5d78783e6ed027c421409c4a7f8cc6584")]
-    [InlineData("nt51928-standard-merge", "0a511dbcfac0cfb6dcfc1a6faf5fe5818b6d0f6b3e267d6531c518c2917e949e")]
-    [InlineData("nt51929-standard-merge", "b57bb9346535041d93d659f4173d0fdad659fe506e2d2b93fedb46af8e304011")]
-    [InlineData("nt51919-nt51929-nt51932-ab-merge", "f082c1b93f895aedd8b1614c860c7da4d1e93c5a2a91366b9b4348cc71b1ca39")]
-    [InlineData("nt51950-ab-merge", "ca9e992249652028db9666e1f02197d5b92a5f9a017854ab41c14a2774e108a1")]
-    [InlineData("nt51950-nt51951-standard-merge", "ecffb254e15097f64f321e806bd9c6e8eeef478b5ae7f5d9ffd5e1eac8897e1f")]
+    [InlineData("nt51923-standard-merge", "4d1b570c9488c2df2e7124bbb48dde7da39669aa2ea68ad3d9e8349039a2d703")]
+    [InlineData("nt51927-standard-merge", "e82c360843bc6d6d8cc154e22d680c2145fb086999043e884836ad8bf9b9c656")]
+    [InlineData("nt51928-standard-merge", "e7f4fa034e59cefa80f438e8633862cd7975687d9ae4b07fd48555c6150dc386")]
+    [InlineData("nt51929-standard-merge", "10428e02b26e3b11492abc36e4cd56fa84576eff5f2f02e9738f3c2638cd4eb5")]
+    [InlineData("nt51919-nt51929-nt51932-ab-merge", "69b6086976d6fe01b2320df4e41199734f72335578d36934d9bacf10387b59e1")]
+    [InlineData("nt51950-ab-merge", "72379edfe3f215fd9051984e330c339769c81a1df26fabddc27754bf8df5bc11")]
+    [InlineData("nt51950-nt51951-standard-merge", "a7e32c2cf73f78d3a5e02fe20a50001582a40508db8febb70f313bfd9dba603a")]
     public void MigratedBundleLoadsFromItsManifestPinnedSources(
         string bundleDirectory,
         string bundleContentHash)

@@ -43,7 +43,12 @@ public sealed class VersionManagementExperience : IVersionManagementExperience, 
             new CoreExperienceDependencies.Repository(repository, _translation),
             new CoreExperienceDependencies.Fence(launcherFence, _translation), Product, Limits,
             new CoreExperienceDependencies.Retention(_translation),
-            sourceRegistry is null ? null : new CoreExperienceDependencies.Registry(sourceRegistry));
+            sourceRegistry switch
+            {
+                null => null,
+                ReplicatedUpdateSourceRegistry replicated => replicated.CoreRegistry,
+                _ => new CoreExperienceDependencies.Registry(sourceRegistry, _translation),
+            });
     }
 
     /// <inheritdoc />

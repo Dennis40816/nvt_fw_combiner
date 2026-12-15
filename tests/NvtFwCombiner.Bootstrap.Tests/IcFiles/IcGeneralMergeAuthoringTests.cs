@@ -8,7 +8,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Requires released General Merge authoring and runtime results to match V2.</summary>
+/// <summary>Requires released Customized Merge authoring and runtime results to match V2.</summary>
 public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fixture)
     : IClassFixture<BuiltInFirmwareSourceFixture>
 {
@@ -42,7 +42,7 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
         GeneralMergeOutputInitializer initializer = fixture.V2General.GetGeneralMergeDefaultOutputInitializer(icId);
         Assert.Equal(initializer, fixture.IcGeneral.GetGeneralMergeDefaultOutputInitializer(icId));
         GeneralMergeDraftState draft = Draft(custom ? new GeneralMergeOutputInitializer(32) : initializer, custom);
-        Dictionary<string, long> lengths = draft.Mappings.Rows.ToDictionary(static row => row.MappingId, static _ => 8L);
+        var lengths = draft.Mappings.Rows.ToDictionary(static row => row.MappingId, static _ => 8L);
         GeneralMergeAuthoringPlanResult expected = fixture.V2General.PlanGeneralMerge(icId, draft, lengths, null);
         GeneralMergeAuthoringPlanResult actual = fixture.IcGeneral.PlanGeneralMerge(icId, draft, lengths, null);
 
@@ -63,7 +63,7 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
             BuiltInGeneralAuthoringPlanner.CreateGeneralMergeMappings(expected.Admission!);
         Assert.All(expectedPlan.MappingDraft.Rows, static row => Assert.Equal(GeneralMergeIds.OutputRegionId, row.TargetRegionId));
         Assert.All(mappings, static mapping => Assert.Null(mapping.TargetRegionId));
-        Assert.Equal<int>(custom ? [100, 110] : [100], mappings.Select(static mapping => mapping.Sequence));
+        Assert.Equal(custom ? [100, 110] : [100], mappings.Select(static mapping => mapping.Sequence));
         Assert.Equal(draft.Mappings.Rows.Select(static row => (row.MappingId, row.SourceRange, row.TargetRange, row.Provenance)),
             mappings.Select(static mapping => (mapping.MappingId, mapping.SourceRange, mapping.TargetRange, mapping.Provenance)));
         Assert.All(spaces, static space => Assert.Equal(8L, space.Length));
@@ -183,6 +183,6 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
         return new GeneralMappingDraftRow(id, ExplicitMappingOperationKind.CopyRange,
             GeneralMappingSource.File("source.bin"), new ByteRange(sourceStart, length),
             CompositionAddressSpaceIds.OutputImage, new ByteRange(targetStart, length), OverlapPolicy.Reject,
-            1, "Synthetic General Merge source parity", targetRegionId: GeneralMergeIds.OutputRegionId);
+            1, "Synthetic Customized Merge source parity", targetRegionId: GeneralMergeIds.OutputRegionId);
     }
 }

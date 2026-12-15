@@ -9,23 +9,23 @@ public sealed partial class GeneralMergeCliCommandTests
     [Fact]
     public async Task GeneralMergeBuildPreservesInitializerAndPreviewIdentity()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10]);
         string output = workspace.PathFor("out.bin");
         string previewReport = workspace.PathFor("preview.json");
         string buildReport = workspace.PathFor("build.json");
         string[] options = ["--profile", "NT51950", "--size", "0x4", "--fill", "0xA5", "--mapping", $"0x0+0x1+0x1={source}"];
 
-        CliRunResult preview = await RunCliAsync(["general-merge", "preview", .. options, "--report", previewReport]);
-        CliRunResult build = await RunCliAsync(["general-merge", "build", .. options, "--output", output, "--report", buildReport]);
+        CliRunResult preview = await RunCliAsync(["customized-merge", "preview", .. options, "--report", previewReport]);
+        CliRunResult build = await RunCliAsync(["customized-merge", "build", .. options, "--output", output, "--report", buildReport]);
 
         Assert.Equal(0, preview.ExitCode);
         Assert.Equal(0, build.ExitCode);
         CancellationToken token = TestContext.Current.CancellationToken;
         Assert.Equal([0xA5, 0x10, 0xA5, 0xA5], await File.ReadAllBytesAsync(output, token));
         Assert.Equal([0x10], await File.ReadAllBytesAsync(source, token));
-        using JsonDocument previewDocument = JsonDocument.Parse(await File.ReadAllTextAsync(previewReport, token));
-        using JsonDocument buildDocument = JsonDocument.Parse(await File.ReadAllTextAsync(buildReport, token));
+        using var previewDocument = JsonDocument.Parse(await File.ReadAllTextAsync(previewReport, token));
+        using var buildDocument = JsonDocument.Parse(await File.ReadAllTextAsync(buildReport, token));
         JsonElement root = buildDocument.RootElement;
         Assert.Equal(
             previewDocument.RootElement.GetProperty("CompilationFingerprint").GetString(),

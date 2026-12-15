@@ -8,13 +8,13 @@ namespace NvtFwCombiner.ProfileContract.Tests;
 
 public sealed partial class TrustedProfileBundleCatalogFactoryTests
 {
-    /// <summary>Verifies logical General Merge lowers through the existing plan and engine without a physical map claim.</summary>
+    /// <summary>Verifies logical Customized Merge lowers through the existing plan and engine without a physical map claim.</summary>
     [Fact]
     public void LogicalOutputLoweringCompilesAndExecutesThroughTheSharedEngine()
     {
         TrustedProfileBundleCatalog catalog = CreateLogicalOutputCatalog();
         V2CompositionPlanCompileResult result = catalog.CompileLogicalOutput(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             LogicalTestMemberId,
             LogicalRequest(outputCapacity: 6));
@@ -44,7 +44,7 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
         TrustedProfileBundleCatalog catalog = CreateLogicalOutputCatalog("authorable");
 
         ArgumentException exception = Assert.Throws<ArgumentException>(() => catalog.CompileLogicalOutput(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             LogicalTestMemberId,
             LogicalRequest(outputCapacity: 6)));
@@ -57,7 +57,7 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
     public void LogicalOutputLoweringRejectsUnadmittedMemberWithoutMapResolution()
     {
         V2CompositionPlanCompileResult result = CreateLogicalOutputCatalog().CompileLogicalOutput(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             "NT00002",
             LogicalRequest(outputCapacity: 6));
@@ -93,7 +93,7 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
             new GeneralMergeOutputInitializer(0));
 
         V2CompositionPlanCompileResult result = CreateLogicalOutputCatalog().CompileLogicalOutput(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             LogicalTestMemberId,
             new V2LogicalOutputCompileRequest(
@@ -111,7 +111,7 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
                     alignment: 1,
                     reason: "test logical mapping")]));
         V2CompositionPlanCompileResult oversizedBinding = CreateLogicalOutputCatalog().CompileLogicalOutput(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             LogicalTestMemberId,
             new V2LogicalOutputCompileRequest(
@@ -119,7 +119,7 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
                 [new V2ExplicitMappingInputBinding("source-a", "source", (long)int.MaxValue + 1)],
                 [Mapping("copy-source", 10, new ByteRange(0, 2), new ByteRange(0, 2))]));
         V2CompositionPlanCompileResult maximumBinding = CreateLogicalOutputCatalog().CompileLogicalOutput(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             LogicalTestMemberId,
             new V2LogicalOutputCompileRequest(
@@ -142,7 +142,7 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
         TrustedProfileBundleCatalog catalog = CreateLogicalOutputCatalog();
         ExplicitMapping first = Mapping("copy-first", 10, new ByteRange(0, 2), new ByteRange(0, 2));
         V2CompositionPlanCompileResult duplicate = catalog.CompileLogicalOutput(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             LogicalTestMemberId,
             new V2LogicalOutputCompileRequest(
@@ -150,7 +150,7 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
                 [new V2ExplicitMappingInputBinding("source-a", "source", 4)],
                 [first, Mapping("copy-first", 11, new ByteRange(2, 2), new ByteRange(2, 2))]));
         V2CompositionPlanCompileResult overlapping = catalog.CompileLogicalOutput(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             LogicalTestMemberId,
             new V2LogicalOutputCompileRequest(
@@ -236,7 +236,7 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
         }
 
         V2CompositionPlanCompileResult result = CreateLogicalOutputCatalog().CompileLogicalOutput(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             LogicalTestMemberId,
             new V2LogicalOutputCompileRequest(
@@ -255,7 +255,7 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
     {
         TrustedProfileBundleCatalog catalog = CreateLogicalOutputCatalog();
         V2CompositionPlanCompileResult rejected = catalog.CompileLogicalOutput(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             LogicalTestMemberId,
             new V2LogicalOutputCompileRequest(
@@ -273,7 +273,7 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
                     alignment: 1,
                     reason: "test logical mapping")]));
         V2CompositionPlanCompileResult valid = catalog.CompileLogicalOutput(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             LogicalTestMemberId,
             LogicalRequest(outputCapacity: 6));
@@ -290,19 +290,19 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
         TrustedProfileBundleCatalog catalog = CreateLogicalOutputCatalog();
         CompiledComposition six = Assert.IsType<CompiledComposition>(
 catalog.CompileLogicalOutput(
-                "logical-general-merge",
+                "logical-customized-merge",
                 "1.0.0",
             LogicalTestMemberId,
                 LogicalRequest(outputCapacity: 6)).CompiledComposition);
         CompiledComposition seven = Assert.IsType<CompiledComposition>(
 catalog.CompileLogicalOutput(
-                "logical-general-merge",
+                "logical-customized-merge",
                 "1.0.0",
             LogicalTestMemberId,
                 LogicalRequest(outputCapacity: 7)).CompiledComposition);
 
         Assert.Equal(
-            "5a94482a7990095f25ca562dc4b5fa7f523deac261b35575524f469924a508e0",
+            "4cb94591b2aa729a671098d9cf1ba0b702ac01b2376f50366ca6c5cf7b76d307",
             six.CompilationFingerprint);
         Assert.NotEqual(six.CompilationFingerprint, seven.CompilationFingerprint);
     }
@@ -317,7 +317,7 @@ catalog.CompileLogicalOutput(
         TrustedProfileBundleCatalog catalog = CreateLogicalOutputCatalog();
         CompiledComposition composition = Assert.IsType<CompiledComposition>(
 catalog.CompileLogicalOutput(
-                "logical-general-merge",
+                "logical-customized-merge",
                 "1.0.0",
                 LogicalTestMemberId,
                 LogicalRequest(
@@ -338,7 +338,7 @@ catalog.CompileLogicalOutput(
         {
             CompiledComposition zero = Assert.IsType<CompiledComposition>(
 catalog.CompileLogicalOutput(
-                    "logical-general-merge",
+                    "logical-customized-merge",
                     "1.0.0",
                     LogicalTestMemberId,
                     LogicalRequest(outputCapacity: 6)).CompiledComposition);
@@ -409,7 +409,7 @@ catalog.CompileLogicalOutput(
         var profile = new JsonObject
         {
             ["schemaVersion"] = "2.5",
-            ["profileId"] = "logical-general-merge",
+            ["profileId"] = "logical-customized-merge",
             ["profileVersion"] = "1.0.0",
             ["promotion"] = new JsonObject
             {
@@ -419,12 +419,12 @@ catalog.CompileLogicalOutput(
             ["compositionKind"] = "merge",
             ["experience"] = new JsonObject
             {
-                ["experienceId"] = "general-merge",
+                ["experienceId"] = "customized-merge",
                 ["audience"] = "advanced",
                 ["layoutPolicy"] = "user-defined",
                 ["inputPolicy"] = "extensible",
                 ["topologyAuthoring"] = "hidden",
-                ["displayNameKey"] = "logical-general-merge",
+                ["displayNameKey"] = "logical-customized-merge",
             },
             ["compilationContext"] = new JsonObject { ["kind"] = "logical-output" },
             ["logicalOutputBinding"] = new JsonObject
@@ -485,7 +485,7 @@ catalog.CompileLogicalOutput(
             ["processorStages"] = new JsonArray(),
             ["output"] = new JsonObject
             {
-                ["fileNameTemplate"] = "member-general-merge.bin",
+                ["fileNameTemplate"] = "member-customized-merge.bin",
                 ["allowOverride"] = true,
                 ["invalidCharacterPolicy"] = "reject",
                 ["requiredTokenIds"] = new JsonArray(),

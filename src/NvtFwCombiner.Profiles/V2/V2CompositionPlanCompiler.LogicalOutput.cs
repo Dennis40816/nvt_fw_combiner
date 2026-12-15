@@ -12,7 +12,7 @@ internal static partial class V2CompositionPlanCompiler
     private const string LogicalSourceOutOfBounds = "profile.v2.logical.source-out-of-bounds";
     private const string LogicalTargetOutOfBounds = "profile.v2.logical.target-out-of-bounds";
 
-    /// <summary>Lowers one admitted logical-output General Merge request through the shared plan algebra.</summary>
+    /// <summary>Lowers one admitted logical-output Customized Merge request through the shared plan algebra.</summary>
     internal static V2CompositionPlanCompileResult CompileLogicalOutput(
         ProfileBundleIdentity bundleIdentity,
         TrustedCompositionProfileCatalogEntry profileEntry,
@@ -28,7 +28,7 @@ internal static partial class V2CompositionPlanCompiler
             return V2CompositionPlanCompileResult.Failed([
                 new CompositionIssue(
                     LogicalProfileShapeInvalid,
-                    "The selected trusted V2 profile is not a logical-output General Merge declaration.")]);
+                    "The selected trusted V2 profile is not a logical-output Customized Merge declaration.")]);
         }
 
         if (string.IsNullOrWhiteSpace(memberId) ||

@@ -487,7 +487,7 @@ internal static class MemoryLayoutProjectorTestSupport
         const string capabilityFingerprint =
             "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
         var compilationContract = new CanonicalCapabilityCompilationContract(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             ["generic"],
@@ -569,7 +569,7 @@ internal static class MemoryLayoutProjectorTestSupport
             [],
             []);
         var details = new V2CompiledCompositionDetails(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             ExperienceIds.GeneralMerge,
             CompositionKind.Merge,

@@ -278,14 +278,14 @@ as `legacy-combiner-1.14.0`. Every profile, view, stage, artifact, and invocatio
 a canonical lowercase hyphenated id. Schema 2.0 and 2.1 retain the canonical identifier grammar for this
 field when normalized directly. The 2.3 schema preserves the 2.2 Combiner binding grammar and adds
 `runtime-request` capacity only to an `output-image`; `work-buffer` capacity remains `resolved-map` or
-`fixed`. This token is reserved for the General Merge logical-output route in
+`fixed`. This token is reserved for the Customized Merge logical-output route in
 [ADR 0019](../adr/0019-general-merge-logical-output-v2.md). Current map-bound lowering rejects it with a
 stable unsupported-declaration issue, so 2.0 through 2.2 and all resolved-map runtime semantics remain
 unchanged until that separate route is implemented and promoted.
 
 Schema 2.4 adds an explicit `compilationContext`. Existing `resolved-map` declarations retain their
 exact `mapBinding`; `logical-output` declarations bind an exact family and member allowlist without
-claiming a physical image map. Logical output is restricted to declarative General Merge: one
+claiming a physical image map. Logical output is restricted to declarative Customized Merge: one
 per-binding auxiliary input template, one zero-filled runtime-request output, and no physical views,
 regions, metadata, validations, processors, or profile-owned byte operations.
 

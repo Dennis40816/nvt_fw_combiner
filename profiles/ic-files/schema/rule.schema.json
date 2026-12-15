@@ -430,7 +430,7 @@
             "standard-merge",
             "ctrlram-replace",
             "ab-merge",
-            "general-merge"
+            "customized-merge"
           ]
         },
         "uses-inputs": {
@@ -535,7 +535,7 @@
           },
           "required": ["id", "type", "default"],
           "additionalProperties": false,
-          "description": "General Merge blank initializer request fact: integer 0..255, default 0. Publication inherits this fact and its canonical default from the selected rule."
+          "description": "Customized Merge blank initializer request fact: integer 0..255, default 0. Publication inherits this fact and its canonical default from the selected rule."
         },
         {
           "type": "object",

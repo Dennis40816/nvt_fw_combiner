@@ -40,7 +40,7 @@ public sealed partial class IcFileSchemaReuseTests
     [Fact]
     public void IdenticalSchemaTextAcrossKindsSharesOneBuild()
     {
-        const string permissive = "{\"type\":\"object\",\"additionalProperties\":true}";
+        const string permissive = /*lang=json,strict*/ "{\"type\":\"object\",\"additionalProperties\":true}";
         IcFileSource[] sources = [.. ReadEmbedded().Select(source =>
             source.Path is "schema/definition.schema.json" or "schema/tool.schema.json"
                 ? source with { Text = permissive } : source)];
@@ -89,7 +89,7 @@ public sealed partial class IcFileSchemaReuseTests
         IcFileSource[] afterSources = ReadEmbedded();
         _ = Success(ReadLegacy(beforeSources));
         _ = Success(IcFileTreeLoader.Load(afterSources));
-        Stopwatch timer = Stopwatch.StartNew();
+        var timer = Stopwatch.StartNew();
         IcRuleCatalog before = Success(ReadLegacy(beforeSources));
         timer.Stop();
         double beforeMilliseconds = timer.Elapsed.TotalMilliseconds;
@@ -119,7 +119,7 @@ public sealed partial class IcFileSchemaReuseTests
     {
         return [.. sources.Select(source => source.Path switch
         {
-            "rules/general-merge.yaml" when fault is "unknown" or "unknown-before-schema" =>
+            "rules/customized-merge.yaml" when fault is "unknown" or "unknown-before-schema" =>
                 source with { Text = "unknown-field: true\n" + source.Text },
             "catalog/customizations.yaml" when fault == "yaml-before-schema" =>
                 source with { Text = "duplicate: true\nduplicate: true\n" + source.Text },

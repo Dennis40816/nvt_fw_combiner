@@ -1127,7 +1127,7 @@ rules:
         naming-ref: "nt51951-ctrlram-replace-fw1x-cascade"
     contract: "nt51951-ctrlram-replace-fw200-single"
   -
-    copy-from: ["ic/nt51917.yaml", "general-merge"]
+    copy-from: ["ic/nt51917.yaml", "customized-merge"]
     rename:
       NT51917: "NT51951"
 aliases:

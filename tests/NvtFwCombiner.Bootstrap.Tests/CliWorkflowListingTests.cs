@@ -5,7 +5,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>CLI discovery projects only current public workflow choices without input files.</summary>
 public sealed class CliWorkflowListingTests
 {
-    /// <summary>The committed catalog advertises the three approved CLI workflows in ordinal order.</summary>
+    /// <summary>The committed catalog advertises the four approved CLI workflows in ordinal order.</summary>
     [Fact]
     public async Task ListsOnlyApprovedWorkflowsInStableOrderAsync()
     {
@@ -13,7 +13,17 @@ public sealed class CliWorkflowListingTests
 
         Assert.Equal(0, result.ExitCode);
         Assert.Empty(result.Error);
-        Assert.Equal(["ab-merge", "ctrlram-replace", "standard-merge"], Lines(result.Output));
+        Assert.Equal(["ab-merge", "ctrlram-replace", "customized-merge", "standard-merge"], Lines(result.Output));
+    }
+
+    /// <summary>Customized Merge discovery lists only eligible ICs.</summary>
+    [Fact]
+    public async Task ListsCustomizedMergeForAnAuthorableIcWithoutCount()
+    {
+        CliRunResult result = await RunAsync(["list", "--workflow", "customized-merge", "--profile", "51929"]);
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Equal(["profile=NT51929"], Lines(result.Output));
     }
 
     /// <summary>Standard discovery pins the committed IC inventory and does not invent count selectors.</summary>
@@ -121,7 +131,7 @@ public sealed class CliWorkflowListingTests
 
         Assert.Equal(0, result.ExitCode);
         Assert.Empty(result.Error);
-        Assert.Equal(["ab-merge", "ctrlram-replace", "standard-merge"], Lines(result.Output));
+        Assert.Equal(["ab-merge", "ctrlram-replace", "customized-merge", "standard-merge"], Lines(result.Output));
     }
 
     /// <summary>A known IC without an AB route is distinguished from an unknown IC.</summary>

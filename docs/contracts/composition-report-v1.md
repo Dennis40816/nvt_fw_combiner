@@ -1,5 +1,10 @@
 # Composition Report Contract 1.0
 
+New Customized Merge reports use `customized-merge`. When opening an existing
+report, review and history interpret `general-merge` in `ModeId` and
+`ExperienceId` and display the corresponding current logical profile ID.
+The original JSON, paths and recorded fingerprints remain audit evidence.
+
 ## Purpose
 
 The report is an immutable audit record for UI, CLI, CI, regression, and release evidence. It explains composition kind, experience, initialization, inputs, normalized mappings, operations, processors, validations, and exact byte mutations.
@@ -27,9 +32,9 @@ Canonical schema: [`composition-report-v1.schema.json`](composition-report-v1.sc
 
 ## Application Run Report Semantic Extension
 
-### General Merge selected-file warnings (1.3.0)
+### Customized Merge selected-file warnings (1.3.0)
 
-Under the owner decision of 2026-11-30 16:27, General Merge (Customized Merge)
+Under the owner decision of 2026-11-30 16:27, Customized Merge
 checks each distinct selected path's length and SHA-256 once at Build start,
 through the selected-file inspector in identity-only mode. Current bytes never
 enter composition. Each affected mapping row has its own warning in `Issues`,
@@ -62,7 +67,7 @@ was written. Other workflows retain their present behavior.
 
 ### Saved Rule executing parent (historical reports)
 
-General Merge Preview and Build use manual mappings in 1.3.0.
+Customized Merge Preview and Build use manual mappings in 1.3.0.
 `GeneralAdmission.SavedRuleId` and `GeneralAdmission.SavedRule` remain null,
 and `GeneralAdmission.ExecutingParent` is omitted. In historical reports,
 `SavedRule.Parent` identifies the recorded parent and an optional

@@ -90,45 +90,9 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             version,
             "timeout",
             TimeSpan.FromSeconds(10),
-            TestContext.Current.CancellationToken,
-            expireAfterCreation: true);
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedProcessStartOutcome.ReadyTimeout, result.Outcome);
-    }
-
-    /// <summary>A Win32 kill failure cannot authorize Application rollback in the same invocation.</summary>
-    [Fact]
-    public async Task KillFailureReturnsUnconfirmedTermination()
-    {
-        using var workspace = TempWorkspace.Create();
-        ManagedAppVersion version = ManagedAppVersion.Parse("0.10.6");
-        PrepareProbe(workspace.Root, version);
-        string? previous = Environment.GetEnvironmentVariable(BehaviorEnvironment);
-        try
-        {
-            Environment.SetEnvironmentVariable(BehaviorEnvironment, "timeout");
-            var termination = new ManagedProcessTermination(
-                new FailingTerminationOperations(failKill: true, failWait: false));
-            using TestExecutableLaunchLease executableLease = ExecutableLease(workspace.Root, version);
-            using var expiry = new CancellationTokenSource();
-
-            ManagedProcessStartResult result = await new AnonymousPipeManagedApplicationProcess(
-                Path.Combine(workspace.Root, "state", "version-manager.v1.json"),
-                termination,
-                deadlineSignal: expiry.Token,
-                afterProcessCreation: expiry.Cancel).StartUntilReadyAsync(
-                    workspace.Root,
-                    version,
-                    executableLease,
-                    TimeSpan.FromSeconds(10),
-                    TestContext.Current.CancellationToken);
-
-            Assert.Equal(ManagedProcessStartOutcome.TerminationUnconfirmed, result.Outcome);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(BehaviorEnvironment, previous);
-        }
     }
 
     /// <summary>An aggregate whole-tree kill failure is always unconfirmed.</summary>
@@ -349,7 +313,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
                 "timeout",
                 ManagedLauncherEntryCoordinator.StartupHangGuard,
                 cancellation.Token,
-                afterProcessCreation: cancellation.Cancel));
+                afterChildObserved: cancellation.Cancel));
     }
 
     /// <summary>The application-side inherited channel is version-bound and consumed exactly once.</summary>

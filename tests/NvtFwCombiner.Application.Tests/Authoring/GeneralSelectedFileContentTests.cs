@@ -124,7 +124,7 @@ public sealed class GeneralSelectedFileContentTests
         Assert.Equal(GeneralSelectedFileInspectionIssueCodes.InspectionFailed, result.Issue!.Code);
         Assert.Equal("mapping-1", result.Issue.DefinitionId);
         Assert.Equal(
-            "Selected General file inspection failed (SelectedFileChangedDuringInspectionException).",
+            "Selected Customized Merge file inspection failed (SelectedFileChangedDuringInspectionException).",
             result.Issue.Message);
     }
 
@@ -234,7 +234,7 @@ public sealed class GeneralSelectedFileContentTests
         Assert.Equal(
             new GeneralSelectedFileInspectionIssue(
                 GeneralAuthoringIssueCodes.FileSizeExceeded,
-                $"Selected General file is {observedBytes} bytes, exceeding the capture storage limit {Array.MaxLength}.",
+                $"Selected Customized Merge file is {observedBytes} bytes, exceeding the capture storage limit {Array.MaxLength}.",
                 "mapping-1"),
             result.Issue);
     }
@@ -350,7 +350,7 @@ public sealed class GeneralSelectedFileContentTests
             new ByteRange(targetStart, length),
             OverlapPolicy.Reject,
             alignment: 1,
-            "Copy selected General file.");
+            "Copy selected Customized Merge file.");
     }
 
     private sealed class FakeSelectedFileContentInspector(

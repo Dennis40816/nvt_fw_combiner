@@ -21,7 +21,7 @@ Each input binding has a stable `bindingId`, declared `slotId`, and host-local p
 
 ## Explicit mappings
 
-`explicitMappings[]` is the only runtime extension surface for General Merge:
+`explicitMappings[]` is the only runtime extension surface for Customized Merge:
 
 ```text
 mappingId / sequence

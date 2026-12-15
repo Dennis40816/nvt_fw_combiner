@@ -1,7 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Immutable;
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Profiles.IcFiles;
 
@@ -39,14 +38,14 @@ public sealed partial class IcRuleRouteComparisonTests
                 Assert.True(observation.Projection is not null, observation.Key + ": BLOCKED: " + observation.Detail);
                 IcContractProjectionComparisonResult projection = Assert.IsType<IcContractProjectionComparisonResult>(observation.Projection);
                 string[] missing = [.. projection.Blockers.Select(static blocker => blocker.Subject ?? string.Empty).Order(StringComparer.Ordinal)];
-                bool generalMerge = observation.RouteId.Contains("-general-merge-", StringComparison.Ordinal);
+                bool generalMerge = observation.RouteId.Contains("-customized-merge-", StringComparison.Ordinal);
                 string[] expected = generalMerge
                     ? ["OutputNamingRequirement.TokenRequirements[ic].SourceKind", "Provenance.Identity"] : ["Provenance.Identity"];
                 Assert.Equal(expected, missing);
                 Assert.True(MatchesExpectedDifferences(observation.Key, projection.Differences), observation.Key);
             });
             Assert.Equal(10, observations.Count(static observation =>
-                observation.RouteId.Contains("-general-merge-", StringComparison.Ordinal)));
+                observation.RouteId.Contains("-customized-merge-", StringComparison.Ordinal)));
         }
     }
 
@@ -54,7 +53,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
         ImmutableArray<IcRuleInventoryRoute> routes = IcRuleRouteComparisonFixture.LoadRoutes();
-        Dictionary<string, CapabilityRouteIdentity> identities = BuiltInCanonicalCapabilityPolicy.Load().Routes
+        var identities = BuiltInCanonicalCapabilityPolicy.Load().Routes
             .ToDictionary(static route => route.Identity.RouteId, static route => route.Identity, StringComparer.Ordinal);
         List<ContractRouteObservation> observations = [];
         foreach (IcRuleInventoryRoute route in routes)

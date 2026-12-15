@@ -1,7 +1,7 @@
 namespace NvtFwCombiner.Domain.Composition;
 
 /// <summary>
-/// Exact blank-output initialization selected for one General Merge authoring
+/// Exact blank-output initialization selected for one Customized Merge authoring
 /// revision and compiled unchanged into the shared composition plan.
 /// </summary>
 public sealed record GeneralMergeOutputInitializer
@@ -22,7 +22,7 @@ public sealed record GeneralMergeOutputInitializer
             throw new ArgumentOutOfRangeException(
                 nameof(capacity),
                 capacity,
-                $"General Merge capacity must be in 1..{MaximumCapacity}.");
+                $"Customized Merge capacity must be in 1..{MaximumCapacity}.");
         }
 
         Capacity = capacity;

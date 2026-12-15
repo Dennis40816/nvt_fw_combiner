@@ -478,11 +478,11 @@ public sealed class AbCtrlRamRuntimeWiringTests
         CompiledValidationRequirement? extraTestValidation = null)
     {
         TrustedProfileBundleCatalog ab = V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
-            "nt51919-nt51929-nt51932-ab-merge", "f082c1b93f895aedd8b1614c860c7da4d1e93c5a2a91366b9b4348cc71b1ca39");
+            "nt51919-nt51929-nt51932-ab-merge", "69b6086976d6fe01b2320df4e41199734f72335578d36934d9bacf10387b59e1");
         CompiledComposition layout = ab.Compile("nt51929-ab-merge", "0.4.0", "NT51929", ExperienceIds.AbMerge,
             0x80000, null, [], selectedInputSlotIds: ["dp-ab-input"]).CompiledComposition!;
         TrustedProfileBundleCatalog local = V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
-            "nt51929-ctrlram-replace-candidate", "27783ca3eb047c831675a0139a3bc624df20238e168debe46c1ab2a7c93fd4fa");
+            "nt51929-ctrlram-replace-candidate", "bdec5096348bf27252da214b4d5367d36978d0e2c0a5ff3d7d37ca20151c30d4");
         BankReferenceReplaceDefinition definition = ab.CreateBankReplaceDefinition(local, "NT51929",
             "nt51929-ab-merge", "0.4.0", "nt51929-ab-merge-512k",
             "nt51929-ctrlram-replace-fw200-single", "0.3.0", "nt51929-ctrlram-fw200-single-full-flash");

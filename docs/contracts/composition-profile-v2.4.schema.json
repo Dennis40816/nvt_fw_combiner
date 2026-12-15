@@ -124,7 +124,7 @@
           "compositionKind": { "const": "merge" },
           "experience": {
             "properties": {
-              "experienceId": { "const": "general-merge" },
+              "experienceId": { "const": "customized-merge" },
               "layoutPolicy": { "const": "user-defined" },
               "inputPolicy": { "const": "extensible" }
             }

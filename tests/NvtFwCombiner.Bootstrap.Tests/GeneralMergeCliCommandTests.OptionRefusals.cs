@@ -4,7 +4,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>General Merge CLI option refusal regressions.</summary>
+/// <summary>Customized Merge CLI option refusal regressions.</summary>
 public sealed partial class GeneralMergeCliCommandTests
 {
     /// <summary>Retired Saved Rule options use the standard unknown-option refusal.</summary>
@@ -15,7 +15,7 @@ public sealed partial class GeneralMergeCliCommandTests
     [InlineData("build", "--slot")]
     public async Task GeneralMergeRejectsRetiredSavedRuleOptions(string action, string option)
     {
-        CliRunResult result = await RunCliAsync(["general-merge", action, "--profile", "NT51926", option, "value"]);
+        CliRunResult result = await RunCliAsync(["customized-merge", action, "--profile", "NT51926", option, "value"]);
 
         Assert.Equal(64, result.ExitCode);
         Assert.Equal($"error: unknown option '{option}'{Environment.NewLine}", result.Error);
@@ -34,12 +34,12 @@ public sealed partial class GeneralMergeCliCommandTests
     public async Task GeneralMergeRejectsRepeatedScalarBeforeExecution(string option)
     {
         ArgumentNullException.ThrowIfNull(option);
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string output = workspace.PathFor("out.bin");
         string report = workspace.PathFor("report.json");
 
         CliRunResult result = await RunCliAsync([
-            "general-merge", "build", option, "first", option, "second",
+            "customized-merge", "build", option, "first", option, "second",
             "--output", output, "--report", report,
         ]);
 
@@ -58,11 +58,11 @@ public sealed partial class GeneralMergeCliCommandTests
     public async Task GeneralMergeRejectsOptionAsValueBeforeExecution(string option)
     {
         ArgumentNullException.ThrowIfNull(option);
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string report = workspace.PathFor("report.json");
 
         CliRunResult result = await RunCliAsync([
-            "general-merge", "build", option, "--output", "--report", report,
+            "customized-merge", "build", option, "--output", "--report", report,
         ]);
 
         Assert.Equal(64, result.ExitCode);
@@ -75,11 +75,11 @@ public sealed partial class GeneralMergeCliCommandTests
     [Fact]
     public async Task GeneralMergeAcceptsOptionLikeLiteralBundleName()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10, 0x11]);
 
         CliRunResult result = await RunCliAsync([
-            "general-merge", "build", "--profile", "NT51926", "--size", "2",
+            "customized-merge", "build", "--profile", "NT51926", "--size", "2",
             "--mapping", $"0+0+2={source}", "--bundle-parent", workspace.Root,
             "--bundle-name", "--release",
         ]);
@@ -87,6 +87,6 @@ public sealed partial class GeneralMergeCliCommandTests
         Assert.Equal(0, result.ExitCode);
         Assert.Empty(result.Error);
         Assert.Equal([0x10, 0x11], await File.ReadAllBytesAsync(
-            workspace.PathFor("--release/nt51926-general-merge.bin"), TestContext.Current.CancellationToken));
+            workspace.PathFor("--release/nt51926-customized-merge.bin"), TestContext.Current.CancellationToken));
     }
 }

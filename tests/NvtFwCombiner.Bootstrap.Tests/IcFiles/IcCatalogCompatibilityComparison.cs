@@ -151,7 +151,7 @@ internal static class IcCatalogCompatibilityComparison
         Pin(facts, pins, path + "/number-choices", ic.NumberChoices, "publication.selectors: ordered count tokens and display labels");
         Pin(facts, pins, path + "/ctrlram-number-choices", ic.CtrlRamNumberChoices, "publication.selectors.ctrlram-replace: ordered choices");
         Pin(facts, pins, path + "/ab-topology-choices", ic.AbTopologyChoices, "publication.selectors.ab-merge: token and typed topology selection");
-        Pin(facts, pins, path + "/general-initial-value", ic.GeneralInitialValue, "publication.defaults.general-merge: Standard-derived capacity or explicit refusal");
+        Pin(facts, pins, path + "/general-initial-value", ic.GeneralInitialValue, "publication.defaults.customized-merge: Standard-derived capacity or explicit refusal");
         Pin(facts, pins, path + "/dp-perspective", ic.IsDpPerspectiveIc, "disclosure: complete-source DP perspective");
         string[] actualWorkflows = [.. comparisonRoutes.Where(route => route.Identity.IcId == ic.IcId &&
                 route.Policy.Authoring.Value == CapabilityAuthoringAvailability.Available)

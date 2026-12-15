@@ -52,7 +52,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     // fingerprints for absolute DP and replace TP/LDC, with the interim 256k exclusive plan; row identities remain frozen.
     private static FrozenBaseline LoadBaseline()
     {
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(RepositoryPaths.FromRepositoryRoot(
+        using var document = JsonDocument.Parse(File.ReadAllBytes(RepositoryPaths.FromRepositoryRoot(
             "tests", "NvtFwCombiner.Bootstrap.Tests", "IcFiles", "IcPublishedPlanFingerprintBaseline.json")));
         FrozenPlan[] original = document.RootElement.GetProperty("rows").Deserialize<FrozenPlan[]>()!;
         RetiredPlan[] retired = [.. document.RootElement.GetProperty("retired").EnumerateArray().Select(static plan =>
@@ -109,7 +109,13 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     private sealed record FrozenBaseline(FrozenPlan[] Original, RetiredPlan[] Retired)
     {
         public FrozenPlan[] InUse => [.. Original.Where(row => !Retired.Any(plan =>
-            plan.RouteId == row.RouteId && plan.SelectionIndex == row.SelectionIndex))];
+            plan.RouteId == row.RouteId && plan.SelectionIndex == row.SelectionIndex))
+            .Select(row => row with
+            {
+                RouteId = CanonicalCapabilityCatalogMigrationTests.ProjectFrozenIds(row.RouteId),
+                Binding = CanonicalCapabilityCatalogMigrationTests.ProjectFrozenIds(row.Binding),
+                Plan = CanonicalCapabilityCatalogMigrationTests.ProjectFrozenIds(row.Plan),
+            })];
     }
 
     private sealed record PublishedPlanFingerprintRow(string RouteId, int SelectionIndex, string File,

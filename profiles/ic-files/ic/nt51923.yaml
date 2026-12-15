@@ -479,7 +479,7 @@ rules:
                 end: "0x100"
     contract: "nt51923-standard-merge-gen-flash"
   -
-    copy-from: ["ic/nt51917.yaml", "general-merge"]
+    copy-from: ["ic/nt51917.yaml", "customized-merge"]
     rename:
       NT51917: "NT51923"
 aliases:

@@ -25,7 +25,7 @@ public sealed class LockedMergeDestinationTests
     [InlineData(true)]
     public async Task ApplicationLockedDestinationReturnsTypedRefusal(bool general)
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         Dictionary<string, string> inputs = WriteInputs(workspace);
         string destination = workspace.Write("output.bin", [0x77, 0x88]);
         string[] before = Directory.GetFileSystemEntries(workspace.Root);
@@ -51,16 +51,16 @@ public sealed class LockedMergeDestinationTests
     [InlineData(true, true)]
     public async Task CliLockedDestinationReturnsCompositionFailure(bool general, bool reportExists)
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         Dictionary<string, string> inputs = WriteInputs(workspace);
         string destination = workspace.Write("output.bin", [0x77, 0x88]);
-        byte[] reportBytes = reportExists ? "{\"previous\":\"report\"}"u8.ToArray() : [];
+        byte[] reportBytes = reportExists ? /*lang=json,strict*/ "{\"previous\":\"report\"}"u8.ToArray() : [];
         string report = reportExists
             ? workspace.Write("report.json", reportBytes)
             : workspace.PathFor("report.json");
         string[] before = Directory.GetFileSystemEntries(workspace.Root);
         string[] route = general
-            ? ["general-merge", "build", "--profile", "NT51950", "--size", "4",
+            ? ["customized-merge", "build", "--profile", "NT51950", "--size", "4",
                 "--mapping", $"0+0+2={inputs[CompositionAddressSpaceIds.DpInput]}"]
             : ["standard-merge", "build", "--profile", "NT51923",
                 "--dp", inputs[CompositionAddressSpaceIds.DpInput],
@@ -88,7 +88,7 @@ public sealed class LockedMergeDestinationTests
     [Fact]
     public void AutomaticDestinationPreflightReturnsTypedRefusal()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10]);
         string path = workspace.Write("output.bin", [0x77, 0x88]);
         string[] before = Directory.GetFileSystemEntries(workspace.Root);

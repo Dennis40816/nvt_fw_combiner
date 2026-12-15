@@ -6,16 +6,6 @@ namespace NvtFwCombiner.Presentation.Avalonia;
 /// <summary>Display-only labels for canonical workflow identities.</summary>
 public static class WorkflowModeDisplayConverters
 {
-    /// <summary>Reopen only with the accepted Customized feature release; retained workflows remain executable.</summary>
-    public static bool CustomizedEntriesVisible => false;
-
-    /// <summary>Filters ordinary UI entries without changing workflow identities or authoring admission.</summary>
-    public static IReadOnlyList<string> GetVisibleChoices(IEnumerable<string> choices)
-    {
-        return [.. choices.Where(static mode => CustomizedEntriesVisible ||
-            mode != ExperienceIds.GeneralMerge)];
-    }
-
     /// <summary>Maps canonical workflow ids to the current product wording.</summary>
     public static FuncValueConverter<string, string> DisplayName { get; } = new(GetDisplayName);
 

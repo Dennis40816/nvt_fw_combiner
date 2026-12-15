@@ -111,7 +111,7 @@ public sealed class AbCtrlRamRegistryTests(ITestOutputHelper output)
     public void MissingParentAndChangedIdentityNeverReuseAnAdmission()
     {
         TrustedProfileBundleCatalog ab = V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
-            "nt51919-nt51929-nt51932-ab-merge", "f082c1b93f895aedd8b1614c860c7da4d1e93c5a2a91366b9b4348cc71b1ca39");
+            "nt51919-nt51929-nt51932-ab-merge", "69b6086976d6fe01b2320df4e41199734f72335578d36934d9bacf10387b59e1");
         BankReplaceRouteBinding binding = CanonicalDynamicRouteInventory.FindBankReplaceBinding("NT51929", "1-ic")!;
         BankReferenceReplaceDefinition definition = binding.Definition;
         _ = Assert.Throws<ArgumentException>(() => ab.CreateBankReplaceDefinition(ab,

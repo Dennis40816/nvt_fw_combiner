@@ -325,7 +325,7 @@ public sealed partial class CompositionRunServiceTests
                 "1.0.0",
                 "NT-SYNTHETIC",
                 "uniform-input",
-                "general-merge",
+                "customized-merge",
                 CompositionKind.Merge),
             "uniform.bin",
             validationRequirements: validations ?? [validation],

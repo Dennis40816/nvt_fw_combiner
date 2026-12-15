@@ -19,7 +19,6 @@ internal sealed partial class MergePresentationViewModel
     private readonly AuthoringSessionState _abMergeSession = new(ExperienceIds.AbMerge);
     private AuthoringSessionState _generalMergeSession = new(ExperienceIds.GeneralMerge);
     private readonly ObservableCollection<string> _mergeModeChoices = [];
-    private readonly ObservableCollection<string> _visibleMergeModeChoices = [];
     private string? _abMergeTopologyChoicesIcId;
     private readonly MergeStateBindings _stateBindings;
     internal FirmwareSlotViewModel MergeDpSlot { get; } = new(
@@ -113,8 +112,6 @@ internal sealed partial class MergePresentationViewModel
     private string? _catalogReconciliationPreviousMode;
 
     public IReadOnlyList<string> MergeModeChoices => _mergeModeChoices;
-
-    public IReadOnlyList<string> VisibleMergeModeChoices => _visibleMergeModeChoices;
 
     public PlanningCardText MergePreview => Text.MergePreview;
 
@@ -420,16 +417,13 @@ internal sealed partial class MergePresentationViewModel
                 _stateBindings.IsWorkflowAuthorable(SelectedIc, mode))]
             : [];
         ReconcileChoices(_mergeModeChoices, desired);
-        ReconcileChoices(
-            _visibleMergeModeChoices,
-            WorkflowModeDisplayConverters.GetVisibleChoices(desired));
     }
 
     private static void ReconcileChoices(
         ObservableCollection<string> choices,
-        IReadOnlyList<string> desired)
+        string[] desired)
     {
-        for (int index = 0; index < desired.Count; index++)
+        for (int index = 0; index < desired.Length; index++)
         {
             if (index < choices.Count &&
                 string.Equals(choices[index], desired[index], StringComparison.Ordinal))
@@ -448,7 +442,7 @@ internal sealed partial class MergePresentationViewModel
             }
         }
 
-        while (choices.Count > desired.Count)
+        while (choices.Count > desired.Length)
         {
             choices.RemoveAt(choices.Count - 1);
         }

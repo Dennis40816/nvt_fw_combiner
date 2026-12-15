@@ -29,7 +29,7 @@ internal static partial class MergeCliCommandHandler
         string? icId = ResolveIc(services.Capabilities.GetIcIds(), profileSelector);
         if (icId is null)
         {
-            await error.WriteLineAsync($"error: General Merge profile '{profileSelector}' is not available").ConfigureAwait(false);
+            await error.WriteLineAsync($"error: Customized Merge profile '{profileSelector}' is not available").ConfigureAwait(false);
             return UsageError;
         }
 

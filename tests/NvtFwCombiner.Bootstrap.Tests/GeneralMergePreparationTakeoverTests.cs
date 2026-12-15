@@ -5,7 +5,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>General Merge preparation retains one exact compilation across source reinspection.</summary>
+/// <summary>Customized Merge preparation retains one exact compilation across source reinspection.</summary>
 public sealed class GeneralMergePreparationTakeoverTests
 {
     /// <summary>Reselecting a same-length source retains compilation and executes current accepted bytes.</summary>
@@ -15,7 +15,7 @@ public sealed class GeneralMergePreparationTakeoverTests
     [InlineData(false, false)]
     public async Task SameLengthReselectionRetainsExactCompilationAndUsesCurrentSource(bool differentPath, bool sameBytes)
     {
-        using var workspace = TempWorkspace.Create("general-merge-reselection");
+        using var workspace = TempWorkspace.Create("customized-merge-reselection");
         string first = workspace.Write("first.bin", [1, 2, 3, 4]);
         string second = differentPath ? workspace.PathFor("second.bin") : first;
         AuthoringSessionState session = new(ExperienceIds.GeneralMerge);
@@ -31,7 +31,7 @@ public sealed class GeneralMergePreparationTakeoverTests
     [Fact]
     public async Task SameLengthReselectionRefusesReloadedGeneralMergeCompilation()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("general-merge-reload");
+        using var workspace = TempWorkspace.Create("customized-merge-reload");
         var host = new IsolatedBootstrapTestHost();
         var session = new AuthoringSessionState(ExperienceIds.GeneralMerge);
         string source = workspace.Write("source.bin", [1, 2, 3, 4]);
@@ -48,8 +48,8 @@ public sealed class GeneralMergePreparationTakeoverTests
         Assert.False(result.Succeeded);
         Assert.Null(result.AcceptedSession);
         CompositionIssue issue = Assert.Single(result.Issues);
-        Assert.Equal("general-merge.v2-candidate.compilation-unexpected", issue.Code);
-        Assert.Equal("The retained General Merge compilation belongs to another publication.", issue.Message);
+        Assert.Equal("customized-merge.v2-candidate.compilation-unexpected", issue.Code);
+        Assert.Equal("The retained Customized Merge compilation belongs to another publication.", issue.Message);
     }
 
     internal static async Task VerifyReselectionAsync(
@@ -148,7 +148,7 @@ public sealed class GeneralMergePreparationTakeoverTests
     [Fact]
     public async Task GeneralMergePreparationPublishesOneAcceptedSession()
     {
-        using var workspace = TempWorkspace.Create("general-merge-preparation");
+        using var workspace = TempWorkspace.Create("customized-merge-preparation");
         string sourcePath = workspace.Write("source.bin", InitialSourceBytes);
         GeneralMergeDraftState draft = GeneralTestDraftFactory.CreateMergeDraft(
             "0x10",

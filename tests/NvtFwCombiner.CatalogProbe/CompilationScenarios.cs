@@ -46,11 +46,11 @@ internal static class CompilationScenarios
                     [new("reference-base", "reference-base", 0x40000), new("ctrlram-source-1", "ctrlram-source", 1)],
                     [Mapping(ExplicitMappingOperationKind.ReplaceRange, "ctrlram-source-1", 0x22800, 1)])));
         }
-        TrustedProfileBundleCatalog merge = Selected("nt51923-nt51926-general-merge-logical-candidate");
+        TrustedProfileBundleCatalog merge = Selected("nt51923-nt51926-customized-merge-logical-candidate");
         foreach (long offset in new long[] { 0, 16 })
         {
-            Add(results, "general-merge", offset == 0, merge.CompileLogicalOutput(
-                "nt51923-general-merge-logical-candidate", "0.1.0", "NT51923",
+            Add(results, "customized-merge", offset == 0, merge.CompileLogicalOutput(
+                "nt51923-customized-merge-logical-candidate", "0.1.0", "NT51923",
                 new V2LogicalOutputCompileRequest(new GeneralMergeOutputInitializer(16),
                     [new("source-a", "source", 4)], [Mapping(ExplicitMappingOperationKind.CopyRange, "source-a", offset, 3)])));
         }

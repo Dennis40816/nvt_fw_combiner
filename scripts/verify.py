@@ -43,6 +43,7 @@ except ModuleNotFoundError as error:
 
 if __package__:
     from .canonical_golden_validation import validate_canonical_golden
+    from .testdata_mirror_check import FOREIGN_MIRROR_ENTRIES
     from .ci_scope import validated_scope
     from .nuget_paths import resolve_nuget_packages_root
     from .coverage_policy import (
@@ -52,6 +53,7 @@ if __package__:
     )
 else:
     from canonical_golden_validation import validate_canonical_golden
+    from testdata_mirror_check import FOREIGN_MIRROR_ENTRIES
     from ci_scope import validated_scope
     from nuget_paths import resolve_nuget_packages_root
     from coverage_policy import (
@@ -5007,9 +5009,15 @@ def release_golden_plan(*, require_private_golden: bool = False) -> tuple[
     }
     roots = [canonical]
     if os.environ.get("NFC_TESTDATA_ROOT", "").strip():
-        roots.append(canonical / "NT51925")
+        roots.extend(
+            canonical.joinpath(*path.parts[2:])
+            for path, _ in FOREIGN_MIRROR_ENTRIES
+            if path.parts[:2] == ("golden", "canonical")
+        )
     for root in roots:
         manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        if root != canonical and not manifest["cases"]:
+            raise RuntimeError(f"release Golden private inventory is empty: {root.name}")
         for entry in manifest["cases"]:
             case = json.loads((root / entry["manifestPath"]).read_text(encoding="utf-8"))
             if any(case["caseId"] in ids for ids in categories.values()):

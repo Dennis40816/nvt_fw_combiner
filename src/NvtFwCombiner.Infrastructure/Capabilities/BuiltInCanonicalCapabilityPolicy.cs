@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Capabilities;
 
@@ -10,7 +11,7 @@ internal static class BuiltInCanonicalCapabilityPolicy
     internal const string RelativePath =
         "docs/contracts/canonical-capability-policy-v1.json";
     internal const string ExpectedSha256 =
-        "993428285d2ede481e56930248900acc42427e8f7199d1e1a2266d98b8dabe04";
+        "ac30fd7d3b6c7fcef1bfb424c5252bab5403e0bbd0ae08a4e632b3b925dfe7f8";
 
     internal static CanonicalCapabilityPolicySnapshot Load()
     {
@@ -63,8 +64,8 @@ internal static class BuiltInCanonicalCapabilityPolicy
     private static CanonicalCapabilityPolicyRoute CreateRoute(
         CanonicalCapabilityRouteDocument source)
     {
-        if (source.WorkflowId is not ("standard-merge" or "ab-merge" or
-            "ctrlram-replace" or "general-merge"))
+        if (source.WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge or
+            ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralMerge))
         {
             throw Invalid("workflowId");
         }

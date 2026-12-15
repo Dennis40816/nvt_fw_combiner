@@ -45,7 +45,7 @@ public static class GeneralAuthoringTechnicalLimits
         maximumSafeMaterializationBytes: 0x800000);
 }
 
-/// <summary>One whole-file length observed by the filesystem adapter for a General input slot.</summary>
+/// <summary>One whole-file length observed by the filesystem adapter for a Customized Merge input slot.</summary>
 public sealed record GeneralInputResource
 {
     /// <summary>Creates an observed whole-file resource for a named slot.</summary>
@@ -372,7 +372,7 @@ public static class GeneralResourceLimitResolver
                 issues.Add(CreateSimpleIssue(
                     GeneralAuthoringIssueCodes.EffectiveLimitsEmpty,
                     parentSlot.SlotId,
-                    $"General input slot '{parentSlot.SlotId}' has no length accepted by every active limit layer.",
+                    $"Customized Merge input slot '{parentSlot.SlotId}' has no length accepted by every active limit layer.",
                     parentSlot.SlotId));
                 continue;
             }

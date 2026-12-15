@@ -14,7 +14,7 @@
         <views:WorkflowPageHeader x:Name="MergePageHeader"
             Title="{Binding MergePreview.Title}" Subtitle="{Binding MergePreview.Subtitle}"
             ModeLabel="{Binding Text.ModeLabel}" ModeTooltip="{Binding Text.MergeModeTooltip}"
-            ModeChoices="{Binding VisibleMergeModeChoices}"
+            ModeChoices="{Binding MergeModeChoices}"
             SelectedMode="{Binding SelectedMergeMode, Mode=TwoWay}" Evidence="{Binding ModeEvidence}" />
         <StackPanel Name="MergeInputColumn" Grid.Row="1" Spacing="{DynamicResource NfcSpace16}">
           <ContentControl Name="MergeInputs" Content="{Binding}"

@@ -14,7 +14,7 @@ public sealed class CliReportReceiptTests
     [
         "standard-merge",
         "ab-merge",
-        "general-merge",
+        "customized-merge",
         "ctrlram-replace",
     ];
 
@@ -34,7 +34,7 @@ public sealed class CliReportReceiptTests
 
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         string sha256 = await AssertCommittedReceiptAsync(result.Output, outputPath);
-        using JsonDocument report = JsonDocument.Parse(
+        using var report = JsonDocument.Parse(
             await File.ReadAllTextAsync(reportPath, TestContext.Current.CancellationToken));
         Assert.Equal(sha256, report.RootElement.GetProperty("Output").GetProperty("Sha256").GetString());
         if (command == "ab-merge")
@@ -144,7 +144,7 @@ public sealed class CliReportReceiptTests
     /// created its bundle folder, is refused; the BIN keeps the printed bytes and SHA-256.
     /// </summary>
     [Theory]
-    [InlineData("general-merge", "nt51950-general-merge.bin")]
+    [InlineData("customized-merge", "nt51950-customized-merge.bin")]
     [InlineData("ctrlram-replace", "nt51926-ctrlram-replace.bin")]
     public async Task ReportNamingAutomaticCommittedOutputDoesNotOverwriteIt(
         string command,
@@ -253,7 +253,7 @@ public sealed class CliReportReceiptTests
     [InlineData(true, true)]
     public async Task ReportAliasesAreRejectedBeforeCommitAsync(bool replace, bool aliasOutput)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("cli-report-preflight");
+        using var workspace = TempWorkspace.Create("cli-report-preflight");
         JsonElement fixture = replace
             ? CanonicalGoldenTestData.LoadDirectEvidenceCase("ctrlram-replace", "nt51927-2chip-self-20260705")
             : CanonicalGoldenTestData.LoadDirectCase("standard-merge", "nt51923-gen-flash");
@@ -282,7 +282,7 @@ public sealed class CliReportReceiptTests
     [Fact]
     public async Task CliOutputAndReportProtectionParity()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-loose-report");
+        using var workspace = TempWorkspace.Create("ab-loose-report");
         JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ab-merge", "nt51929-ab-t05-d06");
         string tp = CliGoldenByteEvidence.ArtifactPath(golden, CompositionAddressSpaceIds.TpAInput);
         Dictionary<string, string> inputs = new(StringComparer.Ordinal)
@@ -361,7 +361,7 @@ public sealed class CliReportReceiptTests
                 "--tp-a", workspace.Write("tp-a.bin", CreateAbTp()),
                 "--tp-b", workspace.Write("tp-b.bin", CreateAbTp()),
             ],
-            "general-merge" =>
+            "customized-merge" =>
             [
                 command, action, "--profile", "NT51950", "--size", "0x4",
                 "--mapping", $"0x0+0x1+0x2={workspace.Write("source.bin", [0x10, 0x11])}",

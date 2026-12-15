@@ -12,11 +12,11 @@ public sealed class GeneralMergeDraftPreparationTests
     /// <summary>Initializer failures retain the original reason and admission result.</summary>
     [Theory]
     [InlineData("0", "0xFF", GeneralMergeInitializerIssueCodes.CapacityInvalid,
-        "General Merge output length must be a positive byte count.", "output-length")]
+        "Customized Merge output length must be a positive byte count.", "output-length")]
     [InlineData("2147483648", "0xFF", GeneralMergeInitializerIssueCodes.CapacityUnsupported,
-        "General Merge output length exceeds the supported in-memory composition size.", "output-length")]
+        "Customized Merge output length exceeds the supported in-memory composition size.", "output-length")]
     [InlineData("16", "0x100", GeneralMergeInitializerIssueCodes.FillByteInvalid,
-        "General Merge fill byte must be a hexadecimal or decimal value from 0x00 through 0xFF.", "fill-byte")]
+        "Customized Merge fill byte must be a hexadecimal or decimal value from 0x00 through 0xFF.", "fill-byte")]
     public void InvalidInitializerRetainsTypedRefusalAndLegacyDecision(
         string length, string fill, string code, string message, string subject)
     {
@@ -55,10 +55,10 @@ public sealed class GeneralMergeDraftPreparationTests
         Assert.Equal(
             [
                 (CompositionPlanningIssueCodes.GeneralMergeRangeInvalid,
-                    $"General Merge mapping 'first' is invalid: {states[0].Issue!.Message}",
+                    $"Customized Merge mapping 'first' is invalid: {states[0].Issue!.Message}",
                     "first", CompositionIssueSeverity.Error),
                 (CompositionPlanningIssueCodes.GeneralMergeRangeInvalid,
-                    $"General Merge mapping 'second' is invalid: {states[1].Issue!.Message}",
+                    $"Customized Merge mapping 'second' is invalid: {states[1].Issue!.Message}",
                     "second", CompositionIssueSeverity.Error),
             ],
             Facts(result.DraftIssues));
@@ -77,10 +77,10 @@ public sealed class GeneralMergeDraftPreparationTests
         Assert.Equal(
             [
                 (GeneralMergeInitializerIssueCodes.CapacityInvalid,
-                    "General Merge output length must be a positive byte count.",
+                    "Customized Merge output length must be a positive byte count.",
                     "output-length", CompositionIssueSeverity.Error),
                 (CompositionPlanningIssueCodes.GeneralMergeRangeInvalid,
-                    $"General Merge mapping 'copy' is invalid: {state.Issue!.Message}",
+                    $"Customized Merge mapping 'copy' is invalid: {state.Issue!.Message}",
                     "copy", CompositionIssueSeverity.Error),
             ],
             Facts(result.Issues));

@@ -149,16 +149,16 @@
       "id": "c-0385e43bea43",
       "status": "written",
       "ic": "NT51917",
-      "workflow": "general-merge",
-      "routeId": "route-7-nt51917-13-general-merge-14-not-applicable-7-generic",
+      "workflow": "customized-merge",
+      "routeId": "route-7-nt51917-16-customized-merge-14-not-applicable-7-generic",
       "reason": "Owner approved typed requested-output-length on 2026-11-28 01:19. Required hex byte length, independent of mapping ends; the A draft omission is resolved.",
       "selections": [
         {
           "file": "ic/nt51917.yaml",
-          "binding": "general-merge",
+          "binding": "customized-merge",
           "layout": "logical-output",
-          "rule": "general-merge",
-          "plan": "general-merge-for-logical-output",
+          "rule": "customized-merge",
+          "plan": "customized-merge-for-logical-output",
           "facts": {
             "ic-count": 1,
             "setting.requested-output-length": "0x4"
@@ -266,16 +266,16 @@
       "id": "c-139a20729b54",
       "status": "written",
       "ic": "NT51919",
-      "workflow": "general-merge",
-      "routeId": "route-7-nt51919-13-general-merge-14-not-applicable-7-generic",
+      "workflow": "customized-merge",
+      "routeId": "route-7-nt51919-16-customized-merge-14-not-applicable-7-generic",
       "reason": "Owner approved typed requested-output-length on 2026-11-28 01:19. Required hex byte length, independent of mapping ends; the A draft omission is resolved.",
       "selections": [
         {
           "file": "ic/nt51929.yaml",
-          "binding": "general-merge",
+          "binding": "customized-merge",
           "layout": "logical-output",
-          "rule": "general-merge",
-          "plan": "general-merge-for-logical-output",
+          "rule": "customized-merge",
+          "plan": "customized-merge-for-logical-output",
           "facts": {
             "ic-count": 1,
             "setting.requested-output-length": "0x4"
@@ -407,16 +407,16 @@
       "id": "c-211bca38f3ba",
       "status": "written",
       "ic": "NT51923",
-      "workflow": "general-merge",
-      "routeId": "route-7-nt51923-13-general-merge-14-not-applicable-7-generic",
+      "workflow": "customized-merge",
+      "routeId": "route-7-nt51923-16-customized-merge-14-not-applicable-7-generic",
       "reason": "Owner approved typed requested-output-length on 2026-11-28 01:19. Required hex byte length, independent of mapping ends; the A draft omission is resolved.",
       "selections": [
         {
           "file": "ic/nt51923.yaml",
-          "binding": "general-merge",
+          "binding": "customized-merge",
           "layout": "logical-output",
-          "rule": "general-merge",
-          "plan": "general-merge-for-logical-output",
+          "rule": "customized-merge",
+          "plan": "customized-merge-for-logical-output",
           "facts": {
             "ic-count": 1,
             "setting.requested-output-length": "0x4"
@@ -874,16 +874,16 @@
       "id": "c-4896f941ef01",
       "status": "written",
       "ic": "NT51926",
-      "workflow": "general-merge",
-      "routeId": "route-7-nt51926-13-general-merge-14-not-applicable-7-generic",
+      "workflow": "customized-merge",
+      "routeId": "route-7-nt51926-16-customized-merge-14-not-applicable-7-generic",
       "reason": "Owner approved typed requested-output-length on 2026-11-28 01:19. Required hex byte length, independent of mapping ends; the A draft omission is resolved.",
       "selections": [
         {
           "file": "ic/nt51926.yaml",
-          "binding": "general-merge",
+          "binding": "customized-merge",
           "layout": "logical-output",
-          "rule": "general-merge",
-          "plan": "general-merge-for-logical-output",
+          "rule": "customized-merge",
+          "plan": "customized-merge-for-logical-output",
           "facts": {
             "ic-count": 1,
             "setting.requested-output-length": "0x4"
@@ -1063,16 +1063,16 @@
       "id": "c-ce9efbc416d7",
       "status": "written",
       "ic": "NT51927",
-      "workflow": "general-merge",
-      "routeId": "route-7-nt51927-13-general-merge-14-not-applicable-7-generic",
+      "workflow": "customized-merge",
+      "routeId": "route-7-nt51927-16-customized-merge-14-not-applicable-7-generic",
       "reason": "Owner approved typed requested-output-length on 2026-11-28 01:19. Required hex byte length, independent of mapping ends; the A draft omission is resolved.",
       "selections": [
         {
           "file": "ic/nt51927.yaml",
-          "binding": "general-merge",
+          "binding": "customized-merge",
           "layout": "logical-output",
-          "rule": "general-merge",
-          "plan": "general-merge-for-logical-output",
+          "rule": "customized-merge",
+          "plan": "customized-merge-for-logical-output",
           "facts": {
             "ic-count": 1,
             "setting.requested-output-length": "0x4"
@@ -1252,16 +1252,16 @@
       "id": "c-7771945171ac",
       "status": "written",
       "ic": "NT51928",
-      "workflow": "general-merge",
-      "routeId": "route-7-nt51928-13-general-merge-14-not-applicable-7-generic",
+      "workflow": "customized-merge",
+      "routeId": "route-7-nt51928-16-customized-merge-14-not-applicable-7-generic",
       "reason": "Owner approved typed requested-output-length on 2026-11-28 01:19. Required hex byte length, independent of mapping ends; the A draft omission is resolved.",
       "selections": [
         {
           "file": "ic/nt51928.yaml",
-          "binding": "general-merge",
+          "binding": "customized-merge",
           "layout": "logical-output",
-          "rule": "general-merge",
-          "plan": "general-merge-for-logical-output",
+          "rule": "customized-merge",
+          "plan": "customized-merge-for-logical-output",
           "facts": {
             "ic-count": 1,
             "setting.requested-output-length": "0x4"
@@ -1408,16 +1408,16 @@
       "id": "c-81a1197579ed",
       "status": "written",
       "ic": "NT51929",
-      "workflow": "general-merge",
-      "routeId": "route-7-nt51929-13-general-merge-14-not-applicable-7-generic",
+      "workflow": "customized-merge",
+      "routeId": "route-7-nt51929-16-customized-merge-14-not-applicable-7-generic",
       "reason": "Owner approved typed requested-output-length on 2026-11-28 01:19. Required hex byte length, independent of mapping ends; the A draft omission is resolved.",
       "selections": [
         {
           "file": "ic/nt51929.yaml",
-          "binding": "general-merge",
+          "binding": "customized-merge",
           "layout": "logical-output",
-          "rule": "general-merge",
-          "plan": "general-merge-for-logical-output",
+          "rule": "customized-merge",
+          "plan": "customized-merge-for-logical-output",
           "facts": {
             "ic-count": 1,
             "setting.requested-output-length": "0x4"
@@ -1525,16 +1525,16 @@
       "id": "c-d84c9c6a4339",
       "status": "written",
       "ic": "NT51932",
-      "workflow": "general-merge",
-      "routeId": "route-7-nt51932-13-general-merge-14-not-applicable-7-generic",
+      "workflow": "customized-merge",
+      "routeId": "route-7-nt51932-16-customized-merge-14-not-applicable-7-generic",
       "reason": "Owner approved typed requested-output-length on 2026-11-28 01:19. Required hex byte length, independent of mapping ends; the A draft omission is resolved.",
       "selections": [
         {
           "file": "ic/nt51929.yaml",
-          "binding": "general-merge",
+          "binding": "customized-merge",
           "layout": "logical-output",
-          "rule": "general-merge",
-          "plan": "general-merge-for-logical-output",
+          "rule": "customized-merge",
+          "plan": "customized-merge-for-logical-output",
           "facts": {
             "ic-count": 1,
             "setting.requested-output-length": "0x4"
@@ -1746,16 +1746,16 @@
       "id": "c-42da5c2b3145",
       "status": "written",
       "ic": "NT51950",
-      "workflow": "general-merge",
-      "routeId": "route-7-nt51950-13-general-merge-14-not-applicable-7-generic",
+      "workflow": "customized-merge",
+      "routeId": "route-7-nt51950-16-customized-merge-14-not-applicable-7-generic",
       "reason": "Owner approved typed requested-output-length on 2026-11-28 01:19. Required hex byte length, independent of mapping ends; the A draft omission is resolved.",
       "selections": [
         {
           "file": "ic/nt51950.yaml",
-          "binding": "general-merge",
+          "binding": "customized-merge",
           "layout": "logical-output",
-          "rule": "general-merge",
-          "plan": "general-merge-for-logical-output",
+          "rule": "customized-merge",
+          "plan": "customized-merge-for-logical-output",
           "facts": {
             "ic-count": 1,
             "setting.requested-output-length": "0x4"
@@ -1973,16 +1973,16 @@
       "id": "c-440e5b501d5f",
       "status": "written",
       "ic": "NT51951",
-      "workflow": "general-merge",
-      "routeId": "route-7-nt51951-13-general-merge-14-not-applicable-7-generic",
+      "workflow": "customized-merge",
+      "routeId": "route-7-nt51951-16-customized-merge-14-not-applicable-7-generic",
       "reason": "Owner approved typed requested-output-length on 2026-11-28 01:19. Required hex byte length, independent of mapping ends; the A draft omission is resolved.",
       "selections": [
         {
           "file": "ic/nt51951.yaml",
-          "binding": "general-merge",
+          "binding": "customized-merge",
           "layout": "logical-output",
-          "rule": "general-merge",
-          "plan": "general-merge-for-logical-output",
+          "rule": "customized-merge",
+          "plan": "customized-merge-for-logical-output",
           "facts": {
             "ic-count": 1,
             "setting.requested-output-length": "0x4"
@@ -4077,10 +4077,10 @@
       "route": "c-0385e43bea43",
       "ic": "NT51917",
       "file": "ic/nt51917.yaml",
-      "binding": "general-merge",
+      "binding": "customized-merge",
       "layout": "logical-output",
-      "rule": "general-merge",
-      "plan": "general-merge-for-logical-output",
+      "rule": "customized-merge",
+      "plan": "customized-merge-for-logical-output",
       "ic-count": 1
     },
     {
@@ -4088,10 +4088,10 @@
       "route": "c-139a20729b54",
       "ic": "NT51919",
       "file": "ic/nt51929.yaml",
-      "binding": "general-merge",
+      "binding": "customized-merge",
       "layout": "logical-output",
-      "rule": "general-merge",
-      "plan": "general-merge-for-logical-output",
+      "rule": "customized-merge",
+      "plan": "customized-merge-for-logical-output",
       "ic-count": 1
     },
     {
@@ -4099,10 +4099,10 @@
       "route": "c-211bca38f3ba",
       "ic": "NT51923",
       "file": "ic/nt51923.yaml",
-      "binding": "general-merge",
+      "binding": "customized-merge",
       "layout": "logical-output",
-      "rule": "general-merge",
-      "plan": "general-merge-for-logical-output",
+      "rule": "customized-merge",
+      "plan": "customized-merge-for-logical-output",
       "ic-count": 1
     },
     {
@@ -4110,10 +4110,10 @@
       "route": "c-4896f941ef01",
       "ic": "NT51926",
       "file": "ic/nt51926.yaml",
-      "binding": "general-merge",
+      "binding": "customized-merge",
       "layout": "logical-output",
-      "rule": "general-merge",
-      "plan": "general-merge-for-logical-output",
+      "rule": "customized-merge",
+      "plan": "customized-merge-for-logical-output",
       "ic-count": 1
     },
     {
@@ -4121,10 +4121,10 @@
       "route": "c-ce9efbc416d7",
       "ic": "NT51927",
       "file": "ic/nt51927.yaml",
-      "binding": "general-merge",
+      "binding": "customized-merge",
       "layout": "logical-output",
-      "rule": "general-merge",
-      "plan": "general-merge-for-logical-output",
+      "rule": "customized-merge",
+      "plan": "customized-merge-for-logical-output",
       "ic-count": 1
     },
     {
@@ -4132,10 +4132,10 @@
       "route": "c-7771945171ac",
       "ic": "NT51928",
       "file": "ic/nt51928.yaml",
-      "binding": "general-merge",
+      "binding": "customized-merge",
       "layout": "logical-output",
-      "rule": "general-merge",
-      "plan": "general-merge-for-logical-output",
+      "rule": "customized-merge",
+      "plan": "customized-merge-for-logical-output",
       "ic-count": 1
     },
     {
@@ -4143,10 +4143,10 @@
       "route": "c-81a1197579ed",
       "ic": "NT51929",
       "file": "ic/nt51929.yaml",
-      "binding": "general-merge",
+      "binding": "customized-merge",
       "layout": "logical-output",
-      "rule": "general-merge",
-      "plan": "general-merge-for-logical-output",
+      "rule": "customized-merge",
+      "plan": "customized-merge-for-logical-output",
       "ic-count": 1
     },
     {
@@ -4154,10 +4154,10 @@
       "route": "c-d84c9c6a4339",
       "ic": "NT51932",
       "file": "ic/nt51929.yaml",
-      "binding": "general-merge",
+      "binding": "customized-merge",
       "layout": "logical-output",
-      "rule": "general-merge",
-      "plan": "general-merge-for-logical-output",
+      "rule": "customized-merge",
+      "plan": "customized-merge-for-logical-output",
       "ic-count": 1
     },
     {
@@ -4165,10 +4165,10 @@
       "route": "c-42da5c2b3145",
       "ic": "NT51950",
       "file": "ic/nt51950.yaml",
-      "binding": "general-merge",
+      "binding": "customized-merge",
       "layout": "logical-output",
-      "rule": "general-merge",
-      "plan": "general-merge-for-logical-output",
+      "rule": "customized-merge",
+      "plan": "customized-merge-for-logical-output",
       "ic-count": 1
     },
     {
@@ -4176,10 +4176,10 @@
       "route": "c-440e5b501d5f",
       "ic": "NT51951",
       "file": "ic/nt51951.yaml",
-      "binding": "general-merge",
+      "binding": "customized-merge",
       "layout": "logical-output",
-      "rule": "general-merge",
-      "plan": "general-merge-for-logical-output",
+      "rule": "customized-merge",
+      "plan": "customized-merge-for-logical-output",
       "ic-count": 1
     }
   ]

@@ -136,7 +136,7 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
         for profile in row["profiles"]:
             require(profile["profile-id"] in profiles, "Missing V2 profile: " + identity)
             require(profile == profile_value(profiles[profile["profile-id"]], row["map-variant"],
-                dynamic=row["workflow"] in ("ctrlram-replace", "general-merge"),
+                dynamic=row["workflow"] in ("ctrlram-replace", "customized-merge"),
                 publish_static=static_trace.required({**row, "selections": copied[identity]["selections"]}, profiles[profile["profile-id"]]),
                 trace_layouts=static_trace.layout_plans(row, documents),
                 include_native="definitions/ldc-version.yaml" in documents),
@@ -150,7 +150,7 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
             require(len(set(signatures)) == len(signatures),
                     "Declared facts do not distinguish selections: " + identity)
         require(row["request-facts"] == (["setting.requested-output-length"]
-                                        if row["workflow"] == "general-merge" else []),
+                                        if row["workflow"] == "customized-merge" else []),
                 "Request fact contract differs: " + identity)
         # All subsequent route checks consume the IC tree, never the checked copy.
         result_rows[identity]["selections"] = copy.deepcopy(row["selections"])

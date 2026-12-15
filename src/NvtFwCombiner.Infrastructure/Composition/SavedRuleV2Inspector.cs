@@ -115,7 +115,7 @@ internal static class SavedRuleV2Inspector
             return false;
         }
 
-        profileId = profileIdElement.GetString();
+        profileId = GeneralMergeIds.ReadPersistedId(profileIdElement.GetString());
         issue = null;
         return true;
     }
@@ -131,7 +131,7 @@ internal static class SavedRuleV2Inspector
             StringComparer.Ordinal.Equals(kind.GetString(), compositionKind) &&
             root.TryGetProperty("sourceExperienceId", out JsonElement experience) &&
             experience.ValueKind == JsonValueKind.String &&
-            StringComparer.Ordinal.Equals(experience.GetString(), experienceId);
+            GeneralMergeIds.ReadPersistedId(experience.GetString()) == experienceId;
     }
 
     private static SavedRuleV2InspectionResult ParentUnavailable(string profileId)

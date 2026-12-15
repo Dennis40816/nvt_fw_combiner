@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "2.5",
+  "profileId": "nt51917-customized-merge-logical-candidate",
+  "profileVersion": "0.1.0",
+  "promotion": {
+    "stage": "executable-candidate",
+    "blockers": [
+      {
+        "blockerId": "legacy-parity-review",
+        "kind": "golden",
+        "reason": "Direct Customized Merge legacy parity must be retained before this candidate can replace the default runtime route.",
+        "evidenceRefs": [
+          "customized-merge-v2-candidate-parity"
+        ]
+      },
+      {
+        "blockerId": "support-decision",
+        "kind": "human-review",
+        "reason": "This logical-output candidate makes no firmware support or physical-map claim.",
+        "evidenceRefs": [
+          "customized-merge-v2-candidate-parity"
+        ]
+      }
+    ]
+  },
+  "compositionKind": "merge",
+  "experience": {
+    "experienceId": "customized-merge",
+    "audience": "advanced",
+    "layoutPolicy": "user-defined",
+    "inputPolicy": "extensible",
+    "topologyAuthoring": "hidden",
+    "displayNameKey": "profile.nt51917.customized-merge.candidate"
+  },
+  "compilationContext": {
+    "kind": "logical-output"
+  },
+  "logicalOutputBinding": {
+    "familyId": "nt51917-nt51927-nt51928-canonical-container",
+    "familyVersion": "1.4.1",
+    "familyContentHash": "cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2",
+    "memberIds": [
+      "NT51917"
+    ]
+  },
+  "inputSlots": [
+    {
+      "slotId": "source",
+      "role": "source",
+      "artifactClass": "auxiliary",
+      "required": true,
+      "cardinality": "one-or-more",
+      "acceptedExtensions": [
+        ".bin"
+      ],
+      "acceptance": {
+        "lengthRule": {
+          "kind": "bounded",
+          "minimumBytes": 1,
+          "maximumBytes": 2147483647
+        },
+        "normalization": {
+          "kind": "none"
+        }
+      }
+    }
+  ],
+  "spaces": [
+    {
+      "spaceId": "source-template",
+      "kind": "input-artifact",
+      "slotId": "source",
+      "instancePolicy": "per-binding"
+    },
+    {
+      "spaceId": "output-image",
+      "kind": "output-image",
+      "capacity": {
+        "kind": "runtime-request"
+      },
+      "initializer": {
+        "kind": "blank",
+        "fillByte": 0
+      }
+    }
+  ],
+  "views": [],
+  "metadataBindings": [],
+  "regionAccessRules": [],
+  "operations": [],
+  "validations": [],
+  "processorStages": [],
+  "output": {
+    "fileNameTemplate": "nt51917-customized-merge.bin",
+    "allowOverride": true,
+    "invalidCharacterPolicy": "reject",
+    "requiredTokenIds": []
+  },
+  "evidenceRefs": [
+    "customized-merge-v2-candidate-parity"
+  ]
+}

@@ -307,7 +307,7 @@ class CanonicalInputs:
             "standard-merge": ["dp-input", "tp-input"],
             "ab-merge": ["dp-ab-input", "tp-a-input", "tp-b-input"],
             "ctrlram-replace": ["replace-base", "ctrlram"],
-            "general-merge": ["saved-rule", "slot-inputs"],
+            "customized-merge": ["saved-rule", "slot-inputs"],
         }[workflow]
         evidence = self.evidence.get(route["routeId"])
         if evidence is None or "caseId" not in evidence:
@@ -431,7 +431,7 @@ class CanonicalInputs:
             request[kind].append(spec)
             inputs.append({"name": spec["name"], "path": f"{kind}/{route['routeId']}/{spec['name']}",
                            "sha256": hashlib.sha256(payload).hexdigest(), "size": len(payload)})
-        if workflow == "general-merge":
+        if workflow == "customized-merge":
             args += ["--size", hex(recipe["size"]), "--fill", f"0x{recipe['fill']:02x}"]
         elif workflow == "ctrlram-replace":
             args += ["--ic-num", self.ic_number_token(route, {"icCount": recipe["icCount"]})]
@@ -455,7 +455,7 @@ class CanonicalInputs:
                 raise ValueError("Generated binding names an undeclared input")
             value = f"<{kind}:{row['input']}>"
             option = row["option"]
-            if option == "--mapping" and workflow == "general-merge":
+            if option == "--mapping" and workflow == "customized-merge":
                 value = f"{hex(row['sourceStart'])}+{hex(row['targetStart'])}+{hex(row['length'])}={value}"
             elif option == "--ctrlram" and workflow == "ctrlram-replace" and row.get("slotId", "").startswith("replace-ctrlram-"):
                 value = f"{row['slotId']}={value}"

@@ -200,12 +200,12 @@ def test_every_new_route_refuses_missing_source_stage_or_boundary(route_checker,
 @pytest.mark.parametrize('ic', ['nt51917', 'nt51919', 'nt51923', 'nt51926', 'nt51927', 'nt51928', 'nt51929', 'nt51932', 'nt51950', 'nt51951'])
 def test_logical_general_merge_has_no_fixed_header_source_or_processor(route_checker, route_baseline, ic):
     profile = next(p for p in route_checker.builtin_documents() if isinstance(p, dict)
-                   and p.get('profileId') == ic + '-general-merge-logical-candidate')
+                   and p.get('profileId') == ic + '-customized-merge-logical-candidate')
     assert profile['compilationContext'] == {'kind': 'logical-output'}
     assert profile['operations'] == profile['processorStages'] == []
     output = next(s for s in profile['spaces'] if s['kind'] == 'output-image')
     assert output['initializer'] == {'kind': 'blank', 'fillByte': 0}
-    row = next(r for r in route_baseline.routes['routes'] if r.get('routeId') and r['ic'] == ic.upper() and '-general-merge-' in r['routeId'])
+    row = next(r for r in route_baseline.routes['routes'] if r.get('routeId') and r['ic'] == ic.upper() and '-customized-merge-' in r['routeId'])
     for selection in row['selections']:
         layout = route_baseline.layout(selection['file'], selection['layout'])
         assert next(i for i in layout['integrity'] if i['id'] == 'header-crc')['kind'] == 'unknown'
@@ -215,7 +215,7 @@ def preserved_routes():
     import json
     policy = json.loads((ROOT / 'docs/contracts/canonical-capability-policy-v1.json').read_text(encoding='utf-8-sig'))
     return [r['routeId'] for r in policy['routes']
-            if r['workflowId'] != 'general-merge'
+            if r['workflowId'] != 'customized-merge'
             and not (r['workflowId'] == 'ctrlram-replace' and '-ab-merge-' in r['mapVariant'])
             and not (r['workflowId'] == 'standard-merge' and r['icId'] in {'NT51950', 'NT51951'})]
 

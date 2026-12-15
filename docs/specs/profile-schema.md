@@ -42,7 +42,7 @@ firmware-family document. A profile references their stable ids and cannot relax
 | --- | --- | --- | --- | --- |
 | `standard-merge` | Merge | blank | system | fixed |
 | `ab-merge` | Merge | blank | system | fixed |
-| `general-merge` | Merge | blank | advanced | user-defined |
+| `customized-merge` | Merge | blank | advanced | user-defined |
 | `ctrlram-replace` | Replace | reference | ctrlram | constrained |
 
 The table is a product catalog baseline, not an executor enum. New experiences reuse the same orthogonal fields.

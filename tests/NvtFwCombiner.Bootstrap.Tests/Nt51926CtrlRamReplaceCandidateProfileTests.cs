@@ -258,7 +258,7 @@ public sealed class Nt51926CtrlRamReplaceCandidateProfileTests
             "468887f00eacd7f520279d2d8da249b6e6298df2f7357734c437717eb87c1da1",
             first.V2Details.Provenance.ResolvedMap.ResolutionFingerprint);
         Assert.Equal(
-            "092b3ed19d1262b9d586587f03336472f13556cd8dc171df573106f2db66c76e",
+            "7497bf0db8729d6c68a44ff32ed28db76f77fb095a6ff5c81c5011cd953b2fd8",
             first.CompilationFingerprint);
         Assert.Equal(
             first.V2Details.Provenance.ResolvedMap.ResolutionFingerprint,

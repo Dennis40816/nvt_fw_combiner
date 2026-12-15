@@ -27,8 +27,8 @@ internal static class IcLoaderTestData
 
     internal static string Ic(string id, bool shared)
     {
-        string region = shared ? "[]" : "[{\"id\":\"code\",\"space\":\"output-image\",\"start\":\"0x0\",\"end\":\"0x10\",\"access\":\"read-only\"}]";
-        string include = shared ? "[{\"file\":\"parts/common.yaml\",\"fact-set\":\"shared\",\"region-refs\":[\"code\"],\"field-refs\":[\"version\"]}]" : "[]";
+        string region = shared ? "[]" : /*lang=json,strict*/ "[{\"id\":\"code\",\"space\":\"output-image\",\"start\":\"0x0\",\"end\":\"0x10\",\"access\":\"read-only\"}]";
+        string include = shared ? /*lang=json,strict*/ "[{\"file\":\"parts/common.yaml\",\"fact-set\":\"shared\",\"region-refs\":[\"code\"],\"field-refs\":[\"version\"]}]" : "[]";
         return Block($$"""
             schema-version: 1
             ic: ["{{id}}"]
@@ -79,7 +79,7 @@ internal static class IcLoaderTestData
         plans:
           -
             id: "merge"
-            kind: "general-merge"
+            kind: "customized-merge"
             uses-inputs: []
             initial: {"kind":"blank","fill":"0x0"}
             settings: [{"id":"enabled","type":"boolean","default":false}]

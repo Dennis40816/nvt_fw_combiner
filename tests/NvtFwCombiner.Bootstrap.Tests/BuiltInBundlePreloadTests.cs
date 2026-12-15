@@ -50,11 +50,11 @@ public sealed class BuiltInBundlePreloadTests
     public void EveryReferenceResolvesToAnEarlierLayer()
     {
         ProfileBundlePackageTrustIndex trustIndex = BuiltInV2BundleRegistry.TrustIndex;
-        Dictionary<(string FamilyId, string FamilyVersion), string> providers = trustIndex.Bundles
+        var providers = trustIndex.Bundles
             .SelectMany(static entry => entry.MetadataProviderFamilies.Select(provider =>
                 (Key: (provider.FamilyId, provider.FamilyVersion), entry.BundleDirectory)))
             .ToDictionary(static item => item.Key, static item => item.BundleDirectory);
-        Dictionary<string, int> layerOf = BuiltInV2BundlePreload.Layers
+        var layerOf = BuiltInV2BundlePreload.Layers
             .SelectMany(static (layer, index) => layer.Select(directory => (directory, index)))
             .ToDictionary(static item => item.directory, static item => item.index, StringComparer.Ordinal);
         string root = Path.Combine(AppContext.BaseDirectory, "profiles", "built-in");
@@ -128,7 +128,7 @@ public sealed class BuiltInBundlePreloadTests
 
         Assert.True(BuiltInV2BundlePreload.MatchesTrustIndex(bundles));
         Assert.False(BuiltInV2BundlePreload.MatchesTrustIndex(
-            [.. bundles, logicalCandidate with { BundleDirectory = "nt5199x-general-merge-logical-candidate" }]));
+            [.. bundles, logicalCandidate with { BundleDirectory = "nt5199x-customized-merge-logical-candidate" }]));
         Assert.False(BuiltInV2BundlePreload.MatchesTrustIndex([.. bundles.Skip(1)]));
         Assert.False(BuiltInV2BundlePreload.MatchesTrustIndex([.. bundles, bundles[0]]));
     }
@@ -301,7 +301,7 @@ public sealed class BuiltInBundlePreloadTests
                      .Where(static file => !file.Split(Path.DirectorySeparatorChar).Contains("schemas", StringComparer.Ordinal))
                      .Order(StringComparer.Ordinal))
         {
-            using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file));
+            using var document = JsonDocument.Parse(File.ReadAllText(file));
             foreach ((string, string) reference in DefinitionReferences(document.RootElement))
             {
                 yield return reference;

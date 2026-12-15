@@ -12,7 +12,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Visible General Merge authoring refusals and pending recapture acceptance.</summary>
+/// <summary>Visible Customized Merge authoring refusals and pending recapture acceptance.</summary>
 public sealed partial class GeneralWorkflowTests
 {
     /// <summary>Invalid row lengths keep the canonical reason visible and block execution.</summary>
@@ -23,7 +23,7 @@ public sealed partial class GeneralWorkflowTests
     public async Task GeneralMergeInvalidLengthShowsVisibleDiagnosis(string length)
     {
         ArgumentNullException.ThrowIfNull(length);
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadGeneralAsync(workspace);
         GeneralMergeMappingViewModel mapping = Assert.Single(host.Shell.Merge.GeneralMergeMappings);
@@ -48,15 +48,15 @@ public sealed partial class GeneralWorkflowTests
 
     /// <summary>Initializer failures display the unchanged Application refusal in the real window.</summary>
     [AvaloniaTheory]
-    [InlineData("0", "0xFF", "General Merge output length must be a positive byte count.")]
-    [InlineData("2147483648", "0xFF", "General Merge output length exceeds the supported in-memory composition size.")]
-    [InlineData("0x40000", "0x100", "General Merge fill byte must be a hexadecimal or decimal value from 0x00 through 0xFF.")]
+    [InlineData("0", "0xFF", "Customized Merge output length must be a positive byte count.")]
+    [InlineData("2147483648", "0xFF", "Customized Merge output length exceeds the supported in-memory composition size.")]
+    [InlineData("0x40000", "0x100", "Customized Merge fill byte must be a hexadecimal or decimal value from 0x00 through 0xFF.")]
     public async Task GeneralMergeInvalidInitializerShowsVisibleDiagnosis(string capacity, string fill, string message)
     {
         ArgumentNullException.ThrowIfNull(capacity);
         ArgumentNullException.ThrowIfNull(fill);
         ArgumentNullException.ThrowIfNull(message);
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadGeneralAsync(workspace);
 
@@ -81,7 +81,7 @@ public sealed partial class GeneralWorkflowTests
     [AvaloniaFact]
     public async Task GeneralMergeNewZeroLengthRowShowsVisibleBlockingExplanation()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         host.Shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
         GeneralMergeMappingViewModel mapping = Assert.Single(host.Shell.Merge.GeneralMergeMappings);
@@ -104,8 +104,8 @@ public sealed partial class GeneralWorkflowTests
     [AvaloniaFact]
     public async Task GeneralMergePendingRecaptureDoesNotPublishMissingInputIssue()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        using var workspace = TempWorkspace.Create();
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         DelayedGeneralAuthoring delayed = new(host.GeneralAuthoring) { DelayMergePreparation = false };
         PresentationHostServices services = PresentationTestHost.CreateServices(
             ApplicationVersionProvider.InformationalVersion, host, _ => delayed);

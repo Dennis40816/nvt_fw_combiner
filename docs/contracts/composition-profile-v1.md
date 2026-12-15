@@ -39,7 +39,7 @@ Replace profiles may declare `experience.icNumInputMode` as `single`, `cascade`,
 
 ## General mappings and saved rules
 
-General Merge and General Replace use runtime [`explicitMappings`](composition-request-v1.md). Each mapping compiles to a normal `copy-range` or `replace-range` operation and passes the same bounds, equal-length, overlap, alignment, region-access, atomicity, and processor-dependency checks. Scripts, commands, and undeclared processors are forbidden.
+Customized Merge and General Replace use runtime [`explicitMappings`](composition-request-v1.md). Each mapping compiles to a normal `copy-range` or `replace-range` operation and passes the same bounds, equal-length, overlap, alignment, region-access, atomicity, and processor-dependency checks. Scripts, commands, and undeclared processors are forbidden.
 
 Validated general mappings may be promoted only through the
 [`saved-composition-rule-v2`](saved-composition-rule-v2.md) contract. A saved

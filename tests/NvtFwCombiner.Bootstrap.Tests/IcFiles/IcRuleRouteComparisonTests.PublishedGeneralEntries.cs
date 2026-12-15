@@ -7,10 +7,10 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Covers retained General Merge sessions and CLI entries using synthetic mapping inputs.</summary>
+/// <summary>Covers retained Customized Merge sessions and CLI entries using synthetic mapping inputs.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Enumerates exactly the ten V2-admitted General Merge members.</summary>
+    /// <summary>Enumerates exactly the ten V2-admitted Customized Merge members.</summary>
     public static TheoryData<string> PublishedGeneralRoutes()
     {
         TheoryData<string> rows = [];
@@ -25,7 +25,7 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group08
     {
-        /// <summary>Every General Merge member retains V2 public Preview and Build with nonzero fill and disjoint mappings.</summary>
+        /// <summary>Every Customized Merge member retains V2 public Preview and Build with nonzero fill and disjoint mappings.</summary>
         [Theory]
         [MemberData(nameof(PublishedGeneralRoutes), MemberType = typeof(IcRuleRouteComparisonTests))]
         public async Task PublishedGeneralRouteEntriesMatchV2Async(string ic)
@@ -36,9 +36,9 @@ public sealed partial class IcRuleRouteComparisonTests
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
             string[] options = [.. RemainingDeliveryArguments(workspace, ExperienceIds.GeneralMerge, ic, ""), "--fill", "0xA5"];
             GeneralMergeDraftState draft = GeneralTestDraftFactory.CreateMergeDraft("0x8",
-                [GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("general-merge-map-1",
+                [GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("customized-merge-map-1",
                     workspace.PathFor("first/source.bin"), "0x0", "0x1", "0x2"),
-                    GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("general-merge-map-2",
+                    GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("customized-merge-map-2",
                         workspace.PathFor("second/source.bin"), "0x0", "0x5", "0x2")], "0xA5");
             GeneralAuthoringSessionPreparation expected = await GeneralWorkflowTestSupport.PrepareGeneralMergeAsync(
                 new CanonicalTestContext(v2), ic, draft, TestContext.Current.CancellationToken);

@@ -75,7 +75,7 @@ public sealed partial class CompiledCompositionTests
             CreateMerge(profileVersion: "1.0.1"),
             CreateMerge(icId: "NT-OTHER"),
             CreateMerge(modeId: "alternate"),
-            CreateMerge(experienceId: "general-merge"),
+            CreateMerge(experienceId: "customized-merge"),
             CreateMerge(defaultOutputFileName: "alternate.bin"),
             CreateReplace(IcNumberInputMode.SingleSelector),
         ];
@@ -497,7 +497,7 @@ public sealed partial class CompiledCompositionTests
                 modeId: "patch"),
             plan: plan,
             modeId: "patch",
-            experienceId: "general-merge",
+            experienceId: "customized-merge",
             profileId: "patch-profile",
             profileVersion: "1.0.0");
     }

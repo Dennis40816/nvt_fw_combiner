@@ -1,0 +1,11 @@
+# BUG-20261215-core-launcher-writer-cancellation-difference: Core adoption changes Bootstrap writer cancellation classification
+
+Status: suspected
+Severity: P2
+Found: 2026-12-15, Codex independent read-only reviewer (inherits parent model, high reasoning), while reviewing launcher slice 4 at feature/1.3.0/launcher-s4-process@f019dbf73465480750f1ce4f4033a531532b0464.
+Where: src/NvtFwCombiner.VersionManagement.Application/VersionManagement/LauncherBootstrapCoordinator.cs:195; exported pinned Core Launcher/Coordination/LauncherBootstrapCoordinator.cs:43 and :453.
+Observed: NFC AcquireWriterAsync catches caller OperationCanceledException and returns an Unavailable write-lease result. RunAsync maps that result to StateUnavailable and LauncherBootstrapRuntime encodes it as a failure exit code. Core awaits writer acquisition directly at initial entry and in AcquireStartupStateLeaseAsync, allowing caller cancellation to escape instead. A token cancelled during a contended writer wait is a supported API input; replacing NFC RunEntryAsync orchestration with the Core runtime would change that result. The public runtime accepts a token, although the current Bootstrap executable passes CancellationToken.None.
+Expected: A zero-behavior-change adoption preserves the existing cancellation category at each writer-wait boundary under ADR 0083 and the owner's slice 4 brief. This record does not decide whether either standalone coordinator policy should be changed.
+Evidence: Static source comparison, no runtime reproduction (the owner prohibited tests/builds). The reported difference concerns coordinator writer acquisition after seed admission, not a blanket catch over the entire runtime.
+Owner: unassigned.
+Resolution: The temporary local Core runtime adoption was withdrawn before completion. LauncherBootstrapRuntime, AnonymousPipeManagedLauncherProcess, ManagedStartDeadline and their tests remain identical to HEAD; no current NFC regression is introduced. Core's public process constructor captures its own ADMITTED receipt and does not expose the internal shared-receipt constructor, so NFC cannot substitute it into the retained runtime without changing capture/start ordering or another owner contract. The application process adoption is independent and remains in scope.

@@ -19,7 +19,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
     [Fact]
     public async Task IcHostStillRejectsAnUndeclaredParentHash()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject());
         JsonObject parent = Assert.IsType<JsonObject>(rule["parentBinding"]);
         parent["bundleContentHash"] = new string('0', 64);
@@ -98,7 +98,7 @@ public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixt
         GeneralMergeAuthoringPlanResult retained = planner.PlanGeneralMerge("NT51950", retainedDraft,
             retainedDraft.Mappings.Rows.ToDictionary(static row => row.MappingId, static _ => 1L, StringComparer.Ordinal), oldCapability);
         Assert.Null(retained.Plan);
-        Assert.Equal("general-merge.v2-candidate.compilation-unexpected", Assert.Single(retained.Issues).Code);
+        Assert.Equal("customized-merge.v2-candidate.compilation-unexpected", Assert.Single(retained.Issues).Code);
     }
 
     private static async Task<(string Path, SavedRuleExecutionIdentity Identity)> SaveRuleAsync(
