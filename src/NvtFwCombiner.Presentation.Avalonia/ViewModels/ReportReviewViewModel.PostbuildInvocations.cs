@@ -6,6 +6,7 @@ internal sealed partial class ReportReviewViewModel
         IReadOnlyList<ReportLineViewModel> operations,
         ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         List<ReportPostbuildInvocationViewModel> invocations = [];
         foreach (ReportLineViewModel operation in operations.Where(operation =>
                      operation.HasRuntimeCommands || operation.HasCodeBlock))
@@ -15,11 +16,11 @@ internal sealed partial class ReportReviewViewModel
             {
                 invocations.Add(new ReportPostbuildInvocationViewModel(
                     $"{operationNumber}.00",
-                    T(language, "Profile-declared plan", "Profile 宣告的計畫"),
+                    text.Get("ReportProfilePlan"),
                     operation.Title,
                     operation.OperationStatus,
                     operation.CodeBlock,
-                    T(language, "No runtime invocation was recorded.", "未記錄實際呼叫。")));
+                    text.Get("ReportNoRuntimeInvocation")));
                 continue;
             }
 
@@ -28,7 +29,7 @@ internal sealed partial class ReportReviewViewModel
                 ReportRuntimeCommandViewModel command = operation.RuntimeCommands[index];
                 invocations.Add(new ReportPostbuildInvocationViewModel(
                     $"{operationNumber}.{(index + 1).ToString("D2", System.Globalization.CultureInfo.InvariantCulture)}",
-                    T(language, "Runtime invocation", "實際呼叫"),
+                    text.Get("ReportRuntimeInvocation"),
                     operation.Title,
                     operation.OperationStatus,
                     command.ArgumentListEvidence,

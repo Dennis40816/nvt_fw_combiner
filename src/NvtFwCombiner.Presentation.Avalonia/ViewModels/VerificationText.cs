@@ -17,13 +17,13 @@ internal static class VerificationText
     /// <summary>Short badge text for a route whose output has no independent Golden evidence.</summary>
     public static string Unverified(ShellTextResources text)
     {
-        return text.SelectLanguage("Unverified", "未驗證");
+        return text.Get("UnverifiedLabel");
     }
 
     /// <summary>Plain-language sentence shown next to the output of an unverified route.</summary>
     public static string OutputSentence(ShellTextResources text)
     {
-        return text.SelectLanguage("This output has no independent Golden result.", "這個輸出沒有獨立的 Golden 結果。");
+        return text.Get("VerificationOutputSentence");
     }
 
     /// <summary>Whether the exact selected route is unverified.</summary>
@@ -42,12 +42,10 @@ internal static class VerificationText
     public static (string StatusLabel, string Summary) ForReport(ShellLanguage language, CapabilityRunSummary? capability)
     {
         ShellTextResources text = ShellTextResources.For(language);
-        string label = capability is null ? text.SelectLanguage("Not recorded", "未記錄")
+        string label = capability is null ? text.Get("VerificationNotRecorded")
             : CapabilityWorkflowReadinessProjector.IsUnverified(capability.Evidence)
                 ? text.SupportMatrixEvidenceValue(capability.Evidence)
-                : text.SelectLanguage(
-                    $"{text.SupportMatrixReviewedEvidenceLabel} ({text.SupportMatrixEvidenceValue(capability.Evidence)})",
-                    $"{text.SupportMatrixReviewedEvidenceLabel}（{text.SupportMatrixEvidenceValue(capability.Evidence)}）");
-        return (label, $"{FieldLabel(text)}{text.SelectLanguage(": ", "：")}{label}");
+                : text.Format("VerificationEvidence", text.SupportMatrixReviewedEvidenceLabel, text.SupportMatrixEvidenceValue(capability.Evidence));
+        return (label, $"{FieldLabel(text)}{text.Get("VerificationSeparator")}{label}");
     }
 }
