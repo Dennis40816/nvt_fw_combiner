@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
@@ -104,7 +103,7 @@ public sealed class CtrlRamCascadeMemoryLayoutTests
         }
     }
 
-    internal static async Task CaptureAsync(Window window, string name)
+    internal static async Task CaptureAsync(MainWindow window, string name)
     {
         string? directory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
         if (string.IsNullOrWhiteSpace(directory)) { return; }
