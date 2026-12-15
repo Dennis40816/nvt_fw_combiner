@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.MemoryLayout;
-using NvtFwCombiner.Presentation.Avalonia.Views;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -191,11 +190,7 @@ internal sealed class OutputLayoutPanelModel
         Bank = bank;
         InputErrors = Array.AsReadOnly((inputErrors ?? []).ToArray());
         Text = text ?? ShellTextResources.For(ShellLanguage.English);
-        OutputLayoutLaneLink[] links = [.. laneLinks ?? []];
-        var zoomByLane = links.Select(static link => link.Lane).Distinct()
-            .ToDictionary(static lane => lane, CtrlRamZoomDisplay.FromLane);
-        LaneLinks = Array.AsReadOnly(links.Select(link => new OutputLayoutPreparedLaneLink(
-            link.Row, link.Lane, zoomByLane[link.Lane])).ToArray());
+        LaneLinks = Array.AsReadOnly((laneLinks ?? []).ToArray());
         _rowOptions = (rowOptions ?? []).ToDictionary(static option => option.Identity);
         foreach (OutputLayoutRowOptions option in _rowOptions.Values)
         {
@@ -326,7 +321,7 @@ internal sealed class OutputLayoutPanelModel
     public IReadOnlyList<string> InputErrors { get; }
     public ShellTextResources Text { get; }
     public OutputLayoutBankDisplay? Bank { get; }
-    public IReadOnlyList<OutputLayoutPreparedLaneLink> LaneLinks { get; }
+    public IReadOnlyList<OutputLayoutLaneLink> LaneLinks { get; }
 
     private OutputLayoutGroupKind GroupFor(MemoryCoverageSegmentViewModel segment)
     {
@@ -340,7 +335,3 @@ internal sealed class OutputLayoutPanelModel
             ? new(space, start, end) : _rowOptions.GetValueOrDefault(OutputLayoutRowIdentity.For(segment))?.Placement;
     }
 }
-
-/// <summary>Zoom geometry is copied once with its original lane for the published panel snapshot.</summary>
-internal sealed record OutputLayoutPreparedLaneLink(OutputLayoutRowIdentity Row,
-    MemoryFocusLaneViewModel Lane, CtrlRamZoomData? Zoom);

@@ -148,7 +148,7 @@ public sealed class CtrlRamMemoryLayoutTests
         {
             Assert.Equal([CtrlRamRegionRole.Nf, CtrlRamRegionRole.Normal, CtrlRamRegionRole.Mp, CtrlRamRegionRole.Vn],
                 lane.Ranges.Select(static range => range.CtrlRamRegionRole));
-            Assert.Contains(model.LaneLinks, link => ReferenceEquals(link.Lane, lane) && link.Zoom is not null);
+            Assert.Contains(model.LaneLinks, link => ReferenceEquals(link.Lane, lane));
         }
         MemoryCoverageSegmentViewModel rightNf = model.RowSegments.First(static segment =>
             segment.CtrlRamRegionRole == CtrlRamRegionRole.Nf && segment.AddressRangeLabel == "0x1F800-0x207CF");

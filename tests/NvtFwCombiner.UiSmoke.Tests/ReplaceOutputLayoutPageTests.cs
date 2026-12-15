@@ -108,7 +108,7 @@ public sealed class ReplaceOutputLayoutPageTests
     [InlineData(true)]
     public async Task TrailingReplacementWarningKeepsTheExactLayoutAndItsDiagnostic(bool chinese)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("replace-layout-blocked-replacement");
+        using var workspace = TempWorkspace.Create("replace-layout-blocked-replacement");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace, chinese: chinese);
         host.Shell.WorkflowSession.SelectedIc = "NT51950";
         host.Shell.WorkflowSession.SelectedNumber = "single";
@@ -229,13 +229,13 @@ public sealed class ReplaceOutputLayoutPageTests
         using var workspace = TempWorkspace.Create("replace-layout-zoom");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadCtrlRamAsync();
-        OutputLayoutPreparedLaneLink link = host.Model.LaneLinks[0];
+        OutputLayoutLaneLink link = host.Model.LaneLinks[0];
         MemoryCoverageSegmentViewModel member = link.Lane.Ranges.First(range => OutputLayoutRowIdentity.For(range) == link.Row);
         host.Open(member);
         CtrlRamZoomBar zoom = Assert.Single(OutputLayoutPanelTestHost.Body(host.RowFor(member)).GetVisualDescendants().OfType<CtrlRamZoomBar>());
-        Assert.Same(link.Zoom, zoom.Data);
-        Assert.Equal(link.Lane.Start, zoom.Data!.Start);
-        Assert.Equal(link.Lane.EndExclusive, zoom.Data.EndExclusive);
+        Assert.Same(link.Lane, zoom.Lane);
+        Assert.Equal(link.Lane.Start, zoom.Lane!.Start);
+        Assert.Equal(link.Lane.EndExclusive, zoom.Lane.EndExclusive);
         Button target = Assert.Single(zoom.GetVisualDescendants().OfType<Button>(),
             static button => AutomationProperties.GetAutomationId(button) == "CtrlRamZoom.Slice.0");
         target.Command!.Execute(0);
@@ -257,7 +257,7 @@ public sealed class ReplaceOutputLayoutPageTests
                 .Where(static stack => stack.Children.Count == 2 && stack.Children[0] is Button { DataContext: OutputLayoutPanelRow })
                 .Select(static stack => (Button)stack.Children[0]).First();
             MemoryCoverageSegmentViewModel displayed = Assert.IsType<OutputLayoutPanelRow>(row.DataContext).Members[0];
-            OutputLayoutPreparedLaneLink currentLink = host.Model.LaneLinks.First(item => ReferenceEquals(item.Zoom, current.Data));
+            OutputLayoutLaneLink currentLink = host.Model.LaneLinks.First(item => ReferenceEquals(item.Lane, current.Lane));
             Assert.InRange(current.SelectedIndex, 0, currentLink.Lane.Ranges.Count - 1);
             Assert.Equal(OutputLayoutRowIdentity.For(displayed), OutputLayoutRowIdentity.For(currentLink.Lane.Ranges[current.SelectedIndex]));
         });
