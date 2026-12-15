@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.Infrastructure.VersionManagement;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 

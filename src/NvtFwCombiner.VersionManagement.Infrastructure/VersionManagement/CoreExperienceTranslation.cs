@@ -216,18 +216,46 @@ internal sealed class CoreExperienceTranslation
             [.. value.PendingOwners.Select(ToCore)]);
     }
 
-    internal static I.UpdateSourceRegistryLoadResult ToCore(A.UpdateSourceRegistryLoadResult value)
+    private I.UpdateSourceRegistrySnapshot ToCore(A.UpdateSourceRegistrySnapshot value)
     {
-        return new(value.Snapshot is { } registry ? I.UpdateSourceRegistrySnapshot.Create(
+        return Pair(value, registry => I.UpdateSourceRegistrySnapshot.Create(
             Limits, Product, registry.RegistryId, registry.RegistryRevision, registry.PublishedAtUtc,
             I.UpdateCatalogPublicationAssertion.Create(registry.CatalogPublication.LatestVersion.ToString(),
                 registry.CatalogPublication.CatalogSchemaVersion, registry.CatalogPublication.CatalogSha256),
             registry.ContentDigest,
             [.. registry.Entries.Select(entry => I.UpdateSourceRegistryEntry.Create(entry.CatalogPath,
-                (I.UpdateSourceRegistryEntryStatus)entry.Status))]) : null,
+                (I.UpdateSourceRegistryEntryStatus)entry.Status))]));
+    }
+
+    private A.UpdateSourceRegistrySnapshot ToNfc(I.UpdateSourceRegistrySnapshot value)
+    {
+        return Pair(value, registry => new A.UpdateSourceRegistrySnapshot(
+            registry.RegistryId, registry.RegistryRevision, registry.PublishedAtUtc,
+            new A.UpdateCatalogPublicationAssertion(registry.CatalogPublication.LatestVersion.ToString(),
+                registry.CatalogPublication.CatalogSchemaVersion, registry.CatalogPublication.CatalogSha256),
+            registry.ContentDigest,
+            [.. registry.Entries.Select(entry => new A.UpdateSourceRegistryEntry(entry.CatalogPath,
+                (A.UpdateSourceRegistryEntryStatus)entry.Status))]));
+    }
+
+    internal I.UpdateSourceRegistryLoadResult ToCore(A.UpdateSourceRegistryLoadResult value)
+    {
+        return new(value.Snapshot is { } registry ? ToCore(registry) : null,
             (I.UpdateSourceRegistryLoadIssue)value.Issue,
             value.Replicas is null ? null : [.. value.Replicas.Select(replica => new I.UpdateSourceRegistryReplicaObservation(
                 replica.Position, (I.UpdateSourceRegistryLoadIssue)replica.Issue, replica.RegistryRevision, replica.IsSelected))]);
+    }
+
+    internal A.UpdateSourceRegistryLoadResult ToNfc(I.UpdateSourceRegistryLoadResult value)
+    {
+        return new(value.Snapshot is { } registry ? ToNfc(registry) : null,
+            (A.UpdateSourceRegistryLoadIssue)value.Issue,
+            value.Replicas is null ? null : [.. value.Replicas.Select(ToNfc)]);
+    }
+
+    private static A.UpdateSourceRegistryReplicaObservation ToNfc(I.UpdateSourceRegistryReplicaObservation value)
+    {
+        return new(value.Position, (A.UpdateSourceRegistryLoadIssue)value.Issue, value.RegistryRevision, value.IsSelected);
     }
 
     internal A.VersionManagementSnapshot ToNfc(I.VersionManagementSnapshot value)
@@ -259,8 +287,7 @@ internal sealed class CoreExperienceTranslation
             [.. value.Attempts.Select(attempt => new A.VersionEnvironmentSelfTestAttempt(attempt.SourceRoot,
                 (A.UpdateSourceRegistryEntryStatus)attempt.Status, (A.UpdateCatalogLoadIssue)attempt.CatalogIssue,
                 (A.ManagedVersionInstallIssue?)attempt.PackageIssue, ToNfc(attempt.NewestVersion), attempt.IsVerified))],
-            [.. value.Replicas.Select(replica => new A.UpdateSourceRegistryReplicaObservation(replica.Position,
-                (A.UpdateSourceRegistryLoadIssue)replica.Issue, replica.RegistryRevision, replica.IsSelected))],
+            [.. value.Replicas.Select(ToNfc)],
             (A.UpdateSourceRegistryIssue)value.AuthorityIssue, value.AcceptedRegistryRevision);
     }
 

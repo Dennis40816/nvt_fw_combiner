@@ -111,12 +111,12 @@ internal static class CoreExperienceDependencies
         }
     }
 
-    internal sealed class Registry(A.IUpdateSourceRegistry source)
+    internal sealed class Registry(A.IUpdateSourceRegistry source, CoreExperienceTranslation translation)
         : I.IUpdateSourceRegistry
     {
         public async ValueTask<I.UpdateSourceRegistryLoadResult> LoadAsync(CancellationToken cancellationToken)
         {
-            return ToCore(await source.LoadAsync(cancellationToken).ConfigureAwait(false));
+            return translation.ToCore(await source.LoadAsync(cancellationToken).ConfigureAwait(false));
         }
     }
 
