@@ -44,7 +44,7 @@ internal sealed partial class GeneralAuthoringExperience
         IReadOnlyList<GeneralMappingDraftRow> fileRows,
         Dictionary<string, GeneralSelectedFileInspection> inspections)
     {
-        Dictionary<string, long> observedLengths = fileRows.ToDictionary(
+        var observedLengths = fileRows.ToDictionary(
             static row => row.MappingId,
             row => inspections[row.MappingId].FileStamp.AcceptedLength,
             StringComparer.Ordinal);
@@ -114,7 +114,7 @@ internal sealed partial class GeneralAuthoringExperience
                         started.Snapshot!.AuthoringRevision)).Succeeded)
             {
                 return Failed(
-                    "The selected General Merge input became stale.",
+                    "The selected Customized Merge input became stale.",
                     row.MappingId);
             }
         }
@@ -127,11 +127,11 @@ internal sealed partial class GeneralAuthoringExperience
         IReadOnlyList<GeneralInputResource> inputResources,
         GeneralMappingDraftState draft)
     {
-        Dictionary<string, long> lengths = inputResources.ToDictionary(
+        var lengths = inputResources.ToDictionary(
             static resource => resource.SlotId,
             static resource => resource.LengthBytes,
             StringComparer.Ordinal);
-        Dictionary<string, long> slotLengths = draft.Rows
+        var slotLengths = draft.Rows
             .ToDictionary(
                 static row => row.MappingId,
                 row => lengths.GetValueOrDefault(

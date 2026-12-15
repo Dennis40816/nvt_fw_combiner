@@ -2,7 +2,7 @@
 # Plans are complete named rule declarations; IC variants return layout names only.
 schema-version: 1
 ic-refs: ["NT51917", "NT51919", "NT51923", "NT51926", "NT51927", "NT51928", "NT51929", "NT51932", "NT51950", "NT51951"]
-rule: "general-merge"
+rule: "customized-merge"
 integrity:
   -
     id: "header-crc"
@@ -11,7 +11,7 @@ integrity:
     sources: ["source"]
 naming:
   -
-    template: "{ic}-general-merge.bin"
+    template: "{ic}-customized-merge.bin"
     locked: false
     tokens:
       -
@@ -25,8 +25,8 @@ naming:
     invalid-characters: "reject"
 plans:
   -
-    id: "general-merge-for-logical-output"
-    kind: "general-merge"
+    id: "customized-merge-for-logical-output"
+    kind: "customized-merge"
     uses-inputs: ["source"]
     initial:
       kind: "blank"
@@ -56,7 +56,7 @@ plans:
     post: []
 contracts:
   -
-    id: "nt51917-general-merge-logical-candidate"
+    id: "nt51917-customized-merge-logical-candidate"
     inputs:
       -
         slot-id: "source"

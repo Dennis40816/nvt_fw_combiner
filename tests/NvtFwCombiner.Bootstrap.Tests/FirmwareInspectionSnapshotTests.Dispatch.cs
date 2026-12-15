@@ -212,7 +212,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void Nt51928ArtifactClassificationIsCapacityExactAndFailsClosed()
     {
-        CompositionHostServices classificationHost = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var classificationHost = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         var resolver = new FirmwareArtifactClassificationResolver(
             classificationHost.Catalog,
             classificationHost.Compiler);
@@ -246,7 +246,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             null,
             CreateNonUniformArtifact(0x40000)));
 
-        CompositionHostServices staleHost = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var staleHost = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         ResolvedCapability staleStandard = staleHost.Catalog.GetCurrentSnapshot()
             .Capabilities.First(static capability =>
                 capability.Identity.IcId == "NT51927" &&
@@ -992,8 +992,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
             Images(("ctrlram-base.bin", 0x40000)));
         yield return (
             "NT51926",
-            [new("general-merge", "general-merge.bin")],
-            Images(("general-merge.bin", 0x40000)));
+            [new("customized-merge", "customized-merge.bin")],
+            Images(("customized-merge.bin", 0x40000)));
     }
 
     private static Dictionary<string, byte[]> Images(params (string Path, int Length)[] definitions)

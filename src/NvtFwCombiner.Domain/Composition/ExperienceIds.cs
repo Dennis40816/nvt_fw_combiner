@@ -10,7 +10,7 @@ public static class ExperienceIds
     public const string AbMerge = "ab-merge";
 
     /// <summary>Advanced merge workflow using explicit mappings over a blank image.</summary>
-    public const string GeneralMerge = "general-merge";
+    public const string GeneralMerge = "customized-merge";
 
     /// <summary>DP replace workflow over a reference image.</summary>
     public const string DpReplace = "dp-replace";

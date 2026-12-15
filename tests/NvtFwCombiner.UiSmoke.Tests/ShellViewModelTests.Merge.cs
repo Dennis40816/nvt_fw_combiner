@@ -440,7 +440,7 @@ public sealed partial class MergeWorkflowTests
         Assert.False(viewModel.Merge.CanBuildMerge);
     }
 
-    /// <summary>Verifies General Merge uses its own mapping editor state and hides IC Number context.</summary>
+    /// <summary>Verifies Customized Merge uses its own mapping editor state and hides IC Number context.</summary>
     [Fact]
     public void GeneralMergeUsesEditableMappingsAndOwnOutputLength()
     {
@@ -471,7 +471,7 @@ public sealed partial class MergeWorkflowTests
         Assert.Equal("等待來源對應", pendingMapping.AfterSource);
         Assert.Contains("來源 BIN", pendingMapping.Detail, StringComparison.Ordinal);
         Assert.Equal("等待來源對應", Assert.Single(viewModel.Merge.OutputLayout.Current.CoverageSegments).SourceLabel);
-        Assert.Equal("nt51950-general-merge.bin", viewModel.Merge.MergeOutputFileName);
+        Assert.Equal("nt51950-customized-merge.bin", viewModel.Merge.MergeOutputFileName);
         _ = Assert.Single(viewModel.Merge.GeneralMergeMappings);
 
         viewModel.Merge.AddGeneralMergeMappingCommand.Execute(null);
@@ -486,7 +486,7 @@ public sealed partial class MergeWorkflowTests
         Assert.Equal("Merge", viewModel.Merge.MergePreview.Title);
     }
 
-    /// <summary>Verifies the Home General Merge shortcut opens Merge in General mode.</summary>
+    /// <summary>Verifies the Home Customized Merge shortcut opens Merge in General mode.</summary>
     [Fact]
     public void GeneralMergeShortcutOpensGeneralMergeMode()
     {
@@ -583,11 +583,11 @@ public sealed partial class MergeWorkflowTests
         Assert.Equal(Path.GetFileName(outputPath), viewModel.Reports.ReportToastText);
     }
 
-    /// <summary>Verifies General Merge UI runs explicit mapping rows through Preview and Build.</summary>
+    /// <summary>Verifies Customized Merge UI runs explicit mapping rows through Preview and Build.</summary>
     [Fact]
     public async Task GeneralMergePreviewAndBuildUseExplicitMappingRows()
     {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-general-merge");
+        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-customized-merge");
         // The view model applies a preparation on the thread that started it. Without a UI thread a
         // thread-pool continuation can swallow a concurrent mapping edit
         // (BUG-20261001-general-merge-stale-preparation-overwrites-session).
@@ -639,7 +639,7 @@ public sealed partial class MergeWorkflowTests
             Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
             Assert.True(viewModel.Merge.CanBuildMerge);
             Assert.True(viewModel.Merge.IsGeneralMergeModeSelected);
-            string outputPath = workspace.PathFor("general-merge.bin");
+            string outputPath = workspace.PathFor("customized-merge.bin");
             await File.WriteAllBytesAsync(
                 source,
                 [0x10, 0x11, 0x99, 0x13, 0x14],
@@ -667,8 +667,8 @@ public sealed partial class MergeWorkflowTests
                 File.ReadAllBytes(outputPath));
             using var document = JsonDocument.Parse(viewModel.Reports.LoadedReportJson);
             JsonElement root = document.RootElement;
-            Assert.Equal("nt51950-general-merge-logical-candidate", root.GetProperty("ProfileId").GetString());
-            Assert.Equal("general-merge", root.GetProperty("ExperienceId").GetString());
+            Assert.Equal("nt51950-customized-merge-logical-candidate", root.GetProperty("ProfileId").GetString());
+            Assert.Equal("customized-merge", root.GetProperty("ExperienceId").GetString());
             JsonElement initialization = root.GetProperty("ImageInitialization");
             Assert.Equal(0x10, initialization.GetProperty("Capacity").GetInt64());
             Assert.Equal(0xA5, initialization.GetProperty("FillByte").GetInt32());

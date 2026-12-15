@@ -137,7 +137,7 @@ def require(condition, message):
 
 def expected_publication(row, rows, registrations, profiles):
     workflow = row["workflow"]
-    if workflow not in ("ctrlram-replace", "general-merge"):
+    if workflow not in ("ctrlram-replace", "customized-merge"):
         return None
     matches = [registration for registration in registrations
                if registration["icId"] == row["ic"] and registration["workflowId"] == workflow
@@ -146,7 +146,7 @@ def expected_publication(row, rows, registrations, profiles):
                        for profile in row["profiles"])]
     require(len(matches) == 1, "No exact V2 dynamic registration: " + row["route-id"])
     registration = matches[0]
-    if workflow == "general-merge":
+    if workflow == "customized-merge":
         return {"logical-family-id": registration["familyId"]}
     bank = len(row["profiles"]) == 2
     value = {}
@@ -189,7 +189,7 @@ def bank_identity(local_id):
 def compare(row, expected, profiles, project_profile):
     require(row.get("dynamic-publication") == expected,
             "Dynamic publication differs from V2: " + row["route-id"])
-    dynamic = row["workflow"] in ("ctrlram-replace", "general-merge")
+    dynamic = row["workflow"] in ("ctrlram-replace", "customized-merge")
     for profile in row["profiles"]:
         source = profiles[profile["profile-id"]]
         mode = source.get("icNumberInputMode") if dynamic else None
@@ -217,7 +217,7 @@ def rejection_cases(rows, registrations, profiles, project_profile):
                 paths.append(("dynamic-publication", key))
                 if isinstance(value, list) and value:
                     paths.extend(("dynamic-publication", key, 0, field) for field in ("route-id", "map-id"))
-        if row["workflow"] in ("ctrlram-replace", "general-merge"):
+        if row["workflow"] in ("ctrlram-replace", "customized-merge"):
             paths.extend(("profiles", index, "ic-number-input-mode")
                          for index, profile in enumerate(row["profiles"])
                          if "icNumberInputMode" in profiles[profile["profile-id"]])

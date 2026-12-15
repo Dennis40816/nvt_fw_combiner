@@ -8,7 +8,7 @@ document inspection only.
 
 | Term | Meaning |
 | --- | --- |
-| General mapping | User-authored set of source-to-target mappings created in General Merge. |
+| General mapping | User-authored set of source-to-target mappings created in Customized Merge. |
 | Saved rule | Versioned profile fragment generated from a validated general mapping. |
 | Promotion | Review process that makes a saved rule selectable from normal profile/catalog workflows. |
 | Compatibility envelope | Exact bundle/profile/family/map binding plus a parent-narrowing access envelope. |
@@ -35,7 +35,7 @@ SavedCompositionRule
   displayName
   description
   compositionKind: merge
-  sourceExperienceId: general-merge
+  sourceExperienceId: customized-merge
   parentBinding
     exact bundle/profile/family ids, versions, hashes
     canonical mapId
@@ -56,7 +56,7 @@ SavedCompositionRule
   evidenceRefs[]
 ```
 
-For General Merge, the saved rule closes over the exact logical-output
+For Customized Merge, the saved rule closes over the exact logical-output
 capacity and blank fill byte together with its mappings. A consumer cannot
 silently override either value. Changing capacity or fill produces a new rule
 revision because it changes bounds, the compilation fingerprint, Preview
@@ -64,7 +64,7 @@ identity, and potentially output bytes. A future parameterized rule must
 declare a reviewed typed parameter and bounds; an unrelated UI/CLI value is
 not an implicit parameter.
 
-Inspection accepts only the General Merge pair and the current parent. The IC
+Inspection resolves the [Customized Merge rename](../contracts/saved-composition-rule-v2.md#exact-parent-binding) before matching the current parent. The IC
 source digest contributes to parent identity. If that identity changes, review
 and save the rule again with the installed definitions.
 
@@ -118,7 +118,7 @@ tail is allowed within the whole-file and slot limits.
 
 Saved Rule inspection separately checks the document's `accessEnvelope`
 against its mappings and the current parent. It never supplies limits to
-General Merge Preview or Build.
+Customized Merge Preview or Build.
 
 The currently pinned v2 Saved Rule schema carries mapping-count and total-write
 caps but no per-slot input-length narrowing. Adding that narrowing requires a
@@ -152,7 +152,7 @@ A general mapping can become a saved rule only after:
 7. It passes synthetic tests.
 8. It has golden evidence when firmware semantics are affected.
 9. It is reviewed by the relevant owner for `R2`/`R3` risk.
-10. A General Merge rule declares one exact output capacity and blank fill
+10. A Customized Merge rule declares one exact output capacity and blank fill
     byte.
 11. Every resolved mapping count, total-write size, and input length is within
     the intersection of Application, Trusted Parent, and rule limits.
@@ -164,7 +164,7 @@ A promoted saved rule may appear as:
 - a named option inside Standard Merge;
 - a named option inside AB Merge;
 - a named option inside DP Replace / CtrlRAM Replace;
-- an advanced preset inside General Merge.
+- an advanced preset inside Customized Merge.
 
 The rule is available only when its compatibility envelope matches the current IC/profile/mode.
 
@@ -185,7 +185,7 @@ They reject a rule for the retired Replace experience with
 `saved-rule.v2.contract-invalid`. The parent must match the current
 bundle, profile, family and map exactly.
 
-For General Merge Preview or Build, provide `--size`, optional `--fill` and
+For Customized Merge Preview or Build, provide `--size`, optional `--fill` and
 one or more `--mapping` arguments. Replace each source placeholder in the
 printed fragments with the corresponding file path. Neither command loads
 a rule or inherits its initializer. Publication, promotion into normal
@@ -193,7 +193,7 @@ workflows and UI Saved Rule authoring remain outside this CLI contract.
 
 ## Versioning
 
-Saved rules use semantic versions. Any change to General Merge output
+Saved rules use semantic versions. Any change to Customized Merge output
 capacity, blank fill byte, target ranges, processor dependencies, overlap
 policy, or output bytes is at least a minor version bump and may require
 golden re-approval. Breaking compatibility with existing profile contexts

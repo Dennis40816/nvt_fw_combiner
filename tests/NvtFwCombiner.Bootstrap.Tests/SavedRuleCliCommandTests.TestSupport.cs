@@ -28,12 +28,12 @@ public sealed partial class SavedRuleCliCommandTests
               "ruleVersion": "1.0.0",
               "displayName": "Copy display window",
               "compositionKind": "merge",
-              "sourceExperience": "general-merge",
+              "sourceExperience": "customized-merge",
               "supportStatus": "draft",
               "compatibility": {
-                "profileIds": ["nt51950-general-merge-workbench"],
+                "profileIds": ["nt51950-customized-merge-workbench"],
                 "icIds": ["NT51950"],
-                "modeIds": ["general-merge"]
+                "modeIds": ["customized-merge"]
               },
               "inputSlotTemplates": [],
               "mappingRows": [],
@@ -57,19 +57,19 @@ public sealed partial class SavedRuleCliCommandTests
               "ruleVersion": "1.0.0",
               "displayName": "Copy display window",
               "compositionKind": "merge",
-              "sourceExperienceId": "general-merge",
+              "sourceExperienceId": "customized-merge",
               "imageInitialization": {
                 "kind": "blank",
                 "capacity": {{capacity}},
                 "fillByte": {{fillByte}}
               },
               "parentBinding": {
-                "bundleId": "nt51950-nt51951-general-merge-logical-candidate",
+                "bundleId": "nt51950-nt51951-customized-merge-logical-candidate",
                 "bundleVersion": "1.1.13-tp-svn.1",
-                "bundleContentHash": "973966b55ab64092166b45dc000d8be60a49d4a93068611cddb835ce5e3496eb",
-                "profileId": "nt51950-general-merge-logical-candidate",
+                "bundleContentHash": "3b9e2081c8378fe26488686bedbade3a6120d70b7c796f9c2a6da786ddeb127a",
+                "profileId": "nt51950-customized-merge-logical-candidate",
                 "profileVersion": "0.1.0",
-                "profileContentHash": "19ae1170c8a304286f4aaaf2c1884c5e5c1ae45e984121760f73b42ad6d379a4",
+                "profileContentHash": "d6b17876d3a8f87907708e07e7a14557bc1a7ab7c6f4c5fba32f6a268eb05190",
                 "familyId": "nt51950-nt51951-dp-perspective",
                 "familyVersion": "1.4.3",
                 "familyContentHash": "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d",
@@ -102,7 +102,7 @@ public sealed partial class SavedRuleCliCommandTests
                   "targetRegionId": "general-output",
                   "targetOffset": 1,
                   "overlapPolicy": "reject",
-                  "reason": "Reviewed General Merge v2 mapping."
+                  "reason": "Reviewed Customized Merge v2 mapping."
                 }
               ],
               "accessEnvelope": {

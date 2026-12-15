@@ -11,11 +11,11 @@ public sealed partial class AuthoringSessionStateTests
     [Fact]
     public void DerivedInvalidationPreservesSelectionAndCannotReviveWork()
     {
-        AuthoringSessionState session = new("general-merge");
+        AuthoringSessionState session = new("customized-merge");
         session.InvalidateDerivedPublications();
         Assert.Null(session.CurrentSnapshot);
-        AuthoringCapabilityCatalogSnapshot catalog = Catalog("general-merge", "token",
-            Route("NT51929", "general-merge", "single", "map", "fingerprint", "source"));
+        AuthoringCapabilityCatalogSnapshot catalog = Catalog("customized-merge", "token",
+            Route("NT51929", "customized-merge", "single", "map", "fingerprint", "source"));
         ActiveSessionSnapshot initial = Activate(session, catalog);
         AuthoringPublicationLease lease = session.CapturePublicationLease(AuthoringDerivedResultKind.Validation);
         AuthoringDerivedPublication publication = new(AuthoringDerivedResultKind.Validation, "accepted", null);

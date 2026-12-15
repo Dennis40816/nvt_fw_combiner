@@ -68,13 +68,13 @@ public sealed class GeneralOutputLayoutDisplayTests
         Assert.Same(written, Assert.Single(host.Model.Segments,
             static segment => segment.IsSelectedForWrite));
         Assert.Equal("source.bin", written.DisplayTitle);
-        Assert.NotEqual("general-merge-map-1-input", written.DisplayTitle);
+        Assert.NotEqual("customized-merge-map-1-input", written.DisplayTitle);
         Border row = OutputLayoutPanelTestHost.MappingFor(host.Panel, written);
         // The list heading names the source number before the file.
         string heading = $"{new SourceCardTextResources(host.Shell.Text.Language).Source(1)} · source.bin";
         _ = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == heading);
         Assert.DoesNotContain(row.GetVisualDescendants().OfType<TextBlock>(),
-            static text => text.Text == "general-merge-map-1-input");
+            static text => text.Text == "customized-merge-map-1-input");
         Assert.Contains("source.bin", Avalonia.Automation.AutomationProperties.GetName(row), StringComparison.Ordinal);
     }
 

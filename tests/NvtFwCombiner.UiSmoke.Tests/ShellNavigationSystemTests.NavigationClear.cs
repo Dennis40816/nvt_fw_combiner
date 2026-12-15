@@ -189,11 +189,11 @@ public sealed partial class ShellNavigationSystemTests
         Assert.False(viewModel.Replace.CanBuildReplace);
     }
 
-    /// <summary>Settings bypasses navigation clearing and preserves General Merge files and mapping context.</summary>
+    /// <summary>Settings bypasses navigation clearing and preserves Customized Merge files and mapping context.</summary>
     [Fact]
     public void SettingsModalPreservesGeneralMergeFilesAndAuthoringContext()
     {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-navigation-clear-general-merge");
+        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-navigation-clear-customized-merge");
         string inputPath = workspace.Write("input.bin", [0x20, 0x21]);
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.WorkflowSession.SelectedIc = "NT51926";

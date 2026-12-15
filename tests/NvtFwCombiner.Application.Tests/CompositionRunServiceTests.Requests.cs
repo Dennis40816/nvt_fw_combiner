@@ -161,7 +161,7 @@ public sealed partial class CompositionRunServiceTests
                 "1.0.0",
                 "NT-SYNTHETIC",
                 "scratch",
-                "general-merge",
+                "customized-merge",
                 CompositionKind.Merge),
             "scratch.bin",
             nonReferenceArtifactClass: CompiledInputArtifactClass.Auxiliary);

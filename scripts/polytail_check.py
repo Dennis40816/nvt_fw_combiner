@@ -26,7 +26,7 @@ PLACEHOLDER_PATTERN = re.compile(
 )
 STALE_TOKENS = {
     "customMappings": "use explicitMappings",
-    "custom-merge": "use general-merge",
+    "custom-merge": "use customized-merge",
     "replace-ae": "use the supported CtrlRAM Replace workflow",
     "replace-arbitrary": "use the supported CtrlRAM Replace workflow",
 }

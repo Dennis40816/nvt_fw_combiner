@@ -468,9 +468,9 @@ rules:
                 end: "0x460"
     contract: "nt51917-standard-merge-gen-flash-alias"
   -
-    id: "general-merge"
+    id: "customized-merge"
     ic-refs: ["NT51917"]
-    rule: "general-merge"
+    rule: "customized-merge"
     variants:
       -
         id: "layout"
@@ -483,9 +483,9 @@ rules:
     plan-bindings:
       -
         layout: "logical-output"
-        plan: "general-merge-for-logical-output"
+        plan: "customized-merge-for-logical-output"
         naming-ref: "logical-output"
-    contract: "nt51917-general-merge-logical-candidate"
+    contract: "nt51917-customized-merge-logical-candidate"
 aliases:
   -
     previous-id: "gap-0230"

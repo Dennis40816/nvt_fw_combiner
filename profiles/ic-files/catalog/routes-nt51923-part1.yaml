@@ -185,16 +185,16 @@ routes:
           map-id: "nt51923-standard-merge-256k"
       memory-layout-routes: []
   -
-    route-id: "route-7-nt51923-13-general-merge-14-not-applicable-7-generic"
+    route-id: "route-7-nt51923-16-customized-merge-14-not-applicable-7-generic"
     ic: "NT51923"
-    workflow: "general-merge"
+    workflow: "customized-merge"
     ic-count-variant: "not-applicable"
     map-variant: "generic"
     request-facts: ["setting.requested-output-length"]
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51923-general-merge-logical-candidate"
+        profile-id: "nt51923-customized-merge-logical-candidate"
         profile-version: "0.1.0"
         promotion:
           stage: "executable-candidate"
@@ -202,23 +202,23 @@ routes:
             -
               blocker-id: "legacy-parity-review"
               kind: "golden"
-              reason: "Direct General Merge legacy parity must be retained before this candidate can replace the default runtime route."
-              evidence-refs: ["general-merge-v2-candidate-parity"]
+              reason: "Direct Customized Merge legacy parity must be retained before this candidate can replace the default runtime route."
+              evidence-refs: ["customized-merge-v2-candidate-parity"]
             -
               blocker-id: "support-decision"
               kind: "human-review"
               reason: "This logical-output candidate makes no firmware support or physical-map claim."
-              evidence-refs: ["general-merge-v2-candidate-parity"]
-        evidence-refs: ["general-merge-v2-candidate-parity"]
+              evidence-refs: ["customized-merge-v2-candidate-parity"]
+        evidence-refs: ["customized-merge-v2-candidate-parity"]
         source-envelope-scope: "none"
         metadata-plan: []
     selections:
       -
         file: "ic/nt51923.yaml"
-        binding: "general-merge"
+        binding: "customized-merge"
         layout: "logical-output"
-        rule: "general-merge"
-        plan: "general-merge-for-logical-output"
+        rule: "customized-merge"
+        plan: "customized-merge-for-logical-output"
         facts:
           ic-count: 1
           setting.requested-output-length: "0x4"

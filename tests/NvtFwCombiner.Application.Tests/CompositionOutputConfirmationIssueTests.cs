@@ -7,7 +7,6 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Application.Tests.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.TestSupport;
@@ -486,9 +485,9 @@ public sealed class CompositionOutputConfirmationIssueTests
             fixture.Session, TestContext.Current.CancellationToken);
 
         Assert.Null(proposal.Confirmation!.IssueSnapshot);
-        Assert.Equal("synthetic-general-merge.bin", proposal.OutputPreparation.OutputName.FileName);
-        Assert.Equal("synthetic-general-merge", proposal.FolderName);
-        Assert.Equivalent(new CompositionOutputPreparation(new("synthetic-general-merge.bin", null, []), []),
+        Assert.Equal("synthetic-customized-merge.bin", proposal.OutputPreparation.OutputName.FileName);
+        Assert.Equal("synthetic-customized-merge", proposal.FolderName);
+        Assert.Equivalent(new CompositionOutputPreparation(new("synthetic-customized-merge.bin", null, []), []),
             proposal.OutputPreparation, strict: true);
         Assert.Equivalent(ExpectedConfirmation(ExperienceIds.GeneralMerge, null), proposal.Confirmation, strict: true);
         Assert.True(await fixture.Naming.IsProposalCurrentAsync(proposal, TestContext.Current.CancellationToken));
@@ -589,7 +588,7 @@ public sealed class CompositionOutputConfirmationIssueTests
 
         internal ConfirmationFixture(string workflow = ExperienceIds.GeneralMerge, DateTimeOffset[]? clockInstants = null)
         {
-            ResolvedCapability seed = AuthoringInputSlotInspectionTestSupport.CreateCapability(workflow);
+            ResolvedCapability seed = CreateCapability(workflow);
             CanonicalCapabilityDefinition definition = new(seed.Identity, seed.CapabilityFingerprint, seed.CompiledComposition,
                 seed.Authoring, seed.Publication, seed.Evidence, seed.MetadataPlan.Definition);
             _candidate = new("confirmation-tests", "1.0.0", Hash, [definition]);

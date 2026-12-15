@@ -8,7 +8,7 @@ public sealed partial class ShellNavigationSystemTests
 {
     /// <summary>The Settings header opens the complete current canonical route disclosure.</summary>
     [Fact]
-    public void SettingsOpensCanonicalSupportMatrixFromFocusedChild()
+    public void SettingsOpensCanonicalSupportMatrixIncludingCustomizedMerge()
     {
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.OpenSettingsCommand.Execute(null);
@@ -21,9 +21,8 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal("93 routes", viewModel.Settings.SupportMatrix.RouteCountLabel);
         Assert.Equal("Current", viewModel.Settings.SupportMatrix.CatalogStateLabel);
         Assert.False(viewModel.Settings.SupportMatrix.HasStatusNotice);
-        // Customized entries are closed, so their two workflows have no column.
         Assert.Equal(
-            [ExperienceIds.StandardMerge, ExperienceIds.AbMerge, ExperienceIds.CtrlRamReplace],
+            [ExperienceIds.StandardMerge, ExperienceIds.AbMerge, ExperienceIds.CtrlRamReplace, ExperienceIds.GeneralMerge],
             viewModel.Settings.SupportMatrix.WorkflowColumns.Select(static column => column.WorkflowId));
         Assert.DoesNotContain(
             viewModel.Settings.SupportMatrix.WorkflowColumns,
@@ -67,7 +66,7 @@ public sealed partial class ShellNavigationSystemTests
 
     /// <summary>Cell icons conservatively aggregate routes without turning partial evidence into a green claim.</summary>
     [Fact]
-    public void SupportMatrixPivotsIcWorkflowCellsIntoTypedEvidenceStates()
+    public void SupportMatrixPivotsIcWorkflowCellsIntoTypedEvidenceStatesIncludingCustomized()
     {
         var query = new StubSupportMatrixQuery(CurrentMatrix(
             Row(
@@ -83,7 +82,7 @@ public sealed partial class ShellNavigationSystemTests
             Row(
                 "NT51929",
                 CapabilityAuthoringAvailability.Available,
-                "general-merge",
+                "customized-merge",
                 CapabilityEvidenceStatus.Missing),
             Row(
                 "NT51929",
@@ -120,6 +119,7 @@ public sealed partial class ShellNavigationSystemTests
                 SupportMatrixCellStatus.ReviewedEvidence,
                 SupportMatrixCellStatus.ContractOnly,
                 SupportMatrixCellStatus.Blocked,
+                SupportMatrixCellStatus.ContractOnly,
             ],
             nt51929.Cells.Select(static cell => cell.Status));
         SupportMatrixIcRowViewModel nt51951 = settings.SupportMatrix.IcRows[2];
@@ -136,6 +136,7 @@ public sealed partial class ShellNavigationSystemTests
         settings.Refresh(ShellTextResources.For(ShellLanguage.ChineseTraditional));
 
         Assert.Equal("—", settings.SupportMatrix.IcRows[0].Cells[2].StatusLabel);
+        Assert.Equal("自訂合併", settings.SupportMatrix.IcRows[0].Cells[3].WorkflowLabel);
     }
 
     /// <summary>The matrix displays Available and Unavailable as independent typed policy facts.</summary>

@@ -12,12 +12,12 @@ public sealed class WorkflowInspectionLifecycleTests
     public void InspectionSetDistinguishesAbsentAndUnknownModes()
     {
         var inspections = new WorkflowInspectionSet(
-            static () => { }, "standard-merge", "ab-merge", "general-merge");
+            static () => { }, "standard-merge", "ab-merge", "customized-merge");
 
         WorkflowInspectionLifecycle absent = inspections[string.Empty];
         Assert.Same(absent, inspections["standard-merge"]);
         Assert.NotSame(absent, inspections["ab-merge"]);
-        Assert.NotSame(absent, inspections["general-merge"]);
+        Assert.NotSame(absent, inspections["customized-merge"]);
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => inspections["unknown-mode"]);
     }
 

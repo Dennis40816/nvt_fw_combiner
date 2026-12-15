@@ -272,7 +272,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
                  {
                      "\"standard-merge\"",
                      "\"ab-merge\"",
-                     "\"general-merge\"",
+                     "\"customized-merge\"",
                      "\"dp-replace\"",
                      "\"ctrlram-replace\"",
                  })

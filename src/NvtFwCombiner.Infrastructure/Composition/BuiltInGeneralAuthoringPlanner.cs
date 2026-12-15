@@ -27,12 +27,12 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
         ArgumentNullException.ThrowIfNull(draft);
         string parentId = _firmwareSource is IcBuiltInFirmwareSource ic
             ? ic.ReadGeneralMergeParent(icId) is BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Available parent
-                ? parent.Value.ParentBinding.ProfileId : $"{icId}:general-merge-unavailable"
+                ? parent.Value.ParentBinding.ProfileId : $"{icId}:{ExperienceIds.GeneralMerge}-unavailable"
             : BuiltInV2RegistrationRegistry.GeneralMergeByIc.TryGetValue(
                 icId,
                 out GeneralMergeV2CandidateRegistration? registration)
             ? registration.ProfileId
-            : $"{icId}:general-merge-unavailable";
+            : $"{icId}:{ExperienceIds.GeneralMerge}-unavailable";
         return GeneralAuthoringAdmissionUseCase.Resolve(
             draft.Mappings,
             draft.OutputInitializer.Capacity,

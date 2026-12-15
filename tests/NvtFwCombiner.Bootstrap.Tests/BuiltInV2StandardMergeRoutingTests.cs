@@ -31,7 +31,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
         string icId,
         string canonicalReferenceIc, string caseId)
     {
-        System.Text.Json.JsonElement goldenCase =
+        JsonElement goldenCase =
             V2StandardMergeGoldenTestSupport.ReadGoldenCase(canonicalReferenceIc, caseId);
         Dictionary<string, byte[]> inputs =
             V2StandardMergeGoldenTestSupport.ReadInputs(goldenCase.GetProperty("inputs"));
@@ -102,14 +102,14 @@ public sealed class BuiltInV2StandardMergeRoutingTests
 
     /// <summary>Verifies every registered IC selects one deployed V2 artifact without legacy fallback.</summary>
     [Theory]
-    [InlineData("NT51917", "nt51917-standard-merge-gen-flash-alias", "nt51927-standard-merge", "59b51e5357fd7567315c6cc85289e2d5d78783e6ed027c421409c4a7f8cc6584", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51919", "nt51919-standard-merge-gen-flash-alias", "nt51929-standard-merge", "b57bb9346535041d93d659f4173d0fdad659fe506e2d2b93fedb46af8e304011", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51923", "nt51923-standard-merge-gen-flash", "nt51923-standard-merge", "26707141ccf58dc3da87e755f41b9851af44914c6a5b14e1dc81f7cd099dbbcd", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51926", "nt51926-standard-merge-gen-flash", "nt51923-standard-merge", "26707141ccf58dc3da87e755f41b9851af44914c6a5b14e1dc81f7cd099dbbcd", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51927", "nt51927-standard-merge-gen-flash", "nt51927-standard-merge", "59b51e5357fd7567315c6cc85289e2d5d78783e6ed027c421409c4a7f8cc6584", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51928", "nt51928-standard-merge-gen-flash", "nt51928-standard-merge", "0a511dbcfac0cfb6dcfc1a6faf5fe5818b6d0f6b3e267d6531c518c2917e949e", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51929", "nt51929-standard-merge-gen-flash", "nt51929-standard-merge", "b57bb9346535041d93d659f4173d0fdad659fe506e2d2b93fedb46af8e304011", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51932", "nt51932-standard-merge-gen-flash", "nt51929-standard-merge", "b57bb9346535041d93d659f4173d0fdad659fe506e2d2b93fedb46af8e304011", "dp-input,tp-input", "DpFirmware,TpFirmware")]
+    [InlineData("NT51917", "nt51917-standard-merge-gen-flash-alias", "nt51927-standard-merge", "e82c360843bc6d6d8cc154e22d680c2145fb086999043e884836ad8bf9b9c656", "dp-input,tp-input", "DpFirmware,TpFirmware")]
+    [InlineData("NT51919", "nt51919-standard-merge-gen-flash-alias", "nt51929-standard-merge", "10428e02b26e3b11492abc36e4cd56fa84576eff5f2f02e9738f3c2638cd4eb5", "dp-input,tp-input", "DpFirmware,TpFirmware")]
+    [InlineData("NT51923", "nt51923-standard-merge-gen-flash", "nt51923-standard-merge", "4d1b570c9488c2df2e7124bbb48dde7da39669aa2ea68ad3d9e8349039a2d703", "dp-input,tp-input", "DpFirmware,TpFirmware")]
+    [InlineData("NT51926", "nt51926-standard-merge-gen-flash", "nt51923-standard-merge", "4d1b570c9488c2df2e7124bbb48dde7da39669aa2ea68ad3d9e8349039a2d703", "dp-input,tp-input", "DpFirmware,TpFirmware")]
+    [InlineData("NT51927", "nt51927-standard-merge-gen-flash", "nt51927-standard-merge", "e82c360843bc6d6d8cc154e22d680c2145fb086999043e884836ad8bf9b9c656", "dp-input,tp-input", "DpFirmware,TpFirmware")]
+    [InlineData("NT51928", "nt51928-standard-merge-gen-flash", "nt51928-standard-merge", "e7f4fa034e59cefa80f438e8633862cd7975687d9ae4b07fd48555c6150dc386", "dp-input,tp-input", "DpFirmware,TpFirmware")]
+    [InlineData("NT51929", "nt51929-standard-merge-gen-flash", "nt51929-standard-merge", "10428e02b26e3b11492abc36e4cd56fa84576eff5f2f02e9738f3c2638cd4eb5", "dp-input,tp-input", "DpFirmware,TpFirmware")]
+    [InlineData("NT51932", "nt51932-standard-merge-gen-flash", "nt51929-standard-merge", "10428e02b26e3b11492abc36e4cd56fa84576eff5f2f02e9738f3c2638cd4eb5", "dp-input,tp-input", "DpFirmware,TpFirmware")]
     public void RegisteredStandardMergeUsesDeployedTrustedV2Artifact(
         string icId,
         string profileId,
@@ -252,7 +252,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
         Assert.Equal(CompiledCompositionEligibility.V2RuntimeExecutable, artifact.Eligibility);
         V2CompiledCompositionDetails details = Assert.IsType<V2CompiledCompositionDetails>(artifact.V2Details);
         AssertTrustedStandardSource(icId,
-            "ecffb254e15097f64f321e806bd9c6e8eeef478b5ae7f5d9ffd5e1eac8897e1f", artifact, dpInputLength);
+            "a7e32c2cf73f78d3a5e02fe20a50001582a40508db8febb70f313bfd9dba603a", artifact, dpInputLength);
         Assert.Equal(profileId, artifact.V2Details.ProfileId);
         Assert.Equal(icId, artifact.V2Details.Provenance.Context.MemberId);
         Assert.Equal(dpInputLength, artifact.Plan.OutputInitialization.Capacity);
@@ -293,17 +293,17 @@ public sealed class BuiltInV2StandardMergeRoutingTests
         ];
         string[] expectedBundles =
         [
-            "nt51917-ctrlram-replace-alias-candidate", "nt51917-nt51927-general-merge-logical-candidate",
+            "nt51917-ctrlram-replace-alias-candidate", "nt51917-nt51927-customized-merge-logical-candidate",
             "nt51917-nt51927-shared-facts", "nt51919-nt51929-nt51932-ab-merge",
-            "nt51919-nt51929-nt51932-general-merge-logical-candidate", "nt51919-nt51929-nt51932-shared-facts",
-            "nt51923-ctrlram-replace-candidate", "nt51923-nt51926-general-merge-logical-candidate",
+            "nt51919-nt51929-nt51932-customized-merge-logical-candidate", "nt51919-nt51929-nt51932-shared-facts",
+            "nt51923-ctrlram-replace-candidate", "nt51923-nt51926-customized-merge-logical-candidate",
             "nt51923-nt51926-shared-facts", "nt51923-standard-merge",
             "nt51925-ctrlram-replace-candidate", "nt51925-standard-merge-candidate",
             "nt51926-ctrlram-replace-candidate",
             "nt51927-ctrlram-replace-candidate", "nt51927-standard-merge", "nt51928-ctrlram-replace-candidate",
-            "nt51928-general-merge-logical-candidate", "nt51928-standard-merge", "nt51929-ctrlram-replace-candidate",
+            "nt51928-customized-merge-logical-candidate", "nt51928-standard-merge", "nt51929-ctrlram-replace-candidate",
             "nt51929-standard-merge", "nt51932-ctrlram-replace-candidate", "nt51950-ab-merge",
-            "nt51950-ctrlram-replace-candidate", "nt51950-nt51951-general-merge-logical-candidate",
+            "nt51950-ctrlram-replace-candidate", "nt51950-nt51951-customized-merge-logical-candidate",
             "nt51950-nt51951-standard-merge", "nt51951-ctrlram-replace-candidate",
         ];
         Assert.Equal(expectedBundles, bundleDirectories);

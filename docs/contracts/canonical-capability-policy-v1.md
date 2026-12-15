@@ -3,7 +3,7 @@
 `canonical-capability-policy-v1.json` is the sole publication and evidence policy for exact compiled capability routes. Its normative structure is `canonical-capability-policy-v1.schema.json`.
 
 The current policy admits 93 routes across `standard-merge`, `ab-merge`,
-`general-merge` and `ctrlram-replace`. The retirement in [ADR 0099](../adr/INDEX.md)
+`customized-merge` and `ctrlram-replace`. The retirement in [ADR 0099](../adr/INDEX.md)
 removes one NT51926 route and preserves all remaining decisions.
 
 ## NT51925 unverified authoring (owner direction 2026-10-14 01:20; PR4b, 2026-10-28)

@@ -16,7 +16,7 @@ internal static class GeneralTestDraftFactory
                 outputFillByte,
                 out GeneralMergeInitializer? initializer))
         {
-            throw new InvalidOperationException("Test input must contain a valid General Merge initializer.");
+            throw new InvalidOperationException("Test input must contain a valid Customized Merge initializer.");
         }
 
         GeneralMappingDraftState mappingDraft = GeneralAuthoringMappingUseCase.TryCreateGeneralMergeAuthoringDraft(

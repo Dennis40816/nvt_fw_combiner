@@ -1611,7 +1611,7 @@ def general_merge_checks(tree):
     }
     checked = 0
     for route in policy:
-        if route["workflowId"] != "general-merge":
+        if route["workflowId"] != "customized-merge":
             continue
         file = tree.ics[route["icId"]]
         recipe = recipes[route["routeId"]]
@@ -1619,7 +1619,7 @@ def general_merge_checks(tree):
         profile = read(
             ROOT / reference_inventory()["generalMergeProfiles"][route["icId"]]
         )
-        layout, _, _, _, _ = tree.select(file, "general-merge", facts)
+        layout, _, _, _, _ = tree.select(file, "customized-merge", facts)
         stages = profile["processorStages"]
         for item in layout["integrity"]:
             if "run" not in item:
@@ -1633,32 +1633,32 @@ def general_merge_checks(tree):
                 ),
                 "Integrity run absent from built-in processor stages: " + route["routeId"],
             )
-        result, _ = tree.resolve(file, "general-merge", facts)
+        result, _ = tree.resolve(file, "customized-merge", facts)
         source_bound = profile["inputSlots"][0]["acceptance"]["lengthRule"]
         lengths = [
             item for item in result["settings"] if item["id"] == "requested-output-length"
         ]
-        require(len(lengths) == 1, "General Merge declares one output length setting")
+        require(len(lengths) == 1, "Customized Merge declares one output length setting")
         setting = lengths[0]
         require(
             (int(setting["min-length"], 16), int(setting["max-length"], 16))
             == (source_bound["minimumBytes"], source_bound["maximumBytes"]),
-            "General Merge setting bounds differ from the source in-memory length contract",
+            "Customized Merge setting bounds differ from the source in-memory length contract",
         )
         require(
             result["naming"]["template"].replace("{ic}", route["icId"].lower())
             == profile["output"]["fileNameTemplate"],
-            "General Merge filename differs from the source profile",
+            "Customized Merge filename differs from the source profile",
         )
         require(
             result["user-mappings"][0]["root"] == "output-image"
             and result["user-mappings"][0]["overlap"] == "reject",
-            "General Merge must preserve the logical output space and reject overlap",
+            "Customized Merge must preserve the logical output space and reject overlap",
         )
         require(
             int(result["initial"]["length"], 16) == recipe["size"]
             and int(result["initial"]["fill"], 16) == recipe["fill"],
-            "General Merge baseline output extent/fill changed",
+            "Customized Merge baseline output extent/fill changed",
         )
         require(
             recipe["size"]
@@ -1669,7 +1669,7 @@ def general_merge_checks(tree):
             try:
                 tree.resolve(
                     file,
-                    "general-merge",
+                    "customized-merge",
                     {"ic-count": 1, "setting.requested-output-length": length},
                 )
             except ValueError as error:
@@ -1681,18 +1681,18 @@ def general_merge_checks(tree):
                 require(str(error) == expected, "Unexpected output length rejection: " + str(error))
             else:
                 raise ValueError(
-                    "Invalid General Merge output length accepted " + length
+                    "Invalid Customized Merge output length accepted " + length
                 )
         checked += 1
-    require(checked == 10, "Expected ten canonical General Merge recipes")
+    require(checked == 10, "Expected ten canonical Customized Merge recipes")
     pending = [
         r
         for r in tree.routes["routes"]
-        if r["workflow"].lower().replace(" ", "-").startswith("general-merge")
+        if r["workflow"].lower().replace(" ", "-").startswith("customized-merge")
     ]
     require(
         len(pending) == checked and all(r["status"] == "written" for r in pending),
-        "General Merge approval status drift",
+        "Customized Merge approval status drift",
     )
     return checked
 
@@ -2407,7 +2407,7 @@ def rejection_cases(tree):
         ("alias cannot conceal address", "0x40000", "0x40100"),
         (
             "alias cannot conceal naming template",
-            "{ic}-general-merge.bin",
+            "{ic}-customized-merge.bin",
             "changed.bin",
         ),
     ]:
@@ -2909,7 +2909,7 @@ def check_naming(naming, rule):
                 and not ("source-kind" in token and "from-fields" in token), "Invalid naming token source")
         require(bool(token.get("metadata-bindings")) == metadata == bool(token.get("metadata-space")),
                 "Invalid naming token metadata")
-    if rule == "general-merge":
+    if rule == "customized-merge":
         require(naming.get("rule-id") is None and naming.get("artifact-type") == "unspecified"
                 and naming.get("invalid-characters") == "reject" and len(tokens) == 1
                 and tokens[0].get("fact") == "compiled-ic" and tokens[0].get("formatter") == "lowercase"
@@ -3042,7 +3042,7 @@ def check_layouts(tree, doc, layouts):
             by_id(view["metadata"], "structure-id")
     physical = index(doc.get("physical-maps", []))
     props = family_schemas()["1.1"]["$defs"]["region"]["properties"]
-    logical = {link["layout"] for rule in doc["rules"] if rule["rule"] == "general-merge"
+    logical = {link["layout"] for rule in doc["rules"] if rule["rule"] == "customized-merge"
                for link in rule["plan-bindings"]}
     for layout in layouts:
         if layout["id"] in logical:
@@ -3151,7 +3151,7 @@ def check_publications(tree, rows, policy, envelopes):
         decisions = policies[row["route-id"]]
         require(decisions["authoring"]["value"] == "available", "Route unavailable for authoring: " + row["route-id"])
         publication = row.get("dynamic-publication", {})
-        require(("logical-family-id" not in publication or workflow == "general-merge")
+        require(("logical-family-id" not in publication or workflow == "customized-merge")
                 and (workflow == "ctrlram-replace" or not publication.keys() &
                      {"composite-profile-id", "report-metadata-routes", "memory-layout-routes"}),
                 "Invalid publication workflow")
@@ -3196,9 +3196,9 @@ def check_publications(tree, rows, policy, envelopes):
                 require(all(i["acceptance"]["length-rule"]["kind"] in
                             ("exact-bytes", "exact-resolved-map-capacity", "source-view-coverage")
                             for i in slots.values()), "Unsupported discovery length")
-            if workflow == "general-merge":
+            if workflow == "customized-merge":
                 require(plan["initial"]["kind"] == "blank" and not contract["access"] and not contract["views"],
-                        "General Merge must use a blank logical output")
+                        "Customized Merge must use a blank logical output")
             if workflow == "ab-merge":
                 roles = {i["role"] for i in slots.values()}
                 require(layout["banks"] and {"tp-a", "tp-b"} <= roles <= {"tp-a", "tp-b", "dp-ab", "ldc"},
@@ -3369,7 +3369,7 @@ def main(argv=None):
         tree.parameter_count,
     )
     print(
-        "PASS General Merge:",
+        "PASS Customized Merge:",
         general_merge_checks(tree),
         "baseline request extents retained; 10 owner-approved typed settings",
     )

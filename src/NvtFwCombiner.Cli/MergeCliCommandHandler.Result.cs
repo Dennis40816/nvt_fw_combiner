@@ -18,7 +18,7 @@ internal static partial class MergeCliCommandHandler
 
         if (reportWritten)
         {
-            await error.WriteLineAsync("General Merge failed; inspect the JSON report for issues.").ConfigureAwait(false);
+            await error.WriteLineAsync("Customized Merge failed; inspect the JSON report for issues.").ConfigureAwait(false);
             return;
         }
 
@@ -49,7 +49,7 @@ internal static partial class MergeCliCommandHandler
         TextWriter error)
     {
         await error.WriteLineAsync(
-            "General Merge failed; no JSON report was written. Issues:")
+            "Customized Merge failed; no JSON report was written. Issues:")
             .ConfigureAwait(false);
         await PrintReportIssuesAsync(issues, error).ConfigureAwait(false);
     }

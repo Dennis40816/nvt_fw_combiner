@@ -80,10 +80,7 @@ public sealed class HomeWorkflowCardVerticalAlignmentDiagnosticTests
                     .Where(static candidate =>
                         candidate.IsEffectivelyVisible && candidate.Classes.Contains("workflowCard")),
             ];
-            Assert.Equal(4, cards.Length);
-            Assert.DoesNotContain(page.GetVisualDescendants().OfType<TextBlock>(),
-                static text => text.IsEffectivelyVisible &&
-                    text.Text is "Customized Merge" or "Customized Replace");
+            Assert.Equal(5, cards.Length);
 
             foreach (Border card in cards)
             {

@@ -244,7 +244,7 @@ public sealed partial class PackageTrustBoundaryTests
         JsonObject selectedBundle = trustIndex["bundles"]!.AsArray()
             .Select(static node => node!.AsObject())
             .Single(static bundle =>
-                bundle["bundleDirectory"]!.GetValue<string>() == "nt51928-general-merge-logical-candidate")
+                bundle["bundleDirectory"]!.GetValue<string>() == "nt51928-customized-merge-logical-candidate")
             .DeepClone()
             .AsObject();
         trustIndex["bundles"] = new JsonArray(selectedBundle);
@@ -252,7 +252,7 @@ public sealed partial class PackageTrustBoundaryTests
         string workspace = CreateCaseWorkspace(batchRoot, EntryHashDriftCaseId);
         string sourceRoot = Path.Combine(workspace, "built-in");
         CopyDirectory(Path.Combine(Root.FullName, "profiles", "built-in"), sourceRoot);
-        string copiedBundleRoot = Path.Combine(sourceRoot, "nt51928-general-merge-logical-candidate");
+        string copiedBundleRoot = Path.Combine(sourceRoot, "nt51928-customized-merge-logical-candidate");
         using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(
             copiedBundleRoot,
             "profile-bundle.json")));
@@ -291,7 +291,7 @@ public sealed partial class PackageTrustBoundaryTests
         JsonObject selectedBundle = trustIndex["bundles"]!.AsArray()
             .Select(static node => node!.AsObject())
             .Single(static bundle =>
-                bundle["bundleDirectory"]!.GetValue<string>() == "nt51928-general-merge-logical-candidate")
+                bundle["bundleDirectory"]!.GetValue<string>() == "nt51928-customized-merge-logical-candidate")
             .DeepClone()
             .AsObject();
         trustIndex["bundles"] = new JsonArray(selectedBundle);
@@ -300,7 +300,7 @@ public sealed partial class PackageTrustBoundaryTests
         string workspace = CreateCaseWorkspace(batchRoot, caseId);
         string sourceRoot = Path.Combine(workspace, "built-in");
         CopyDirectory(Path.Combine(Root.FullName, "profiles", "built-in"), sourceRoot);
-        string bundleRoot = Path.Combine(sourceRoot, "nt51928-general-merge-logical-candidate");
+        string bundleRoot = Path.Combine(sourceRoot, "nt51928-customized-merge-logical-candidate");
         string manifestPath = Path.Combine(bundleRoot, "profile-bundle.json");
         JsonObject manifest = JsonNode.Parse(File.ReadAllText(manifestPath))!.AsObject();
         JsonObject entry = manifest["entries"]!.AsArray()

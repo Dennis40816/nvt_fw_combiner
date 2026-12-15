@@ -402,7 +402,7 @@ class OutputBaselineTests(unittest.TestCase):
     def test_input_only_missing_binding_is_unavailable_without_calling_executor(self):
         catalog = baseline.CanonicalInputs()
         catalog.recipes = {}
-        route = next(r for r in baseline.load_routes() if r["workflowId"] == "general-merge")
+        route = next(r for r in baseline.load_routes() if r["workflowId"] == "customized-merge")
         execute = mock.Mock()
         result = baseline.collect([route], catalog.prepare, execute, "a" * 40, "version")
         self.assertEqual(result["routes"][0]["status"], "input-unavailable")
@@ -840,7 +840,7 @@ class BaselineRecipeTests(unittest.TestCase):
                     self.assertEqual(baseline.synthetic_bytes(spec), baseline.synthetic_bytes(spec))
 
     def test_synthetic_input_paths_and_hashes_repeat_without_host_or_run_identity(self):
-        route = self.recipe_route("synthetic", "general-merge")
+        route = self.recipe_route("synthetic", "customized-merge")
         first, second = [], []
         request, missing = self.catalog.prepare(route, first)
         self.catalog.prepare(route, second)
@@ -852,7 +852,7 @@ class BaselineRecipeTests(unittest.TestCase):
             "size": 2, "sha256": hashlib.sha256(b"\x10\x11").hexdigest()})
 
     def test_synthetic_executor_materializes_in_test_area_and_detects_input_mutation(self):
-        route = self.recipe_route("synthetic", "general-merge")
+        route = self.recipe_route("synthetic", "customized-merge")
         inputs = []
         request, _ = self.catalog.prepare(route, inputs)
         executor = baseline.CliExecutor(Path("current.dll"), baseline.REPO.parent)
@@ -870,7 +870,7 @@ class BaselineRecipeTests(unittest.TestCase):
                     self.assertEqual(actual_route, route)
                     self.assertEqual(final, work / "final")
                     self.assertEqual(arguments, [
-                        "general-merge", "build", "--profile", route["icId"], "--size", "0x4", "--fill", "0x00",
+                        "customized-merge", "build", "--profile", route["icId"], "--size", "0x4", "--fill", "0x00",
                         "--mapping", f"0x0+0x1+0x2={work / 'source.bin'}"])
                     self.assertEqual(files[work / "source.bin"], b"\x10\x11")
                     if mutate:
@@ -914,11 +914,11 @@ class BaselineRecipeTests(unittest.TestCase):
                 baseline.load_recipes()
 
     def test_general_merge_constructs_existing_manual_cli_options(self):
-        route = self.recipe_route("synthetic", "general-merge")
+        route = self.recipe_route("synthetic", "customized-merge")
         request, missing = self.catalog.prepare(route, [])
         self.assertEqual(missing, [])
         self.assertEqual(request["arguments"], [
-            "general-merge", "build", "--profile", route["icId"], "--size", "0x4", "--fill", "0x00",
+            "customized-merge", "build", "--profile", route["icId"], "--size", "0x4", "--fill", "0x00",
             "--mapping", f"0x0+0x1+0x2=<synthetic:source.bin>"])
 
     def test_synthetic_standard_declares_capacity_pattern_and_cli_metadata(self):

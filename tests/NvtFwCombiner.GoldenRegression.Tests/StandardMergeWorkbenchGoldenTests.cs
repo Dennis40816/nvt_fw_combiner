@@ -164,8 +164,9 @@ public sealed class StandardMergeWorkbenchGoldenTests
         // 2026-12-12: retiring the Desay AB bindings changes the profile tree fingerprints in that custody.
         // 2026-12-12: the Customization Features table adds one embedded file (v3 item 54A, ADR 0096).
         // 2026-12-13: retiring General Replace removes its IC files from that custody (1.3.0 item 44).
+        // 2026-12-15: item 46 renames General Merge to Customized Merge; the renamed IC files change that custody.
         Assert.Equal(
-            "891acf0ad4a7357efd49269fbcc7bc71a47ed9ff4199b0d16a2cd0cc59af5c20",
+            "56894b82d508a853b51d47b0b8c273b08857fe98dbb4ca156126bcbc222e8bc6",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],

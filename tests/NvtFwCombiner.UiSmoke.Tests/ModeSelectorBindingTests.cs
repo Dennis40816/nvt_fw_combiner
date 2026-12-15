@@ -62,7 +62,7 @@ public sealed class ModeSelectorBindingTests
 
     /// <summary>A real user interaction on the production Merge selector publishes AB Code once.</summary>
     [AvaloniaFact]
-    public async Task ProductionMergeModeSelectorPointerSelectionPublishesAbCodeOnce()
+    public async Task ProductionMergeModeSelectorListsCustomizedAndPublishesAbCodeOnce()
     {
         MainWindowViewModel viewModel = await CreateViewModelAsync();
         viewModel.ShowMergeCommand.Execute(null);
@@ -88,8 +88,7 @@ public sealed class ModeSelectorBindingTests
                 window.GetVisualDescendants().OfType<ComboBox>(),
                 candidate => candidate.IsVisible && ReferenceEquals(candidate.DataContext, viewModel.Merge));
             Assert.Equal(ExperienceIds.StandardMerge, selector.SelectedItem);
-            Assert.DoesNotContain(ExperienceIds.GeneralMerge, selector.Items.Cast<string>());
-            Assert.Contains(ExperienceIds.GeneralMerge, viewModel.Merge.MergeModeChoices);
+            Assert.Equal(["standard-merge", "ab-merge", "customized-merge"], selector.Items.Cast<string>());
             object? originalItemsSource = selector.ItemsSource;
             Assert.NotNull(originalItemsSource);
             int modeActivityCount = viewModel.MessageCenter.ActivityItems.Count(static item =>

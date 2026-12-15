@@ -3,7 +3,7 @@
   "bundleId": "nt51928-ctrlram-replace-candidate",
   "bundleVersion": "1.1.13-tp-svn.1",
   "hashAlgorithm": "sha256-rfc8785-entry-array-v1",
-  "contentHash": "15dc32b15a69efb8b20b546cc0b61996988a77fa274f9860a567e6f847390889",
+  "contentHash": "c3f9ea370256f249b2cc2307b5678942a3ded72d9ee4949bb36d96e6b97e8a9f",
   "trustAnchorBindingId": "built-in-profile-bundle-v2",
   "entries": [
     {
@@ -11,7 +11,7 @@
       "kind": "schema",
       "path": "schemas/composition-profile-v2.schema.json",
       "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
-      "contentHash": "59fa0e240bdde76db530457219d5d41b2bcb47d90428fb48b8f94a83f516e051"
+      "contentHash": "965380ba196e6f610b103633b7704ae062e921e442adf5ad5d9f21697cd56e6e"
     },
     {
       "entryId": "firmware-family-v1-schema",

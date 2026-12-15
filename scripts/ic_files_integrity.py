@@ -64,17 +64,17 @@ def _proof(checker, tree, file, binding, link, declaration):
         require(declaration.get(key, []) == original.get(key, []), 'Preservation location differs from base fact' + fail)
     if plan['kind'] == 'ctrlram-replace' and layout.get('bank-processing'):
         return bank_proof(checker, tree, file, binding, link, layout, plan, fail)
-    if plan['kind'] == 'general-merge':
+    if plan['kind'] == 'customized-merge':
         require(not layout.get('bank-processing') and not layout['checks']
                 and all('run' not in i for i in layout['integrity'])
                 and all(not plan[phase] for phase in ['pre', 'steps', 'post']),
-                'General Merge must have no automatic writers or processors' + fail)
+                'Customized Merge must have no automatic writers or processors' + fail)
         require(plan['initial'] == {'kind': 'blank', 'fill': '0x0', 'length': {'extent': 'output'}}
                 and layout['size'] == {'setting': 'requested-output-length'}
                 and plan['uses-inputs'] == ['source']
                 and plan['user-mappings'] == [{'input': 'source', 'root': 'output-image',
                     'overlap': 'reject', 'length-policy': 'exact', 'on-protected': 'warn'}],
-                'General Merge must use logical fill and user mappings only' + fail)
+                'Customized Merge must use logical fill and user mappings only' + fail)
         inventory = checker.reference_inventory()['generalMergeProfiles']
         for ic in binding['ic-refs']:
             require(ic in inventory, 'No same-route built-in profile' + fail)
@@ -92,7 +92,7 @@ def _proof(checker, tree, file, binding, link, declaration):
                         {'spaceId': 'output-image', 'kind': 'output-image',
                          'capacity': {'kind': 'runtime-request'},
                          'initializer': {'kind': 'blank', 'fillByte': 0}}],
-                    'General Merge built-in has automatic CRC or non-logical output' + fail)
+                    'Customized Merge built-in has automatic CRC or non-logical output' + fail)
         return ['source'], []
     profile_id = binding['id'].split('@', 1)[0]
     profiles = [p for p in checker.builtin_documents() if isinstance(p, dict) and p.get('profileId') == profile_id]

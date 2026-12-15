@@ -7,7 +7,7 @@ This document expands the product rules summarized in `SPEC.md` section 7.5. The
 - **Standard Merge** and **AB Merge** apply profile-defined mappings to a blank image. AB Merge also applies its declared relocation and integrity stages.
 - **CtrlRAM Replace**: only named physical regions with owner `tp` and kind `ctrlram`, or approved
   groups composed only of those regions, are replaceable.
-- **General Merge**: input cardinality is extensible and every mapping compiles to standard operations over a blank image.
+- **Customized Merge**: input cardinality is extensible and every mapping compiles to standard operations over a blank image.
 - **Hex Editor**: follows ADR 0014. It is a raw in-memory BIN utility with no firmware support claim.
 
 An explicitly declared selection group may contain individually optional
@@ -40,7 +40,7 @@ source warns without blocking, ignores only the trailing bytes and preserves
 the same output; an incomplete required view remains blocking without padding.
 This profile-declared exception does not relax Common AB or Replace Reference
 capacity checks. Dummy DP supplies no DP input and gets no size warning.
-General Merge may explicitly author From File Start as a user mapping
+Customized Merge may explicitly author From File Start as a user mapping
 preset; that does not create another built-in firmware rule.
 
 FlashCode classification requires a resolved complete-container variant with

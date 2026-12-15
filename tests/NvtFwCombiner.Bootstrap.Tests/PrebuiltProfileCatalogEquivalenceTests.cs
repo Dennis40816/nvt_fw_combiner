@@ -147,7 +147,7 @@ public sealed class PrebuiltProfileCatalogEquivalenceTests
         Assert.Equal("prebuilt", first["source"]!.GetValue<string>());
         Assert.Null(first["reason"]);
         Assert.Equal("json", second["source"]!.GetValue<string>());
-        const string directory = "nt51923-nt51926-general-merge-logical-candidate";
+        const string directory = "nt51923-nt51926-customized-merge-logical-candidate";
         static string Error(JsonNode result)
         {
             return result["bundles"]!.AsArray()
@@ -223,7 +223,7 @@ internal sealed class CatalogProbeCopy : IDisposable
             _ = Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(RepositoryPaths.FromRepositoryRoot(relative), target);
         }
-        const string directoryName = "nt51923-nt51926-general-merge-logical-candidate";
+        const string directoryName = "nt51923-nt51926-customized-merge-logical-candidate";
         string bundles = Path.Combine(root, "profiles", "built-in");
         string manifestPath = Path.Combine(bundles, directoryName, "profile-bundle.json");
         JsonNode manifest = JsonNode.Parse(File.ReadAllText(manifestPath))!;

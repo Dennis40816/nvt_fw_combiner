@@ -49,13 +49,13 @@ public sealed partial class GeneralWorkflowTests
         }
     }
 
-    /// <summary>A completed General Merge preparation waits for resume or final revocation.</summary>
+    /// <summary>A completed Customized Merge preparation waits for resume or final revocation.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task GeneralMergePreparationWaitsForWindowDecision(bool finalClose)
     {
-        using var workspace = TempWorkspace.Create("w6a-general-merge-publication");
+        using var workspace = TempWorkspace.Create("w6a-customized-merge-publication");
         DelayedGeneralAuthoring? delayedAuthoring = null;
         using var uiThread = new UiThreadTestContext();
         try
@@ -102,11 +102,11 @@ public sealed partial class GeneralWorkflowTests
         }
     }
 
-    /// <summary>A superseded General Merge result cannot publish stale readiness on lease resume.</summary>
+    /// <summary>A superseded Customized Merge result cannot publish stale readiness on lease resume.</summary>
     [Fact]
     public async Task GeneralMergePreparationSupersededWhileSuspendedKeepsNewBlocker()
     {
-        using var workspace = TempWorkspace.Create("w6a-general-merge-supersede");
+        using var workspace = TempWorkspace.Create("w6a-customized-merge-supersede");
         DelayedGeneralAuthoring? delayedAuthoring = null;
         using var uiThread = new UiThreadTestContext();
         try
@@ -153,11 +153,11 @@ public sealed partial class GeneralWorkflowTests
         }
     }
 
-    /// <summary>General Merge command state and Memory Layout consume the same canonical admission result.</summary>
+    /// <summary>Customized Merge command state and Memory Layout consume the same canonical admission result.</summary>
     [Fact]
     public async Task GeneralMergeCanonicalAdmissionBlocksInvalidAndOverlappingMappings()
     {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-general-merge-admission");
+        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-customized-merge-admission");
         string firstPath = workspace.Write("first.bin", [0x10, 0x11, 0x12, 0x13]);
         string secondPath = workspace.Write("second.bin", [0x20, 0x21, 0x22, 0x23]);
         DelayedGeneralAuthoring? delayedAuthoring = null;
@@ -231,7 +231,7 @@ public sealed partial class GeneralWorkflowTests
     [Fact]
     public async Task RemovingTheOnlyGeneralMergeSourceOutlivesALateInspection()
     {
-        using var workspace = TempWorkspace.Create("general-merge-late-inspection");
+        using var workspace = TempWorkspace.Create("customized-merge-late-inspection");
         string path = workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]);
         DelayedGeneralAuthoring? delayedAuthoring = null;
         using var uiThread = new UiThreadTestContext();

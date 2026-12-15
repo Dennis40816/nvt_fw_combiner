@@ -57,8 +57,6 @@ internal sealed partial class ReplacePresentationViewModel
                     _stateBindings.IsWorkflowAuthorable(SelectedIc, mode)),
             ]);
 
-    public IReadOnlyList<string> VisibleReplaceModeChoices => WorkflowModeDisplayConverters.GetVisibleChoices(ReplaceModeChoices);
-
     public PlanningCardText ReplacePreview => Text.ReplacePreview;
 
     internal WindowPublicationLease? WindowPublication { get; set; }
@@ -345,7 +343,6 @@ internal sealed partial class ReplacePresentationViewModel
         if (includeModeChoices)
         {
             OnPropertyChanged(nameof(ReplaceModeChoices));
-            OnPropertyChanged(nameof(VisibleReplaceModeChoices));
         }
         OnPropertyChanged(nameof(ReplacePreview));
         OnPropertyChanged(nameof(SelectedReplaceModeDescription));

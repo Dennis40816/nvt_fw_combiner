@@ -167,11 +167,11 @@ public sealed class CliExecutionRefusalTests
         Assert.Equal(inputs, WorkspaceEntries(workspace));
     }
 
-    /// <summary>A catalog reload after General Merge preparation ends in a typed refusal, not an unhandled exception.</summary>
+    /// <summary>A catalog reload after Customized Merge preparation ends in a typed refusal, not an unhandled exception.</summary>
     [Fact]
     public async Task GeneralMergeCatalogReloadAfterPreparationIsATypedRefusal()
     {
-        using var workspace = TempWorkspace.Create("nfc-cli-refusal-general-merge");
+        using var workspace = TempWorkspace.Create("nfc-cli-refusal-customized-merge");
         CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var execution = new BeforeExecution(host.CompositionExecution, () =>
         {
@@ -194,7 +194,7 @@ public sealed class CliExecutionRefusalTests
             error,
             TestContext.Current.CancellationToken);
 
-        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, "general-merge", CatalogReloadMessage);
+        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, "customized-merge", CatalogReloadMessage);
     }
 
     /// <summary>A catalog reload after Standard Merge preparation ends in a typed refusal, not an unhandled exception.</summary>

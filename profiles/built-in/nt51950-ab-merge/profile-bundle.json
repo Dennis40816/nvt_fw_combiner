@@ -3,7 +3,7 @@
   "bundleId": "nt51950-ab-merge",
   "bundleVersion": "1.1.15-dp-regions.2",
   "hashAlgorithm": "sha256-rfc8785-entry-array-v1",
-  "contentHash": "ca9e992249652028db9666e1f02197d5b92a5f9a017854ab41c14a2774e108a1",
+  "contentHash": "72379edfe3f215fd9051984e330c339769c81a1df26fabddc27754bf8df5bc11",
   "trustAnchorBindingId": "built-in-profile-bundle-v2",
   "entries": [
     {
@@ -11,7 +11,7 @@
       "kind": "schema",
       "path": "schemas/composition-profile-v2.schema.json",
       "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
-      "contentHash": "ba4a4e38c24f790e023d4787ed82ff06fdcbc1d5a473f7f820363767891930f7"
+      "contentHash": "96187a299d970f11936462275db9d2c75f2ae5e9986d8baccb6e488335c3af4f"
     },
     {
       "entryId": "firmware-family-v1-schema",

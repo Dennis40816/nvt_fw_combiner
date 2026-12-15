@@ -277,14 +277,14 @@ internal static partial class CanonicalDynamicRouteInventory
             BuiltInV2RegistrationRegistry.GeneralMergeByIc.GetValueOrDefault(
                 identity.IcId) ??
             throw new InvalidDataException(
-                $"No General Merge definition matches route '{identity.RouteId}'.");
+                $"No Customized Merge definition matches route '{identity.RouteId}'.");
         _ = StringComparer.Ordinal.Equals(
                 identity.IcCountVariant,
                 "not-applicable") &&
             StringComparer.Ordinal.Equals(identity.MapVariant, "generic")
             ? true
             : throw new InvalidDataException(
-                $"General Merge route '{identity.RouteId}' has invalid logical-output axes.");
+                $"Customized Merge route '{identity.RouteId}' has invalid logical-output axes.");
 
         return Create(
             identity,

@@ -30,7 +30,7 @@ public static partial class CliApplication
         [
             .. selector.IcIds.SelectMany(selector.GetAuthorableWorkflowIds)
                 .Where(static workflow => workflow is ExperienceIds.StandardMerge or
-                    ExperienceIds.AbMerge or ExperienceIds.CtrlRamReplace)
+                    ExperienceIds.AbMerge or ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralMerge)
                 .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal),
         ];
         if (!options.Values.TryGetValue("--workflow", out string? workflowFilter))

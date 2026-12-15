@@ -22,7 +22,7 @@ public sealed class NvtEndFlagDeclarationTests
     private static readonly string[] PendingIcIds =
         ["NT51919", "NT51929", "NT51932"];
 
-    /// <summary>Standard/DP Replace/General Merge, CtrlRAM Replace and AB Merge all declare 0x36FFC.</summary>
+    /// <summary>Standard/DP Replace/Customized Merge, CtrlRAM Replace and AB Merge all declare 0x36FFC.</summary>
     [Theory]
     [InlineData("NT51950")]
     [InlineData("NT51951")]
@@ -32,7 +32,7 @@ public sealed class NvtEndFlagDeclarationTests
             DeclaredResolutions(icId);
 
         Assert.Contains(declared, static entry => entry.Workflow == "standard-merge");
-        Assert.Contains(declared, static entry => entry.Workflow == "general-merge");
+        Assert.Contains(declared, static entry => entry.Workflow == "customized-merge");
         Assert.Contains(declared, static entry => entry.Workflow == "ctrlram-replace");
         Assert.Contains(declared, static entry => entry.Workflow == "ab-merge");
         Assert.All(declared, entry => Assert.Equal(Nt5195xEndFlag,

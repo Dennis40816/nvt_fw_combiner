@@ -103,7 +103,7 @@ public sealed class AbCtrlRamReferencePlanTests
         Assert.Equal([new ByteRange(0x4A100, 4), new ByteRange(0x4A110, 4),
             new ByteRange(0x4A130, 4)], plan.Plan.OrderedOperations[^1].ExternalProcessorInvocation!.AllowedWriteRanges);
         CompiledComposition compiled = V2CompositionPlanCompiler.CompileAbRuntimeReferenceReplace(plan);
-        RuntimeReferenceCompilationProof proof = RuntimeReferenceCompilationProof.CreateBankReplace(compiled,
+        var proof = RuntimeReferenceCompilationProof.CreateBankReplace(compiled,
             new Dictionary<string, LegacyCombinerPostbuildCommandPlan> { ["b-bank"] = command });
         Assert.Contains("bank-definition:" + binding.Definition.ContentHash,
             proof.ValidateAndGetSemanticBindings(compiled));
@@ -183,7 +183,7 @@ public sealed class AbCtrlRamReferencePlanTests
         Assert.DoesNotContain(plan.Plan.OrderedOperations, operation => operation.TargetRange.Start >=
             2L * bankLength || operation.TargetRange.EndExclusive > 2L * bankLength);
         CompiledComposition compiled = V2CompositionPlanCompiler.CompileAbRuntimeReferenceReplace(plan);
-        RuntimeReferenceCompilationProof proof = RuntimeReferenceCompilationProof.CreateBankReplace(compiled,
+        var proof = RuntimeReferenceCompilationProof.CreateBankReplace(compiled,
             new Dictionary<string, LegacyCombinerPostbuildCommandPlan> { ["b-bank"] = command });
         Assert.Contains("bank-definition:" + definition.ContentHash,
             proof.ValidateAndGetSemanticBindings(compiled));
@@ -388,7 +388,7 @@ public sealed class AbCtrlRamReferencePlanTests
         byte[] frozen = [.. original];
         V2RuntimeReferenceBankReplacePlan prepared = Prepare(original, Requests(selectA, selectB));
         original[0x3000] ^= 0xFF;
-        var source = new byte[] { 0xA5 };
+        byte[] source = [0xA5];
         var calls = new List<string>();
         CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(prepared.Plan,
             prepared.CreateExecutionInput(new Dictionary<string, byte[]> { ["source"] = source }),
@@ -571,9 +571,9 @@ public sealed class AbCtrlRamReferencePlanTests
                 processorProtocolPlan: toolPlan.ProtocolPlan),
         })];
         V2RuntimeReferenceBankReplacePlan prepared = Prepare(original, requests);
-        using TempWorkspace workspace = TempWorkspace.Create("nfc-ab-bank-real-tool");
+        using var workspace = TempWorkspace.Create("nfc-ab-bank-real-tool");
         string toolRoot = Path.Combine(RepositoryPaths.FindRepositoryRoot(), "external-tools");
-        using JsonDocument manifestJson = JsonDocument.Parse(File.ReadAllText(Path.Combine(toolRoot, "legacy-combiner", "1.14.0", "manifest.json")));
+        using var manifestJson = JsonDocument.Parse(File.ReadAllText(Path.Combine(toolRoot, "legacy-combiner", "1.14.0", "manifest.json")));
         JsonElement m = manifestJson.RootElement;
         string S(string name)
         {
@@ -696,12 +696,12 @@ public sealed class AbCtrlRamReferencePlanTests
         IReadOnlyList<V2RuntimeReferenceBankReplaceRequest> requests, CompiledComposition? layoutOverride = null)
     {
         TrustedProfileBundleCatalog ab = V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
-            "nt51919-nt51929-nt51932-ab-merge", "f082c1b93f895aedd8b1614c860c7da4d1e93c5a2a91366b9b4348cc71b1ca39");
+            "nt51919-nt51929-nt51932-ab-merge", "69b6086976d6fe01b2320df4e41199734f72335578d36934d9bacf10387b59e1");
         V2CompositionPlanCompileResult compiled = ab.Compile("nt51929-ab-merge", "0.4.0", "NT51929", ExperienceIds.AbMerge,
             0x80000, null, [], selectedInputSlotIds: ["dp-ab-input"]);
         Assert.True(compiled.IsCompiled);
         TrustedProfileBundleCatalog local = V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
-            "nt51929-ctrlram-replace-candidate", "27783ca3eb047c831675a0139a3bc624df20238e168debe46c1ab2a7c93fd4fa");
+            "nt51929-ctrlram-replace-candidate", "bdec5096348bf27252da214b4d5367d36978d0e2c0a5ff3d7d37ca20151c30d4");
         BankReferenceReplaceDefinition definition = ab.CreateBankReplaceDefinition(local, "NT51929",
             "nt51929-ab-merge", "0.4.0", "nt51929-ab-merge-512k",
             "nt51929-ctrlram-replace-fw200-single", "0.3.0", "nt51929-ctrlram-fw200-single-full-flash");

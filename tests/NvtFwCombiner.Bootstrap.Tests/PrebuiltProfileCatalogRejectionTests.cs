@@ -144,7 +144,7 @@ public sealed class PrebuiltProfileCatalogRejectionTests
     {
         ArgumentNullException.ThrowIfNull(pack);
         using CatalogProbeCopy copy = new();
-        string path = Path.Combine(copy.Root, "profiles", "built-in", "nt51923-nt51926-general-merge-logical-candidate", "profile-bundle.json");
+        string path = Path.Combine(copy.Root, "profiles", "built-in", "nt51923-nt51926-customized-merge-logical-candidate", "profile-bundle.json");
         JsonNode manifest = JsonNode.Parse(File.ReadAllText(path))!;
         string original = manifest["bundleId"]!.GetValue<string>();
         manifest["bundleId"] = "edited-bundle-identity";
@@ -154,12 +154,12 @@ public sealed class PrebuiltProfileCatalogRejectionTests
         AssertSource(result, pack == "intact" ? "prebuilt" : "json", pack == "intact" ? 0 : 1);
         Assert.True(result["parents"] is JsonArray, result.ToJsonString());
         JsonNode[] parents = [.. result["parents"]!.AsArray().Where(p =>
-            p!["ProfileId"]!.GetValue<string>() is "nt51923-general-merge-logical-candidate" or "nt51926-general-merge-logical-candidate").Select(p => p!)];
+            p!["ProfileId"]!.GetValue<string>() is "nt51923-customized-merge-logical-candidate" or "nt51926-customized-merge-logical-candidate").Select(p => p!)];
         Assert.Equal(2, parents.Length);
         Assert.All(parents, p => Assert.Equal(pack == "intact" ? original : "edited-bundle-identity", p["BundleId"]!.GetValue<string>()));
     }
 
-    /// <summary>M2/M5 distinguish unopened General Merge damage from a required cold-publication failure.</summary>
+    /// <summary>M2/M5 distinguish unopened Customized Merge damage from a required cold-publication failure.</summary>
     [Theory]
     [InlineData("intact")]
     [InlineData("absent")]
@@ -167,7 +167,7 @@ public sealed class PrebuiltProfileCatalogRejectionTests
     public async Task M2M5OnDemandDamageFailsOnlyWhenJsonBundleIsOpened(string pack)
     {
         using var copy = new CatalogProbeCopy();
-        const string directory = "nt51923-nt51926-general-merge-logical-candidate";
+        const string directory = "nt51923-nt51926-customized-merge-logical-candidate";
         File.WriteAllText(Path.Combine(copy.Root, "profiles", "built-in", directory, "profile-bundle.json"), "{}");
         SetPack(copy, pack);
         JsonNode result = await copy.RunAsync();
@@ -338,7 +338,7 @@ public sealed class PrebuiltProfileCatalogRejectionTests
         JsonNode header = JsonNode.Parse(pack.AsSpan(12, size))!;
         byte[] body = pack[(12 + size)..];
         mutate(header, body);
-        using JsonDocument document = JsonDocument.Parse(header.ToJsonString());
+        using var document = JsonDocument.Parse(header.ToJsonString());
         byte[] encoded = PrebuiltProfileCatalogCanonicalJson.Encode(document.RootElement);
         byte[] changed = new byte[12 + encoded.Length + body.Length];
         "NFCPBCAT"u8.CopyTo(changed);
