@@ -35,6 +35,12 @@ changes.
 Duplication: copies added 1 (`_INX` naming, one shared owner); copies removed 1 (footer lowering).
 Footer algorithms added 0, removed 0.
 
+A second review of the branch found three footer-on defects. A TP-only CtrlRAM Replace output got
+a footer, because the declaration listed the `-tp-work` routes and that output names no artifact
+type. The declaration now lists the 70 FlashCode routes only. A bundle with custom names dropped
+those names when the footer mark was added. The Report hex diff refused a snapshot because the
+payload is 16 bytes shorter than the reported output. Each has a test or a guarded comment.
+
 ## Review
 
 Static review by the implementation runtime: two rounds, last round PASS-WITH-HUMAN-GATE. Local

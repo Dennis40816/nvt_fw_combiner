@@ -50,15 +50,17 @@ def tree():
     return checker.Tree(checker.HERE)
 
 
-def test_declared_routes_are_every_retained_flashcode(tree):
+def test_declared_routes_are_every_retained_flashcode_route(tree):
     assert vendors.validate(tree, checker.require) == 1
     declaration = tree.documents[DECLARATION]
     capability, = declaration["vendor-capabilities"]
     assert declaration["vendors"] == [{"id": "inx", "kind": "panel-maker", "display-name": "INX"}]
     routes = [route for path, document in tree.documents.items()
               if path.startswith("catalog/") for route in document["routes"]]
-    assert set(capability["route-refs"]) == {route["route-id"] for route in routes}
-    assert len(capability["route-refs"]) == 93
+    # A TP-only work route writes no FlashCode, so it declares no footer.
+    assert set(capability["route-refs"]) == {
+        route["route-id"] for route in routes if "-tp-work" not in route["route-id"]}
+    assert len(capability["route-refs"]) == 70
 
 
 @pytest.mark.parametrize("field,value,message", [

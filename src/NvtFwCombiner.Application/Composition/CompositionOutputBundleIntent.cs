@@ -41,11 +41,18 @@ public sealed class CompositionOutputBundleIntent
         }
     }
 
+    private CompositionOutputBundleIntent(CompositionOutputBundleIntent source, VendorFooterDefinition footer)
+    {
+        Admission = source.Admission;
+        ParentDirectory = source.ParentDirectory;
+        FolderName = source.FolderName;
+        PreparedOutputName = VendorFooterOutputNaming.Apply(source.PreparedOutputName, footer);
+        AdditionalDelivery = source.AdditionalDelivery?.WithVendorFooter(footer);
+    }
+
     internal CompositionOutputBundleIntent WithVendorFooter(VendorFooterDefinition footer)
     {
-        return new(Admission, ParentDirectory, FolderName, AdditionalDelivery?.DeliveryKind,
-            PreparedOutputName.Summary?.IsExplicitOverride == true ? OutputFileName : null,
-            AdditionalDelivery?.FileNameIsOverride == true ? AdditionalDelivery.FileName : null, footer);
+        return new(this, footer);
     }
 
     internal CompositionOutputBundleAdmission Admission { get; }

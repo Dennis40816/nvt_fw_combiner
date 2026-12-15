@@ -9,12 +9,12 @@ internal sealed partial class IcBuiltInFirmwareSource
 {
     // Preparation entry point only. The production dialog/session lifetime is wired separately.
     internal (IReadOnlyList<VendorChoice> Vendors, IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> Capabilities)
-        ReadVendorOptions(string icId, string workflowId)
+        ReadVendorOptions(string routeId)
     {
         IcRuleCatalog catalog = Catalog.Require();
-        HashSet<string> routes = [.. catalog.PublishedRoutes.Where(route =>
-            route.Publication.Axes.IcId == icId && route.Publication.Axes.WorkflowId == workflowId).Select(static route => route.RouteId)];
-        IcVendorCapability[] declarations = [.. catalog.VendorCapabilities.Where(capability => capability.RouteIds.Any(routes.Contains))];
+        IcVendorCapability[] declarations = [.. catalog.VendorCapabilities.Where(capability => capability.RouteIds.Contains(routeId))];
+        // A route without a declared footer, such as a TP-only work output, offers nothing.
+        IcCatalogRouteAxes? axes = catalog.PublishedRoutes.FirstOrDefault(route => route.RouteId == routeId)?.Publication.Axes;
         VendorChoice[] vendors = [.. declarations.DistinctBy(static capability => capability.VendorId).Select(static capability =>
             new VendorChoice(capability.VendorId, capability.VendorKind switch
             {
@@ -31,7 +31,8 @@ internal sealed partial class IcBuiltInFirmwareSource
             {
                 VendorOptionChoice[] choices = [.. capability.Methods.Select(method => new VendorOptionChoice(
                     method.Algorithm, method.Algorithm, capability.VerifiedCombinations.Any(combination =>
-                        combination.IcId == icId && combination.WorkflowId == workflowId && combination.Methods.Contains(method.Algorithm))))];
+                        combination.IcId == axes?.IcId && combination.WorkflowId == axes.WorkflowId &&
+                        combination.Methods.Contains(method.Algorithm))))];
                 declared.Add(new VendorCapability(capability.Id, VendorFooterOptionIds.TypeId, VendorFooterOptionIds.TitleKey, true, null,
                     Array.AsReadOnly<VendorSetting>([
                         new VendorToggleSetting(VendorFooterOptionIds.Enabled, false, true, null),

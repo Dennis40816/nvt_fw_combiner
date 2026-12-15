@@ -17,7 +17,12 @@ public sealed partial class VendorFooterSharedHostTests
         {
             IcCatalogRouteAxes axes = route.Publication.Axes;
             (IReadOnlyList<VendorChoice> vendors, IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> capabilities) =
-                Source.ReadVendorOptions(axes.IcId, axes.WorkflowId);
+                Source.ReadVendorOptions(route.RouteId);
+            if (route.RouteId.Contains("-tp-work", StringComparison.Ordinal))
+            {
+                Assert.Empty(vendors);
+                continue;
+            }
             Assert.Equal("inx", Assert.Single(vendors).Id);
             VendorCapability capability = Assert.Single(capabilities["inx"]);
             Assert.True(capability.IsAvailable);

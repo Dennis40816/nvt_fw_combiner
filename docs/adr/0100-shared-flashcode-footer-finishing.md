@@ -54,6 +54,10 @@ are removed at the next planned re-pin. Keep the current input readers, CLI
 option, Presentation and production vendor-session wiring outside this slice.
 General Replace remains retired under ADR 0099.
 
+A TP-only CtrlRAM work route writes no FlashCode. The footer declaration therefore
+lists no `-tp-work` route, so a request on one resolves to
+`profile.ic.vendor-footer.route-not-declared`.
+
 Narrow tests cover complete off/on outputs, immutable reference and replacement
 ranges, AB independent footers and receipts in loose/bundle delivery, filename
 preflight and declared verification projection. The local evidence and remaining

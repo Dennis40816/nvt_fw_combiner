@@ -53,6 +53,19 @@ public sealed partial class IcVendorOptionsDeclarationTests
         Assert.Equal(expected, issue?.Code);
     }
 
+    /// <summary>A TP-only work output is not a FlashCode and declares no footer.</summary>
+    [Fact]
+    public void TpOnlyRoutesDeclareNoFooter()
+    {
+        IcRuleCatalog catalog = LoadFooterCatalog();
+        string[] tpOnly = [.. catalog.PublishedRoutes.Select(static route => route.RouteId)
+            .Where(static id => id.Contains("-tp-work", StringComparison.Ordinal))];
+        Assert.NotEmpty(tpOnly);
+        Assert.All(tpOnly, routeId => Assert.Equal("profile.ic.vendor-footer.route-not-declared",
+            IcContractProjector.ResolveVendorFooter(catalog, routeId,
+                new VendorFooterIntent("inx", "inx-footer", "checksum32")).Issue?.Code));
+    }
+
     private static IcRuleCatalog LoadFooterCatalog()
     {
         return IcFileAssertions.Success(IcFileTreeLoader.Load(Snapshot()));
