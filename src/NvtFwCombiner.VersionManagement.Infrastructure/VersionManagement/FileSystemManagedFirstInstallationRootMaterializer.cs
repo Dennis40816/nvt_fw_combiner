@@ -51,12 +51,10 @@ public sealed partial class FileSystemManagedFirstInstallationRootMaterializer :
         IProgress<ManagedFirstInstallationProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(payload);
-        if (payload is not CoreExperienceDependencies.PayloadCapture capture)
-        {
-            return new(null, ManagedFirstInstallationMaterializationIssue.SourceChanged);
-        }
-        return _translation.ToNfc(await _materializer.MaterializeAsync(managedRoot, statePathIdentity,
-            capture.Source, _translation.ToCore(candidate), _translation.ToCore(seed),
-            progress is null ? null : new CoreExperienceDependencies.SetupProgress(progress), cancellationToken).ConfigureAwait(false));
+        return payload is not CoreExperienceDependencies.PayloadCapture capture
+            ? new(null, ManagedFirstInstallationMaterializationIssue.SourceChanged)
+            : _translation.ToNfc(await _materializer.MaterializeAsync(managedRoot, statePathIdentity,
+                capture.Source, _translation.ToCore(candidate), _translation.ToCore(seed),
+                progress is null ? null : new CoreExperienceDependencies.SetupProgress(progress), cancellationToken).ConfigureAwait(false));
     }
 }

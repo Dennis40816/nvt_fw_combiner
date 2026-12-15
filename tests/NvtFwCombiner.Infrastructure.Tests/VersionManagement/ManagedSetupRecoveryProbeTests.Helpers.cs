@@ -136,7 +136,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         ManagedFirstInstallationMaterializationResult result = await new FileSystemManagedFirstInstallationRootMaterializer().MaterializeAsync(
             root, state, payload, candidate, ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(admission), TestContext.Current.CancellationToken);
         Assert.Equal(ManagedFirstInstallationMaterializationIssue.None, result.Issue);
-        using IManagedPromotedFirstInstallation installation = Assert.IsAssignableFrom<IManagedPromotedFirstInstallation>(result.Installation);
+        using IManagedPromotedFirstInstallation installation = Assert.IsType<IManagedPromotedFirstInstallation>(result.Installation, exactMatch: false);
         if (recordBootstrapLaunch)
         {
             Assert.Equal(ManagedFirstInstallationTransactionIssue.None, await installation.RecordBootstrapLaunchAsync(TestContext.Current.CancellationToken));

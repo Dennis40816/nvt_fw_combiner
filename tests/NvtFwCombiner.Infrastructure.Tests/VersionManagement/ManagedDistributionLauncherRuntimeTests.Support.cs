@@ -38,7 +38,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         ManagedDistributionPayloadCaptureResult captured = await source.CaptureExactAsync(
             Assert.IsType<ManagedDistributionPayloadIdentity>(inspected.Identity), TestContext.Current.CancellationToken);
         Assert.Equal(ManagedDistributionPayloadIssue.None, captured.Issue);
-        return Assert.IsAssignableFrom<IManagedDistributionPayloadCapture>(captured.Capture);
+        return Assert.IsType<IManagedDistributionPayloadCapture>(captured.Capture, exactMatch: false);
     }
 
     private static ManagedDistributionPayloadIdentity PayloadIdentity(
