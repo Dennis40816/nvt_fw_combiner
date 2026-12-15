@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
 using System.ComponentModel;
+using Nvt.Core.Avalonia.Shell;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
@@ -30,32 +31,13 @@ public sealed partial class MainWindow
                 await WaitForRunIdleAsync(viewModel.RunSession, cancellationToken);
             }
             while (!await TryRunWarmupStepAsync(
-                () => MaterializeContent(host, context),
+                () => PageHost.MaterializeContent(host, context),
                 viewModel.RunSession,
                 isCurrent,
                 trace,
                 cancellationToken));
             progress(index + 1, views.Length);
         }
-    }
-
-    private static void MaterializeContent(ContentControl host, object dataContext)
-    {
-        if (host.Content is not null)
-        {
-            return;
-        }
-
-        Control? content = host.ContentTemplate?.Build(dataContext);
-        if (content is null)
-        {
-            LoadContent(host, shouldLoad: true, dataContext);
-            return;
-        }
-
-        content.DataContext = dataContext;
-        host.ContentTemplate = null;
-        host.Content = content;
     }
 
     private async Task<bool> TryRunWarmupStepAsync(
