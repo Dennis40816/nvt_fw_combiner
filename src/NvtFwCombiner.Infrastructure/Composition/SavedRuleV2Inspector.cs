@@ -33,7 +33,7 @@ internal static class SavedRuleV2Inspector
                     root,
                     SavedRuleSchemaTokens.CompositionKindMerge,
                     ExperienceIds.GeneralMerge)
-                    ? InspectGeneralMerge(path, root, icSource)
+                    ? InspectGeneralMerge(root, icSource)
                     : Failed(
                         SavedRuleIssueCodes.V2ContractInvalid,
                         "Saved Rule v2 requires one supported compositionKind/sourceExperienceId pair.");
@@ -67,7 +67,6 @@ internal static class SavedRuleV2Inspector
     }
 
     private static SavedRuleV2InspectionResult InspectGeneralMerge(
-        string path,
         JsonElement root,
         IcBuiltInFirmwareSource? icSource)
     {
@@ -91,23 +90,9 @@ internal static class SavedRuleV2Inspector
                             registration.ProfileId))
                     .DistinctBy(static candidate => candidate.ParentBinding),
             ];
-        if (matches.Length != 1)
-        {
-            return ParentUnavailable(profileId!);
-        }
-
-        SavedRuleV2GeneralMergeAdmissionContext context = matches[0];
-        SavedRuleV2DraftLoadResult<GeneralMergeDraftState> load =
-            SavedRuleV2GeneralMergeDraftLoader.Load(
-                path,
-                CreatePlaceholderBindings(root, context.InputPolicies),
-                context);
-        return load.IsValid
-            ? new SavedRuleV2InspectionResult(
-                load.ExecutionIdentity,
-                load.Draft!.Mappings,
-                [])
-            : new SavedRuleV2InspectionResult(null, null, load.Issues);
+        return matches.Length == 1
+            ? SavedRuleV2GeneralMergeDraftLoader.Load(root, matches[0])
+            : ParentUnavailable(profileId!);
     }
 
     private static bool TryReadParentProfileId(
@@ -147,33 +132,6 @@ internal static class SavedRuleV2Inspector
             root.TryGetProperty("sourceExperienceId", out JsonElement experience) &&
             experience.ValueKind == JsonValueKind.String &&
             StringComparer.Ordinal.Equals(experience.GetString(), experienceId);
-    }
-
-    private static Dictionary<string, string> CreatePlaceholderBindings(
-        JsonElement root,
-        IReadOnlyList<SavedRuleV2ParentInputPolicy> inputPolicies)
-    {
-        var bindings = inputPolicies.ToDictionary(
-            static policy => policy.SlotId,
-            static policy => policy.SlotId,
-            StringComparer.Ordinal);
-        if (root.TryGetProperty("slotTemplates", out JsonElement templates) &&
-            templates.ValueKind == JsonValueKind.Array)
-        {
-            foreach (JsonElement template in templates.EnumerateArray())
-            {
-                if (template.ValueKind == JsonValueKind.Object &&
-                    template.TryGetProperty("slotTemplateId", out JsonElement idElement) &&
-                    idElement.ValueKind == JsonValueKind.String &&
-                    !string.IsNullOrWhiteSpace(idElement.GetString()))
-                {
-                    string id = idElement.GetString()!;
-                    _ = bindings.TryAdd(id, id);
-                }
-            }
-        }
-
-        return bindings;
     }
 
     private static SavedRuleV2InspectionResult ParentUnavailable(string profileId)
