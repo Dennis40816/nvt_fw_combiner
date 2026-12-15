@@ -28,16 +28,72 @@ public sealed class MemoryCoverageLegendTests
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, dark: darkChinese, chinese: darkChinese);
         await host.LoadAbAsync("NT51950", "nt51950-ab-boe-d82t80");
         MemoryCoverageSegmentViewModel[] raw = [.. host.Model.Segments];
-        MemoryCoverageSegmentViewModel[] rows = [.. host.Model.Rows.SelectMany(static row => row.Members)];
-        Assert.Equal([(0L, 0xA000L), (0xA000L, 0x37000L), (0x37000L, 0x4A000L), (0x4A000L, 0x77000L), (0x77000L, 0x80000L)],
-            rows.Select(static row => (row.RangeStart!.Value, row.RangeEndExclusive!.Value)));
-        Assert.Equal([MemoryCoverageFillRole.Dp, MemoryCoverageFillRole.Tp, MemoryCoverageFillRole.Dp, MemoryCoverageFillRole.TpBackup, MemoryCoverageFillRole.Dp],
-            rows.Select(static row => row.FillRole));
-        Assert.Equal(rows[1].ContentArtifactIdentity, rows[3].ContentArtifactIdentity);
-        Assert.NotEqual(rows[0].ContentArtifactIdentity, rows[1].ContentArtifactIdentity);
-        Assert.Equal(raw, rows.SelectMany(static row => row.DisplayParts.Count == 0 ? [row] : row.DisplayParts));
-        Assert.Equal(raw.SelectMany(static row => row.ProcessingFacts).Distinct(), rows.SelectMany(static row => row.ProcessingFacts).Distinct());
+        Assert.Equal(["DP AB", "TP A", "TP B"], host.Model.Rows.Select(static row => row.Title));
+        Assert.Equal(3, host.Panel.FindControl<Canvas>("LayoutBar")!.Children.Count);
+        Assert.Equal(3, OutputLayoutPanelTestHost.LinesOf(host.Panel).Length);
+        Assert.Equal(host.Model.Rows[1].Members[0].ContentArtifactIdentity, host.Model.Rows[2].Members[0].ContentArtifactIdentity);
+        Assert.NotSame(host.LineFor(host.Model.Rows[1].Members[0]), host.LineFor(host.Model.Rows[2].Members[0]));
+        Assert.Equal(raw, host.Model.Rows.SelectMany(static row => row.Members).OrderBy(static part => part.RangeStart));
+        host.Open(host.Model.Rows[0].Members[0]);
+        Assert.Equal(3, host.Panel.GetVisualDescendants().OfType<CtrlRamZoomBar>().Count());
+        IReadOnlyList<OutputLayoutArea> areas = host.Model.DisplayAreas;
+        Assert.Equal(host.Model.InputAreas!.Values, areas.Select(static area => area.Input));
+        Assert.Equal([("dp-ab-input", 0L, 0x26000L), ("tp-a-input", 0x26000L, 0x2D000L), ("tp-b-input", 0x53000L, 0x2D000L)],
+            areas.Select(static area => (area.Input.SourceSlotId, area.DisplayOffset, area.Length)));
+        Assert.Equal([(0L, 0xA000L, 0L), (0x37000L, 0x4A000L, 0xA000L), (0x77000L, 0x80000L, 0x1D000L)],
+            areas[0].Ranges.Select(static part => (part.Output.Range.Start, part.Output.Range.EndExclusive, part.DisplayOffset)));
+        Assert.Equal(raw, areas.SelectMany(static area => area.Ranges).OrderBy(static part => part.Output.Range.Start)
+            .SelectMany(static part => part.Members));
+        Assert.All(areas, area => Assert.Equal(area.Input.OutputRanges, area.Ranges.Select(static part => part.Output)));
         Assert.Empty(host.Shell.Reports.ReportHistoryEntries);
+    }
+
+    /// <summary>One physical issue can cross file boundaries and move to separate positions on the rail.</summary>
+    [AvaloniaFact]
+    public async Task ByFileIssuesUseEachPhysicalIntersectionAfterResize()
+    {
+        using var workspace = TempWorkspace.Create("ab-issue-ranges");
+        await using MergeOutputLayoutTestHost merge = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await merge.LoadAbAsync("NT51950", "nt51950-ab-boe-d82t80");
+        using OutputLayoutPanelTestHost host = new(merge.Model);
+        string space = merge.Model.Segments[0].AddressSpaceId!;
+        host.Panel.SelectedIssueRanges = [new(space, 0x76000, 0x77001), new("source", 0, 1)];
+        foreach (int width in new[] { 960, 1280 })
+        {
+            host.Window.Width = width;
+            host.Layout();
+            Canvas highlights = host.Panel.FindControl<Canvas>("LayoutIssueHighlights")!;
+            Control[] markers = [.. highlights.Children.OrderBy(Canvas.GetLeft)];
+            Assert.Equal(2, markers.Length);
+            Assert.Equal(highlights.Bounds.Width * 0x1D000 / 0x80000, Canvas.GetLeft(markers[0]), 5);
+            Assert.Equal(3, markers[0].Width);
+            Assert.Equal(highlights.Bounds.Width * 0x7F000 / 0x80000, Canvas.GetLeft(markers[1]), 5);
+        }
+        host.Panel.SelectedIssueRanges = [];
+        Assert.Empty(host.Panel.FindControl<Canvas>("LayoutIssueHighlights")!.Children);
+    }
+
+    /// <summary>One TP display share retains both contributors to the Standard overlay.</summary>
+    [AvaloniaFact]
+    public async Task StandardSharedWindowCountsOnceAndKeepsBothSources()
+    {
+        using var workspace = TempWorkspace.Create("standard-shared-window");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadStandardAsync("NT51950", "51950-dp-256k");
+        OutputLayoutPanelModel model = host.Model;
+        MemoryLayoutSnapshot layout = host.Shell.Merge.OutputLayout.Current.Layout!;
+        Assert.Same(layout.InputAreas, model.InputAreas);
+        Assert.Equal([("dp-input", 0L, 0x13000L), ("tp-input", 0x13000L, 0x2D000L)],
+            model.DisplayAreas.Select(static area => (area.Input.SourceSlotId, area.DisplayOffset, area.Length)));
+        MemoryLayoutSegment shared = Assert.Single(layout.AfterSegments, static segment => segment.Range.Contains(0xA000));
+        Assert.Null(shared.ContentSource);
+        Assert.Equal(["dp-input", "tp-input"], shared.ContributingOperations
+            .SelectMany(static step => step.ExclusiveMergeSlots).Select(static slot => slot.SourceSpaceId));
+        (Domain.Firmware.FirmwareAddressedRange? Output, long DisplayOffset, IReadOnlyList<MemoryCoverageSegmentViewModel>? Members) = Assert.Single(model.DisplayAreas[1].Ranges);
+        MemoryCoverageSegmentViewModel member = Assert.Single(Members, segment => segment.RangeStart == shared.Range.Start);
+        Assert.Same(Assert.Single(model.Segments, segment => segment.RangeStart == shared.Range.Start), member);
+        Assert.Equal("DP BIN + TP BIN", member.SourceLabel);
+        Assert.Equal(layout.Capacity, model.DisplayAreas.Sum(static area => area.Length));
     }
 
     /// <summary>Actual CtrlRAM keeps section context, partial focus and exact raw content ownership under the shared legend.</summary>
@@ -70,6 +126,9 @@ public sealed class MemoryCoverageLegendTests
                 static control => control.IsEffectivelyVisible);
             OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
             Assert.Same(model, panel.Model);
+            Assert.Equal(MemoryLayoutFactStatus.Unavailable, model.InputAreas!.Status);
+            Assert.Equal(MemoryLayoutFactUnavailableReason.NotDeclared, model.InputAreas.UnavailableReason);
+            Assert.Empty(model.DisplayAreas);
             Assert.All(model.Segments, static section => Assert.Null(section.ContentArtifactIdentity));
             Assert.Contains(model.Rows.SelectMany(static row => row.Members),
                 static segment => segment.IsSelectedForWrite && segment.CtrlRamRegionRole == CtrlRamRegionRole.Nf);
@@ -101,38 +160,28 @@ public sealed class MemoryCoverageLegendTests
     {
         if (!replace)
         {
-            using var mergeWorkspace = TempWorkspace.Create("merge-numbered-rows");
+            using var mergeWorkspace = TempWorkspace.Create("merge-file-areas");
             await using MergeOutputLayoutTestHost mergeHost = await MergeOutputLayoutTestHost.CreateAsync(mergeWorkspace, dark: darkChinese, chinese: darkChinese);
             await mergeHost.LoadStandardAsync("NT51928", "nt51928-gen-flash");
             OutputLayoutPanelModel originalModel = mergeHost.Model;
             Assert.Equal(originalModel.Segments.Where(static segment => segment.IsPrimaryContent).OrderBy(static segment => segment.RangeStart),
                 originalModel.Rows.SelectMany(static row => row.Members)
-                    .SelectMany(static segment => segment.DisplayParts.Count > 0 ? segment.DisplayParts : [segment]));
-            Assert.All(originalModel.Rows.SelectMany(static row => row.Members), segment =>
-            {
-                Button row = mergeHost.RowFor(segment);
-                Assert.NotEmpty(AutomationProperties.GetName(row) ?? string.Empty);
-                Assert.False(OutputLayoutPanelTestHost.Body(row).IsVisible);
-            });
+                    .SelectMany(static segment => segment.DisplayParts.Count > 0 ? segment.DisplayParts : [segment]).Where(static segment => segment.IsPrimaryContent).OrderBy(static segment => segment.RangeStart));
+            Assert.False(mergeHost.Inline.IsVisible);
+            Assert.All(OutputLayoutPanelTestHost.LinesOf(mergeHost.Panel), line => Assert.NotEmpty(AutomationProperties.GetName(line)!));
+            Expander context = mergeHost.Panel.FindControl<Expander>("LayoutContext")!;
+            context.IsExpanded = true;
+            mergeHost.Render();
             MemoryCoverageSegmentViewModel[] unmapped = [.. originalModel.Segments.Where(static segment => segment.ContentRole == MemoryContentRole.Unmapped)];
             Assert.Equal([(0x35000L, 0x3C000L), (0x62000L, 0x80000L)],
                 unmapped.Select(static segment => (segment.RangeStart!.Value, segment.RangeEndExclusive!.Value)));
             foreach (MemoryCoverageSegmentViewModel segment in unmapped)
             {
                 Assert.Equal(MemoryWorkflowDisposition.Resolved, segment.Disposition);
-                mergeHost.Open(segment);
-                Button row = mergeHost.RowFor(segment);
-                Control body = OutputLayoutPanelTestHost.Body(row);
-                Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(),
-                    block => block.IsEffectivelyVisible && block.Text == segment.SourceFieldLabel);
-                Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(),
-                    block => block.IsEffectivelyVisible && block.Text == segment.SourceLabel);
-                Button technical = Assert.Single(body.GetVisualDescendants().OfType<Button>(),
-                    static button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Technical");
-                technical.Command!.Execute(null);
-                mergeHost.Render();
-                string?[] visible = [.. OutputLayoutPanelTestHost.Body(technical).GetVisualDescendants().OfType<TextBlock>()
+                string?[] visible = [.. context.GetVisualDescendants().OfType<TextBlock>()
                     .Where(static block => block.IsEffectivelyVisible).Select(static block => block.Text)];
+                Assert.Contains(segment.SourceFieldLabel, visible);
+                Assert.Contains(segment.SourceLabel, visible);
                 Assert.NotEmpty(segment.ProcessingFacts);
                 Assert.All(segment.ProcessingFacts, fact =>
                 {
@@ -144,7 +193,7 @@ public sealed class MemoryCoverageLegendTests
             mergeHost.Render();
             Assert.Equal(mergeHost.Model.Segments.Where(static segment => segment.IsPrimaryContent).OrderBy(static segment => segment.RangeStart),
                 mergeHost.Model.Rows.SelectMany(static row => row.Members)
-                    .SelectMany(static segment => segment.DisplayParts.Count > 0 ? segment.DisplayParts : [segment]));
+                    .SelectMany(static segment => segment.DisplayParts.Count > 0 ? segment.DisplayParts : [segment]).Where(static segment => segment.IsPrimaryContent).OrderBy(static segment => segment.RangeStart));
             Assert.Equal(originalModel.Rows.SelectMany(static row => row.Members).Select(static row => (row.RangeStart, row.RangeEndExclusive, row.ContentRole)),
                 mergeHost.Model.Rows.SelectMany(static row => row.Members).Select(static row => (row.RangeStart, row.RangeEndExclusive, row.ContentRole)));
             Assert.Contains(mergeHost.Model.Segments, static row => row.ContentRole == MemoryContentRole.Dp);
@@ -168,13 +217,9 @@ public sealed class MemoryCoverageLegendTests
         await host.SettleAsync();
         OutputLayoutPanelModel original = host.Model;
         Assert.Same(host.Shell.Replace.OutputLayout.Current.Panel, host.Panel.Model);
-        Assert.Contains(original.RowSegments, static row => row.ContentRole == MemoryContentRole.Dp);
-        Assert.Contains(original.RowSegments, static row => row.ContentRole == MemoryContentRole.Tp);
-        Assert.All(original.Rows.SelectMany(static row => row.Members), segment =>
-        {
-            Button disclosure = host.RowFor(segment);
-            Assert.False(OutputLayoutPanelTestHost.Body(disclosure).IsVisible);
-        });
+        Assert.Contains(original.ContextRows, static row => row.ContentRole == MemoryContentRole.Dp);
+        Assert.Contains(original.ContextRows, static row => row.ContentRole == MemoryContentRole.Tp);
+        Assert.False(host.Inline.IsVisible);
         MemoryCoverageSegmentViewModel selected = original.Rows.SelectMany(static row => row.Members)
             .First(static segment => segment.IsSelectedForWrite);
         host.AssertDetails(selected);

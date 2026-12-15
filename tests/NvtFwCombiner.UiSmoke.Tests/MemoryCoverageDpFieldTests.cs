@@ -20,7 +20,7 @@ public sealed class MemoryCoverageDpFieldTests
     [InlineData(true)]
     public async Task AbDpTechnicalDisclosureIncludesDeclaredFieldInBothBanks(bool chinese)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-dp-panel-fields");
+        using var workspace = TempWorkspace.Create("ab-dp-panel-fields");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(
             workspace, chinese: chinese);
         await ReplaceOutputLayoutScenarios.LoadAbAsync(host, AbCtrlRamBankSelection.Both);
@@ -50,20 +50,11 @@ public sealed class MemoryCoverageDpFieldTests
                 (item.RangeStart == start + 0x401A) && (item.RangeEndExclusive == start + 0x401D));
             Assert.Contains(dp, host.Model.ContextRows);
 
-            // Unnamed base context has no row, so the DP facts must stay reachable from a listed one.
-            MemoryCoverageSegmentViewModel member = host.Model.Rows.SelectMany(static row => row.Members).First(item =>
-                (item.AddressSpaceId == dp.AddressSpaceId) && (item.RangeStart < dp.RangeEndExclusive) &&
-                (dp.RangeStart < item.RangeEndExclusive));
-            host.Open(member);
-            Control body = OutputLayoutPanelTestHost.Body(host.RowFor(member));
-            Button technical = Assert.Single(body.GetVisualDescendants().OfType<Button>(),
-                static button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Technical");
-            Control disclosure = OutputLayoutPanelTestHost.Body(technical);
-            Assert.False(disclosure.IsVisible);
-            Assert.True(technical.Focus(NavigationMethod.Tab));
-            host.Window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
-            host.Window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            Expander disclosure = host.Panel.FindControl<Expander>("LayoutContext")!;
+            disclosure.IsExpanded = true;
             host.Render();
+            Assert.DoesNotContain(OutputLayoutPanelTestHost.LinesOf(host.Panel),
+                line => ((OutputLayoutPanelRow)line.DataContext!).Members.Contains(dp));
             Assert.True(disclosure.IsEffectivelyVisible);
             Assert.Contains(disclosure.GetVisualDescendants().OfType<TextBlock>(), block =>
                 block.IsEffectivelyVisible && (block.Text == dp.DisplayTitle) && (block.Bounds.Width > 0));

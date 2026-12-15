@@ -56,39 +56,6 @@ internal static class OutputLayoutVisuals
         return new() { Text = value, Classes = { role }, TextWrapping = TextWrapping.Wrap };
     }
 
-    internal static Grid MarkerGrid(string columns)
-    {
-        Grid grid = Grid($"Auto,{columns}");
-        grid.ColumnDefinitions[0].SharedSizeGroup = "OutputLayoutMarker";
-        return grid;
-    }
-
-    internal static double MeasurePinWidth(Canvas host, string number)
-    {
-        // Measure in the actual theme/font scope, including the outline and horizontal padding.
-        Border pin = Pin(number);
-        host.Children.Add(pin);
-        pin.Measure(Size.Infinity);
-        double width = pin.DesiredSize.Width;
-        _ = host.Children.Remove(pin);
-        return width;
-    }
-
-    internal static Border Pin(string number)
-    {
-        TextBlock text = Text(number, "captionText");
-        text.HorizontalAlignment = HorizontalAlignment.Center;
-        text.VerticalAlignment = VerticalAlignment.Center;
-        text.TextWrapping = TextWrapping.NoWrap;
-        return new()
-        {
-            Classes = { "outputLayoutPin" },
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = text,
-        };
-    }
-
     internal static Path Chevron()
     {
         return new()
@@ -129,7 +96,6 @@ internal static class OutputLayoutVisuals
             content.Children.Add(label);
         }
         block.Classes.Add("outputLayoutBlock");
-        block.Classes.Add("memoryCoverageLinkedRow");
         block.Child = content;
         block.ClipToBounds = true;
         return block;
@@ -158,42 +124,30 @@ internal static class OutputLayoutVisuals
         return fill;
     }
 
-    internal static Border Swatch(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment, bool neutral = false)
-    {
-        var swatch = new Border { Width = 10, Height = 10, VerticalAlignment = VerticalAlignment.Center };
-        if (neutral)
-        {
-            Resource(swatch, Border.BackgroundProperty, "NfcMemoryNeutralFillBrush");
-            return swatch;
-        }
-
-        swatch.ClipToBounds = true;
-        swatch.Child = FillParts(owner, segment);
-        return swatch;
-    }
-
-    internal static ProportionalStackPanel FillParts(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
+    internal static Border Swatch(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
     {
         var parts = new ProportionalStackPanel { IsHitTestVisible = false };
-        foreach (MemoryCoverageSegmentViewModel part in segment.Parts)
+        FillParts(owner, parts, segment.Parts);
+        return new Border
+        {
+            Width = 10,
+            Height = 10,
+            VerticalAlignment = VerticalAlignment.Center,
+            ClipToBounds = true,
+            Child = parts,
+        };
+    }
+
+    internal static void FillParts(OutputLayoutPanel owner, ProportionalStackPanel parts,
+        IEnumerable<MemoryCoverageSegmentViewModel> segments)
+    {
+        foreach (MemoryCoverageSegmentViewModel part in segments)
         {
             Control fill = Fill(owner, part);
             fill.Height = double.NaN;
             ProportionalStackPanel.SetWeight(fill, (part.RangeEndExclusive - part.RangeStart) ?? part.BarWidth);
             parts.Children.Add(fill);
         }
-        return parts;
-    }
-
-    internal static Control Indent(Control child)
-    {
-        Grid grid = Grid("Auto,*");
-        var spacer = new Border();
-        Resource(spacer, Layoutable.WidthProperty, "NfcSpace24");
-        grid.Children.Add(spacer);
-        global::Avalonia.Controls.Grid.SetColumn(child, 1);
-        grid.Children.Add(child);
-        return grid;
     }
 
     internal static Control Inset(Control child, string spacing)

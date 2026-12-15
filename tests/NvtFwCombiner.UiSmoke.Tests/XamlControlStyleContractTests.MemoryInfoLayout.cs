@@ -46,7 +46,7 @@ public sealed partial class XamlControlStyleContractTests
         OutputLayoutPanelModel model = host.Model;
         Assert.True(host.Shell.Replace.HasCtrlRamFocusLayout);
         Assert.Same(host.Shell.Replace.OutputLayout.Current.Panel, panel.Model);
-        Assert.NotEmpty(model.LaneLinks);
+        Assert.NotEmpty(model.FocusLanes);
         Assert.Contains(model.RowSegments, static segment => segment.CtrlRamRegionRole == CtrlRamRegionRole.Nf);
         Assert.All(panel.GetVisualDescendants().OfType<Control>()
             .Where(static control => control.IsEffectivelyVisible && control.Bounds is { Width: > 0, Height: > 0 }),
@@ -56,7 +56,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.NotEmpty(bar.Children);
         Assert.InRange(bar.Bounds.Height, 33.5, 34.5);
         Assert.True(bar.Bounds.Width > 300d);
-        Assert.All(model.LaneLinks, static link => Assert.NotEmpty(link.Lane.Ranges));
+        Assert.All(model.FocusLanes, static link => Assert.NotEmpty(link.Ranges));
         MemoryCoverageSegmentViewModel nf = model.RowSegments.First(
             static segment => segment.CtrlRamRegionRole == CtrlRamRegionRole.Nf && segment.IsSelectedForWrite);
         host.AssertDetails(nf);
@@ -100,22 +100,22 @@ public sealed partial class XamlControlStyleContractTests
         // The existing host insets the panel by 28 px on each side.
         using OutputLayoutPanelTestHost host = new(model, width: 486, dark: useDarkTheme, language: language);
         Assert.InRange(host.Panel.Bounds.Width, 429.5, 430.5);
-        Button row = host.Row("1");
+        Button row = host.Lines[0];
         Assert.True(row.Focus(NavigationMethod.Tab));
-        host.Key(Key.Right, PhysicalKey.ArrowRight);
-        Control body = OutputLayoutPanelTestHost.Body(row);
+        host.Key(Key.Enter, PhysicalKey.Enter);
+        Control body = host.Inline;
         Assert.True(body.IsEffectivelyVisible);
         string[] expected = [segment.AddressRangeLabel, "0x1400 (5 KiB)", segment.SourceLabel, segment.PreservationSummary];
         foreach (string value in expected)
         {
             Assert.NotEmpty(value);
-            TextBlock block = Assert.Single(body.GetVisualDescendants().OfType<TextBlock>(),
+            TextBlock block = body.GetVisualDescendants().OfType<TextBlock>().First(
                 candidate => candidate.IsEffectivelyVisible && (candidate.Text == value));
             AssertOutputLayoutTextComplete(block, body);
         }
         AssertVisibleTextDoesNotOverlap(body);
 
-        Button technical = host.Technical("1");
+        Button technical = host.Technical;
         Control disclosure = OutputLayoutPanelTestHost.Body(technical);
         Assert.False(disclosure.IsVisible);
         Assert.True(technical.Focus(NavigationMethod.Tab));

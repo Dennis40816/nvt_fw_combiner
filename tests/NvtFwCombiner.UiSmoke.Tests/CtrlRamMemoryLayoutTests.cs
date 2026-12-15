@@ -91,37 +91,31 @@ public sealed class CtrlRamMemoryLayoutTests
             static control => control.Name is "MemoryLocalView" or "MemorySliceCard");
         MemoryCoverageSegmentViewModel target = model.RowSegments.First(segment =>
             segment.CtrlRamRegionRole == role && segment.IsSelectedForWrite == selected);
-        Button row = host.RowFor(target);
-        Assert.False(OutputLayoutPanelTestHost.Body(row).IsVisible);
-        Assert.Contains(model.LaneLinks, link => link.Row == OutputLayoutRowIdentity.For(target));
+        Assert.False(host.Inline.IsVisible);
+        Assert.True(host.LineFor(target).IsEffectivelyVisible);
         host.AssertDetails(target);
         Assert.Equal(selected, target.IsSelectedForWrite);
         host.Capture($"nt51927-inline-{role}-{selected}");
     }
 
-    /// <summary>Hover on the TP overview slice highlights its numbered row without opening a floating card.</summary>
+    /// <summary>The TP overview stays passive while hovering an endpoint reveals its physical details.</summary>
     [AvaloniaFact]
-    public async Task HoveringTheTpFirmwareSliceLightsItsLegendRowAndConnectsItsCard()
+    public async Task HoveringAnEndpointHighlightsItsMapping()
     {
         using var workspace = TempWorkspace.Create("ctrlram-layout-tp-hover");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace,
             width: 1180, height: 1040);
         await host.LoadThreeChipAsync();
-        MemoryCoverageSegmentViewModel tp = host.Model.Rows.SelectMany(static row => row.Members).First(
-            static segment => segment.ContentRole == MemoryContentRole.Tp);
-        Button row = host.RowFor(tp);
-        Border highlight = Assert.Single(row.GetVisualDescendants().OfType<Border>(),
-            static border => border.Classes.Contains("outputLayoutRow"));
-        row.BringIntoView();
+        Assert.Equal(3, OutputLayoutPanelTestHost.LinesOf(host.Panel).Length);
+        MemoryCoverageSegmentViewModel first = host.Model.FocusLanes[0].Ranges[0];
+        Button line = host.LineFor(first);
+        line.BringIntoView();
         host.Render();
-        host.Window.MouseMove(host.Bounds(row).Center, Avalonia.Input.RawInputModifiers.None);
+        host.Window.MouseMove(host.Bounds(line).Center, Avalonia.Input.RawInputModifiers.None);
         host.Render();
-        Assert.Contains("active", highlight.Classes);
-        Assert.False(OutputLayoutPanelTestHost.Body(row).IsVisible);
-        host.Window.MouseMove(new Point(2, 2), Avalonia.Input.RawInputModifiers.None);
-        host.Render();
-        Assert.DoesNotContain("active", highlight.Classes);
-        host.AssertDetails(tp);
+        Assert.Contains("active", OutputLayoutPanelTestHost.MappingFor(host.Panel, first).Classes);
+        Assert.True(host.Inline.IsVisible);
+        _ = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
     }
 
     /// <summary>Eight inputs project twelve targets into three independent physical lanes.</summary>
@@ -141,14 +135,14 @@ public sealed class CtrlRamMemoryLayoutTests
         Assert.Contains(model.Segments, static segment => segment.ContentRole == MemoryContentRole.Tp);
         Assert.Contains(model.Segments, static segment => segment.ContentRole == MemoryContentRole.Dp);
         Assert.Equal(["Master", "Slave R", "Slave L"],
-            model.LaneLinks.Select(static link => link.Lane.Title).Distinct());
+            model.FocusLanes.Select(static link => link.Title).Distinct());
         Assert.Equal([0x16800L, 0x1F800L, 0x28800L],
-            model.LaneLinks.Select(static link => link.Lane.Start).Distinct());
+            model.FocusLanes.Select(static link => link.Start).Distinct());
         foreach (MemoryFocusLaneViewModel lane in host.Shell.Replace.CtrlRamFocusLanes)
         {
             Assert.Equal([CtrlRamRegionRole.Nf, CtrlRamRegionRole.Normal, CtrlRamRegionRole.Mp, CtrlRamRegionRole.Vn],
                 lane.Ranges.Select(static range => range.CtrlRamRegionRole));
-            Assert.Contains(model.LaneLinks, link => ReferenceEquals(link.Lane, lane));
+            Assert.Contains(model.FocusLanes, link => ReferenceEquals(link, lane));
         }
         MemoryCoverageSegmentViewModel rightNf = model.RowSegments.First(static segment =>
             segment.CtrlRamRegionRole == CtrlRamRegionRole.Nf && segment.AddressRangeLabel == "0x1F800-0x207CF");
@@ -160,13 +154,13 @@ public sealed class CtrlRamMemoryLayoutTests
         host.Shell.SelectedLanguage = "Traditional Chinese";
         host.Render();
         Assert.Equal(["主 IC", "右從 IC", "左從 IC"],
-            host.Model.LaneLinks.Select(static link => link.Lane.Title).Distinct());
+            host.Model.FocusLanes.Select(static link => link.Title).Distinct());
         Assert.Equal(model.RowSegments.Select(static segment => (segment.RangeStart, segment.RangeEndExclusive)),
             host.Model.RowSegments.Select(static segment => (segment.RangeStart, segment.RangeEndExclusive)));
         await host.Shell.WorkflowSession.ClearSlotFileAsync(host.Shell.Replace.ReplaceBaseSlot.SlotId,
             TestContext.Current.CancellationToken);
         await host.SettleAsync();
-        Assert.Empty(host.Model.LaneLinks);
+        Assert.Empty(host.Model.FocusLanes);
         Assert.False(host.Shell.Replace.HasCtrlRamFocusLayout);
     }
 

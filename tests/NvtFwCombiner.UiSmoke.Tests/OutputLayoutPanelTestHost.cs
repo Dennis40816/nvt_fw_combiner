@@ -39,32 +39,119 @@ internal sealed class OutputLayoutPanelTestHost : IDisposable
     internal OutputLayoutPanel Panel { get; }
     internal Window Window { get; }
     internal Canvas Bar => Panel.FindControl<Canvas>("LayoutBar")!;
-    internal Canvas Pins => Panel.FindControl<Canvas>("LayoutPins")!;
-    internal Button Row(string pin)
+    internal Button[] Lines => LinesOf(Panel);
+    internal Border Inline => Panel.FindControl<Border>("LayoutInline")!;
+    internal Border Mapping(int index)
     {
-        return Find<Button>($"OutputLayout.Row.{pin}");
+        return (Border)Panel.FindControl<StackPanel>("LayoutMapping")!.Children[index];
     }
 
-    internal Button Group(OutputLayoutGroupKind kind)
+    internal Button Technical => Find<Button>("OutputLayout.Technical");
+
+    internal static Button[] LinesOf(OutputLayoutPanel panel)
     {
-        return Find<Button>($"OutputLayout.Group.{kind}");
+        return [.. panel.FindControl<Canvas>("LayoutLines")!.Children.OfType<Button>()];
+    }
+
+    internal static Border MappingFor(OutputLayoutPanel panel, MemoryCoverageSegmentViewModel segment)
+    {
+        return Assert.Single(panel.FindControl<StackPanel>("LayoutMapping")!.Children.Cast<Border>(),
+            control => ((OutputLayoutPanelRow)control.DataContext!).Members.Any(member => Matches(member, segment)));
+    }
+
+    private static bool Matches(MemoryCoverageSegmentViewModel member, MemoryCoverageSegmentViewModel segment)
+    {
+        var identity = OutputLayoutRowIdentity.For(segment);
+        return OutputLayoutRowIdentity.For(member) == identity ||
+            member.DisplayParts.Any(part => OutputLayoutRowIdentity.For(part) == identity);
+    }
+
+    internal static Button LineFor(OutputLayoutPanel panel, MemoryCoverageSegmentViewModel segment)
+    {
+        return Assert.Single(LinesOf(panel), button => ((OutputLayoutPanelRow)button.DataContext!).Bands
+            .SelectMany(static band => band.Ranges).Any(member => Matches(member, segment)));
+    }
+
+    internal static void Open(Window window, OutputLayoutPanel panel, MemoryCoverageSegmentViewModel segment)
+    {
+        Button entry = LineFor(panel, segment);
+        Assert.True(entry.Focus(NavigationMethod.Tab));
+        window.KeyPress(Avalonia.Input.Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        window.KeyRelease(Avalonia.Input.Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        window.UpdateLayout();
+        Border inline = panel.FindControl<Border>("LayoutInline")!;
+        Assert.True(inline.IsEffectivelyVisible);
+        Button target = TargetFor(inline, segment);
+        target.Command!.Execute(target.CommandParameter);
+        window.UpdateLayout();
+    }
+
+    internal static Button TargetFor(Border inline, MemoryCoverageSegmentViewModel segment)
+    {
+        return Assert.Single(inline.GetVisualDescendants().OfType<Button>(), button =>
+            button.IsEffectivelyVisible && button.Focusable && button.DataContext is MemoryCoverageSegmentViewModel member &&
+            Matches(member, segment));
+    }
+
+    internal static void AssertDetails(Window window, OutputLayoutPanel panel, MemoryCoverageSegmentViewModel segment)
+    {
+        Open(window, panel, segment);
+        Button row = LineFor(panel, segment);
+        Control body = panel.FindControl<Border>("LayoutInline")!;
+        MemoryCoverageSegmentViewModel displayed = Assert.Single(((OutputLayoutPanelRow)row.DataContext!).Bands
+            .SelectMany(static band => band.Ranges), item => Matches(item, segment));
+        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.IsEffectivelyVisible && text.Text == displayed.AddressRangeLabel);
+        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.IsEffectivelyVisible && text.Text == displayed.SourceLabel);
+        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.IsEffectivelyVisible && text.Text == displayed.SizeValue);
+        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.IsEffectivelyVisible && text.Text == displayed.PreservationSummary);
+        Button technical = Assert.Single(body.GetVisualDescendants().OfType<Button>(),
+            static button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Technical");
+        if (!Body(technical).IsVisible) { technical.Command!.Execute(null); }
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Assert.Contains(Body(technical).GetVisualDescendants().OfType<TextBlock>(),
+            text => text.IsEffectivelyVisible && text.Text == displayed.AddressSpaceId);
+        string?[] facts = [.. Body(technical).GetVisualDescendants().OfType<TextBlock>()
+            .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text)];
+        foreach (MemoryRegionFact fact in displayed.ProcessingFacts.Concat(displayed.DisplayParts.SelectMany(static part => part.ProcessingFacts)))
+        {
+            Assert.Contains(fact.Label, facts);
+            Assert.Contains(fact.Value, facts);
+        }
+        if (displayed.HasAdditionalDetail) { Assert.Contains(displayed.Detail, facts); }
+        foreach (DiffDlmPreservationDetailViewModel detail in displayed.PreservationDetails)
+        {
+            Assert.Contains(detail.IcLabel, facts);
+            Assert.Contains(detail.BlockLabel, facts);
+            Assert.Contains(detail.ArtifactRangeLabel, facts);
+            Assert.Contains(detail.FlashRangeLabel, facts);
+            Assert.Contains(detail.DispositionLabel, facts);
+        }
+        Assert.All(body.GetVisualDescendants().OfType<TextBlock>().Where(static text => text.IsEffectivelyVisible),
+            text => Assert.True(text.TranslatePoint(new Point(text.Bounds.Width, 0), panel)!.Value.X <= panel.Bounds.Width + 0.5));
+        _ = row.Focus(NavigationMethod.Tab);
+        window.KeyPress(Avalonia.Input.Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        window.KeyRelease(Avalonia.Input.Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Assert.False(body.IsVisible);
+        Assert.True(row.IsFocused);
+        Assert.DoesNotContain(window.GetVisualDescendants(), static control => control.Name is "MemorySliceCard" or "MemoryLocalView");
     }
 
     internal T Find<T>(string id) where T : Control
     {
         return Assert.Single(Panel.GetVisualDescendants().OfType<T>(),
-        control => string.Equals(AutomationProperties.GetAutomationId(control), id, StringComparison.Ordinal));
+            control => string.Equals(AutomationProperties.GetAutomationId(control), id, StringComparison.Ordinal));
     }
 
     internal static Control Body(Button header)
     {
         return ((StackPanel)header.Parent!).Children[1];
-    }
-
-    internal Button Technical(string pin)
-    {
-        return Assert.Single(Body(Row(pin)).GetVisualDescendants().OfType<Button>(),
-        button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Technical");
     }
 
     /// <summary>Transforms the complete control bounds into the host window's coordinate space.</summary>

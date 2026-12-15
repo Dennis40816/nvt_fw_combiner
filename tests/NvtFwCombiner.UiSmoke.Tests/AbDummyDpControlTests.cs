@@ -118,9 +118,10 @@ public sealed class AbDummyDpControlTests
             Assert.False(blank.UsesKeptPattern);
             CtrlRamSelectorLayoutTests.AssertMergePanelAlignment(window);
             OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(), static control => control.IsEffectivelyVisible);
-            MergeOutputLayoutTestHost.Open(window, panel, blank);
+            Expander details = panel.FindControl<Expander>("LayoutContext")!;
+            details.IsExpanded = true;
             Render();
-            Control details = OutputLayoutPanelTestHost.Body(MergeOutputLayoutTestHost.RowFor(panel, blank));
+            Assert.DoesNotContain(OutputLayoutPanelTestHost.LinesOf(panel), line => ((OutputLayoutPanelRow)line.DataContext!).Members.Contains(blank));
             Assert.Contains(details.GetVisualDescendants().OfType<TextBlock>(),
                 block => block.IsEffectivelyVisible && block.Text == (chinese ? "初始化" : "Initialization"));
             Assert.Contains(details.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == "0xFF");

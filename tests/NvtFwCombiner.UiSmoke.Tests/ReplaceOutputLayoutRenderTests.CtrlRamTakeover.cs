@@ -3,10 +3,10 @@ using Avalonia.Headless.XUnit;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Retains the production merged-pin review matrix through canonical CtrlRAM inputs.</summary>
+/// <summary>Retains the production inline review matrix through canonical CtrlRAM inputs.</summary>
 public sealed partial class ReplaceOutputLayoutRenderTests
 {
-    /// <summary>Real CtrlRAM pins merge and expand under the original responsive, theme and language assertions.</summary>
+    /// <summary>Real CtrlRAM lines expand under the original responsive, theme and language assertions.</summary>
     [AvaloniaTheory]
     [InlineData(960, false, false)]
     [InlineData(960, false, true)]
@@ -16,8 +16,8 @@ public sealed partial class ReplaceOutputLayoutRenderTests
     [InlineData(1280, false, true)]
     [InlineData(1280, true, false)]
     [InlineData(1280, true, true)]
-    public Task RenderCtrlRamMergedPinReviewMatrix(int width, bool dark, bool chinese)
+    public Task RenderCtrlRamInlineReviewMatrix(int width, bool dark, bool chinese)
     {
-        return RenderProductionReplaceReviewMatrix("ctrlram-merged-pins", width, dark, chinese);
+        return RenderProductionReplaceReviewMatrix("ctrlram-inline", width, dark, chinese);
     }
 }

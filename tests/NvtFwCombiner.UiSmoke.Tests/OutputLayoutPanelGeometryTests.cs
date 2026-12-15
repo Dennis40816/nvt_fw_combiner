@@ -7,7 +7,7 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Grouped panel rows retain every original slice and exact address geometry at all widths.</summary>
+/// <summary>Panel mappings retain every original slice and exact address geometry at all widths.</summary>
 public sealed class OutputLayoutPanelGeometryTests
 {
     /// <summary>Replacing one display snapshot builds every physical block once without per-segment rebuilds.</summary>
@@ -31,7 +31,7 @@ public sealed class OutputLayoutPanelGeometryTests
         Assert.Equal(slices, host.Bar.Children.Select(static block => Assert.IsType<MemoryCoverageSegmentViewModel>(block.DataContext)));
     }
 
-    /// <summary>Tiny grouping never inflates physical blocks or introduces gaps between adjacent ranges.</summary>
+    /// <summary>Opening a tiny entry never inflates physical blocks or introduces gaps between adjacent ranges.</summary>
     [AvaloniaTheory]
     [InlineData(240, false)]
     [InlineData(388, false)]
@@ -39,20 +39,13 @@ public sealed class OutputLayoutPanelGeometryTests
     [InlineData(240, true)]
     [InlineData(388, true)]
     [InlineData(620, true)]
-    public void GroupedRowsRetainExactProportionalBounds(int width, bool dark)
+    public void SmallWritesRetainExactProportionalBounds(int width, bool dark)
     {
         MemoryCoverageSegmentViewModel[] slices = MemoryCoverageBarProjectionTests.Example();
         OutputLayoutPanelModel model = new(slices);
         using OutputLayoutPanelTestHost host = new(model, width: width + 92, dark: dark);
-        Assert.Equal(3, model.Rows.Count);
-        OutputLayoutPanelRow group = model.Rows[1];
-        Assert.Equal(8, group.Members.Count);
+        Assert.Equal(slices.Length, model.Rows.Count);
         Assert.Equal(slices, model.Rows.SelectMany(static row => row.Members));
-        for (int index = 0; index < group.Members.Count; index++)
-        {
-            Assert.Same(slices[index + 1], group.Members[index]);
-        }
-
         Canvas bar = host.Bar;
         Assert.Equal(slices.Length, bar.Children.Count);
         Assert.InRange(Math.Abs(bar.Bounds.Width - width), 0, 1);
@@ -75,26 +68,12 @@ public sealed class OutputLayoutPanelGeometryTests
         }
 
         Rect[] resting = [.. bar.Children.Select(static child => child.Bounds)];
-        host.Click(host.Row(group.PinLabel));
-        Assert.True(OutputLayoutPanelTestHost.Body(host.Row(group.PinLabel)).IsVisible);
-        Assert.True(host.Row(group.PinLabel).IsFocused);
+        Button line = host.Lines[1];
+        host.Click(line);
+        Assert.True(host.Inline.IsVisible);
+        Assert.True(line.IsFocused);
         Assert.Equal(resting, bar.Children.Select(static child => child.Bounds).ToArray());
+        _ = Assert.Single(host.Inline.GetVisualDescendants().OfType<Presentation.Avalonia.Views.CtrlRamZoomBar>());
 
-        Border local = Assert.Single(OutputLayoutPanelTestHost.Body(host.Row(group.PinLabel))
-            .GetVisualDescendants().OfType<Border>(), static border => border.Classes.Contains("outputLayoutLocalBar"));
-        Canvas strip = Assert.IsType<Canvas>(local.Child);
-        Assert.Equal(8, strip.Children.Count);
-        Assert.Equal(0, strip.Children[0].Bounds.Left);
-        Assert.InRange(Math.Abs(strip.Children[^1].Bounds.Right - strip.Bounds.Width), 0, 1);
-        for (int index = 0; index < strip.Children.Count; index++)
-        {
-            Border fill = Assert.IsType<Border>(strip.Children[index]);
-            Assert.Equal(default, fill.BorderThickness);
-            Assert.InRange(Math.Abs(fill.Bounds.Width - (strip.Bounds.Width * group.Members[index].BarWidth / 0x4000)), 0, 1);
-            if (index > 0)
-            {
-                Assert.InRange(Math.Abs(fill.Bounds.Left - strip.Children[index - 1].Bounds.Right), 0, 1);
-            }
-        }
     }
 }

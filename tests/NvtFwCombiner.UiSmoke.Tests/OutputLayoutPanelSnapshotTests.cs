@@ -65,8 +65,8 @@ public sealed class OutputLayoutPanelSnapshotTests
         Assert.InRange(Math.Abs(host.Bar.Children[1].Bounds.Width - (host.Bar.Bounds.Width * 100 / 1600)), 0, 1);
         Assert.Equal("0x00000", host.Panel.FindControl<TextBlock>("LayoutStart")!.Text);
         Assert.Equal("0x003E7", host.Panel.FindControl<TextBlock>("LayoutEnd")!.Text);
-        host.Click(host.Bar.Children[1]);
-        Assert.True(OutputLayoutPanelTestHost.Body(host.Row("2")).IsVisible);
+        host.Click(host.Lines[1]);
+        Assert.True(host.Inline.IsVisible);
     }
 
     /// <summary>An empty snapshot cannot fabricate ranges, targets or annotations.</summary>
@@ -76,7 +76,7 @@ public sealed class OutputLayoutPanelSnapshotTests
         using OutputLayoutPanelTestHost host = new(new([], startAddress: "0x00000", endAddress: "0x00000"));
         Assert.Empty(host.Panel.Model!.Rows);
         Assert.Empty(host.Bar.Children);
-        Assert.Empty(host.Pins.Children);
+        Assert.Empty(host.Lines);
         Assert.False(host.Panel.FindControl<StackPanel>("LayoutMap")!.IsVisible);
         Assert.Equal("0x00000", host.Panel.Model.StartAddress);
         Assert.Equal("0x00000", host.Panel.Model.EndAddress);
@@ -103,37 +103,39 @@ public sealed class OutputLayoutPanelSnapshotTests
         Assert.Equal("Original input error", Assert.Single(model.InputErrors));
     }
 
-    /// <summary>Row option identities are unique while source slot identities remain case sensitive.</summary>
+    /// <summary>Source slot identities remain case sensitive.</summary>
     [Fact]
-    public void SnapshotRejectsDuplicateOptionsAndKeepsDistinctSourceIdentities()
+    public void SnapshotKeepsDistinctSourceIdentities()
     {
         MemoryCoverageSegmentViewModel first = OutputLayoutPanelTestHost.Slice(0, 100, "First", slot: "input");
         MemoryCoverageSegmentViewModel second = OutputLayoutPanelTestHost.Slice(0, 100, "Second", slot: "Input");
-        OutputLayoutRowOptions option = new(OutputLayoutRowIdentity.For(first));
-        _ = Assert.Throws<ArgumentException>(() => new OutputLayoutPanelModel([first], rowOptions: [option, option]));
-
         OutputLayoutPanelModel model = new([first, second]);
 
         Assert.NotEqual(OutputLayoutRowIdentity.For(first), OutputLayoutRowIdentity.For(second));
         Assert.Equal([first, second], model.Rows.SelectMany(static row => row.Members));
     }
 
-    /// <summary>A touch contact opens the same original row as a mouse or keyboard activation.</summary>
+    /// <summary>A touch contact opens the same inline host as a mouse or keyboard activation.</summary>
     [AvaloniaFact]
-    public void TouchContactOpensOriginalRow()
+    public void TouchContactTogglesTheEntryAndOutsideTouchClosesIt()
     {
         using OutputLayoutPanelTestHost host = new();
-        Control block = host.Bar.Children[0];
         using Pointer pointer = new(42, PointerType.Touch, true);
-        PointerPressedEventArgs press = new(block, pointer, host.Window, host.Bounds(block).Center, 0,
-            new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None, 1);
-
-        block.RaiseEvent(press);
-        host.Layout();
-
-        Assert.True(press.Handled);
-        Assert.True(OutputLayoutPanelTestHost.Body(host.Row("1")).IsVisible);
-        Assert.True(host.Row("1").IsFocused);
+        void Touch(Control target)
+        {
+            PointerPressedEventArgs press = new(target, pointer, host.Window, host.Bounds(target).Center, 0,
+                new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None, 1);
+            target.RaiseEvent(press);
+            host.Layout();
+        }
+        Touch(host.Lines[0]);
+        Assert.True(host.Inline.IsVisible);
+        Touch(host.Lines[0]);
+        Assert.False(host.Inline.IsVisible);
+        Touch(host.Lines[1]);
+        Assert.True(host.Inline.IsVisible);
+        Touch(host.Panel.FindControl<TextBlock>("LayoutTitle")!);
+        Assert.False(host.Inline.IsVisible);
     }
 
     /// <summary>Replacement labels are measured with attached styles after reattachment at the same width.</summary>
@@ -152,20 +154,20 @@ public sealed class OutputLayoutPanelSnapshotTests
         host.Layout();
 
         Assert.Equal(previousWidth, host.Bar.Bounds.Width);
-        TextBlock label = Assert.Single(host.Row("1").GetVisualDescendants().OfType<TextBlock>(), text => text.Text == title);
+        TextBlock label = Assert.Single(host.Lines[0].GetVisualDescendants().OfType<TextBlock>(), text => text.Text == title);
         Assert.True(label.Bounds.Width > 0);
         Assert.True(label.Bounds.Height > 0);
-        Assert.InRange(host.Bounds(label).Right, host.Bounds(host.Row("1")).Left, host.Bounds(host.Row("1")).Right);
-        Assert.DoesNotContain(host.Row("1").GetVisualDescendants().OfType<TextBlock>(), static text => text.Text == "DP BIN");
+        Assert.InRange(host.Bounds(label).Right, host.Bounds(host.Lines[0]).Left, host.Bounds(host.Lines[0]).Right);
+        Assert.DoesNotContain(host.Lines[0].GetVisualDescendants().OfType<TextBlock>(), static text => text.Text == "DP BIN");
     }
 
-    /// <summary>Bar, pin and detail targets expose the supplied title and exact target range to automation.</summary>
+    /// <summary>Bar, mapping and line targets expose the supplied title and exact target range to automation.</summary>
     [AvaloniaFact]
     public void AutomationTargetsRetainOriginalNamesAndRanges()
     {
         MemoryCoverageSegmentViewModel segment = OutputLayoutPanelTestHost.Slice(400, 500, "input.bin", slot: "input");
         using OutputLayoutPanelTestHost host = new(new([segment]));
-        foreach (Control target in new Control[] { host.Bar.Children[0], host.Pins.Children[0], host.Row("1") })
+        foreach (Control target in new Control[] { host.Bar.Children[0], host.Lines[0], host.Mapping(0) })
         {
             string? name = AutomationProperties.GetName(target);
             Assert.Contains("input.bin", name, StringComparison.Ordinal);
@@ -185,10 +187,10 @@ public sealed class OutputLayoutPanelSnapshotTests
             MemoryCoverageFillRole.Source, 100, disposition: MemoryWorkflowDisposition.WillWrite,
             rangeStart: 400, rangeEndExclusive: 500, addressSpaceId: "flash", processingFacts: [new(label, value)]);
         using OutputLayoutPanelTestHost host = new(new([segment]));
-        host.Click(host.Row("1"));
-        host.Click(host.Technical("1"));
+        host.Click(host.Lines[0]);
+        host.Click(host.Technical);
 
-        string[] visible = [.. OutputLayoutPanelTestHost.Body(host.Technical("1")).GetVisualDescendants().OfType<TextBlock>()
+        string[] visible = [.. OutputLayoutPanelTestHost.Body(host.Technical).GetVisualDescendants().OfType<TextBlock>()
             .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text ?? string.Empty)];
         Assert.Equal(["Address space", "flash", label, value], visible);
         Assert.All(host.Panel.GetVisualDescendants().OfType<Control>(), static control => Assert.Null(ToolTip.GetTip(control)));
