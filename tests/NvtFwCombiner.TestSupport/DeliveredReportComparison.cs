@@ -139,8 +139,17 @@ internal static class DeliveredReportComparison
         });
     }
 
-    internal static void ApplyStandardOverlayReport(JsonObject expected, byte[] outputBytes)
+    // Projects the V2 (zero-filled blank) report onto the IC report. The IC plan fills the blank image with 0xFF and,
+    // since the owner decision of 2026-12-15, copies the DP and then replaces the TP range as two operations; only the
+    // NT51951 256k plan keeps the single exclusive step because a whole-file LDC capture would erase DP bytes.
+    internal static void ApplyStandardOverlayReport(JsonObject expected, JsonObject actual, byte[] outputBytes)
     {
+        if (actual["Operations"]!.AsArray()[0]!["Kind"]!.GetValue<string>() != nameof(CompositionOperationKind.ExclusiveMerge))
+        {
+            ApplyStandardReplaceReport(expected, actual, outputBytes);
+            return;
+        }
+
         const string id = "overlay-selected-inputs";
         const string reason = "Exclusive merge of all selected immutable inputs at their own addresses.";
         JsonArray operations = expected["Operations"]!.AsArray();
@@ -173,6 +182,45 @@ internal static class DeliveredReportComparison
         mutation["BeforeSha256"] = CanonicalSha256.Compute(blank);
         mutation["AfterSha256"] = CanonicalSha256.Compute(outputBytes);
         expected["Mutations"] = new JsonArray(mutation);
+        if (expected["ImageInitialization"] is JsonObject initialization)
+        {
+            Assert.Equal(0, initialization["FillByte"]!.GetValue<int>());
+            initialization["FillByte"] = 255;
+        }
+    }
+
+    private static void ApplyStandardReplaceReport(JsonObject expected, JsonObject actual, byte[] outputBytes)
+    {
+        JsonArray operations = expected["Operations"]!.AsArray();
+        Assert.Equal(["copy-dp-container", "overlay-tp"], operations.Select(static operation => operation!["OperationId"]!.GetValue<string>()));
+        Assert.Equal(operations.Select(static operation => operation!["OperationId"]!.GetValue<string>()),
+            actual["Operations"]!.AsArray().Select(static operation => operation!["OperationId"]!.GetValue<string>()));
+        JsonArray mutations = expected["Mutations"]!.AsArray();
+        JsonArray actualMutations = actual["Mutations"]!.AsArray();
+        Assert.Equal(2, mutations.Count);
+        Assert.Equal(2, actualMutations.Count);
+        // Only the DP copy sees the blank image: its before hash and changed-byte count depend on the fill byte.
+        JsonObject copy = mutations[0]!.AsObject();
+        JsonObject actualCopy = actualMutations[0]!.AsObject();
+        byte[] blank = new byte[outputBytes.Length];
+        Assert.Equal(CanonicalSha256.Compute(blank), copy["BeforeSha256"]!.GetValue<string>());
+        Array.Fill(blank, (byte)0xFF);
+        Assert.Equal(CanonicalSha256.Compute(blank), actualCopy["BeforeSha256"]!.GetValue<string>());
+        copy["BeforeSha256"] = actualCopy["BeforeSha256"]!.DeepClone();
+        // The DP bytes inside the replaced TP range are not in the final output, so bound the count by the
+        // bytes outside that range (equal to the DP) plus the range length, for both fills.
+        JsonObject range = mutations[1]!["TargetRange"]!.AsObject();
+        long start = range["Start"]!.GetValue<long>();
+        long length = range["Length"]!.GetValue<long>();
+        Assert.Equal(range.ToJsonString(), actualMutations[1]!["TargetRange"]!.ToJsonString());
+        foreach ((JsonObject mutation, byte fill) in new[] { (copy, (byte)0), (actualCopy, (byte)0xFF) })
+        {
+            long outside = outputBytes.Select((value, index) => (value, index))
+                .LongCount(item => item.value != fill && (item.index < start || item.index >= start + length));
+            long changed = mutation["ChangedByteCount"]!.GetValue<long>();
+            Assert.InRange(changed, outside, outside + length);
+        }
+        copy["ChangedByteCount"] = actualCopy["ChangedByteCount"]!.DeepClone();
         if (expected["ImageInitialization"] is JsonObject initialization)
         {
             Assert.Equal(0, initialization["FillByte"]!.GetValue<int>());

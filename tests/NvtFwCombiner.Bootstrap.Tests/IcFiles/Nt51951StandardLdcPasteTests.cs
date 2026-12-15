@@ -69,8 +69,10 @@ public sealed class Nt51951StandardLdcPasteTests(IcRuleComparisonProducts produc
         Assert.Equal(inputs["dp-input"].AsSpan(0x5E000).ToArray(), after.OutputBytes.Span[0x5E000..].ToArray());
         IReadOnlyList<ByteRange> expectedChanges = ByteDiff.FindChangedRanges(baselineExpected, expected);
         Assert.Equal(expectedChanges, ByteDiff.FindChangedRanges(before.OutputBytes.Span, after.OutputBytes.Span));
-        Assert.Equal(count == 1 ? 3 : 2, selected.Composition.Plan.OrderedOperations.Count);
-        Assert.DoesNotContain(selected.Composition.Plan.OrderedOperations[0].ExclusiveMergeSlots, static slot => slot.SlotId == "ldc-input");
+        // Owner decision 2026-12-15: DP base copy, TP replace, then only the primary LDC windows replace on top.
+        Assert.Equal(count == 1 ? 4 : 3, selected.Composition.Plan.OrderedOperations.Count);
+        Assert.Equal(["copy-dp-container", "overlay-tp"], selected.Composition.Plan.OrderedOperations.Take(2).Select(static operation => operation.OperationId));
+        Assert.DoesNotContain(selected.Composition.Plan.OrderedOperations.Take(2), static operation => operation.SourceSpaceId == "ldc-input");
         output.WriteLine($"LDC evidence | source={label} | capacity=0x{capacity:X} | count={count} | before={CanonicalSha256.Compute(before.OutputBytes.Span)} | after={CanonicalSha256.Compute(after.OutputBytes.Span)} | changed={string.Join(", ", expectedChanges.Select(static range => $"[0x{range.Start:X}, 0x{range.EndExclusive:X})"))} | bytes={expectedChanges.Sum(static range => range.Length)}");
     }
 

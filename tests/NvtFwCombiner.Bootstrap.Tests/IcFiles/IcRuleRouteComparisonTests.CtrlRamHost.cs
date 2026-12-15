@@ -206,7 +206,7 @@ public sealed partial class IcRuleRouteComparisonTests
             JsonObject after = DeliveredReportComparison.NormalizeDeliveredReport(
                 JsonNode.Parse(CompositionRunReportJson.Serialize(actual))!.AsObject(),
                 Assert.IsType<ResolvedCapability>(actual.ResolvedCapability));
-            DeliveredReportComparison.ApplyStandardOverlayReport(before, expected.OutputBytes.ToArray());
+            DeliveredReportComparison.ApplyStandardOverlayReport(before, after, expected.OutputBytes.ToArray());
             DeliveredReportComparison.AssertEqual(before, after, "Report");
             return;
         }

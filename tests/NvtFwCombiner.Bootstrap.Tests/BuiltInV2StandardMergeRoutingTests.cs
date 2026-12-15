@@ -467,18 +467,21 @@ public sealed class BuiltInV2StandardMergeRoutingTests
         Assert.Equal(context.IcIdentity, identity);
     }
 
-    // The NT51951 512k and 1024k plans paste the optional LDC windows. Their access reason is the one declared
-    // difference from the V2 bundle (IcRuleRouteComparisonTests.LdcPasteAccessReason); every other field matches.
+    // Owner decision 2026-12-15: the NT51950/NT51951 plans replace the TP range over the DP base, and the NT51951 512k and
+    // 1024k plans also replace the optional LDC windows. Their access reason is the one declared difference from the
+    // V2 bundle (IcRuleRouteComparisonTests.LdcPasteAccessReason / ReplaceTpAccessReason); every other field matches.
     private static void AssertRegionAccessContract(
         string icId, long? dpInputLength, CompiledRegionAccessContract reference, CompiledRegionAccessContract actual)
     {
-        if (icId != "NT51951" || dpInputLength is not (0x80000 or 0x100000))
+        if (icId is not ("NT51950" or "NT51951"))
         {
             Assert.Equivalent(reference, actual, strict: true);
             return;
         }
 
-        IcFiles.PlanDifference declared = IcFiles.IcRuleRouteComparisonTests.LdcPasteAccessReason;
+        IcFiles.PlanDifference declared = icId == "NT51951" && dpInputLength is 0x80000 or 0x100000
+            ? IcFiles.IcRuleRouteComparisonTests.LdcPasteAccessReason
+            : IcFiles.IcRuleRouteComparisonTests.ReplaceTpAccessReason;
         Assert.Equivalent(reference.ResolvedViews, actual.ResolvedViews, strict: true);
         CompiledRegionAccessRequirement expected = Assert.Single(reference.Requirements);
         CompiledRegionAccessRequirement requirement = Assert.Single(actual.Requirements);

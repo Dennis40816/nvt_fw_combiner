@@ -13,19 +13,33 @@ public sealed partial class IcRuleRouteComparisonTests
     private const string LdcPublicationAbKey = "Publication|route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k";
     private const string LdcAbWithoutDpKey = "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|without=dp-ab-input";
 
+    private const string LdcPaste256Route = "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k";
     private const string LdcPaste512Route = "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k";
     private const string LdcPaste1024Route = "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k";
 
-    // Commit d1222b7cf: the 512k/1024k plan pastes the primary LDC windows after the DP/TP overlay, with or
+    // Owner decision 2026-12-15 (Standard Merge DP base, TP and LDC replace): the NT51951 512k/1024k plan copies the
+    // whole DP, overwrites TP, then overwrites the optional primary LDC windows without conflict errors, with or
     // without a selected LDC, so its access requirement states that plan instead of the V2 overlay-only text.
     internal static readonly PlanDifference LdcPasteAccessReason = new("RegionAccessContract.Requirements[0].Reason",
         "Owner-approved DP Perspective merge writes the full DP container, then the declared TP overlay only.",
-        "Overlay the whole DP and declared TP window, then paste optional primary LDC windows at the same flash addresses. " +
-        "TP [0xA000, 0x37000) and LDC windows are disjoint, so this equals DP then LDC then TP; the 0x37000 page stays DP.");
+        "Copy the whole DP, overwrite TP [0xA000, 0x37000), then overwrite optional primary LDC windows at the same flash addresses " +
+        "without conflict errors or warnings; the 0x37000 page stays DP.");
+
+    // Owner decision 2026-12-15: every NT51950/NT51951 Standard Merge plan without an LDC paste (including the NT51951 256k
+    // exclusive plan) states that the TP replaces its declared range over the DP base instead of the V2 overlay text.
+    internal static readonly PlanDifference ReplaceTpAccessReason = new("RegionAccessContract.Requirements[0].Reason",
+        "Owner-approved DP Perspective merge writes the full DP container, then the declared TP overlay only.",
+        "Owner-approved DP Perspective merge writes the full DP container, then replaces only the declared TP range.");
 
     private static PlanDifference[] LdcPasteAccessDifferences(string routeId)
     {
-        return routeId is LdcPaste512Route or LdcPaste1024Route ? [LdcPasteAccessReason] : [];
+        return routeId switch
+        {
+            LdcPaste512Route or LdcPaste1024Route => [LdcPasteAccessReason],
+            LdcPaste256Route => [ReplaceTpAccessReason],
+            _ when routeId.StartsWith("route-7-nt51950-14-standard-merge-", StringComparison.Ordinal) => [ReplaceTpAccessReason],
+            _ => [],
+        };
     }
 
     private static PlanDifference[] ExpectedLdcDifferences(string key)
@@ -43,7 +57,11 @@ public sealed partial class IcRuleRouteComparisonTests
             LdcSelected512Key => ExpectedSelectedLdcDifferences(524288),
             LdcSelected1024Key => ExpectedSelectedLdcDifferences(1048576),
             "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k|nt51951-standard-merge-256k|standard-merge-for-nt51951-256k-with-ldc" =>
-                [new PlanDifference("InputContract.SelectionGroups.Count", "0", "1")],
+                [new PlanDifference("InputContract.SelectionGroups.Count", "0", "1"), ReplaceTpAccessReason],
+            "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k|nt51950-standard-merge-dp-perspective@nt51950-standard-merge-256k|nt51950-standard-merge-256k|standard-merge-for-nt51950-standard-merge-256k" or
+            "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k|nt51950-standard-merge-dp-perspective@nt51950-standard-merge-512k|nt51950-standard-merge-512k|standard-merge-for-nt51950-standard-merge-256k" or
+            "route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k|nt51950-standard-merge-dp-perspective@nt51950-standard-merge-1024k|nt51950-standard-merge-1024k|standard-merge-for-nt51950-standard-merge-256k" =>
+                [ReplaceTpAccessReason],
             "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k|nt51951-standard-merge-512k|standard-merge-for-nt51951-with-ldc" =>
                 [new PlanDifference("InputContract.SelectionGroups.Count", "0", "1"), LdcPasteAccessReason],
             "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k|nt51951-standard-merge-1024k|standard-merge-for-nt51951-with-ldc" =>

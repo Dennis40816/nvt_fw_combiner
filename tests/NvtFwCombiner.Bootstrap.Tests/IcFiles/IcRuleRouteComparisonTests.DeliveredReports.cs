@@ -122,7 +122,7 @@ public sealed partial class IcRuleRouteComparisonTests
             byte[] primary = expectedOutput ?? File.ReadAllBytes(Path.Combine(
                 expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>(),
                 expected["Output"]!["FileName"]!.GetValue<string>()));
-            DeliveredReportComparison.ApplyStandardOverlayReport(left, primary);
+            DeliveredReportComparison.ApplyStandardOverlayReport(left, right, primary);
         }
         if (left["AbMergeFormat"] is JsonObject summary)
         {

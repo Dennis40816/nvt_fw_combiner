@@ -57,7 +57,7 @@ public sealed partial class ReportReloadParityTests(ReportReloadParityFixture fi
             Assert.IsType<ResolvedCapability>(actual.ResolvedCapability));
         if (workflow == ExperienceIds.StandardMerge && ic is "NT51950" or "NT51951")
         {
-            DeliveredReportComparison.ApplyStandardOverlayReport(left, expected.OutputBytes.ToArray());
+            DeliveredReportComparison.ApplyStandardOverlayReport(left, right, expected.OutputBytes.ToArray());
         }
         // The loader validates this already-normalized fingerprint as SHA-256.
         // Source identities were checked independently above; use a valid display-only placeholder.

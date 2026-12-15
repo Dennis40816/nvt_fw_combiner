@@ -58,7 +58,7 @@ public sealed partial class IcRuleRouteComparisonTests
             v2, workflow, options, workspace, "cli-v2", false);
         (CliRunResult actualPreview, JsonObject actualPreviewReport, ResolvedCapability actualPreviewPublication) = await RunPublishedCliAsync(
             current, workflow, options, workspace, "cli-ic", false);
-        expectedPreview = await ProjectOverlayCliPreviewAsync(expectedPreview, expectedPreviewReport,
+        expectedPreview = await ProjectOverlayCliPreviewAsync(expectedPreview, expectedPreviewReport, actualPreviewReport,
             expectedPreviewPublication.Identity, preview.OutputBytes.ToArray());
         Assert.Equal(expectedPreview, actualPreview);
         AssertReportProjectionEqual(expectedPreviewReport, actualPreviewReport, expectedPreviewPublication, actualPreviewPublication, preview.OutputBytes.ToArray());
@@ -78,7 +78,7 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private static async Task<CliRunResult> ProjectOverlayCliPreviewAsync(CliRunResult expected,
-        JsonObject report, CapabilityRouteIdentity identity, byte[] outputBytes)
+        JsonObject report, JsonObject actualReport, CapabilityRouteIdentity identity, byte[] outputBytes)
     {
         if (NeutralPlanComparison.StandardOverlayCapacity(identity.RouteId) is null)
         {
@@ -86,7 +86,7 @@ public sealed partial class IcRuleRouteComparisonTests
         }
         string before = await PrintReportMutationsAsync(report);
         JsonObject projected = report.DeepClone().AsObject();
-        DeliveredReportComparison.ApplyStandardOverlayReport(projected, outputBytes);
+        DeliveredReportComparison.ApplyStandardOverlayReport(projected, actualReport, outputBytes);
         string after = await PrintReportMutationsAsync(projected);
         Assert.Contains(before, expected.Output, StringComparison.Ordinal);
         return expected with { Output = expected.Output.Replace(before, after, StringComparison.Ordinal) };
