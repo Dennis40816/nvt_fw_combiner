@@ -57,7 +57,8 @@ public static class PostbuildTestCatalog
             icId,
             commonFwVersion,
             out profile,
-            out issue);
+            out issue,
+            out _);
     }
 
     private static LegacyCombinerPostbuildProfile Find(string processorId)

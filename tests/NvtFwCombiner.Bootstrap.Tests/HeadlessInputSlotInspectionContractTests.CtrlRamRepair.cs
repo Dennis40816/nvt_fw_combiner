@@ -85,6 +85,8 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
              CompositionPlanningIssueCodes.ReplaceCtrlRamNoRegionInput],
             inspection.Issues.Select(static issue => issue.Code));
         Assert.Equal("b-bank: NT51929 Common FW 0.0.0 is below the minimum supported version 1.0.0.", inspection.Issues[0].Message);
+        // The bank copy keeps the published reason that selects the localized sentence.
+        Assert.Equal(["profile.v2.compile.common-fw-version-below-minimum", "b-bank"], inspection.Issues[0].Arguments);
         Assert.Equal(2, results.Count);
         Assert.All(results, static result =>
         {
