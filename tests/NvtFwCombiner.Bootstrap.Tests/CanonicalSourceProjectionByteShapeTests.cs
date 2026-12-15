@@ -13,7 +13,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 public sealed class CanonicalSourceProjectionByteShapeTests
 {
     private const string Nt51929BundleDirectory = "nt51929-standard-merge";
-    private const string Nt51929BundleHash = "b57bb9346535041d93d659f4173d0fdad659fe506e2d2b93fedb46af8e304011";
+    private const string Nt51929BundleHash = "10428e02b26e3b11492abc36e4cd56fa84576eff5f2f02e9738f3c2638cd4eb5";
 
     /// <summary>
     /// Owner-approved NT51929 bytes prove both DP and TP slots produce the same full image

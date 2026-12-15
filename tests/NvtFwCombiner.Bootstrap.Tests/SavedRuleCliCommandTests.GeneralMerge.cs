@@ -8,11 +8,46 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class SavedRuleCliCommandTests
 {
+    /// <summary>Both inspection commands retain the original document hash.</summary>
+    [Theory]
+    [InlineData("validate")]
+    [InlineData("mappings")]
+    public async Task CustomizedMergeReadsThePreRenameIcRuleAndKeepsItsContentHash(string action)
+    {
+        using var workspace = TempWorkspace.Create();
+        JsonObject json = ValidGeneralMergeV2RuleObject();
+        json["sourceExperienceId"] = "general-merge";
+        const string previous = "69eb8d333849c343893e3af687e9e411fc539d283bab03e4237b6255d29ac81b";
+        json["parentBinding"] = new JsonObject
+        {
+            ["bundleId"] = "ic-files-nt51950",
+            ["bundleVersion"] = "1.0.0",
+            ["bundleContentHash"] = previous,
+            ["profileId"] = "nt51950-general-merge-logical-candidate",
+            ["profileVersion"] = "0.1.0",
+            ["profileContentHash"] = previous,
+            ["familyId"] = "nt51950-nt51951-dp-perspective",
+            ["familyVersion"] = "1.0.0",
+            ["familyContentHash"] = previous,
+            ["mapId"] = "logical-output",
+        };
+        string rule = await WriteRuleAsync(workspace, json);
+        string hash = SavedCompositionRuleV2ContentHasher.Calculate(JsonSerializer.SerializeToElement(json));
+
+        CliRunResult result = await RunCliAsync(["saved-rule", action, rule]);
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Contains($"Content SHA256: {hash}", result.Output, StringComparison.Ordinal);
+        Assert.Contains("nt51950-customized-merge-logical-candidate", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("general-merge", result.Output, StringComparison.Ordinal);
+        Assert.Equal(json.ToJsonString(), await File.ReadAllTextAsync(rule, TestContext.Current.CancellationToken));
+    }
+
     /// <summary>Headless v2 validation reports canonical identity without granting import trust.</summary>
     [Fact]
     public async Task SavedRuleValidateV2ReportsCanonicalUntrustedDraftIdentity()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         JsonObject json = WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject());
         string expectedHash = SavedCompositionRuleV2ContentHasher.Calculate(
             JsonSerializer.SerializeToElement(json));
@@ -35,7 +70,7 @@ public sealed partial class SavedRuleCliCommandTests
     [Fact]
     public async Task SavedRuleMappingsV2PrintsCanonicalGeneralMergeFragment()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string rule = await WriteRuleAsync(workspace, WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject()));
 
         CliRunResult result = await RunCliAsync(["saved-rule", "mappings", rule]);
@@ -159,7 +194,7 @@ public sealed partial class SavedRuleCliCommandTests
         Assert.Contains(expectedIssueCode, result.Error, StringComparison.Ordinal);
     }
 
-    /// <summary>Rejects processor-dependent General Merge saved rules until processor fragments are actually supported.</summary>
+    /// <summary>Rejects processor-dependent Customized Merge saved rules until processor fragments are actually supported.</summary>
     [Fact]
     public async Task SavedRuleValidateRejectsProcessorDependentSavedRule()
     {
@@ -210,7 +245,7 @@ public sealed partial class SavedRuleCliCommandTests
 
     /// <summary>Requires a saved-rule compatibility envelope to match IC, derived profile id, and mode.</summary>
     [Theory]
-    [InlineData("profileId", "nt51951-general-merge-logical-candidate", V2ParentNarrowingInvalid)]
+    [InlineData("profileId", "nt51951-customized-merge-logical-candidate", V2ParentNarrowingInvalid)]
     [InlineData("bundleContentHash", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", V2ParentNarrowingInvalid)]
     [InlineData("sourceExperienceId", "general-replace", V2ContractInvalid)]
     public async Task SavedRuleValidateRequiresFullGeneralMergeParentIdentity(
@@ -237,19 +272,19 @@ public sealed partial class SavedRuleCliCommandTests
         Assert.Contains(expectedError, result.Error, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Both usage surfaces advertise manual General Merge mappings and omit retired options.</summary>
+    /// <summary>Both usage surfaces advertise manual Customized Merge mappings and omit retired options.</summary>
     [Fact]
     public async Task GeneralMergeHelpShowsOnlyManualMappings()
     {
         CliRunResult global = await RunCliAsync(["--help"]);
-        CliRunResult merge = await RunCliAsync(["general-merge"]);
+        CliRunResult merge = await RunCliAsync(["customized-merge"]);
 
         Assert.Equal(0, global.ExitCode);
         Assert.Equal(64, merge.ExitCode);
         foreach (string usage in new[] { global.Output, merge.Output })
         {
-            Assert.Contains("general-merge preview --profile <ic> --size", usage, StringComparison.Ordinal);
-            Assert.Contains("general-merge build --profile <ic> --size", usage, StringComparison.Ordinal);
+            Assert.Contains("customized-merge preview --profile <ic> --size", usage, StringComparison.Ordinal);
+            Assert.Contains("customized-merge build --profile <ic> --size", usage, StringComparison.Ordinal);
             Assert.DoesNotContain("--rule", usage, StringComparison.Ordinal);
             Assert.DoesNotContain("--slot", usage, StringComparison.Ordinal);
         }

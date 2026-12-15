@@ -189,7 +189,7 @@ public static class GeneralAuthoringAdmission
                 issues.Add(CreateIssue(
                     GeneralAuthoringIssueCodes.InputResourceDuplicate,
                     resource.SlotId,
-                    $"General input resource '{resource.SlotId}' is declared more than once.",
+                    $"Customized Merge input resource '{resource.SlotId}' is declared more than once.",
                     slotId: resource.SlotId));
             }
         }
@@ -209,7 +209,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.MappingCountExceeded,
                 "draft",
-                $"General mapping count {draft.Rows.Count} exceeds the effective maximum {limits.MaximumMappingCount}."));
+                $"Customized Merge mapping count {draft.Rows.Count} exceeds the effective maximum {limits.MaximumMappingCount}."));
         }
 
         long totalWriteBytes = 0;
@@ -234,7 +234,7 @@ public static class GeneralAuthoringAdmission
                 issues.Add(CreateIssue(
                     GeneralAuthoringIssueCodes.TargetOutOfBounds,
                     row.MappingId,
-                    $"General mapping '{row.MappingId}' target {FormatRange(row.TargetRange)} is outside address space '{row.TargetAddressSpaceId}'.",
+                    $"Customized Merge mapping '{row.MappingId}' target {FormatRange(row.TargetRange)} is outside address space '{row.TargetAddressSpaceId}'.",
                     [row.MappingId]));
             }
 
@@ -246,14 +246,14 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.TotalWriteBytesOverflow,
                 "draft",
-                "General total authored write bytes overflowed the supported address size."));
+                "Customized Merge total authored write bytes overflowed the supported address size."));
         }
         else if (totalWriteBytes > limits.MaximumTotalWriteBytes)
         {
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.TotalWriteBytesExceeded,
                 "draft",
-                $"General authored writes total {totalWriteBytes} bytes, exceeding the effective maximum {limits.MaximumTotalWriteBytes}."));
+                $"Customized Merge authored writes total {totalWriteBytes} bytes, exceeding the effective maximum {limits.MaximumTotalWriteBytes}."));
         }
     }
 
@@ -268,7 +268,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.InputResourceMissing,
                 row.MappingId,
-                $"General file mapping '{row.MappingId}' has no observed input resource.",
+                $"Customized Merge file mapping '{row.MappingId}' has no observed input resource.",
                 [row.MappingId],
                 slotId: row.MappingId));
             return;
@@ -279,7 +279,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.FileSizeExceeded,
                 row.MappingId,
-                $"General input '{row.MappingId}' is {resource.LengthBytes} bytes, exceeding the effective whole-file maximum {limits.MaximumFileBytes}.",
+                $"Customized Merge input '{row.MappingId}' is {resource.LengthBytes} bytes, exceeding the effective whole-file maximum {limits.MaximumFileBytes}.",
                 [row.MappingId],
                 slotId: row.MappingId));
         }
@@ -289,7 +289,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.SourceOutOfBounds,
                 row.MappingId,
-                $"General mapping '{row.MappingId}' source {FormatRange(row.SourceRange)} exceeds its {resource.LengthBytes}-byte input.",
+                $"Customized Merge mapping '{row.MappingId}' source {FormatRange(row.SourceRange)} exceeds its {resource.LengthBytes}-byte input.",
                 [row.MappingId],
                 slotId: row.MappingId));
         }
@@ -301,7 +301,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.TrustedParentSlotMissing,
                 row.MappingId,
-                $"The exact Trusted Parent does not declare General input slot '{row.MappingId}'.",
+                $"The exact Trusted Parent does not declare Customized Merge input slot '{row.MappingId}'.",
                 [row.MappingId],
                 slotId: row.MappingId));
             return;
@@ -312,7 +312,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.SlotLengthRejected,
                 row.MappingId,
-                $"General input '{row.MappingId}' length {resource.LengthBytes} is outside its resolved slot admission.",
+                $"Customized Merge input '{row.MappingId}' length {resource.LengthBytes} is outside its resolved slot admission.",
                 [row.MappingId],
                 slotId: row.MappingId));
         }
@@ -356,7 +356,7 @@ public static class GeneralAuthoringAdmission
                 issues.Add(new GeneralAuthoringAdmissionIssue(
                     GeneralAuthoringIssueCodes.TargetIntersection,
                     $"{GeneralAuthoringIssueCodes.TargetIntersection}:{identity}",
-                    $"General mappings '{ids[0]}' and '{ids[1]}' intersect in '{left.TargetAddressSpaceId}' at {FormatRange(exact)}.",
+                    $"Customized Merge mappings '{ids[0]}' and '{ids[1]}' intersect in '{left.TargetAddressSpaceId}' at {FormatRange(exact)}.",
                     ids,
                     exact));
             }

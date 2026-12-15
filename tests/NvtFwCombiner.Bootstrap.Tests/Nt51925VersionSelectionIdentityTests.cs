@@ -13,19 +13,19 @@ public sealed class Nt51925VersionSelectionIdentityTests
     /// <summary>
     /// The new opt-in does not alter any other IC's bundle declaration or policy row. NT51925 bundles and routes are
     /// excluded on both sides: the owner decision of 2026-11-28 (9b, 9c) changes the NT51925 CtrlRAM Replace bundle.
-    /// The exact Combiner 1.14.0 amendment changes only processor-backed identities; all other rows retain the task base.
+    /// The task base is amended only by the explicit source and workflow pins in Combiner114IdentityPins.
     /// </summary>
     [Fact]
     public void OtherIcIdentitiesRemainExactlyAtTheTaskBase()
     {
-        using JsonDocument baseline = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromTestData(
+        using var baseline = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromTestData(
             "profiles/nt51925-version-selection-base-pins.json")));
         using JsonDocument bundles = Read("profiles/built-in/package-trust-index.json");
         using JsonDocument policy = Read("docs/contracts/canonical-capability-policy-v1.json");
-        Dictionary<string, string> actualBundles = bundles.RootElement.GetProperty("bundles").EnumerateArray()
+        var actualBundles = bundles.RootElement.GetProperty("bundles").EnumerateArray()
             .Where(static row => !IsNt51925Bundle(row.GetProperty("bundleDirectory").GetString()!))
             .ToDictionary(static row => row.GetProperty("bundleDirectory").GetString()!, HashRow, StringComparer.Ordinal);
-        Dictionary<string, string> actualPolicy = policy.RootElement.GetProperty("routes").EnumerateArray()
+        var actualPolicy = policy.RootElement.GetProperty("routes").EnumerateArray()
             .Where(static row => row.GetProperty("icId").GetString() != "NT51925")
             .ToDictionary(static row => row.GetProperty("routeId").GetString()!, HashRow, StringComparer.Ordinal);
 
@@ -39,7 +39,7 @@ public sealed class Nt51925VersionSelectionIdentityTests
     [Fact]
     public void ExistingFamilySchemaBytesRemainUnchanged()
     {
-        using JsonDocument baseline = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromTestData(
+        using var baseline = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromTestData(
             "profiles/nt51925-version-selection-base-pins.json")));
         Assert.All(baseline.RootElement.GetProperty("familySchemas").EnumerateObject(), entry =>
             Assert.Equal(entry.Value.GetString(), Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(
@@ -52,7 +52,11 @@ public sealed class Nt51925VersionSelectionIdentityTests
         Func<string, bool> excluded,
         FrozenDictionary<string, string> toolIdentityPins)
     {
-        JsonProperty[] rows = [.. expected.EnumerateObject().Where(entry => !excluded(entry.Name))];
+        (string Name, JsonElement Value)[] rows =
+        [
+            .. expected.EnumerateObject().Where(entry => !excluded(entry.Name))
+                .Select(entry => (Name: CanonicalCapabilityCatalogMigrationTests.ProjectFrozenIds(entry.Name), entry.Value)),
+        ];
         Assert.Equal(rows.Length, actual.Count);
         Assert.All(toolIdentityPins.Keys, key => Assert.Contains(rows, entry => entry.Name == key));
         Assert.All(rows, entry => Assert.Equal(

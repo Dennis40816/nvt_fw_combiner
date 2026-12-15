@@ -134,6 +134,34 @@ public sealed partial class ReportReviewHistoryTests
 
     private static readonly bool[] ChineseThenEnglish = [true, false];
 
+    /// <summary>The original JSON stays available after restoring pre-rename history.</summary>
+    [Fact]
+    public async Task CustomizedMergeRestoresLegacyReportAndCachedHistoryWithoutChangingRawEvidence()
+    {
+        MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
+        string json = ReportJsonSamples.Succeeded(
+            profileId: "nt51929-general-merge-logical-candidate", icId: "NT51929",
+            modeId: "general-merge", experienceId: "general-merge");
+        ReportHistoryMetadataSnapshot metadata = ReportHistoryMetadataSnapshot.Empty with
+        {
+            ExperienceId = "general-merge",
+            ModeId = "general-merge",
+            Context = "Merge / general-merge / NT51929",
+            IssueCount = 0,
+        };
+        var saved = new ReportHistorySnapshot("legacy.json", json, "", metadata);
+        _ = await shell.Reports.LoadReportHistoryAsync(
+            _ => Task.FromResult<IReadOnlyList<ReportHistorySnapshot>>([saved]), TestContext.Current.CancellationToken);
+
+        Assert.Equal("customized-merge", shell.Reports.LoadedReport.ExperienceId);
+        Assert.Equal("customized-merge", shell.Reports.LoadedReport.ModeId);
+        Assert.Equal("nt51929-customized-merge-logical-candidate", shell.Reports.LoadedReport.ProfileId);
+        ReportHistoryEntryViewModel entry = Assert.Single(shell.Reports.ReportHistoryEntries);
+        Assert.Equal("Customized Merge", entry.RunType);
+        Assert.Contains("customized-merge", entry.Context, StringComparison.Ordinal);
+        Assert.Equal(json, entry.ReportJson);
+    }
+
     /// <summary>History types follow language changes even when the current error report has no JSON.</summary>
     [Fact]
     public async Task HistoryTypesRelocalizeWithoutCurrentReportJson()
@@ -143,8 +171,8 @@ public sealed partial class ReportReviewHistoryTests
         {
             MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
             System.Text.Json.Nodes.JsonNode root = System.Text.Json.Nodes.JsonNode.Parse(ReportJsonSamples.Succeeded())!;
-            root["ExperienceId"] = "general-merge";
-            root["ModeId"] = "general-merge";
+            root["ExperienceId"] = "customized-merge";
+            root["ModeId"] = "customized-merge";
             shell.Reports.LoadReportJson(root.ToJsonString(), "customized.json");
             shell.Reports.LoadReportError("unreadable.json", "load failure");
             ReportHistorySnapshot[] original = [.. shell.Reports.ExportReportHistory()];

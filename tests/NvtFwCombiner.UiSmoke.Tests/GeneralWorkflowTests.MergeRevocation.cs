@@ -22,8 +22,8 @@ public sealed partial class GeneralWorkflowTests
     public async Task GeneralMergeMutationRejectsOutputDuringRecapture(string change)
     {
         ArgumentNullException.ThrowIfNull(change);
-        using TempWorkspace workspace = TempWorkspace.Create("general-merge-revocation");
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        using var workspace = TempWorkspace.Create("customized-merge-revocation");
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         DelayedGeneralAuthoring delayed = new(host.GeneralAuthoring) { DelayMergePreparation = false };
         ShellNavigationSystemTests.HeldOutputPreparation naming = new(host.CompositionOutputNaming);
         PresentationHostServices services = PresentationTestHost.CreateServices(

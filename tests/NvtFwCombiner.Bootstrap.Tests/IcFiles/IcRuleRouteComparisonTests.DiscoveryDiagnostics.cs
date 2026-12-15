@@ -19,7 +19,7 @@ public sealed partial class IcRuleRouteComparisonTests
         cases.Add(["list", "--ic-num", "single"]);
         cases.Add(["list", "--unknown", "value"]);
         cases.Add(["list", "--workflow", "unknown"]);
-        cases.Add(["list", "--workflow", "general-merge"]);
+        cases.Add(["list", "--workflow", "customized-merge"]);
         string[] workflows = ["standard-merge", "ab-merge", "ctrlram-replace"];
         string[] ics = ["NT51917", "NT51919", "NT51923", "NT51925", "NT51926", "NT51927",
             "NT51928", "NT51929", "NT51932", "NT51950", "NT51951"];
@@ -106,7 +106,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task CliAbProfileSelectorsMatchV2Async(string selector)
         {
             ArgumentNullException.ThrowIfNull(selector);
-            using TempWorkspace workspace = TempWorkspace.Create("cli-selector-parity");
+            using var workspace = TempWorkspace.Create("cli-selector-parity");
             string tp = workspace.Write("tp.bin", DeliveryTp("NT51929", 1));
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);

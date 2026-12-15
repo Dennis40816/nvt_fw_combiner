@@ -14,7 +14,7 @@ public sealed class CliReportAtomicWriteTests
 {
     private const int DiskFullHResult = unchecked((int)0x80070070);
     private const string StagingFileName = ".nfc-report-test.tmp";
-    private const string ReportJson = "{\"Status\":\"Succeeded\",\"Note\":\"übersetzt\"}";
+    private const string ReportJson = /*lang=json,strict*/ "{\"Status\":\"Succeeded\",\"Note\":\"übersetzt\"}";
     private static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
     private static readonly byte[] EarlierReport = Utf8WithoutBom.GetBytes(
         $"{{\"Status\":\"Earlier\",\"Padding\":\"{new string('x', 4096)}\"}}");
@@ -276,7 +276,7 @@ public sealed class CliReportAtomicWriteTests
             TestContext.Current.CancellationToken);
         byte[] reportBytes = await File.ReadAllBytesAsync(reportPath, TestContext.Current.CancellationToken);
         Assert.Equal((byte)'{', reportBytes[0]);
-        using JsonDocument report = JsonDocument.Parse(reportBytes);
+        using var report = JsonDocument.Parse(reportBytes);
         Assert.Equal(
             Convert.ToHexStringLower(SHA256.HashData(committed)),
             report.RootElement.GetProperty("Output").GetProperty("Sha256").GetString());
@@ -352,7 +352,7 @@ public sealed class CliReportAtomicWriteTests
     {
         return
         [
-            "general-merge", "build", "--profile", "NT51950", "--size", "0x4",
+            "customized-merge", "build", "--profile", "NT51950", "--size", "0x4",
             "--mapping", $"0x0+0x1+0x2={workspace.Write("source.bin", [0x10, 0x11])}",
             "--output", workspace.PathFor("committed.bin"),
             "--report", reportPath,

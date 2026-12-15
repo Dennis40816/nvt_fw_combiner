@@ -38,7 +38,7 @@ internal static class BuiltInV2BundleRegistry
 
     private static AcceptedPrebuiltProfileCatalog? Select()
     {
-        AcceptedPrebuiltProfileCatalog? accepted = AcceptedPrebuiltProfileCatalog.TryAccept(AppContext.BaseDirectory,
+        var accepted = AcceptedPrebuiltProfileCatalog.TryAccept(AppContext.BaseDirectory,
             TrustIndex, out BuiltInProfileAdmissionRejectionReason? reason);
         BuiltInProfileAdmissionStatus.Instance.Publish(new(accepted is null
             ? BuiltInProfileAdmissionSource.Json : BuiltInProfileAdmissionSource.Prebuilt, reason));
@@ -185,7 +185,7 @@ internal sealed class BuiltInV2Bundle
         }
     }
 
-    /// <summary>Projects the exact trusted identity used by a General Merge Saved Rule v2 parent.</summary>
+    /// <summary>Projects the exact trusted identity used by a Customized Merge Saved Rule v2 parent.</summary>
     internal SavedRuleV2ParentBinding GetGeneralMergeSavedRuleParentBinding(
         string profileId)
     {
@@ -196,7 +196,7 @@ internal sealed class BuiltInV2Bundle
 
     /// <summary>
     /// Projects the exact trusted parent facts required to admit a complete
-    /// General Merge Saved Rule v2 document before draft materialization.
+    /// Customized Merge Saved Rule v2 document before draft materialization.
     /// </summary>
     internal SavedRuleV2GeneralMergeAdmissionContext
         GetGeneralMergeSavedRuleAdmissionContext(string profileId)
@@ -212,7 +212,7 @@ internal sealed class BuiltInV2Bundle
             CompiledProfilePromotionStage.ExecutableCandidate
                 ? profileEntry.Profile
                 : throw new InvalidDataException(
-                    "General Merge Saved Rule admission requires the exact executable-candidate parent.");
+                    "Customized Merge Saved Rule admission requires the exact executable-candidate parent.");
 
         return new SavedRuleV2GeneralMergeAdmissionContext(
             GetGeneralMergeSavedRuleParentBinding(profileId),
@@ -692,7 +692,7 @@ internal sealed class BuiltInV2Bundle
     {
         TrustedMapBoundProfileDeclaration declaration = GetMapBoundDeclaration(
             profileId, profileVersion, memberId, experienceId, mapId);
-        CompositionProfileDefinition profile = declaration.ProfileEntry.Profile;
+        V2CompositionProfileDefinition profile = declaration.ProfileEntry.Profile;
         FirmwareFamilyResolutionDefinition family = declaration.ProfileEntry.Family.Family;
         var deferredInspectionIds = profile.MetadataBindings
             .Select(static binding => binding.StructureId)

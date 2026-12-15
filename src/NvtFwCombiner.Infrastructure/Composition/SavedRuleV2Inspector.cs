@@ -31,7 +31,7 @@ internal static class SavedRuleV2Inspector
                     root,
                     SavedRuleSchemaTokens.CompositionKindMerge,
                     ExperienceIds.GeneralMerge)
-                    ? InspectGeneralMerge(path, root, icSource)
+                    ? InspectGeneralMerge(root, icSource)
                     : Failed(
                         SavedRuleIssueCodes.V2ContractInvalid,
                         "Saved Rule v2 requires one supported compositionKind/sourceExperienceId pair.");
@@ -59,7 +59,6 @@ internal static class SavedRuleV2Inspector
     }
 
     private static SavedRuleV2InspectionResult InspectGeneralMerge(
-        string path,
         JsonElement root,
         IcBuiltInFirmwareSource? icSource)
     {
@@ -91,7 +90,7 @@ internal static class SavedRuleV2Inspector
         SavedRuleV2GeneralMergeAdmissionContext context = matches[0];
         SavedRuleV2DraftLoadResult<GeneralMergeDraftState> load =
             SavedRuleV2GeneralMergeDraftLoader.Load(
-                path,
+                root,
                 CreatePlaceholderBindings(root, context.InputPolicies),
                 context);
         return load.IsValid
@@ -122,7 +121,7 @@ internal static class SavedRuleV2Inspector
             return false;
         }
 
-        profileId = profileIdElement.GetString();
+        profileId = GeneralMergeIds.ReadPersistedId(profileIdElement.GetString());
         issue = null;
         return true;
     }
@@ -138,7 +137,7 @@ internal static class SavedRuleV2Inspector
             StringComparer.Ordinal.Equals(kind.GetString(), compositionKind) &&
             root.TryGetProperty("sourceExperienceId", out JsonElement experience) &&
             experience.ValueKind == JsonValueKind.String &&
-            StringComparer.Ordinal.Equals(experience.GetString(), experienceId);
+            GeneralMergeIds.ReadPersistedId(experience.GetString()) == experienceId;
     }
 
     private static Dictionary<string, string> CreatePlaceholderBindings(

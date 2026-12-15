@@ -540,7 +540,7 @@ public sealed class AbCtrlRamAuthoringTests
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(bytes, out FirmwareConfigMetadata metadata));
         Assert.True(metadata.ChipNumber > 0);
         TrustedProfileBundleCatalog catalog = V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
-            "nt51919-nt51929-nt51932-ab-merge", "f082c1b93f895aedd8b1614c860c7da4d1e93c5a2a91366b9b4348cc71b1ca39");
+            "nt51919-nt51929-nt51932-ab-merge", "69b6086976d6fe01b2320df4e41199734f72335578d36934d9bacf10387b59e1");
         CompiledComposition original = catalog.Compile("nt51929-ab-merge", "0.4.0", "NT51929", ExperienceIds.AbMerge,
             0x80000, null, [], selectedInputSlotIds: ["tp-a-input"]).CompiledComposition!;
         V2CompiledCompositionDetails details = original.V2Details;
@@ -549,7 +549,7 @@ public sealed class AbCtrlRamAuthoringTests
         var provenance = new V2CompilationProvenance(p.Bundle, p.ProfileEntry, p.Context, p.Promotion, p.ProfileEvidenceRefs,
             [CompiledValidationRequirements.RejectUniformInputRanges("warning", CompiledValidationSeverity.Warning,
                 "test.uniform-warning", binding.AddressSpaceId, [new ByteRange(0x3000, 2)])], p.RequiredCapabilities);
-        CompiledComposition compiled = CompiledComposition.CreateV2(original.Plan,
+        var compiled = CompiledComposition.CreateV2(original.Plan,
             new V2CompiledCompositionDetails(details.ProfileId, details.ProfileVersion, details.ExperienceId, details.CompositionKind,
                 provenance, details.InputContract, details.RegionAccessContract, details.OutputNamingRequirement, details.IcNumberInputMode));
         CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.Inspect(compiled, binding.AddressSpaceId, bytes);

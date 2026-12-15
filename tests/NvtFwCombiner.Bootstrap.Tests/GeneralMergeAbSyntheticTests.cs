@@ -31,7 +31,7 @@ public sealed class GeneralMergeAbSyntheticTests
         string icId, int capacity, int bankB, int header)
     {
         ArgumentNullException.ThrowIfNull(icId);
-        using TempWorkspace workspace = TempWorkspace.Create("synthetic-general-merge-ab");
+        using var workspace = TempWorkspace.Create("synthetic-customized-merge-ab");
         byte[] a = SyntheticBank(bankB + 0x20, 17);
         byte[] b = SyntheticBank(bankB + 0x20, 83);
         string aPath = workspace.Write("synthetic-a.bin", a);
@@ -52,7 +52,7 @@ public sealed class GeneralMergeAbSyntheticTests
             TestContext.Current.CancellationToken, appOutput);
         CliRunResult cli = await CliTestHarness.RunAsync(
         [
-            "general-merge", "build", "--profile", icId, "--size", Hex(capacity), "--fill", "0xD6",
+            "customized-merge", "build", "--profile", icId, "--size", Hex(capacity), "--fill", "0xD6",
             "--mapping", $"0x10+0x0+{Hex(header + 0x20)}={aPath}",
             "--mapping", $"{Hex(0x10 + header + 0x28)}+{Hex(header + 0x28)}+{Hex(bankB - header - 0x28)}={aPath}",
             "--mapping", $"0x20+{Hex(bankB)}+{Hex(header + 0x10)}={bPath}",
@@ -91,7 +91,7 @@ public sealed class GeneralMergeAbSyntheticTests
         string icId, int capacity, int bankB, int header)
     {
         ArgumentNullException.ThrowIfNull(icId);
-        using TempWorkspace workspace = TempWorkspace.Create("synthetic-general-merge-ab-overlap");
+        using var workspace = TempWorkspace.Create("synthetic-customized-merge-ab-overlap");
         byte[] source = SyntheticBank(0x20, 43);
         string path = workspace.Write("synthetic-ab.bin", source);
         await AssertOverlapRefusedAsync(workspace, icId, capacity, path, bankB + header, bankB + header + 2, "inside-b");
@@ -112,7 +112,7 @@ public sealed class GeneralMergeAbSyntheticTests
             BootstrapTestHost.Canonical, icId, draft, TestContext.Current.CancellationToken);
         CliRunResult cli = await CliTestHarness.RunAsync(
         [
-            "general-merge", "build", "--profile", icId, "--size", Hex(capacity), "--fill", "0xD6",
+            "customized-merge", "build", "--profile", icId, "--size", Hex(capacity), "--fill", "0xD6",
             "--mapping", $"0x0+{Hex(first)}+0x8={source}",
             "--mapping", $"0x8+{Hex(second)}+0x8={source}",
             "--output", output,

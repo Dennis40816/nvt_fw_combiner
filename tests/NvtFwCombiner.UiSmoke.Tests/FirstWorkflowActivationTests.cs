@@ -117,7 +117,7 @@ public sealed class FirstWorkflowActivationTests
                 candidate => candidate.IsVisible && ReferenceEquals(candidate.DataContext, owner));
             if (!mergeFirst)
             {
-                Assert.Same(shell.Merge.VisibleMergeModeChoices, selector.ItemsSource);
+                Assert.Same(shell.Merge.MergeModeChoices, selector.ItemsSource);
             }
             Assert.Equal(expectedMode, selector.SelectedItem);
             FirmwareSlotViewModel[] slots = [.. mergeFirst ? shell.Replace.ReplaceSlots : shell.Merge.MergeSlots];

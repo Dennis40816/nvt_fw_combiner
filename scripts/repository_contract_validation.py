@@ -655,14 +655,14 @@ def _validate_saved_rule(saved_rule: dict[str, Any], errors: list[str]) -> None:
     for forbidden in {"processorStages", "output", "operations"} & set(root_properties):
         errors.append(f"saved-composition-rule-v2 must not redefine parent policy: {forbidden}")
     if "imageInitialization" not in root_properties:
-        errors.append("saved-composition-rule-v2 is missing General Merge image initialization")
+        errors.append("saved-composition-rule-v2 is missing Customized Merge image initialization")
 
     definitions = saved_rule.get("$defs", {})
-    initializer = definitions.get("generalMergeInitialization", {})
+    initializer = definitions.get("customizedMergeInitialization", {})
     initializer_required = set(initializer.get("required", []))
     if {"kind", "capacity"} - initializer_required:
         errors.append(
-            "saved-composition-rule-v2 General Merge initializer must require kind and capacity"
+            "saved-composition-rule-v2 Customized Merge initializer must require kind and capacity"
         )
     fill = initializer.get("properties", {}).get("fillByte", {})
     if (

@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0",
-  "bundleId": "nt51919-nt51929-nt51932-general-merge-logical-candidate",
+  "bundleId": "nt51919-nt51929-nt51932-customized-merge-logical-candidate",
   "bundleVersion": "1.1.13-tp-svn.1",
   "hashAlgorithm": "sha256-rfc8785-entry-array-v1",
-  "contentHash": "4f70de328604c8fe56fd407abb66ca87abbb46785c4c68dfdc988e73d0996d2b",
+  "contentHash": "1dee27c6d7ad25269662b55eac5a1fa88b01b8adc1bcbadaeeae0dbd7de35ac2",
   "trustAnchorBindingId": "built-in-profile-bundle-v2",
   "entries": [
     {
@@ -11,7 +11,7 @@
       "kind": "schema",
       "path": "schemas/composition-profile-v2.schema.json",
       "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
-      "contentHash": "ab3bed384c5d78590ad6a87ee23c12f23a1ea4a1bdc6001273f254b6e5f3547f"
+      "contentHash": "21ef6ae1093a246afcad4c8b774ae749a89ac4b7b8e9836e1d98e1825fb8e3b1"
     },
     {
       "entryId": "firmware-family-v1-schema",
@@ -28,25 +28,25 @@
       "contentHash": "9ac3802852c16114fc1af9fb0a4519483d801a12adcabff202d97cf91a125552"
     },
     {
-      "entryId": "nt51919-general-merge-logical-candidate-profile",
+      "entryId": "nt51919-customized-merge-logical-candidate-profile",
       "kind": "composition-profile",
-      "path": "profiles/nt51919-general-merge-logical-candidate.json",
+      "path": "profiles/nt51919-customized-merge-logical-candidate.json",
       "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
-      "contentHash": "2be6a4380e743885bb44f6e7f861f7263a82d16695f13e8877e9c35fc526e464"
+      "contentHash": "e7f801d539652cff5bd1a78b7d61cdc40b82674211d90843fdafd1d0ec20e909"
     },
     {
-      "entryId": "nt51929-general-merge-logical-candidate-profile",
+      "entryId": "nt51929-customized-merge-logical-candidate-profile",
       "kind": "composition-profile",
-      "path": "profiles/nt51929-general-merge-logical-candidate.json",
+      "path": "profiles/nt51929-customized-merge-logical-candidate.json",
       "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
-      "contentHash": "e66d9a11ba5484c31ae78a15ced903c2c9a623815f18b1df5d964c4f672397da"
+      "contentHash": "4b5b1f7988d07ff626b72c664489bb69ba4198979f53176df8328d2f5a4a572c"
     },
     {
-      "entryId": "nt51932-general-merge-logical-candidate-profile",
+      "entryId": "nt51932-customized-merge-logical-candidate-profile",
       "kind": "composition-profile",
-      "path": "profiles/nt51932-general-merge-logical-candidate.json",
+      "path": "profiles/nt51932-customized-merge-logical-candidate.json",
       "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
-      "contentHash": "9aaf4af5fbaee6b832359398c934ea99e6b23c7fdac381843cf7bb9d21e0ec1e"
+      "contentHash": "7816ac362c912ad0c402b61e4c6c3cafa712ee789ded3086cf0989fdd7617efe"
     }
   ]
 }

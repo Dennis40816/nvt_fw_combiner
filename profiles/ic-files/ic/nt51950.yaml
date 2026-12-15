@@ -1413,7 +1413,7 @@ rules:
         plan: "ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-a"
         naming-ref: "nt51950-ctrlram-replace-fw1x-cascade"
   -
-    copy-from: ["ic/nt51917.yaml", "general-merge"]
+    copy-from: ["ic/nt51917.yaml", "customized-merge"]
     rename:
       NT51917: "NT51950"
 aliases:

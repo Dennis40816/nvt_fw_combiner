@@ -18,7 +18,7 @@ public sealed class GeneralOutputLayoutDisplayTests
     [InlineData(1280, true, true)]
     public async Task BlankRangesStayNeutralAndTinyWrittenRangeRemainsFindable(int width, bool dark, bool chinese)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("general-layout-blank-colour");
+        using var workspace = TempWorkspace.Create("general-layout-blank-colour");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
             workspace, width: width, dark: dark, chinese: chinese);
         await host.LoadGeneralAsync(workspace);
@@ -69,7 +69,7 @@ public sealed class GeneralOutputLayoutDisplayTests
     [InlineData(true)]
     public async Task WrittenRowTitleUsesTheKnownSourceFile(bool chinese)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("general-layout-source-title");
+        using var workspace = TempWorkspace.Create("general-layout-source-title");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, chinese: chinese);
         await host.LoadGeneralAsync(workspace);
         MemoryCoverageSegmentViewModel written = Assert.Single(host.Model.Rows,
@@ -77,13 +77,13 @@ public sealed class GeneralOutputLayoutDisplayTests
         Assert.Same(written, Assert.Single(host.Model.Segments,
             static segment => segment.IsSelectedForWrite));
         Assert.Equal("source.bin", written.DisplayTitle);
-        Assert.NotEqual("general-merge-map-1-input", written.DisplayTitle);
+        Assert.NotEqual("customized-merge-map-1-input", written.DisplayTitle);
         Button row = host.RowFor(written);
         // The list heading names the source number before the file.
         string heading = $"{new SourceCardTextResources(host.Shell.Text.Language).Source(1)} · source.bin";
         _ = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == heading);
         Assert.DoesNotContain(row.GetVisualDescendants().OfType<TextBlock>(),
-            static text => text.Text == "general-merge-map-1-input");
+            static text => text.Text == "customized-merge-map-1-input");
         Assert.Contains("source.bin", Avalonia.Automation.AutomationProperties.GetName(row), StringComparison.Ordinal);
     }
 

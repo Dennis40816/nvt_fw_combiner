@@ -52,7 +52,7 @@ public sealed class CtrlRamReportMapBaselineTests(IcRuleComparisonProducts produ
         // The V2 bundle and the IC compilation own distinct source identities.
         string standardProfile = chip + "-standard-merge-gen-flash";
         Assert.Equal(new MetadataPlanSourceIdentity(standardProfile, "0.6.0",
-            "26707141ccf58dc3da87e755f41b9851af44914c6a5b14e1dc81f7cd099dbbcd"), legacy.SourceIdentity);
+            "4d1b570c9488c2df2e7124bbb48dde7da39669aa2ea68ad3d9e8349039a2d703"), legacy.SourceIdentity);
         IcCompilationIdentity source = Assert.IsType<IcCompilationIdentity>(compiled.Composition.V2Details.Provenance.IcIdentity);
         Assert.Equal((icId, mapId, products.LoadIcUnitHash(icId)), (source.MemberId, source.LayoutId, source.UnitH3));
         Assert.Equal(MetadataPlanSourceIdentity.ForIcSource(standardProfile, "0.6.0", source), report.SourceIdentity);
@@ -61,7 +61,7 @@ public sealed class CtrlRamReportMapBaselineTests(IcRuleComparisonProducts produ
         string[] evidence = icId == "NT51923"
             ? ["gen-flash-bin-v2-51923-golden", "tddi-flash-header-workbook-920-923"]
             : ["gen-flash-bin-v2-51926-golden", "tddi-flash-header-workbook-925-926"];
-        Assert.All<MetadataPlanDefinition>([legacy, report], plan =>
+        Assert.All([legacy, report], plan =>
         {
             Assert.Null(plan.FullImageContext);
             MetadataPlanEntry entry = Assert.Single(plan.Entries);

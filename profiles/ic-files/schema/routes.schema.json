@@ -24,7 +24,7 @@
             "enum": [
               "standard-merge",
               "ab-merge",
-              "general-merge",
+              "customized-merge",
               "ctrlram-replace"
             ]
           },
@@ -618,7 +618,7 @@
             "if": {
               "properties": {
                 "workflow": {
-                  "const": "general-merge"
+                  "const": "customized-merge"
                 }
               }
             },
@@ -639,7 +639,7 @@
               "not": {
                 "properties": {
                   "workflow": {
-                    "const": "general-merge"
+                    "const": "customized-merge"
                   }
                 }
               }
@@ -678,7 +678,7 @@
             "if": {
               "properties": {
                 "workflow": {
-                  "const": "general-merge"
+                  "const": "customized-merge"
                 }
               }
             },

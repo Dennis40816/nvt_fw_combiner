@@ -53,12 +53,12 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
     }
 
     /// <summary>
-    /// General Merge Preview and Build reuse the immutable bytes accepted by one session.
+    /// Customized Merge Preview and Build reuse the immutable bytes accepted by one session.
     /// </summary>
     [Fact]
     public async Task GeneralMergeBuildReusesAcceptedBytesAfterSelectedPathChanges()
     {
-        using var workspace = TempWorkspace.Create("nfc-general-merge-content-lifecycle");
+        using var workspace = TempWorkspace.Create("nfc-customized-merge-content-lifecycle");
         string sourcePath = workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]);
         AuthoringMappingState[] inputs =
         [
@@ -147,11 +147,11 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             Assert.Single(rebound.AcceptedSession.Slots).FileStamp);
     }
 
-    /// <summary>General Merge batch preparation accepts two files under one exact compilation.</summary>
+    /// <summary>Customized Merge batch preparation accepts two files under one exact compilation.</summary>
     [Fact]
     public async Task GeneralMergeTwoFilesRetainExactCompilationAndReachReadiness()
     {
-        using var workspace = TempWorkspace.Create("nfc-general-merge-two-files");
+        using var workspace = TempWorkspace.Create("nfc-customized-merge-two-files");
         string firstPath = workspace.Write("first.bin", [0x11, 0x12]);
         string secondPath = workspace.Write("second.bin", [0x21, 0x22]);
         GeneralMergeDraftState pending = GeneralTestDraftFactory.CreateMergeDraft(
@@ -217,7 +217,7 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
         string originalFileName,
         string expectedSha256)
     {
-        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+        using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         JsonElement input = Assert.Single(
             report.RootElement.GetProperty("Inputs").EnumerateArray(),
             input => StringComparer.Ordinal.Equals(

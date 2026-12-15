@@ -191,7 +191,7 @@
               <Grid ColumnDefinitions="1.15*,430" ColumnSpacing="{DynamicResource NfcWorkspaceColumnSpacing}" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource NfcSpace16}">
           <views:WorkflowPageHeader x:Name="ReplacePageHeader" Classes="replaceInput"
               Title="{Binding ReplacePreview.Title}" Subtitle="{Binding ReplacePreview.Subtitle}"
-              ModeLabel="{Binding Text.ModeLabel}" ModeChoices="{Binding VisibleReplaceModeChoices}"
+              ModeLabel="{Binding Text.ModeLabel}" ModeChoices="{Binding ReplaceModeChoices}"
               SelectedMode="{Binding SelectedReplaceMode, Mode=TwoWay}" Evidence="{Binding ModeEvidence}">
             <views:WorkflowPageHeader.Actions>
               <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">

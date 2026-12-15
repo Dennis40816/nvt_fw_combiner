@@ -46,9 +46,9 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         ("BuiltInFirmwareInspection.Metadata.cs", "TryResolveNumberTokenForFirmwareConfig", "CtrlRamV2RouteRegistry.TryResolve", 1,
             "V2 CtrlRAM branch association for number suggestion."),
         ("BuiltInGeneralAuthoringPlanner.cs", "GetGeneralMergeAdmission", "BuiltInV2RegistrationRegistry.GeneralMergeByIc", 1,
-            "V2 General Merge admission parent profile."),
+            "V2 Customized Merge admission parent profile."),
         ("BuiltInGeneralAuthoringPlanner.cs", "PlanGeneralMerge", "BuiltInV2RegistrationRegistry.GeneralMergeByIc", 1,
-            "V2 General Merge registration and current parent authority."),
+            "V2 Customized Merge registration and current parent authority."),
         ("BuiltInGeneralAuthoringPlanner.GeneralMerge.V2.cs", "PlanGeneralMergeDraft", "registration.Bundle.GetGeneralMergeSavedRuleAdmissionContext", 1,
             "V2 Saved Rule current parent, profile-entry hash and logical compiler."),
         ("BuiltInV2BundlePreload.cs", "Run", "BuiltInV2BundleRegistry.TrustIndex", 1,
@@ -70,7 +70,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         ("BuiltInV2DynamicCompilationAdapter.cs", "ResolveRegistration", "BuiltInV2RegistrationRegistry.StandardMergeByIc", 1,
             "V2 map-bound compilation registration."),
         ("BuiltInV2RegistrationRegistry.cs", "GeneralMergeByIc", "BuiltInV2BundleRegistry.All", 1,
-            "V2 General Merge bundle registrations."),
+            "V2 Customized Merge bundle registrations."),
         ("BuiltInV2RegistrationRegistry.cs", "CreateRegistrations", "BuiltInV2BundleRegistry.All", 1,
             "V2 package trust index and registered bundles."),
         ("BuiltInV2RegistrationRegistry.cs", "SelectRegistrations", "BuiltInV2BundleRegistry.TrustIndex", 1,
@@ -122,9 +122,9 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         ("CanonicalDynamicRouteInventory.cs", "FindMapBoundRegistration", "BuiltInV2RegistrationRegistry.StandardMergeByIc", 1,
             "V2 map-bound Standard or AB registration."),
         ("CanonicalDynamicRouteInventory.cs", "ResolveGeneralMerge", "BuiltInV2RegistrationRegistry.GeneralMergeByIc", 1,
-            "V2 General Merge publication identity."),
+            "V2 Customized Merge publication identity."),
         ("CanonicalDynamicRouteInventory.cs", "ResolveGeneralMerge", "registration.Bundle.ContentHash", 1,
-            "V2 General Merge publication identity."),
+            "V2 Customized Merge publication identity."),
         ("CanonicalDynamicRouteInventory.cs", "ResolveCtrlRam", "BuiltInV2BundleRegistry.All", 1,
             "V2 CtrlRAM compiler and publication identity."),
         ("CanonicalDynamicRouteInventory.cs", "CreateCtrlRamDefinitions", "BuiltInV2BundleRegistry.All", 1,
@@ -156,9 +156,9 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         ("V2BuiltInFirmwareSource.cs", "LoadConfigurationFamily", "BuiltInV2RegistrationRegistry.FindAbMergeRegistration", 1,
             "V2 Event Buffer configuration family."),
         ("V2BuiltInFirmwareSource.cs", "ReadGeneralMergeContracts", "BuiltInV2RegistrationRegistry.GeneralMergeByIc", 1,
-            "V2 logical output compiler and General Merge contracts."),
+            "V2 logical output compiler and Customized Merge contracts."),
         ("V2BuiltInFirmwareSource.cs", "ReadGeneralMergeContracts", "registration.Bundle.CompileLogicalOutput", 1,
-            "V2 logical output compiler and General Merge contracts."),
+            "V2 logical output compiler and Customized Merge contracts."),
         ("V2BuiltInFirmwareSource.Metadata.cs", "CreateCapabilityDisclosure", "CanonicalCapabilityDisclosureInventory.Create", 1,
             "V2 disclosure inventory."),
         ("V2BuiltInFirmwareSource.Metadata.cs", "CreateFullImageMetadataPlans", "CanonicalFullImageMetadataInventory.Create", 1,
@@ -369,7 +369,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
     private static string[] UnexpectedV2Reads(string path, string source)
     {
         Dictionary<(string Member, string Read), int> actual = CountV2Reads(source);
-        Dictionary<(string Member, string Read), int> allowed = RemainingV2Reads
+        var allowed = RemainingV2Reads
             .Where(point => point.File == Path.GetRelativePath(CompositionPath, path).Replace('\\', '/'))
             .ToDictionary(static point => (point.Member, point.Read), static point => point.Count);
         return V2ReadDifferences(path, actual, allowed);
@@ -389,7 +389,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         Match[] members = [.. V2ConsumerMembers().Matches(code).Cast<Match>()];
         Dictionary<(string Member, string Read), int> counts = [];
         Match[] declarations = [.. V2ReceiverDeclarations().Matches(code).Cast<Match>()];
-        Dictionary<string, string> receivers = declarations
+        var receivers = declarations
             .GroupBy(static declaration => declaration.Groups["name"].Value, StringComparer.Ordinal)
             .ToDictionary(static group => group.Key, static group => group.First().Groups["type"].Value, StringComparer.Ordinal);
         foreach (Match alias in V2ReceiverAliases().Matches(code))

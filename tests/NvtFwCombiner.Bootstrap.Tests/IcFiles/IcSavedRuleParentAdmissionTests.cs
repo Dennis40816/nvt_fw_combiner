@@ -3,6 +3,7 @@
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.TestSupport;
+using System.Text.Json;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -14,7 +15,7 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
     [Fact]
     public async Task CurrentIcParentIsAdmittedAfterSaving()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
             SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject(), fixture.Ic);
         string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
@@ -32,9 +33,8 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
     [Theory]
     [InlineData(true, (byte)0x00)]
     [InlineData(false, (byte)0xA5)]
-    public async Task GeneralMergeDraftPreservesFillByte(bool omitFill, byte expected)
+    public void GeneralMergeDraftPreservesFillByte(bool omitFill, byte expected)
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
             SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject(fillByte: 0xA5), fixture.Ic);
         if (omitFill)
@@ -42,11 +42,10 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
             Assert.True(rule["imageInitialization"]!.AsObject().Remove("fillByte"));
         }
 
-        string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
         SavedRuleV2GeneralMergeAdmissionContext context = Assert.IsType<IcBuiltInFirmwareSource>(fixture.Ic)
             .ReadGeneralMergeSavedRuleParents().Require()["NT51950"];
         SavedRuleV2DraftLoadResult<GeneralMergeDraftState> loaded = SavedRuleV2GeneralMergeDraftLoader.Load(
-            path, new Dictionary<string, string>(StringComparer.Ordinal) { ["source-bin"] = "source.bin" }, context);
+            JsonSerializer.SerializeToElement(rule), new Dictionary<string, string>(StringComparer.Ordinal) { ["source-bin"] = "source.bin" }, context);
 
         Assert.True(loaded.IsValid, string.Join(";", loaded.Issues));
         Assert.Equal(expected, loaded.Draft!.OutputInitializer.FillByte);
@@ -56,7 +55,7 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
     [Fact]
     public async Task V2ParentIsRefusedWithExplicitParentCode()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace,
             SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject());
         BuiltInSavedRuleAuthoring authoring = new(fixture.Ic);
@@ -83,7 +82,7 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
     public async Task AlteredParentIsRefused(string field)
     {
         ArgumentNullException.ThrowIfNull(field);
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
             SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject(), fixture.Ic);
         JsonObject parent = Assert.IsType<JsonObject>(rule["parentBinding"]);

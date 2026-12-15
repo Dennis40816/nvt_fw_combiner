@@ -13,7 +13,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Decisions 192 and 195 declare the DP complement and CMI positions while preserving AB writes.</summary>
 public sealed class Nt51950AbDpRegionTests
 {
-    private const string BundleHash = "ca9e992249652028db9666e1f02197d5b92a5f9a017854ab41c14a2774e108a1";
+    private const string BundleHash = "72379edfe3f215fd9051984e330c339769c81a1df26fabddc27754bf8df5bc11";
 
     /// <summary>Publication pins follow the existing dynamic compiler without changing route decisions.</summary>
     [Fact]

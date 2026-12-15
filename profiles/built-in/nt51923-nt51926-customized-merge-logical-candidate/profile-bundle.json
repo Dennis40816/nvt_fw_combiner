@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0",
+  "bundleId": "nt51923-nt51926-customized-merge-logical-candidate",
+  "bundleVersion": "1.1.13-tp-svn.1",
+  "hashAlgorithm": "sha256-rfc8785-entry-array-v1",
+  "contentHash": "64c75950e0f38978363f099cf20ce6d5463c36785f57a4c7928e579b798d21bc",
+  "trustAnchorBindingId": "built-in-profile-bundle-v2",
+  "entries": [
+    {
+      "entryId": "composition-profile-v2-schema",
+      "kind": "schema",
+      "path": "schemas/composition-profile-v2.schema.json",
+      "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
+      "contentHash": "21ef6ae1093a246afcad4c8b774ae749a89ac4b7b8e9836e1d98e1825fb8e3b1"
+    },
+    {
+      "entryId": "firmware-family-v1-schema",
+      "kind": "schema",
+      "path": "schemas/firmware-family-v1.schema.json",
+      "schemaId": "https://example.invalid/nfc/schemas/firmware-family-v1.schema.json",
+      "contentHash": "d35c8b8b5113c8f8a5d8b6567a8e2a00d24fd8b440c2ba5836187a824002f83c"
+    },
+    {
+      "entryId": "nt51923-nt51926-family",
+      "kind": "firmware-family",
+      "path": "families/nt51923-nt51926.json",
+      "schemaId": "https://example.invalid/nfc/schemas/firmware-family-v1.schema.json",
+      "contentHash": "50e9918cea0d414af4aeb15e06bc441f7a060342a5a9493521a2f24b0676a738"
+    },
+    {
+      "entryId": "nt51923-customized-merge-logical-candidate-profile",
+      "kind": "composition-profile",
+      "path": "profiles/nt51923-customized-merge-logical-candidate.json",
+      "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
+      "contentHash": "bd2aef596673b57322d53c92d4e1cb272cc62df6e73a059949c0ff1e5e55ff6a"
+    },
+    {
+      "entryId": "nt51926-customized-merge-logical-candidate-profile",
+      "kind": "composition-profile",
+      "path": "profiles/nt51926-customized-merge-logical-candidate.json",
+      "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
+      "contentHash": "8dcf3db792de7a9b55062c276f4eb01310f99565331ad46eb82c93dec0a0f9f5"
+    }
+  ]
+}

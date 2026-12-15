@@ -3,7 +3,7 @@
   "bundleId": "nt51925-standard-merge-candidate",
   "bundleVersion": "1.2.2-nt51925.1",
   "hashAlgorithm": "sha256-rfc8785-entry-array-v1",
-  "contentHash": "8906fedd20e05beffc619b392e6d7b665c9d50344c8ef80293c13a8e30db0a31",
+  "contentHash": "0fc350f63782e8fe9969aa245ba725cd0de7c1e730d6cc81aa2fe43954198645",
   "trustAnchorBindingId": "built-in-profile-bundle-v2",
   "entries": [
     {
@@ -11,7 +11,7 @@
       "kind": "schema",
       "path": "schemas/composition-profile-v2.schema.json",
       "schemaId": "https://example.invalid/nfc/schemas/composition-profile-v2.schema.json",
-      "contentHash": "2c64c846abfb81e5c3a6fbc837238e25a33ecc0ed32de54f32cb944750734a25"
+      "contentHash": "931cf2c9acc66ee269e869d38f4da4e224cdc1edce6e06ed762f9ff4f6f38b66"
     },
     {
       "entryId": "firmware-family-v1-schema",

@@ -12,7 +12,7 @@ public sealed class ReportHistoryConfirmationTests
     [InlineData(true)]
     public void HistoryConfirmationCopyIsLocalized(bool chinese)
     {
-        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         Assert.Equal(chinese ? "回到報告" : "Back to report", text.BackToReportLabel);
         Assert.Equal(chinese ? "儲存報告" : "Save report", text.SaveReportLabel);
         Assert.Equal(chinese ? "關閉報告" : "Close report", text.CloseReportTooltip);
@@ -65,12 +65,12 @@ public sealed class ReportHistoryConfirmationTests
     [Fact]
     public async Task LanguageChangeKeepsDeletionAttachedToTheSameHistoryEntry()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("history-delete-language");
-        string json = ReportJsonSamples.Succeeded(experienceId: "general-merge", outputFileName: "output.bin", outputSize: 2, committed: true);
+        using var workspace = TempWorkspace.Create("history-delete-language");
+        string json = ReportJsonSamples.Succeeded(experienceId: "customized-merge", outputFileName: "output.bin", outputSize: 2, committed: true);
         string source = workspace.Write("report.json", System.Text.Encoding.UTF8.GetBytes(json));
         byte[] outputBytes = [0x10, 0x20];
         string output = workspace.Write("output.bin", outputBytes);
-        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        var text = ShellTextResources.For(ShellLanguage.English);
         ReportPresentationViewModel reports = new(() => text, static () => { });
         _ = await reports.LoadReportHistoryAsync(_ => Task.FromResult<IReadOnlyList<ReportHistorySnapshot>>([
             new(source, json, output),

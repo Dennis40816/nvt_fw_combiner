@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This is the stable vocabulary for Standard Merge, AB Merge, General Merge, and CtrlRAM Replace. New features extend these orthogonal variables instead of adding workflow-specific flags or executors.
+This is the stable vocabulary for Standard Merge, AB Merge, Customized Merge, and CtrlRAM Replace. New features extend these orthogonal variables instead of adding workflow-specific flags or executors.
 
 ## Three model layers
 
@@ -55,7 +55,7 @@ Baseline experience identifiers are Domain-owned constants and are selected only
 ```text
 standard-merge
 ab-merge
-general-merge
+customized-merge
 ctrlram-replace
 ```
 
@@ -138,11 +138,11 @@ overlapPolicy: reject | allow-declared | replace-existing
 reason
 ```
 
-- General Merge uses `copy-range` over blank initialization.
+- Customized Merge uses `copy-range` over blank initialization.
 - One BIN can provide many mappings; many BINs can contribute to one output.
 - Canvas drag and exact table/manual entry edit the same mapping object; the normalized numeric model is authoritative.
 - The wider operation algebra retains reviewed overlap policies for built-in
-  profiles, but current General Merge authoring admits only
+  profiles, but current Customized Merge authoring admits only
   `reject`; any two user-authored target writers that intersect are blocked.
 
 ## Source projections and complete containers

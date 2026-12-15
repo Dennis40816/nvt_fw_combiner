@@ -93,10 +93,10 @@ internal sealed partial class ReportReviewViewModel
             root.ValueKind == JsonValueKind.Object;
         try
         {
-            string profileId = GetString(root, nameof(ProfileId));
+            string profileId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ProfileId)));
             string icId = GetString(root, nameof(IcId));
-            string modeId = GetString(root, nameof(ModeId));
-            string experienceId = GetString(root, nameof(ExperienceId));
+            string modeId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ModeId)));
+            string experienceId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ExperienceId)));
             string compositionKind = GetString(root, nameof(CompositionKind));
             string runId = GetString(root, nameof(RunId));
             string startedAt = GetString(root, nameof(StartedAtUtc));

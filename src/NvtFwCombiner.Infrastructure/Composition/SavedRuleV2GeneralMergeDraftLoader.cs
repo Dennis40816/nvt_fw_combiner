@@ -8,20 +8,6 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal static partial class SavedRuleV2GeneralMergeDraftLoader
 {
     internal static SavedRuleV2DraftLoadResult<GeneralMergeDraftState> Load(
-        string path,
-        IReadOnlyDictionary<string, string> slotsById,
-        SavedRuleV2GeneralMergeAdmissionContext admissionContext)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        ArgumentNullException.ThrowIfNull(slotsById);
-        ArgumentNullException.ThrowIfNull(admissionContext);
-        return LoadFile(
-            path,
-            root => Parse(root, slotsById, admissionContext),
-            Failed);
-    }
-
-    private static SavedRuleV2DraftLoadResult<GeneralMergeDraftState> Parse(
         JsonElement root,
         IReadOnlyDictionary<string, string> slotsById,
         SavedRuleV2GeneralMergeAdmissionContext admissionContext)
@@ -119,7 +105,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         {
             issueList.Add(Issue(
                 SavedRuleIssueCodes.MappingRowInvalid,
-                $"Saved Rule v2 cannot form one typed General Merge draft: {exception.Message}",
+                $"Saved Rule v2 cannot form one typed Customized Merge draft: {exception.Message}",
                 "$.mappingFragments"));
             issues = issueList;
             return null;
@@ -237,7 +223,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.OperationFragmentsEmpty,
-                "Saved Rule v2 requires at least one General Merge mapping fragment.",
+                "Saved Rule v2 requires at least one Customized Merge mapping fragment.",
                 "$.mappingFragments"));
         }
 
@@ -271,7 +257,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.OperationFragmentKindUnsupported,
-                $"General Merge Saved Rule v2 mappings must use {expectedOperationKind}.",
+                $"Customized Merge Saved Rule v2 mappings must use {expectedOperationKind}.",
                 $"{path}.operationKind"));
         }
 
@@ -286,7 +272,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.MappingRowOverlapPolicyUnsupported,
-                "General Merge Saved Rule v2 mappings must reject overlap.",
+                "Customized Merge Saved Rule v2 mappings must reject overlap.",
                 $"{path}.overlapPolicy"));
         }
 
@@ -299,7 +285,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.MappingRowTargetRegionUnsupported,
-                $"Current General Merge supports only target region '{GeneralMergeIds.OutputRegionId}'.",
+                $"Current Customized Merge supports only target region '{GeneralMergeIds.OutputRegionId}'.",
                 $"{path}.targetRegionId"));
         }
 

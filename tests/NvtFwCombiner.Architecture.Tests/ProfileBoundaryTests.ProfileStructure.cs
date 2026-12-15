@@ -479,10 +479,10 @@ public sealed partial class ProfileBoundaryTests
         JsonElement[] bundles = [.. index.RootElement.GetProperty("bundles").EnumerateArray()];
         (string Bundle, string Source, string Destination)[] expected =
         [
-            ("nt51917-nt51927-general-merge-logical-candidate", "nt51927-standard-merge/families/nt51927-nt51928.json", "families/nt51927-nt51928.json"),
-            ("nt51928-general-merge-logical-candidate", "nt51927-standard-merge/families/nt51927-nt51928.json", "families/nt51927-nt51928.json"),
-            ("nt51923-nt51926-general-merge-logical-candidate", "nt51923-standard-merge/families/nt51923-nt51926.json", "families/nt51923-nt51926.json"),
-            ("nt51950-nt51951-general-merge-logical-candidate", "nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json", "families/nt51950-nt51951-dp-perspective.json"),
+            ("nt51917-nt51927-customized-merge-logical-candidate", "nt51927-standard-merge/families/nt51927-nt51928.json", "families/nt51927-nt51928.json"),
+            ("nt51928-customized-merge-logical-candidate", "nt51927-standard-merge/families/nt51927-nt51928.json", "families/nt51927-nt51928.json"),
+            ("nt51923-nt51926-customized-merge-logical-candidate", "nt51923-standard-merge/families/nt51923-nt51926.json", "families/nt51923-nt51926.json"),
+            ("nt51950-nt51951-customized-merge-logical-candidate", "nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json", "families/nt51950-nt51951-dp-perspective.json"),
             ("nt51917-ctrlram-replace-alias-candidate", "nt51927-ctrlram-replace-candidate/families/nt51927-ctrlram-replace.json", "families/nt51927-ctrlram-replace.json"),
         ];
         JsonElement[] canonicalEntries =

@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
 
@@ -106,7 +107,7 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
             lease,
             new AuthoringDerivedPublication(
                 AuthoringDerivedResultKind.Validation,
-                $"general-merge-readiness:{current.AuthoringRevision.Value}",
+                $"{ExperienceIds.GeneralMerge}-readiness:{current.AuthoringRevision.Value}",
                 plan.Capability.CompiledComposition.CompilationFingerprint)).Succeeded
                     ? readiness
                     : null;

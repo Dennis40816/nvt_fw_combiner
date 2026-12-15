@@ -2,7 +2,7 @@
 
 The executable schema is
 [`saved-composition-rule-v2.schema.json`](saved-composition-rule-v2.schema.json). A saved rule is a
-reviewed, constrained overlay on one trusted General Merge profile. It is not an
+reviewed, constrained overlay on one trusted Customized Merge profile. It is not an
 alternate executor or script format.
 
 ## Runtime version policy
@@ -16,7 +16,7 @@ document to v2 before inspection. Migration is an external,
 owner-reviewed document change; the runtime never guesses a v2 Parent binding
 or access envelope from v1 content.
 
-In 1.3.0, these commands inspect documents only. General Merge Preview and Build
+In 1.3.0, these commands inspect documents only. Customized Merge Preview and Build
 require manual `--mapping` values with `--size` and optional `--fill`.
 
 ## Exact parent binding
@@ -38,11 +38,13 @@ the NT51926 General Replace parent published in 1.2.1
 ([ADR 0091](../adr/0091-saved-rule-earlier-published-parents.md)).
 General Replace itself is retired, so no registration declares an earlier parent.
 
-Only `compositionKind = merge` with `sourceExperienceId = general-merge` is valid.
-Inspection rejects other pairs with `saved-rule.v2.contract-invalid`. General Merge
-requires the current parent. A rule bound to the previous IC tree fails with
-`saved-rule.v2.parent-narrowing-invalid` at `$.parentBinding`. Review and save
-it again against the installed definitions. Inspection never rewrites the parent.
+New rules use `compositionKind = merge` and `sourceExperienceId = customized-merge`.
+For inspection only, the reader recognizes `general-merge` in existing v2 files.
+It projects the former logical profile ID and the exact pre-rename IC tree hashes
+from `f39e8474b` to the item 46 identities before matching the full parent.
+The file and its canonical content hash remain unchanged. Other workflow pairs
+fail with `saved-rule.v2.contract-invalid`. Other parent changes still require
+review and fail with `saved-rule.v2.parent-narrowing-invalid` at `$.parentBinding`.
 
 ## Editable file and immutable publication lifecycle
 
@@ -77,7 +79,7 @@ but it becomes a Draft when its semantic bytes change and requires a new
 `ruleVersion` before republication. Save-in-place authority applies only to an
 ordinary user-owned/imported authoring path, never to Catalog storage.
 
-General Merge additionally closes over one `imageInitialization` object. It declares
+Customized Merge additionally closes over one `imageInitialization` object. It declares
 `kind = blank`, one exact positive `capacity` in the supported in-memory range, and an optional
 `fillByte` in `0..255`; omitted fill is exactly `0`.
 Normal rule consumption uses the closed-over value and cannot accept an out-of-band capacity or
@@ -93,7 +95,7 @@ Parent input slot ids and rule `slotTemplateId` values are one disjoint namespac
 slot template collides with any exact Parent slot is compatibility-invalid and must fail closed;
 it cannot shadow or rebind the Parent's required input.
 
-The General Merge authoring contract currently admits only
+The Customized Merge authoring contract currently admits only
 `overlapPolicy = reject`. Any intersection between two user-authored target
 ranges is an order-independent blocker even though the wider profile operation
 vocabulary contains reviewed overlap policies for other built-in workflows.
@@ -132,9 +134,9 @@ does not promote a rule. `supported` requires an empty blocker list, exact paren
 owner/reviewer approval, and required golden evidence. Original input names remain trace metadata;
 the parent profile remains the sole output naming policy.
 
-## General Merge output initialization
+## Customized Merge output initialization
 
-A reproducible General Merge saved rule owns one exact logical-output capacity,
+A reproducible Customized Merge saved rule owns one exact logical-output capacity,
 one blank fill byte, and its mapping fragments as one reviewed unit. The fill
 defaults to `0x00` only when the versioned rule declaration omits it under a
 schema rule that explicitly defines that default; an explicit value may be any
@@ -143,4 +145,4 @@ override. Either change creates a new rule revision and changes its canonical id
 
 The pinned v2 JSON schema carries this initializer as
 `imageInitialization`. Inspection defaults an omitted `fillByte` to `0x00`.
-Manual General Merge commands supply their own initializer independently.
+Manual Customized Merge commands supply their own initializer independently.

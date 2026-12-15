@@ -66,7 +66,7 @@ internal sealed partial class GeneralAuthoringExperience
                 plan.InputResources,
                 plan.MappingDraft)).Succeeded)
         {
-            return Failed("The selected General Merge route is unavailable.");
+            return Failed("The selected Customized Merge route is unavailable.");
         }
 
         AuthoringSessionTransitionResult drafted = session.SetDraft(draft);
@@ -78,11 +78,11 @@ internal sealed partial class GeneralAuthoringExperience
             return transitionFailure;
         }
 
-        GeneralMergeDraftState acceptedDraft =
+        var acceptedDraft =
             (GeneralMergeDraftState)session.CurrentSnapshot!.DraftState!;
         if (!plan.MappingDraft.HasSameCompilationInputs(acceptedDraft.Mappings))
         {
-            return Failed("The selected General Merge mapping compilation became stale.");
+            return Failed("The selected Customized Merge mapping compilation became stale.");
         }
 
         CapabilityActionReadinessSnapshot? readiness =
@@ -93,6 +93,6 @@ internal sealed partial class GeneralAuthoringExperience
                 [],
                 candidate.Admission,
                 readiness)
-            : Failed("General Merge readiness could not be published.");
+            : Failed("Customized Merge readiness could not be published.");
     }
 }

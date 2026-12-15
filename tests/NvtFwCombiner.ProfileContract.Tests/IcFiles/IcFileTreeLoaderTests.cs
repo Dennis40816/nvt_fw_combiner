@@ -20,7 +20,7 @@ public sealed class IcFileTreeLoaderTests
         Assert.Equal(9, catalog.Ics.Count);
         Assert.Equal("ic/nt51950.yaml", catalog.Ics["ic/nt51950.yaml"].SourcePath);
         Assert.Contains("NT51950", catalog.Ics["ic/nt51950.yaml"].IcIds);
-        Assert.Equal("{ic}-general-merge.bin", catalog.Rules["general-merge"].Naming["logical-output"].Template);
+        Assert.Equal("{ic}-customized-merge.bin", catalog.Rules["customized-merge"].Naming["logical-output"].Template);
         Assert.Contains(catalog.Ics["ic/nt51950.yaml"].Layouts.Values.SelectMany(static layout => layout.Regions.Values),
             static region => region.Access == "explicit");
         Assert.Contains(catalog.Invocations.Values.OfType<IcExternalInvocation>(),
@@ -33,23 +33,23 @@ public sealed class IcFileTreeLoaderTests
     {
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(Snapshot()));
 
-        Assert.Contains("NT51917", catalog.Rules["general-merge"].IcRefs);
-        Assert.Contains("NT51950", catalog.Rules["general-merge"].IcRefs);
-        Assert.Contains("NT51951", catalog.Rules["general-merge"].IcRefs);
-        Assert.True(catalog.Rules["general-merge"].IcRefs.Length > 3);
+        Assert.Contains("NT51917", catalog.Rules["customized-merge"].IcRefs);
+        Assert.Contains("NT51950", catalog.Rules["customized-merge"].IcRefs);
+        Assert.Contains("NT51951", catalog.Rules["customized-merge"].IcRefs);
+        Assert.True(catalog.Rules["customized-merge"].IcRefs.Length > 3);
     }
 
     /// <summary>Verifies schema admission rejects an unknown nested field and identifies its source.</summary>
     [Fact]
     public void UnknownNestedFieldFailsSchemaAdmission()
     {
-        IcFileSource[] sources = ReplaceOnce("rules/general-merge.yaml", "fill: \"0x0\"",
+        IcFileSource[] sources = ReplaceOnce("rules/customized-merge.yaml", "fill: \"0x0\"",
             "fill: \"0x0\"\n      unknown-nested-field: true");
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.UnknownField);
 
         Assert.True(error.Mark.Line > 0);
-        Assert.Equal("rules/general-merge.yaml", error.SourcePath);
+        Assert.Equal("rules/customized-merge.yaml", error.SourcePath);
         Assert.Contains("unknown-nested-field", error.Subject ?? string.Empty, StringComparison.Ordinal);
     }
 
@@ -57,7 +57,7 @@ public sealed class IcFileTreeLoaderTests
     [Fact]
     public void DuplicateYamlKeyFailsAdmission()
     {
-        IcFileSource[] sources = ReplaceOnce("rules/general-merge.yaml", "schema-version: 1",
+        IcFileSource[] sources = ReplaceOnce("rules/customized-merge.yaml", "schema-version: 1",
             "schema-version: 1\nschema-version: 1");
 
         _ = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.DuplicateKey);
@@ -67,7 +67,7 @@ public sealed class IcFileTreeLoaderTests
     [Fact]
     public void DuplicateRuleIdFailsAdmission()
     {
-        IcFileSource[] sources = ReplaceOnce("rules/general-merge.yaml", "rule: \"general-merge\"",
+        IcFileSource[] sources = ReplaceOnce("rules/customized-merge.yaml", "rule: \"customized-merge\"",
             "rule: \"standard-merge\"");
 
         _ = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.DuplicateId);

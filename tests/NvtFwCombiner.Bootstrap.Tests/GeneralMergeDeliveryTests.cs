@@ -8,7 +8,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>General Merge delivery counterexamples through Application and CLI hosts.</summary>
+/// <summary>Customized Merge delivery counterexamples through Application and CLI hosts.</summary>
 public sealed class GeneralMergeDeliveryTests
 {
     /// <summary>Cancellation before execution and after staging opens delivers nothing new.</summary>
@@ -29,7 +29,7 @@ public sealed class GeneralMergeDeliveryTests
             : workspace.PathFor("output.bin");
         string report = workspace.PathFor("report.json");
         GeneralAuthoringSessionPreparation prepared = await PrepareAsync(source);
-        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken);
         CancelAtCommitDestination destination = new(cancellation);
         CompositionExecutionExperience execution = new(
@@ -70,7 +70,7 @@ public sealed class GeneralMergeDeliveryTests
         string output = existingOutput
             ? workspace.Write("output.bin", [0x77, 0x88])
             : workspace.PathFor("output.bin");
-        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken);
         await cancellation.CancelAsync();
 
@@ -133,7 +133,7 @@ public sealed class GeneralMergeDeliveryTests
 
     private static string[] BuildArguments(string source, string output, string report)
     {
-        return ["general-merge", "build", "--profile", "NT51950", "--size", "4",
+        return ["customized-merge", "build", "--profile", "NT51950", "--size", "4",
             "--mapping", $"0+0+2={source}", "--output", output, "--report", report];
     }
 

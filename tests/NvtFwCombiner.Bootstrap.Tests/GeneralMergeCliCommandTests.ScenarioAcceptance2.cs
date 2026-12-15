@@ -6,20 +6,20 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Exact General Merge scalar parsing and identical-content overlap scenarios.</summary>
+/// <summary>Exact Customized Merge scalar parsing and identical-content overlap scenarios.</summary>
 public sealed partial class GeneralMergeCliCommandTests
 {
     /// <summary>GM4-20: fill cannot become the value of size or publish either destination.</summary>
     [Fact]
     public async Task GeneralMergeSizeFollowedByFillRequiresSizeValueWithoutDelivery()
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string source = workspace.Write("source.bin", [0x10, 0x11]);
         string output = workspace.Write("output.bin", [0x77, 0x88]);
         string report = workspace.Write("report.json", [0x7B, 0x7D]);
 
         CliRunResult result = await RunCliAsync([
-            "general-merge", "build", "--profile", "NT51950", "--size", "--fill", "0xA5",
+            "customized-merge", "build", "--profile", "NT51950", "--size", "--fill", "0xA5",
             "--mapping", $"0+0+2={source}", "--output", output, "--report", report,
         ]);
 
@@ -45,7 +45,7 @@ public sealed partial class GeneralMergeCliCommandTests
         string secondTarget, long intersectionStart, long intersectionLength)
     {
         ArgumentNullException.ThrowIfNull(secondTarget);
-        using TempWorkspace workspace = TempWorkspace.Create();
+        using var workspace = TempWorkspace.Create();
         string first = workspace.Write("first.bin", [0xA5, 0xA5, 0xA5, 0xA5]);
         string second = workspace.Write("second.bin", [0xA5, 0xA5, 0xA5, 0xA5]);
         string output = workspace.Write("output.bin", [0x77, 0x88]);
@@ -59,7 +59,7 @@ public sealed partial class GeneralMergeCliCommandTests
         GeneralAuthoringSessionPreparation prepared = await GeneralWorkflowTestSupport.PrepareGeneralMergeAsync(
             BootstrapTestHost.Canonical, "NT51950", draft, TestContext.Current.CancellationToken);
         CliRunResult result = await RunCliAsync([
-            "general-merge", "build", "--profile", "NT51950", "--size", "8",
+            "customized-merge", "build", "--profile", "NT51950", "--size", "8",
             "--mapping", $"0+0+4={first}", "--mapping", $"0+{secondTarget}+4={second}",
             "--output", output, "--report", report,
         ]);
