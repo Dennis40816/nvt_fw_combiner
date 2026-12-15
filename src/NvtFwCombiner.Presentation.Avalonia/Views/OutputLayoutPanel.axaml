@@ -30,26 +30,28 @@
         <StackPanel Name="LayoutInputErrors" Spacing="{DynamicResource NfcSpace8}" />
         <StackPanel Name="LayoutNotice" AutomationProperties.LiveSetting="Polite" Spacing="{DynamicResource NfcSpace8}" />
         <ContentControl Name="LayoutBank" />
-        <StackPanel Name="LayoutMap" Spacing="{DynamicResource NfcSpace4}">
-          <Canvas Name="LayoutPins" Height="22" />
+        <StackPanel Name="LayoutMap" Background="Transparent">
           <Border CornerRadius="{DynamicResource NfcCompactCornerRadius}" ClipToBounds="True">
             <Grid>
               <Canvas Name="LayoutBar" Height="34" ClipToBounds="True" />
               <Canvas Name="LayoutIssueHighlights" IsHitTestVisible="False" ClipToBounds="True" />
             </Grid>
           </Border>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
+          <Grid Name="LayoutAddresses" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
             <TextBlock Name="LayoutStart" Classes="technicalValue" />
             <TextBlock Name="LayoutEnd" Grid.Column="1" Classes="technicalValue" />
           </Grid>
+          <Canvas Name="LayoutLines" />
+          <Border Name="LayoutInline" Classes="outputLayoutDetail" IsVisible="False" />
         </StackPanel>
         <TextBlock Name="LayoutScaleUnavailable" Classes="captionText" TextWrapping="Wrap" />
-        <StackPanel Name="LayoutPinGroups" Spacing="{DynamicResource NfcSpace4}" />
-        <StackPanel Name="LayoutGroups" Grid.IsSharedSizeScope="True" Spacing="{DynamicResource NfcSpace12}" />
+        <TextBlock Name="LayoutMappingTitle" Classes="bodyEmphasisText" />
+        <StackPanel Name="LayoutMapping" Spacing="{DynamicResource NfcSpace8}" />
         <Expander Name="LayoutContext" Classes="inlineDisclosure">
           <StackPanel Spacing="{DynamicResource NfcSpace8}">
             <TextBlock Name="LayoutSummary" Classes="captionText" TextWrapping="Wrap" />
             <TextBlock Name="LayoutRange" Classes="technicalValue" TextWrapping="Wrap" />
+            <StackPanel Name="LayoutFacts" Spacing="{DynamicResource NfcSpace8}" />
           </StackPanel>
         </Expander>
         <views:SharedInputHintRow Name="LayoutSharedHint" />

@@ -274,7 +274,12 @@ internal sealed class MemoryCoverageSegmentViewModel
 
     internal bool IsWithin(MemoryLayoutBankLocator bank)
     {
-        return AddressSpaceId == bank.AddressSpaceId && RangeStart >= bank.Range.Start && RangeEndExclusive <= bank.Range.EndExclusive;
+        return IsWithin(bank.AddressSpaceId, bank.Range);
+    }
+
+    internal bool IsWithin(string addressSpaceId, ByteRange range)
+    {
+        return AddressSpaceId == addressSpaceId && RangeStart >= range.Start && RangeEndExclusive <= range.EndExclusive;
     }
 
     /// <summary>Physical display continuity requires known ranges in the same declared address space.</summary>

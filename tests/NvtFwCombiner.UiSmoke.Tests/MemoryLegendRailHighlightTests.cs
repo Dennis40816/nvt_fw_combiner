@@ -12,11 +12,11 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Every rail slice of a loaded image lights its own legend row while hovered.</summary>
 public sealed class MemoryLegendRailHighlightTests
 {
-    /// <summary>Every raw AB block lights its coalesced row and numbered pin without opening a popup.</summary>
+    /// <summary>Each AB line lights its mapping without opening a popup.</summary>
     [AvaloniaTheory]
     [InlineData("NT51929", "nt51929-ab-t05-d06")]
     [InlineData("NT51950", "nt51950-ab-boe-d82t80")]
-    public async Task HoveringEveryAbRailSliceLightsItsNumberedRow(string ic, string caseId)
+    public async Task HoveringEveryAbLineLightsItsMapping(string ic, string caseId)
     {
         using var workspace = TempWorkspace.Create("legend-rail-highlight");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
@@ -26,49 +26,48 @@ public sealed class MemoryLegendRailHighlightTests
         foreach (Control slice in bar.Children)
         {
             MemoryCoverageSegmentViewModel segment = Assert.IsType<MemoryCoverageSegmentViewModel>(slice.DataContext);
-            Button row = host.RowFor(segment);
-            Border highlight = Assert.Single(row.GetVisualDescendants().OfType<Border>(),
-                static border => border.Classes.Contains("outputLayoutRow"));
-            // The panel sits below the inputs, so the pointer needs the slice scrolled into view.
-            slice.BringIntoView();
+            Button line = host.LineFor(segment);
+            Border highlight = OutputLayoutPanelTestHost.MappingFor(host.Panel, segment);
+            line.BringIntoView();
             host.Render();
-            host.Window.MouseMove(host.Bounds(slice).Center, RawInputModifiers.None);
+            host.Window.MouseMove(host.Bounds(line).Center, RawInputModifiers.None);
             host.Render();
             Assert.Contains("active", highlight.Classes);
             _ = Assert.Single(host.Panel.GetVisualDescendants().OfType<Border>(),
                 static border => border.Classes.Contains("outputLayoutRow") && border.Classes.Contains("active"));
-            _ = Assert.Single(host.Panel.FindControl<Canvas>("LayoutPins")!.Children,
-                static pin => pin.Classes.Contains("active"));
-            Assert.False(OutputLayoutPanelTestHost.Body(row).IsVisible);
-            host.Window.MouseMove(new Point(2, 2), RawInputModifiers.None);
-            host.Render();
-            Assert.DoesNotContain("active", highlight.Classes);
+            Assert.Contains("active", line.Classes);
+            Assert.True(host.Inline.IsVisible);
         }
         Assert.DoesNotContain(host.Window.GetVisualDescendants(), static control => control.Name is "MemoryLocalView" or "MemorySliceCard");
     }
 
-    /// <summary>A CtrlRAM row highlights its numbered entry while preserving its physical lane facts.</summary>
+    /// <summary>A CtrlRAM lane highlights its current member while preserving its physical lane facts.</summary>
     [AvaloniaFact]
     public async Task HoveringACtrlRamLaneLightsItsContainingSectionRow()
     {
         using var workspace = TempWorkspace.Create("legend-lane-highlight");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace,
-            width: 1440, height: 1040);
+            width: 1440, height: 2400);
         await host.LoadCtrlRamAsync();
         MemoryCoverageSegmentViewModel selected = host.Model.RowSegments.First(
             static segment => segment.CtrlRamRegionRole == CtrlRamRegionRole.Nf && segment.IsSelectedForWrite);
-        Assert.Contains(host.Model.LaneLinks, link => link.Row == OutputLayoutRowIdentity.For(selected));
-        Button row = host.RowFor(selected);
-        Border highlight = Assert.Single(row.GetVisualDescendants().OfType<Border>(),
-            static border => border.Classes.Contains("outputLayoutRow"));
-        host.Window.MouseMove(host.Bounds(row).Center, RawInputModifiers.None);
+        Button line = host.LineFor(selected);
+        Border mapping = OutputLayoutPanelTestHost.MappingFor(host.Panel, selected);
+        host.Window.MouseMove(host.Bounds(line).Center, RawInputModifiers.None);
         host.Render();
-        Assert.Contains("active", highlight.Classes);
-        Assert.False(OutputLayoutPanelTestHost.Body(row).IsVisible);
-        host.Window.MouseMove(new Point(2, 2), RawInputModifiers.None);
+        Button target = OutputLayoutPanelTestHost.TargetFor(host.Inline, selected);
+        host.Window.MouseMove(host.Bounds(target).Center, RawInputModifiers.None);
         host.Render();
-        Assert.DoesNotContain("active", highlight.Classes);
-        host.AssertDetails(selected);
+        Assert.Contains("highlighted", target.Classes);
+        Assert.Contains("active", line.Classes);
+        Assert.Contains("active", mapping.Classes);
+        host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
+        Assert.DoesNotContain("highlighted", target.Classes);
+        await Task.Delay(160, TestContext.Current.CancellationToken);
+        host.Render();
+        Assert.DoesNotContain("active", line.Classes);
+        Assert.DoesNotContain("active", mapping.Classes);
+        Assert.False(host.Inline.IsVisible);
         Assert.DoesNotContain(host.Window.GetVisualDescendants(),
             static control => control.Name is "MemoryLocalView" or "MemorySliceCard");
     }

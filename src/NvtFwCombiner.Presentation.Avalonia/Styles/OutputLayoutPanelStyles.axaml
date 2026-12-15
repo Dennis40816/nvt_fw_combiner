@@ -17,18 +17,27 @@
   <Style Selector="TextBlock.outputLayoutIssues.error, TextBlock.outputLayoutBadge.error">
     <Setter Property="Foreground" Value="{DynamicResource NfcCriticalBorderBrush}" />
   </Style>
-  <Style Selector="Border.outputLayoutPin">
-    <Setter Property="MinWidth" Value="18" />
-    <Setter Property="MinHeight" Value="18" />
-    <Setter Property="Padding" Value="4,0" />
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryTextSecondaryBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
+  <Style Selector="Border.outputLayoutLine">
+    <Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" />
     <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
+    <Setter Property="Height" Value="2" />
   </Style>
-  <Style Selector="Border.outputLayoutPin.active">
+  <Style Selector="Button.outputLayoutEntry">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="MinWidth" Value="24" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.outputLayoutEntry.active">
     <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
+  </Style>
+  <Style Selector="TextBlock.outputLayoutLabel">
+    <Setter Property="Foreground" Value="{DynamicResource NfcAccentBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="Border.outputLayoutRow">
     <Setter Property="Background" Value="Transparent" />
@@ -42,14 +51,6 @@
   <Style Selector="Border.outputLayoutBlock.active">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="BorderThickness" Value="2" />
-  </Style>
-  <Style Selector="Border.outputLayoutLocalBar">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryPanelBorderBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
-  </Style>
-  <Style Selector="Button.hexChangedBlockRow.active">
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
   </Style>
   <Style Selector="Button.hexChangedBlockRow">
     <Setter Property="Template">
@@ -76,7 +77,6 @@
     <Setter Property="IsVisible" Value="True" />
   </Style>
   <Style Selector="Button.hexChangedBlockRow.outputLayoutTechnical">
-    <!-- The outline keeps clear of the text, which stays on the facts column; the chevron joins the row chevrons. -->
     <Setter Property="Margin" Value="-8,0,0,0" />
     <Setter Property="Padding" Value="8,5" />
   </Style>
@@ -89,7 +89,6 @@
     <Setter Property="StrokeThickness" Value="1.6" />
   </Style>
   <Style Selector="TextBlock.outputLayoutBadge">
-    <!-- Same height as the 16 px chevron, so both centres round to the same pixel. -->
     <Setter Property="LineHeight" Value="16" />
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
     <Setter Property="FontWeight" Value="SemiBold" />

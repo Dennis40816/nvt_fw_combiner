@@ -33,7 +33,7 @@ public sealed class ReplaceOutputLayoutPageTests
         Assert.Equal(Assert.Single(host.Shell.Replace.OutputLayout.Current.Rows).Detail, english.Notice.Reason);
         Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
         Assert.Null(english.Bank);
-        Assert.Empty(english.LaneLinks);
+        Assert.Empty(english.FocusLanes);
 
         host.Shell.SelectedLanguage = "Traditional Chinese";
         host.Render();
@@ -87,9 +87,9 @@ public sealed class ReplaceOutputLayoutPageTests
         Assert.Equal(1, host.Model.ErrorCount);
         Assert.Null(host.Model.Notice);
         Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
-        Assert.Empty(host.Panel.FindControl<StackPanel>("LayoutGroups")!.Children);
+        Assert.Empty(host.Panel.FindControl<StackPanel>("LayoutMapping")!.Children);
         Assert.Null(host.Model.Bank);
-        Assert.Empty(host.Model.LaneLinks);
+        Assert.Empty(host.Model.FocusLanes);
         Assert.False(host.Shell.Replace.CanBuildReplace);
         foreach (bool chinese in new[] { false, true, false })
         {
@@ -200,7 +200,7 @@ public sealed class ReplaceOutputLayoutPageTests
         Assert.Equal("0x7FFFF", host.Model.EndAddress);
         Assert.Equal(host.Shell.Replace.Text.FormatCtrlRamBankView(true, false), host.Model.Bank.BankBLabel);
         Assert.All(host.Model.RowSegments, static segment => Assert.True(segment.RangeStart >= 0x40000));
-        Assert.All(host.Model.LaneLinks, static link => Assert.True(link.Lane.Start >= 0x40000));
+        Assert.All(host.Model.FocusLanes, static lane => Assert.True(lane.Start >= 0x40000));
         Assert.DoesNotContain(host.Model.RowSegments, static segment => segment.IsSelectedForWrite);
         Assert.Same(draft, host.Shell.Replace.CurrentCtrlRamDraft);
         Assert.Equal(revision, host.Shell.Replace.ReplaceInputAuthoringRevision);
@@ -229,20 +229,20 @@ public sealed class ReplaceOutputLayoutPageTests
         using var workspace = TempWorkspace.Create("replace-layout-zoom");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadCtrlRamAsync();
-        OutputLayoutLaneLink link = host.Model.LaneLinks[0];
-        MemoryCoverageSegmentViewModel member = link.Lane.Ranges.First(range => OutputLayoutRowIdentity.For(range) == link.Row);
+        MemoryFocusLaneViewModel lane = host.Model.FocusLanes[0];
+        MemoryCoverageSegmentViewModel member = lane.Ranges[0];
         host.Open(member);
-        CtrlRamZoomBar zoom = Assert.Single(OutputLayoutPanelTestHost.Body(host.RowFor(member)).GetVisualDescendants().OfType<CtrlRamZoomBar>());
-        Assert.Same(link.Lane, zoom.Lane);
-        Assert.Equal(link.Lane.Start, zoom.Lane!.Start);
-        Assert.Equal(link.Lane.EndExclusive, zoom.Lane.EndExclusive);
+        CtrlRamZoomBar zoom = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
+        Assert.Same(lane, zoom.Lane);
+        Assert.Equal(lane.Start, zoom.Lane!.Start);
+        Assert.Equal(lane.EndExclusive, zoom.Lane.EndExclusive);
         Button target = Assert.Single(zoom.GetVisualDescendants().OfType<Button>(),
             static button => AutomationProperties.GetAutomationId(button) == "CtrlRamZoom.Slice.0");
         target.Command!.Execute(0);
         host.Render();
         Assert.Equal(0, zoom.SelectedIndex);
-        MemoryCoverageSegmentViewModel selected = link.Lane.Ranges[0];
-        Control details = OutputLayoutPanelTestHost.Body(host.RowFor(selected));
+        MemoryCoverageSegmentViewModel selected = lane.Ranges[0];
+        Control details = host.Inline;
         Assert.True(details.IsVisible);
         Assert.Contains(details.GetVisualDescendants().OfType<TextBlock>(),
             text => text.IsEffectivelyVisible && text.Text == selected.SourceLabel);
@@ -251,17 +251,10 @@ public sealed class ReplaceOutputLayoutPageTests
         host.Shell.SelectedLanguage = "Traditional Chinese";
         host.Render();
         Assert.DoesNotContain(host.Panel.GetVisualDescendants(), control => ReferenceEquals(control, zoom));
-        Assert.All(host.Panel.GetVisualDescendants().OfType<CtrlRamZoomBar>(), current =>
-        {
-            Button row = current.GetVisualAncestors().OfType<StackPanel>()
-                .Where(static stack => stack.Children.Count == 2 && stack.Children[0] is Button { DataContext: OutputLayoutPanelRow })
-                .Select(static stack => (Button)stack.Children[0]).First();
-            MemoryCoverageSegmentViewModel displayed = Assert.IsType<OutputLayoutPanelRow>(row.DataContext).Members[0];
-            OutputLayoutLaneLink currentLink = host.Model.LaneLinks.First(item => ReferenceEquals(item.Lane, current.Lane));
-            Assert.InRange(current.SelectedIndex, 0, currentLink.Lane.Ranges.Count - 1);
-            Assert.Equal(OutputLayoutRowIdentity.For(displayed), OutputLayoutRowIdentity.For(currentLink.Lane.Ranges[current.SelectedIndex]));
-        });
-        Assert.Equal(link.Lane.Ranges.Select(OutputLayoutRowIdentity.For), host.Model.LaneLinks[0].Lane.Ranges.Select(OutputLayoutRowIdentity.For));
+        CtrlRamZoomBar current = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
+        Assert.Same(host.Model.FocusLanes[0], current.Lane);
+        Assert.Equal(0, current.SelectedIndex);
+        Assert.Equal(lane.Ranges.Select(OutputLayoutRowIdentity.For), host.Model.FocusLanes[0].Ranges.Select(OutputLayoutRowIdentity.For));
     }
 
     /// <summary>A transient blank IC selector retains the accepted bank, zoom and complete physical publication.</summary>
@@ -278,7 +271,7 @@ public sealed class ReplaceOutputLayoutPageTests
         Assert.Same(previous, host.Model);
         Assert.Null(host.Model.Notice);
         Assert.NotNull(host.Model.Bank);
-        Assert.NotEmpty(host.Model.LaneLinks);
+        Assert.NotEmpty(host.Model.FocusLanes);
         Assert.NotEmpty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
         Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<Button>(),
             static button => AutomationProperties.GetAutomationId(button) == "OutputLayout.ShowIssue");

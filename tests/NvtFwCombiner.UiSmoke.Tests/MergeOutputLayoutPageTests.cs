@@ -133,6 +133,11 @@ public sealed class MergeOutputLayoutPageTests
         await host.Shell.WorkflowSession.SetSlotFileAsync(second.MappingId,
             workspace.Write("second.bin", [0x20, 0x21, 0x22, 0x23]), TestContext.Current.CancellationToken);
         await host.SettleAsync();
+        GeneralAuthoringAdmissionIssue issue = Assert.Single(host.Shell.Merge.GeneralMergeAdmission!.Issues);
+        Assert.Equal(GeneralAuthoringIssueCodes.TargetIntersection, issue.Code);
+        Assert.Equal(host.Shell.Merge.GeneralMergeMappings.Select(static mapping => mapping.MappingId).Order(StringComparer.Ordinal),
+            issue.MappingIds);
+        Assert.Equal(new ByteRange(0x7002, 2), issue.Intersection);
         MemoryCoverageSegmentViewModel conflict = Assert.Single(host.Model.Segments,
             static segment => segment.FillRole == MemoryCoverageFillRole.Conflict);
         Assert.Same(conflict, Assert.Single(host.Model.RowSegments,
@@ -142,8 +147,10 @@ public sealed class MergeOutputLayoutPageTests
         Assert.Equal(MemoryDiagnosticSeverity.Error, conflict.DiagnosticSeverity);
         Assert.Equal(1, host.Model.ErrorCount);
         Assert.False(host.Shell.Merge.CanBuildMerge);
-        host.Open(conflict);
-        Assert.Contains(OutputLayoutPanelTestHost.Body(host.RowFor(conflict)).GetVisualDescendants().OfType<TextBlock>(),
+        Expander context = host.Panel.FindControl<Expander>("LayoutContext")!;
+        context.IsExpanded = true;
+        host.Render();
+        Assert.Contains(context.GetVisualDescendants().OfType<TextBlock>(),
             text => text.IsEffectivelyVisible && text.Text == conflict.PreservationSummary);
         Assert.Contains(host.Panel.FindControl<Canvas>("LayoutBar")!.Children,
             block => ReferenceEquals(block.DataContext, conflict));
@@ -221,7 +228,7 @@ public sealed class MergeOutputLayoutPageTests
     [InlineData("0x8", "[0x8, 0xC)")]
     public async Task GeneralSourceReadOverflowKeepsThePagesFullReason(string sourceStart, string sourceRange)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("merge-layout-source-overflow");
+        using var workspace = TempWorkspace.Create("merge-layout-source-overflow");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadGeneralAsync(workspace);
         GeneralMergeMappingViewModel mapping = Assert.Single(host.Shell.Merge.GeneralMergeMappings);
@@ -292,6 +299,8 @@ public sealed class MergeOutputLayoutPageTests
         }
 
         Assert.Null(host.Model.Notice);
+        Assert.Equal(MemoryLayoutFactStatus.KnownEmpty, host.Model.InputAreas!.Status);
+        Assert.Empty(host.Model.DisplayAreas);
         Assert.NotEmpty(host.Model.Rows);
         Assert.Equal(host.Shell.Merge.OutputLayout.Current.CoverageSegments, host.Model.Segments);
         Assert.Equal("0x00000", host.Model.StartAddress);

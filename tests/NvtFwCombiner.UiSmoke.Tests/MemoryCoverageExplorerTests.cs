@@ -66,10 +66,10 @@ public sealed class MemoryCoverageExplorerTests
                 segment => segment.CtrlRamRegionRole == role && segment.IsSelectedForWrite);
             MemoryCoverageSegmentViewModel selected = host.Model.RowSegments.First(
                 segment => segment.CtrlRamRegionRole == role && segment.IsSelectedForWrite);
-            OutputLayoutLaneLink laneLink = Assert.Single(host.Model.LaneLinks,
-                link => link.Row == OutputLayoutRowIdentity.For(selected));
+            MemoryFocusLaneViewModel lane = Assert.Single(host.Model.FocusLanes,
+                item => item.Ranges.Any(range => OutputLayoutRowIdentity.For(range) == OutputLayoutRowIdentity.For(selected)));
             Assert.Equal(role, selected.CtrlRamRegionRole);
-            Assert.Contains(laneLink.Lane.Ranges, range => OutputLayoutRowIdentity.For(range) == laneLink.Row);
+            Assert.Contains(lane, ((OutputLayoutPanelRow)host.LineFor(selected).DataContext!).Bands);
             if (role == CtrlRamRegionRole.Nf)
             {
                 Assert.Equal(2816, selected.DisplayParts.Where(static part => part.IsSelectedForWrite)

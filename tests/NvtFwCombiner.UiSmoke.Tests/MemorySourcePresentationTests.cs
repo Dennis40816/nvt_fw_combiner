@@ -17,7 +17,7 @@ public sealed class MemorySourcePresentationTests
     [InlineData(true)]
     public void UnassignedSourceDoesNotClaimFillWhenWritesExistOrInitializationIsUnknown(bool chinese)
     {
-        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         foreach ((bool isInitialization, string value, string detail) in new[] { text.GetMemoryUnassignedSource(null) })
         {
             Assert.False(isInitialization);
@@ -37,7 +37,7 @@ public sealed class MemorySourcePresentationTests
     public void CustomerInformationShowsSectionAndSourceInOutputLayoutDetails(bool dark, bool chinese)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
-        ShellTextResources text = ShellTextResources.For(language);
+        var text = ShellTextResources.For(language);
         CompositionOperation[] operations =
         [
             CompositionOperation.CopyRange("copy-dp", 0, "dp", new ByteRange(0, 0x1000),
@@ -64,7 +64,7 @@ public sealed class MemorySourcePresentationTests
 
         OutputLayoutPanelModel model = new([segment], text: text);
         using OutputLayoutPanelTestHost host = new(model, dark: dark, language: language);
-        Button row = host.Row("1");
+        Border row = host.Mapping(0);
         Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), block =>
             block.IsEffectivelyVisible && (block.Text == title) && (block.Bounds.Width > 0));
         string accessibleName = Assert.IsType<string>(AutomationProperties.GetName(row));
@@ -74,8 +74,8 @@ public sealed class MemorySourcePresentationTests
         Assert.Contains(segment.CompactDetail, accessibleName, StringComparison.Ordinal);
         Assert.Contains(segment.Detail, accessibleName, StringComparison.Ordinal);
 
-        host.Click(row);
-        Control body = OutputLayoutPanelTestHost.Body(row);
+        host.Click(host.Lines[0]);
+        Control body = host.Inline;
         Assert.True(body.IsEffectivelyVisible);
         string?[] visible = [.. body.GetVisualDescendants().OfType<TextBlock>()
             .Where(static block => block.IsEffectivelyVisible && (block.Bounds.Width > 0))
@@ -87,7 +87,7 @@ public sealed class MemorySourcePresentationTests
         Assert.Contains("DP BIN", visible);
         Assert.Contains(segment.CompactDetail, visible);
 
-        Button technical = host.Technical("1");
+        Button technical = host.Technical;
         Assert.Equal(chinese ? "技術細節" : "Technical details", AutomationProperties.GetName(technical));
         Assert.False(OutputLayoutPanelTestHost.Body(technical).IsVisible);
         host.Click(technical);

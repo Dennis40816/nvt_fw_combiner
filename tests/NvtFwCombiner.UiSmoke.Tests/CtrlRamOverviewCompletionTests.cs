@@ -37,7 +37,7 @@ public sealed class CtrlRamOverviewCompletionTests
                     .Single(artifact => artifact.GetProperty("artifactId").GetString() == id));
             }
             // NT51919 uses its owner-approved NT51929 fact-scoped input alias, not a new Golden claim.
-            UiLaunchOptions options = UiLaunchOptions.Parse(["--workflow", "ctrlram-replace", "--ic", ic,
+            var options = UiLaunchOptions.Parse(["--workflow", "ctrlram-replace", "--ic", ic,
                 "--ic-num", "single", "--base", PathFor("expected-output"),
                 "--ctrlram", "replace-ctrlram-nf=" + PathFor(nfArtifact)]);
             Assert.Empty(options.Issues);
@@ -62,7 +62,7 @@ public sealed class CtrlRamOverviewCompletionTests
             Assert.Contains(shell.Replace.CtrlRamFocusLanes, lane => lane.Title == "Master");
             Assert.DoesNotContain(shell.Replace.CtrlRamFocusLanes, lane => lane.Title == "Common");
             // Single IC never binds a Base-group range (NT51950/51 DIFF CtrlRAM): no lane, no dot; the slice stays as context.
-            Assert.DoesNotContain(shell.Replace.CtrlRamFocusLanes, lane => lane.PositionLabel == "•");
+            _ = Assert.Single(shell.Replace.CtrlRamFocusLanes);
             if (ic != "NT51919")
             {
                 Assert.Contains(shell.Replace.ReplaceCoverageSegments, segment =>
@@ -76,13 +76,12 @@ public sealed class CtrlRamOverviewCompletionTests
                 static control => control.IsEffectivelyVisible);
             OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
             Assert.Same(model, panel.Model);
-            Assert.Contains(model.LaneLinks, link => ReferenceEquals(link.Lane, master));
+            Assert.Contains(model.FocusLanes, link => ReferenceEquals(link, master));
             Assert.Contains(model.Rows.SelectMany(static row => row.Members),
                 static segment => segment.ContentRole == MemoryContentRole.CtrlRam);
             foreach (MemoryContentRole role in new[] { MemoryContentRole.Dp, MemoryContentRole.Tp })
             {
-                Assert.Contains(model.Rows.SelectMany(static row => row.Members),
-                    segment => segment.ContentRole == role);
+                Assert.Contains(model.ContextRows, segment => segment.ContentRole == role);
             }
             shell.SelectedLanguage = "Traditional Chinese";
             window.RequestedThemeVariant = ThemeVariant.Dark;
@@ -93,7 +92,7 @@ public sealed class CtrlRamOverviewCompletionTests
             Assert.DoesNotContain(shell.Replace.CtrlRamFocusLanes, lane => lane.Title == "共用");
             OutputLayoutPanelModel localized = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
             Assert.Same(localized, panel.Model);
-            Assert.Contains(localized.LaneLinks, link => link.Lane.Title == "主 IC");
+            Assert.Contains(localized.FocusLanes, link => link.Title == "主 IC");
             Assert.True(shell.Replace.CanBuildReplace);
             Assert.Empty(shell.Reports.ReportHistoryEntries);
         }

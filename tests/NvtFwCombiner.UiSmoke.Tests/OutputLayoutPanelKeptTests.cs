@@ -2,8 +2,6 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
-using Avalonia.Input;
-using Avalonia.VisualTree;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -16,7 +14,7 @@ public sealed class OutputLayoutPanelKeptTests
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public void UnnamedBaseHasNoRowPinOrInteractionButRetainsItsAccessibleBarRange(bool chinese)
+    public void UnnamedBaseHasNoMappingOrInteractionButRetainsItsAccessibleBarRange(bool chinese)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         MemoryCoverageSegmentViewModel context = Base(0, "Normal CtrlRAM");
@@ -26,7 +24,7 @@ public sealed class OutputLayoutPanelKeptTests
         using OutputLayoutPanelTestHost host = new(new([context, named, write], writeDisposition: MemoryWorkflowDisposition.WillReplace),
             language: language);
         Assert.Equal([named, write], host.Panel.Model!.Rows.SelectMany(static row => row.Members));
-        Assert.Equal(["1", "2"], host.Panel.Model.Rows.Select(static row => row.PinLabel));
+        _ = Assert.Single(host.Lines);
         Assert.Equal(3, host.Bar.Children.Count);
         Control block = host.Bar.Children[0];
         Assert.Equal(context.AccessibleDetail, AutomationProperties.GetName(block));
@@ -34,23 +32,13 @@ public sealed class OutputLayoutPanelKeptTests
         Assert.False(block.IsHitTestVisible);
         Assert.Null(block.Tag);
         Assert.False(block.Focus());
-        Assert.All(host.Pins.Children, pin => Assert.DoesNotContain((OutputLayoutPanelRow[])pin.DataContext!,
-            row => row.Members.Contains(context)));
-        Assert.False(OutputLayoutPanelTestHost.Body(host.Group(OutputLayoutGroupKind.Kept)).IsVisible);
-        Assert.Equal("1", Assert.Single(host.Group(OutputLayoutGroupKind.Kept).GetVisualDescendants().OfType<TextBlock>(),
-            static text => text.Classes.Contains("captionText")).Text);
         host.Click(block);
-        Assert.False(OutputLayoutPanelTestHost.Body(host.Row("1")).IsVisible);
-        Assert.False(OutputLayoutPanelTestHost.Body(host.Row("2")).IsVisible);
-        host.Click(host.Group(OutputLayoutGroupKind.Kept));
-        Assert.True(host.Row("1").IsEffectivelyVisible);
+        Assert.False(host.Inline.IsVisible);
+        Assert.True(host.Mapping(0).IsEffectivelyVisible);
         host.Panel.Labels = ShellTextResources.For(chinese ? ShellLanguage.English : ShellLanguage.ChineseTraditional);
         host.Layout();
-        Assert.True(OutputLayoutPanelTestHost.Body(host.Group(OutputLayoutGroupKind.Kept)).IsVisible);
-        host.Click(host.Group(OutputLayoutGroupKind.Kept));
-        host.Panel.Labels = ShellTextResources.For(language);
-        host.Layout();
-        Assert.False(OutputLayoutPanelTestHost.Body(host.Group(OutputLayoutGroupKind.Kept)).IsVisible);
+        Assert.False(host.Inline.IsVisible);
+        Assert.False(host.Mapping(0).Focusable);
     }
 
     /// <summary>Warnings, errors, conflicts and observed state badges survive base-context suppression.</summary>
@@ -67,15 +55,10 @@ public sealed class OutputLayoutPanelKeptTests
         ];
         using OutputLayoutPanelTestHost host = new(new([.. exceptions.Reverse(), Base(0, "Same")], warningCount: 7, errorCount: 9));
         Assert.Equal(exceptions, host.Panel.Model!.Rows.SelectMany(static row => row.Members));
-        Assert.Equal(["1", "2", "3", "4", "5"], host.Panel.Model.Rows.Select(static row => row.PinLabel));
+        Assert.Empty(host.Lines);
         Assert.Equal(7, host.Panel.Model.WarningCount);
         Assert.Equal(9, host.Panel.Model.ErrorCount);
-        host.Click(host.Group(OutputLayoutGroupKind.Kept));
-        Assert.All(host.Panel.Model.Rows, row => Assert.True(host.Row(row.PinLabel).IsEffectivelyVisible));
-        Control block = host.Bar.Children.Single(control => ReferenceEquals(control.DataContext, exceptions[0]));
-        Assert.True(block.Focus(NavigationMethod.Tab));
-        host.Key(Key.Enter, PhysicalKey.Enter);
-        Assert.True(OutputLayoutPanelTestHost.Body(host.Row("1")).IsVisible);
+        Assert.All(exceptions, item => Assert.True(OutputLayoutPanelTestHost.MappingFor(host.Panel, item).IsEffectivelyVisible));
     }
 
     /// <summary>Supplies generic reference context with canonical identity but no named content role.</summary>

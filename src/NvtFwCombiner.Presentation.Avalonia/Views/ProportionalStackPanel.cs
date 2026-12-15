@@ -58,15 +58,19 @@ public sealed class ProportionalStackPanel : Panel
             return finalSize;
         }
 
+        // Reserve only explicit minima. Unaffected boundaries stay at their cumulative weight.
+        double reserved = Children.Sum(static child => child.MinWidth);
+        double weight = 0d;
         double x = 0d;
         for (int index = 0; index < Children.Count; index++)
         {
             Control child = Children[index];
-            double width = index == Children.Count - 1
-                ? Math.Max(0d, finalSize.Width - x)
-                : finalSize.Width * GetWeight(child) / totalWeight;
-            child.Arrange(new Rect(x, 0d, width, finalSize.Height));
-            x += width;
+            reserved -= child.MinWidth;
+            weight += GetWeight(child);
+            double right = index == Children.Count - 1 ? finalSize.Width : finalSize.Width * weight / totalWeight;
+            double end = Math.Max(x + child.MinWidth, Math.Min(right, finalSize.Width - reserved));
+            child.Arrange(new Rect(x, 0d, end - x, finalSize.Height));
+            x = end;
         }
 
         return finalSize;

@@ -20,7 +20,7 @@ public sealed class OutputLayoutPublicationTests
     [Fact]
     public async Task AcceptedRevisionReplacesTheCompleteDisplayOnce()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("output-layout-revision");
+        using var workspace = TempWorkspace.Create("output-layout-revision");
         string path = workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]);
         PresentationCompositionServices services = PresentationTestHost.CreateServices("1.3.0").Composition;
         AuthoringSessionState session = new(ExperienceIds.GeneralMerge);
@@ -45,6 +45,8 @@ public sealed class OutputLayoutPublicationTests
         Assert.NotEqual(previous.Revision, current.Revision);
         OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(current.Panel);
         Assert.Equal("0.063 KiB", panel.CapacityLabel);
+        Assert.Same(current.Layout!.InputAreas, panel.InputAreas);
+        Assert.Empty(panel.DisplayAreas);
         Assert.Equal(current.CoverageSegments, panel.Segments);
         Assert.Equal(current.CoverageRows, panel.CoverageRows);
         Assert.Equal(current.RangeLabel, panel.RangeLabel);
@@ -68,7 +70,7 @@ public sealed class OutputLayoutPublicationTests
     [Fact]
     public async Task PendingPublicationReplacesAcceptedGeometryWithWaitingDetails()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("output-layout-pending");
+        using var workspace = TempWorkspace.Create("output-layout-pending");
         PresentationCompositionServices services = PresentationTestHost.CreateServices("1.3.0").Composition;
         ActiveSessionSnapshot accepted = await PrepareGeneralAsync(services,
             new AuthoringSessionState(ExperienceIds.GeneralMerge),
@@ -83,6 +85,8 @@ public sealed class OutputLayoutPublicationTests
         Assert.Null(pending.Revision);
         Assert.NotSame(acceptedPanel, pending.Panel);
         Assert.Equal(OutputLayoutNoticeKind.Waiting, pending.Panel!.Notice!.Kind);
+        Assert.Null(pending.Panel.InputAreas);
+        Assert.Empty(pending.Panel.DisplayAreas);
         Assert.All(pending.Panel.Segments, static segment =>
         {
             Assert.Null(segment.RangeStart);
@@ -103,7 +107,7 @@ public sealed class OutputLayoutPublicationTests
     [InlineData(true)]
     public void BlockedPublicationRetainsTheLegacyError(bool chinese)
     {
-        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         FirmwareSlotViewModel slot = new("dp", "DP BIN", "DP input", FirmwareSlotKind.Dp,
             addressSpaceId: "dp-input")
         {
@@ -138,7 +142,7 @@ public sealed class OutputLayoutPublicationTests
     [AvaloniaFact]
     public async Task LanguageAndModeSwitchesKeepOneDisplayOwner()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("output-layout-language-mode");
+        using var workspace = TempWorkspace.Create("output-layout-language-mode");
         MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
         shell.ShowMergeCommand.Execute(null);
         shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
@@ -220,7 +224,7 @@ public sealed class OutputLayoutPublicationTests
     [Fact]
     public void ScratchSpaceCompositionPublishesTheCompletePanel()
     {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         byte[] tp = new byte[0x40000];
         tp[0x36001] = 0xFF;
         tp[0x36017] = 1;
@@ -233,7 +237,7 @@ public sealed class OutputLayoutPublicationTests
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
         PresentationCompositionServices services = PresentationTestHost.CreateServices("1.3.0", host, static authoring => authoring).Composition;
         OutputLayoutPresentationViewModel child = new();
-        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        var text = ShellTextResources.For(ShellLanguage.English);
 
         child.Publish(services, prepared.Snapshot, text, [], MemoryPendingPrerequisite.DpBin);
 
@@ -243,6 +247,8 @@ public sealed class OutputLayoutPublicationTests
         Assert.Equal(child.Current.CoverageRows, panel.CoverageRows);
         Assert.Equal(child.Current.StartAddress, panel.StartAddress);
         Assert.Equal("0x7FFFF", panel.EndAddress);
+        Assert.Equal([CompositionAddressSpaceIds.TpAInput, CompositionAddressSpaceIds.TpBInput],
+            panel.DisplayAreas.Select(static area => area.Input.SourceSlotId));
         Assert.Contains(panel.Segments, static segment => segment.SourceLabel == "TPA");
         Assert.Contains(panel.Segments, static segment => segment.SourceLabel == "TPB");
         Assert.Equal(prepared.Snapshot!.AuthoringRevision, child.Current.Revision);
@@ -259,13 +265,13 @@ public sealed class OutputLayoutPublicationTests
     [Fact]
     public void AcceptedStandardMergePublishesItsWritesAndFiles()
     {
-        using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
+        using var golden = StandardMergeGoldenManifest.Load();
         JsonElement inputs = golden.CaseByIc("51928", "nt51928-gen-flash").GetProperty("inputs");
         Dictionary<string, string> files = new[]
         {
             CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.TpInput, CompositionAddressSpaceIds.LdcInput,
         }.ToDictionary(static id => id, id => golden.ManifestPath(inputs.GetProperty(id)), StringComparer.Ordinal);
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         CompiledAuthoringSessionPreparation prepared = host.StandardMergeAuthoring.PrepareSession(
             new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51928",
             [.. files.Select(static file => new CompiledAuthoringSelectedInput(file.Key, file.Value, File.ReadAllBytes(file.Value)))]);
@@ -280,6 +286,11 @@ public sealed class OutputLayoutPublicationTests
         OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(child.Current.Panel);
         Assert.Null(panel.Notice);
         Assert.Equal(accepted.AuthoringRevision, child.Current.Revision);
+        Assert.Same(child.Current.Layout!.InputAreas, panel.InputAreas);
+        Assert.Equal(panel.InputAreas!.Values, panel.DisplayAreas.Select(static area => area.Input));
+        Assert.NotEmpty(panel.DisplayAreas);
+        Assert.All(panel.DisplayAreas.SelectMany(static area => area.Ranges),
+            static part => Assert.Equal(part.Output.Range.Start, part.DisplayOffset));
         Assert.Equal("0x00000", panel.StartAddress);
         Assert.Equal(FormattableString.Invariant($"0x{layout.Capacity - 1:X5}"), panel.EndAddress);
         Assert.Equal(layout.AfterSegments.Select(static segment =>
