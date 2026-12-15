@@ -219,39 +219,3 @@ public static class VersionManagementPolicy
         return [];
     }
 }
-
-/// <summary>One app-session owner for generation supersession and automatic prompt suppression.</summary>
-public sealed class VersionDiscoverySession
-{
-    private long _currentGeneration;
-    private bool _automaticPromptPublished;
-
-    /// <summary>Begins a newer discovery generation that supersedes every prior generation.</summary>
-    /// <returns>The new monotonically increasing generation.</returns>
-    public long BeginCheck()
-    {
-        return ++_currentGeneration;
-    }
-
-    /// <summary>Publishes at most one automatic prompt for a verified newer current-generation candidate.</summary>
-    /// <param name="generation">Completed discovery generation.</param>
-    /// <param name="currentVersion">Active application version.</param>
-    /// <param name="candidate">Fully verified candidate.</param>
-    /// <returns><see langword="true"/> only when the caller may show the automatic prompt.</returns>
-    public bool TryPublishAutomaticPrompt(
-        long generation,
-        ManagedAppVersion currentVersion,
-        VerifiedUpdateCandidate candidate)
-    {
-        ArgumentNullException.ThrowIfNull(candidate);
-        if (generation != _currentGeneration ||
-            _automaticPromptPublished ||
-            candidate.Version <= currentVersion)
-        {
-            return false;
-        }
-
-        _automaticPromptPublished = true;
-        return true;
-    }
-}

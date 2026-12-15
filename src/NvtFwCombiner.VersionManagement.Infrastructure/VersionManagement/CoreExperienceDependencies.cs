@@ -1,5 +1,10 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using R = Nvt.Core.Launcher.Repository;
+using Recovery = Nvt.Core.Launcher.Recovery;
+using S = Nvt.Core.Launcher.Setup;
 using A = NvtFwCombiner.Application.VersionManagement;
 using C = Nvt.Core.Launcher.Contracts;
 using M = Nvt.Core.Launcher.Activation;
@@ -13,6 +18,86 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 /// <summary>Retains NFC trust and persistence ports while supplying Core-typed dependencies.</summary>
 internal static class CoreExperienceDependencies
 {
+    internal sealed class PackagePolicy : C.IProductPackagePolicy
+    {
+        public bool IsSafeRelativePayloadPath(string path)
+        {
+            return ManagedPathSafety.IsSafeRelativePayloadPath(path);
+        }
+
+        public bool TryReadManifest(ReadOnlyMemory<byte> exactBytes, C.ManagedAppVersion expectedVersion,
+            IReadOnlyCollection<string>? archivePaths, out C.PackageManifest? manifest)
+        {
+            A.ManagedAppVersion version = ToNfc(expectedVersion);
+            bool accepted = ManagedPackageVerifier.TryReadCanonicalManifest(
+                exactBytes.ToArray(), version, archivePaths, out ReleaseManifestDocument? parsed);
+            manifest = accepted ? ToCore(parsed!, version) : null;
+            return accepted;
+        }
+    }
+
+    internal sealed class AdmissionCodec(CoreExperienceTranslation translation) : R.IManagedVersionAdmissionCodec
+    {
+        // Reuse NFC's wire document and generated metadata; generic identity checks remain in Core.
+        private static readonly VersionManagementJsonContext JsonContext = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            PropertyNameCaseInsensitive = false,
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+            WriteIndented = true,
+        });
+
+        public ReadOnlyMemory<byte> Encode(C.ManagedVersionAdmission admission)
+        {
+            ArgumentNullException.ThrowIfNull(admission);
+            return JsonSerializer.SerializeToUtf8Bytes(new ManagedVersionAdmissionFileDocument(
+                admission.Version.ToString(), admission.AdmissionIdentity, admission.ReleaseManifestSha256),
+                JsonContext.ManagedVersionAdmissionFileDocument);
+        }
+
+        public bool TryDecode(ReadOnlyMemory<byte> exactBytes, out C.ManagedVersionAdmission? admission)
+        {
+            ManagedVersionAdmissionFileDocument? document = JsonSerializer.Deserialize(
+                exactBytes.Span, JsonContext.ManagedVersionAdmissionFileDocument);
+            admission = document is not null && A.ManagedAppVersion.TryParse(document.Version, out A.ManagedAppVersion version)
+                ? translation.ToCore(new A.ManagedVersionAdmission(version, document.AdmissionIdentity, document.ReleaseManifestSha256))
+                : null;
+            return admission is not null;
+        }
+    }
+
+    internal sealed class InstalledLauncherLease(C.IManagedExecutableLaunchLease source) : A.IManagedExecutableLaunchLease
+    {
+        public string ExecutablePath => source.ExecutablePath;
+        public string WorkingDirectory => source.WorkingDirectory;
+
+        public bool TryValidateForStart()
+        {
+            return source.TryValidateForStart();
+        }
+
+        public void Dispose()
+        {
+            source.Dispose();
+        }
+    }
+
+    // Core borrows this projection through startup; the NFC caller retains the source lease's lifetime.
+    internal sealed class ExecutableLease(A.IManagedExecutableLaunchLease source) : C.IManagedExecutableLaunchLease
+    {
+        public string ExecutablePath => source.ExecutablePath;
+        public string WorkingDirectory => source.WorkingDirectory;
+
+        public bool TryValidateForStart()
+        {
+            return source.TryValidateForStart();
+        }
+
+        public void Dispose()
+        {
+            source.Dispose();
+        }
+    }
+
     internal sealed class StateStore(
         A.IVersionManagerStateStore source, CoreExperienceTranslation translation,
         Func<TimeSpan, CancellationToken, ValueTask<P.VersionManagerWriteLeaseResult>> acquireWriter)
@@ -111,12 +196,12 @@ internal static class CoreExperienceDependencies
         }
     }
 
-    internal sealed class Registry(A.IUpdateSourceRegistry source)
+    internal sealed class Registry(A.IUpdateSourceRegistry source, CoreExperienceTranslation translation)
         : I.IUpdateSourceRegistry
     {
         public async ValueTask<I.UpdateSourceRegistryLoadResult> LoadAsync(CancellationToken cancellationToken)
         {
-            return ToCore(await source.LoadAsync(cancellationToken).ConfigureAwait(false));
+            return translation.ToCore(await source.LoadAsync(cancellationToken).ConfigureAwait(false));
         }
     }
 
@@ -130,6 +215,102 @@ internal static class CoreExperienceDependencies
         public bool ShouldClearRetentionReview(M.ManagedVersionInventory inventory)
         {
             return inventory.HealthyCount <= A.VersionManagementPolicy.DefaultHealthyVersionReminderThreshold;
+        }
+    }
+
+    internal sealed class SetupMarkerCodec : Recovery.IManagedSetupMarkerCodec
+    {
+        public ReadOnlyMemory<byte> Encode(Recovery.ManagedSetupMarker marker)
+        {
+            ArgumentNullException.ThrowIfNull(marker);
+            return ManagedSetupTransactionCodec.Serialize(ToNfc(marker));
+        }
+
+        public Recovery.ManagedSetupMarker? Decode(ReadOnlyMemory<byte> exactBytes)
+        {
+            ManagedSetupTransactionDocument? marker = ManagedSetupTransactionCodec.Parse(exactBytes);
+            return marker is null ? null : ToCore(marker);
+        }
+    }
+
+    internal static P.IVersionManagerStateStore CreateSeedStore(string path)
+    {
+        return new StateStore(new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true), new CoreExperienceTranslation(),
+            (timeout, token) => P.FileSystemVersionManagerWriteLease.TryAcquireAsync(path, timeout, token));
+    }
+
+    internal sealed class SetupDescriptorReader : Recovery.IManagedSetupPayloadDescriptorReader
+    {
+        private static readonly VersionManagementJsonContext JsonContext = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            MaxDepth = 12,
+            PropertyNameCaseInsensitive = false,
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        });
+
+        public Recovery.ManagedSetupPayloadDescriptor? ReadValidated(ReadOnlyMemory<byte> exactBytes)
+        {
+            using JsonDocument json = EmbeddedVersionManagementSchema.ParseStrict(exactBytes, maximumDepth: 12);
+            if (!ManagedSetupPayloadAdmissionSchema.IsValid(json.RootElement))
+            {
+                return null;
+            }
+            ManagedSetupPayloadAdmissionDescriptorDocument? document = JsonSerializer.Deserialize(
+                json.RootElement, JsonContext.ManagedSetupPayloadAdmissionDescriptorDocument);
+            return document is null ? null : new(document.LauncherVersion, document.SourceCommit,
+                new(document.Bootstrap.InstalledFileName, document.Bootstrap.Size,
+                    document.Bootstrap.Sha256, document.Bootstrap.SourceCommit));
+        }
+    }
+
+    internal sealed class PayloadCapture(S.IManagedDistributionPayloadCapture source) : A.IManagedDistributionPayloadCapture
+    {
+        internal S.IManagedDistributionPayloadCapture Source { get; } = source;
+        public A.ManagedDistributionPayloadIdentity Identity => ToNfc(Source.Identity);
+
+        public void Dispose()
+        {
+            Source.Dispose();
+        }
+    }
+
+    internal sealed class SetupProgress(IProgress<A.ManagedFirstInstallationProgress> source) : IProgress<S.ManagedFirstInstallationProgress>
+    {
+        public void Report(S.ManagedFirstInstallationProgress value)
+        {
+            source.Report(ToNfc(value));
+        }
+    }
+
+    internal sealed class PromotedInstallation(
+        S.IManagedPromotedFirstInstallation source, CoreExperienceTranslation translation) : A.IManagedPromotedFirstInstallation
+    {
+        public string ManagedRoot => source.ManagedRoot;
+        public A.ManagedVersionAdmission Admission => translation.ToNfc(source.Admission);
+
+        public async ValueTask<A.ManagedFirstInstallationTransactionIssue> RecordBootstrapLaunchAsync(CancellationToken cancellationToken)
+        {
+            return (A.ManagedFirstInstallationTransactionIssue)await source.RecordBootstrapLaunchAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        public async ValueTask<A.ManagedExecutableLaunchLeaseResult> AcquireBootstrapLaunchLeaseAsync(
+            A.ManagedImmutableBootstrapIdentity expectedIdentity, CancellationToken cancellationToken)
+        {
+            C.ManagedExecutableLaunchLeaseResult result = await source.AcquireBootstrapLaunchLeaseAsync(
+                ToCore(expectedIdentity), cancellationToken).ConfigureAwait(false);
+#pragma warning disable CA2000 // The returned result transfers executable custody to the NFC caller.
+            return new(result.Lease is { } lease ? new InstalledLauncherLease(lease) : null, (A.ManagedExecutableLaunchIssue)result.Issue);
+#pragma warning restore CA2000
+        }
+
+        public async ValueTask<A.ManagedFirstInstallationTransactionIssue> CompleteAsync(CancellationToken cancellationToken)
+        {
+            return (A.ManagedFirstInstallationTransactionIssue)await source.CompleteAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        public void Dispose()
+        {
+            source.Dispose();
         }
     }
 }

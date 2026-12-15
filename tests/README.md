@@ -945,11 +945,12 @@ build producer: each restores/builds its own projects, then the finalizer checks
 both producers. Within `core`, its six projects execute in declared order.
 
 [`release-rehearsal.yml`](../.github/workflows/release-rehearsal.yml) is a separate manual
-workflow: `--release-golden` → stable package → `-SkipUiLaunch` smoke → notes
+workflow: pinned nvt-testdata checkout → `--release-golden --require-private-golden`
+→ test-data removal → stable package → `-SkipUiLaunch` smoke → notes
 and update-source handoff → 3-day artifact upload.
 It is not an extra job automatically appended to every `ci.yml` run.
 For releases from v1.1.3, admitted exact-source CI is reused and the candidate
-executes `--release-golden`, not another complete `--all`.
+executes `--release-golden --require-private-golden`, not another complete `--all`.
 
 ## Test inventory and locations
 

@@ -1,13 +1,11 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.IO.Pipes;
-using System.Text;
-using Nvt.Core.Processes;
 using NvtFwCombiner.Application.VersionManagement;
+using CoreProcess = Nvt.Core.Launcher.Transport.AnonymousPipeManagedApplicationProcess;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
-/// <summary>Windows process adapter with an inherited one-use anonymous ready pipe.</summary>
+/// <summary>Supplies NFC protocol values to Core's managed application process owner.</summary>
 public sealed class AnonymousPipeManagedApplicationProcess : IManagedApplicationProcess
 {
     /// <summary>Environment key carrying the inherited client handle.</summary>
@@ -16,225 +14,38 @@ public sealed class AnonymousPipeManagedApplicationProcess : IManagedApplication
     /// <summary>Environment key carrying the expected non-secret version.</summary>
     public const string ExpectedVersionEnvironment = "NVT_FW_COMBINER_EXPECTED_VERSION";
 
-    private const int MaximumReadyLineCharacters = 128;
-    private readonly string _statePath;
-    private readonly IManagedProcessTermination _termination;
-    private readonly Action<ProcessStartInfo>? _beforeStartValidation;
-    private readonly Action? _afterProcessCreation;
-    private readonly Action? _afterLifetimeAcquisition;
-    private readonly CancellationToken _deadlineSignal;
+    private readonly CoreProcess _process;
 
     /// <summary>Creates a process adapter, optionally propagating an exact custom version-state path.</summary>
     public AnonymousPipeManagedApplicationProcess(string? statePath = null)
-        : this(statePath, ManagedProcessTermination.Instance)
     {
-    }
-
-    internal AnonymousPipeManagedApplicationProcess(
-        string? statePath,
-        IManagedProcessTermination termination,
-        Action<ProcessStartInfo>? beforeStartValidation = null,
-        Action? afterProcessCreation = null,
-        Action? afterLifetimeAcquisition = null,
-        CancellationToken deadlineSignal = default)
-    {
-        _statePath = Path.GetFullPath(statePath ?? JsonVersionManagerStateStore.GetDefaultPath());
-        _termination = termination ?? throw new ArgumentNullException(nameof(termination));
-        _beforeStartValidation = beforeStartValidation;
-        _deadlineSignal = deadlineSignal;
-        _afterProcessCreation = afterProcessCreation;
-        _afterLifetimeAcquisition = afterLifetimeAcquisition;
+        _process = new(CoreExperienceTranslation.Product, 128,
+            Path.GetFullPath(statePath ?? JsonVersionManagerStateStore.GetDefaultPath()),
+            ManagedProcessLifetimeLease.JobNamePrefix);
     }
 
     /// <inheritdoc />
-    public ValueTask<ManagedProcessLifetimeStatus> GetLifetimeStatusAsync(
-        string managedRoot,
-        CancellationToken cancellationToken)
+    public async ValueTask<ManagedProcessLifetimeStatus> GetLifetimeStatusAsync(
+        string managedRoot, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(managedRoot);
-        cancellationToken.ThrowIfCancellationRequested();
-        return ValueTask.FromResult(ManagedProcessLifetimeLease.GetStatus(
-            _statePath,
-            ManagedProcessLifetimeKind.Application));
+        return (ManagedProcessLifetimeStatus)await _process.GetLifetimeStatusAsync(
+            managedRoot, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     public async ValueTask<ManagedProcessStartResult> StartUntilReadyAsync(
-        string managedRoot,
-        ManagedAppVersion version,
-        IManagedExecutableLaunchLease executableLease,
-        TimeSpan readyDeadline,
-        CancellationToken cancellationToken)
+        string managedRoot, ManagedAppVersion version, IManagedExecutableLaunchLease executableLease,
+        TimeSpan readyDeadline, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(managedRoot);
         ArgumentNullException.ThrowIfNull(executableLease);
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(readyDeadline, TimeSpan.Zero);
-        var deadline = new ManagedStartDeadline(readyDeadline, cancellationToken, _deadlineSignal);
-        return await deadline.RunAsync(
-            () => StartCoreAsync(managedRoot, version, executableLease, deadline, cancellationToken),
-            static () => new(ManagedProcessStartOutcome.TerminationUnconfirmed, null),
-            cancellationToken)
+#pragma warning disable CA2000 // The caller owns the lease; Core only borrows this disposable projection through startup.
+        Nvt.Core.Launcher.Coordination.ManagedProcessStartResult result = await _process.StartUntilReadyAsync(
+            managedRoot, CoreExperienceTranslation.ToCore(version),
+            new CoreExperienceDependencies.ExecutableLease(executableLease), readyDeadline, cancellationToken)
             .ConfigureAwait(false);
+#pragma warning restore CA2000
+        return new((ManagedProcessStartOutcome)result.Outcome, result.ExitCode);
     }
-
-    private async Task<ManagedProcessStartResult> StartCoreAsync(
-        string managedRoot,
-        ManagedAppVersion version,
-        IManagedExecutableLaunchLease executableLease,
-        ManagedStartDeadline deadline,
-        CancellationToken cancellationToken)
-    {
-        Process? process = null;
-        ManagedProcessLifetimeLease? lifetime = null;
-        try
-        {
-            deadline.Token.ThrowIfCancellationRequested();
-            lifetime = ManagedProcessLifetimeLease.TryAcquire(
-                _statePath,
-                ManagedProcessLifetimeKind.Application);
-            _afterLifetimeAcquisition?.Invoke();
-            if (lifetime is null)
-            {
-                return new(ManagedProcessStartOutcome.TerminationUnconfirmed, null);
-            }
-            deadline.Token.ThrowIfCancellationRequested();
-            using var pipe = new AnonymousPipeServerStream(
-                PipeDirection.In,
-                HandleInheritability.None);
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = executableLease.ExecutablePath,
-                WorkingDirectory = executableLease.WorkingDirectory,
-                UseShellExecute = false,
-                CreateNoWindow = false,
-            };
-            startInfo.ArgumentList.Add("--managed-root");
-            startInfo.ArgumentList.Add(Path.GetFullPath(managedRoot));
-            startInfo.ArgumentList.Add("--state-path");
-            startInfo.ArgumentList.Add(_statePath);
-            startInfo.Environment[ReadyPipeHandleEnvironment] = pipe.GetClientHandleAsString();
-            startInfo.Environment[ExpectedVersionEnvironment] = version.ToString();
-            lifetime.ApplyInheritedContext(startInfo);
-            try
-            {
-                process = ManagedProcessTransport.StartContained(
-                    startInfo,
-                    [
-                        ProcessInheritedHandle.Parse(
-                            ReadyPipeHandleEnvironment,
-                            pipe.GetClientHandleAsString()),
-                        new ProcessInheritedHandle(
-                            ManagedProcessLifetimeLease.HandleEnvironment,
-                            lifetime.InheritedHandleValue),
-                    ],
-                    () =>
-                    {
-                        if (deadline.Token.IsCancellationRequested)
-                        {
-                            return false;
-                        }
-                        _beforeStartValidation?.Invoke(startInfo);
-                        return !deadline.Token.IsCancellationRequested &&
-                            executableLease.TryValidateForStart() &&
-                            deadline.TryBeginCreation();
-                    });
-            }
-            finally
-            {
-                ManagedProcessTransport.DisposeLocalClientHandle(pipe);
-            }
-            if (process is not null)
-            {
-                _afterProcessCreation?.Invoke();
-            }
-            deadline.Token.ThrowIfCancellationRequested();
-            if (process is null)
-            {
-                return new(ManagedProcessStartOutcome.StartFailed, null);
-            }
-
-            Task<string?> readyTask = BoundedUtf8LineReader.ReadAsync(
-                pipe,
-                MaximumReadyLineCharacters,
-                bufferSize: 256,
-                deadline.Token);
-            Task exitTask = process.WaitForExitAsync(deadline.Token);
-            Task completed = await Task.WhenAny(readyTask, exitTask).ConfigureAwait(false);
-            deadline.Token.ThrowIfCancellationRequested();
-            if (readyTask.IsCompletedSuccessfully)
-            {
-                string expected = $"READY:{version}";
-                if (string.Equals(readyTask.Result, expected, StringComparison.Ordinal))
-                {
-                    return lifetime.TryReleaseAcceptedTree()
-                        ? new(ManagedProcessStartOutcome.Ready, null)
-                        : Terminate(process, lifetime, ManagedProcessStartOutcome.StartFailed);
-                }
-                if (readyTask.Result is { Length: 0 })
-                {
-                    await exitTask.ConfigureAwait(false);
-                    return Terminate(
-                        process,
-                        lifetime,
-                        ManagedProcessStartOutcome.ExitedBeforeReady);
-                }
-                return Terminate(process, lifetime, ManagedProcessStartOutcome.InvalidReadySignal);
-            }
-            if (completed == exitTask && exitTask.IsCompletedSuccessfully)
-            {
-                return Terminate(process, lifetime, ManagedProcessStartOutcome.ExitedBeforeReady);
-            }
-
-            await completed.ConfigureAwait(false);
-            return Terminate(process, lifetime, ManagedProcessStartOutcome.ReadyTimeout);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            return process is null
-                ? new(ManagedProcessStartOutcome.ReadyTimeout, null)
-                : Terminate(process, lifetime!, ManagedProcessStartOutcome.ReadyTimeout);
-        }
-        catch (OperationCanceledException)
-        {
-            if (process is not null)
-            {
-                _ = _termination.ConfirmExited(process);
-                _ = lifetime?.TerminateTreeAndConfirmEmpty(ManagedProcessTermination.DefaultWaitTimeout);
-            }
-            throw;
-        }
-        catch (DecoderFallbackException)
-        {
-            return process is not null
-                ? Terminate(process, lifetime!, ManagedProcessStartOutcome.InvalidReadySignal)
-                : new(ManagedProcessStartOutcome.InvalidReadySignal, null);
-        }
-        catch (Exception exception) when (exception is
-            IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception)
-        {
-            return process is not null
-                ? Terminate(process, lifetime!, ManagedProcessStartOutcome.StartFailed)
-                : new(ManagedProcessStartOutcome.StartFailed, null);
-        }
-        finally
-        {
-            ManagedProcessTransport.DisposeProcess(process, ignoreExpectedErrors: true);
-            lifetime?.Dispose();
-        }
-    }
-
-    private ManagedProcessStartResult Terminate(
-        Process process,
-        ManagedProcessLifetimeLease lifetime,
-        ManagedProcessStartOutcome confirmedOutcome)
-    {
-        ManagedProcessTerminationResult termination = _termination.ConfirmExited(process);
-        bool treeExited = lifetime.TerminateTreeAndConfirmEmpty(ManagedProcessTermination.DefaultWaitTimeout);
-        return termination.IsExitConfirmed && treeExited
-            ? new(confirmedOutcome, termination.ExitCode)
-            : new(ManagedProcessStartOutcome.TerminationUnconfirmed, null);
-    }
-
 }
 
 internal readonly record struct ManagedProcessTerminationResult(bool IsExitConfirmed, int? ExitCode)
@@ -353,7 +164,7 @@ public sealed class InheritedPipeApplicationReadySignal : IApplicationReadySigna
         CancellationToken cancellationToken)
     {
         Nvt.Core.Launcher.Contracts.ManagedAppVersion expected =
-            Nvt.Core.Launcher.Contracts.ManagedAppVersion.Parse(version.ToString());
+            CoreExperienceTranslation.ToCore(version);
         return (ApplicationReadySignalOutcome)await _signal.ReportReadyAsync(expected, cancellationToken).ConfigureAwait(false);
     }
 

@@ -38,7 +38,10 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Contains("using Nvt.Core.Processes;", external, StringComparison.Ordinal);
         AssertDoesNotContainAny(ReadProductionSources(), "class ProcessLaunchGate", "class WindowsContainedProcessStarter",
             "class SystemExternalProcessRunner", "class ExternalProcessStartInfo", "class BoundedProcessOutputReader");
-        Assert.Equal(1, CountOccurrences(app, "ManagedProcessTransport.StartContained("));
+        AssertContainsAll(app, "using CoreProcess = Nvt.Core.Launcher.Transport.AnonymousPipeManagedApplicationProcess;",
+            "_process.StartUntilReadyAsync(", "new CoreExperienceDependencies.ExecutableLease(executableLease)");
+        AssertDoesNotContainAny(app, "ProcessStartInfo", "StartCoreAsync", "ReadReadyAsync",
+            "Task.WhenAny", "ManagedStartDeadline", "ManagedProcessTransport.StartContained(");
         Assert.Equal(1, CountOccurrences(launcher, "ManagedProcessTransport.StartContained("));
         Assert.Equal(2, CountOccurrences(bootstrap, "ManagedProcessTransport.StartContained("));
         Assert.Equal(1, CountOccurrences(external, "SystemExternalProcessRunner runner = new("));
@@ -171,7 +174,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             "new FileSystemManagedInstallationRootProbe()",
             "new EmbeddedManagedDistributionPayloadSource(",
             "new VersionManagementExperience(",
-            "new FileSystemManagedFirstInstallationRootMaterializer(repository)",
+            "new FileSystemManagedFirstInstallationRootMaterializer()",
             "new StableLauncherHandoff(",
             "ManagedLauncherEntryOutcome.SetupRequired ? SetupExperience : null");
         AssertDoesNotContainAny(
@@ -352,7 +355,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             process,
             "AggregateException",
             "WaitForExit(process, _waitTimeout)",
-            "ManagedProcessStartOutcome.TerminationUnconfirmed");
+            "new((ManagedProcessStartOutcome)result.Outcome, result.ExitCode)");
         Assert.DoesNotContain("TryObserveConfirmedExit", process, StringComparison.Ordinal);
         AssertContainsAll(
             lifetime,
@@ -461,7 +464,11 @@ public sealed partial class HostInfrastructureBoundaryTests
             "Assert.Throws<IOException>(() => File.Move(executable, displaced))");
         AssertDoesNotContainAny(appProcess, "SHA256", "HasPortableExecutableHeader");
         AssertDoesNotContainAny(launcherProcess, "HasPortableExecutableHeader");
-        Assert.Contains("TryValidateForStart", appProcess, StringComparison.Ordinal);
+        string dependencies = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.cs");
+        AssertContainsAll(dependencies, "ExecutableLease(A.IManagedExecutableLaunchLease source)",
+            "return source.TryValidateForStart();");
+        Assert.Contains("new CoreExperienceDependencies.ExecutableLease(executableLease)", appProcess, StringComparison.Ordinal);
         Assert.Contains("TryValidateForStart", launcherProcess, StringComparison.Ordinal);
     }
 

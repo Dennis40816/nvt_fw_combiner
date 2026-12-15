@@ -191,27 +191,6 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
         File.AppendAllText(fixture.LibraryPath, "released");
     }
 
-    /// <summary>A namespace addition after manifest proof invalidates the composite lease.</summary>
-    [Fact]
-    public async Task AddedChildAfterManifestProofFailsClosedAndReleasesCustody()
-    {
-        await using LauncherFixture fixture = await LauncherFixture.CreateAsync();
-        string unexpected = Path.Combine(fixture.VersionRoot, "unexpected.dll");
-        var repository = new FileSystemInstalledLauncherRepository(
-            ManagedPathSafety.ReadBoundedFileAsync,
-            custodyHook: null,
-            beforeLeaseCreation: () => File.WriteAllText(unexpected, "foreign"));
-
-        InstalledLauncherLaunchResult acquired = await repository.AcquireLaunchLeaseAsync(
-            fixture.ManagedRoot,
-            fixture.Admission,
-            TestContext.Current.CancellationToken);
-
-        Assert.Null(acquired.Lease);
-        Assert.Equal(InstalledLauncherIssue.UnsafePath, acquired.Issue);
-        File.Delete(unexpected);
-    }
-
     /// <summary>A real repository lease rejects a child added at the final Process.Start gate.</summary>
     [Fact]
     public async Task RepositoryLeaseRejectsLateChildBeforeLauncherProcessStart()
@@ -303,39 +282,6 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
         {
             Assert.True(substitutionBlocked);
             Assert.True(acquired.IsAcquired);
-        }
-    }
-
-    /// <summary>Healthy launch does not pre-read and hash the executable before stable custody hashes it.</summary>
-    [Fact]
-    public async Task AcquireLaunchLeaseDoesNotPreReadExecutableBytes()
-    {
-        await using LauncherFixture fixture = await LauncherFixture.CreateAsync();
-        int executableReads = 0;
-        var repository = new FileSystemInstalledLauncherRepository(ReadBoundedAsync);
-
-        InstalledLauncherLaunchResult acquired = await repository.AcquireLaunchLeaseAsync(
-            fixture.ManagedRoot,
-            fixture.Admission,
-            TestContext.Current.CancellationToken);
-
-        Assert.True(acquired.IsAcquired, acquired.Issue.ToString());
-        Assert.Equal(0, executableReads);
-        acquired.Lease!.Dispose();
-
-        async ValueTask<byte[]?> ReadBoundedAsync(
-            string path,
-            int maximumBytes,
-            CancellationToken cancellationToken)
-        {
-            if (string.Equals(path, fixture.LauncherPath, StringComparison.OrdinalIgnoreCase))
-            {
-                executableReads++;
-            }
-            FileInfo file = new(path);
-            return !file.Exists || file.Length > maximumBytes
-                ? null
-                : await File.ReadAllBytesAsync(path, cancellationToken);
         }
     }
 

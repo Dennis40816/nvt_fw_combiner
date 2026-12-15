@@ -21,7 +21,7 @@
     "uploadArtifact": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
   },
   "jobInventorySha256": {
-    "candidate": "4e7692e7d0116e159f97f112ea73aa69206b161988404ff8fcea35a5bdcaea6b",
+    "candidate": "2cbf1dcb94e254227f83575abbaeab325ccf4ec70948543e834ae8467e6971a1",
     "release-eligibility": "658c6b57f495be185d140c83ebe3742e72aa7807cba3d0d86567377daa4c5be5",
     "promote": "e2dfd4d955f06316430fd663bdf0b27f10782ffd2b3031531965ba4d466cecfc",
     "published-smoke": "6c9e6d9c9862ef70eb87125478e62a6c27183fee639b08ed1c8a553d799c4c53",

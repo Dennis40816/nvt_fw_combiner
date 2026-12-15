@@ -237,7 +237,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             repository,
             new JsonLauncherMutationFence(exactStatePath),
             registry);
-        var rootMaterializer = new FileSystemManagedFirstInstallationRootMaterializer(repository);
+        var rootMaterializer = new FileSystemManagedFirstInstallationRootMaterializer();
         var handoff = new StableLauncherHandoff(
             managedRoot,
             exactStatePath);

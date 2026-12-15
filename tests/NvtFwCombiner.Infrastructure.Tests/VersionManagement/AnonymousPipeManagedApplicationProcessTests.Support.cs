@@ -304,10 +304,10 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         string behavior,
         TimeSpan deadline,
         CancellationToken cancellationToken,
-        bool expireAfterCreation = false,
-        Action? afterProcessCreation = null,
+        Action? afterChildObserved = null,
         string? processMarker = null)
     {
+        processMarker ??= afterChildObserved is null ? null : Path.Combine(managedRoot, "cancellation-child.txt");
         string? previous = Environment.GetEnvironmentVariable(BehaviorEnvironment);
         string? previousMarker = Environment.GetEnvironmentVariable("NVT_READY_PROBE_PROCESS_MARKER");
         try
@@ -315,18 +315,15 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             Environment.SetEnvironmentVariable(BehaviorEnvironment, behavior);
             Environment.SetEnvironmentVariable("NVT_READY_PROBE_PROCESS_MARKER", processMarker);
             using TestExecutableLaunchLease executableLease = ExecutableLease(managedRoot, version);
-            using var expiry = new CancellationTokenSource();
             string statePath = Path.Combine(managedRoot, "state", "version-manager.v1.json");
-            return await new AnonymousPipeManagedApplicationProcess(
-                statePath,
-                ManagedProcessTermination.Instance,
-                deadlineSignal: expiry.Token,
-                afterProcessCreation: expireAfterCreation ? expiry.Cancel : afterProcessCreation).StartUntilReadyAsync(
-                managedRoot,
-                version,
-                executableLease,
-                deadline,
-                cancellationToken);
+            Task<ManagedProcessStartResult> running = new AnonymousPipeManagedApplicationProcess(statePath)
+                .StartUntilReadyAsync(managedRoot, version, executableLease, deadline, cancellationToken).AsTask();
+            if (afterChildObserved is not null)
+            {
+                _ = await WaitForProcessMarkerAsync(processMarker!).ConfigureAwait(false);
+                afterChildObserved();
+            }
+            return await running.ConfigureAwait(false);
         }
         finally
         {
@@ -390,36 +387,6 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         public void Dispose()
         {
             DisposeCount++;
-        }
-    }
-
-    private sealed class FailingTerminationOperations(bool failKill, bool failWait)
-        : IManagedProcessTerminationOperations
-    {
-        public bool HasExited(Process process)
-        {
-            return false;
-        }
-
-        public void Kill(Process process)
-        {
-            process.Kill(entireProcessTree: true);
-            if (failKill)
-            {
-                throw new Win32Exception("Injected kill failure.");
-            }
-        }
-
-        public bool WaitForExit(Process process, TimeSpan timeout)
-        {
-            return !failWait
-                ? process.WaitForExit(checked((int)Math.Ceiling(timeout.TotalMilliseconds)))
-                : throw new InvalidOperationException("Injected wait failure.");
-        }
-
-        public int GetExitCode(Process process)
-        {
-            return process.ExitCode;
         }
     }
 

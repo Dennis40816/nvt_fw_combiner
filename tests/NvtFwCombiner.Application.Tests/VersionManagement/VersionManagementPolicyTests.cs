@@ -53,33 +53,6 @@ public sealed class VersionManagementPolicyTests
         Assert.Empty(VersionManagementPolicy.SuggestAutomaticDeletions(aboveThreshold));
     }
 
-    /// <summary>A stale generation and a non-newer candidate cannot publish an automatic prompt.</summary>
-    [Fact]
-    public void DiscoverySessionPublishesOneVerifiedNewerPromptForCurrentGeneration()
-    {
-        var session = new VersionDiscoverySession();
-        long staleGeneration = session.BeginCheck();
-        long currentGeneration = session.BeginCheck();
-        VerifiedUpdateCandidate newer = Candidate("0.10.6");
-
-        Assert.False(session.TryPublishAutomaticPrompt(
-            staleGeneration,
-            ManagedAppVersion.Parse("0.10.5"),
-            newer));
-        Assert.False(session.TryPublishAutomaticPrompt(
-            currentGeneration,
-            ManagedAppVersion.Parse("0.10.6"),
-            newer));
-        Assert.True(session.TryPublishAutomaticPrompt(
-            currentGeneration,
-            ManagedAppVersion.Parse("0.10.5"),
-            newer));
-        Assert.False(session.TryPublishAutomaticPrompt(
-            currentGeneration,
-            ManagedAppVersion.Parse("0.10.5"),
-            newer));
-    }
-
     private static ManagedVersionInventory Inventory(params InstalledVersionSnapshot[] versions)
     {
         return ManagedVersionInventory.Create(versions);
@@ -98,13 +71,5 @@ public sealed class VersionManagementPolicyTests
             integrity == ManagedVersionIntegrity.Healthy ? null : ManagedVersionDamageReason.ManifestMismatch,
             isActive,
             isLastKnownGood);
-    }
-
-    private static VerifiedUpdateCandidate Candidate(string version)
-    {
-        return new(
-            ManagedAppVersion.Parse(version),
-            $"identity-{version}",
-            $"Release {version}");
     }
 }
