@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;

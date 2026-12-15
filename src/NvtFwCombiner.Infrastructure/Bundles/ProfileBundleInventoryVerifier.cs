@@ -1,3 +1,4 @@
+using Nvt.Core.Files;
 using NvtFwCombiner.Infrastructure.Files;
 
 namespace NvtFwCombiner.Infrastructure.Bundles;
@@ -15,7 +16,7 @@ internal static class ProfileBundleInventoryVerifier
         ArgumentException.ThrowIfNullOrWhiteSpace(manifestPath);
         ArgumentNullException.ThrowIfNull(manifest);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumDirectoryCount);
-        string root = FileSystemPathGuard.ResolveExistingRoot(bundleRoot);
+        string root = RootedPathGuard.ResolveExistingRoot(bundleRoot);
         _ = FileSystemPathGuard.ResolveExistingManifestFileUnderRoot(manifestPath, root);
 
         var expectedPaths = new HashSet<string>(StringComparer.Ordinal) { manifestPath };

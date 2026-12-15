@@ -1,6 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Text;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;

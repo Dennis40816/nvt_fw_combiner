@@ -71,6 +71,8 @@ internal static partial class VersionManagementExperienceTestSupport
 
         internal ManagedVersionInventoryReadResult? InventoryResultOverride { get; set; }
 
+        internal Queue<ManagedVersionInventoryReadResult> Inventories { get; } = [];
+
         public ValueTask<ManagedPackageVerificationResult> VerifyPackageAsync(
             string sourceRoot,
             UpdateCatalogVersionSnapshot package,
@@ -120,6 +122,10 @@ internal static partial class VersionManagementExperienceTestSupport
             CancellationToken cancellationToken)
         {
             InventoryCalls++;
+            if (Inventories.TryDequeue(out ManagedVersionInventoryReadResult? queued))
+            {
+                return ValueTask.FromResult(queued);
+            }
             if (InventoryResultOverride is { } result)
             {
                 return ValueTask.FromResult(result);

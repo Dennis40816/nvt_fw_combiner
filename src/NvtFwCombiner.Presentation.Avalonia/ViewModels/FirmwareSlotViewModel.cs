@@ -168,8 +168,6 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
 
     public string InputInspectionStatus { get; private set; } = string.Empty;
 
-    public bool HasSelectionReadinessStatus => SelectionReadinessState is not null;
-
     /// <summary>Application-owned applicability state projected for display.</summary>
     public ResolvedChildReadiness? SelectionReadinessState { get; private set; }
 
@@ -402,7 +400,6 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
         SelectionReadinessDetail = detail;
         SelectionReadinessAutomationText = automationText;
 
-        OnPropertyChanged(nameof(HasSelectionReadinessStatus));
         OnPropertyChanged(nameof(SelectionReadinessState));
         OnPropertyChanged(nameof(SelectionReadinessCanSelect));
         OnPropertyChanged(nameof(CanSelectFile));

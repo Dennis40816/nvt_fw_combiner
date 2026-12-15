@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Win32.SafeHandles;
+using Nvt.Core.Files.Windows;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Platform.Files;
 using NativeMethods = NvtFwCombiner.Platform.Files.WindowsNoFollowPath.NativeMethods;
@@ -93,7 +94,7 @@ internal sealed partial class WindowsManagedSetupPathCustody : IDisposable
         out SafeFileHandle handle)
     {
         ThrowIfDisposed();
-        int status = CreateRelative(
+        int status = WindowsFileHandles.CreateRelative(
             ParentHandle,
             markerName,
             NativeMethods.ReadData |
@@ -310,7 +311,7 @@ internal sealed partial class WindowsManagedSetupPathCustody : IDisposable
             return new(ManagedSetupStagingCleanupState.ChangedOrUnsafe);
         }
 
-        int status = CreateRelative(
+        int status = WindowsFileHandles.CreateRelative(
             _stagingRootHandle,
             Path.GetFileName(path),
             NativeMethods.ReadData | NativeMethods.ReadAttributes |
@@ -329,9 +330,9 @@ internal sealed partial class WindowsManagedSetupPathCustody : IDisposable
                 return new(ManagedSetupStagingCleanupState.Absent);
             }
             if (status != NativeMethods.StatusSuccess || !IsPlainDirectory(handle) ||
-                !WindowsNoFollowPath.TryGetIdentity(
+                !WindowsFileHandles.TryGetIdentity(
                     handle,
-                    out WindowsStablePathIdentity identity))
+                    out WindowsStablePathIdentity identity, out _))
             {
                 return new(ManagedSetupStagingCleanupState.ChangedOrUnsafe);
             }
@@ -360,7 +361,7 @@ internal sealed partial class WindowsManagedSetupPathCustody : IDisposable
             return new(ManagedSetupStagingCleanupState.ChangedOrUnsafe);
         }
 
-        int status = CreateRelative(
+        int status = WindowsFileHandles.CreateRelative(
             _stagingRootHandle,
             Path.GetFileName(path),
             NativeMethods.ReadData |
@@ -383,9 +384,9 @@ internal sealed partial class WindowsManagedSetupPathCustody : IDisposable
             }
             bool plain = status == NativeMethods.StatusSuccess && IsPlainDirectory(handle);
             WindowsStablePathIdentity actualIdentity = default;
-            bool hasIdentity = plain && WindowsNoFollowPath.TryGetIdentity(
+            bool hasIdentity = plain && WindowsFileHandles.TryGetIdentity(
                 handle,
-                out actualIdentity);
+                out actualIdentity, out _);
             if (status != NativeMethods.StatusSuccess || !plain || !hasIdentity ||
                 actualIdentity != expectedIdentity)
             {
@@ -430,7 +431,7 @@ internal sealed partial class WindowsManagedSetupPathCustody : IDisposable
             return new(ManagedSetupStagingCleanupState.ChangedOrUnsafe);
         }
 
-        int status = CreateRelative(
+        int status = WindowsFileHandles.CreateRelative(
             _stagingRootHandle,
             Path.GetFileName(path),
             NativeMethods.ReadData | NativeMethods.ReadAttributes | NativeMethods.Synchronize,
@@ -453,9 +454,9 @@ internal sealed partial class WindowsManagedSetupPathCustody : IDisposable
                 return new(ManagedSetupStagingCleanupState.OwnedDeletionPending, expectedIdentity);
             }
             if (status != NativeMethods.StatusSuccess || !IsPlainDirectory(handle) ||
-                !WindowsNoFollowPath.TryGetIdentity(
+                !WindowsFileHandles.TryGetIdentity(
                     handle,
-                    out WindowsStablePathIdentity actualIdentity) ||
+                    out WindowsStablePathIdentity actualIdentity, out _) ||
                 actualIdentity != expectedIdentity)
             {
                 return new(ManagedSetupStagingCleanupState.ChangedOrUnsafe);

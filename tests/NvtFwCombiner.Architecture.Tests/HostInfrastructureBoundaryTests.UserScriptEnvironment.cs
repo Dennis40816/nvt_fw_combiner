@@ -22,7 +22,7 @@ public sealed partial class HostInfrastructureBoundaryTests
     {
         (string Path, string Source)[] sources =
         [
-            (UserScriptEnvironmentOwner, "start.Environment.Clear();"),
+            (UserScriptEnvironmentOwner, "read = Environment.GetEnvironmentVariable;"),
             (secondPath, "start.Environment.Clear();"),
         ];
 
@@ -53,15 +53,21 @@ public sealed partial class HostInfrastructureBoundaryTests
         ];
 
         Assert.Equal([UserScriptEnvironmentOwner], sources
-            .Where(source => ProcessEnvironmentAccess().IsMatch(source.Source))
-            .Select(source => source.Path).Order(StringComparer.Ordinal));
+            .Where(source => source.Source.Contains("class UserScriptEnvironment", StringComparison.Ordinal))
+            .Select(source => source.Path));
         Assert.Empty(FindUnexpectedEnvironmentOverridePaths(sources));
+        string[] callers = ["UserScriptRunner", "StagedExternalProcessorHost.ScriptCatalog"];
+        foreach (string caller in callers)
+        {
+            AssertContainsAll(ReadText($"src/NvtFwCombiner.Infrastructure/ExternalTools/{caller}.cs"),
+                "using Nvt.Core.Processes;", "ExternalProcessStartInfo command = new(",
+                "UserScriptEnvironment.Create(");
+        }
     }
 
     private static string[] FindUnexpectedEnvironmentOverridePaths(IEnumerable<(string Path, string Source)> sources)
     {
         return [.. sources
-            .Where(source => !string.Equals(source.Path, UserScriptEnvironmentOwner, StringComparison.Ordinal))
             .Where(source => ProcessEnvironmentAccess().IsMatch(source.Source))
             .Select(source => source.Path).Order(StringComparer.Ordinal)];
     }

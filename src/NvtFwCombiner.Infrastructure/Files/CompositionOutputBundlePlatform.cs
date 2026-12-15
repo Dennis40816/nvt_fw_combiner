@@ -1,3 +1,4 @@
+using Nvt.Core.Files;
 using NvtFwCombiner.Application.Ports;
 
 namespace NvtFwCombiner.Infrastructure.Files;
@@ -44,7 +45,7 @@ internal sealed class FileSystemCompositionOutputBundleDestinationValidator :
         bool protectedAliasesChecked = intent.Sources.Count == 0;
         try
         {
-            string parent = FileSystemPathGuard.ResolveExistingRoot(intent.ParentDirectory);
+            string parent = RootedPathGuard.ResolveExistingRoot(intent.ParentDirectory);
             ValidateName(intent.FolderName, "Bundle folder name", issues);
             ValidateName(intent.OutputFileName, "Primary output filename", issues);
             List<string> additionalNames = [];

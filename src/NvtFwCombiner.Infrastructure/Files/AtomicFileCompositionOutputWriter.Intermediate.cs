@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using Nvt.Core.Files;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 
@@ -20,7 +21,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
             return await CommitAsync(fileName, outputBytes, cancellationToken).ConfigureAwait(false);
         }
 
-        string primaryPath = FileSystemPathGuard.ResolveFileNameUnderRoot(fileName, _outputRoot);
+        string primaryPath = RootedPathGuard.ResolveFileNameUnderRoot(fileName, _outputRoot);
         EnsurePairDestinationCanCommit(primaryPath, "primary");
         EnsurePairIntermediateDestinations(fileName, additionalArtifacts);
         CompositionOutputCommitReceipt receipt = CreateBundleReceipt(_outputRoot, [
@@ -90,7 +91,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
             }
             try
             {
-                string path = FileSystemPathGuard.ResolveFileNameUnderRoot(artifact.SuggestedFileName, _outputRoot);
+                string path = RootedPathGuard.ResolveFileNameUnderRoot(artifact.SuggestedFileName, _outputRoot);
                 EnsurePairDestinationCanCommit(path, "intermediate");
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
@@ -104,7 +105,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
     private async ValueTask StagePairFileAsync(string fileName, ReadOnlyMemory<byte> bytes, bool isIntermediate,
         List<(string Staged, string Destination, byte[]? Previous)> staged, CancellationToken cancellationToken)
     {
-        string destination = FileSystemPathGuard.ResolveFileNameUnderRoot(fileName, _outputRoot);
+        string destination = RootedPathGuard.ResolveFileNameUnderRoot(fileName, _outputRoot);
         byte[]? previous = isIntermediate && File.Exists(destination)
             ? await File.ReadAllBytesAsync(destination, cancellationToken).ConfigureAwait(false)
             : null;

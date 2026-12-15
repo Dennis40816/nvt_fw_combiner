@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.Launcher.Repository;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
 
@@ -64,7 +65,7 @@ internal static class UpdateSourceRegistryDocumentParser
             {
                 if (entry is null ||
                     !TryParseStatus(entry.Status, out UpdateSourceRegistryEntryStatus status) ||
-                    !ManagedPathSafety.TryNormalizeExactAbsolutePath(
+                    !RepositoryPathSafety.TryNormalizeExactAbsolutePath(
                         entry.CatalogPath,
                         out string normalized) ||
                     string.IsNullOrWhiteSpace(Path.GetFileName(normalized)) ||

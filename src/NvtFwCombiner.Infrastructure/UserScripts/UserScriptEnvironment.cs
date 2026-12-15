@@ -1,11 +1,10 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Diagnostics;
 using NvtFwCombiner.Application.UserScripts;
 
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
-/// <summary>Owns the user-script environment policy and its sole process-environment override (ADR 0086).</summary>
+/// <summary>Owns the user-script environment policy (ADR 0086).</summary>
 internal static class UserScriptEnvironment
 {
     internal static Dictionary<string, string> Create(
@@ -41,19 +40,5 @@ internal static class UserScriptEnvironment
         }
 
         return environment;
-    }
-
-    internal static void Apply(ProcessStartInfo startInfo, IReadOnlyDictionary<string, string>? environment)
-    {
-        if (environment is null)
-        {
-            return;
-        }
-
-        startInfo.Environment.Clear();
-        foreach ((string key, string value) in environment)
-        {
-            startInfo.Environment.Add(key, value);
-        }
     }
 }
