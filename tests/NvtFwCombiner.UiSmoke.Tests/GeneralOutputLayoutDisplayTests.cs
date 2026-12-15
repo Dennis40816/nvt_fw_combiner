@@ -12,7 +12,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>General output displays distinguish unwritten space and identify the selected source.</summary>
 public sealed class GeneralOutputLayoutDisplayTests
 {
-    /// <summary>Large blank ranges stay neutral and unlabelled while a four-byte mapping keeps its navigation pin.</summary>
+    /// <summary>Large blank ranges stay neutral and unlabelled while a four-byte mapping keeps its accessible label.</summary>
     [AvaloniaTheory]
     [InlineData(960, false, false)]
     [InlineData(1280, true, true)]
@@ -26,13 +26,6 @@ public sealed class GeneralOutputLayoutDisplayTests
         MemoryCoverageSegmentViewModel[] blank = [.. host.Model.Segments.Where(
             static segment => segment.Disposition == MemoryWorkflowDisposition.Blank)];
         Assert.Equal(2, blank.Length);
-        Button group = Assert.Single(host.Panel.GetVisualDescendants().OfType<Button>(),
-            static button => Avalonia.Automation.AutomationProperties.GetAutomationId(button) == "OutputLayout.Group.NotWritten");
-        group.Command!.Execute(null);
-        host.Render();
-        Border groupSwatch = Assert.Single(group.GetVisualDescendants().OfType<Border>(),
-            static border => border.Width == 10 && border.Height == 10);
-        AssertNeutral(groupSwatch);
         foreach (MemoryCoverageSegmentViewModel segment in blank)
         {
             Border block = Assert.IsType<Border>(Assert.Single(bar.Children,
@@ -42,7 +35,7 @@ public sealed class GeneralOutputLayoutDisplayTests
             Assert.Empty(block.GetVisualDescendants().OfType<TextBlock>());
             Assert.InRange(Math.Abs(block.Bounds.Width - (bar.Bounds.Width *
                 (segment.RangeEndExclusive!.Value - segment.RangeStart!.Value) / 0x40000)), 0, 1);
-            AssertNeutral(Assert.Single(host.RowFor(segment).GetVisualDescendants().OfType<Border>(),
+            AssertNeutral(Assert.Single(OutputLayoutPanelTestHost.MappingFor(host.Panel, segment).GetVisualDescendants().OfType<Border>(),
                 static border => border.Classes.Contains("memoryCoverageFill")));
         }
 
@@ -51,15 +44,13 @@ public sealed class GeneralOutputLayoutDisplayTests
         Assert.Equal(0x7000, written.RangeStart);
         Assert.Equal(0x7004, written.RangeEndExclusive);
         Control writtenBlock = Assert.Single(bar.Children, control => ReferenceEquals(control.DataContext, written));
-        Assert.True(writtenBlock.Bounds.Width > 0);
+        Assert.True(writtenBlock.Width > 0);
         Assert.Contains(writtenBlock.GetVisualDescendants().OfType<Border>(),
             static border => border.Classes.Contains("source"));
-        Canvas pins = host.Panel.FindControl<Canvas>("LayoutPins")!;
-        Control pin = Assert.Single(pins.Children, control => control.DataContext is OutputLayoutPanelRow[] rows &&
-            rows.Any(row => row.Members.Contains(written)));
-        Assert.True(pin.IsEffectivelyVisible);
-        Assert.True(pin.Focusable);
-        Assert.True(pin.Bounds.Width >= 16);
+        Button line = Assert.Single(OutputLayoutPanelTestHost.LinesOf(host.Panel));
+        Assert.True(line.IsEffectivelyVisible);
+        Assert.True(line.Focusable);
+        Assert.True(line.Bounds.Width >= 24);
         host.Open(written);
     }
 
@@ -78,7 +69,7 @@ public sealed class GeneralOutputLayoutDisplayTests
             static segment => segment.IsSelectedForWrite));
         Assert.Equal("source.bin", written.DisplayTitle);
         Assert.NotEqual("customized-merge-map-1-input", written.DisplayTitle);
-        Button row = host.RowFor(written);
+        Border row = OutputLayoutPanelTestHost.MappingFor(host.Panel, written);
         // The list heading names the source number before the file.
         string heading = $"{new SourceCardTextResources(host.Shell.Text.Language).Source(1)} · source.bin";
         _ = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == heading);
@@ -107,15 +98,15 @@ public sealed class GeneralOutputLayoutDisplayTests
                 static border => border.Classes.Contains("source"));
             _ = Assert.Single(host.Bar.GetVisualDescendants().OfType<TextBlock>(),
                 static text => text.Text == "Not written" && text.IsEffectivelyVisible);
-            Assert.True(host.Group(OutputLayoutGroupKind.Write).IsEffectivelyVisible);
+            Assert.True(Assert.Single(host.Lines).IsEffectivelyVisible);
             return;
         }
 
         AssertNeutral(Assert.Single(host.Bar.GetVisualDescendants().OfType<Border>(),
             static border => border.Classes.Contains("memoryCoverageFill")));
         Assert.Empty(host.Bar.GetVisualDescendants().OfType<TextBlock>());
-        host.Click(host.Group(OutputLayoutGroupKind.NotWritten));
-        AssertNeutral(Assert.Single(host.Row("1").GetVisualDescendants().OfType<Border>(),
+        Assert.Empty(host.Lines);
+        AssertNeutral(Assert.Single(host.Mapping(0).GetVisualDescendants().OfType<Border>(),
             static border => border.Classes.Contains("memoryCoverageFill")));
     }
 

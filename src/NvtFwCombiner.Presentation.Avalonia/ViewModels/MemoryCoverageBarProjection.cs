@@ -2,17 +2,9 @@ using NvtFwCombiner.Application.MemoryLayout;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-/// <summary>One display group retaining every original slice.</summary>
-internal sealed class MemoryCoverageBarItem(IReadOnlyList<MemoryCoverageSegmentViewModel> slices)
-{
-    public IReadOnlyList<MemoryCoverageSegmentViewModel> Slices { get; } = slices;
-}
-
 /// <summary>Display-only reduction; never coalesces firmware facts or the supporting information rows.</summary>
 internal static class MemoryCoverageBarProjection
 {
-    internal const double SmallSliceFraction = 0.02;
-
     /// <summary>Joins adjacent display ranges of one loaded BIN; raw/focus slices remain unchanged.</summary>
     internal static IReadOnlyList<MemoryCoverageSegmentViewModel> CoalesceContent(
         IReadOnlyList<MemoryCoverageSegmentViewModel> slices, ShellTextResources text)
@@ -79,7 +71,7 @@ internal static class MemoryCoverageBarProjection
         return string.Join(" / ", values.Distinct(StringComparer.Ordinal));
     }
 
-    /// <summary>Display-only mixed write/kept state, shared by the old map and layered panel.</summary>
+    /// <summary>Display-only mixed write/kept state, shared by the coverage projection and panel.</summary>
     internal static bool IsPartialReplacement(IReadOnlyList<MemoryCoverageSegmentViewModel> parts)
     {
         return parts.Any(static part => part.IsSelectedForWrite) && parts.Any(static part => part.UsesKeptPattern);
@@ -93,17 +85,6 @@ internal static class MemoryCoverageBarProjection
             ? (string.Empty, string.Empty)
             : (OutputLayoutPanelText.Address(ranged.Min(static slice => slice.RangeStart!.Value)),
                 OutputLayoutPanelText.Address(ranged.Max(static slice => slice.RangeEndExclusive!.Value) - 1));
-    }
-
-    /// <summary><paramref name="scale"/> is the full width that "small" is measured against, when the
-    /// slices are only part of it.</summary>
-    internal static IReadOnlyList<MemoryCoverageBarItem> Create(
-        IReadOnlyList<MemoryCoverageSegmentViewModel> slices, double? scale = null)
-    {
-        ArgumentNullException.ThrowIfNull(slices);
-        double total = scale ?? slices.Sum(static slice => slice.BarWidth);
-        return Array.AsReadOnly(AdjacentRuns(slices, (previous, next) => IsSmall(previous, total) && IsSmall(next, total))
-            .Select(static group => new MemoryCoverageBarItem(group.AsReadOnly())).ToArray());
     }
 
     internal static MemoryCoverageSegmentViewModel Primary(IReadOnlyList<MemoryCoverageSegmentViewModel> parts)
@@ -126,11 +107,5 @@ internal static class MemoryCoverageBarProjection
             run.Add(slice);
         }
         if (run.Count > 0) { yield return run; }
-    }
-
-    private static bool IsSmall(MemoryCoverageSegmentViewModel slice, double total)
-    {
-        return slice.IsPrimaryContent && double.IsFinite(total) && total > 0 && slice.BarWidth > 0 &&
-            slice.BarWidth / total < SmallSliceFraction && !slice.HasAttentionDiagnostic;
     }
 }

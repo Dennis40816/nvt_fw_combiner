@@ -17,15 +17,16 @@ public sealed class MemoryOuterAddressTests
 {
     /// <summary>The AB panel retains outer endpoints and the full output-range fact in its collapsed context.</summary>
     [AvaloniaFact]
-    public async Task AbMergePanelShowsOuterAddressesAndFullRange()
+    public async Task AbMergePanelKeepsPhysicalAddressesInContextOnly()
     {
         using var workspace = TempWorkspace.Create("outer-address-merge");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadAbAsync();
         Assert.Equal("0x00000", host.Model.StartAddress);
         Assert.Equal("0x7FFFF", host.Model.EndAddress);
-        Assert.Equal(host.Model.StartAddress, host.Panel.FindControl<TextBlock>("LayoutStart")!.Text);
-        Assert.Equal(host.Model.EndAddress, host.Panel.FindControl<TextBlock>("LayoutEnd")!.Text);
+        Assert.True(host.Model.ByFile);
+        Assert.False(host.Panel.FindControl<TextBlock>("LayoutStart")!.IsEffectivelyVisible);
+        Assert.False(host.Panel.FindControl<TextBlock>("LayoutEnd")!.IsEffectivelyVisible);
         Expander context = host.Panel.FindControl<Expander>("LayoutContext")!;
         Assert.False(context.IsExpanded);
         context.IsExpanded = true;

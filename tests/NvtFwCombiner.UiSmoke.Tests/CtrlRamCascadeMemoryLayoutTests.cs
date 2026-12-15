@@ -56,7 +56,8 @@ public sealed class CtrlRamCascadeMemoryLayoutTests
                 static control => control.IsEffectivelyVisible);
             OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
             Assert.Same(model, panel.Model);
-            Assert.Contains(model.LaneLinks, static link => link.Lane.Title == "Cascade" && link.Lane.Ranges.Count > 0);
+            Assert.Equal(["Common", "Diff"], model.FocusLanes.Select(static lane => lane.PositionLabel));
+            Assert.Contains(model.FocusLanes, static link => link.Title == "Cascade" && link.Ranges.Count > 0);
             Assert.Contains(model.RowSegments, static segment => segment.CtrlRamRegionRole == CtrlRamRegionRole.DiffDlm);
             Assert.DoesNotContain(window.GetVisualDescendants(),
                 static control => control.Name is "MemoryLocalView" or "MemorySliceCard");

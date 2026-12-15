@@ -45,7 +45,7 @@ public sealed class OutputLayoutPanelRenderTests
 
     /// <summary>Bar geometry uses declared addresses even when legacy display weights differ.</summary>
     [AvaloniaFact]
-    public void BlocksAndPinsFollowPhysicalAddressesRatherThanEqualColumnsOrWeights()
+    public void BlocksAndLinesFollowPhysicalAddressesRatherThanEqualColumnsOrWeights()
     {
         using var host = new OutputLayoutPanelTestHost(new([
             OutputLayoutPanelTestHost.Slice(1000, 1100, "A", weight: 1),
@@ -55,35 +55,30 @@ public sealed class OutputLayoutPanelRenderTests
         Assert.InRange(Math.Abs(host.Bar.Children[1].Bounds.Left - (host.Bar.Bounds.Width * 0.1)), 0, 0.5);
         Assert.InRange(Math.Abs(host.Bar.Children[1].Bounds.Width - (host.Bar.Bounds.Width * 0.2)), 0, 0.5);
         Assert.InRange(Math.Abs(host.Bar.Children[2].Bounds.Width - (host.Bar.Bounds.Width * 0.7)), 0, 0.5);
-        Assert.InRange(Math.Abs(host.Pins.Children[1].Bounds.Center.X - (host.Pins.Bounds.Width * 0.2)), 0, 0.5);
+        Assert.InRange(Math.Abs(host.Lines[1].Bounds.Center.X - (host.Bar.Bounds.Width * 0.2)), 0, 0.5);
     }
 
-    /// <summary>Long titles wrap inside the row while centred badges and chevrons retain their own columns.</summary>
+    /// <summary>Long titles wrap inside the row while centred badges retain their own column.</summary>
     [AvaloniaFact]
-    public void NarrowLongNamesCannotOverlapBadgesOrChevrons()
+    public void NarrowLongNamesCannotOverlapBadges()
     {
         using var host = new OutputLayoutPanelTestHost(new([
             OutputLayoutPanelTestHost.Slice(0, 100, new string('W', 180), severity: MemoryDiagnosticSeverity.Warning)],
             warningCount: 1), width: 960);
-        TextBlock badge = Assert.Single(host.Row("1").GetVisualDescendants().OfType<TextBlock>(),
+        TextBlock badge = Assert.Single(host.Mapping(0).GetVisualDescendants().OfType<TextBlock>(),
             static text => text.Classes.Contains("outputLayoutBadge"));
-        Avalonia.Controls.Shapes.Path chevron = Assert.Single(host.Row("1").GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
-        Assert.Equal(new Avalonia.Size(16, 16), chevron.Bounds.Size);
-        Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, chevron.VerticalAlignment);
-        Assert.InRange(Math.Abs(host.Bounds(chevron).Center.Y - host.Bounds(badge).Center.Y), 0, 0.5);
-        Assert.True(host.Bounds(badge).Right <= host.Bounds(chevron).Left);
-        Assert.All(host.Row("1").GetVisualDescendants().OfType<TextBlock>(),
-            text => Assert.True(host.Bounds(text).Right <= host.Bounds(chevron).Left));
+        TextBlock title = Assert.Single(host.Mapping(0).GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.Classes.Contains("bodyEmphasisText"));
+        Assert.True(host.Bounds(title).Right <= host.Bounds(badge).Left);
     }
 
     private static void PrepareCapture(OutputLayoutPanelTestHost host, bool expanded)
     {
         if (!expanded) { return; }
-        host.Click(host.Row("1"));
-        host.Click(host.Technical("1"));
-        host.Click(host.Group(OutputLayoutGroupKind.NotWritten));
+        host.Click(host.Lines[0]);
+        host.Click(host.Technical);
         host.Layout();
-        Assert.True(OutputLayoutPanelTestHost.Body(host.Technical("1")).IsEffectivelyVisible);
+        Assert.True(OutputLayoutPanelTestHost.Body(host.Technical).IsEffectivelyVisible);
     }
 
     private static void Capture(OutputLayoutPanelTestHost host, string name)
