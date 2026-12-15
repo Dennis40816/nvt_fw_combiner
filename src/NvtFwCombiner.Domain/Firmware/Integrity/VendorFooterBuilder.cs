@@ -5,7 +5,18 @@ namespace NvtFwCombiner.Domain.Firmware.Integrity;
 /// <summary>Builds a footer from supplied values without reading a clock, choosing method codes or appending output.</summary>
 internal static class VendorFooterBuilder
 {
-    internal const int Length = 16;
+    private const int YearCenturyOffset = 0;
+    private const int YearOffset = 1;
+    private const int MonthOffset = 2;
+    private const int DayOffset = 3;
+    private const int HourOffset = 4;
+    private const int MinuteOffset = 5;
+    private const int SecondOffset = 6;
+    private const int MethodOffset = 7;
+    private const int ValueOffset = MethodOffset + 1;
+    private const int ValueLength = 4;
+    private const int ZeroOffset = ValueOffset + ValueLength;
+    internal const int Length = ZeroOffset + 4;
 
     /// <summary>Uses the supplied calendar fields to second precision, without time-zone conversion.</summary>
     internal static VendorFooterBuildResult Build(
@@ -47,16 +58,45 @@ internal static class VendorFooterBuilder
         }
 
         byte[] footer = new byte[Length];
-        footer[0] = Bcd(localDateTime.Year / 100);
-        footer[1] = Bcd(localDateTime.Year % 100);
-        footer[2] = Bcd(localDateTime.Month);
-        footer[3] = Bcd(localDateTime.Day);
-        footer[4] = Bcd(localDateTime.Hour);
-        footer[5] = Bcd(localDateTime.Minute);
-        footer[6] = Bcd(localDateTime.Second);
-        footer[7] = methodCode;
-        calculation.FooterValue.CopyTo(footer.AsSpan(8, 4));
+        footer[YearCenturyOffset] = Bcd(localDateTime.Year / 100);
+        footer[YearOffset] = Bcd(localDateTime.Year % 100);
+        footer[MonthOffset] = Bcd(localDateTime.Month);
+        footer[DayOffset] = Bcd(localDateTime.Day);
+        footer[HourOffset] = Bcd(localDateTime.Hour);
+        footer[MinuteOffset] = Bcd(localDateTime.Minute);
+        footer[SecondOffset] = Bcd(localDateTime.Second);
+        footer[MethodOffset] = methodCode;
+        calculation.FooterValue.CopyTo(footer.AsSpan(ValueOffset, ValueLength));
         return VendorFooterBuildResult.Success(footer, calculation);
+    }
+
+    /// <summary>Decodes the shared format from an exactly Length-byte tail, without calculating its value.</summary>
+    internal static bool TryReadFormat(ReadOnlySpan<byte> footer, out byte methodCode, out VendorFooterTimestamp timestamp)
+    {
+        methodCode = footer[MethodOffset];
+        timestamp = default;
+        if (footer[ZeroOffset..].IndexOfAnyExcept((byte)0) >= 0)
+        {
+            return false;
+        }
+
+        Span<int> fields = stackalloc int[MethodOffset];
+        for (int index = 0; index < fields.Length; index++)
+        {
+            int high = footer[index] >> 4;
+            int low = footer[index] & 0x0F;
+            if (high > 9 || low > 9)
+            {
+                return false;
+            }
+
+            fields[index] = (high * 10) + low;
+        }
+
+        timestamp = new VendorFooterTimestamp(
+            (fields[YearCenturyOffset] * 100) + fields[YearOffset], fields[MonthOffset], fields[DayOffset],
+            fields[HourOffset], fields[MinuteOffset], fields[SecondOffset]);
+        return IsValidLocalDateTime(timestamp);
     }
 
     private static bool IsValidLocalDateTime(VendorFooterTimestamp value)
