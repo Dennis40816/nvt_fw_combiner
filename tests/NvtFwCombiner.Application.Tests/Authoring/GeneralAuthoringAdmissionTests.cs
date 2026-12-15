@@ -221,13 +221,9 @@ public sealed partial class GeneralAuthoringAdmissionTests
         GeneralResourceLimits parent = CreateLimits();
 
         GeneralAuthoringAdmissionResult result = GeneralAuthoringAdmissionUseCase.Resolve(
-            new GeneralAuthoringAdmissionRequest(
-                new GeneralMappingDraftState([row]),
-                new Dictionary<string, long>(StringComparer.Ordinal)
-                {
-                    [CompositionAddressSpaceIds.OutputImage] = 4,
-                },
-                Parent(parent)));
+            new GeneralMappingDraftState([row]),
+            4,
+            Parent(parent));
 
         Assert.False(result.IsAdmitted);
         Assert.Equal(4, Assert.Single(result.InputResources).LengthBytes);

@@ -8,13 +8,18 @@ alternate executor or script format.
 ## Runtime version policy
 
 Production validation and mapping inspection accept only
-`schemaVersion = 2.0`. Saved Rule v1 remains historical contract evidence, but
+`schemaVersion = 2.0`. Saved Composition Rule JSON v1 remains historical contract evidence, but
 has no production parser, projection, import, migration, or emission path.
 `saved-rule validate` and `saved-rule mappings` reject a v1 document with
 `saved-rule.schema-version.unsupported` and direct the operator to migrate the
 document to v2 before inspection. Migration is an external,
 owner-reviewed document change; the runtime never guesses a v2 Parent binding
 or access envelope from v1 content.
+
+The separate IC YAML Saved Rule format was retired on 2026-12-12. Both
+commands reject its `schema-version` declaration with
+`saved-rule.schema-version.unsupported` and require v2 JSON. No YAML import,
+identity conversion or migration is provided.
 
 In 1.3.0, these commands inspect documents only. Customized Merge Preview and Build
 require manual `--mapping` values with `--size` and optional `--fill`.

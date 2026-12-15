@@ -1,9 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.Immutable;
-using NvtFwCombiner.ProfileContract.Tests.SavedRules;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.SavedRules;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
@@ -133,51 +131,5 @@ public sealed partial class IcIntegrityPreservationTests
 
         Assert.Equal(IcFileErrorCode.MissingFact, error.Error.Code);
         Assert.Equal("integrity.header-crc", error.Error.Subject);
-    }
-
-    /// <summary>Saved rules and runtime requests receive the same shared preservation declaration.</summary>
-    [Fact]
-    public void SavedGeneralMergeUsesTheSameEffectiveLayoutAsRuntime()
-    {
-        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
-        SavedRuleDocument document = new(1, "user-merge", "NT51917", "logical-output", "customized-merge", null,
-            [new SavedRuleValue("requested-output-length", IcFactValue.String("0x10000"))],
-            [new SavedRuleInput("source", "source.bin")], [], [], []);
-        SavedRuleIdHistory history = SavedRuleReaderTests.Success(SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule));
-        IcRuleSelection runtime = IcFileAssertions.Success(IcRuleSelector.Select(catalog, document.IcId, "customized-merge",
-            ImmutableDictionary<string, IcFactValue>.Empty.Add("ic-count", IcFactValue.Integer(1))
-                .Add("setting.requested-output-length", IcFactValue.String("0x10000"))));
-
-        BoundSavedRule saved = SavedRuleReaderTests.Success(SavedRuleBinder.Bind(document, catalog, history,
-            ImmutableDictionary<string, string>.Empty, SavedRuleScope.UserRule));
-
-        Assert.Equivalent(runtime.Layout, saved.Layout, strict: true);
-        Assert.Empty(saved.Layout.Checks);
-        Assert.Equal("unknown", Assert.Single(saved.Ic.Layouts[document.LayoutId].Integrity,
-            static item => item.Id == "header-crc").Kind);
-    }
-
-    /// <summary>A shared declaration cannot cover a synthetic unknown fact added to the layout.</summary>
-    [Fact]
-    public void SavedGeneralMergeRejectsAdditionalUnknownIntegrity()
-    {
-        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
-        IcFacts ic = catalog.Ics["ic/nt51917.yaml"];
-        IcLayout raw = ic.Layouts["logical-output"];
-        ic = ic with
-        {
-            Layouts = ic.Layouts.SetItem(raw.Id, raw with
-            {
-                Integrity = [.. raw.Integrity, new IcIntegrity("unproved", null, "unknown", "No declaration.", [], [])],
-            }),
-        };
-        catalog = catalog with { Ics = catalog.Ics.SetItem(ic.SourcePath, ic) };
-        SavedRuleDocument document = new(1, "user-merge", "NT51917", raw.Id, "customized-merge", null, [], [], [], [], []);
-        SavedRuleIdHistory history = SavedRuleReaderTests.Success(SavedRuleIdHistory.Create([], [], SavedRuleScope.UserRule));
-
-        SavedRuleDiagnostic error = SavedRuleReaderTests.Failure(SavedRuleBinder.Bind(document, catalog, history,
-            ImmutableDictionary<string, string>.Empty, SavedRuleScope.UserRule), SavedRuleDiagnosticCode.UnknownIntegrity);
-
-        Assert.Equal("unproved", error.Subject);
     }
 }

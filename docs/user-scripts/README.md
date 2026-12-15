@@ -194,8 +194,8 @@ for catalog callers. The Composition report carries preparation, sequence
 status, typed store failures and ordered audit entries when scripts were
 requested. Runs without script intent omit the script block.
 
-The [v1 contract](../contracts/saved-rule-v1.md) defines saved script fields
-and positional phase defaults. For Customized Merge, Composition grants
+The retired IC YAML format no longer supplies script steps or phase defaults.
+For Customized Merge, Composition grants
 write ranges from compiled operations on the logical output. Final validation
 uses the actual bytes returned by the sequence before publication.
 
