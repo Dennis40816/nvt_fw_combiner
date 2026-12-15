@@ -84,8 +84,16 @@ internal static class CoreExperienceDependencies
     {
         public string ExecutablePath => source.ExecutablePath;
         public string WorkingDirectory => source.WorkingDirectory;
-        public bool TryValidateForStart() => source.TryValidateForStart();
-        public void Dispose() => source.Dispose();
+
+        public bool TryValidateForStart()
+        {
+            return source.TryValidateForStart();
+        }
+
+        public void Dispose()
+        {
+            source.Dispose();
+        }
     }
 
     internal sealed class StateStore(

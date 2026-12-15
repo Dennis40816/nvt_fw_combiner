@@ -60,9 +60,11 @@ internal sealed class CoreExperienceTranslation
 
     internal A.InstalledLauncherLaunchResult ToNfc(C.InstalledLauncherLaunchResult value)
     {
+#pragma warning disable CA2000 // Ownership transfers to the returned launch result.
         return new(value.Identity is { } identity ? ToNfc(identity) : null,
             value.Lease is { } lease ? new CoreExperienceDependencies.InstalledLauncherLease(lease) : null,
             (A.InstalledLauncherIssue)value.Issue);
+#pragma warning restore CA2000
     }
 
     private static string ArchiveRootName(C.ManagedAppVersion version)
