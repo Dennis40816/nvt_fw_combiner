@@ -198,7 +198,7 @@ public sealed class MergeOutputLayoutPageTests
         Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
         GeneralAuthoringAdmissionIssue issue = Assert.Single(host.Shell.Merge.GeneralMergeAdmission!.Issues);
         Assert.Equal(GeneralAuthoringIssueCodes.TargetOutOfBounds, issue.Code);
-        Assert.Equal($"General mapping '{mapping.MappingId}' target [0x50000, 0x50004) is outside address space 'output-image'.", issue.Message);
+        Assert.Equal($"Customized Merge mapping '{mapping.MappingId}' target [0x50000, 0x50004) is outside address space 'output-image'.", issue.Message);
         Assert.Equal(issue.Message, host.Shell.MergeBuildBlockerCard.Summary);
         Assert.Equal($"{issue.Message} {issue.Code}", host.Model.Notice.Reason);
         Assert.Equal(host.Shell.MergeBuildBlockerCard.Subject, host.Model.Notice.Title);
@@ -237,7 +237,7 @@ public sealed class MergeOutputLayoutPageTests
 
         GeneralAuthoringAdmissionIssue issue = Assert.Single(host.Shell.Merge.GeneralMergeAdmission!.Issues,
             static candidate => candidate.Code == GeneralAuthoringIssueCodes.SourceOutOfBounds);
-        Assert.Equal($"General mapping '{mapping.MappingId}' source {sourceRange} exceeds its 4-byte input.", issue.Message);
+        Assert.Equal($"Customized Merge mapping '{mapping.MappingId}' source {sourceRange} exceeds its 4-byte input.", issue.Message);
         Assert.False(host.Shell.Merge.CanBuildMerge);
         Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
         Assert.Equal($"{issue.Message} {issue.Code}", host.Model.Notice.Reason);

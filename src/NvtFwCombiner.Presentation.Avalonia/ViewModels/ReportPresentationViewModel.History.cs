@@ -121,7 +121,10 @@ internal sealed partial class ReportPresentationViewModel
         CancellationToken cancellationToken, out ReportReviewViewModel? report)
     {
         report = null;
-        bool hasMetadata = snapshot.Metadata != ReportHistoryMetadataSnapshot.Empty;
+        // Rebuild pre-rename summaries from the original report, including title and context.
+        bool hasMetadata = snapshot.Metadata != ReportHistoryMetadataSnapshot.Empty &&
+            GeneralMergeIds.ReadPersistedId(snapshot.Metadata.ExperienceId) == snapshot.Metadata.ExperienceId &&
+            GeneralMergeIds.ReadPersistedId(snapshot.Metadata.ModeId) == snapshot.Metadata.ModeId;
         if (hasMetadata && sequence > 1)
         {
             try

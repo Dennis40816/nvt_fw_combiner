@@ -161,16 +161,16 @@ public sealed partial class IcNamingConsumerTests
     {
         return new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["NT51917"] = "nt51917-general-merge.bin",
-            ["NT51919"] = "nt51919-general-merge.bin",
-            ["NT51923"] = "nt51923-general-merge.bin",
-            ["NT51926"] = "nt51926-general-merge.bin",
-            ["NT51927"] = "nt51927-general-merge.bin",
-            ["NT51928"] = "nt51928-general-merge.bin",
-            ["NT51929"] = "nt51929-general-merge.bin",
-            ["NT51932"] = "nt51932-general-merge.bin",
-            ["NT51950"] = "nt51950-general-merge.bin",
-            ["NT51951"] = "nt51951-general-merge.bin",
+            ["NT51917"] = "nt51917-customized-merge.bin",
+            ["NT51919"] = "nt51919-customized-merge.bin",
+            ["NT51923"] = "nt51923-customized-merge.bin",
+            ["NT51926"] = "nt51926-customized-merge.bin",
+            ["NT51927"] = "nt51927-customized-merge.bin",
+            ["NT51928"] = "nt51928-customized-merge.bin",
+            ["NT51929"] = "nt51929-customized-merge.bin",
+            ["NT51932"] = "nt51932-customized-merge.bin",
+            ["NT51950"] = "nt51950-customized-merge.bin",
+            ["NT51951"] = "nt51951-customized-merge.bin",
         };
     }
 }

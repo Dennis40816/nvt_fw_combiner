@@ -32,7 +32,7 @@ This document is an index for the current Merge and Replace flows by IC. It is n
 
 Update this document in the same change when any of these sources change:
 
-- `profiles/built-in/package-trust-index.json`; this owns hash-pinned bundle materialization and runtime admission for Standard Merge, AB Merge, General Merge, and CtrlRAM Replace.
+- `profiles/built-in/package-trust-index.json`; this owns hash-pinned bundle materialization and runtime admission for Standard Merge, AB Merge, Customized Merge, and CtrlRAM Replace.
 - `src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs`; this generically projects non-CtrlRAM registrations from the package trust index without IC route literals.
 - `src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2Bundle.cs`; production profiles are manifest-pinned V2 bundles admitted by the package trust index. Synthetic compiler fixtures remain test-only under `tests/NvtFwCombiner.TestSupport/`.
 - `src/NvtFwCombiner.Infrastructure/Composition/CtrlRamV2RouteRegistry.cs`; this generically projects each admitted runtime postbuild profile and typed Number plan from the same trust index.
@@ -75,7 +75,7 @@ flowchart TD
     A["Choose requested IC and mode"] --> B{"Merge or Replace?"}
     B --> C["Standard Merge: profile-selected IC routes"]
     B --> D["AB Merge: 51919/51929/51932 fixed; 51950 single/cascade; 51951 selector-free"]
-    B --> E["General Merge: explicit mappings only"]
+    B --> E["Customized Merge: explicit mappings only"]
     B --> G["CtrlRAM Replace: typed number plan and approved postbuild"]
     C --> I["Compiled profile -> shared executor -> report"]
     D --> I

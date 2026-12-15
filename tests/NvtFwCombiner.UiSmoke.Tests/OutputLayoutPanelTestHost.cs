@@ -17,9 +17,9 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 internal sealed class OutputLayoutPanelTestHost : IDisposable
 {
     internal OutputLayoutPanelTestHost(OutputLayoutPanelModel? model = null, int width = 1280, bool dark = false,
-        ShellLanguage language = ShellLanguage.English)
+        ShellLanguage language = ShellLanguage.English, TimeProvider? clock = null)
     {
-        Panel = new OutputLayoutPanel
+        Panel = new OutputLayoutPanel(clock ?? TimeProvider.System)
         {
             Model = model ?? Example(language),
             Labels = ShellTextResources.For(language),

@@ -766,16 +766,16 @@
     "expected:NT51951:new-map"
   ],
   "generalMergeProfiles": {
-    "NT51917": "profiles/built-in/nt51917-nt51927-general-merge-logical-candidate/profiles/nt51917-general-merge-logical-candidate.json",
-    "NT51927": "profiles/built-in/nt51917-nt51927-general-merge-logical-candidate/profiles/nt51927-general-merge-logical-candidate.json",
-    "NT51919": "profiles/built-in/nt51919-nt51929-nt51932-general-merge-logical-candidate/profiles/nt51919-general-merge-logical-candidate.json",
-    "NT51929": "profiles/built-in/nt51919-nt51929-nt51932-general-merge-logical-candidate/profiles/nt51929-general-merge-logical-candidate.json",
-    "NT51932": "profiles/built-in/nt51919-nt51929-nt51932-general-merge-logical-candidate/profiles/nt51932-general-merge-logical-candidate.json",
-    "NT51923": "profiles/built-in/nt51923-nt51926-general-merge-logical-candidate/profiles/nt51923-general-merge-logical-candidate.json",
-    "NT51926": "profiles/built-in/nt51923-nt51926-general-merge-logical-candidate/profiles/nt51926-general-merge-logical-candidate.json",
-    "NT51928": "profiles/built-in/nt51928-general-merge-logical-candidate/profiles/nt51928-general-merge-logical-candidate.json",
-    "NT51950": "profiles/built-in/nt51950-nt51951-general-merge-logical-candidate/profiles/nt51950-general-merge-logical-candidate.json",
-    "NT51951": "profiles/built-in/nt51950-nt51951-general-merge-logical-candidate/profiles/nt51951-general-merge-logical-candidate.json"
+    "NT51917": "profiles/built-in/nt51917-nt51927-customized-merge-logical-candidate/profiles/nt51917-customized-merge-logical-candidate.json",
+    "NT51927": "profiles/built-in/nt51917-nt51927-customized-merge-logical-candidate/profiles/nt51927-customized-merge-logical-candidate.json",
+    "NT51919": "profiles/built-in/nt51919-nt51929-nt51932-customized-merge-logical-candidate/profiles/nt51919-customized-merge-logical-candidate.json",
+    "NT51929": "profiles/built-in/nt51919-nt51929-nt51932-customized-merge-logical-candidate/profiles/nt51929-customized-merge-logical-candidate.json",
+    "NT51932": "profiles/built-in/nt51919-nt51929-nt51932-customized-merge-logical-candidate/profiles/nt51932-customized-merge-logical-candidate.json",
+    "NT51923": "profiles/built-in/nt51923-nt51926-customized-merge-logical-candidate/profiles/nt51923-customized-merge-logical-candidate.json",
+    "NT51926": "profiles/built-in/nt51923-nt51926-customized-merge-logical-candidate/profiles/nt51926-customized-merge-logical-candidate.json",
+    "NT51928": "profiles/built-in/nt51928-customized-merge-logical-candidate/profiles/nt51928-customized-merge-logical-candidate.json",
+    "NT51950": "profiles/built-in/nt51950-nt51951-customized-merge-logical-candidate/profiles/nt51950-customized-merge-logical-candidate.json",
+    "NT51951": "profiles/built-in/nt51950-nt51951-customized-merge-logical-candidate/profiles/nt51951-customized-merge-logical-candidate.json"
   },
   "rejectionCase": {
     "ic": "NT51917",

@@ -15,8 +15,9 @@ internal static class MergeIssueText
     {
         string? input = issue.OperationId is { } id ? locationName(id) : null;
         return new(key, issue.Severity == CompositionIssueSeverity.Error ? IssueListSeverity.Error : IssueListSeverity.Warning,
-            inputRefusal ? text.GetInputIssueHelp(issue.Code, issue.Severity)?.Title ?? UnnamedInputSentence(issue.Severity, text)
-                : AbMergeIssueText.Sentence(issue.Code, text.Language),
+            AuthoringIssueText.FindPublished(text.Language, issue) ?? (inputRefusal
+                ? text.GetInputIssueHelp(issue.Code, issue.Severity)?.Title ?? UnnamedInputSentence(issue.Severity, text)
+                : AbMergeIssueText.Sentence(issue.Code, text.Language)),
             affectedInputs ?? (input is null ? [] : [input]), 1, [issue.Code]);
     }
 

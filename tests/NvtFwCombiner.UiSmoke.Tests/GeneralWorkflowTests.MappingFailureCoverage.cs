@@ -20,8 +20,8 @@ public sealed partial class GeneralWorkflowTests
     {
         ArgumentNullException.ThrowIfNull(mode);
         ArgumentNullException.ThrowIfNull(ic);
-        using TempWorkspace workspace = TempWorkspace.Create("general-merge-context-round-trip");
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        using var workspace = TempWorkspace.Create("customized-merge-context-round-trip");
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         PresentationHostServices services = PresentationTestHost.CreateServices(
             ApplicationVersionProvider.InformationalVersion, host, static inner => inner);
         MainWindowViewModel shell = PresentationTestHost.PublishCanonicalCatalog(
@@ -89,8 +89,8 @@ public sealed partial class GeneralWorkflowTests
     public async Task GeneralMergeRejectedEditPreservesCoverageAndRejectsOutput(string change, bool confirmationOpen)
     {
         ArgumentNullException.ThrowIfNull(change);
-        using TempWorkspace workspace = TempWorkspace.Create("general-merge-rejected-edit");
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        using var workspace = TempWorkspace.Create("customized-merge-rejected-edit");
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         ShellNavigationSystemTests.HeldOutputPreparation naming = new(host.CompositionOutputNaming);
         PresentationHostServices services = PresentationTestHost.CreateServices(
             ApplicationVersionProvider.InformationalVersion, host, static inner => inner, outputNaming: naming);

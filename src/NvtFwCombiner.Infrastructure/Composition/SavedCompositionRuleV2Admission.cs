@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Contracts;
@@ -14,7 +15,7 @@ internal sealed partial record SavedRuleV2ParentInputPolicy(
 
 /// <summary>
 /// Immutable trusted-parent facts required before a Saved Rule v2 document may
-/// materialize a General Merge draft.
+/// materialize a Customized Merge draft.
 /// </summary>
 internal sealed partial record SavedRuleV2GeneralMergeAdmissionContext(
     SavedRuleV2ParentBinding ParentBinding,
@@ -46,6 +47,17 @@ internal static partial class SavedCompositionRuleV2Admission
     {
         ArgumentNullException.ThrowIfNull(context);
         List<SavedRuleValidationIssue> issues = [];
+        ValidateUniqueProperties(root, "$", issues);
+        if (issues.Count == 0 && root.TryGetProperty("sourceExperienceId", out JsonElement source) &&
+            source.ValueKind == JsonValueKind.String && source.GetString() is { } id &&
+            GeneralMergeIds.ReadPersistedId(id) != id)
+        {
+            // Only the admission projection changes. The loader hashes the original document.
+            JsonObject rule = JsonNode.Parse(root.GetRawText())!.AsObject();
+            rule["sourceExperienceId"] = ExperienceIds.GeneralMerge;
+            root = JsonElement.Parse(rule.ToJsonString());
+        }
+
         if (!SavedCompositionRuleV2Schema.IsValid(root))
         {
             issues.Add(Issue(
@@ -54,7 +66,6 @@ internal static partial class SavedCompositionRuleV2Admission
                 "$"));
         }
 
-        ValidateUniqueProperties(root, "$", issues);
         if (issues.Count != 0)
         {
             return new SavedCompositionRuleV2AdmissionResult(
@@ -71,7 +82,7 @@ internal static partial class SavedCompositionRuleV2Admission
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.V2ParentNarrowingInvalid,
-                "Saved Rule v2 parentBinding does not match the exact trusted General Merge parent.",
+                "Saved Rule v2 parentBinding does not match the exact trusted Customized Merge parent.",
                 "$.parentBinding"));
         }
 
@@ -91,16 +102,28 @@ internal static partial class SavedCompositionRuleV2Admission
     private static SavedRuleV2ParentBinding NormalizeParentBinding(
         JsonElement parent)
     {
+        string profileId = parent.GetProperty("profileId").GetString()!;
+        string currentId = GeneralMergeIds.ReadPersistedId(profileId);
+        string bundleHash = parent.GetProperty("bundleContentHash").GetString()!;
+        string profileHash = parent.GetProperty("profileContentHash").GetString()!;
+        string familyHash = parent.GetProperty("familyContentHash").GetString()!;
+        // All three hashes identify one IC tree. Limit compatibility to this exact rename.
+        const string previous = "69eb8d333849c343893e3af687e9e411fc539d283bab03e4237b6255d29ac81b";
+        if (profileId != currentId && bundleHash == previous && profileHash == previous && familyHash == previous)
+        {
+            bundleHash = profileHash = familyHash = "90f11d9868b3812e286a28f6fcf63c48fc8cb98abc9bde688ba1fd2127a4daa0";
+        }
+
         return new SavedRuleV2ParentBinding(
             parent.GetProperty("bundleId").GetString()!,
             parent.GetProperty("bundleVersion").GetString()!,
-            parent.GetProperty("bundleContentHash").GetString()!,
-            parent.GetProperty("profileId").GetString()!,
+            bundleHash,
+            currentId,
             parent.GetProperty("profileVersion").GetString()!,
-            parent.GetProperty("profileContentHash").GetString()!,
+            profileHash,
             parent.GetProperty("familyId").GetString()!,
             parent.GetProperty("familyVersion").GetString()!,
-            parent.GetProperty("familyContentHash").GetString()!,
+            familyHash,
             parent.GetProperty("mapId").GetString()!);
     }
 
@@ -392,7 +415,7 @@ internal static partial class SavedCompositionRuleV2Admission
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.MappingRowTargetRegionUnsupported,
-                $"General Merge Saved Rule v2 accessEnvelope must close over only '{GeneralMergeIds.OutputRegionId}'.",
+                $"Customized Merge Saved Rule v2 accessEnvelope must close over only '{GeneralMergeIds.OutputRegionId}'.",
                 "$.accessEnvelope.allowedRegionIds"));
         }
 

@@ -2687,9 +2687,9 @@ rules:
         naming-ref: "nt51932-ctrlram-replace-fw1x-single"
     contract: "nt51932-ctrlram-replace-fw1x-single"
   -
-    id: "general-merge"
+    id: "customized-merge"
     ic-refs: ["NT51929", "NT51919", "NT51932"]
-    rule: "general-merge"
+    rule: "customized-merge"
     variants:
       -
         id: "layout"
@@ -2702,9 +2702,9 @@ rules:
     plan-bindings:
       -
         layout: "logical-output"
-        plan: "general-merge-for-logical-output"
+        plan: "customized-merge-for-logical-output"
         naming-ref: "logical-output"
-    contract: "nt51917-general-merge-logical-candidate"
+    contract: "nt51917-customized-merge-logical-candidate"
 binding-integrity:
   bindings:
     -

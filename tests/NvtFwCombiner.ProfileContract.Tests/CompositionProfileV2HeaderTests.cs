@@ -13,18 +13,18 @@ public sealed class CompositionProfileV2HeaderTests
     [Fact]
     public void ExperienceRetainsCompilerConsumedPolicyValues()
     {
-        (string ExperienceId, LayoutPolicy LayoutPolicy, InputPolicy InputPolicy) experience =
+        (string ExperienceId, LayoutPolicy LayoutPolicy, InputPolicy InputPolicy) =
             CompositionProfileNormalizer.NormalizeExperience(new CompositionProfileExperienceDocument(
-                "general-merge",
+                "customized-merge",
                 "advanced",
                 "user-defined",
                 "extensible",
                 "exact-count",
-                "experience.general-merge"));
+                "experience.customized-merge"));
 
-        Assert.Equal("general-merge", experience.ExperienceId);
-        Assert.Equal(LayoutPolicy.UserDefined, experience.LayoutPolicy);
-        Assert.Equal(InputPolicy.Extensible, experience.InputPolicy);
+        Assert.Equal("customized-merge", ExperienceId);
+        Assert.Equal(LayoutPolicy.UserDefined, LayoutPolicy);
+        Assert.Equal(InputPolicy.Extensible, InputPolicy);
     }
 
     /// <summary>Verifies unknown policy tokens cannot enter normalized experience values.</summary>
@@ -97,7 +97,7 @@ public sealed class CompositionProfileV2HeaderTests
                 "user-defined",
                 "extensible",
                 "exact-count",
-                "experience.general-merge")));
+                "experience.customized-merge")));
 
         CompositionProfileMapBinding binding = Binding(familyVersion: "1.2.3-rc.1+build.5");
         Assert.Equal("1.2.3-rc.1+build.5", binding.FamilyVersion);

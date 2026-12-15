@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.5",
-  "profileId": "nt51951-general-merge-logical-candidate",
+  "profileId": "nt51926-customized-merge-logical-candidate",
   "profileVersion": "0.1.0",
   "promotion": {
     "stage": "executable-candidate",
@@ -8,9 +8,9 @@
       {
         "blockerId": "legacy-parity-review",
         "kind": "golden",
-        "reason": "Direct General Merge legacy parity must be retained before this candidate can replace the default runtime route.",
+        "reason": "Direct Customized Merge legacy parity must be retained before this candidate can replace the default runtime route.",
         "evidenceRefs": [
-          "general-merge-v2-candidate-parity"
+          "customized-merge-v2-candidate-parity"
         ]
       },
       {
@@ -18,29 +18,29 @@
         "kind": "human-review",
         "reason": "This logical-output candidate makes no firmware support or physical-map claim.",
         "evidenceRefs": [
-          "general-merge-v2-candidate-parity"
+          "customized-merge-v2-candidate-parity"
         ]
       }
     ]
   },
   "compositionKind": "merge",
   "experience": {
-    "experienceId": "general-merge",
+    "experienceId": "customized-merge",
     "audience": "advanced",
     "layoutPolicy": "user-defined",
     "inputPolicy": "extensible",
     "topologyAuthoring": "hidden",
-    "displayNameKey": "profile.nt51951.general-merge.candidate"
+    "displayNameKey": "profile.nt51926.customized-merge.candidate"
   },
   "compilationContext": {
     "kind": "logical-output"
   },
   "logicalOutputBinding": {
-    "familyId": "nt51950-nt51951-dp-perspective",
-    "familyVersion": "1.4.3",
-    "familyContentHash": "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d",
+    "familyId": "nt51923-nt51926",
+    "familyVersion": "1.2.1",
+    "familyContentHash": "50e9918cea0d414af4aeb15e06bc441f7a060342a5a9493521a2f24b0676a738",
     "memberIds": [
-      "NT51951"
+      "NT51926"
     ]
   },
   "inputSlots": [
@@ -91,12 +91,12 @@
   "validations": [],
   "processorStages": [],
   "output": {
-    "fileNameTemplate": "nt51951-general-merge.bin",
+    "fileNameTemplate": "nt51926-customized-merge.bin",
     "allowOverride": true,
     "invalidCharacterPolicy": "reject",
     "requiredTokenIds": []
   },
   "evidenceRefs": [
-    "general-merge-v2-candidate-parity"
+    "customized-merge-v2-candidate-parity"
   ]
 }

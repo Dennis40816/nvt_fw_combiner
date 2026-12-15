@@ -15,7 +15,7 @@ from test_ic_files_integrity import route_checker, route_baseline
 ])
 def test_general_merge_rule_preserves_only_user_bytes(route_checker, route_baseline, file):
     path = 'ic/' + file + '.yaml'
-    binding = next(b for b in route_baseline.documents[path]['rules'] if b['id'] == 'general-merge')
+    binding = next(b for b in route_baseline.documents[path]['rules'] if b['id'] == 'customized-merge')
     link = binding['plan-bindings'][0]
     raw = route_baseline.layout(path, link['layout'])
     result = route_checker.integrity_checks.effective_layout(
@@ -31,8 +31,8 @@ def test_general_merge_rule_preserves_only_user_bytes(route_checker, route_basel
 def test_general_merge_automatic_writer_is_refused(route_checker, route_baseline, phase):
     tree = copy.deepcopy(route_baseline)
     path = 'ic/nt51917.yaml'
-    binding = next(b for b in tree.documents[path]['rules'] if b['id'] == 'general-merge')
-    tree.rules['general-merge']['plans'][0][phase] = [{'kind': 'integrity', 'run': 'unexpected'}]
+    binding = next(b for b in tree.documents[path]['rules'] if b['id'] == 'customized-merge')
+    tree.rules['customized-merge']['plans'][0][phase] = [{'kind': 'integrity', 'run': 'unexpected'}]
     with pytest.raises(ValueError, match='no automatic writers or processors'):
         route_checker.integrity_checks.effective_layout(
             route_checker, tree, path, binding, binding['plan-bindings'][0])
@@ -40,9 +40,9 @@ def test_general_merge_automatic_writer_is_refused(route_checker, route_baseline
 
 def test_removing_rule_declaration_restores_unknown(route_checker, route_baseline):
     tree = copy.deepcopy(route_baseline)
-    tree.rules['general-merge'].pop('integrity')
+    tree.rules['customized-merge'].pop('integrity')
     path = 'ic/nt51917.yaml'
-    binding = next(b for b in tree.documents[path]['rules'] if b['id'] == 'general-merge')
+    binding = next(b for b in tree.documents[path]['rules'] if b['id'] == 'customized-merge')
     result = route_checker.integrity_checks.effective_layout(
         route_checker, tree, path, binding, binding['plan-bindings'][0])
     assert next(i for i in result['integrity'] if i['id'] == 'header-crc')['kind'] == 'unknown'
@@ -51,7 +51,7 @@ def test_removing_rule_declaration_restores_unknown(route_checker, route_baselin
 def test_general_merge_cannot_add_automatic_integrity_verification(route_checker, route_baseline):
     tree = copy.deepcopy(route_baseline)
     path = 'ic/nt51917.yaml'
-    binding = next(b for b in tree.documents[path]['rules'] if b['id'] == 'general-merge')
+    binding = next(b for b in tree.documents[path]['rules'] if b['id'] == 'customized-merge')
     link = binding['plan-bindings'][0]
     tree.layout(path, link['layout'])['checks'] = [{'id': 'unexpected-verification'}]
     with pytest.raises(ValueError, match='no automatic writers or processors'):
@@ -64,7 +64,7 @@ def test_general_merge_cannot_add_automatic_integrity_verification(route_checker
 ])
 @pytest.mark.parametrize('engine', ['jsonschema', 'fallback'])
 def test_rule_integrity_schema_refuses_invalid_declaration(route_checker, route_baseline, field, value, engine):
-    rule = copy.deepcopy(route_baseline.rules['general-merge'])
+    rule = copy.deepcopy(route_baseline.rules['customized-merge'])
     rule['integrity'][0][field] = value
     schema = route_checker.read(route_checker.HERE / 'schema/rule.schema.json')
     if engine == 'fallback':

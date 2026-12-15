@@ -6,7 +6,7 @@ Execution behavior and user role are orthogonal. The engine executes initializat
 | --- | --- | --- | --- | --- |
 | `standard-merge` | Merge | System | Fixed | Profile mappings only |
 | `ab-merge` | Merge | System | Fixed | Profile mappings and declared relocation/integrity stages |
-| `general-merge` | Merge | Advanced | User-defined | One or more inputs and explicit source-to-target mappings |
+| `customized-merge` | Merge | Advanced | User-defined | One or more inputs and explicit source-to-target mappings |
 | `ctrlram-replace` | Replace | CtrlRAM | Constrained | Physical TP CtrlRAM regions and approved all-CtrlRAM groups |
 
 ## Access vocabulary

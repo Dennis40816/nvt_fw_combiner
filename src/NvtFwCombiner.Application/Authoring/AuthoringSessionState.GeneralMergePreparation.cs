@@ -4,7 +4,7 @@ namespace NvtFwCombiner.Application.Authoring;
 
 public sealed partial class AuthoringSessionState
 {
-    /// <summary>Begins an isolated candidate and supersedes earlier General Merge preparation.</summary>
+    /// <summary>Begins an isolated candidate and supersedes earlier Customized Merge preparation.</summary>
     internal AuthoringSessionState BeginGeneralMergePreparation()
     {
         lock (_transitionLock)
@@ -34,7 +34,7 @@ public sealed partial class AuthoringSessionState
             {
                 return Failure(
                     AuthoringSessionIssueCodes.StalePublication,
-                    "The General Merge preparation no longer owns the current authoring session.",
+                    "The Customized Merge preparation no longer owns the current authoring session.",
                     WorkflowId);
             }
 

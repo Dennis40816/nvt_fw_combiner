@@ -41,7 +41,7 @@ public sealed partial class IcRuleRouteComparisonTests
     private V2CompositionPlanCompileResult CompileGeneralMergeProduct(string icId, long capacity, ExplicitMapping mapping, byte fillByte = 0)
     {
         GeneralMergeV2CandidateRegistration registration = BuiltInV2RegistrationRegistry.GeneralMergeByIc[icId];
-        return products.GetOrCompile("general-merge", new { icId, capacity, mapping, fillByte },
+        return products.GetOrCompile("customized-merge", new { icId, capacity, mapping, fillByte },
             () => registration.Bundle.CompileLogicalOutput(registration.ProfileId, registration.ProfileVersion, icId,
                 new V2LogicalOutputCompileRequest(new GeneralMergeOutputInitializer(capacity, fillByte),
                     [new V2ExplicitMappingInputBinding("source-1", "source", 2)], [mapping])));

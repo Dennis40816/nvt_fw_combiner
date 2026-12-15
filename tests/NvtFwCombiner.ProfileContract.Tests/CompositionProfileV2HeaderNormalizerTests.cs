@@ -65,18 +65,17 @@ public sealed class CompositionProfileV2HeaderNormalizerTests
     public void ExperienceMapsClosedPolicyTokens()
     {
         var document = new CompositionProfileExperienceDocument(
-            "general-merge",
+            "customized-merge",
             "advanced",
             "user-defined",
             "extensible",
             "exact-count",
-            "experience.general-merge");
-
-        (string ExperienceId, LayoutPolicy LayoutPolicy, InputPolicy InputPolicy) experience =
+            "experience.customized-merge");
+        (_, LayoutPolicy LayoutPolicy, InputPolicy InputPolicy) =
             CompositionProfileNormalizer.NormalizeExperience(document);
 
-        Assert.Equal(LayoutPolicy.UserDefined, experience.LayoutPolicy);
-        Assert.Equal(InputPolicy.Extensible, experience.InputPolicy);
+        Assert.Equal(LayoutPolicy.UserDefined, LayoutPolicy);
+        Assert.Equal(InputPolicy.Extensible, InputPolicy);
     }
 
     /// <summary>Verifies trusted family/map references normalize into immutable canonical sets.</summary>

@@ -6,13 +6,13 @@ using NvtFwCombiner.Application.Authoring;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Pins the complete independent IC parent identity copied into General Merge rules.</summary>
+/// <summary>Pins the complete independent IC parent identity copied into Customized Merge rules.</summary>
 public sealed partial class SavedRuleCliCommandTests
 {
     /// <summary>A silent change to any copied parent identity field fails independently of CLI round trips.</summary>
     [Theory]
-    [InlineData("NT51950", "ic-files-nt51950", "nt51950-general-merge-logical-candidate")]
-    [InlineData("NT51951", "ic-files-nt51951", "nt51951-general-merge-logical-candidate")]
+    [InlineData("NT51950", "ic-files-nt51950", "nt51950-customized-merge-logical-candidate")]
+    [InlineData("NT51951", "ic-files-nt51951", "nt51951-customized-merge-logical-candidate")]
     public void GeneralMergeParentIdentityMatchesIndependentDeclarationPins(string icId, string bundleId, string profileId)
     {
         ArgumentNullException.ThrowIfNull(icId);
@@ -25,7 +25,8 @@ public sealed partial class SavedRuleCliCommandTests
         // 2026-12-12: the source union includes catalog/customizations.yaml.
         // 2026-12-13 item 44 (ADR 0099): the General Replace declarations leave the source union.
         // 2026-12-14: merged with 1.3.0 #902 (INX vendor options). Measured on the merged tree.
-        const string treeDigest = "69eb8d333849c343893e3af687e9e411fc539d283bab03e4237b6255d29ac81b";
+        // Item 46 renames the logical rules, bindings and route IDs.
+        const string treeDigest = "90f11d9868b3812e286a28f6fcf63c48fc8cb98abc9bde688ba1fd2127a4daa0";
         SavedRuleParentIdentity expected = new(bundleId, "1.0.0", treeDigest, profileId, "0.1.0", treeDigest,
             "nt51950-nt51951-dp-perspective", "1.0.0", treeDigest, "logical-output");
 

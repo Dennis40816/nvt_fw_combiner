@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.TestSupport;
@@ -28,13 +29,12 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
         Assert.Equal(expected, inspected.Identity!.Parent);
     }
 
-    /// <summary>The v2 loader defaults an omitted fill byte to zero and preserves an explicit byte.</summary>
+    /// <summary>The v2 admission defaults an omitted fill byte to zero and preserves an explicit byte.</summary>
     [Theory]
     [InlineData(true, (byte)0x00)]
     [InlineData(false, (byte)0xA5)]
-    public async Task GeneralMergeDraftPreservesFillByte(bool omitFill, byte expected)
+    public void GeneralMergeDraftPreservesFillByte(bool omitFill, byte expected)
     {
-        using TempWorkspace workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
             SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject(fillByte: 0xA5), fixture.Ic);
         if (omitFill)
@@ -42,14 +42,14 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
             Assert.True(rule["imageInitialization"]!.AsObject().Remove("fillByte"));
         }
 
-        string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
         SavedRuleV2GeneralMergeAdmissionContext context = Assert.IsType<IcBuiltInFirmwareSource>(fixture.Ic)
             .ReadGeneralMergeSavedRuleParents().Require()["NT51950"];
-        SavedRuleV2DraftLoadResult<GeneralMergeDraftState> loaded = SavedRuleV2GeneralMergeDraftLoader.Load(
-            path, new Dictionary<string, string>(StringComparer.Ordinal) { ["source-bin"] = "source.bin" }, context);
 
-        Assert.True(loaded.IsValid, string.Join(";", loaded.Issues));
-        Assert.Equal(expected, loaded.Draft!.OutputInitializer.FillByte);
+        SavedCompositionRuleV2AdmissionResult admitted = SavedCompositionRuleV2Admission.ValidateGeneralMerge(
+            JsonSerializer.SerializeToElement(rule), context);
+
+        Assert.True(admitted.IsValid, string.Join(";", admitted.Issues));
+        Assert.Equal(expected, admitted.Initializer!.FillByte);
     }
 
     /// <summary>Earlier preview parents are refused without conversion.</summary>

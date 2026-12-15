@@ -4,10 +4,13 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
 
-/// <summary>Owns parsed General Merge mapping drafts.</summary>
+/// <summary>Owns parsed Customized Merge mapping drafts.</summary>
 public static class GeneralAuthoringMappingUseCase
 {
-    /// <summary>Parses one General Merge authoring row through the canonical mapping policy.</summary>
+    /// <summary>Report reason shared by manual UI and CLI mappings.</summary>
+    public const string DefaultMappingReason = "Copy explicit Customized Merge mapping.";
+
+    /// <summary>Parses one Customized Merge authoring row through the canonical mapping policy.</summary>
     public static AuthoringMappingState CreateGeneralMergeAuthoringState(
         string mappingId,
         string filePath,
@@ -29,13 +32,13 @@ public static class GeneralAuthoringMappingUseCase
             CompositionAddressSpaceIds.OutputImage,
             OverlapPolicy.Reject,
             alignment,
-            reason ?? "Copy explicit General Merge mapping.",
+            reason ?? DefaultMappingReason,
             GeneralMergeIds.OutputRegionId,
             provenance,
             GeneralMappingFileRangePreset.SourceSlice);
     }
 
-    /// <summary>Creates one typed General Merge mapping draft.</summary>
+    /// <summary>Creates one typed Customized Merge mapping draft.</summary>
     public static bool TryCreateGeneralMergeAuthoringDraft(
         IReadOnlyList<AuthoringMappingState> states,
         [NotNullWhen(true)] out GeneralMappingDraftState? draft,
@@ -43,7 +46,7 @@ public static class GeneralAuthoringMappingUseCase
     {
         const ExplicitMappingOperationKind expectedOperationKind = ExplicitMappingOperationKind.CopyRange;
         const string issueCode = CompositionPlanningIssueCodes.GeneralMergeRangeInvalid;
-        const string issueLabel = "General Merge mapping";
+        const string issueLabel = "Customized Merge mapping";
         List<CompositionIssue> issueList =
         [
             .. states.Where(static state => !state.IsValid).Select(state =>

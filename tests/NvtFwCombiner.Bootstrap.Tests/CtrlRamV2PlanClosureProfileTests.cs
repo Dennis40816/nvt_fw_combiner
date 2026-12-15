@@ -10,15 +10,15 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Proves supported CtrlRAM runtime plans compile only their declared topology and byte authority.</summary>
 public sealed partial class CtrlRamV2PlanClosureProfileTests
 {
-    private const string Nt51917BundleHash = "e285396f1014b1197bde1b528608af47f9e53a5d4cbe54cab66450b034c18942";
-    private const string Nt51923BundleHash = "5db3dc502d4101b0a760405681aa1959156e83dd7d9ee142acd9c26b5fb214be";
-    private const string Nt51926BundleHash = "21d6dd43fc4a17918d35015d863e7461157c478f93b82398c81b73a426948db0";
-    private const string Nt51929BundleHash = "27783ca3eb047c831675a0139a3bc624df20238e168debe46c1ab2a7c93fd4fa";
-    private const string Nt51928BundleHash = "15dc32b15a69efb8b20b546cc0b61996988a77fa274f9860a567e6f847390889";
-    private const string Nt51932BundleHash = "14180a0a769f50615c287e3765ca08e4235e0da2f7e7932a5acbde184719cb47";
-    private const string Nt51950BundleHash = "ceffe78acb1abb454654495b50817f86cb8e6fc257b79b3343951574ae4dabab";
-    private const string Nt51951BundleHash = "4c23685a4d2889f3dca49b461f3ca363c750879d1f13b68c375ca57cb9168ba5";
-    private const string Nt51927BundleHash = "7043afa212975a84665f575fe7d6e8f24a26375257c31f3523527717d77a553f";
+    private const string Nt51917BundleHash = "1503be50e4dfe8d793ea19961e65520c667314c2f5544c8b60e950597820c57a";
+    private const string Nt51923BundleHash = "3929da48b5d8b31a7ee7f6bcbef44009a90f85ca85709274bd4f4fc8e1f410e6";
+    private const string Nt51926BundleHash = "1bf63c86b469cda4e42f9677a8c9a81c9dbb30e2db6f050bca06e826158731be";
+    private const string Nt51929BundleHash = "bdec5096348bf27252da214b4d5367d36978d0e2c0a5ff3d7d37ca20151c30d4";
+    private const string Nt51928BundleHash = "c3f9ea370256f249b2cc2307b5678942a3ded72d9ee4949bb36d96e6b97e8a9f";
+    private const string Nt51932BundleHash = "ea6f55985f60ad7cebdfbea89e2983df66537286c4ea6f1490ffcdbd6d1214b5";
+    private const string Nt51950BundleHash = "8a0c1b7fa709130447295cc410f6f4fa68b41a54dcb0b206da9f4c9dd1114532";
+    private const string Nt51951BundleHash = "db6b837fcc3a7b6d0e99cb86761123699edaa5d011048ab4cb1d6e64abafc088";
+    private const string Nt51927BundleHash = "0fc0a4350e9ce581864d101a83ea31cee86f9e26d108864c14119754c0f8a491";
 
     /// <summary>Normal-header profiles grant every owner-classified CRC word and no surrounding gap bytes.</summary>
     [Theory]

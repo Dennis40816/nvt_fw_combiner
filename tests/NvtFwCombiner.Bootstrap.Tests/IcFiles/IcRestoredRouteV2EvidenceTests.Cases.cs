@@ -18,25 +18,25 @@ public sealed partial class IcRestoredRouteV2EvidenceTests
 
     internal static ImmutableArray<string> ReviewedSelectionKeys =>
     [
-        "route-7-nt51917-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
-        "route-7-nt51919-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51917-16-customized-merge-14-not-applicable-7-generic|customized-merge|logical-output|customized-merge-for-logical-output",
+        "route-7-nt51919-16-customized-merge-14-not-applicable-7-generic|customized-merge|logical-output|customized-merge-for-logical-output",
         "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k|nt51919-ab-merge-alias@nt51919-ab-merge-512k|nt51919-ab-merge-512k-ab-merge-ic-count1|ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1|without=dp-ab-input",
-        "route-7-nt51923-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
-        "route-7-nt51926-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
-        "route-7-nt51927-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
-        "route-7-nt51928-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
-        "route-7-nt51929-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51923-16-customized-merge-14-not-applicable-7-generic|customized-merge|logical-output|customized-merge-for-logical-output",
+        "route-7-nt51926-16-customized-merge-14-not-applicable-7-generic|customized-merge|logical-output|customized-merge-for-logical-output",
+        "route-7-nt51927-16-customized-merge-14-not-applicable-7-generic|customized-merge|logical-output|customized-merge-for-logical-output",
+        "route-7-nt51928-16-customized-merge-14-not-applicable-7-generic|customized-merge|logical-output|customized-merge-for-logical-output",
+        "route-7-nt51929-16-customized-merge-14-not-applicable-7-generic|customized-merge|logical-output|customized-merge-for-logical-output",
         "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k|nt51929-ab-merge@nt51929-ab-merge-512k|nt51929-ab-merge-512k-ab-merge-ic-count1|ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1|without=dp-ab-input",
-        "route-7-nt51932-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51932-16-customized-merge-14-not-applicable-7-generic|customized-merge|logical-output|customized-merge-for-logical-output",
         "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k|nt51932-ab-merge@nt51932-ab-merge-512k|nt51932-ab-merge-512k-ab-merge-ic-count1|ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1|without=dp-ab-input",
-        "route-7-nt51950-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51950-16-customized-merge-14-not-applicable-7-generic|customized-merge|logical-output|customized-merge-for-logical-output",
         "route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k|ab-replace@nt51950-ab-merge-512k@1-ic|nt51950-ab-merge-512k-ab-replace-banks-a|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-a",
         "route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k|ab-replace@nt51950-ab-merge-512k@1-ic|nt51950-ab-merge-512k-ab-replace-banks-b-and-both|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both|setting.banks=b",
         "route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k|ab-replace@nt51950-ab-merge-1024k@2-ic|nt51950-ab-merge-1024k-ab-replace-banks-a|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-a",
         "route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k|ab-replace@nt51950-ab-merge-1024k@2-ic|nt51950-ab-merge-1024k-ab-replace-banks-b-and-both|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both|setting.banks=b",
         "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps|nt51950-ab-merge@nt51950-ab-merge-512k|nt51950-ab-merge-512k-ab-merge-banks|ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks|without=dp-ab-input",
         "route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps|nt51950-ab-merge-cascade@nt51950-ab-merge-1024k|nt51950-ab-merge-1024k-ab-merge-banks|ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks|without=dp-ab-input",
-        "route-7-nt51951-13-general-merge-14-not-applicable-7-generic|general-merge|logical-output|general-merge-for-logical-output",
+        "route-7-nt51951-16-customized-merge-14-not-applicable-7-generic|customized-merge|logical-output|customized-merge-for-logical-output",
         "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k|ab-replace@nt51951-ab-merge-1024k@1-ic|nt51951-ab-merge-1024k-ab-replace-ic-count1-banks-a|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-a",
         "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k|ab-replace@nt51951-ab-merge-1024k@1-ic|nt51951-ab-merge-1024k-ab-replace-ic-count1-banks-b-and-both|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-b-and-both|setting.banks=b",
         "route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k|ab-replace@nt51951-ab-merge-1024k@2-ic|nt51951-ab-merge-1024k-ab-replace-ic-count2-banks-a|ab-replace-for-nt51950-ab-merge-512k-ab-replace-banks-a",
@@ -61,7 +61,7 @@ public sealed partial class IcRestoredRouteV2EvidenceTests
                 continue;
             }
 
-            if (route.Workflow == "general-merge")
+            if (route.Workflow == "customized-merge")
             {
                 IcRuleInventorySelection seed = Assert.Single(route.Selections,
                     selection => IcRuleRouteComparisonFixture.SelectionKey(route, selection) == key);

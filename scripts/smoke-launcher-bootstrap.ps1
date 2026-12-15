@@ -33,8 +33,7 @@ function Invoke-PublishSingleFile {
         -p:PublishSingleFile=true `
         -p:IncludeNativeLibrariesForSelfExtract=true `
         -p:EnableCompressionInSingleFile=true `
-        -p:PublishTrimmed=true `
-        -p:TrimMode=partial `
+        -p:PublishTrimmed=false `
         -p:DebugType=None `
         -p:DebugSymbols=false `
         --output $Output

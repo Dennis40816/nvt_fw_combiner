@@ -54,7 +54,7 @@ public sealed class AbMergeAuthoringDefinitionTests
             Assert.Null(binding.RequiredEndExclusive);
             Assert.Null(binding.ExpectedOuterLengths);
         });
-        AuthoringCapabilityCatalogSnapshot discovery = AuthoringCapabilityCatalogSnapshot.FromDynamicRoute(route,
+        var discovery = AuthoringCapabilityCatalogSnapshot.FromDynamicRoute(route,
             declaration.InputBindings.Select(binding => binding.SlotId));
         Assert.Null(Assert.Single(discovery.Routes).ExactCapability);
         Assert.False(discovery.Routes[0].ExecutionAdmitted);
@@ -80,7 +80,7 @@ public sealed class AbMergeAuthoringDefinitionTests
     public void CandidateDeclarationNeedsNoExecutableMap(string profileId, string profileVersion)
     {
         var bundle = new BuiltInV2Bundle("nt51950-ab-merge", "1.1.15-dp-regions.2",
-            "ca9e992249652028db9666e1f02197d5b92a5f9a017854ab41c14a2774e108a1",
+            "72379edfe3f215fd9051984e330c339769c81a1df26fabddc27754bf8df5bc11",
             "built-in-profile-bundle-v2");
         bool loaded = bundle.TryGetAbAuthoringDefinition(profileId, profileVersion,
             out CanonicalAbAuthoringDefinition? definition, out IReadOnlyList<CompositionIssue> issues);

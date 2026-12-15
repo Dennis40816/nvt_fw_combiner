@@ -15,7 +15,7 @@ public sealed partial class BundleCliCommandTests
     [
         "standard-merge",
         "ab-merge",
-        "general-merge",
+        "customized-merge",
         "ctrlram-replace",
     ];
 
@@ -470,7 +470,7 @@ public sealed partial class BundleCliCommandTests
     [InlineData(false, true, 6)]
     public async Task Ab29BundleReceiptsMatchDeliveredFilesAsync(bool sharedTp, bool includeA, int count)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab29-bundle");
+        using var workspace = TempWorkspace.Create("ab29-bundle");
         JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ab-merge", "nt51929-ab-t05-d06");
         string dp = CliGoldenByteEvidence.ArtifactPath(golden, "dp-ab-input");
         string tp = CliGoldenByteEvidence.ArtifactPath(golden, "tp-a-input");
@@ -606,17 +606,17 @@ public sealed partial class BundleCliCommandTests
         Assert.Empty(Directory.EnumerateDirectories(workspace.Root));
     }
 
-    /// <summary>General Merge bundle mode keeps the canonical static BIN without producing a loose duplicate.</summary>
+    /// <summary>Customized Merge bundle mode keeps the canonical static BIN without producing a loose duplicate.</summary>
     [Fact]
     public async Task GeneralMergeBuildCommitsBundleWithoutLooseOutput()
     {
-        using var workspace = TempWorkspace.Create("nfc-cli-bundle-general-merge");
+        using var workspace = TempWorkspace.Create("nfc-cli-bundle-customized-merge");
         string sourcePath = workspace.Write("source.bin", [0x10, 0x11]);
         string reportPath = workspace.PathFor("general-bundle-report.json");
 
         CliRunResult result = await CliTestHarness.RunAsync(
             [
-                "general-merge",
+                "customized-merge",
                 "build",
                 "--profile",
                 "NT51950",

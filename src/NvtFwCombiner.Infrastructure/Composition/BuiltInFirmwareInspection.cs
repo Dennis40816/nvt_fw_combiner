@@ -532,6 +532,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 IcIdentifier.Normalize(icId),
                 commonFwVersion,
                 out postbuildProfile,
+                out _,
                 out _);
     }
 

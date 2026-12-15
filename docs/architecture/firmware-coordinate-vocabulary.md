@@ -72,7 +72,8 @@ BIN offset `0xA100`; neither input is pre-offset for its eventual Flash bank.
 
 | IC | TPA Header Flash image offset | TPB placement delta | TPB Header Flash image offset |
 | --- | ---: | ---: | ---: |
-| NT51950 | `0x0A100` | `+0x40000` | `0x4A100` |
+| NT51950 single-IC | `0x0A100` | `+0x40000` | `0x4A100` |
+| NT51950 cascade | `0x0A100` | `+0x80000` | `0x8A100` |
 | NT51951 | `0x0A100` | `+0x80000` | `0x8A100` |
 
 The header field bytes remain at TP BIN offset `0xA100` in the TPB work

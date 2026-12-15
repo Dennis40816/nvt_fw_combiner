@@ -62,7 +62,7 @@ internal sealed partial class CompositionProfileDefinition
             _validations.Length == 0 &&
             _processorStages.Length == 0 &&
             _views.Length == 0,
-            "Logical-output profiles are restricted to the General Merge declarative shape without physical-map declarations.");
+            "Logical-output profiles are restricted to the Customized Merge declarative shape without physical-map declarations.");
 
         InputArtifactProfileSpace[] inputSpaces = [.. _spaces.OfType<InputArtifactProfileSpace>()];
         MutableCompositionProfileSpace output = _spaces.OfType<MutableCompositionProfileSpace>().Single(space =>

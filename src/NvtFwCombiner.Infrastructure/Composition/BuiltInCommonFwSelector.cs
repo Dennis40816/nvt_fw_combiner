@@ -62,12 +62,15 @@ internal static class BuiltInCommonFwSelector
                 normalizedIcId,
                 commonFwVersion,
                 out LegacyCombinerPostbuildProfile? postbuildProfile,
-                out string? profileIssue))
+                out string? profileIssue,
+                out bool belowMinimum))
         {
             issue = new CompositionIssue(
                 CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnsupported,
                 profileIssue ?? $"No legacy Combiner postbuild profile is registered for {icId}.",
-                "postbuild");
+                "postbuild",
+                // The code also covers other refusals, so publish which one this is for the localized text.
+                arguments: belowMinimum ? [CompositionIssueCodes.CommonFwVersionBelowMinimum] : null);
             return false;
         }
 

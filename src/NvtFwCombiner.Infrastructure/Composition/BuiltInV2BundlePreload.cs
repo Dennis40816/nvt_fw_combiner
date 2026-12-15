@@ -18,14 +18,14 @@ internal static class BuiltInV2BundlePreload
     /// <summary>The first layer-0 bundle loads alone before any worker starts (ADR 0075 decision 2).</summary>
     internal const int WarmUpBundleCount = 1;
 
-    /// <summary>The only trusted bundles a catalog load does not open: General Merge logical candidates.</summary>
+    /// <summary>The only trusted bundles a catalog load does not open: Customized Merge logical candidates.</summary>
     internal static IReadOnlyList<string> ExcludedBundles { get; } =
     [
-        "nt51917-nt51927-general-merge-logical-candidate",
-        "nt51919-nt51929-nt51932-general-merge-logical-candidate",
-        "nt51923-nt51926-general-merge-logical-candidate",
-        "nt51928-general-merge-logical-candidate",
-        "nt51950-nt51951-general-merge-logical-candidate",
+        "nt51917-nt51927-customized-merge-logical-candidate",
+        "nt51919-nt51929-nt51932-customized-merge-logical-candidate",
+        "nt51923-nt51926-customized-merge-logical-candidate",
+        "nt51928-customized-merge-logical-candidate",
+        "nt51950-nt51951-customized-merge-logical-candidate",
     ];
 
     /// <summary>Bundle directories per dependency layer, pinned against the built reference graph by test.</summary>
@@ -110,15 +110,15 @@ internal static class BuiltInV2BundlePreload
 
     /// <summary>
     /// True only when the trusted bundles are exactly the table plus the fixed excluded logical candidates, and
-    /// each excluded bundle is still a General Merge logical candidate that provides no metadata or disclosure.
+    /// each excluded bundle is still a Customized Merge logical candidate that provides no metadata or disclosure.
     /// Anything else leaves loading serial (ADR 0075 decision 3).
     /// </summary>
     internal static bool MatchesTrustIndex(IReadOnlyList<ProfileBundlePackageTrustEntry> bundles)
     {
         ArgumentNullException.ThrowIfNull(bundles);
-        HashSet<string> table = Layers.SelectMany(static layer => layer).ToHashSet(StringComparer.Ordinal);
+        var table = Layers.SelectMany(static layer => layer).ToHashSet(StringComparer.Ordinal);
         HashSet<string> expected = [.. table, .. ExcludedBundles];
-        HashSet<string> actual = bundles.Select(static entry => entry.BundleDirectory).ToHashSet(StringComparer.Ordinal);
+        var actual = bundles.Select(static entry => entry.BundleDirectory).ToHashSet(StringComparer.Ordinal);
         return actual.Count == bundles.Count &&
             actual.SetEquals(expected) &&
             bundles.Where(entry => !table.Contains(entry.BundleDirectory)).All(static entry =>

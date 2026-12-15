@@ -93,7 +93,7 @@
             }
         }
         const string expectedSchemaSha256 =
-            "5aa94da9cdaddf6af92c56aa18a892ec214b3c29e33cf550311ccde875fb7d8e";
+            "778689b9e0cabf8916caf37ee602bd18357b11c04df2b8224eb78225d94b8c70";
         string actualSchemaSha256 = sha256Hex(readBoundedFile(TrustIndexSchemaPath, 131072));
         if (!string.Equals(actualSchemaSha256, expectedSchemaSha256, StringComparison.Ordinal))
         {
@@ -376,7 +376,7 @@
                     "runtime registration");
                 bool mapSetAllowed = workflow == "standard-merge" || workflow == "ab-merge";
                 string memoryLayoutContextMapId = readOptionalString(registration, "memoryLayoutContextMapId", "runtime registration");
-                bool generalMerge = workflow == "general-merge";
+                bool generalMerge = workflow == "customized-merge";
                 bool ctrlRam = workflow == "ctrlram-replace";
                 string registrationKey = string.Join(
                     "\n",
@@ -385,7 +385,7 @@
                     mapVariantSetId ?? string.Empty,
                     processor ?? string.Empty,
                     branch ?? string.Empty);
-                if (!(new[] { "standard-merge", "ab-merge", "general-merge", "ctrlram-replace" }).Contains(workflow) ||
+                if (!(new[] { "standard-merge", "ab-merge", "customized-merge", "ctrlram-replace" }).Contains(workflow) ||
                     !Regex.IsMatch(icId, "^NT[0-9]{5}$") ||
                     !isToken(profileId) ||
                     !Regex.IsMatch(profileVersion, "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.-]+)?$") ||

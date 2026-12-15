@@ -45,7 +45,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.Equal(abSignature, AbMergeDraftSignature(viewModel));
     }
 
-    /// <summary>AB and General Merge keep independent mode-specific authoring drafts.</summary>
+    /// <summary>AB and Customized Merge keep independent mode-specific authoring drafts.</summary>
     [Fact]
     public async Task PairwiseNavigationAbAndGeneralMergePreservesEachModeDraft()
     {
@@ -74,7 +74,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.Equal(generalSignature, GeneralMergeDraftSignature(viewModel));
     }
 
-    /// <summary>General Merge and CtrlRAM Replace retain separate page-owned drafts and device contexts.</summary>
+    /// <summary>Customized Merge and CtrlRAM Replace retain separate page-owned drafts and device contexts.</summary>
     [Fact]
     public void PairwiseNavigationGeneralMergeAndReplacePreservesIndependentPageDrafts()
     {
@@ -111,7 +111,7 @@ public sealed partial class FirmwareInspectionSlotTests
     [Theory]
     [InlineData("settings-over-ab")]
     [InlineData("system-information-over-ctrlram")]
-    [InlineData("report-over-general-merge")]
+    [InlineData("report-over-customized-merge")]
     public async Task PairwiseNavigationOverlayPreservesActiveWorkflowDraft(string scenario)
     {
         ArgumentNullException.ThrowIfNull(scenario);
@@ -151,7 +151,7 @@ public sealed partial class FirmwareInspectionSlotTests
                 Assert.False(viewModel.MessageCenter.IsOpen);
                 break;
 
-            case "report-over-general-merge":
+            case "report-over-customized-merge":
                 viewModel.ShowMergeCommand.Execute(null);
                 viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
                 GeneralMergeMappingViewModel mapping = Assert.Single(viewModel.Merge.GeneralMergeMappings);

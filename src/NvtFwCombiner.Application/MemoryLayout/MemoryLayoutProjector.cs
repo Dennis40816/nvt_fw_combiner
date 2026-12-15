@@ -99,7 +99,7 @@ public static partial class MemoryLayoutProjector
                     initialization.Kind != ImageInitializationKind.Blank)
                 {
                     throw new ArgumentException(
-                        "Logical memory-layout geometry is reserved for blank-initialized General Merge output.",
+                        "Logical memory-layout geometry is reserved for blank-initialized Customized Merge output.",
                         nameof(capability));
                 }
 

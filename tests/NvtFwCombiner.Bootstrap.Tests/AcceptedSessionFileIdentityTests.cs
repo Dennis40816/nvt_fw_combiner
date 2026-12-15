@@ -231,12 +231,12 @@ public sealed partial class AcceptedSessionFileIdentityTests
         Assert.DoesNotContain(paths[CompositionAddressSpaceIds.TpAInput], exception.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>General Merge executes the immutable inspected bytes without reopening a changed path.</summary>
+    /// <summary>Customized Merge executes the immutable inspected bytes without reopening a changed path.</summary>
     [Fact]
     public async Task GeneralMergeAcceptedSessionUsesInspectedBytesAfterPathMutation()
     {
         ReloadCatalog();
-        using var workspace = TempWorkspace.Create("nfc-general-merge-accepted-content");
+        using var workspace = TempWorkspace.Create("nfc-customized-merge-accepted-content");
         Dictionary<string, string> paths = CreateGeneralMergeInputs(workspace);
         GeneralAuthoringSessionPreparation prepared = await AcceptGeneralMergeSessionAsync(paths);
         ActiveSessionSnapshot accepted = prepared.AcceptedSession!;

@@ -12,9 +12,13 @@ All workflows compile to one checked `CompositionEngine`:
 
 - **Merge** initializes a blank image and synthesizes a new output.
 - **Replace** clones one required reference BIN and modifies the clone.
-- **General Merge** compiles explicit source-to-target mappings into checked copy operations.
+- **Customized Merge** compiles explicit source-to-target mappings into checked copy operations.
+  Open it from Home or select **Customized** under Merge → Mode.
+  Use `nvt_fw_combiner workflows list --workflow customized-merge` to list eligible ICs.
+  For example, `nvt_fw_combiner customized-merge preview --profile NT51929 --size 0x100 --mapping 0x0+0x0+0x20=source.bin`
+  previews a 32-byte copy into a 256-byte blank image. Use `build` in place of `preview` to write the image.
 
-The three Merge workflows are **Standard Merge**, **AB Merge**, and **General Merge**.
+The three Merge workflows are **Standard Merge**, **AB Merge**, and **Customized Merge**.
 **CtrlRAM Replace** permits only named physical TP CtrlRAM regions and approved groups of those regions.
 
 The canonical specification is [`SPEC.md`](SPEC.md). The access matrix is documented in [`docs/architecture/experience-and-access-policy.md`](docs/architecture/experience-and-access-policy.md).

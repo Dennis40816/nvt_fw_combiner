@@ -4,91 +4,91 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Direct bundle evidence for routed logical-output General Merge profiles.</summary>
+/// <summary>Direct bundle evidence for routed logical-output Customized Merge profiles.</summary>
 public sealed class GeneralMergeV2CandidateProfileTests
 {
     /// <summary>Verifies each candidate binds one exact member of its snapshot family without a physical map claim.</summary>
     [Theory]
     [InlineData(
-        "nt51917-nt51927-general-merge-logical-candidate",
-        "649f0c646e612b41e092439c0ed1502d04b9dcee58a62de45902917612a60af6",
+        "nt51917-nt51927-customized-merge-logical-candidate",
+        "1aa750dd8546a3eb87b003bceaa92742eebfd2e7b79d766b0f2d29a729b24c32",
         "nt51927-standard-merge",
         "nt51927-nt51928.json",
         "nt51917-nt51927-nt51928-canonical-container",
         "NT51917",
-        "nt51917-general-merge-logical-candidate")]
+        "nt51917-customized-merge-logical-candidate")]
     [InlineData(
-        "nt51917-nt51927-general-merge-logical-candidate",
-        "649f0c646e612b41e092439c0ed1502d04b9dcee58a62de45902917612a60af6",
+        "nt51917-nt51927-customized-merge-logical-candidate",
+        "1aa750dd8546a3eb87b003bceaa92742eebfd2e7b79d766b0f2d29a729b24c32",
         "nt51927-standard-merge",
         "nt51927-nt51928.json",
         "nt51917-nt51927-nt51928-canonical-container",
         "NT51927",
-        "nt51927-general-merge-logical-candidate")]
+        "nt51927-customized-merge-logical-candidate")]
     [InlineData(
-        "nt51923-nt51926-general-merge-logical-candidate",
-        "d9769ec15efe2f5ed47a8414bae9cdf167769187e4ee108fe0c4653484ea6f64",
+        "nt51923-nt51926-customized-merge-logical-candidate",
+        "64c75950e0f38978363f099cf20ce6d5463c36785f57a4c7928e579b798d21bc",
         "nt51923-standard-merge",
         "nt51923-nt51926.json",
         "nt51923-nt51926",
         "NT51923",
-        "nt51923-general-merge-logical-candidate")]
+        "nt51923-customized-merge-logical-candidate")]
     [InlineData(
-        "nt51923-nt51926-general-merge-logical-candidate",
-        "d9769ec15efe2f5ed47a8414bae9cdf167769187e4ee108fe0c4653484ea6f64",
+        "nt51923-nt51926-customized-merge-logical-candidate",
+        "64c75950e0f38978363f099cf20ce6d5463c36785f57a4c7928e579b798d21bc",
         "nt51923-standard-merge",
         "nt51923-nt51926.json",
         "nt51923-nt51926",
         "NT51926",
-        "nt51926-general-merge-logical-candidate")]
+        "nt51926-customized-merge-logical-candidate")]
     [InlineData(
-        "nt51928-general-merge-logical-candidate",
-        "6d733b20ac46fc0affe626ca43a6e06bdea640f3bc179850a9831f9e812e871e",
+        "nt51928-customized-merge-logical-candidate",
+        "910af005b23e7855d82e80abd355080fd58d91bcb03242903bd2880e5a9356c7",
         "nt51927-standard-merge",
         "nt51927-nt51928.json",
         "nt51917-nt51927-nt51928-canonical-container",
         "NT51928",
-        "nt51928-general-merge-logical-candidate")]
+        "nt51928-customized-merge-logical-candidate")]
     [InlineData(
-        "nt51950-nt51951-general-merge-logical-candidate",
-        "973966b55ab64092166b45dc000d8be60a49d4a93068611cddb835ce5e3496eb",
+        "nt51950-nt51951-customized-merge-logical-candidate",
+        "3b9e2081c8378fe26488686bedbade3a6120d70b7c796f9c2a6da786ddeb127a",
         "nt51950-nt51951-standard-merge",
         "nt51950-nt51951-dp-perspective.json",
         "nt51950-nt51951-dp-perspective",
         "NT51950",
-        "nt51950-general-merge-logical-candidate")]
+        "nt51950-customized-merge-logical-candidate")]
     [InlineData(
-        "nt51950-nt51951-general-merge-logical-candidate",
-        "973966b55ab64092166b45dc000d8be60a49d4a93068611cddb835ce5e3496eb",
+        "nt51950-nt51951-customized-merge-logical-candidate",
+        "3b9e2081c8378fe26488686bedbade3a6120d70b7c796f9c2a6da786ddeb127a",
         "nt51950-nt51951-standard-merge",
         "nt51950-nt51951-dp-perspective.json",
         "nt51950-nt51951-dp-perspective",
         "NT51951",
-        "nt51951-general-merge-logical-candidate")]
+        "nt51951-customized-merge-logical-candidate")]
     [InlineData(
-        "nt51919-nt51929-nt51932-general-merge-logical-candidate",
-        "4f70de328604c8fe56fd407abb66ca87abbb46785c4c68dfdc988e73d0996d2b",
+        "nt51919-nt51929-nt51932-customized-merge-logical-candidate",
+        "1dee27c6d7ad25269662b55eac5a1fa88b01b8adc1bcbadaeeae0dbd7de35ac2",
         "nt51929-standard-merge",
         "nt51929-nt51932.json",
         "nt51929-nt51932",
         "NT51919",
-        "nt51919-general-merge-logical-candidate")]
+        "nt51919-customized-merge-logical-candidate")]
     [InlineData(
-        "nt51919-nt51929-nt51932-general-merge-logical-candidate",
-        "4f70de328604c8fe56fd407abb66ca87abbb46785c4c68dfdc988e73d0996d2b",
+        "nt51919-nt51929-nt51932-customized-merge-logical-candidate",
+        "1dee27c6d7ad25269662b55eac5a1fa88b01b8adc1bcbadaeeae0dbd7de35ac2",
         "nt51929-standard-merge",
         "nt51929-nt51932.json",
         "nt51929-nt51932",
         "NT51929",
-        "nt51929-general-merge-logical-candidate")]
+        "nt51929-customized-merge-logical-candidate")]
     [InlineData(
-        "nt51919-nt51929-nt51932-general-merge-logical-candidate",
-        "4f70de328604c8fe56fd407abb66ca87abbb46785c4c68dfdc988e73d0996d2b",
+        "nt51919-nt51929-nt51932-customized-merge-logical-candidate",
+        "1dee27c6d7ad25269662b55eac5a1fa88b01b8adc1bcbadaeeae0dbd7de35ac2",
         "nt51929-standard-merge",
         "nt51929-nt51932.json",
         "nt51929-nt51932",
         "NT51932",
-        "nt51932-general-merge-logical-candidate")]
+        "nt51932-customized-merge-logical-candidate")]
     public void CandidateBundleCompilesOnlyItsExactLogicalFamilyMember(
         string bundleDirectory,
         string bundleContentHash,
@@ -156,7 +156,7 @@ public sealed class GeneralMergeV2CandidateProfileTests
             Path.Combine(workspace.Root, "families", familyFileName));
         if (StringComparer.Ordinal.Equals(
                 bundleDirectory,
-                "nt51919-nt51929-nt51932-general-merge-logical-candidate"))
+                "nt51919-nt51929-nt51932-customized-merge-logical-candidate"))
         {
             Assert.False(sourceFamily.SequenceEqual(candidateFamily));
         }

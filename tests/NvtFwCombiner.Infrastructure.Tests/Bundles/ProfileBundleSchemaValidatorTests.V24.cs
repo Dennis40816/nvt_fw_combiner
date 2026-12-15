@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Infrastructure.Tests.Bundles;
 
 public sealed partial class ProfileBundleSchemaValidatorTests
 {
-    /// <summary>Verifies schema 2.4 accepts only the map-independent logical General Merge declaration shape.</summary>
+    /// <summary>Verifies schema 2.4 accepts only the map-independent logical Customized Merge declaration shape.</summary>
     [Fact]
     public void ValidateEntriesAcceptsLogicalOutputProfileForV24()
     {
@@ -55,7 +55,7 @@ public sealed partial class ProfileBundleSchemaValidatorTests
         return new JsonObject
         {
             ["schemaVersion"] = "2.4",
-            ["profileId"] = "logical-general-merge",
+            ["profileId"] = "logical-customized-merge",
             ["profileVersion"] = "1.0.0",
             ["promotion"] = new JsonObject
             {
@@ -65,12 +65,12 @@ public sealed partial class ProfileBundleSchemaValidatorTests
             ["compositionKind"] = "merge",
             ["experience"] = new JsonObject
             {
-                ["experienceId"] = "general-merge",
+                ["experienceId"] = "customized-merge",
                 ["audience"] = "advanced",
                 ["layoutPolicy"] = "user-defined",
                 ["inputPolicy"] = "extensible",
                 ["topologyAuthoring"] = "hidden",
-                ["displayNameKey"] = "logical-general-merge",
+                ["displayNameKey"] = "logical-customized-merge",
             },
             ["compilationContext"] = new JsonObject { ["kind"] = "logical-output" },
             ["logicalOutputBinding"] = new JsonObject
@@ -131,7 +131,7 @@ public sealed partial class ProfileBundleSchemaValidatorTests
             ["processorStages"] = new JsonArray(),
             ["output"] = new JsonObject
             {
-                ["fileNameTemplate"] = "member-general-merge.bin",
+                ["fileNameTemplate"] = "member-customized-merge.bin",
                 ["allowOverride"] = true,
                 ["invalidCharacterPolicy"] = "reject",
                 ["requiredTokenIds"] = new JsonArray(),

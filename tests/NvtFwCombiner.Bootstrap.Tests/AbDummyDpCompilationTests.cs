@@ -52,7 +52,7 @@ public sealed class AbDummyDpCompilationTests
         CanonicalDynamicRoute route = CanonicalDynamicRouteInventory.Resolve(identity);
         Assert.Equal(map, Assert.Single(route.CompilationContract.AllowedMapVariantIds));
         Assert.Equal("dp-ab-input", Assert.Single(route.CompilationContract.SemanticBindingIds));
-        Assert.Equal<int?>(count == 0 ? null : count, route.AbMergeTopologyChoice?.Selection.ChipCount);
+        Assert.Equal(count == 0 ? null : count, route.AbMergeTopologyChoice?.Selection.ChipCount);
         TestContext.Current.TestOutputHelper!.WriteLine(
             $"AB_DEFINITION {identity.IcId} {identity.IcCountVariant} {identity.MapVariant} {identity.RouteId} {route.CapabilityFingerprint}");
     }
@@ -97,8 +97,8 @@ public sealed class AbDummyDpCompilationTests
             ? "nt51950-ab-merge"
             : "nt51919-nt51929-nt51932-ab-merge";
         string hash = legacyProcessorFamily
-            ? "ca9e992249652028db9666e1f02197d5b92a5f9a017854ab41c14a2774e108a1"
-            : "f082c1b93f895aedd8b1614c860c7da4d1e93c5a2a91366b9b4348cc71b1ca39";
+            ? "72379edfe3f215fd9051984e330c339769c81a1df26fabddc27754bf8df5bc11"
+            : "69b6086976d6fe01b2320df4e41199734f72335578d36934d9bacf10387b59e1";
         using var workspace = TempWorkspace.Create("nfc-ab-dummy-compilation");
         TrustedProfileBundleCatalog catalog = AbMergeCandidateTestSupport.LoadSourceCandidateCatalog(
             workspace, bundle, hash);

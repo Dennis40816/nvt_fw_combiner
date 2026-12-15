@@ -139,7 +139,7 @@ public sealed class IcViewContractTests
     public static TheoryData<string, string, string, string> InvalidFacts => new()
     {
         { "rules/standard-merge.yaml", "accepted-extensions:", "acceptedExtensions:", nameof(IcFileErrorCode.MissingField) },
-        { "rules/general-merge.yaml", "minimum-bytes: \"0x1\"", "minimum-bytes: 1", nameof(IcFileErrorCode.InvalidField) },
+        { "rules/customized-merge.yaml", "minimum-bytes: \"0x1\"", "minimum-bytes: 1", nameof(IcFileErrorCode.InvalidField) },
         { "rules/standard-merge.yaml", "accepted-extensions: [\".bin\"]", "accepted-extensions: [\"\"]", nameof(IcFileErrorCode.InvalidField) },
         { "rules/standard-merge.yaml", "accepted-extensions: [\".bin\"]", "accepted-extensions: [\".bin\", \".bin\"]", nameof(IcFileErrorCode.InvalidField) },
         { "rules/standard-merge.yaml", "role: \"tp\"", "role: \"\"", nameof(IcFileErrorCode.InvalidField) },

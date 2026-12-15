@@ -4,7 +4,7 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
 
-/// <summary>Owns typed General Merge initializer and draft authoring.</summary>
+/// <summary>Owns typed Customized Merge initializer and draft authoring.</summary>
 public static class GeneralMergeAuthoringUseCase
 {
     /// <summary>Formats one profile-owned output length for authoring.</summary>
@@ -23,7 +23,7 @@ public static class GeneralMergeAuthoringUseCase
         return $"0x{initializer.FillByte:X2}";
     }
 
-    /// <summary>Resolves typed General Merge initializer text.</summary>
+    /// <summary>Resolves typed Customized Merge initializer text.</summary>
     public static bool TryResolveOutputInitializer(
         string? outputLength,
         string? outputFillByte,
@@ -73,10 +73,10 @@ public static class GeneralMergeAuthoringUseCase
     public static string GetDefaultOutputFileName(string icId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        return $"{icId.ToLowerInvariant()}-general-merge.bin";
+        return $"{icId.ToLowerInvariant()}-{ExperienceIds.GeneralMerge}.bin";
     }
 
-    /// <summary>Creates one typed General Merge draft.</summary>
+    /// <summary>Creates one typed Customized Merge draft.</summary>
     public static GeneralMergeDraftState CreateDraft(
         GeneralMergeInitializer initializer,
         GeneralMappingDraftState mappings)

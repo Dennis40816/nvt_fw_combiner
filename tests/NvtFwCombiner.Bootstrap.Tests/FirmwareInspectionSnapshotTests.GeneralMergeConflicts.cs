@@ -9,7 +9,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Conflicting General Merge captures are refused before delivery.</summary>
+/// <summary>Conflicting Customized Merge captures are refused before delivery.</summary>
 public sealed partial class FirmwareInspectionSnapshotTests
 {
     /// <summary>The public execution used by Desktop refuses conflicting captures and preserves identical ones.</summary>
@@ -23,7 +23,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     public async Task GeneralMergeExecutionClassifiesConflictingCaptures(bool build, bool conflict, bool bundle)
     {
         IsolatedBootstrapTestHost host = CreateLoadedHost();
-        using var workspace = TempWorkspace.Create("general-merge-conflict");
+        using var workspace = TempWorkspace.Create("customized-merge-conflict");
         string source = workspace.Write("source.bin", [1, 2]);
         string outputPath = workspace.PathFor("output.bin");
         GeneralAuthoringExperience authoring = CreateConflictingCaptureAuthoring(host, workspace, conflict);
@@ -96,7 +96,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     public async Task GeneralMergeCliClassifiesConflictingCaptures(bool build, bool conflict, bool bundle, bool reportRequested)
     {
         IsolatedBootstrapTestHost host = CreateLoadedHost();
-        using var workspace = TempWorkspace.Create("general-merge-cli-conflict");
+        using var workspace = TempWorkspace.Create("customized-merge-cli-conflict");
         string source = workspace.Write("source.bin", [1, 2]);
         string outputPath = workspace.PathFor("output.bin");
         string reportPath = workspace.PathFor("report.json");

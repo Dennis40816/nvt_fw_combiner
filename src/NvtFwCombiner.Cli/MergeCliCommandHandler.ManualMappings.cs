@@ -15,7 +15,7 @@ internal static partial class MergeCliCommandHandler
         List<string> values = options.GetValues("--mapping");
         if (values.Count == 0)
         {
-            error.WriteLine("error: at least one --mapping <source-start+target-start+length=path> value is required for General Merge");
+            error.WriteLine("error: at least one --mapping <source-start+target-start+length=path> value is required for Customized Merge");
             return false;
         }
 
@@ -70,7 +70,7 @@ internal static partial class MergeCliCommandHandler
         if (!CliOptionParser.TrySplitAssignment(value, out string rangeText, out string path))
         {
             error.WriteLine(
-                "error: General Merge expects --mapping <source-start+target-start+length=path>; example: --mapping 0x0+0x100+0x20=C:\\path\\source.bin");
+                "error: Customized Merge expects --mapping <source-start+target-start+length=path>; example: --mapping 0x0+0x100+0x20=C:\\path\\source.bin");
             return false;
         }
 
@@ -106,7 +106,7 @@ internal static partial class MergeCliCommandHandler
             targetRange,
             OverlapPolicy.Reject,
             alignment: 1,
-            "Copy explicit General Merge mapping.",
+            GeneralAuthoringMappingUseCase.DefaultMappingReason,
             GeneralMergeIds.OutputRegionId,
             fileRangePreset: GeneralMappingFileRangePreset.SourceSlice);
         return true;

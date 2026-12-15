@@ -29,7 +29,7 @@ public sealed partial class IcIntegrityPreservationTests
             .Add("ic-count", IcFactValue.Integer(1))
             .Add("setting.requested-output-length", IcFactValue.String("0x10000"));
 
-        IcRuleSelection selected = IcFileAssertions.Success(IcRuleSelector.Select(catalog, icId, "general-merge", facts));
+        IcRuleSelection selected = IcFileAssertions.Success(IcRuleSelector.Select(catalog, icId, "customized-merge", facts));
 
         IcIntegrity declaration = Assert.Single(selected.Layout.Integrity, static item => item.Id == "header-crc");
         Assert.Equal("preserve", declaration.Kind);
@@ -48,10 +48,10 @@ public sealed partial class IcIntegrityPreservationTests
     public void MissingSharedRuleDeclarationRetainsUnknownIntegrity()
     {
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
-        IcRule rule = catalog.Rules["general-merge"] with { Integrity = [] };
+        IcRule rule = catalog.Rules["customized-merge"] with { Integrity = [] };
         catalog = catalog with { Rules = catalog.Rules.SetItem(rule.Id, rule) };
 
-        IcRuleSelection selected = IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51917", "general-merge",
+        IcRuleSelection selected = IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51917", "customized-merge",
             ImmutableDictionary<string, IcFactValue>.Empty.Add("ic-count", IcFactValue.Integer(1))
                 .Add("setting.requested-output-length", IcFactValue.String("0x10000"))));
 
@@ -69,7 +69,7 @@ public sealed partial class IcIntegrityPreservationTests
     {
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("rules/general-merge.yaml", before, after);
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("rules/customized-merge.yaml", before, after);
 
         _ = Assert.IsType<IcFileResult<IcRuleCatalog>.Failure>(IcFileTreeLoader.Load(sources));
     }

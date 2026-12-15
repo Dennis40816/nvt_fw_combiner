@@ -14,24 +14,24 @@ public static class CompositionPlanningIssueCodes
     /// <summary>Input artifact could not be read from disk.</summary>
     public const string InputArtifactReadFailed = "input.artifact.read-failed";
 
-    /// <summary>General Merge has no explicit mapping rows.</summary>
-    public const string GeneralMergeMappingRequired = "ui.general-merge.mapping-required";
+    /// <summary>Customized Merge has no explicit mapping rows.</summary>
+    public const string GeneralMergeMappingRequired = "ui.customized-merge.mapping-required";
 
-    /// <summary>General Merge source range exceeds the selected source file.</summary>
-    public const string GeneralMergeSourceOutOfBounds = "ui.general-merge.source-out-of-bounds";
+    /// <summary>Customized Merge source range exceeds the selected source file.</summary>
+    public const string GeneralMergeSourceOutOfBounds = "ui.customized-merge.source-out-of-bounds";
 
-    /// <summary>The selected IC is not an admitted General Merge logical-output member.</summary>
+    /// <summary>The selected IC is not an admitted Customized Merge logical-output member.</summary>
     public const string GeneralMergeMemberNotAdmitted =
-        "general-merge.v2-candidate.member-not-admitted";
+        "customized-merge.v2-candidate.member-not-admitted";
 
-    /// <summary>General Merge mapping range text is invalid.</summary>
-    public const string GeneralMergeRangeInvalid = "ui.general-merge.range-invalid";
+    /// <summary>Customized Merge mapping range text is invalid.</summary>
+    public const string GeneralMergeRangeInvalid = "ui.customized-merge.range-invalid";
 
-    /// <summary>General Merge output capacity text is invalid.</summary>
+    /// <summary>Customized Merge output capacity text is invalid.</summary>
     public const string GeneralMergeCapacityInvalid =
         GeneralMergeInitializerIssueCodes.CapacityInvalid;
 
-    /// <summary>General Merge output capacity exceeds supported in-memory composition limits.</summary>
+    /// <summary>Customized Merge output capacity exceeds supported in-memory composition limits.</summary>
     public const string GeneralMergeCapacityUnsupported =
         GeneralMergeInitializerIssueCodes.CapacityUnsupported;
 
