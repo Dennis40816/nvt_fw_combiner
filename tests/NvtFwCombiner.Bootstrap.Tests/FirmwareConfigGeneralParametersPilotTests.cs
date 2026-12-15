@@ -130,6 +130,15 @@ public sealed class FirmwareConfigGeneralParametersPilotTests
         Assert.True(resolution.Resolved is not null, $"{icId}: {resolution.Failure}");
         Assert.Equal(value, FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(
             plan, image, start)?.EventBufferFormatVersion);
+
+        FirmwareNvtEndFlagResolution flag = capability.CompiledComposition.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution;
+        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, flag, out FirmwareConfigMetadata expected, out int count));
+        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, flag, plan,
+            out FirmwareConfigMetadata actual, out int markers, out FirmwareConfigGeneralParametersFacts? facts));
+        Assert.Equal(count, markers);
+        Assert.Equal(expected, actual);
+        Assert.Equal(start, actual.StructureStart);
+        Assert.Equal(value, facts?.EventBufferFormatVersion);
     }
 
     /// <summary>The reported NT51926 screenshot input publishes Event Buffer through the real inspection path.</summary>
@@ -369,7 +378,8 @@ public sealed class FirmwareConfigGeneralParametersPilotTests
     public void CanonicalInspectionProjectsFactsAndMatchesLegacyBackupReader(string icId)
     {
         byte[] tp = CreateValidTp();
-        MetadataInspectionSnapshot snapshot = Inspect(icId, tp);
+        ResolvedMetadataPlan plan = CreateResolvedPlan(icId);
+        MetadataInspectionSnapshot snapshot = FirmwareMetadataInspector.Inspect(plan, [new FirmwareArtifactPayload("tp-input", tp)]);
 
         MetadataInspectionResult result = Assert.Single(snapshot.Results);
         Assert.Equal(MetadataInspectionState.Value, result.State);
@@ -427,6 +437,19 @@ public sealed class FirmwareConfigGeneralParametersPilotTests
             legacy.CommonFwAdditionalVersion,
             facts.CommonFirmwareAdditionalVersion);
         Assert.Equal(legacy.ProjectId, facts.Pid);
+        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(tp, FirmwareNvtEndFlagResolution.LegacyCompatibility,
+            plan, out FirmwareConfigMetadata shared, out int markers,
+            out FirmwareConfigGeneralParametersFacts? projected, snapshot));
+        Assert.Equal(1, markers);
+        Assert.Equal(legacy, shared);
+        Assert.Equal(facts, projected);
+        Assert.Same(resolved, plan.ReadSource(result.PlanEntry.Definition, tp, snapshot));
+
+        tp[BackupStart + 0x17] = 4;
+        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(tp, FirmwareNvtEndFlagResolution.LegacyCompatibility,
+            plan, out FirmwareConfigMetadata changed, out _, out FirmwareConfigGeneralParametersFacts? updated, snapshot));
+        Assert.Equal(4, changed.ChipNumber);
+        Assert.Equal<byte?>(4, updated?.ObservedIcCount);
     }
 
     /// <summary>A failed complement relation is reported without discarding otherwise valid facts.</summary>

@@ -7,14 +7,21 @@ using Avalonia.Controls;
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
 /// <summary>Preserves the header's Button presentation while exposing its disclosure state.</summary>
-internal sealed class OutputLayoutDisclosureButton : Button
+internal sealed class OutputLayoutDisclosureButton(Func<bool> expanded, Action<bool> setExpanded) : Button
 {
-    private readonly OutputLayoutDisclosure _disclosure;
+    private bool IsExpanded => expanded();
 
-    internal OutputLayoutDisclosureButton(OutputLayoutDisclosure disclosure)
+    internal void NotifyExpansion(bool value)
     {
-        ArgumentNullException.ThrowIfNull(disclosure);
-        _disclosure = disclosure;
+        ControlAutomationPeer.FromElement(this)?.RaisePropertyChangedEvent(
+            ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty,
+            value ? ExpandCollapseState.Collapsed : ExpandCollapseState.Expanded,
+            value ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
+    }
+
+    private void SetExpanded(bool value)
+    {
+        if (value != IsExpanded) { setExpanded(value); }
     }
 
     protected override Type StyleKeyOverride => typeof(Button);
@@ -24,29 +31,21 @@ internal sealed class OutputLayoutDisclosureButton : Button
         return new DisclosureAutomationPeer(this);
     }
 
-    private sealed class DisclosureAutomationPeer : ButtonAutomationPeer, IExpandCollapseProvider
+    private sealed class DisclosureAutomationPeer(OutputLayoutDisclosureButton owner) : ButtonAutomationPeer(owner), IExpandCollapseProvider
     {
-        private readonly OutputLayoutDisclosure _disclosure;
-
-        internal DisclosureAutomationPeer(OutputLayoutDisclosureButton owner)
-            : base(owner ?? throw new ArgumentNullException(nameof(owner)))
-        {
-            _disclosure = owner._disclosure;
-        }
-
         public ExpandCollapseState ExpandCollapseState =>
-            _disclosure.IsExpanded ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
+            owner.IsExpanded ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
 
         public bool ShowsMenu => false;
 
         public void Expand()
         {
-            _disclosure.SetExpanded(true);
+            owner.SetExpanded(true);
         }
 
         public void Collapse()
         {
-            _disclosure.SetExpanded(false);
+            owner.SetExpanded(false);
         }
     }
 }

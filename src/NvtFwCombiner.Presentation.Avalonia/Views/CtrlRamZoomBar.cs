@@ -6,16 +6,16 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
 using CommunityToolkit.Mvvm.Input;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
-/// <summary>An inline CtrlRAM lane with exact geometry; host rows own the selected block details.</summary>
+/// <summary>One physical detail band. The inline host owns the selected block facts.</summary>
 public sealed class CtrlRamZoomBar : UserControl
 {
-    /// <summary>Defines the immutable lane display snapshot supplied by the presentation adapter.</summary>
-    public static readonly StyledProperty<CtrlRamZoomData?> DataProperty =
-        AvaloniaProperty.Register<CtrlRamZoomBar, CtrlRamZoomData?>(nameof(Data));
+    internal static readonly StyledProperty<MemoryFocusLaneViewModel?> LaneProperty =
+        AvaloniaProperty.Register<CtrlRamZoomBar, MemoryFocusLaneViewModel?>(nameof(Lane));
     /// <summary>Defines the selected physical slice index; -1 clears selection.</summary>
     public static readonly StyledProperty<int> SelectedIndexProperty =
         AvaloniaProperty.Register<CtrlRamZoomBar, int>(nameof(SelectedIndex), -1,
@@ -29,34 +29,21 @@ public sealed class CtrlRamZoomBar : UserControl
         AvaloniaProperty.Register<CtrlRamZoomBar, object?>(nameof(Labels));
 
     // UI thread only. The control holds visual elements and commands, never workflow state.
+    private readonly OutputLayoutPanel _owner;
     private readonly RelayCommand<int> _select;
-    private readonly RelayCommand<int> _hover;
     private readonly Parts? _parts;
 
-    /// <summary>Creates an inline view with immediate, reduced-motion-safe state changes.</summary>
-    public CtrlRamZoomBar()
+    internal CtrlRamZoomBar(OutputLayoutPanel owner)
     {
+        _owner = owner;
         _select = new RelayCommand<int>(index =>
         {
             if (CanSelect(index)) { SetCurrentValue(SelectedIndexProperty, index); }
         }, CanSelect);
-        _hover = new RelayCommand<int>(index => SetCurrentValue(HoveredIndexProperty, index));
         KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Local);
-        // The position header's focus outline hangs outside the lane; the rail clips its own fills.
-        ClipToBounds = false;
-        var position = new Button
-        {
-            Classes = { "layoutPartPosition" },
-            TabIndex = 0,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Command = new RelayCommand(() =>
-            {
-                _select.Execute(0);
-                Button[] targets = NavigationTargets();
-                if (targets.Length > 0) { _ = targets[0].Focus(NavigationMethod.Directional); }
-            }, () => Data is { Slices.Count: > 0 } && IsEffectivelyEnabled),
-        };
+        TextBlock position = OutputLayoutVisuals.Text(string.Empty, "layoutPartCaption");
         var rail = new Canvas { Name = "CtrlRamZoomRail", Height = 34, ClipToBounds = true };
+        var fills = new ProportionalStackPanel { IsHitTestVisible = false, Height = rail.Height };
         var tiny = new WrapPanel { Name = "CtrlRamTinyTargets" };
         OutputLayoutVisuals.Resource(tiny, WrapPanel.ItemSpacingProperty, "NfcSpace8");
         OutputLayoutVisuals.Resource(tiny, WrapPanel.LineSpacingProperty, "NfcSpace4");
@@ -69,17 +56,16 @@ public sealed class CtrlRamZoomBar : UserControl
         addresses.Children.Add(start);
         addresses.Children.Add(end);
         root.Children.Add(position);
-        root.Children.Add(new Border { Child = rail, Classes = { "layoutPartTrack" }, ClipToBounds = true });
+        root.Children.Add(new Border { Child = new Panel { Children = { fills, rail } }, Classes = { "layoutPartTrack" }, ClipToBounds = true });
         root.Children.Add(addresses);
         root.Children.Add(tiny);
-        _parts = new(root, position, rail, tiny, start, end);
+        _parts = new(root, position, fills, rail, tiny, start, end);
         Content = root;
         rail.SizeChanged += (_, _) => LayoutSlices();
         Rebuild();
     }
 
-    /// <summary>Gets or sets the published lane snapshot; null collapses the inner content.</summary>
-    public CtrlRamZoomData? Data { get => GetValue(DataProperty); set => SetValue(DataProperty, value); }
+    internal MemoryFocusLaneViewModel? Lane { get => GetValue(LaneProperty); set => SetValue(LaneProperty, value); }
     /// <inheritdoc cref="SelectedIndexProperty" />
     public int SelectedIndex { get => GetValue(SelectedIndexProperty); set => SetValue(SelectedIndexProperty, value); }
     /// <inheritdoc cref="HoveredIndexProperty" />
@@ -87,27 +73,25 @@ public sealed class CtrlRamZoomBar : UserControl
     /// <inheritdoc cref="LabelsProperty" />
     public object? Labels { get => GetValue(LabelsProperty); set => SetValue(LabelsProperty, value); }
 
-    private OutputLayoutPartsTextResources Texts => OutputLayoutPartsTextResources.From(Labels);
-
     /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         ArgumentNullException.ThrowIfNull(change);
         base.OnPropertyChanged(change);
         if (_parts is null) { return; }
-        if (change.Property == DataProperty)
+        if (change.Property == LaneProperty)
         {
             SetCurrentValue(HoveredIndexProperty, -1);
+            if (Lane is null || SelectedIndex >= Lane.Ranges.Count) { SetCurrentValue(SelectedIndexProperty, -1); }
             Rebuild();
         }
         else if (change.Property == LabelsProperty) { RefreshText(); }
-        else if (change.Property == SelectedIndexProperty) { RefreshTargets(); }
-        else if (change.Property == HoveredIndexProperty) { RefreshTargets(); }
+        else if (change.Property == SelectedIndexProperty || change.Property == HoveredIndexProperty) { RefreshTargets(); }
         else if (change.Property == IsEffectivelyEnabledProperty || change.Property == IsVisibleProperty)
         {
-            if (!IsEffectivelyEnabled || !IsEffectivelyVisible) { _hover.Execute(-1); }
+            if (!IsEffectivelyEnabled || !IsEffectivelyVisible) { SetCurrentValue(HoveredIndexProperty, -1); }
             _select.NotifyCanExecuteChanged();
-            (_parts.Position.Command as IRelayCommand)?.NotifyCanExecuteChanged();
+            if (!IsVisible) { SetCurrentValue(SelectedIndexProperty, -1); }
         }
     }
 
@@ -122,48 +106,32 @@ public sealed class CtrlRamZoomBar : UserControl
     {
         if (_parts is not { } parts) { return; }
         int focusedIndex = FocusedIndex();
+        parts.Fills.Children.Clear();
         parts.Rail.Children.Clear();
         parts.Tiny.Children.Clear();
-        parts.Root.IsVisible = Data is { Slices.Count: > 0 };
-        if (Data is { } data)
+        parts.Root.IsVisible = Lane is not null;
+        if (Lane is { } lane)
         {
-            for (int index = 0; index < data.Slices.Count; index++)
+            // Keep the byte-exact targets independent of the minimum visible paint width.
+            OutputLayoutVisuals.FillParts(_owner, parts.Fills, lane.Ranges.SelectMany(static range => range.Parts));
+            foreach (Control fill in parts.Fills.Children)
             {
-                CtrlRamZoomSlice slice = data.Slices[index];
-                var fills = new Canvas { IsHitTestVisible = false };
-                foreach (CtrlRamZoomFill fill in slice.Fills)
-                {
-                    var block = new Border { DataContext = fill };
-                    OutputLayoutVisuals.Resource(block, Border.BackgroundProperty, fill.ResourceKey);
-                    if (fill.IsKept)
-                    {
-                        var hatch = new Border();
-                        OutputLayoutVisuals.Resource(hatch, Border.BackgroundProperty, "LayoutPartKeptHatch");
-                        block.Child = hatch;
-                    }
-                    fills.Children.Add(block);
-                }
-                var label = new TextBlock
-                {
-                    Text = slice.Label,
-                    Classes = { "layoutPartFillLabel" },
-                    VerticalAlignment = VerticalAlignment.Center,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                };
-                OutputLayoutVisuals.Resource(label, TextBlock.ForegroundProperty, slice.ForegroundResourceKey);
-                var content = new Grid { Children = { fills, label }, ClipToBounds = true };
-                Button button = Target(index, content, "Slice");
-                button.Classes.Add("layoutPartSlice");
-                parts.Rail.Children.Add(button);
-                Button tiny = Target(index, OutputLayoutVisuals.Text(slice.Label, "layoutPartBody"), "Tiny");
-                tiny.Classes.Add("layoutPartTiny");
-                parts.Tiny.Children.Add(tiny);
+                if (fill.DataContext is MemoryCoverageSegmentViewModel { IsSelectedForWrite: true }) { fill.MinWidth = 3; }
+            }
+            for (int index = 0; index < lane.Ranges.Count; index++)
+            {
+                MemoryCoverageSegmentViewModel range = lane.Ranges[index];
+                string title = range.ContentRole == MemoryContentRole.CtrlRam
+                    ? ShellTextResources.GetMemoryFocusLabel(range.CtrlRamRegionRole) : range.DisplayTitle;
+                TextBlock label = OutputLayoutVisuals.FillLabel(title, "layoutPartFillLabel", range.FillLabelForegroundResourceKey);
+                parts.Rail.Children.Add(Target(index, label, "Slice"));
+                parts.Tiny.Children.Add(Target(index, OutputLayoutVisuals.Text(title, "layoutPartBody"), "Tiny"));
             }
         }
         RefreshText();
+        RefreshTargets();
         LayoutSlices();
         _select.NotifyCanExecuteChanged();
-        (parts.Position.Command as IRelayCommand)?.NotifyCanExecuteChanged();
         RestoreFocus(focusedIndex);
     }
 
@@ -172,42 +140,32 @@ public sealed class CtrlRamZoomBar : UserControl
         var button = new Button
         {
             Content = content,
+            DataContext = Lane!.Ranges[index],
             Command = _select,
             CommandParameter = index,
             TabIndex = index + 1,
-            Classes = { "layoutPartTarget" },
+            Classes = { "layoutPartTarget", $"layoutPart{kind}" },
         };
-        OutputLayoutVisuals.Name(button, Data!.Slices[index].AccessibleName, $"CtrlRamZoom.{kind}.{index}");
-        button.PointerEntered += (_, _) => _hover.Execute(index);
-        button.PointerExited += (_, _) => { if (HoveredIndex == index) { _hover.Execute(-1); } };
+        OutputLayoutVisuals.Name(button, Lane!.Ranges[index].AccessibleDetail, $"CtrlRamZoom.{kind}.{index}");
+        button.PointerEntered += (_, _) => SetCurrentValue(HoveredIndexProperty, index);
+        button.PointerExited += (_, _) => { if (HoveredIndex == index) { SetCurrentValue(HoveredIndexProperty, -1); } };
         return button;
     }
 
     private void LayoutSlices()
     {
-        if (_parts is not { } parts || Data is not { } data) { return; }
+        if (_parts is not { } parts || Lane is not { } lane) { return; }
         int focusedIndex = FocusedIndex();
         double width = parts.Rail.Bounds.Width;
-        double length = data.EndExclusive - data.Start;
-        for (int index = 0; index < data.Slices.Count; index++)
+        long length = lane.EndExclusive - lane.Start;
+        for (int index = 0; index < lane.Ranges.Count; index++)
         {
-            CtrlRamZoomSlice slice = data.Slices[index];
+            MemoryCoverageSegmentViewModel range = lane.Ranges[index];
             var button = (Button)parts.Rail.Children[index];
-            double left = width * (slice.Start - data.Start) / length;
-            double right = width * (slice.EndExclusive - data.Start) / length;
-            Canvas.SetLeft(button, left);
-            button.Width = Math.Max(0, right - left);
+            long start = range.RangeStart!.Value;
+            OutputLayoutVisuals.Place(button, width, length, start - lane.Start, range.RangeEndExclusive!.Value - start);
             button.Height = parts.Rail.Height;
-            var content = (Grid)button.Content!;
-            var fills = (Canvas)content.Children[0];
-            foreach (Border block in fills.Children.Cast<Border>())
-            {
-                var fill = (CtrlRamZoomFill)block.DataContext!;
-                Canvas.SetLeft(block, width * (fill.Start - slice.Start) / length);
-                block.Width = width * (fill.EndExclusive - fill.Start) / length;
-                block.Height = parts.Rail.Height;
-            }
-            var label = (TextBlock)content.Children[1];
+            var label = (TextBlock)button.Content!;
             label.IsVisible = true;
             label.Measure(Size.Infinity);
             bool fits = label.DesiredSize.Width <= button.Width && button.Width >= 24;
@@ -222,19 +180,18 @@ public sealed class CtrlRamZoomBar : UserControl
 
     private void RefreshText()
     {
-        if (_parts is not { } parts || Data is not { } data) { return; }
-        parts.Position.Content = OutputLayoutVisuals.Text($"{data.PositionLabel} · {Texts.Zoom} · {data.SizeLabel} · {data.AddressSpace}", "layoutPartCaption");
-        OutputLayoutVisuals.Name(parts.Position, $"{data.PositionLabel} · {Texts.Zoom} · {data.AddressSpace} · {data.RangeLabel}", "CtrlRamZoom.Position");
-        AutomationProperties.SetHelpText(parts.Position, Texts.PositionHint);
-        parts.Start.Text = FormattableString.Invariant($"0x{data.Start:X5}");
-        parts.End.Text = FormattableString.Invariant($"0x{data.EndExclusive - 1:X5}");
-        RefreshTargets();
+        if (_parts is not { } parts || Lane is not { } lane) { return; }
+        string heading = OutputLayoutPanelText.From(Labels).DetailHeading(lane);
+        parts.Position.Text = heading;
+        OutputLayoutVisuals.Name(parts.Position, heading, "CtrlRamZoom.Position");
+        parts.Start.Text = OutputLayoutPanelText.Address(lane.Start);
+        parts.End.Text = OutputLayoutPanelText.Address(lane.EndExclusive - 1);
     }
 
     private void RefreshTargets()
     {
         if (_parts is not { } parts) { return; }
-        foreach (Button target in parts.Rail.Children.Concat(parts.Tiny.Children).Cast<Button>())
+        foreach (Button target in Targets(parts))
         {
             int index = (int)target.CommandParameter!;
             target.Classes.Set("selected", index == SelectedIndex);
@@ -244,31 +201,26 @@ public sealed class CtrlRamZoomBar : UserControl
 
     private bool CanSelect(int index)
     {
-        return IsEffectivelyEnabled && (index == -1 || (Data is { } data && index >= 0 && index < data.Slices.Count));
+        return IsEffectivelyEnabled && Lane is { } lane && index >= 0 && index < lane.Ranges.Count;
+    }
+
+    private static IEnumerable<Button> Targets(Parts parts)
+    {
+        return parts.Rail.Children.Concat(parts.Tiny.Children).Cast<Button>();
     }
 
     private int FocusedIndex()
     {
         if (_parts is not { } parts) { return -1; }
-        Button? focused = parts.Rail.Children.Concat(parts.Tiny.Children).Cast<Button>()
-            .FirstOrDefault(static target => target.IsFocused);
+        Button? focused = Targets(parts).FirstOrDefault(static target => target.IsFocused);
         return focused is null ? -1 : (int)focused.CommandParameter!;
     }
 
     private void RestoreFocus(int index)
     {
-        if (index < 0 || _parts is not { } parts) { return; }
-        Button[] targets = NavigationTargets();
-        Button target = index < targets.Length ? targets[index] : parts.Position;
+        if (_parts is not { } parts || index < 0 || index >= parts.Rail.Children.Count) { return; }
+        var target = (Button)(parts.Tiny.Children[index].IsVisible ? parts.Tiny.Children[index] : parts.Rail.Children[index]);
         if (!target.IsFocused) { _ = target.Focus(NavigationMethod.Directional); }
-    }
-
-    private Button[] NavigationTargets()
-    {
-        return _parts is not { } parts
-            ? []
-            : [.. parts.Rail.Children.Select((child, index) =>
-                (Button)(parts.Tiny.Children[index].IsVisible ? parts.Tiny.Children[index] : child))];
     }
 
     /// <inheritdoc />
@@ -277,26 +229,14 @@ public sealed class CtrlRamZoomBar : UserControl
         ArgumentNullException.ThrowIfNull(e);
         base.OnKeyDown(e);
         if (!IsEffectivelyEnabled || _parts is null) { return; }
-        if (e.Key == Key.Escape && Data is { } data && SelectedIndex >= 0 && SelectedIndex < data.Slices.Count)
+        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End)
         {
-            _select.Execute(-1);
-            _hover.Execute(-1);
-            _ = _parts.Position.Focus(NavigationMethod.Directional);
-            e.Handled = true;
-        }
-        else if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End)
-        {
-            Button[] targets = NavigationTargets();
-            if (targets.Length == 0) { return; }
-            int current = Array.FindIndex(targets, static target => target.IsFocused);
-            int next = e.Key == Key.Home ? 0
-                : e.Key == Key.End ? targets.Length - 1
-                : e.Key is Key.Left or Key.Up ? Math.Max(0, current - 1)
-                : Math.Min(targets.Length - 1, current + 1);
-            _ = targets[next].Focus(NavigationMethod.Directional);
+            int count = _parts.Rail.Children.Count;
+            if (count == 0) { return; }
+            RestoreFocus(OutputLayoutVisuals.NavigationIndex(e.Key, FocusedIndex(), count));
             e.Handled = true;
         }
     }
 
-    private sealed record Parts(StackPanel Root, Button Position, Canvas Rail, WrapPanel Tiny, TextBlock Start, TextBlock End);
+    private sealed record Parts(StackPanel Root, TextBlock Position, ProportionalStackPanel Fills, Canvas Rail, WrapPanel Tiny, TextBlock Start, TextBlock End);
 }

@@ -16,7 +16,6 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 /// <summary>Single built-in firmware inspection owner over one canonical runtime publication.</summary>
 internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
 {
-    private const int FirmwareIcHintHeaderProbeLength = 256 * 1024;
     private readonly IBuiltInFirmwareSource _firmwareSource;
     private readonly IFirmwareMetadataPlanAuthorityResolver _metadataPlanAuthority;
     private readonly ICompositionCapabilityExperience _projection;
@@ -129,6 +128,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                     primaryImage.LongLength,
                     standardMergeInputBatch,
                     ctrlRamInputBatch);
+            _ = abMergeInputBatch.Statuses.TryGetValue(input.InspectionId, out AuthoringInputSlotStatus? abStatus);
             FirmwareInspectionSnapshot snapshot = InspectFirmware(
                 inspection,
                 icId,
@@ -142,10 +142,11 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 input.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase
                     ? ctrlRamInputBatch.CtrlRamBaseInspection : null,
                 input.StandardMergeAddressSpaceId is not null
-                    ? standardMergeStatus?.TpSvnObservations ?? [] : null);
+                    ? standardMergeStatus?.TpSvnObservations ?? [] : null,
+                abStatus);
             if (!string.IsNullOrWhiteSpace(input.AbMergeAddressSpaceId))
             {
-                AuthoringInputSlotStatus status = abMergeInputBatch.Statuses[input.InspectionId];
+                AuthoringInputSlotStatus status = abStatus!;
                 AbMergeInputFacts abFacts = abMergeInputBatch.Facts[input.InspectionId];
                 byte? commonEventBuffer = null;
                 if ((input.AbMergeAddressSpaceId is CompositionAddressSpaceIds.TpAInput or
@@ -250,7 +251,8 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         string? standardMergeAddressSpaceId = null,
         FirmwareMetadataPlanAuthority? metadataAuthority = null,
         CtrlRamBaseInspection? baseInspection = null,
-        IReadOnlyList<AuthoringTpSvnObservation>? tpSvnObservations = null)
+        IReadOnlyList<AuthoringTpSvnObservation>? tpSvnObservations = null,
+        AuthoringInputSlotStatus? abStatus = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -291,15 +293,6 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 ? image
                 : readFirmwareImage(tpPath);
         bool isAbReference = baseInspection?.Kind == CtrlRamBaseKind.AbFlash;
-        FirmwareConfigMetadata? firmwareConfig =
-            !isAbReference && TryReadFirmwareConfigMetadataFromImage(
-                inspection._firmwareSource,
-                inspection._projection,
-                icId,
-                image,
-                out FirmwareConfigMetadata metadata)
-                    ? metadata
-                    : null;
         CompiledFirmwareArtifactClassification? artifactClassification =
             isAbReference ? null : inspection._artifactClassification.Resolve(icId, exactCapability, image);
         BaseFirmwareArtifactKind artifactKind = artifactClassification?.Kind switch
@@ -310,6 +303,37 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             _ => throw new InvalidOperationException("Unknown compiled firmware artifact kind."),
         };
         bool shouldProjectDpMetadata = !isAbReference && artifactClassification?.IsDpMetadataApplicable != false;
+        (DpVersionMetadata? Version,
+            CmiDpCodeMetadata? Cmi,
+            FirmwareMetadataPrerequisite? Prerequisite, MetadataInspectionSnapshot? Snapshot)
+            dpMetadata = shouldProjectDpMetadata
+                ? ReadDpMetadata(
+                    image,
+                    string.Equals(path, tpPath, StringComparison.Ordinal) ? null : tpImage,
+                    standardMergeAddressSpaceId,
+                    !string.IsNullOrWhiteSpace(tpPath) &&
+                        !string.Equals(path, tpPath, StringComparison.Ordinal),
+                    metadataAuthority)
+                : default;
+        ResolvedMetadataPlan? tpPlan = baseInspection is null &&
+            standardMergeAddressSpaceId == CompositionAddressSpaceIds.TpInput && metadataAuthority.IsApplicable
+                ? metadataAuthority.Plan : null;
+        FirmwareConfigGeneralParametersFacts? parameters = null;
+        FileStamp imageStamp = FileStamp.FromBytes(image);
+        FirmwareConfigMetadata? firmwareConfig = null;
+        if (!isAbReference && inspection._projection.IsKnownIcId(icId))
+        {
+            FirmwareNvtEndFlagResolution endFlag = ResolveCtrlRamBaseNvtEndFlag(inspection._firmwareSource, icId);
+            if (abStatus is not null && abStatus.FileStamp == imageStamp)
+            {
+                firmwareConfig = abStatus.Inspection?.GetFullImageTpBackup(endFlag);
+            }
+            if (firmwareConfig is null && FirmwareConfigMetadataReader.TryReadBackup(image, endFlag,
+                tpPlan, out FirmwareConfigMetadata metadata, out _, out parameters, dpMetadata.Snapshot))
+            {
+                firmwareConfig = metadata;
+            }
+        }
         LegacyCombinerPostbuildProfile? postbuildProfile = TryResolvePostbuildProfileForDisplay(
             inspection._projection,
             icId,
@@ -328,25 +352,12 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 firmwareConfig?.CommonFwVersion,
                 hasReadableBase: true)
             : null;
-        (DpVersionMetadata? Version,
-            CmiDpCodeMetadata? Cmi,
-            FirmwareMetadataPrerequisite? Prerequisite)
-            dpMetadata = shouldProjectDpMetadata
-                ? ReadDpMetadata(
-                    image,
-                    string.Equals(path, tpPath, StringComparison.Ordinal) ? null : tpImage,
-                    standardMergeAddressSpaceId,
-                    !string.IsNullOrWhiteSpace(tpPath) &&
-                        !string.Equals(path, tpPath, StringComparison.Ordinal),
-                    metadataAuthority)
-                : (null, null, null);
-        if (detectedIcId is null && DetectFirmwareIcHintFromHeader(image) is { } headerHint)
+        if (detectedIcId is null && FirmwareInspectionSnapshot.DetectFirmwareIcHintFromHeader(image) is { } headerHint)
         {
             detectedIcId = headerHint;
             detectedIcHintSource = FirmwareIcHintSource.PrintableHeader;
         }
 
-        FileStamp imageStamp = FileStamp.FromBytes(image);
         bool isCurrentStandardBase = baseInspection is not null &&
             baseInspection.Kind is CtrlRamBaseKind.StandardTp or CtrlRamBaseKind.StandardFlash &&
             baseInspection.ReferenceStamp == imageStamp &&
@@ -356,28 +367,20 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             ? isCurrentStandardBase
                 ? baseInspection.StandardEventBufferFormatVersion
                 : null
-            : StringComparer.Ordinal.Equals(standardMergeAddressSpaceId, CompositionAddressSpaceIds.TpInput) &&
-              metadataAuthority.IsApplicable && metadataAuthority.Plan is { } standardPlan &&
-              firmwareConfig is { IsFirmwareVersionBarValid: true } config
-                ? FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(
-                    standardPlan, image, config.StructureStart)?.EventBufferFormatVersion
-                : null;
+            : firmwareConfig is { IsFirmwareVersionBarValid: true } ? parameters?.EventBufferFormatVersion : null;
         // TP-SVN-MODEL-1113-01: transport only; the Standard Base stamp comes from its same-capture
         // classification, and the Standard TP stamp from the exact plan. Neither depends on FWConfig validity.
         TpSvnObservation? standardTpSvn = baseInspection is not null
             ? isCurrentStandardBase ? baseInspection.StandardTpSvn : null
             : tpSvnObservations is not null ? tpSvnObservations.SingleOrDefault()?.Observation
-            : StringComparer.Ordinal.Equals(standardMergeAddressSpaceId, CompositionAddressSpaceIds.TpInput) &&
-              metadataAuthority.IsApplicable && metadataAuthority.Plan is { } svnPlan
-                ? TpSvnMetadataProjector.Read(svnPlan, CompositionAddressSpaceIds.TpInput, image)
-                : null;
+            : tpPlan is not null ? TpSvnMetadataProjector.Read(tpPlan, CompositionAddressSpaceIds.TpInput, image, dpMetadata.Snapshot) : null;
 
         return new FirmwareInspectionSnapshot(
             detectedIcId,
             ReadFirmwareConfigMetadata(firmwareConfig, postbuildProfile),
             dpMetadata.Version,
             dpMetadata.Cmi,
-            ReadFirmwareContextSuggestion(inspection._projection, icId, firmwareConfig),
+            inspection.ReadFirmwareContextSuggestion(postbuildProfile, icId, firmwareConfig),
             ctrlRamDisplay,
             artifactKind)
         {
@@ -422,7 +425,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         string icId,
         ReadOnlySpan<byte> image)
     {
-        if (!TryReadFirmwareConfigMetadataFromImage(
+        if (!TryReadFirmwareConfigBackupMetadata(
                 firmwareSource,
                 projection,
                 icId,
@@ -461,36 +464,27 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             : null;
     }
 
-    private static FirmwareContextSuggestion? ReadFirmwareContextSuggestion(
-        ICompositionCapabilityExperience projection,
+    private FirmwareContextSuggestion? ReadFirmwareContextSuggestion(
+        LegacyCombinerPostbuildProfile? profile,
         string icId,
         FirmwareConfigMetadata? metadata)
     {
-        return metadata is { ChipNumber: not 0 } firmwareConfig &&
-            TryResolveNumberTokenForFirmwareConfig(
-                projection,
-                icId,
-                firmwareConfig,
-                out string? numberToken)
+        if (profile is null || metadata is not { ChipNumber: not 0 } firmwareConfig)
+        {
+            return null;
+        }
+
+        LegacyCombinerPostbuildPlanSelector[] matches = [.. profile.PlanSelectors.Where(selector =>
+            selector.MatchesReportedChipCount(firmwareConfig.ChipNumber))];
+        return matches is [LegacyCombinerPostbuildPlanSelector match] &&
+            _firmwareSource.HasCtrlRamBranch(profile.ResolvePlan(match))
                 ? new FirmwareContextSuggestion(
                     icId,
-                    numberToken!,
+                    match.Token,
                     firmwareConfig.ChipNumber,
                     firmwareConfig.CommonFwVersion,
                     firmwareConfig.ProjectId)
                 : null;
-    }
-
-    private static bool TryReadFirmwareConfigMetadataFromImage(
-        IBuiltInFirmwareSource firmwareSource,
-        ICompositionCapabilityExperience projection,
-        string icId,
-        ReadOnlySpan<byte> image,
-        out FirmwareConfigMetadata metadata)
-    {
-        metadata = default;
-        return projection.IsKnownIcId(icId) &&
-            FirmwareConfigMetadataReader.TryReadBackup(image, ResolveCtrlRamBaseNvtEndFlag(firmwareSource, icId), out metadata, out _);
     }
 
     private static bool TryResolvePostbuildProfileForDisplay(
@@ -539,43 +533,6 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 commonFwVersion,
                 out postbuildProfile,
                 out _);
-    }
-
-    private static string? DetectFirmwareIcHintFromHeader(ReadOnlySpan<byte> image)
-    {
-        int length = Math.Min(image.Length, FirmwareIcHintHeaderProbeLength);
-        ReadOnlySpan<byte> probe = image[..length];
-        for (int index = 0; index <= probe.Length - 5; index++)
-        {
-            if (probe[index] != (byte)'5' ||
-                probe[index + 1] != (byte)'1' ||
-                probe[index + 2] != (byte)'9' ||
-                !IsAsciiDigit(probe[index + 3]) ||
-                !IsAsciiDigit(probe[index + 4]))
-            {
-                continue;
-            }
-
-            if (index > 0 && IsAsciiDigit(probe[index - 1]))
-            {
-                continue;
-            }
-
-            int endExclusive = index + 5;
-            if (endExclusive < probe.Length && IsAsciiDigit(probe[endExclusive]))
-            {
-                continue;
-            }
-
-            return $"NT519{(char)probe[index + 3]}{(char)probe[index + 4]}";
-        }
-
-        return null;
-    }
-
-    private static bool IsAsciiDigit(byte value)
-    {
-        return value is >= (byte)'0' and <= (byte)'9';
     }
 
     [GeneratedRegex(@"(?<!\d)(?:NT)?(?<ic>519\d{2})(?:TT)?(?!\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

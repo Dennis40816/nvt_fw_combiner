@@ -5,6 +5,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.IcFiles;
+using NvtFwCombiner.Profiles;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
@@ -16,7 +17,9 @@ internal sealed partial class IcBuiltInFirmwarePublication
     private readonly IcRuleCatalog _catalog;
     private readonly BuiltInIcTreeCapture _capture;
     private readonly Lazy<CanonicalCapabilityPolicySnapshot> _policy;
+    private readonly Lazy<FeatureCatalog> _features;
     // Both results depend only on this publication's immutable catalog and policy.
+    private readonly Lazy<Dictionary<string, CanonicalCapabilityPolicyRoute>> _policies;
     private readonly Lazy<BuiltInFirmwareSourceRefusal?> _declaredAssociation;
     private readonly Lazy<BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>>> _postbuildProfiles;
 
@@ -31,6 +34,8 @@ internal sealed partial class IcBuiltInFirmwarePublication
         _capture = capture;
         _policy = policy;
         RuntimePublications = runtimePublications;
+        _features = new(() => new FeatureCatalog(_catalog.Ics.Values.SelectMany(static facts => facts.FeaturesByIc)));
+        _policies = new(() => policy.Value.Routes.ToDictionary(static row => row.Identity.RouteId, StringComparer.Ordinal));
         _declaredAssociation = new(ValidateDeclaredAssociationCore, LazyThreadSafetyMode.ExecutionAndPublication);
         _postbuildProfiles = new(ProjectPostbuildProfiles, LazyThreadSafetyMode.ExecutionAndPublication);
         _metadataFamilies = new(ProjectMetadataFamilies, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -42,35 +47,30 @@ internal sealed partial class IcBuiltInFirmwarePublication
         return new(new(BuiltInFirmwareSourceRefusalKind.MissingFact, fact));
     }
 
-    /// <summary>Compares every declared identity, plan pin and selection fact.</summary>
-    internal static bool SameDynamicDeclaration(IcCatalogSelectionDeclaration candidate, IcCatalogSelectionDeclaration declaration)
-    {
-        return candidate.SourcePath == declaration.SourcePath && candidate.BindingId == declaration.BindingId &&
-            candidate.LayoutId == declaration.LayoutId && candidate.PlanId == declaration.PlanId &&
-            candidate.V2PlanFingerprint == declaration.V2PlanFingerprint && candidate.Facts.Count == declaration.Facts.Count &&
-            candidate.Facts.All(pair => declaration.Facts.TryGetValue(pair.Key, out IcFactValue? value) && value == pair.Value);
-    }
-
     /// <summary>Selects an exact current declaration with its admitted runtime facts.</summary>
     internal BuiltInFirmwareSourceResult<IcRuleSelection> SelectDynamicDeclaration(CapabilityRouteIdentity identity,
-        IcCatalogSelectionDeclaration declaration, ImmutableDictionary<string, IcFactValue> runtimeFacts)
+        IcCatalogSelectionDeclaration declaration, ImmutableDictionary<string, IcFactValue> runtimeFacts,
+        out (IcPublishedRoute Route, IcCatalogSelectionDeclaration Declaration) published)
     {
+        published = default;
         if (ValidateDeclaredAssociation() is { } association)
         {
             return new BuiltInFirmwareSourceResult<IcRuleSelection>.Refused(association);
         }
-        IcRuleCatalog catalog = _catalog;
-        IcPublishedRoute? row = FindDynamicPublication(identity);
-        IcCatalogSelectionDeclaration? canonical = row?.Publication.Selections.FirstOrDefault(candidate =>
-            SameDynamicDeclaration(candidate, declaration));
-        return row is null || canonical is null || runtimeFacts.Count != canonical.Facts.Count
-            ? StaleDynamicSelection()
-            : IcRuleSelector.SelectPublished(catalog, row, canonical,
-                runtimeFacts.Except(canonical.Facts).ToImmutableDictionary()) switch
+        if (FindDynamicPublication(identity) is not { } row ||
+            row.Facts.FindSelection(declaration) is not { } selected || runtimeFacts.Count != selected.Declaration.Facts.Count)
+        {
+            return StaleDynamicSelection();
+        }
+        published = (row.Route, selected.Declaration);
+        ImmutableDictionary<string, IcFactValue> changes = runtimeFacts.Except(selected.Declaration.Facts).ToImmutableDictionary();
+        return changes.IsEmpty
+            ? new BuiltInFirmwareSourceResult<IcRuleSelection>.Available(selected.Selection)
+            : IcRuleSelector.SelectPublished(_catalog, row.Route, selected.Declaration, changes) switch
             {
                 IcFileResult<IcRuleSelection>.Success success =>
                     new BuiltInFirmwareSourceResult<IcRuleSelection>.Available(success.Value),
-                IcFileResult<IcRuleSelection>.Failure { Error.Subject: "profile.v2.selection.stale" } => StaleDynamicSelection(),
+                IcFileResult<IcRuleSelection>.Failure { Error.Subject: ProfileCompilationIssueCodes.SelectionStale } => StaleDynamicSelection(),
                 IcFileResult<IcRuleSelection>.Failure
                 {
                     Error.Subject:
@@ -86,12 +86,15 @@ internal sealed partial class IcBuiltInFirmwarePublication
     {
         return new(Missing<IcRuleSelection>("Dynamic.ExactPublishedSelection").Refusal with
         {
-            CompilationIssues = [new CompositionIssue("profile.v2.selection.stale", "The declaration does not belong to the current IC selection.")],
+            CompilationIssues = [new CompositionIssue(ProfileCompilationIssueCodes.SelectionStale, "The declaration does not belong to the current IC selection.")],
         });
     }
 
     /// <summary>Explicit diagnostic publications, or default for the captured catalog publications.</summary>
     internal ImmutableArray<IcCatalogRoutePublication> RuntimePublications { get; }
+
+    /// <summary>Shares one resolved feature catalog across queries on this publication.</summary>
+    internal FeatureCatalog Features => _features.Value;
 
     /// <summary>Checks the exact captured catalog and canonical policy association.</summary>
     internal BuiltInFirmwareSourceRefusal? ValidateDeclaredAssociation()
@@ -105,19 +108,27 @@ internal sealed partial class IcBuiltInFirmwarePublication
         {
             return null;
         }
-        ImmutableArray<IcPublishedRoute> routes = _catalog.PublishedRoutes;
-        bool complete = routes.Length == _policy.Value.Routes.Count && routes.All(route =>
-            _policy.Value.Routes.Any(policy => route.RouteId == policy.Identity.RouteId &&
-                route.Publication.Axes == new IcCatalogRouteAxes(policy.Identity.IcId, policy.Identity.WorkflowId,
-                    policy.Identity.IcCountVariant, policy.Identity.MapVariant)));
+        bool complete = _catalog.PublishedRoutes.Length == _policy.Value.Routes.Count &&
+            _catalog.PublishedRoutes.All(route => _policies.Value.TryGetValue(route.RouteId, out CanonicalCapabilityPolicyRoute? policy) &&
+                MatchesAxes(route.Publication.Axes, policy.Identity));
         return complete ? null : new BuiltInFirmwareSourceRefusal(
             BuiltInFirmwareSourceRefusalKind.SelectionRejected, "Routes.CanonicalAssociation");
     }
 
-    /// <summary>Finds the publication with the exact route identity and axes.</summary>
-    internal IcPublishedRoute? FindDynamicPublication(CapabilityRouteIdentity identity)
+    internal CanonicalCapabilityPolicyRoute? FindPolicy(CapabilityRouteIdentity identity)
     {
-        return _catalog.PublishedRoutes.FirstOrDefault(route => route.RouteId == identity.RouteId &&
-            route.Publication.Axes == new IcCatalogRouteAxes(identity.IcId, identity.WorkflowId, identity.IcCountVariant, identity.MapVariant));
+        return _policies.Value.TryGetValue(identity.RouteId, out CanonicalCapabilityPolicyRoute? policy) && policy.Identity == identity ? policy : null;
+    }
+
+    internal (IcPublishedRoute Route, IcCatalogRouteFacts Facts)? FindDynamicPublication(CapabilityRouteIdentity identity)
+    {
+        return _catalog.FindPublishedRoute(identity.RouteId) is { } row && MatchesAxes(row.Facts.Axes, identity)
+            ? row : null;
+    }
+
+    private static bool MatchesAxes(IcCatalogRouteAxes axes, CapabilityRouteIdentity identity)
+    {
+        return axes.IcId == identity.IcId && axes.WorkflowId == identity.WorkflowId &&
+            axes.IcCountVariant == identity.IcCountVariant && axes.MapVariant == identity.MapVariant;
     }
 }

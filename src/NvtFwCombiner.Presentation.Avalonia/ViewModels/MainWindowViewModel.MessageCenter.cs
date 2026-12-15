@@ -9,23 +9,28 @@ internal sealed partial class MainWindowViewModel
     public MessageCenterViewModel MessageCenter { get; }
 
     public bool HasMergeBuildBlocker => !Merge.CanBuildMerge &&
-        (MessageCenter.IsGlobalBuildBlocked || Merge.GeneralMergeAdmission is { IsAdmitted: false } || Merge.PrimaryBuildBlocker is not null);
+        HasBuildBlocker(Merge.GeneralMergeAdmission, Merge.PrimaryBuildBlocker);
 
     public string MergeBuildBlockerText => HasMergeBuildBlocker ? MergeBuildBlockerCard.AutomationText : string.Empty;
 
     public IssueCardViewModel MergeBuildBlockerCard => CreateBuildBlockerCard(Merge.BuildAvailability, Merge.MergeSlots, Merge.GeneralMergeAdmission);
 
     public bool HasReplaceBuildBlocker => !Replace.CanBuildReplace &&
-        (MessageCenter.IsGlobalBuildBlocked || Replace.GeneralReplaceAdmission is { IsAdmitted: false } || Replace.PrimaryBuildBlocker is not null);
+        HasBuildBlocker(admission: null, Replace.PrimaryBuildBlocker);
 
     public string ReplaceBuildBlockerText => HasReplaceBuildBlocker ? ReplaceBuildBlockerCard.AutomationText : string.Empty;
 
-    public IssueCardViewModel ReplaceBuildBlockerCard => CreateBuildBlockerCard(Replace.BuildAvailability, Replace.ReplaceSlots, Replace.GeneralReplaceAdmission);
+    public IssueCardViewModel ReplaceBuildBlockerCard => CreateBuildBlockerCard(Replace.BuildAvailability, Replace.ReplaceSlots, admission: null);
+
+    private bool HasBuildBlocker(GeneralAuthoringAdmissionResult? admission, CapabilityActionBlocker? primary)
+    {
+        return IsGlobalBuildBlocked() || admission is { IsAdmitted: false } || primary is not null;
+    }
 
     private IssueCardViewModel CreateBuildBlockerCard(CapabilityActionAvailability availability, IEnumerable<FirmwareSlotViewModel> slots,
-        GeneralAuthoringAdmissionResult? admission = null)
+        GeneralAuthoringAdmissionResult? admission)
     {
-        return IssueCardViewModel.FromBuildAvailability(availability, slots, Text, MessageCenter.IsGlobalBuildBlocked, MessageCenter.GlobalBuildBlockerText, admission);
+        return IssueCardViewModel.FromBuildAvailability(availability, slots, Text, IsGlobalBuildBlocked(), MessageCenter.GlobalBuildBlockerText, admission);
     }
 
     private bool IsGlobalBuildBlocked()
@@ -46,12 +51,10 @@ internal sealed partial class MainWindowViewModel
         (bool succeeded, string errorMessage) =
             await MessageCenter.ReloadExternalEnvironmentAfterConfigurationAsync(cancellationToken);
         await RefreshRuntimeReadinessAfterPublicationAsync(cancellationToken);
-        if (succeeded)
+        if (!succeeded)
         {
-            return;
+            throw new InvalidOperationException(errorMessage);
         }
-
-        throw new InvalidOperationException(errorMessage);
     }
 
     private void MessageCenterDiagnosticsChanged(bool catalogPublicationChanged)
@@ -63,7 +66,6 @@ internal sealed partial class MainWindowViewModel
         }
 
         PresentationObserver.Invoke(() => RefreshCommandState(refreshReplaceReadiness: false));
-        NotifyBuildBlockerStateChanged();
     }
 
     private void NotifyBuildBlockerStateChanged()
@@ -76,9 +78,7 @@ internal sealed partial class MainWindowViewModel
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReplaceBuildBlockerCard)));
     }
 
-    private void MessageCenter_OnPropertyChanged(
-        object? sender,
-        PropertyChangedEventArgs e)
+    private void MessageCenter_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         OnPropertyChanged(nameof(MessageCenter));
         if (e.PropertyName == nameof(MessageCenterViewModel.IsOpen))

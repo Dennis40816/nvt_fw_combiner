@@ -1,6 +1,6 @@
 # ADR 0014: Raw Binary Utility Editor
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-07-11
 - Risk class: R2
 - Supersedes: the Hex Editor UI integration portions of ADR 0009; the General Replace virtual-patch core and CLI contract remain accepted.

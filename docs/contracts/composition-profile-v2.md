@@ -290,17 +290,17 @@ bound family snapshot; generic lowercase IDs cannot represent firmware-family me
 2.4 schema snapshots remain immutable and retain their original identifier grammar.
 
 Schema 2.6 adds the map-bound `runtime-reference-replace` context from
-[ADR 0020](../adr/0020-v2-runtime-reference-replace.md). Its original shape is restricted to declarative General
-Replace: one exact singleton reference image, one unnormalized per-binding auxiliary source, a
+[ADR 0020](../adr/0020-v2-runtime-reference-replace.md). The original declarative candidate used
+one exact singleton reference image, one unnormalized per-binding auxiliary source, a
 runtime-capacity output cloned from the reference, declared physical region access, and no static
 views, metadata, operations, validations, or processors. The typed runtime request supplies only
 concrete immutable binding ids, their declared profile slot ids, exact binding lengths, and explicit
 mappings. Only the unique singleton `reference-image` binding selects map capacity; auxiliary bindings
 never select a map, and zero or multiple exact-capacity map candidates reject the request. The request
 has no caller-selected capacity override, and every compiled binding id must match the Application
-binding identity retained in reports and preview approval. This context remains candidate-only until
-its runtime routing and firmware evidence gates are closed; ADR 0055 records closure for the exact
-owner-approved CtrlRAM routes while General Replace remains independently gated.
+binding identity retained in reports and preview approval. The original candidate has been retired.
+Only CtrlRAM Replace uses this context. ADR 0055 records closure for the exact
+owner-approved CtrlRAM routes.
 
 Schema 2.7 retains every 2.6 declaration and permits a `legacy-combiner-v1` stage to declare zero
 `stagedArtifactBindings` when it uses only `stagedSourceBindings`. This does not grant an implicit
@@ -352,7 +352,7 @@ request omits the declared stage. One or many TP-touching mappings append the st
 all mappings; TP authoring without that closed stage fails. Processor allowed-write views have separate
 processor authority: they must be declared in the profile and permitted by the canonical physical map,
 but a `hidden` or `read-only` authoring rule remains denied to the user. This permits reviewed Header/CRC
-writes without exposing those ranges as General Replace mapping targets. Schema 2.9 adds compilation
+writes without exposing those ranges as user mapping targets. Schema 2.9 adds compilation
 authority only; it does not register a UI/CLI route, promote support, or replace Legacy Combiner golden
 and firmware-owner review.
 

@@ -4,180 +4,67 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
-/// <summary>
-/// Projects the already versioned Saved Rule v2 initializer and mapping fragments into the one
-/// canonical General Merge draft used by manual CLI, Preview, and Build.
-/// </summary>
+/// <summary>Projects one admitted Saved Rule v2 document into its inspection result.</summary>
 internal static partial class SavedRuleV2GeneralMergeDraftLoader
 {
-    internal static SavedRuleV2DraftLoadResult<GeneralMergeDraftState> Load(
-        string path,
-        IReadOnlyDictionary<string, string> slotsById,
-        SavedRuleV2GeneralMergeAdmissionContext admissionContext)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        ArgumentNullException.ThrowIfNull(slotsById);
-        ArgumentNullException.ThrowIfNull(admissionContext);
-        return LoadFile(
-            path,
-            root => Parse(root, slotsById, admissionContext),
-            Failed);
-    }
-
-    private static SavedRuleV2DraftLoadResult<GeneralMergeDraftState> Parse(
+    internal static SavedRuleV2InspectionResult Load(
         JsonElement root,
-        IReadOnlyDictionary<string, string> slotsById,
         SavedRuleV2GeneralMergeAdmissionContext admissionContext)
     {
+        ArgumentNullException.ThrowIfNull(admissionContext);
         SavedCompositionRuleV2AdmissionResult admission =
             SavedCompositionRuleV2Admission.ValidateGeneralMerge(
                 root,
                 admissionContext);
-        if (!admission.IsValid)
-        {
-            return new SavedRuleV2DraftLoadResult<GeneralMergeDraftState>(
-                null,
-                admission.ParentBinding,
-                null,
-                null,
-                admission.Issues);
-        }
-
-        HashSet<string> declaredSlots = ReadSlotTemplateIds(root, []);
-        declaredSlots.UnionWith(admissionContext.InputPolicies.Select(static policy => policy.SlotId));
-        foreach (string slotId in slotsById.Keys)
-        {
-            if (!declaredSlots.Contains(slotId))
-            {
-                return Failed(Issue(
-                    SavedRuleIssueCodes.MappingRowSourceReference,
-                    $"Saved Rule v2 supplied slot '{slotId}' is not declared by the rule or its exact Parent.",
-                    "$.slotTemplates"));
-            }
-        }
-
-        SavedRuleV2MappingProjection? projection = ProjectMappings(
-            root,
-            slotsById,
-            targetRegions: null,
-            admission.ParentBinding!,
-            out IReadOnlyList<SavedRuleValidationIssue> issues);
-        return projection is null
-            ? new SavedRuleV2DraftLoadResult<GeneralMergeDraftState>(
-                null,
-                admission.ParentBinding,
-                null,
-                null,
-                issues)
-            : new SavedRuleV2DraftLoadResult<GeneralMergeDraftState>(
-                new GeneralMergeDraftState(
-                    admission.Initializer!,
-                    projection.Draft),
-                admission.ParentBinding,
-                projection.ExecutionIdentity,
-                projection.ResourcePolicy,
-                []);
+        return admission.IsValid
+            ? ProjectMappings(root, admission.ParentBinding!)
+            : Failed(admission.Issues);
     }
 
-    private static SavedRuleV2MappingProjection? ProjectMappings(
+    private static SavedRuleV2InspectionResult ProjectMappings(
         JsonElement root,
-        IReadOnlyDictionary<string, string> slotsById,
-        IReadOnlyDictionary<string, ByteRange>? targetRegions,
-        SavedRuleV2ParentBinding parentBinding,
-        out IReadOnlyList<SavedRuleValidationIssue> issues)
+        SavedRuleV2ParentBinding parentBinding)
     {
-        List<SavedRuleValidationIssue> issueList = [];
+        List<SavedRuleValidationIssue> issues = [];
         string ruleId = ReadRequiredString(
             root,
             "ruleId",
             "$.ruleId",
-            issueList);
+            issues);
         string ruleVersion = ReadRequiredString(
             root,
             "ruleVersion",
             "$.ruleVersion",
-            issueList);
+            issues);
         GeneralMappingDraftRow[] rows = ReadMappings(
             root,
-            slotsById,
-            ReadSlotTemplateIds(root, issueList),
-            targetRegions,
+            ReadSlotTemplateIds(root, issues),
             ruleId,
             ruleVersion,
-            issueList);
-        if (issueList.Count != 0)
+            issues);
+        if (issues.Count != 0)
         {
-            issues = issueList;
-            return null;
+            return Failed(issues);
         }
 
         try
         {
-            SavedRuleExecutionIdentity executionIdentity =
-                CreateExecutionIdentity(
-                    root,
+            return new SavedRuleV2InspectionResult(
+                new SavedRuleExecutionIdentity(
                     ruleId,
                     ruleVersion,
-                    parentBinding);
-            issues = [];
-            return new SavedRuleV2MappingProjection(
+                    SavedCompositionRuleV2ContentHasher.Calculate(root),
+                    parentBinding),
                 new GeneralMappingDraftState(rows),
-                executionIdentity,
-                CreateSavedRuleResourcePolicy(root, executionIdentity, rows));
+                []);
         }
         catch (ArgumentException exception)
         {
-            issueList.Add(Issue(
+            return Failed([Issue(
                 SavedRuleIssueCodes.MappingRowInvalid,
-                $"Saved Rule v2 cannot form one typed General {(targetRegions is null ? "Merge" : "Replace")} draft: {exception.Message}",
-                "$.mappingFragments"));
-            issues = issueList;
-            return null;
+                $"Saved Rule v2 cannot form one typed General Merge draft: {exception.Message}",
+                "$.mappingFragments")]);
         }
-    }
-
-    private sealed record SavedRuleV2MappingProjection(
-        GeneralMappingDraftState Draft,
-        SavedRuleExecutionIdentity ExecutionIdentity,
-        GeneralSavedRuleResourcePolicy ResourcePolicy);
-
-    private static SavedRuleExecutionIdentity CreateExecutionIdentity(
-        JsonElement root,
-        string ruleId,
-        string ruleVersion,
-        SavedRuleV2ParentBinding parent)
-    {
-        return new SavedRuleExecutionIdentity(
-            ruleId,
-            ruleVersion,
-            SavedCompositionRuleV2ContentHasher.Calculate(root),
-            parent);
-    }
-
-    private static GeneralSavedRuleResourcePolicy CreateSavedRuleResourcePolicy(
-        JsonElement root,
-        SavedRuleExecutionIdentity executionIdentity,
-        IReadOnlyList<GeneralMappingDraftRow> rows)
-    {
-        JsonElement accessEnvelope = root.GetProperty("accessEnvelope");
-        GeneralResourceLimits technical =
-            GeneralAuthoringTechnicalLimits.Default;
-        return new GeneralSavedRuleResourcePolicy(
-            executionIdentity,
-            new GeneralResourceLimits(
-                accessEnvelope.GetProperty("maximumMappingCount").GetInt32(),
-                accessEnvelope.GetProperty("maximumTotalWriteBytes").GetInt64(),
-                technical.MaximumFileBytes,
-                technical.MaximumSafeMaterializationBytes,
-                rows
-                    .Where(static row =>
-                        row.Source.Kind ==
-                        GeneralMappingSourceKind.FileArtifact)
-                    .Select(static row =>
-                        new GeneralSlotLengthLimits(
-                            row.MappingId,
-                            minimumBytes: 1,
-                            maximumBytes: int.MaxValue))));
     }
 
     private static HashSet<string> ReadSlotTemplateIds(
@@ -227,9 +114,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
 
     private static GeneralMappingDraftRow[] ReadMappings(
         JsonElement root,
-        IReadOnlyDictionary<string, string> slotsById,
         IReadOnlySet<string> slotTemplateIds,
-        IReadOnlyDictionary<string, ByteRange>? targetRegions,
         string ruleId,
         string ruleVersion,
         List<SavedRuleValidationIssue> issues)
@@ -263,9 +148,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
             TryAddMapping(
                 fragment,
                 path,
-                slotsById,
                 slotTemplateIds,
-                targetRegions,
                 ruleId,
                 ruleVersion,
                 rows,
@@ -286,9 +169,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
     private static void TryAddMapping(
         JsonElement fragment,
         string path,
-        IReadOnlyDictionary<string, string> slotsById,
         IReadOnlySet<string> slotTemplateIds,
-        IReadOnlyDictionary<string, ByteRange>? targetRegions,
         string ruleId,
         string ruleVersion,
         List<GeneralMappingDraftRow> rows,
@@ -304,17 +185,14 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
             "operationKind",
             $"{path}.operationKind",
             issues);
-        bool isReplace = targetRegions is not null;
-        string expectedOperationKind = isReplace
-            ? SavedRuleSchemaTokens.OperationKindReplaceRange
-            : SavedRuleSchemaTokens.OperationKindCopyRange;
+        const string expectedOperationKind = SavedRuleSchemaTokens.OperationKindCopyRange;
         if (!StringComparer.Ordinal.Equals(
                 operationKind,
                 expectedOperationKind))
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.OperationFragmentKindUnsupported,
-                $"General {(isReplace ? "Replace" : "Merge")} Saved Rule v2 mappings must use {expectedOperationKind}.",
+                $"General Merge Saved Rule v2 mappings must use {expectedOperationKind}.",
                 $"{path}.operationKind"));
         }
 
@@ -338,18 +216,11 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
             "targetRegionId",
             $"{path}.targetRegionId",
             issues);
-        ByteRange targetRegion = default;
-        if (isReplace
-                ? !targetRegions!.TryGetValue(targetRegionId, out targetRegion)
-                : !StringComparer.Ordinal.Equals(
-                    targetRegionId,
-                    GeneralMergeIds.OutputRegionId))
+        if (!StringComparer.Ordinal.Equals(targetRegionId, GeneralMergeIds.OutputRegionId))
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.MappingRowTargetRegionUnsupported,
-                isReplace
-                    ? $"General Replace Saved Rule v2 target region '{targetRegionId}' is not writable by its exact Parent."
-                    : $"Current General Merge supports only target region '{GeneralMergeIds.OutputRegionId}'.",
+                $"Current General Merge supports only target region '{GeneralMergeIds.OutputRegionId}'.",
                 $"{path}.targetRegionId"));
         }
 
@@ -358,16 +229,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
             path,
             slotTemplateIds,
             issues);
-        string? sourcePath = null;
-        if (slotId.Length == 0 ||
-            !slotsById.TryGetValue(slotId, out sourcePath))
-        {
-            issues.Add(Issue(
-                SavedRuleIssueCodes.MappingRowSourceReference,
-                $"Saved Rule v2 mapping '{fragmentId}' requires --slot {slotId}=<path>.",
-                $"{path}.sourceSlot"));
-        }
-
         if (!TryReadRange(
                 fragment,
                 "sourceRange",
@@ -387,10 +248,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         ByteRange targetRange;
         try
         {
-            targetRange = new ByteRange(
-                checked(
-                    (isReplace ? targetRegion.Start : 0) +
-                    targetOffset),
+            targetRange = new ByteRange(targetOffset,
                 sourceRange.Length);
         }
         catch (Exception exception) when (
@@ -409,13 +267,10 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
             $"{path}.reason",
             issues);
         if (fragmentId.Length == 0 ||
-            sourcePath is null ||
+            slotId.Length == 0 ||
             operationKind != expectedOperationKind ||
             overlapPolicy != SavedRuleSchemaTokens.MappingOverlapReject ||
-            (isReplace
-                ? !targetRegion.Contains(targetRange)
-                : targetRegionId !=
-                  GeneralMergeIds.OutputRegionId) ||
+            targetRegionId != GeneralMergeIds.OutputRegionId ||
             reason.Length == 0)
         {
             return;
@@ -425,19 +280,15 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         {
             rows.Add(new GeneralMappingDraftRow(
                 fragmentId,
-                isReplace
-                    ? ExplicitMappingOperationKind.ReplaceRange
-                    : ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File(sourcePath),
+                ExplicitMappingOperationKind.CopyRange,
+                GeneralMappingSource.File(slotId),
                 sourceRange,
                 CompositionAddressSpaceIds.OutputImage,
                 targetRange,
                 OverlapPolicy.Reject,
                 alignment: 1,
                 reason,
-                isReplace
-                    ? null
-                    : GeneralMergeIds.OutputRegionId,
+                GeneralMergeIds.OutputRegionId,
                 OperationProvenance.SavedRule(ruleId, ruleVersion),
                 GeneralMappingFileRangePreset.SourceSlice));
         }

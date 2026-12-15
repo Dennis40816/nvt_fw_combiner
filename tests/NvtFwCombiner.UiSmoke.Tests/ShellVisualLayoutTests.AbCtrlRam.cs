@@ -59,11 +59,11 @@ public sealed class AbCtrlRamVisualTests(ShellViewModelTestHostFixture fixture)
             Assert.False(a.Bank.IsViewingBankB);
             Assert.Equal("0x00000", a.StartAddress);
             Assert.Equal("0x3FFFF", a.EndAddress);
-            Assert.NotEmpty(a.LaneLinks);
-            Assert.All(a.LaneLinks, link => Assert.Equal(chinese ? "主 IC" : "Master", link.Lane.Title));
+            Assert.NotEmpty(a.FocusLanes);
+            Assert.All(a.FocusLanes, link => Assert.Equal(chinese ? "主 IC" : "Master", link.Title));
             Assert.Contains(a.RowSegments, static segment => segment.SourceSlotId == "replace-ctrlram-nf" &&
                 segment.SourceLabel == "NF CtrlRAM");
-            long[] aStarts = [.. a.LaneLinks.Select(static link => link.Lane.Start)];
+            long[] aStarts = [.. a.FocusLanes.Select(static link => link.Start)];
             CtrlRamAuthoringDraftState? draft = viewModel.Replace.CurrentCtrlRamDraft;
             AuthoringRevision revision = viewModel.Replace.ReplaceInputAuthoringRevision;
             object? inspection = viewModel.Replace.ReplaceBaseSlot.CurrentInspectionProjection;
@@ -79,8 +79,8 @@ public sealed class AbCtrlRamVisualTests(ShellViewModelTestHostFixture fixture)
             Assert.Equal("0x40000", b.StartAddress);
             Assert.Equal("0x7FFFF", b.EndAddress);
             Assert.Equal(viewModel.Text.FormatCtrlRamBankView(true, false), b.Bank.BankBLabel);
-            Assert.Equal(aStarts.Select(static start => start + 0x40000), b.LaneLinks.Select(static link => link.Lane.Start));
-            Assert.All(b.LaneLinks.SelectMany(static link => link.Lane.Ranges),
+            Assert.Equal(aStarts.Select(static start => start + 0x40000), b.FocusLanes.Select(static link => link.Start));
+            Assert.All(b.FocusLanes.SelectMany(static link => link.Ranges),
                 static range => Assert.False(range.IsSelectedForWrite));
             Assert.Same(draft, viewModel.Replace.CurrentCtrlRamDraft);
             Assert.Equal(revision, viewModel.Replace.ReplaceInputAuthoringRevision);
@@ -95,8 +95,6 @@ public sealed class AbCtrlRamVisualTests(ShellViewModelTestHostFixture fixture)
             Assert.Equal("0x00000", Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).StartAddress);
             viewModel.WorkflowSession.SelectedIc = "NT51926";
             await viewModel.Replace.Inspection.ActiveTask;
-            Assert.Contains(ExperienceIds.GeneralReplace, viewModel.Replace.ReplaceModeChoices);
-            viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
             Assert.False(viewModel.Replace.HasCtrlRamBankView);
             Assert.Null(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Bank);
             viewModel.WorkflowSession.SelectedIc = "NT51929";
@@ -132,8 +130,8 @@ public sealed class AbCtrlRamVisualTests(ShellViewModelTestHostFixture fixture)
             Assert.Null(full.Bank);
             Assert.Equal("0x00000", full.StartAddress);
             Assert.Equal("0x7FFFF", full.EndAddress);
-            Assert.Contains(full.LaneLinks, static link => link.Lane.EndExclusive <= 0x40000);
-            Assert.Contains(full.LaneLinks, static link => link.Lane.Start >= 0x40000);
+            Assert.Contains(full.FocusLanes, static link => link.EndExclusive <= 0x40000);
+            Assert.Contains(full.FocusLanes, static link => link.Start >= 0x40000);
             viewModel.Replace.IsViewingCtrlRamBankB = true;
             Assert.False(viewModel.Replace.IsViewingCtrlRamBankB);
             await viewModel.WorkflowSession.ClearSlotFileCommand.ExecuteAsync(CompositionSlotIds.ReplaceBase);
@@ -223,7 +221,7 @@ public sealed class AbCtrlRamVisualTests(ShellViewModelTestHostFixture fixture)
             Assert.True(confirm.IsEffectivelyVisible);
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            using global::Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
+            using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
             Assert.NotNull(frame);
             string? output = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
             if (output is not null)

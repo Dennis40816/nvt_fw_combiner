@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.Launcher.Repository;
 using NvtFwCombiner.Application.VersionManagement;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
@@ -600,7 +601,7 @@ public sealed class FileSystemManagedInstallationRootProbe : IManagedInstallatio
         out string normalized)
     {
         normalized = string.Empty;
-        if (!ManagedPathSafety.TryNormalizeExactAbsolutePath(value, out string root))
+        if (!RepositoryPathSafety.TryNormalizeExactAbsolutePath(value, out string root))
         {
             return ManagedInstallationRootStatus.InvalidDestination;
         }
@@ -622,7 +623,7 @@ public sealed class FileSystemManagedInstallationRootProbe : IManagedInstallatio
             }
             if (existing is null ||
                 (File.GetAttributes(existing) & FileAttributes.Directory) == 0 ||
-                ManagedPathSafety.HasReparseComponent(existing))
+                RepositoryPathSafety.HasReparseComponent(existing))
             {
                 return ManagedInstallationRootStatus.InvalidDestination;
             }

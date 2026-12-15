@@ -13,7 +13,8 @@ internal sealed record MemoryLayoutProjectedFacts(
     MemoryLayoutFactSet<MemoryLayoutReadOnlyRange> ReadOnlyRanges,
     MemoryLayoutFactSet<MemoryLayoutVersionLocation> DpVersionLocations,
     MemoryLayoutFactSet<CompositionOperation> Steps,
-    MemoryLayoutFactSet<MemoryLayoutOutputWrite> OutputWrites);
+    MemoryLayoutFactSet<MemoryLayoutOutputWrite> OutputWrites,
+    MemoryLayoutFactSet<MemoryLayoutInputArea>? InputAreas = null);
 
 /// <summary>Read-only translation of compiled access, operations and already-resolved metadata facts.</summary>
 internal static class MemoryLayoutFactProjection
@@ -23,10 +24,11 @@ internal static class MemoryLayoutFactProjection
         FirmwareMapGeometry? map, string addressSpaceId, long capacity,
         Func<string, ByteRange, IReadOnlyList<ByteRange>>? findOutputLocations = null,
         CompiledComposition? compiledOverlay = null,
-        MemoryLayoutFactSet<MemoryLayoutOutputWrite>? outputWrites = null)
+        MemoryLayoutFactSet<MemoryLayoutOutputWrite>? outputWrites = null,
+        MemoryLayoutFactSet<MemoryLayoutInputArea>? inputAreas = null)
     {
         return new(
-            ProjectPhysicalReadOnlyRanges(capability.CompiledComposition,
+            ProjectReadOnlyRanges(capability.CompiledComposition,
                 map, addressSpaceId, capacity),
             ProjectDpVersionLocations(capability, authoring, addressSpaceId, capacity, findOutputLocations),
             compiledOverlay is null
@@ -34,16 +36,66 @@ internal static class MemoryLayoutFactProjection
                     MemoryLayoutFactUnavailableReason.CompiledPlanNotResolved)
                 : MemoryLayoutFactSet<CompositionOperation>.Known(compiledOverlay.Plan.OrderedOperations),
             outputWrites ?? MemoryLayoutFactSet<MemoryLayoutOutputWrite>.Unavailable(
-                MemoryLayoutFactUnavailableReason.CompiledPlanNotResolved));
+                MemoryLayoutFactUnavailableReason.CompiledPlanNotResolved),
+            inputAreas);
+    }
+
+    internal static MemoryLayoutFactSet<MemoryLayoutInputArea> ProjectInputAreas(
+        string experienceId, IReadOnlyList<MemoryLayoutSegment> segments,
+        IReadOnlyDictionary<string, MemoryLayoutContentSource> inputs)
+    {
+        if (experienceId == ExperienceIds.CtrlRamReplace)
+        {
+            return MemoryLayoutFactSet<MemoryLayoutInputArea>.Unavailable(MemoryLayoutFactUnavailableReason.NotDeclared);
+        }
+
+        // ApplyOperations already splits at every input window and final write boundary.
+        var areas = new Dictionary<string, (MemoryLayoutContentSource Input, List<FirmwareAddressedRange> Ranges)>(
+            StringComparer.Ordinal);
+        foreach (MemoryLayoutSegment segment in segments)
+        {
+            MemoryLayoutContentSource? input = segment.ContentSource;
+            if (input is null && experienceId == ExperienceIds.StandardMerge)
+            {
+                // The narrowest covering window gets the display share, so a whole-file LDC does not hide DP and TP.
+                // On a tie the later window wins. All contributors stay on the segment.
+                long width = long.MaxValue;
+                foreach (ExclusiveMergeSlot slot in segment.ContributingOperations.SelectMany(static step => step.ExclusiveMergeSlots))
+                {
+                    if (slot.DestinationRange.Contains(segment.Range) && slot.DestinationRange.Length <= width &&
+                        inputs.TryGetValue(slot.SourceSpaceId, out MemoryLayoutContentSource? window))
+                    {
+                        input = window;
+                        width = slot.DestinationRange.Length;
+                    }
+                }
+            }
+            if (input is null)
+            {
+                continue;
+            }
+            if (!areas.TryGetValue(input.SourceSlotId, out (MemoryLayoutContentSource Input, List<FirmwareAddressedRange> Ranges) area))
+            {
+                area = (input, []);
+                areas.Add(input.SourceSlotId, area);
+            }
+            ByteRange range = segment.Range;
+            if (area.Ranges.Count > 0 && area.Ranges[^1].Range.EndExclusive == range.Start)
+            {
+                range = ByteRange.FromStartEndExclusive(area.Ranges[^1].Range.Start, range.EndExclusive);
+                area.Ranges.RemoveAt(area.Ranges.Count - 1);
+            }
+            area.Ranges.Add(new FirmwareAddressedRange(segment.AddressSpaceId, range));
+        }
+
+        // AB lists both TP inputs before the optional LDC, whose primary window precedes TPB in flash.
+        return MemoryLayoutFactSet<MemoryLayoutInputArea>.Known(areas.Values
+            .OrderBy(area => experienceId == ExperienceIds.AbMerge && area.Input.ArtifactKind == MemoryArtifactKind.Ldc)
+            .ThenBy(static area => area.Ranges[0].Range.Start)
+            .Select(static area => new MemoryLayoutInputArea(area.Input, area.Ranges)));
     }
 
     internal static MemoryLayoutFactSet<MemoryLayoutReadOnlyRange> ProjectReadOnlyRanges(
-        CompiledComposition composition, FirmwareImageMap? map, string addressSpaceId, long capacity)
-    {
-        return ProjectPhysicalReadOnlyRanges(composition, map?.Geometry, addressSpaceId, capacity);
-    }
-
-    private static MemoryLayoutFactSet<MemoryLayoutReadOnlyRange> ProjectPhysicalReadOnlyRanges(
         CompiledComposition composition, FirmwareMapGeometry? map, string addressSpaceId, long capacity)
     {
         // This context retains AB Merge access for layout authority, not active Replace authoring.

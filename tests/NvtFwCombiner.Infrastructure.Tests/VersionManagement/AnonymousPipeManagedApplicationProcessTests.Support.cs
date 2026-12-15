@@ -3,9 +3,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using System.Diagnostics.CodeAnalysis;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
-using NvtFwCombiner.Platform.Processes;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
@@ -127,8 +127,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
 
     internal static async Task<int> WaitForProcessMarkerAsync(string marker)
     {
-        long deadline = Environment.TickCount64 + 5_000;
-        while (Environment.TickCount64 < deadline)
+        using CancellationTokenSource guard = new(ManagedLauncherEntryCoordinator.StartupHangGuard);
+        while (!guard.IsCancellationRequested)
         {
             try
             {

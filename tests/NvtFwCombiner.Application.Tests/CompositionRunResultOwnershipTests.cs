@@ -14,6 +14,7 @@ public sealed class CompositionRunResultOwnershipTests
     [Fact]
     public void PublishedEvidenceHasNoSetter()
     {
+        Assert.Empty(typeof(CompositionRunResult).GetConstructors());
         string[] evidenceProperties =
         [
             nameof(CompositionRunResult.Report),
@@ -30,6 +31,16 @@ public sealed class CompositionRunResultOwnershipTests
         }
     }
 
+    /// <summary>Publishing the Domain result detaches the bytes from the writer's buffer.</summary>
+    [Fact]
+    public void PublishedOutputSurvivesSourceBufferReuse()
+    {
+        byte[] buffer = [0xAB, 0xCD];
+        var published = CompositionExecutionResult.Succeeded(buffer, []);
+        Array.Clear(buffer);
+        Assert.Equal([0xAB, 0xCD], published.OutputBytes.ToArray());
+    }
+
     /// <summary>Application publication retains the Domain-owned immutable output without a second full copy.</summary>
     [Fact]
     public async Task PreviewPublishesOneImmutableLargeOutput()
@@ -44,8 +55,8 @@ public sealed class CompositionRunResultOwnershipTests
         CompositionRunRequest request = CreateRequest(OutputByteCount);
 
         long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
-        CompositionRunResult result = await service.PreviewAsync(
-            request,
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            request, build: false,
             TestContext.Current.CancellationToken);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
 
@@ -66,7 +77,7 @@ public sealed class CompositionRunResultOwnershipTests
                 ["ownership-input-artifact"] = [0],
             }),
             new FakeClock([StartedAtUtc, StartedAtUtc.AddSeconds(1)]));
-        return service.PreviewAsync(CreateRequest(outputByteCount), CancellationToken.None);
+        return service.PreviewOrBuildAsync(CreateRequest(outputByteCount), build: false, CancellationToken.None);
     }
 
     private static CompositionRunRequest CreateRequest(int outputByteCount)

@@ -21,7 +21,6 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Empty(viewModel.Merge.MergeSlots);
         Assert.Empty(viewModel.Replace.ReplaceSlots);
         Assert.Empty(viewModel.Merge.GeneralMergeMappings);
-        Assert.Empty(viewModel.Replace.GeneralReplaceMappings);
         Assert.Null(viewModel.LoadedHexEditorWorkspace);
 
         viewModel.ShowMergeCommand.Execute(null);
@@ -31,7 +30,6 @@ public sealed partial class ShellNavigationSystemTests
         Assert.NotEmpty(viewModel.Merge.GeneralMergeOutputFillByte);
         Assert.NotEmpty(viewModel.Merge.MergeSlots);
         _ = Assert.Single(viewModel.Merge.GeneralMergeMappings);
-        _ = Assert.Single(viewModel.Replace.GeneralReplaceMappings);
     }
 
     /// <summary>Verifies Settings opens as an application modal without becoming workflow navigation.</summary>
@@ -357,7 +355,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal("NT51926", viewModel.WorkflowSession.SelectedIc);
 
         using var golden = StandardMergeGoldenManifest.Load();
-        string tpPath = golden.ManifestPath(golden.CaseByIc("51926").GetProperty("inputs").GetProperty("tp-input"));
+        string tpPath = golden.ManifestPath(golden.CaseByIc("51926", "nt51926-gen-flash").GetProperty("inputs").GetProperty("tp-input"));
         viewModel.SetSlotFile("merge-tp", tpPath);
 
         Assert.False(viewModel.WorkflowSession.IsFirmwareNumberMismatchModalOpen);

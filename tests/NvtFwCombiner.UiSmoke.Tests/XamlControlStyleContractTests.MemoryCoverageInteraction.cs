@@ -7,7 +7,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
-using NvtFwCombiner.Presentation.Avalonia.Behaviors;
+using Nvt.Core.Avalonia.Focus;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -27,14 +27,14 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("NfcAccentStrongBrush",
             ExtractStyle(styles, "Border.outputLayoutBlock.active"), StringComparison.Ordinal);
         Assert.Contains("NfcMemoryInteractionSurfaceBrush",
-            ExtractStyle(styles, "Border.outputLayoutPin.active"), StringComparison.Ordinal);
+            ExtractStyle(styles, "Button.outputLayoutEntry.active"), StringComparison.Ordinal);
 
         string themeTokens = ReadPresentationFile("Styles/ThemeTokens.axaml");
         Assert.Contains("x:Key=\"NfcMemoryInteractionSurfaceBrush\" Color=\"#EEF5FF\"", themeTokens, StringComparison.Ordinal);
         Assert.Contains("x:Key=\"NfcMemoryInteractionSurfaceBrush\" Color=\"#1B3150\"", themeTokens, StringComparison.Ordinal);
 
         using OutputLayoutPanelTestHost host = new(dark: useDarkTheme);
-        Button row = host.Row("1");
+        Button row = host.Lines[0];
         Assert.True(row.Focus(NavigationMethod.Tab));
         host.Layout();
         ContentPresenter presenter = Assert.Single(row.GetVisualDescendants().OfType<ContentPresenter>(),
@@ -46,16 +46,16 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal(2, outline.StrokeThickness);
         AssertOutputLayoutBrush(outline.Stroke, "NfcAccentBorderStrongBrush", useDarkTheme);
         host.Key(Key.Enter, PhysicalKey.Enter);
-        Assert.True(OutputLayoutPanelTestHost.Body(row).IsVisible);
+        Assert.True(host.Inline.IsVisible);
 
         foreach (bool reducedMotion in new[] { false, true })
         {
             host.Panel.ReducedMotion = reducedMotion;
             host.Layout();
             Assert.Equal(reducedMotion, row.Classes.Contains("reducedMotion"));
-            Assert.True(OutputLayoutPanelTestHost.Body(row).IsVisible);
+            Assert.True(host.Inline.IsVisible);
             Assert.True(row.IsFocused);
-            Assert.All(host.Bar.Children.Concat(host.Pins.Children), static control =>
+            Assert.All(host.Bar.Children.Concat(host.Lines), static control =>
             {
                 Assert.Null(control.Transitions);
                 Assert.True(control.RenderTransform is null || control.RenderTransform.Value.IsIdentity);
@@ -66,54 +66,35 @@ public sealed partial class XamlControlStyleContractTests
     /// <summary>Hover and focus emphasize every panel block in both themes without changing address bounds.</summary>
     [AvaloniaTheory]
     [InlineData(false, 0)]
-    [InlineData(false, 1)]
     [InlineData(false, 2)]
     [InlineData(true, 0)]
-    [InlineData(true, 1)]
     [InlineData(true, 2)]
     public void OutputLayoutHighlightPreservesAddressGeometry(bool useDarkTheme, int activeSegmentIndex)
     {
         using OutputLayoutPanelTestHost host = new(dark: useDarkTheme);
         Border block = Assert.IsType<Border>(host.Bar.Children[activeSegmentIndex]);
-        Border pin = Assert.IsType<Border>(host.Pins.Children[activeSegmentIndex]);
-        string pinLabel = (activeSegmentIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        Button row = host.Row(pinLabel);
-        if (activeSegmentIndex == 1)
-        {
-            host.Click(host.Group(OutputLayoutGroupKind.NotWritten));
-        }
+        Button entry = host.Lines[activeSegmentIndex == 0 ? 0 : 1];
+        Border rowSurface = host.Mapping(activeSegmentIndex);
         Rect[] restingBounds = [.. host.Bar.Children.Select(static control => control.Bounds)];
-        host.Window.MouseMove(host.Bounds(block).Center, RawInputModifiers.None);
+        host.Window.MouseMove(host.Bounds(entry).Center, RawInputModifiers.None);
         host.Layout();
-        Assert.Contains("active", block.Classes);
-        Assert.Contains("active", pin.Classes);
-        Border rowSurface = Assert.Single(row.GetVisualDescendants().OfType<Border>(),
-            static border => border.Classes.Contains("outputLayoutRow"));
+        Assert.Contains("active", entry.Classes);
+        Assert.True(host.Inline.IsVisible);
         AssertOutputLayoutBrush(rowSurface.Background, "NfcMemoryInteractionSurfaceBrush", useDarkTheme);
-        AssertOutputLayoutBrush(pin.Background, "NfcMemoryInteractionSurfaceBrush", useDarkTheme);
-        AssertOutputLayoutBrush(block.BorderBrush, "NfcAccentStrongBrush", useDarkTheme);
-        Assert.Equal(new Thickness(2), block.BorderThickness);
-        Assert.False(OutputLayoutPanelTestHost.Body(row).IsVisible);
-
-        host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
-        Assert.True(block.Focus(NavigationMethod.Tab));
-        host.Layout();
-        Assert.Contains("active", block.Classes);
-        Assert.Contains("active", rowSurface.Classes);
-        AssertOutputLayoutBrush(block.BorderBrush, "NfcAccentStrongBrush", useDarkTheme);
+        AssertOutputLayoutBrush(entry.Background, "NfcMemoryInteractionSurfaceBrush", useDarkTheme);
         Assert.Equal(restingBounds, host.Bar.Children.Select(static control => control.Bounds).ToArray());
         Assert.True(block.RenderTransform is null || block.RenderTransform.Value.IsIdentity);
-        Assert.True(block.Focusable);
+        Assert.False(block.Focusable);
         Assert.False(FocusToolTipBehavior.GetIsEnabled(block));
         Assert.Null(ToolTip.GetTip(block));
-        Rect rowBounds = row.Bounds;
-        Rect[] textBounds = [.. row.GetVisualDescendants().OfType<TextBlock>().Select(static text => text.Bounds)];
+        Rect rowBounds = entry.Bounds;
+        Rect[] textBounds = [.. entry.GetVisualDescendants().OfType<TextBlock>().Select(static text => text.Bounds)];
         host.Window.Resources["NfcMemoryInteractionSurfaceBrush"] = Brushes.Magenta;
         host.Layout();
         Assert.Equal(Colors.Magenta, Assert.IsType<ISolidColorBrush>(rowSurface.Background, exactMatch: false).Color);
-        Assert.Equal(Colors.Magenta, Assert.IsType<ISolidColorBrush>(pin.Background, exactMatch: false).Color);
-        Assert.Equal(rowBounds, row.Bounds);
-        Assert.Equal(textBounds, row.GetVisualDescendants().OfType<TextBlock>().Select(static text => text.Bounds).ToArray());
+        Assert.Equal(Colors.Magenta, Assert.IsType<ISolidColorBrush>(entry.Background, exactMatch: false).Color);
+        Assert.Equal(rowBounds, entry.Bounds);
+        Assert.Equal(textBounds, entry.GetVisualDescendants().OfType<TextBlock>().Select(static text => text.Bounds).ToArray());
         Assert.Equal(restingBounds, host.Bar.Children.Select(static control => control.Bounds).ToArray());
         using Avalonia.Media.Imaging.Bitmap? frame = host.Window.GetLastRenderedFrame();
         Assert.NotNull(frame);
@@ -139,25 +120,25 @@ public sealed partial class XamlControlStyleContractTests
         Assert.InRange(Math.Abs(restingBounds[1].Width - (host.Bar.Bounds.Width * 0.2)), 0, 0.5);
         Assert.InRange(Math.Abs(restingBounds[2].Width - (host.Bar.Bounds.Width * 0.7)), 0, 0.5);
 
-        host.Click(host.Bar.Children[0]);
-        Button first = host.Row("1");
+        host.Click(host.Lines[0]);
+        Button first = host.Lines[0];
         Assert.True(first.IsFocused);
-        Assert.True(OutputLayoutPanelTestHost.Body(first).IsVisible);
-        Assert.True(host.Bounds(OutputLayoutPanelTestHost.Body(first)).Top >= host.Bounds(first).Bottom);
-        Assert.False(OutputLayoutPanelTestHost.Body(host.Technical("1")).IsVisible);
+        Assert.True(host.Inline.IsVisible);
+        Assert.True(host.Bounds(host.Inline).Top >= host.Bounds(first).Bottom);
+        Assert.False(OutputLayoutPanelTestHost.Body(host.Technical).IsVisible);
         host.Key(Key.Escape, PhysicalKey.Escape);
-        Assert.False(OutputLayoutPanelTestHost.Body(first).IsVisible);
+        Assert.False(host.Inline.IsVisible);
         Assert.True(first.IsFocused);
 
-        Assert.True(host.Pins.Children[1].Focus(NavigationMethod.Tab));
+        Assert.True(host.Lines[1].Focus(NavigationMethod.Tab));
         host.Key(Key.Enter, PhysicalKey.Enter);
-        Assert.True(host.Row("2").IsFocused);
-        Assert.True(OutputLayoutPanelTestHost.Body(host.Row("2")).IsVisible);
+        Assert.True(host.Lines[1].IsFocused);
+        Assert.True(host.Inline.IsVisible);
         host.Key(Key.Escape, PhysicalKey.Escape);
-        Assert.False(OutputLayoutPanelTestHost.Body(host.Row("2")).IsVisible);
+        Assert.False(host.Inline.IsVisible);
         host.Key(Key.Space, PhysicalKey.Space, " ");
-        Assert.True(OutputLayoutPanelTestHost.Body(host.Row("2")).IsVisible);
-        Assert.True(host.Row("2").IsFocused);
+        Assert.True(host.Inline.IsVisible);
+        Assert.True(host.Lines[1].IsFocused);
         Assert.Equal(trackBounds, host.Bounds(host.Bar));
         Assert.Equal(restingBounds, host.Bar.Children.Select(static control => control.Bounds).ToArray());
         Assert.All(host.Panel.GetVisualDescendants().OfType<Control>(),
@@ -189,9 +170,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.False(FocusToolTipBehavior.GetIsEnabled(fill));
             Assert.Null(ToolTip.GetTip(fill));
         });
-        host.Click(host.Bar.Children[0]);
-        Assert.True(host.Row("1").IsFocused);
-        Assert.True(OutputLayoutPanelTestHost.Body(host.Row("1")).IsVisible);
+        host.Click(host.Lines[0]);
+        Assert.True(host.Lines[0].IsFocused);
+        Assert.True(host.Inline.IsVisible);
     }
 
     private static void AssertOutputLayoutBrush(IBrush? actual, string key, bool useDarkTheme)

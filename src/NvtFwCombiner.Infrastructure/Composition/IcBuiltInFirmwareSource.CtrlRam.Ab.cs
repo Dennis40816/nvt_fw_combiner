@@ -31,14 +31,14 @@ internal sealed partial class IcBuiltInFirmwareSource
                 return new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Refused(publicationRefused.Refusal);
             }
             IcCatalogSelectionDeclaration declaration = row.Publication.Selections[0];
-            BuiltInFirmwareSourceResult<IcRuleSelection> selected = _compilation.SelectDynamicDeclaration(identity, declaration, declaration.Facts);
+            BuiltInFirmwareSourceResult<IcRuleSelection> selected = Compilation.SelectDynamicDeclaration(identity, declaration, declaration.Facts, out _);
             if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused selectionRefused)
             {
                 return new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Refused(selectionRefused.Refusal);
             }
             IcRuleSelection local = IcRuleCompiler.SelectBankLocal(_catalog.Value.Require(), selected.Require(), "a-bank",
                 IcNumberSelectionTokens.NumberSelectorTopology(checked((int)IcRuleSelector.ParseInteger(selected.Require().Facts["ic-count"]))));
-            BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan> postbuild = ReadDynamicPostbuild(local, icId);
+            BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan> postbuild = Publication.ReadDynamicPostbuild(local, icId);
             if (postbuild is BuiltInFirmwareSourceResult<LegacyCombinerPostbuildCommandPlan>.Refused postbuildRefused)
             {
                 return new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Refused(postbuildRefused.Refusal);
@@ -66,7 +66,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         {
             return new BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute>.Refused(refused.Refusal);
         }
-        IcPublishedRoute? row = FindDynamicPublication(identity);
+        IcPublishedRoute? row = Publication.FindDynamicPublication(identity)?.Route;
         if (row is null || row.Profiles.Length != 2)
         {
             return Missing<BuiltInAbCtrlRamRoute>("Dynamic.ReferenceBanks.ExactRoute");
@@ -74,11 +74,11 @@ internal sealed partial class IcBuiltInFirmwareSource
         // V2 admits the requested layout before inspecting the reference's native count.
         // A missing layout association is reported only after the reference selections, whose refusal explains it.
         BuiltInFirmwareSourceResult<CanonicalCompiledRoute>? layout = null;
-        if (FindDynamicBankLayouts(identity, row) is [IcPublishedRoute layoutRow])
+        if (Publication.FindDynamicBankLayouts(identity, row) is [IcPublishedRoute layoutRow])
         {
             CapabilityRouteIdentity layoutIdentity = new(identity.IcId, ExperienceIds.AbMerge,
                 layoutRow.Publication.Axes.IcCountVariant, layoutRow.Publication.Axes.MapVariant);
-            layout = _compilation.CompileMapBoundPublication(layoutIdentity,
+            layout = Compilation.CompileMapBoundPublication(layoutIdentity,
                 reference.LengthBytes, [new FirmwareArtifactPayload("dp-ab-input", reference.Bytes)], ["dp-ab-input"],
                 identity.MapVariant, canonicalLayoutTopology || layoutRow.Publication.Axes.IcCountVariant == "selector-free" ? null :
                     IcNumberSelectionTokens.NumberSelectorTopology(checked((int)IcRuleSelector.ParseInteger(
@@ -117,9 +117,9 @@ internal sealed partial class IcBuiltInFirmwareSource
                 }
                 if (inspection is not IcFileResult<int>.Success native)
                 {
-                    nativeCountMismatch ??= IcRuleCompiler.InspectBankCountMismatch(_catalog.Value.Require(), selection, reference);
-                    if (inspection is IcFileResult<int>.Failure failure &&
-                        (referenceError is null || IcRuleCompiler.MatchesBankReferenceNativeCount(_catalog.Value.Require(), selection, reference)))
+                    (CompositionIssue? issue, bool matches) = IcRuleCompiler.InspectBankCounts(_catalog.Value.Require(), selection, reference);
+                    nativeCountMismatch ??= issue;
+                    if (inspection is IcFileResult<int>.Failure failure && (referenceError is null || matches))
                     {
                         referenceError = failure.Error;
                     }
@@ -144,11 +144,9 @@ internal sealed partial class IcBuiltInFirmwareSource
     {
         IcRuleSelection local = IcRuleCompiler.SelectBankLocal(_catalog.Value.Require(), selection, "a-bank",
             IcNumberSelectionTokens.NumberSelectorTopology(nativeCount));
-        return local.Layout.Size.Length is not { } capacity
-            ? Missing<BuiltInAbCtrlRamRoute>("Dynamic.ReferenceBanks.LocalPrefixLength")
-            : new BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute>.Available(new(layout,
-                new ByteRange(0, capacity), nativeCount,
-                requests => _compilation.CompileCtrlRamBanks(identity, row, reference, nativeCount, requests, layout)));
+        return new BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute>.Available(new(layout,
+            new ByteRange(0, local.Layout.Size.Length!.Value), nativeCount,
+            requests => Compilation.CompileCtrlRamBanks(identity, row, reference, nativeCount, requests, layout)));
     }
 
     public AbReferenceValidation ValidateAbReference(CompiledComposition layout, ReadOnlyMemory<byte> reference)
@@ -167,7 +165,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         {
             CapabilityRouteIdentity identity = new(source.MemberId, ExperienceIds.CtrlRamReplace,
                 row.Publication.Axes.IcCountVariant, row.Publication.Axes.MapVariant);
-            if (!FindDynamicBankLayouts(identity, row).Any(candidate =>
+            if (!Publication.FindDynamicBankLayouts(identity, row).Any(candidate =>
                 candidate.Profiles[0].ProfileId == layout.V2Details.ProfileId && candidate.Profiles[0].ProfileVersion == layout.V2Details.ProfileVersion))
             {
                 continue;
@@ -186,9 +184,9 @@ internal sealed partial class IcBuiltInFirmwareSource
                 {
                     return new(true, []);
                 }
-                nativeCountMismatch ??= IcRuleCompiler.InspectBankCountMismatch(_catalog.Value.Require(), available.Value, payload);
-                if (inspected is IcFileResult<int>.Failure failure &&
-                    (referenceError is null || IcRuleCompiler.MatchesBankReferenceNativeCount(_catalog.Value.Require(), available.Value, payload)))
+                (CompositionIssue? issue, bool matches) = IcRuleCompiler.InspectBankCounts(_catalog.Value.Require(), available.Value, payload);
+                nativeCountMismatch ??= issue;
+                if (inspected is IcFileResult<int>.Failure failure && (referenceError is null || matches))
                 {
                     referenceError = failure.Error;
                 }
@@ -201,6 +199,6 @@ internal sealed partial class IcBuiltInFirmwareSource
     private static ImmutableArray<CompositionIssue> BankReferenceIssues(IcFileError? error, string fallback)
     {
         return error is { CompilationIssues.IsEmpty: false } ? error.CompilationIssues
-            : [new CompositionIssue("input.bank-reference.invalid", error?.Subject ?? fallback, CompositionSlotIds.ReplaceBase)];
+            : [new CompositionIssue(CompositionIssueCodes.BankReferenceInvalid, error?.Subject ?? fallback, CompositionSlotIds.ReplaceBase)];
     }
 }

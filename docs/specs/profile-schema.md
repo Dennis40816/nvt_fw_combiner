@@ -43,9 +43,7 @@ firmware-family document. A profile references their stable ids and cannot relax
 | `standard-merge` | Merge | blank | system | fixed |
 | `ab-merge` | Merge | blank | system | fixed |
 | `general-merge` | Merge | blank | advanced | user-defined |
-| `dp-replace` | Replace | reference | dp | constrained |
 | `ctrlram-replace` | Replace | reference | ctrlram | constrained |
-| `general-replace` | Replace | reference | advanced | user-defined |
 
 The table is a product catalog baseline, not an executor enum. New experiences reuse the same orthogonal fields.
 
@@ -74,7 +72,7 @@ NT51928 is the first dual-capacity case. Standard Merge keeps DP and TP
 required. LDC absence selects the shared Initial-Code/TP `0x40000` candidate;
 supplied `ldc-input` selects the LDC-capable `0x80000` candidate and must then
 pass structural validation. Failure blocks and never falls back to absence.
-DP Replace selects those same declared variants from an accepted `0x40000` or
+The retired DP Replace workflow selected those same declared variants from an accepted `0x40000` or
 `0x80000` Reference. Its `initial-code-replacement` and `ldc-replacement`
 group requires one or two applicable selections. On the `0x40000` variant LDC
 is `NotApplicable`, remains visible with the reason that Reference does not

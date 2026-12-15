@@ -122,7 +122,6 @@ public sealed partial class HostInfrastructureBoundaryTests
         string decision = ReadText("docs/adr/0049-unified-preload-lifecycle.md");
         string sizeAdr = ReadText("docs/adr/0021-code-size-ratchet-and-convergence.md");
         string changelog = ReadText("CHANGELOG.md");
-        string codeSizePolicy = ReadText("scripts/code_size_policy.py");
         string mainWindow = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/MainWindow.axaml.cs");
         string preloadSession = ReadText(
@@ -143,8 +142,6 @@ public sealed partial class HostInfrastructureBoundaryTests
             "src/NvtFwCombiner.Application/Composition/CompositionRunProgress.cs");
         string generalMerge = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MergePresentationViewModel.General.cs");
-        string generalReplace = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.General.cs");
         string ctrlRamRunMetadata = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.CtrlRamFirmwareVersion.cs");
         string build = ReadText(
@@ -226,10 +223,6 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Contains("98,133 to **99,563**", baseline, StringComparison.Ordinal);
         Assert.Contains("67,981 to **68,109**", baseline, StringComparison.Ordinal);
         Assert.Contains("98,135 to **98,133**", baseline, StringComparison.Ordinal);
-        Assert.Contains("HOTSPOT_LINES", codeSizePolicy, StringComparison.Ordinal);
-        Assert.Contains("HOTSPOT_ENTRY_LINES = 2_000", codeSizePolicy, StringComparison.Ordinal);
-        Assert.Contains("HOTSPOT_EXIT_LINES = 1_500", codeSizePolicy, StringComparison.Ordinal);
-        Assert.DoesNotContain("_allowance", codeSizePolicy, StringComparison.Ordinal);
         Assert.Contains("Historical original PL-00 instrumentation/semantic-control envelope", baseline, StringComparison.Ordinal);
         Assert.Contains("except for the owner-approved 2026-08-18", specification, StringComparison.Ordinal);
         Assert.Contains("from 98,137 to 98,135", specification, StringComparison.Ordinal);
@@ -342,19 +335,20 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Contains("PrepareMergeSessionAsync(", generalMerge, StringComparison.Ordinal);
         Assert.Contains("cancellationToken,", generalMerge, StringComparison.Ordinal);
         Assert.Contains("progress);", generalMerge, StringComparison.Ordinal);
-        Assert.DoesNotContain("_generalReplacePreparationQueue", generalReplace, StringComparison.Ordinal);
-        Assert.DoesNotContain("GeneralReplaceReadinessRefreshTask", generalReplace, StringComparison.Ordinal);
-        Assert.Contains("InspectionLifecycles[GeneralReplaceMode].StartAsync", generalReplace, StringComparison.Ordinal);
-        Assert.Contains("PrepareReplaceSessionAsync(", generalReplace, StringComparison.Ordinal);
-        Assert.Contains("cancellationToken,", generalReplace, StringComparison.Ordinal);
-        Assert.Contains("progress);", generalReplace, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(
             Root.FullName,
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/SerialTaskQueue.cs")));
         Assert.DoesNotContain("_ctrlRamFirmwareVersionMetadataGeneration", ctrlRamRunMetadata, StringComparison.Ordinal);
         Assert.DoesNotContain("ReadCtrlRamFirmwareVersionMetadataAsync", ctrlRamRunMetadata, StringComparison.Ordinal);
-        Assert.Contains("_ctrlRamFirmwareVersionAcceptedSession", ctrlRamRunMetadata, StringComparison.Ordinal);
-        Assert.Contains("_ctrlRamFirmwareVersionObservation", ctrlRamRunMetadata, StringComparison.Ordinal);
+        Assert.Contains(
+            "CtrlRamFirmwareVersionModalLease? _ctrlRamFirmwareVersionAcceptedSessionLease;",
+            ctrlRamRunMetadata,
+            StringComparison.Ordinal);
+        Assert.Contains("ActiveSessionSnapshot AcceptedSession);", ctrlRamRunMetadata, StringComparison.Ordinal);
+        Assert.Contains(
+            "IReadOnlyList<CtrlRamFirmwareVersionEditorViewModel> _ctrlRamFirmwareVersionObservationEditors",
+            ctrlRamRunMetadata,
+            StringComparison.Ordinal);
         Assert.Contains("ProjectFirmwareVersionConfirmationLease", ctrlRamRunMetadata, StringComparison.Ordinal);
         Assert.Contains("IsFirmwareVersionConfirmationLeaseCurrent", ctrlRamRunMetadata, StringComparison.Ordinal);
         Assert.Contains("TryOpenCtrlRamFirmwareVersionModalAsync", ctrlRamRunMetadata, StringComparison.Ordinal);

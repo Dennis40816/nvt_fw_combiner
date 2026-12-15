@@ -14,13 +14,13 @@ internal static class CompositionIntermediatePublication
             StringComparer.OrdinalIgnoreCase.Equals(outputFileName, intermediate.SuggestedFileName))
         {
             throw new CompositionPreRunRefusalException([
-                new CompositionIssue("ab-merge.intermediate.path-collision",
+                new CompositionIssue(CompositionRunIssueCodes.AbIntermediatePathCollision,
                     "The primary override and mandatory Dummy intermediate must have distinct filenames."),
             ]);
         }
     }
 
-    internal static async ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+    internal static ValueTask<CompositionOutputCommitReceipt> CommitAsync(
         ICompositionOutputWriter? outputWriter,
         string fileName,
         ReadOnlyMemory<byte> outputBytes,
@@ -31,25 +31,19 @@ internal static class CompositionIntermediatePublication
     {
         ICompositionOutputBundleWriter writer = outputWriter as ICompositionOutputBundleWriter ??
             throw new CompositionPreRunRefusalException([
-                new CompositionIssue("output.artifact-writer-unavailable",
+                new CompositionIssue(CompositionRunIssueCodes.OutputArtifactWriterUnavailable,
                     "The required output artifacts need a writer that stages their complete delivery."),
             ]);
-        return await writer.CommitBundleAsync(
-            fileName, outputBytes, CreateArtifacts(delivery, deliveryBytes, intermediate), cancellationToken)
-            .ConfigureAwait(false);
-    }
+        List<CompositionOutputBundleCommitArtifact> artifacts = [];
+        if (delivery is not null)
+        {
+            artifacts.Add(new("additional-delivery", delivery.DeliveryKind, delivery.FileName, deliveryBytes));
+        }
+        if (intermediate is not null)
+        {
+            artifacts.Add(intermediate);
+        }
 
-    private static CompositionOutputBundleCommitArtifact[] CreateArtifacts(
-        CompositionAdditionalDeliveryPlan? delivery,
-        ReadOnlyMemory<byte> deliveryBytes,
-        CompositionOutputBundleCommitArtifact? intermediate)
-    {
-        return [
-            .. delivery is null ? Array.Empty<CompositionOutputBundleCommitArtifact>() : [
-                new CompositionOutputBundleCommitArtifact("additional-delivery",
-                    delivery.DeliveryKind, delivery.FileName, deliveryBytes),
-            ],
-            .. intermediate is null ? Array.Empty<CompositionOutputBundleCommitArtifact>() : [intermediate],
-        ];
+        return writer.CommitBundleAsync(fileName, outputBytes, artifacts, cancellationToken);
     }
 }

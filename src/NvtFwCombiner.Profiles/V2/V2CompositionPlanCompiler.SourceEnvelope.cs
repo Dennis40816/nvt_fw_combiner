@@ -109,7 +109,7 @@ internal static partial class V2CompositionPlanCompiler
                 }
 
                 issues.Add(new CompositionIssue(
-                    "profile.v2.source-envelope.non-tp-output-write",
+                    ProfileCompilationIssueCodes.SourceEnvelopeNonTpOutputWrite,
                     $"Operation '{operation.OperationId}' writes final output range {writeRange} outside existing TP regions.",
                     operation.OperationId));
             }

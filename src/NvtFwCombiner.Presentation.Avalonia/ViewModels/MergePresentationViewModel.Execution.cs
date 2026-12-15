@@ -6,21 +6,6 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class MergePresentationViewModel
 {
-    public Task BuildMergeAsync(
-        string outputPath,
-        string? aFlashCodeOutputPath = null,
-        bool outputPathUsesAutomaticName = false,
-        bool aFlashCodeOutputPathUsesAutomaticName = false)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-        return RunMergeAsync(
-            build: true,
-            outputPath,
-            aFlashCodeOutputPath,
-            outputPathUsesAutomaticName,
-            aFlashCodeOutputPathUsesAutomaticName);
-    }
-
     internal async Task RequestBuildOutputDeliveryAsync()
     {
         CompositionRunContext context = CaptureRunContext(SelectedMergeMode, build: true);
@@ -114,9 +99,7 @@ internal sealed partial class MergePresentationViewModel
         string number = context.Number;
         ActiveSessionSnapshot? acceptedSession = context.AcceptedSession;
         IReadOnlyDictionary<string, string> slotPaths = CreateStandardMergeSlotPaths();
-        string profileId =
-            _compositionServices.StandardMergeAuthoring.GetProfileId(icId) ??
-            ExperienceIds.StandardMerge;
+        string profileId = _compositionServices.StandardMergeAuthoring.GetProfileId(icId) ?? ExperienceIds.StandardMerge;
         return RunCompositionAsync(
             context,
             build,
@@ -124,11 +107,12 @@ internal sealed partial class MergePresentationViewModel
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession ?? throw new InvalidOperationException(
                         "Standard Merge requires one accepted authoring session."),
-                    slotPaths,
                     build,
-                    outputPath: outputPath,
-                    outputPathUsesAutomaticName: outputPathUsesAutomaticName,
-                    outputBundle: outputBundle),
+                    outputPath: outputPath, outputPathUsesAutomaticName: outputPathUsesAutomaticName,
+                    outputBundle: outputBundle)
+                {
+                    FooterIntent = _stateBindings.OutputDelivery.VendorOptions.FooterIntent,
+                },
                 progress,
                 cancellationToken),
             (action, errorMessage) => Reports.LoadRunErrorReport(
@@ -164,7 +148,6 @@ internal sealed partial class MergePresentationViewModel
                 CompositionRunResult result = await _compositionServices.Execution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             acceptedSession,
-                            slotPaths,
                             build,
                             outputPath: outputPath,
                             outputPathUsesAutomaticName: outputPathUsesAutomaticName,
@@ -220,9 +203,10 @@ internal sealed partial class MergePresentationViewModel
         _abMergeActionReadiness = readiness;
         _abMergeReadinessSession = session;
         RefreshCommandState();
-        if (readiness is null || !(build ? readiness.Build : readiness.Preview).IsAvailable)
+        CapabilityActionAvailability? action = build ? readiness?.Build : readiness?.Preview;
+        if (action?.IsAvailable != true)
         {
-            CapabilityActionBlocker? blocker = (build ? readiness?.Build : readiness?.Preview)?.PrimaryBlocker;
+            CapabilityActionBlocker? blocker = action?.PrimaryBlocker;
             _stateBindings.PublishRunResult(context.Owner, new UiRunResultViewModel(
                 build ? "Build blocked" : "Preview blocked",
                 blocker?.Message ?? "The accepted AB Merge action is unavailable.", "No output", succeeded: false));
@@ -230,7 +214,6 @@ internal sealed partial class MergePresentationViewModel
         }
         var request = new AcceptedCompositionExecutionRequest(
             session,
-            slotPaths,
             build,
             outputPath: outputPath,
             additionalDeliveryOutputPath: aFlashCodeOutputPath,

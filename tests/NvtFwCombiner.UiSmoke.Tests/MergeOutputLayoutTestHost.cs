@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Text.Json;
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -32,19 +31,19 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
         Justification = "The returned host owns the window and closes and disposes it in DisposeAsync.")]
     internal static async Task<MergeOutputLayoutTestHost> CreateAsync(TempWorkspace workspace,
         int width = 1280, int height = 1000, bool dark = false, bool chinese = false,
-        IIcFileStateSession? icFileStateSession = null, IFileRevealService? fileReveal = null,
+        IFileRevealService? fileReveal = null,
         IVendorOptionsSession? vendorOptionsSession = null,
         Func<IFirmwareInspection, IFirmwareInspection>? firmwareInspectionDecorator = null)
     {
         PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(workspace, fileReveal);
-        if (icFileStateSession is not null || vendorOptionsSession is not null || firmwareInspectionDecorator is not null)
+        if (vendorOptionsSession is not null || firmwareInspectionDecorator is not null)
         {
             PresentationCompositionServices composition = firmwareInspectionDecorator is null ? services.Composition
                 : services.Composition.WithFirmwareInspection(firmwareInspectionDecorator(services.Composition.FirmwareInspection));
             services = new PresentationHostServices(composition, services.FileReveal, services.SupportMatrix,
                 services.SystemInformation, services.SystemDiagnosticsExporter, services.RawBinaryEditorFileSessions,
                 services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader, services.LocalFiles,
-                services.LocalStateDirectory, icFileStateSession, vendorOptionsSession);
+                services.LocalStateDirectory, vendorOptionsSession);
         }
         MainWindow? window = null;
         try
@@ -77,12 +76,12 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
     }
 
     /// <summary>Loads the canonical Standard inputs through the workflow session.</summary>
-    internal async Task LoadStandardAsync(string ic = "NT51929")
+    internal async Task LoadStandardAsync(string ic = "NT51929", string caseId = "nt51929-gen-flash")
     {
         Shell.WorkflowSession.SelectedIc = ic;
         Shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement inputs = golden.CaseByIc(ic[2..]).GetProperty("inputs");
+        JsonElement inputs = golden.CaseByIc(ic[2..], caseId).GetProperty("inputs");
         FirmwareSlotViewModel[] slots = [.. Shell.Merge.MergeSlots];
         foreach (FirmwareSlotViewModel slot in slots)
         {
@@ -134,78 +133,51 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
         Render();
     }
 
-    /// <summary>Finds the disclosure that owns an original or coalesced coverage member.</summary>
-    internal Button RowFor(MemoryCoverageSegmentViewModel segment)
+    internal Button LineFor(MemoryCoverageSegmentViewModel segment)
     {
-        return RowFor(Panel, segment);
+        return OutputLayoutPanelTestHost.LineFor(Panel, segment);
     }
 
-    /// <summary>Same lookup for a test that owns its window.</summary>
-    internal static Button RowFor(OutputLayoutPanel panel, MemoryCoverageSegmentViewModel segment)
-    {
-        return Assert.Single(panel.GetVisualDescendants().OfType<Button>(),
-        button => button.DataContext is OutputLayoutPanelRow { Members.Count: 1 } row &&
-            (ReferenceEquals(row.Members[0], segment) || row.Members[0].DisplayParts.Contains(segment)));
-    }
+    internal Border Inline => Panel.FindControl<Border>("LayoutInline")!;
 
-    /// <summary>Reveals parent groups and opens a row with real keyboard input.</summary>
     internal void Open(MemoryCoverageSegmentViewModel segment)
     {
-        Open(Window, Panel, segment);
+        OutputLayoutPanelTestHost.Open(Window, Panel, segment);
         Render();
-        Assert.True(OutputLayoutPanelTestHost.Body(RowFor(segment)).IsVisible);
     }
 
-    /// <summary>Same keyboard path for a test that owns its window; the caller renders afterwards.</summary>
-    internal static void Open(Window window, OutputLayoutPanel panel, MemoryCoverageSegmentViewModel segment)
-    {
-        Button row = RowFor(panel, segment);
-        foreach (StackPanel ancestor in row.GetVisualAncestors().OfType<StackPanel>().Reverse())
-        {
-            if (ancestor.Children.Count == 2 && ancestor.Children[0] is Button header &&
-                AutomationProperties.GetAutomationId(header)?.StartsWith("OutputLayout.", StringComparison.Ordinal) == true &&
-                !ancestor.Children[1].IsVisible)
-            {
-                header.Command!.Execute(null);
-            }
-        }
-        _ = row.Focus(NavigationMethod.Tab);
-        window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
-        window.KeyRelease(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
-    }
-
-    /// <summary>Checks supplied details, horizontal containment, technical disclosure and Escape focus.</summary>
     internal void AssertDetails(MemoryCoverageSegmentViewModel segment)
     {
-        Open(segment);
-        Button row = RowFor(segment);
-        Control body = OutputLayoutPanelTestHost.Body(row);
-        MemoryCoverageSegmentViewModel displayed = Assert.IsType<OutputLayoutPanelRow>(row.DataContext).Members[0];
-        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == displayed.AddressRangeLabel);
-        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == displayed.SizeValue);
-        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == displayed.SourceLabel);
-        Button technical = Assert.Single(body.GetVisualDescendants().OfType<Button>(),
-            static button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Technical");
-        Assert.False(OutputLayoutPanelTestHost.Body(technical).IsVisible);
-        technical.Command!.Execute(null);
-        Render();
-        Assert.Contains(OutputLayoutPanelTestHost.Body(technical).GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == displayed.AddressSpaceId);
-        Assert.All(body.GetVisualDescendants().OfType<TextBlock>().Where(static text => text.IsEffectivelyVisible),
-            text => Assert.True(Bounds(text).Right <= Bounds(Panel).Right + 0.5));
-        _ = row.Focus(NavigationMethod.Tab);
-        Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-        Window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-        Render();
-        Assert.False(body.IsVisible);
-        Assert.True(row.IsFocused);
-        Assert.DoesNotContain(Window.GetVisualDescendants(), static control => control.Name is "MemorySliceCard" or "MemoryLocalView");
+        OutputLayoutPanelTestHost.AssertDetails(Window, Panel, segment);
     }
 
     /// <summary>Measures a production control in window coordinates.</summary>
     internal Rect Bounds(Control control)
     {
         return new(control.TranslatePoint(default, Window)!.Value, control.Bounds.Size);
+    }
+
+    internal void Press(PhysicalKey key)
+    {
+        Window.KeyPressQwerty(key, RawInputModifiers.None);
+        Window.KeyReleaseQwerty(key, RawInputModifiers.None);
+        Render();
+    }
+
+    /// <summary>Opens the output delivery dialog with the Merge page's Build button.</summary>
+    internal async Task OpenBuildDialogAsync()
+    {
+        Button build = Window.BuildPart<Button>("Merge", "BuildButton");
+        Assert.True(build.Focus());
+        Press(PhysicalKey.Enter);
+
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        wait.CancelAfter(TimeSpan.FromSeconds(10));
+        while (!Shell.OutputDelivery.IsOpen)
+        {
+            await Task.Delay(10, wait.Token);
+            Dispatcher.UIThread.RunJobs();
+        }
     }
 
     /// <summary>Pumps the shared headless renderer without a timed wait.</summary>

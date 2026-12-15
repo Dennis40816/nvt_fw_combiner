@@ -250,7 +250,6 @@ public sealed partial class ProfileBoundaryTests
             "BuiltInReplaceProfiles.Synthetic.cs")));
         Assert.DoesNotContain("synthetic-dp-replace", ReadProfileSources(), StringComparison.Ordinal);
         Assert.DoesNotContain("synthetic-ctrlram-replace", ReadProfileSources(), StringComparison.Ordinal);
-        Assert.DoesNotContain("synthetic-general-replace", ReadProfileSources(), StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(
             Root.FullName,
             "src",
@@ -331,7 +330,12 @@ public sealed partial class ProfileBoundaryTests
         Assert.DoesNotContain("CompiledComposition.IcId", topologyValidation, StringComparison.Ordinal);
         Assert.DoesNotContain("NT51950", executionAdapter, StringComparison.Ordinal);
         Assert.DoesNotContain("NT51951", executionAdapter, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(topologyOwner, "FirmwareConfigChipCountDiagnostics.AssessPositive("));
+        string inspector = ReadText("src/NvtFwCombiner.Application/InputInspection/CompiledInputArtifactInspectionService.cs");
+        Assert.Equal(1, CountOccurrences(inspector, "FirmwareConfigChipCountDiagnostics.AssessPositive("));
+        Assert.DoesNotContain("FirmwareConfigChipCountDiagnostics.AssessPositive(", topologyOwner, StringComparison.Ordinal);
+        Assert.Contains("tpA.ChipCount", topologyOwner, StringComparison.Ordinal);
+        Assert.Contains("tpB.ChipCount", topologyOwner, StringComparison.Ordinal);
+        Assert.Contains("a.AcceptedPair", topologyValidation, StringComparison.Ordinal);
         Assert.Contains("countA!.Value != countB!.Value", topologyOwner, StringComparison.Ordinal);
         Assert.DoesNotContain("CompiledComposition.IcId", topologyOwner, StringComparison.Ordinal);
         Assert.Contains("AbMergeTopologyAdmission.AssessAcceptedPair(", topologyValidation, StringComparison.Ordinal);

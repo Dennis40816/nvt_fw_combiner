@@ -16,22 +16,24 @@ public sealed partial class ApplicationBoundaryTests
         string destination = ReadText(
             "src/NvtFwCombiner.Infrastructure/Files/ProtectedCompositionDestinationProvider.cs");
 
-        AssertContainsAll(application, "CompositionRunService", "AcceptedSessionExecutionInputs.Create",
+        AssertContainsAll(application, "CompositionRunService", "AcceptedInspection = inspected?.Inspection",
             ") CreateBindings(", ") CreateGeneralBindings(");
         AssertDoesNotContainAny(application, "Path.GetFullPath(planned.ArtifactId)");
         AssertContainsAll(execution,
             "internal sealed class CompositionExecutionExperience : ICompositionExecution",
-            "AcceptedSessionCompositionExecution.ExecuteAsync", "GetAcceptedAbMergeTopologySelection",
-            "request.Route(this, request, progress, cancellationToken)",
-            "ICompositionExecutionDestinationProvider");
-        AssertDoesNotContainAny(execution, "CanonicalCapabilityCompilerAdapter",
-            "ResolveAbMergeTopologySelection", "session.WorkflowId switch", ".WorkflowId switch");
-        AssertContainsAll(request,
-            "internal delegate ValueTask<CompositionRunResult> AcceptedCompositionExecutionRoute",
-            "internal static class AcceptedCompositionExecutionRoutes",
+            "AcceptedSessionExecutionInputs.Create(", "AcceptedSessionCompositionExecution.ExecuteAsync", "GetAcceptedAbMergeTopologySelection",
+            "ICompositionExecutionDestinationProvider",
             "ExperienceIds.StandardMerge =>", "ExperienceIds.AbMerge =>", "ExperienceIds.GeneralMerge =>",
-            "ExperienceIds.CtrlRamReplace =>", "ExperienceIds.GeneralReplace =>");
-        AssertDoesNotContainAny(request, "AbMergeTopologyToken");
+            "ExperienceIds.CtrlRamReplace =>");
+        Assert.Equal(1, CountOccurrences(execution, ".WorkflowId switch"));
+        Assert.Equal(1, CountOccurrences(execution, "AcceptedSessionExecutionInputs.Create("));
+        AssertDoesNotContainAny(execution, "CanonicalCapabilityCompilerAdapter", "ResolveAbMergeTopologySelection");
+        AssertDoesNotContainAny(request, "AcceptedCompositionExecutionRoute", "SlotPaths", "AbMergeTopologyToken");
+        foreach (string client in new[] { ReadProjectCode("Cli"), ReadProjectCode("Presentation.Avalonia") })
+        {
+            AssertContainsAll(client, "AcceptedCompositionExecutionRequest", "ExecuteAsync");
+            AssertDoesNotContainAny(client, "AcceptedSessionExecutionInputs", "CompositionExecutionExperience", "PreviewOrBuildAsync(");
+        }
         AssertContainsAll(destination, "ICompositionExecutionDestinationProvider");
         Assert.Empty(Directory.EnumerateFiles(
             Path.Combine(Root.FullName, "src", "NvtFwCombiner.Bootstrap"),

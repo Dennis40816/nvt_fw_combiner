@@ -21,10 +21,6 @@ internal enum WindowsStableCustodyStage
     AfterMissingRootObservation,
     AfterTreeCaptured,
 }
-internal readonly record struct WindowsStablePathIdentity(
-    ulong VolumeSerialNumber,
-    ulong FileIdLow,
-    ulong FileIdHigh);
 
 /// <summary>Shares no-follow Windows opens and path identity checks without version-management policy.</summary>
 internal static partial class WindowsNoFollowPath

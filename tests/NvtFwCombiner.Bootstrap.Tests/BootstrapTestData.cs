@@ -4,13 +4,14 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 internal static class BootstrapTestData
 {
-    internal static string GoldenArtifactPath(string ic, string artifactId, string? variantOrVersion = null)
+    internal static string GoldenArtifactPath(string ic, string artifactId, string caseId, string? variantOrVersion = null)
     {
         return CanonicalGoldenTestData.ArtifactPath(
             "standard-merge",
             ic,
             artifactId,
-            variantOrVersion);
+            variantOrVersion,
+            caseId: caseId);
     }
 
     internal static byte[] CreatePattern(int length, byte seed)

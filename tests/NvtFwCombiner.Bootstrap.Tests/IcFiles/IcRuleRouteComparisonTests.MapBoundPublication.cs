@@ -41,7 +41,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(catalog,
                     route.Identity.IcId, declaration.BindingId, declaration.Facts)).Value;
                 string map = IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(route.Identity, selection);
-                if (route.Identity.WorkflowId != ExperienceIds.AbMerge || IcBuiltInFirmwareSource.MatchesDeclaredCommonAbFormat(selection, map))
+                if (route.Identity.WorkflowId != ExperienceIds.AbMerge || IcBuiltInFirmwarePublication.MatchesDeclaredCommonAbFormat(selection, map))
                 {
                     cases.Add(route.Identity.RouteId, index);
                 }
@@ -57,7 +57,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [Fact]
         public void DynamicPublicationIncludesAllMapBoundRoutes()
         {
-            Assert.Equal(87, CanonicalDynamicPublicationRoutes().Count);
+            Assert.Equal(86, CanonicalDynamicPublicationRoutes().Count);
             Assert.Equal(14, CanonicalMapBoundRoutes().Count);
             Assert.Equal(27, CanonicalMapBoundCompilationSelections().Count);
         }

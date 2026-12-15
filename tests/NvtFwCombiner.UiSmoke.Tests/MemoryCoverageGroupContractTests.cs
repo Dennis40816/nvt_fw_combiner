@@ -9,8 +9,8 @@ public sealed class MemoryCoverageGroupContractTests
     [Fact]
     public void MissingTypedGroupRemainsCommon()
     {
-        MemoryCoverageGroupViewModel group = Assert.Single(ReplaceRegionGroupBuilder.CreateCoverageGroups(
-            [Segment(null, ReplaceRegionGroup.Master), Segment(null, ReplaceRegionGroup.SlaveRight)], ShellTextResources.For(ShellLanguage.English)));
+        MemoryCoverageGroupViewModel group = Assert.Single(CreateCoverageGroups(
+            [Segment(null, ReplaceRegionGroup.Master), Segment(null, ReplaceRegionGroup.SlaveRight)]));
         Assert.Equal(ReplaceRegionGroup.Common, group.RegionGroup);
     }
 
@@ -20,10 +20,16 @@ public sealed class MemoryCoverageGroupContractTests
     [InlineData(ReplaceRegionGroup.Master)]
     public void InconsistentTypedGroupsReportLogicalIdentity(ReplaceRegionGroup? other)
     {
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => ReplaceRegionGroupBuilder.CreateCoverageGroups(
-            [Segment(ReplaceRegionGroup.Common), Segment(other)], ShellTextResources.For(ShellLanguage.English)).ToArray());
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => CreateCoverageGroups(
+            [Segment(ReplaceRegionGroup.Common), Segment(other)]).ToArray());
         Assert.Contains("slot:source", error.Message, StringComparison.Ordinal);
         Assert.Contains("inconsistent Application display groups", error.Message, StringComparison.Ordinal);
+    }
+
+    internal static IEnumerable<MemoryCoverageGroupViewModel> CreateCoverageGroups(IEnumerable<MemoryCoverageSegmentViewModel> segments)
+    {
+        var text = ShellTextResources.For(ShellLanguage.English);
+        return ReplaceRegionGroupBuilder.GroupLogicalItems(ReplaceRegionGroupBuilder.CreateLogicalItems(segments, text), text);
     }
 
     private static MemoryCoverageSegmentViewModel Segment(ReplaceRegionGroup? displayGroup, ReplaceRegionGroup regionGroup = ReplaceRegionGroup.Common)

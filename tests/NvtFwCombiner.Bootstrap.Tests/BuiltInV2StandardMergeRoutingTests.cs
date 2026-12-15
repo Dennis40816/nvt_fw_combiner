@@ -17,22 +17,22 @@ public sealed class BuiltInV2StandardMergeRoutingTests
     /// canonical FlashCode without changing the independently approved final bytes.
     /// </summary>
     [Theory]
-    [InlineData("NT51917", "51927")]
-    [InlineData("NT51919", "51929")]
-    [InlineData("NT51923", "51923")]
-    [InlineData("NT51926", "51926")]
-    [InlineData("NT51927", "51927")]
-    [InlineData("NT51928", "51928")]
-    [InlineData("NT51929", "51929")]
-    [InlineData("NT51932", "51929")]
-    [InlineData("NT51950", "51950")]
-    [InlineData("NT51951", "51951")]
+    [InlineData("NT51917", "51927", "nt51927-gen-flash")]
+    [InlineData("NT51919", "51929", "nt51929-gen-flash")]
+    [InlineData("NT51923", "51923", "nt51923-gen-flash")]
+    [InlineData("NT51926", "51926", "nt51926-gen-flash")]
+    [InlineData("NT51927", "51927", "nt51927-gen-flash")]
+    [InlineData("NT51928", "51928", "nt51928-gen-flash")]
+    [InlineData("NT51929", "51929", "nt51929-gen-flash")]
+    [InlineData("NT51932", "51929", "nt51929-gen-flash")]
+    [InlineData("NT51950", "51950", "51950-dp-256k")]
+    [InlineData("NT51951", "51951", "51951-dp-512k")]
     public async Task ReleasedStandardMergeAcceptsCanonicalFlashCodeInTpSlot(
         string icId,
-        string canonicalReferenceIc)
+        string canonicalReferenceIc, string caseId)
     {
         System.Text.Json.JsonElement goldenCase =
-            V2StandardMergeGoldenTestSupport.ReadGoldenCase(canonicalReferenceIc);
+            V2StandardMergeGoldenTestSupport.ReadGoldenCase(canonicalReferenceIc, caseId);
         Dictionary<string, byte[]> inputs =
             V2StandardMergeGoldenTestSupport.ReadInputs(goldenCase.GetProperty("inputs"));
         byte[] expectedOutput =
@@ -44,7 +44,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
                 ? inputs[CompositionAddressSpaceIds.DpInput].LongLength
                 : null,
             inputs.Keys,
-            out CompiledComposition? composition,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(compiled, string.Join(Environment.NewLine, issues.Select(static issue => issue.Message)));
@@ -129,8 +129,8 @@ public sealed class BuiltInV2StandardMergeRoutingTests
         Assert.True(File.Exists(deployedManifestPath), $"Deployed bundle manifest is missing: {deployedManifestPath}");
         bool compiled = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            dpInputLength: null,
-            out CompiledComposition? composition,
+            dpInputLength: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(compiled, string.Join(Environment.NewLine, issues.Select(static issue => issue.Message)));
@@ -169,7 +169,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
                 CompositionAddressSpaceIds.TpInput,
                 CompositionAddressSpaceIds.LdcInput,
             ],
-            out CompiledComposition? composition,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(compiled, string.Join(Environment.NewLine, issues.Select(static issue => issue.Message)));
@@ -242,8 +242,8 @@ public sealed class BuiltInV2StandardMergeRoutingTests
     {
         bool compiled = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            dpInputLength,
-            out CompiledComposition? composition,
+            dpInputLength, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(compiled, string.Join(Environment.NewLine, issues.Select(static issue => issue.Message)));

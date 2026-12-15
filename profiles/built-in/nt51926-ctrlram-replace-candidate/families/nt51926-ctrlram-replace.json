@@ -518,32 +518,6 @@
       "evidenceRefs": [
         "gen-flash-bin-v2-51926-golden"
       ]
-    },
-    {
-      "regionSetId": "nt51926-general-replace-full-flash-tail",
-      "addressSpaceId": "flash",
-      "regions": [
-        {
-          "regionId": "general-replace-full-flash-unmapped-gap",
-          "owner": "unknown",
-          "kind": "unmapped",
-          "range": { "start": 245760, "length": 8192 },
-          "writeConstraint": "forbidden",
-          "alignment": 1
-        },
-        {
-          "regionId": "general-replace-full-flash-dp-code",
-          "owner": "dp",
-          "kind": "code",
-          "range": { "start": 253952, "length": 8192 },
-          "writeConstraint": "explicit-range",
-          "alignment": 1
-        }
-      ],
-      "evidenceRefs": [
-        "gen-flash-bin-v2-51926-golden",
-        "general-replace-v2-candidate-parity"
-      ]
     }
   ],
   "metadataSets": [
@@ -692,26 +666,6 @@
         "nt51926-fw200-owner-golden-20260718",
         "nt51926-fwconfig-backup-golden",
         "gen-flash-bin-v2-51926-golden"
-      ]
-    },
-    {
-      "mapId": "nt51926-general-replace-full-flash-256k",
-      "addressSpaceId": "flash",
-      "applicability": {
-        "memberIds": [ "NT51926" ],
-        "modeIds": [ "general-replace" ],
-        "topologyRequirement": { "kind": "none" },
-        "capacityBytes": 262144
-      },
-      "coveragePolicy": "complete-with-explicit-gaps",
-      "regionSetIds": [
-        "nt51926-ctrlram-fw141-tp-work",
-        "nt51926-general-replace-full-flash-tail"
-      ],
-      "metadataSetIds": [],
-      "evidenceRefs": [
-        "gen-flash-bin-v2-51926-golden",
-        "general-replace-v2-candidate-parity"
       ]
     }
   ],

@@ -34,9 +34,9 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
             ImmutableArray<IcRuleInventoryRoute> inventory = IcRuleRouteComparisonFixture.LoadRoutes();
             IcRuleCatalog catalog = Comparison.Products.Catalog;
 
-            Assert.Equal(94, policy.Routes.Count);
-            Assert.Equal(94, inventory.Length);
-            Assert.Equal(94, inventory.Select(static route => route.RouteId).Distinct(StringComparer.Ordinal).Count());
+            Assert.Equal(93, policy.Routes.Count);
+            Assert.Equal(93, inventory.Length);
+            Assert.Equal(93, inventory.Select(static route => route.RouteId).Distinct(StringComparer.Ordinal).Count());
             Assert.Equal(policy.Routes.Select(static route => route.Identity.RouteId).Order(StringComparer.Ordinal),
                 inventory.Select(static route => route.RouteId).Order(StringComparer.Ordinal));
 
@@ -117,7 +117,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
         if (!route.Workflow.StartsWith("standard-merge", StringComparison.Ordinal) &&
             !route.Workflow.StartsWith("ctrlram-replace", StringComparison.Ordinal) &&
             !route.Workflow.StartsWith("ab-merge", StringComparison.Ordinal) &&
-            route.Workflow is not (ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace))
+            route.Workflow != ExperienceIds.GeneralMerge)
         {
             return new IcRuleRouteComparisonResult("BLOCKED", false,
                 $"{route.Workflow} compiler family is outside the current typed IC-rule compiler.");
@@ -172,7 +172,7 @@ public sealed partial class IcRuleRouteComparisonTests(ITestOutputHelper output,
             return CompareAbMerge(catalog, identity, rule);
         }
 
-        if (route.Workflow is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace)
+        if (route.Workflow == ExperienceIds.GeneralMerge)
         {
             return CompareGeneral(catalog, route, rule, compareComposition);
         }

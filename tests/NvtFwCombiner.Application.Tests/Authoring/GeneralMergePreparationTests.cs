@@ -5,7 +5,6 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.Authoring;
 
@@ -54,7 +53,7 @@ public sealed partial class GeneralMergePreparationTests
     private static GeneralAuthoringExperience CreateExperience(PreparationInspector inspector)
     {
         PreparationPlanner planner = new();
-        return new GeneralAuthoringExperience(planner, inspector, planner, new FakeClock([]));
+        return new GeneralAuthoringExperience(planner, inspector);
     }
 
     private static GeneralMergeDraftState Draft(string path)
@@ -92,7 +91,7 @@ public sealed partial class GeneralMergePreparationTests
         }
     }
 
-    private sealed class PreparationPlanner : IGeneralAuthoringPlanner, IRuntimeDependencyReadinessLeaseProvider
+    private sealed class PreparationPlanner : IGeneralAuthoringPlanner
     {
         private ResolvedCapability Capability { get; } = AuthoringInputSlotInspectionTestSupport.CreateCapability(
             ExperienceIds.GeneralMerge, sourceSpaceId: "mapping-1");
@@ -104,35 +103,12 @@ public sealed partial class GeneralMergePreparationTests
                 [.. observedFileLengths.Select(static pair => new GeneralInputResource(pair.Key, pair.Value))]), null, []);
         }
 
-        public RuntimeDependencyReadinessLease AcquireCurrent()
-        {
-            throw new InvalidOperationException("General Merge preparation requires no runtime lease.");
-        }
-
-        public bool CanPlanGeneralReplace(string icId)
-        {
-            throw new NotSupportedException();
-        }
-
         public GeneralAuthoringAdmissionResult GetGeneralMergeAdmission(string icId, GeneralMergeDraftState draft)
         {
             throw new NotSupportedException();
         }
 
-        public GeneralAuthoringAdmissionResult? GetGeneralReplaceAdmission(string icId, long referenceCapacity,
-            GeneralMappingDraftState mappingDraft)
-        {
-            throw new NotSupportedException();
-        }
-
         public GeneralMergeOutputInitializer GetGeneralMergeDefaultOutputInitializer(string icId)
-        {
-            throw new NotSupportedException();
-        }
-
-        public GeneralReplaceAuthoringPlanResult PlanGeneralReplace(string icId, string number,
-            GeneralMappingDraftState draft, ReadOnlyMemory<byte> referenceBytes,
-            IReadOnlyDictionary<string, long> observedFileLengths, ResolvedCapability? retainedCapability)
         {
             throw new NotSupportedException();
         }

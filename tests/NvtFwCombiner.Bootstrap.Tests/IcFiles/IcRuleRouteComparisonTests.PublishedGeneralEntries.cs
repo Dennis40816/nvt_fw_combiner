@@ -31,10 +31,10 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task PublishedGeneralRouteEntriesMatchV2Async(string ic)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("published-general-entries");
+            using var workspace = TempWorkspace.Create("published-general-entries");
             CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
             CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
-            string[] options = [.. RemainingDeliveryArguments(workspace, ExperienceIds.GeneralMerge, ic), "--fill", "0xA5"];
+            string[] options = [.. RemainingDeliveryArguments(workspace, ExperienceIds.GeneralMerge, ic, ""), "--fill", "0xA5"];
             GeneralMergeDraftState draft = GeneralTestDraftFactory.CreateMergeDraft("0x8",
                 [GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("general-merge-map-1",
                     workspace.PathFor("first/source.bin"), "0x0", "0x1", "0x2"),
@@ -56,7 +56,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Comparison.CapturedOutput.WriteLine($"{identity.RouteId} | synthetic inputs, not Golden | output-image [1,3), [5,7); capacity=8; fill=A5");
 
             await Comparison.AssertPublishedEntriesEqualAsync(v2, expectedSession, current, actualSession,
-                new Dictionary<string, string>(StringComparer.Ordinal), options, workspace);
+                options, workspace);
         }
     }
 }

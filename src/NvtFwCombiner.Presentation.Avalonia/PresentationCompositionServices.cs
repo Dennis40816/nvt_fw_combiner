@@ -37,7 +37,7 @@ public sealed class PresentationCompositionServices
     /// <summary>Canonical AB Merge authoring.</summary>
     public IAbMergeAuthoring AbMergeAuthoring { get; }
 
-    /// <summary>Canonical General Merge and General Replace authoring.</summary>
+    /// <summary>Canonical General Merge authoring.</summary>
     public IGeneralAuthoring GeneralAuthoring { get; }
 
     /// <summary>Canonical CtrlRAM Replace authoring.</summary>
@@ -52,20 +52,11 @@ public sealed class PresentationCompositionServices
     /// <summary>Preview and build execution.</summary>
     public ICompositionExecution Execution { get; }
 
-    internal PresentationCompositionServices WithFirmwareInspection(
-        IFirmwareInspection firmwareInspection)
+    internal PresentationCompositionServices WithFirmwareInspection(IFirmwareInspection firmwareInspection)
     {
-        ArgumentNullException.ThrowIfNull(firmwareInspection);
         return ReferenceEquals(FirmwareInspection, firmwareInspection)
             ? this
-            : new PresentationCompositionServices(
-                Capabilities,
-                StandardMergeAuthoring,
-                AbMergeAuthoring,
-                GeneralAuthoring,
-                CtrlRamAuthoring,
-                firmwareInspection,
-                OutputNaming,
-                Execution);
+            : new(Capabilities, StandardMergeAuthoring, AbMergeAuthoring, GeneralAuthoring,
+                CtrlRamAuthoring, firmwareInspection, OutputNaming, Execution);
     }
 }

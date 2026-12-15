@@ -33,10 +33,10 @@ internal static class AbDummyIntermediatePreparation
             NamingInstant = namingInstant,
         };
         CompositionRunService service = new(admitted.Reader, clock, null, admitted.Processor);
-        CompositionRunResult result = await service.PreviewAsync(request, cancellationToken).ConfigureAwait(false);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, cancellationToken).ConfigureAwait(false);
         return !result.Succeeded
             ? throw new CompositionPreRunRefusalException([
-                new CompositionIssue("ab-merge.intermediate.execution-failed",
+                new CompositionIssue(CompositionRunIssueCodes.AbIntermediateExecutionFailed,
                     "The mandatory Dummy intermediate failed validation or execution; no output was published."),
                 .. result.Report.Issues.Where(static issue => issue.Severity == CompositionIssueSeverity.Error),
             ])

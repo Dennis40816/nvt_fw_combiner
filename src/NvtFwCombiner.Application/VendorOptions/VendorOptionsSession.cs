@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.UiPorts;
-using NvtFwCombiner.Application.RuleRun;
 
 namespace NvtFwCombiner.Application.VendorOptions;
 

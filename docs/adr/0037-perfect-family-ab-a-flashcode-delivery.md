@@ -1,6 +1,7 @@
 # ADR 0037: Deliver an optional perfect-family A FlashCode with one AB build
 
 - Status: Accepted for `v0.9.15` on 2026-07-24
+- Amended by: [ADR 0098](0098-normal-ab-output-delivery.md) for Normal AB delivery modes and receipts
 - Owners: Product owner, architecture owner, firmware owner
 - Risk: R3
 - Depends on: [ADR 0035](0035-ab-topology-operator-selection.md) and [ADR 0036](0036-output-destination-and-ab-naming-v2.md)
@@ -47,8 +48,9 @@ With bundle mode on, ADR 0050 applies: the canonical AB output, an enabled
 A-only artifact, and the accepted immutable sources are staged and promoted as
 one directory transaction.  Bundle mode has no independent A-only Save
 destination, and cancellation or failure publishes no visible partial bundle.
-The CLI exposes A-only delivery only through this bundle mode;
-`--include-a-flashcode` requires `--bundle-parent`.
+The CLI accepts `--include-a-flashcode` in bundle mode and, since 2026-12-12,
+with `--loose-files`: the loose A file is written next to the primary output
+under its prepared name, with the same alias checks as desktop loose delivery.
 
 In both delivery modes, the A artifact is a direct immutable slice of the one
 completed AB output.  It does not invoke Standard Merge, re-read or modify any
@@ -103,7 +105,7 @@ cannot show the all-success completion page.
 - Test loose desktop destination alias rejection before primary commit, plus a
   post-primary A-only I/O failure that remains visible as partial delivery and
   cannot show a successful completion.
-- Test that CLI A-only delivery requires bundle intent and cannot create a
-  loose secondary artifact.
+- Test that CLI loose A-only delivery writes both prepared names, and that an
+  undeclared A-only request is refused.
 - Test bundle cancellation and injected I/O failure before promotion, with no
   visible partial folder and all selected sources preserved.

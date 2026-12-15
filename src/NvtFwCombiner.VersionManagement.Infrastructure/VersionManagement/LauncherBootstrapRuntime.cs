@@ -4,8 +4,8 @@ using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.VersionManagement;
-using NvtFwCombiner.Platform.Processes;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -222,7 +222,7 @@ public static class LauncherBootstrapRuntime
                 new JsonVersionManagerStateStore(Path.Combine(root, SeedStateFileName)),
                 new FileSystemManagedVersionRepository())
             .EnsureInitializedAsync(
-                LauncherBootstrapCoordinator.StartupWriterLeaseTimeout,
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 cancellationToken).ConfigureAwait(false);
         if (seedOutcome is not ManagedVersionSeedOutcome.ExistingState and
             not ManagedVersionSeedOutcome.Seeded)
@@ -333,7 +333,7 @@ public static class LauncherBootstrapRuntime
         {
             var appStateStore = new JsonVersionManagerStateStore(statePath);
             using VersionManagerWriteLeaseResult lease = await appStateStore.TryAcquireWriteLeaseAsync(
-                LauncherBootstrapCoordinator.StartupWriterLeaseTimeout,
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 cancellationToken).ConfigureAwait(false);
             if (!lease.IsAcquired)
             {

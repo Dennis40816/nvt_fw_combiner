@@ -16,52 +16,24 @@ internal static partial class CompiledOutputNameResolver
     }
 
     private static OutputNameResolution ResolveBankFields(
-        CompositionRunRequest request,
+        CompiledComposition composition,
+        string requestedFileName,
+        bool isExplicitOverride,
+        AcceptedOutputNamingInspection? acceptedInspection,
         IReadOnlyDictionary<string, byte[]> inputBytes,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
         DateTimeOffset startedAtUtc,
         DateTimeOffset runDateLocal)
     {
-        if (request.OutputNamingInspection is { } inspection && !inspection.IsCurrent(inputSummaries))
-        {
-            return new OutputNameResolution(request.OutputFileName, null,
-                [new CompositionIssue("output-naming.inspection-stale",
-                    "The accepted metadata inspection does not match the immutable execution input.",
-                    severity: CompositionIssueSeverity.Error)]);
-        }
-        CompiledOutputNamingRequirement output = request.CompiledComposition.V2Details.OutputNamingRequirement;
-        OutputNameTokenValue dpA = ReadDpToken(
-            request,
-            output,
-            inputBytes,
-            inputSummaries,
-            "a-cmi-dp-version",
-            "a");
-        OutputNameTokenValue dpB = ReadDpToken(
-            request,
-            output,
-            inputBytes,
-            inputSummaries,
-            "b-cmi-dp-version",
-            "b");
-        OutputNameTokenValue tpA = ReadTpToken(
-            request,
-            output,
-            inputBytes,
-            inputSummaries,
-            CompositionAddressSpaceIds.TpAInput,
-            "a");
-        OutputNameTokenValue tpB = ReadTpToken(
-            request,
-            output,
-            inputBytes,
-            inputSummaries,
-            CompositionAddressSpaceIds.TpBInput,
-            "b");
+        CompiledOutputNamingRequirement output = composition.V2Details.OutputNamingRequirement;
+        OutputNameTokenValue dpA = ReadDpToken(composition, output, inputBytes, inputSummaries, "a-cmi-dp-version", "a");
+        OutputNameTokenValue dpB = ReadDpToken(composition, output, inputBytes, inputSummaries, "b-cmi-dp-version", "b");
+        OutputNameTokenValue tpA = ReadTpToken(composition, output, inputBytes, inputSummaries, CompositionAddressSpaceIds.TpAInput, "a");
+        OutputNameTokenValue tpB = ReadTpToken(composition, output, inputBytes, inputSummaries, CompositionAddressSpaceIds.TpBInput, "b");
         List<OutputNameTokenValue> tokenValues =
         [
             OutputNameTokenValue.ForIc(
-                request.CompiledComposition.V2Details.Provenance.Context.MemberId,
+                composition.V2Details.Provenance.Context.MemberId,
                 numberOnly: true),
             dpA,
             tpA,
@@ -70,42 +42,32 @@ internal static partial class CompiledOutputNameResolver
             OutputNameTokenValue.ForDate(runDateLocal),
         ];
         string template = AddLdcVersionToken(output.FileNameTemplate, "tp-b", tokenValues,
-            request.OutputNamingInspection, inputSummaries);
-        string automaticFileName = ResolveTemplate(template, tokenValues);
-        OutputNamingTokenSummary[] tokens = [.. tokenValues.Select(static token => token.Summary)];
-        string actualFileName = request.IsOutputFileNameOverride ? request.OutputFileName : automaticFileName;
-        OutputNamingSummary summary = new(
-            output.RuleId ?? "ab-code-v1",
-            template,
-            automaticFileName,
-            actualFileName,
-            request.IsOutputFileNameOverride,
-            "run-date-local",
-            startedAtUtc.ToUniversalTime(),
-            tokens);
-        (CompositionIssue[] issues, CompositionOutputNameIssueCause[] causes) = CreateIssueCauses(request, dpA, tokenValues);
-        return new OutputNameResolution(actualFileName, summary, issues, causes);
+            acceptedInspection, inputSummaries);
+        OutputNamingSummary summary = CreateSummary(output.RuleId ?? "ab-code-v1", template, tokenValues,
+            startedAtUtc, isExplicitOverride ? requestedFileName : null, null, false);
+        (CompositionIssue[] issues, CompositionOutputNameIssueCause[] causes) = CreateIssueCauses(composition, dpA, tokenValues);
+        return new OutputNameResolution(summary.ActualFileName, summary, issues, causes);
     }
 
     private static OutputNameTokenValue ReadDpToken(
-        CompositionRunRequest request,
+        CompiledComposition composition,
         CompiledOutputNamingRequirement output,
         IReadOnlyDictionary<string, byte[]> inputBytes,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
         string cmiRegionId,
         string bankId)
     {
-        if (!request.CompiledComposition.V2Details.InputContract.SpaceBindings.Any(static binding =>
+        if (!composition.V2Details.InputContract.SpaceBindings.Any(static binding =>
                 binding.AddressSpaceId == CompositionAddressSpaceIds.DpAbInput))
         {
-            ImageInitialization initialization = request.CompiledComposition.Plan.OutputInitialization;
+            ImageInitialization initialization = composition.Plan.OutputInitialization;
             return initialization.Kind != ImageInitializationKind.Blank || initialization.FillByte != 0xFF
                 ? throw new InvalidOperationException("AB Dummy naming requires compiled blank 0xFF output initialization.")
                 : new OutputNameTokenValue("dp", "Dummy",
                     null, null, "compiled-profile-dummy-dp;fill=0xFF", bankId);
         }
         if (!TryGetAcceptedSnapshot(
-                request,
+                composition,
                 inputBytes,
                 inputSummaries,
                 CompositionAddressSpaceIds.DpAbInput,
@@ -129,7 +91,7 @@ internal static partial class CompiledOutputNameResolver
         };
         CompiledInputVersionObservation version =
             CompiledInputArtifactObservationService.DecodeDpRegion(
-                request.CompiledComposition,
+                composition,
                 kind,
                 cmiRegionId,
                 snapshot);
@@ -162,7 +124,7 @@ internal static partial class CompiledOutputNameResolver
     }
 
     private static OutputNameTokenValue ReadTpToken(
-        CompositionRunRequest request,
+        CompiledComposition composition,
         CompiledOutputNamingRequirement output,
         IReadOnlyDictionary<string, byte[]> inputBytes,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
@@ -170,7 +132,7 @@ internal static partial class CompiledOutputNameResolver
         string bankId)
     {
         bool accepted = TryGetAcceptedSnapshot(
-            request,
+            composition,
             inputBytes,
             inputSummaries,
             addressSpaceId,
@@ -185,7 +147,7 @@ internal static partial class CompiledOutputNameResolver
         };
         CompiledInputVersionObservation? version = accepted
             ? CompiledInputArtifactObservationService.DecodeTp(kind, snapshot,
-                CompiledInputArtifactObservationService.DeclaredNvtEndFlag(request.CompiledComposition))
+                CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition))
             : null;
         OutputNameTokenValue token = version?.IsKnown == true
             ? new OutputNameTokenValue(
@@ -232,7 +194,7 @@ internal static partial class CompiledOutputNameResolver
     }
 
     private static bool TryGetAcceptedSnapshot(
-        CompositionRunRequest request,
+        CompiledComposition composition,
         IReadOnlyDictionary<string, byte[]> inputBytes,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
         string addressSpaceId,
@@ -258,12 +220,12 @@ internal static partial class CompiledOutputNameResolver
         }
 
         // Exact contracts use the complete immutable input solely because the compiled profile authorizes it.
-        CompiledInputSpaceBinding? spaceBinding = request.CompiledComposition.V2Details
+        CompiledInputSpaceBinding? spaceBinding = composition.V2Details
             .InputContract.SpaceBindings
             .SingleOrDefault(binding => StringComparer.Ordinal.Equals(binding.AddressSpaceId, addressSpaceId));
         CompiledInputSlotRequirement? slot = spaceBinding is null
             ? null
-            : request.CompiledComposition.V2Details.InputContract.Slots.SingleOrDefault(candidate =>
+            : composition.V2Details.InputContract.Slots.SingleOrDefault(candidate =>
                 StringComparer.Ordinal.Equals(candidate.SlotId, spaceBinding.SlotId));
         long? exactBytes = slot?.LengthRequirement switch
         {

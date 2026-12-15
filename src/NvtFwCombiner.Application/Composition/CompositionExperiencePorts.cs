@@ -175,7 +175,7 @@ public interface IAbMergeAuthoring
         CancellationToken cancellationToken);
 }
 
-/// <summary>Focused General Merge and General Replace authoring owner.</summary>
+/// <summary>Focused General Merge authoring owner.</summary>
 public interface IGeneralAuthoring
 {
     /// <summary>Prepares General Merge text while retaining canonical initializer and mapping refusals.</summary>
@@ -188,12 +188,6 @@ public interface IGeneralAuthoring
     GeneralAuthoringAdmissionResult GetMergeAdmission(
         string icId,
         GeneralMergeDraftState draft);
-
-    /// <summary>Gets General Replace admission from the trusted parent.</summary>
-    GeneralAuthoringAdmissionResult? GetReplaceAdmission(
-        string icId,
-        long referenceCapacity,
-        GeneralMappingDraftState mappingDraft);
 
     /// <summary>Gets the profile-owned default output length text.</summary>
     string GetDefaultOutputLength(string icId);
@@ -208,36 +202,11 @@ public interface IGeneralAuthoring
         GeneralMergeDraftState draft,
         CancellationToken cancellationToken,
         IProgress<AuthoringInspectionProgress>? progress = null);
-
-    /// <summary>Prepares one exact General Replace accepted session.</summary>
-    ValueTask<GeneralAuthoringSessionPreparation> PrepareReplaceSessionAsync(
-        AuthoringSessionState session,
-        string icId,
-        string number,
-        string referencePath,
-        GeneralMappingDraftState draft,
-        CancellationToken cancellationToken,
-        IProgress<AuthoringInspectionProgress>? progress = null);
 }
 
-/// <summary>Focused trusted Saved Rule v2 authoring operations.</summary>
+/// <summary>Saved Rule v2 inspection against the trusted Parent catalog.</summary>
 public interface ISavedRuleAuthoring
 {
-    /// <summary>Loads one exact General Merge Saved Rule through its trusted Parent.</summary>
-    SavedRuleV2DraftLoadResult<GeneralMergeDraftState> LoadGeneralMergeSavedRule(
-        string icId,
-        string path,
-        IReadOnlyDictionary<string, string> slotsById);
-
-    /// <summary>Gets the exact Parent-owned General Replace reference slot.</summary>
-    string? GetGeneralReplaceSavedRuleReferenceSlotId(string icId);
-
-    /// <summary>Loads one exact General Replace Saved Rule through its trusted Parent.</summary>
-    SavedRuleV2DraftLoadResult<GeneralMappingDraftState> LoadGeneralReplaceSavedRule(
-        string icId,
-        string path,
-        IReadOnlyDictionary<string, string> slotsById);
-
     /// <summary>Inspects one Saved Rule v2 document against its exact trusted Parent.</summary>
     SavedRuleV2InspectionResult InspectSavedRuleV2(string path);
 }
@@ -307,8 +276,7 @@ public sealed record GeneralAuthoringSessionPreparation(
     ActiveSessionSnapshot? AcceptedSession,
     IReadOnlyList<CompositionIssue> Issues,
     GeneralAuthoringAdmissionResult? Admission = null,
-    CapabilityActionReadinessSnapshot? Readiness = null,
-    CompositionRunReport? DiagnosticPreviewReport = null)
+    CapabilityActionReadinessSnapshot? Readiness = null)
 {
     /// <summary>True only when one exact accepted session is available.</summary>
     public bool Succeeded => AcceptedSession is not null && Issues.Count == 0;

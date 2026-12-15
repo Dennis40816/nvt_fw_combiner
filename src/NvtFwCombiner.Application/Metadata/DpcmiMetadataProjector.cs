@@ -1,29 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Metadata;
-
-/// <summary>Stable logical DPCMI vocabulary shared by declarations and projections.</summary>
-public static class DpcmiMetadataContract
-{
-    /// <summary>One Initial Code structure at CMD1 Page 0 registers 16h-18h.</summary>
-    public const string StructureId = "dpcmi";
-
-    /// <summary>First CMD1 Page 0 register in the structure.</summary>
-    public const int FirstRegister = 0x16;
-
-    /// <summary>Jira bits 7:0 in register 16h.</summary>
-    public const string JiraLowFieldId = "jira-low";
-
-    /// <summary>DP major version byte in register 17h.</summary>
-    public const string MajorVersionFieldId = "dp-major";
-
-    /// <summary>DP minor version nibble in register 18h bits 7:4.</summary>
-    public const string MinorVersionFieldId = "dp-minor";
-
-    /// <summary>Jira bits 11:8 in register 18h bits 3:0.</summary>
-    public const string JiraHighFieldId = "jira-high";
-}
 
 /// <summary>Derived DP Version and Jira facts from one successfully decoded DPCMI structure.</summary>
 public sealed record DpcmiMetadataFacts(
@@ -57,6 +37,96 @@ public static class DpcmiMetadataProjector
                     entry.StructureDefinition.Definition.ReferenceTargetContainsField(target, field))).ToArray());
     }
 
+    /// <summary>
+    /// Returns true for an applicable DPCMI declaration even when the read yields only a prerequisite or no value.
+    /// The declared route owns both success and failure. Never fall back to another physical offset.
+    /// The inspection snapshot is returned so later consumers reuse it instead of reading the image again.
+    /// </summary>
+    public static bool TryReadCanonicalDpcmi(
+        byte[] image,
+        byte[]? tpImage,
+        string? standardMergeAddressSpaceId,
+        bool requiresSeparateTp,
+        FirmwareMetadataPlanAuthority metadataAuthority,
+        out DpcmiMetadataFacts? facts,
+        out FirmwareMetadataPrerequisite? prerequisite,
+        out MetadataInspectionSnapshot? snapshot)
+    {
+        facts = null;
+        prerequisite = null;
+        snapshot = null;
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentNullException.ThrowIfNull(metadataAuthority);
+        ResolvedMetadataPlan? plan = metadataAuthority.Plan;
+        if (!metadataAuthority.IsApplicable || !DeclaresDpcmi(plan))
+        {
+            return false;
+        }
+
+        if (image.Length == 0)
+        {
+            return true;
+        }
+
+        if (plan.Definition.FullImageContext is not null)
+        {
+            snapshot = FirmwareMetadataInspector.InspectFullImage(plan,
+                new FirmwareArtifactPayload("full-image", image));
+        }
+        else
+        {
+            bool requiresTpArtifact = requiresSeparateTp || StringComparer.Ordinal.Equals(
+                standardMergeAddressSpaceId,
+                CompositionAddressSpaceIds.DpInput);
+            FirmwareArtifactPayload[] artifacts =
+            [
+                .. plan.Entries
+                    .Select(static entry => entry.Definition.SpaceId)
+                    .Distinct(StringComparer.Ordinal)
+                    .Where(spaceId =>
+                        !requiresTpArtifact ||
+                        tpImage is not null ||
+                        !StringComparer.Ordinal.Equals(
+                            spaceId,
+                            CompositionAddressSpaceIds.TpInput))
+                    .Select(spaceId => new FirmwareArtifactPayload(
+                        spaceId,
+                        StringComparer.Ordinal.Equals(
+                                spaceId,
+                                CompositionAddressSpaceIds.TpInput) &&
+                            tpImage is not null
+                                ? tpImage
+                                : image)),
+            ];
+            snapshot = FirmwareMetadataInspector.Inspect(
+                plan,
+                artifacts);
+        }
+        if (TryProject(snapshot, out DpcmiMetadataFacts projected))
+        {
+            facts = projected;
+        }
+        else
+        {
+            prerequisite = snapshot.Results
+                .Single(result => StringComparer.Ordinal.Equals(
+                    result.PlanEntry.Definition.StructureDefinition.Definition.DefinitionId,
+                    DpcmiMetadataContract.StructureId))
+                .Resolution?
+                .Prerequisite;
+        }
+
+        return true;
+    }
+
+    internal static bool DeclaresDpcmi([NotNullWhen(true)] ResolvedMetadataPlan? plan)
+    {
+        return plan?.Entries.Any(entry =>
+            StringComparer.Ordinal.Equals(
+                entry.Definition.StructureDefinition.Definition.DefinitionId,
+                DpcmiMetadataContract.StructureId)) == true;
+    }
+
     /// <summary>Projects exactly one successful DPCMI result.</summary>
     public static bool TryProject(
         MetadataInspectionSnapshot snapshot,
@@ -82,45 +152,17 @@ public static class DpcmiMetadataProjector
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         facts = null!;
-        MetadataInspectionResult[] matches =
-        [
-            .. snapshot.Results.Where(result =>
-                StringComparer.Ordinal.Equals(
-                    result.PlanEntry.Definition.StructureDefinition.Definition.DefinitionId,
-                    DpcmiMetadataContract.StructureId) &&
-                (bindingId is null ||
-                 StringComparer.Ordinal.Equals(
-                     result.PlanEntry.Definition.BindingId,
-                     bindingId))),
-        ];
-        if (matches.Length != 1 ||
-            matches[0].State != MetadataInspectionState.Value ||
-            matches[0].Resolution?.Resolved is not { } resolved)
+        MetadataInspectionResult? result = snapshot.FindSingle(DpcmiMetadataContract.StructureId, bindingId);
+        if (result is not { State: MetadataInspectionState.Value } || result.Resolution?.Resolved is not { } resolved)
         {
             return false;
         }
 
-        var values =
-            resolved.DecodedStructure.Facts.ToDictionary(
-                static fact => fact.FieldId,
-                static fact => fact.Value,
-                StringComparer.Ordinal);
-        if (!TryReadByte(
-                values,
-                DpcmiMetadataContract.JiraLowFieldId,
-                out byte jiraLow) ||
-            !TryReadByte(
-                values,
-                DpcmiMetadataContract.MajorVersionFieldId,
-                out byte major) ||
-            !TryReadByte(
-                values,
-                DpcmiMetadataContract.MinorVersionFieldId,
-                out byte minor) ||
-            !TryReadByte(
-                values,
-                DpcmiMetadataContract.JiraHighFieldId,
-                out byte jiraHigh) ||
+        FirmwareDecodedMetadataStructure decoded = resolved.DecodedStructure;
+        if (!decoded.TryReadByte(DpcmiMetadataContract.JiraLowFieldId, out byte jiraLow) ||
+            !decoded.TryReadByte(DpcmiMetadataContract.MajorVersionFieldId, out byte major) ||
+            !decoded.TryReadByte(DpcmiMetadataContract.MinorVersionFieldId, out byte minor) ||
+            !decoded.TryReadByte(DpcmiMetadataContract.JiraHighFieldId, out byte jiraHigh) ||
             minor > 0x0F ||
             jiraHigh > 0x0F)
         {
@@ -132,26 +174,6 @@ public static class DpcmiMetadataProjector
             minor,
             checked((ushort)(jiraLow | (jiraHigh << 8))),
             resolved.LocatorOutcome.ResolvedRange.Range);
-        return true;
-    }
-
-    private static bool TryReadByte(
-        Dictionary<string, FirmwareMetadataValue> values,
-        string fieldId,
-        out byte value)
-    {
-        value = 0;
-        if (!values.TryGetValue(
-                fieldId,
-                out FirmwareMetadataValue? metadata) ||
-            metadata.Kind != FirmwareMetadataValueKind.UnsignedInteger ||
-            metadata.UnsignedIntegerValue is not { } unsigned ||
-            unsigned > byte.MaxValue)
-        {
-            return false;
-        }
-
-        value = (byte)unsigned;
         return true;
     }
 }

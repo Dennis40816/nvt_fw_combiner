@@ -1,4 +1,5 @@
 using Microsoft.Win32.SafeHandles;
+using Nvt.Core.Files.Windows;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Platform.Files;
 using NativeMethods = NvtFwCombiner.Platform.Files.WindowsNoFollowPath.NativeMethods;
@@ -72,7 +73,7 @@ internal sealed partial class WindowsManagedSetupPathCustody
         SafeFileHandle parent,
         string name)
     {
-        int status = CreateRelative(
+        int status = WindowsFileHandles.CreateRelative(
             parent,
             name,
             NativeMethods.ReadAttributes | NativeMethods.Synchronize,
@@ -111,7 +112,7 @@ internal sealed partial class WindowsManagedSetupPathCustody
         bool allowChildCreation,
         out SafeFileHandle handle)
     {
-        return CreateRelative(
+        return WindowsFileHandles.CreateRelative(
             parent,
             directoryName,
             NativeMethods.ReadAttributes |
@@ -133,7 +134,7 @@ internal sealed partial class WindowsManagedSetupPathCustody
         string fileName,
         out SafeFileHandle handle)
     {
-        return CreateRelative(
+        return WindowsFileHandles.CreateRelative(
             parent,
             fileName,
             NativeMethods.WriteData |
@@ -147,25 +148,6 @@ internal sealed partial class WindowsManagedSetupPathCustody
                 NativeMethods.WriteThrough |
                 NativeMethods.OpenReparsePoint,
             NativeMethods.FileCreate,
-            out handle);
-    }
-
-    private static int CreateRelative(
-        SafeFileHandle parent,
-        string name,
-        uint desiredAccess,
-        uint shareAccess,
-        uint createOptions,
-        uint createDisposition,
-        out SafeFileHandle handle)
-    {
-        return WindowsNoFollowPath.CreateRelative(
-            parent,
-            name,
-            desiredAccess,
-            shareAccess,
-            createOptions,
-            createDisposition,
             out handle);
     }
 

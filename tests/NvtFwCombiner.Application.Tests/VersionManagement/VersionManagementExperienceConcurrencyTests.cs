@@ -163,7 +163,6 @@ public sealed partial class VersionManagementExperienceConcurrencyTests
 
     private sealed class SharedLeaseStateStore(VersionManagerState state) : IVersionManagerStateStore
     {
-        private int _writerOwned;
         private readonly Lock _stateSync = new();
         private VersionManagerState _state = state;
 
@@ -183,17 +182,7 @@ public sealed partial class VersionManagementExperienceConcurrencyTests
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (Interlocked.CompareExchange(ref _writerOwned, 1, 0) != 0)
-            {
-                return ValueTask.FromResult(
-                    VersionManagerWriteLeaseTestSupport.Busy());
-            }
-#pragma warning disable CA2000 // Ownership transfers to VersionManagerWriteLeaseResult.
-            var result = new VersionManagerWriteLeaseResult(
-                VersionManagerWriteLeaseIssue.None,
-                new ReleaseHandle(this));
-#pragma warning restore CA2000
-            return ValueTask.FromResult(result);
+            return ValueTask.FromResult(VersionManagerWriteLeaseTestSupport.Acquired());
         }
 
         public ValueTask<VersionManagerStateLoadResult> LoadAsync(CancellationToken cancellationToken)
@@ -216,13 +205,6 @@ public sealed partial class VersionManagementExperienceConcurrencyTests
             return ValueTask.CompletedTask;
         }
 
-        private sealed class ReleaseHandle(SharedLeaseStateStore owner) : IDisposable
-        {
-            public void Dispose()
-            {
-                _ = Interlocked.Exchange(ref owner._writerOwned, 0);
-            }
-        }
     }
 
     private sealed class FirstInstallBlockingRepository : IManagedVersionRepository

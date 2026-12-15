@@ -13,7 +13,7 @@ internal static partial class IcFileTreeLoader
             .ToImmutableDictionary(pair => Text(pair.Value, "tool"), static pair => pair.Value, StringComparer.Ordinal);
         foreach (YamlMapping tool in tools.Values)
         {
-            _ = Value(IcFileIdIndex.Create(Items(tool, "methods").Select(method =>
+            _ = Value(IcFileIdIndex.RequireUnique(Items(tool, "methods").Select(method =>
                 new IdDeclaration("method", Text(method, "method"), method.Mark))));
         }
         YamlNode[] nodes = [.. tools.Values.SelectMany(static tool => Items(tool, "invocations"))];
@@ -24,16 +24,11 @@ internal static partial class IcFileTreeLoader
             string id = Text(node, "id");
             if (Text(node, "kind") == "vendor-footer")
             {
-                YamlMapping table = Find(documents, Text(node, "file"), node);
-                if (OptionalText(table, "tool") != "integrity-methods")
-                {
-                    throw Error(node, IcFileErrorCode.DanglingReference, "integrity-methods");
-                }
-
-                YamlNode method = Items(table, "methods").FirstOrDefault(item => Text(item, "method") == Text(node, "method"))
+                IcFooterMethod method = ReadFooterMethods(documents, Text(node, "file"), node)
+                    .FirstOrDefault(item => item.Code == Text(node, "method"))
                     ?? throw Error(node, IcFileErrorCode.DanglingReference, Text(node, "method"));
-                invocations.Add(id, new IcFooterInvocation(id, Text(node, "method"), Text(method, "algorithm"),
-                    Integer(Required(method, "digest-length")), Text(method, "digest-encoding")));
+                invocations.Add(id, new IcFooterInvocation(id, method.Code, method.Algorithm,
+                    method.DigestLength, method.DigestEncoding));
                 continue;
             }
 

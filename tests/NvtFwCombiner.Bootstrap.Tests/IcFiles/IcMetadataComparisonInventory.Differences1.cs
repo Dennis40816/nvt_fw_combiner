@@ -44,14 +44,6 @@ internal static partial class IcMetadataComparisonInventory
         ];
     }
 
-    private static string[] Expected5()
-    {
-        return
-        [
-            "Error[integrity.header-crc]: MissingFact:integrity.header-crc",
-        ];
-    }
-
     private static string[] Expected6()
     {
         return

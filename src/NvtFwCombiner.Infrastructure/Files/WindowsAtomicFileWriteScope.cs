@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
+using Nvt.Core.Files.Windows;
 using NvtFwCombiner.Application.Ports;
 
 namespace NvtFwCombiner.Infrastructure.Files;
@@ -13,8 +14,6 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
 {
     private const int SharingViolation = 32;
     private const int StatusReparsePointEncountered = unchecked((int)0xC000050B);
-    // HRESULT_FROM_WIN32(ERROR_REPARSE_POINT_ENCOUNTERED, 4395).
-    private const int ErrorReparsePointEncountered = unchecked((int)0x8007112B);
     private const uint DirectoryAccess = 0x000000A3;
     private const uint DeleteAccess = 0x00010000;
     private const uint SynchronizeAccess = 0x00100000;
@@ -24,14 +23,10 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
     private const uint OpenExisting = 3;
     private const uint FileFlagOpenReparsePoint = 0x00200000;
     private const uint FileFlagBackupSemantics = 0x02000000;
-    private const uint ObjectCaseInsensitive = 0x00000040;
-    private const uint ObjectDoNotReparse = 0x00001000;
     private const uint FileCreate = 2;
     private const uint FileSynchronousIoNonAlert = 0x00000020;
     private const uint FileNonDirectoryFile = 0x00000040;
     private const uint FileDeleteOnClose = 0x00001000;
-    private const uint FileAttributeReparsePoint = 0x00000400;
-    private const int FileAttributeTagInfoClass = 9;
     private readonly SafeFileHandle _anchorHandle;
     private readonly SafeFileHandle _directoryHandle;
     private readonly string _destinationPath;
@@ -86,7 +81,7 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
             RequireExactDirectory(handle, directoryPath);
             return true;
         }
-        catch (IOException exception) when (exception.HResult == ErrorReparsePointEncountered)
+        catch (IOException exception) when (LocalFileWriteFailure.IsRedirected(exception))
         {
             return false;
         }
@@ -218,66 +213,24 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
         SafeFileHandle directoryHandle,
         string fileName)
     {
-        nint nameBuffer = Marshal.StringToHGlobalUni(fileName);
-        nint unicodeStringPointer = 0;
-        try
+        int status = WindowsFileHandles.CreateRelative(
+            directoryHandle, fileName, DeleteAccess | SynchronizeAccess, FileShareRead | FileShareWrite,
+            FileFlagOpenReparsePoint | FileDeleteOnClose | FileNonDirectoryFile | FileSynchronousIoNonAlert,
+            FileCreate, out SafeFileHandle anchorHandle);
+        if (status == 0 && !anchorHandle.IsInvalid)
         {
-            var unicodeString = new UnicodeString(
-                checked((ushort)(fileName.Length * sizeof(char))),
-                checked((ushort)((fileName.Length + 1) * sizeof(char))),
-                nameBuffer);
-            unicodeStringPointer = Marshal.AllocHGlobal(
-                Marshal.SizeOf<UnicodeString>());
-            Marshal.StructureToPtr(
-                unicodeString,
-                unicodeStringPointer,
-                fDeleteOld: false);
-            var attributes = new ObjectAttributes(
-                Marshal.SizeOf<ObjectAttributes>(),
-                directoryHandle.DangerousGetHandle(),
-                unicodeStringPointer,
-                ObjectCaseInsensitive | ObjectDoNotReparse,
-                0,
-                0);
-            int status = WindowsNtCreateFile(
-                out SafeFileHandle anchorHandle,
-                DeleteAccess | SynchronizeAccess,
-                ref attributes,
-                out _,
-                0,
-                0,
-                FileShareRead | FileShareWrite,
-                FileCreate,
-                FileFlagOpenReparsePoint |
-                FileDeleteOnClose |
-                FileNonDirectoryFile |
-                FileSynchronousIoNonAlert,
-                0,
-                0);
-            if (status == 0 && !anchorHandle.IsInvalid)
-            {
-                return anchorHandle;
-            }
-
-            anchorHandle.Dispose();
-            throw AnchorFailureForStatus(status);
+            return anchorHandle;
         }
-        finally
-        {
-            if (unicodeStringPointer != 0)
-            {
-                Marshal.FreeHGlobal(unicodeStringPointer);
-            }
 
-            Marshal.FreeHGlobal(nameBuffer);
-        }
+        anchorHandle.Dispose();
+        throw AnchorFailureForStatus(status);
     }
 
     internal static IOException AnchorFailureForStatus(int status)
     {
         string message = $"Could not anchor local file directory (NTSTATUS 0x{status:X8}).";
         return status == StatusReparsePointEncountered
-            ? new IOException(message, ErrorReparsePointEncountered)
+            ? new IOException(message, LocalFileWriteFailure.RedirectedHResult)
             : new IOException(message, new Win32Exception(status switch
             {
                 unchecked((int)0xC0000022) => 5,
@@ -293,21 +246,16 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
         SafeFileHandle directoryHandle,
         string expectedPath)
     {
-        var attributes = new FileAttributeTagInfo();
-        if (WindowsGetFileInformationByHandleEx(
-                directoryHandle,
-                FileAttributeTagInfoClass,
-                out attributes,
-                (uint)Marshal.SizeOf<FileAttributeTagInfo>()) == 0)
+        if (!WindowsFileHandles.TryGetAttributes(directoryHandle, out FileAttributes attributes, out int error))
         {
-            throw NativeInspectionFailure(expectedPath);
+            throw NativeInspectionFailure(expectedPath, error);
         }
 
-        if ((attributes.FileAttributes & FileAttributeReparsePoint) != 0)
+        if ((attributes & FileAttributes.ReparsePoint) != 0)
         {
             throw new IOException(
                 "Local file target directories cannot be reparse points.",
-                ErrorReparsePointEncountered);
+                LocalFileWriteFailure.RedirectedHResult);
         }
 
         const int maximumPathLength = 32_768;
@@ -319,7 +267,7 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
             0);
         if (length is 0 or >= maximumPathLength)
         {
-            throw NativeInspectionFailure(expectedPath);
+            throw NativeInspectionFailure(expectedPath, Marshal.GetLastPInvokeError());
         }
 
         string actualPath = NormalizeWindowsHandlePath(
@@ -330,7 +278,7 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
         {
             throw new IOException(
                 "Local file target directory changed during secure open.",
-                ErrorReparsePointEncountered);
+                LocalFileWriteFailure.RedirectedHResult);
         }
     }
 
@@ -345,39 +293,11 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
                 : path;
     }
 
-    private static IOException NativeInspectionFailure(string path)
+    private static IOException NativeInspectionFailure(string path, int nativeError)
     {
-        int nativeError = Marshal.GetLastPInvokeError();
         return new IOException(
             $"Could not inspect local file directory '{path}' (native error {nativeError}).",
             new Win32Exception(nativeError));
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private readonly record struct UnicodeString(
-        ushort Length,
-        ushort MaximumLength,
-        nint Buffer);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private readonly record struct ObjectAttributes(
-        int Length,
-        nint RootDirectory,
-        nint ObjectName,
-        uint Attributes,
-        nint SecurityDescriptor,
-        nint SecurityQualityOfService);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private readonly record struct IoStatusBlock(
-        nint Status,
-        nint Information);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct FileAttributeTagInfo
-    {
-        internal uint FileAttributes;
-        internal uint ReparseTag;
     }
 
     [LibraryImport(
@@ -396,16 +316,6 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
 
     [LibraryImport(
         "kernel32.dll",
-        EntryPoint = "GetFileInformationByHandleEx",
-        SetLastError = true)]
-    private static partial int WindowsGetFileInformationByHandleEx(
-        SafeFileHandle fileHandle,
-        int fileInformationClass,
-        out FileAttributeTagInfo fileInformation,
-        uint bufferSize);
-
-    [LibraryImport(
-        "kernel32.dll",
         EntryPoint = "GetFinalPathNameByHandleW",
         SetLastError = true)]
     private static unsafe partial uint WindowsGetFinalPathNameByHandle(
@@ -413,18 +323,4 @@ internal sealed partial class WindowsAtomicFileWriteScope : IAtomicFileWriteScop
         char* filePath,
         uint filePathLength,
         uint flags);
-
-    [LibraryImport("ntdll.dll", EntryPoint = "NtCreateFile")]
-    private static partial int WindowsNtCreateFile(
-        out SafeFileHandle fileHandle,
-        uint desiredAccess,
-        ref ObjectAttributes objectAttributes,
-        out IoStatusBlock ioStatusBlock,
-        nint allocationSize,
-        uint fileAttributes,
-        uint shareAccess,
-        uint createDisposition,
-        uint createOptions,
-        nint extendedAttributes,
-        uint extendedAttributesLength);
 }

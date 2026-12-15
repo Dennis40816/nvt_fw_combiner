@@ -245,13 +245,6 @@
   <Style Selector="ToggleButton.versionChoice:checked Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
-  <Style Selector="Border.versionValueBadge">
-    <Setter Property="Padding" Value="12,7" />
-    <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
-  </Style>
   <Style Selector="TextBlock.versionValue">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize14}" />
     <Setter Property="FontWeight" Value="Bold" />

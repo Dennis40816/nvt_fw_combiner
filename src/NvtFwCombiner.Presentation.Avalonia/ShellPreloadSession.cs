@@ -36,6 +36,9 @@ internal sealed record ShellPreloadStageSnapshot(
 {
     internal bool CanRetry => !IsRequired && State == ShellPreloadStageState.Failed;
     internal bool CanSkip => CanRetry;
+    internal bool IsWaiting => State is ShellPreloadStageState.Pending or ShellPreloadStageState.DependencyBlocked;
+    internal bool IsUnfinishedOptional => !IsRequired && (IsWaiting || IsRunning);
+    internal bool HasOptionalStatus => IsUnfinishedOptional || CanRetry;
     internal bool IsRunning => State == ShellPreloadStageState.Running;
     internal bool HasProgress => CurrentAttempt?.Progress is not null;
     internal bool HasWork => CurrentAttempt?.CompletedWork is not null;
@@ -102,35 +105,22 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
         _report = report ?? throw new ArgumentNullException(nameof(report));
         _text = text ?? throw new ArgumentNullException(nameof(text));
         _drainTimeout = drainTimeout ?? DrainTimeout;
-        string[] ids = includeStartupReport
-            ? [CatalogStageId, HistoryStageId, ReportStageId, DiagnosticsStageId,
-                ExternalEnvironmentStageId, ViewsStageId]
-            : [CatalogStageId, HistoryStageId, DiagnosticsStageId,
-                ExternalEnvironmentStageId, ViewsStageId];
+        string[] reportStage = includeStartupReport ? [ReportStageId] : [];
+        string[] ids = [CatalogStageId, HistoryStageId, .. reportStage,
+            DiagnosticsStageId, ExternalEnvironmentStageId, ViewsStageId];
         _stages = new(ids.Select((id, index) => NewStage(id, index + 1, ids.Length)));
-        _stageIndices = ids.Select((id, index) => (id, index)).ToDictionary(
-            static item => item.id,
-            static item => item.index,
-            StringComparer.Ordinal);
+        _stageIndices = _stages.ToDictionary(static stage => stage.Id, static stage => stage.Index - 1, StringComparer.Ordinal);
         Stages = new(_stages);
     }
 
     internal ReadOnlyObservableCollection<ShellPreloadStageSnapshot> Stages { get; }
     internal ShellPreloadStageSnapshot CatalogStage => Stage(CatalogStageId);
     internal ShellPreloadStageSnapshot? SummaryStage => _optionalWork is null ? null :
-        SnapshotStages().FirstOrDefault(static stage => !stage.IsRequired && stage.State is
-            ShellPreloadStageState.Pending or ShellPreloadStageState.DependencyBlocked or
-            ShellPreloadStageState.Running or ShellPreloadStageState.Failed) ?? _stages[^1];
-    internal bool HasOptionalStatus => SummaryStage is
-    {
-        State:
-        ShellPreloadStageState.Pending or ShellPreloadStageState.DependencyBlocked or
-        ShellPreloadStageState.Running or ShellPreloadStageState.Failed
-    };
+        SnapshotStages().FirstOrDefault(static stage => stage.HasOptionalStatus) ?? _stages[^1];
+    internal bool HasOptionalStatus => SummaryStage?.HasOptionalStatus == true;
     internal string AccessibleStatus => _accessibleStatus;
-    internal bool CanCancelOptionals => _optionalWork is not null && SnapshotStages().Any(static stage =>
-        !stage.IsRequired && stage.State is ShellPreloadStageState.Pending or
-            ShellPreloadStageState.DependencyBlocked or ShellPreloadStageState.Running);
+    internal bool CanCancelOptionals => _optionalWork is not null &&
+        SnapshotStages().Any(static stage => stage.IsUnfinishedOptional);
     internal long Generation { get; } = Interlocked.Increment(ref s_generation);
     internal Task AllUsersSettled => _allUsersSettled.Task;
     internal bool CanRetryCatalog => !_cancellation.IsCancellationRequested &&
@@ -214,8 +204,7 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
     private async Task<bool> TryRetryOptionalCoreAsync(string stageId, CancellationToken cancellationToken)
     {
         await Task.Yield();
-        if (Volatile.Read(ref _closed) != 0 || _optionalWork is null ||
-            !Stage(stageId).CanRetry || IsActive(stageId))
+        if (!CanRetryOrSkip(stageId))
         {
             return false;
         }
@@ -223,8 +212,7 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
         if (_optionalCancellation.IsCancellationRequested)
         {
             await DrainAsync();
-            if (Volatile.Read(ref _closed) != 0 || !Stage(stageId).CanRetry || IsActive(stageId) ||
-                _active.Any(static pair => pair.Key != CatalogStageId && !pair.Value.IsCompleted))
+            if (!CanRetryOrSkip(stageId) || ActiveOptionals.Any())
             {
                 return false;
             }
@@ -240,9 +228,15 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
         return true;
     }
 
+    private bool CanRetryOrSkip(string stageId)
+    {
+        return Volatile.Read(ref _closed) == 0 && _optionalWork is not null &&
+            Stage(stageId).CanRetry && !IsActive(stageId);
+    }
+
     internal bool TrySkipOptional(string stageId)
     {
-        if (Volatile.Read(ref _closed) != 0 || !Stage(stageId).CanSkip || IsActive(stageId))
+        if (!CanRetryOrSkip(stageId))
         {
             return false;
         }
@@ -254,11 +248,9 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
     internal async Task CancelOptionalsAndDrainAsync()
     {
         _optionalCancellation.Cancel();
-        for (int index = 0; index < _stages.Count; index++)
+        foreach (ShellPreloadStageSnapshot stage in SnapshotStages())
         {
-            ShellPreloadStageSnapshot stage = _stages[index];
-            if (!stage.IsRequired && stage.State is
-                ShellPreloadStageState.Pending or ShellPreloadStageState.DependencyBlocked)
+            if (!stage.IsRequired && stage.IsWaiting)
             {
                 SetState(stage.Id, ShellPreloadStageState.Cancelled);
             }
@@ -282,22 +274,8 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
                 return;
             }
 
-            try
-            {
-                _cancellation.Cancel();
-            }
-            catch (Exception exception)
-            {
-                System.Diagnostics.Trace.TraceError("Required preload cancellation failed: {0}", exception);
-            }
-            try
-            {
-                _optionalCancellation.Cancel();
-            }
-            catch (Exception exception)
-            {
-                System.Diagnostics.Trace.TraceError("Optional preload cancellation failed: {0}", exception);
-            }
+            CancelPreload(_cancellation, "Required");
+            CancelPreload(_optionalCancellation, "Optional");
             try
             {
                 InvalidateRunningAttempts(includeRequired: true);
@@ -306,6 +284,18 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
             {
                 _ = SettleAcceptedAsync([.. _acceptedTasks.Keys]);
             }
+        }
+    }
+
+    private static void CancelPreload(CancellationTokenSource source, string kind)
+    {
+        try
+        {
+            source.Cancel();
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceError("{0} preload cancellation failed: {1}", kind, exception);
         }
     }
 
@@ -333,28 +323,25 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
 
     private TTask Track<TTask>(TTask task) where TTask : Task
     {
-        if (!task.IsCompleted)
-        {
-            _ = _acceptedTasks.TryAdd(task, 0);
-            _ = task.ContinueWith(completed =>
-            {
-                _ = _acceptedTasks.TryRemove(completed, out _);
-                _ = completed.Exception;
-            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        }
-        else
+        if (task.IsCompleted)
         {
             _ = task.Exception;
+            return task;
         }
+        _ = _acceptedTasks.TryAdd(task, 0);
+        _ = task.ContinueWith(completed =>
+        {
+            _ = _acceptedTasks.TryRemove(completed, out _);
+            _ = completed.Exception;
+        }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         return task;
     }
 
     internal void Relocalize(ShellTextResources text)
     {
         _text = text ?? throw new ArgumentNullException(nameof(text));
-        for (int index = 0; index < _stages.Count; index++)
+        foreach (ShellPreloadStageSnapshot stage in SnapshotStages())
         {
-            ShellPreloadStageSnapshot stage = _stages[index];
             Publish(stage with
             {
                 Title = Title(stage.Id),
@@ -378,7 +365,7 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
 
     public void Dispose()
     {
-        Close();
+        _ = Interlocked.Exchange(ref _closed, 1);
         _optionalCancellation.Dispose();
         _cancellation.Dispose();
     }
@@ -496,21 +483,16 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
             Set(identity, ShellPreloadStageState.Succeeded, progress);
             return true;
         }
-        catch (ShellPreloadSupersededException)
+        catch (Exception exception) when (exception is ShellPreloadSupersededException ||
+            (exception is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
             Set(identity, ShellPreloadStageState.Cancelled, Stage(stageId).CurrentAttempt?.Progress);
-            return false;
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            Set(identity, ShellPreloadStageState.Cancelled, Stage(stageId).CurrentAttempt?.Progress);
-            return false;
         }
         catch (Exception exception)
         {
             Set(identity, ShellPreloadStageState.Failed, Stage(stageId).CurrentAttempt?.Progress, exception.Message);
-            return false;
         }
+        return false;
     }
 
     private Task ExecuteOptionalAsync(
@@ -519,19 +501,19 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
         CancellationToken cancellationToken)
     {
         ShellOptionalPreloadWork work = _optionalWork ?? throw new InvalidOperationException("Optional preload is unavailable.");
+        void ReportProgress(long completed, long total)
+        {
+            SetWork(identity, completed, total);
+        }
+
         return stageId switch
         {
             HistoryStageId => work.RestoreHistory(cancellationToken),
             ReportStageId => (work.LoadStartupReport ??
-                throw new InvalidOperationException("Startup report is unavailable."))(
-                    (completed, total) => SetWork(identity, completed, total),
-                    cancellationToken),
+                throw new InvalidOperationException("Startup report is unavailable."))(ReportProgress, cancellationToken),
             DiagnosticsStageId => work.RefreshDiagnostics(cancellationToken),
-            ExternalEnvironmentStageId => work.RefreshExternalEnvironment is { } refreshExternal
-                ? refreshExternal(
-                    (completed, total) => SetWork(identity, completed, total),
-                    cancellationToken)
-                : Task.CompletedTask,
+            ExternalEnvironmentStageId => work.RefreshExternalEnvironment?.Invoke(ReportProgress, cancellationToken)
+                ?? Task.CompletedTask,
             ViewsStageId => work.WarmDeferredViews(
                 (completed, total) => SetWork(identity, completed, total),
                 () => IsCurrent(identity),
@@ -543,7 +525,7 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
     private ShellPreloadAttemptIdentity Begin(string stageId, bool determinate)
     {
         ShellPreloadStageSnapshot stage = Stage(stageId);
-        if (stage.State is ShellPreloadStageState.Running or ShellPreloadStageState.Succeeded or
+        if (stage.IsRunning || stage.State is ShellPreloadStageState.Succeeded or
             ShellPreloadStageState.Skipped or ShellPreloadStageState.Cancelled)
         {
             throw new InvalidOperationException("The preload stage cannot start in its current state.");
@@ -644,7 +626,7 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasOptionalStatus));
         OnPropertyChanged(nameof(CanCancelOptionals));
         _ = SetProperty(ref _accessibleStatus,
-            HasOptionalStatus ? SummaryStage?.AccessibleStatus ?? string.Empty : string.Empty,
+            SummaryStage is { HasOptionalStatus: true } summary ? summary.AccessibleStatus : string.Empty,
             nameof(AccessibleStatus));
     }
 
@@ -682,11 +664,15 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
             attempt.Identity == identity;
     }
 
+    private IEnumerable<Task> ActiveOptionals => _active
+        .Where(static pair => pair.Key != CatalogStageId && !pair.Value.IsCompleted)
+        .Select(static pair => pair.Value);
+
     private CancellationTokenSource LinkOptionals(CancellationToken cancellationToken)
     {
         if (_optionalCancellation.IsCancellationRequested)
         {
-            if (_active.Any(static pair => pair.Key != CatalogStageId && !pair.Value.IsCompleted))
+            if (ActiveOptionals.Any())
             {
                 throw new InvalidOperationException("Cancelled optional preload has not drained.");
             }
@@ -744,9 +730,7 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
     {
         while (true)
         {
-            Task[] active = [.. _active
-                .Where(static pair => pair.Key != CatalogStageId && !pair.Value.IsCompleted)
-                .Select(static pair => pair.Value)];
+            Task[] active = [.. ActiveOptionals];
             if (active.Length > 0)
             {
                 await Task.WhenAll(active);
@@ -762,34 +746,31 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
 
     private void InvalidateRunningAttempts(bool includeRequired)
     {
-        for (int index = 0; index < _stages.Count; index++)
+        foreach (ShellPreloadStageSnapshot stage in SnapshotStages())
         {
-            ShellPreloadStageSnapshot stage = _stages[index];
-            if ((includeRequired || !stage.IsRequired) &&
-                stage.CurrentAttempt is { State: ShellPreloadStageState.Running } attempt)
+            if ((!includeRequired && stage.IsRequired) ||
+                stage.CurrentAttempt is not { State: ShellPreloadStageState.Running } attempt)
             {
-                ShellPreloadStageSnapshot cancelled = stage with
-                {
-                    State = ShellPreloadStageState.Cancelled,
-                    Detail = Detail(ShellPreloadStageState.Cancelled),
-                    CurrentAttempt = attempt with { State = ShellPreloadStageState.Cancelled },
-                };
-                if (Volatile.Read(ref _closed) != 0)
-                {
-                    // Keep the owner's terminal bookkeeping even after public stage reports are revoked.
-                    _stages[index] = cancelled;
-                }
-                else
-                {
-                    Publish(cancelled);
-                }
+                continue;
+            }
+
+            const ShellPreloadStageState state = ShellPreloadStageState.Cancelled;
+            ShellPreloadStageSnapshot cancelled = stage with
+            {
+                State = state,
+                Detail = Detail(state),
+                CurrentAttempt = attempt with { State = state },
+            };
+            if (Volatile.Read(ref _closed) != 0)
+            {
+                // Keep terminal bookkeeping after public stage reports are revoked.
+                _stages[_stageIndices[stage.Id]] = cancelled;
+            }
+            else
+            {
+                Publish(cancelled);
             }
         }
-    }
-
-    private void Close()
-    {
-        _ = Interlocked.Exchange(ref _closed, 1);
     }
 
     private void ThrowIfClosed()

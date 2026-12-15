@@ -27,12 +27,13 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain(".PreviewOrBuildAsync(", abCliRouter, StringComparison.Ordinal);
         Assert.Contains("services.AbMergeAuthoring.PrepareSession", abCliHandler, StringComparison.Ordinal);
         Assert.Contains(".ExecuteAsync(", abCliHandler, StringComparison.Ordinal);
-        Assert.Contains("AcceptedCompositionExecutionRequest", abCliHandler, StringComparison.Ordinal);
+        Assert.Contains("AcceptedCompositionExecutionRequest",
+            ReadText("src/NvtFwCombiner.Cli/CliCompositionRunSupport.cs"), StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeForCliAsync", abCliHandler, StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeAsync(", abExecution, StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeWithProgressAsync(", abExecution, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync", abExecution, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(runner, "AcceptedSessionExecutionInputs.CreateBindings"));
+        Assert.Equal(1, CountOccurrences(runner, "AcceptedSessionExecutionInputs.CreateBindings"));
         Assert.Contains("AcceptedSessionCompositionExecution.ExecuteAsync", runner, StringComparison.Ordinal);
         Assert.DoesNotContain(".PreviewOrBuildAsync(", abCliHandler, StringComparison.Ordinal);
         Assert.Contains("CompositionRunProgressFeed progress", applicationExecution, StringComparison.Ordinal);
@@ -57,7 +58,6 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain("CompositionProfileDefinition", root, StringComparison.Ordinal);
         Assert.DoesNotContain("CompositionProfileCompiler", root, StringComparison.Ordinal);
         Assert.DoesNotContain("BuiltInReplaceProfiles", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("GeneralReplaceOperationId", root, StringComparison.Ordinal);
         foreach (string retiredFile in new[]
                  {
                      "ReplaceCliCommandHandler.Bindings.cs",
@@ -72,41 +72,6 @@ public sealed partial class BootstrapCliBoundaryTests
                 "NvtFwCombiner.Bootstrap",
                 retiredFile)));
         }
-    }
-
-    /// <summary>Verifies shared Replace workbench CLI helpers stay out of the CtrlRAM workflow file.</summary>
-    [Fact]
-    public void BootstrapReplaceWorkbenchCliHelpersStaySplit()
-    {
-        string ctrlRam = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs");
-        string ctrlRamSlots = ReadText(
-            "src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.Slots.cs");
-        string ctrlRamAdapter = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.cs");
-        string support = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs");
-        string report = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.Report.cs");
-
-        Assert.Contains("RunCtrlRamReplaceAsync", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static bool TryResolveIc", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static InputArtifactBinding[] CreateBindings", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static async Task WriteWorkbenchReportFileIfRequestedAsync", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static async Task PrintCompositionRunResultAsync", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static bool TryCreateCtrlRamSlotPaths", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains("CliFixedWorkflowInputReader.ReadBytesAsync", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.ReadAllBytes", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.Exists", ctrlRam, StringComparison.Ordinal);
-        Assert.DoesNotContain("GetAuthoringCatalog", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains("private static bool TryCreateCtrlRamSlotPaths", ctrlRamSlots, StringComparison.Ordinal);
-        Assert.Contains("GetDiscoveryDisplayFromAcceptedBase", ctrlRamSlots, StringComparison.Ordinal);
-        Assert.DoesNotContain("GetDiscoveryDisplay(", ctrlRamSlots, StringComparison.Ordinal);
-        Assert.Contains("private static Dictionary<string, ReplaceInputSlot> CreateCtrlRamSlotLookup", ctrlRamSlots, StringComparison.Ordinal);
-        Assert.Contains("TryResolvePostbuildProfileFromAcceptedBaseForDisplay", ctrlRamAdapter, StringComparison.Ordinal);
-        Assert.Contains("acceptedBaseBytes.Span", ctrlRamAdapter, StringComparison.Ordinal);
-        Assert.Contains("private static bool TryResolveIc", support, StringComparison.Ordinal);
-        Assert.Contains("private static InputArtifactBinding[] CreateBindings", support, StringComparison.Ordinal);
-        Assert.DoesNotContain("WriteWorkbenchReportFileIfRequestedAsync", report, StringComparison.Ordinal);
-        Assert.Contains("CliCompositionRunSupport.WriteReportJsonAsync", support, StringComparison.Ordinal);
-        Assert.Contains("private static async Task PrintCompositionRunResultAsync", report, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies surviving Replace reaches the shared engine from the trusted V2 bundle, not legacy profiles.</summary>
@@ -124,14 +89,14 @@ public sealed partial class BootstrapCliBoundaryTests
             ReadText("src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutProjector.Banks.cs"));
         string replaceCli = string.Concat(
             ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs"),
-            ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs"));
+            ReadText("src/NvtFwCombiner.Cli/CliCompositionRunSupport.cs"));
         string bundle = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2Bundle.cs");
         string registrations = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs");
         string packageTrustIndex = ReadText("profiles/built-in/package-trust-index.json");
 
         Assert.DoesNotContain("TryCompileDpReplace", capabilityResolution, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync", replaceDp, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(sharedExecution, "AcceptedSessionExecutionInputs.CreateBindings"));
+        Assert.Equal(1, CountOccurrences(sharedExecution, "AcceptedSessionExecutionInputs.CreateBindings"));
         Assert.DoesNotContain("CompiledCompositionInputBindingFactory.Create", replaceDp, StringComparison.Ordinal);
         Assert.DoesNotContain("BuiltInReplaceProfiles", replaceDp, StringComparison.Ordinal);
         Assert.DoesNotContain("CompositionProfileCompiler", replaceDp, StringComparison.Ordinal);
@@ -181,11 +146,6 @@ public sealed partial class BootstrapCliBoundaryTests
             ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Source.cs");
         string ctrlRamRoutes = ReadText("src/NvtFwCombiner.Infrastructure/Composition/CtrlRamV2RouteRegistry.cs");
         string ctrlRamVersionAdapter = ReadText("src/NvtFwCombiner.Infrastructure/Composition/CtrlRamV2FirmwareVersionAdapter.cs");
-        string generalRuntime = ReadText("src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs") +
-            ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralReplace.Readiness.cs") +
-            ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.cs") +
-            ReadText("src/NvtFwCombiner.Application/Authoring/GeneralAuthoringExperience.cs");
-        string generalV2 = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralReplace.V2.cs");
         string cli = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs");
         string registrations = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs");
         string packageTrustIndex = ReadText("profiles/built-in/package-trust-index.json");
@@ -239,8 +199,6 @@ public sealed partial class BootstrapCliBoundaryTests
             "profiles/built-in/nt51951-ctrlram-replace-candidate/profiles/nt51951-ctrlram-replace-fw1x-cascade.json");
         string nt51951Family = ReadText(
             "profiles/built-in/nt51951-ctrlram-replace-candidate/families/nt51951-ctrlram-replace.json");
-        string generalProfile = ReadText(
-            "profiles/built-in/nt51926-ctrlram-replace-candidate/profiles/nt51926-general-replace-dp-single-candidate.json");
         string[] supportedCtrlRamProfiles =
         [
             runtimeSingleProfile,
@@ -403,36 +361,6 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.Contains("nt51951-ctrlram-fw200-single-full-flash", nt51951Profile, StringComparison.Ordinal);
         Assert.Contains("\"diff-ctrlram\"", nt51951CascadeProfile, StringComparison.Ordinal);
         Assert.DoesNotContain("metadataPredicates", nt51951Family, StringComparison.Ordinal);
-
-        Assert.DoesNotContain("nt51926-general-replace-dp-single-candidate", registrations, StringComparison.Ordinal);
-        Assert.DoesNotContain("nt51926-general-replace-dp-single-candidate", cli, StringComparison.Ordinal);
-        Assert.Contains("IsGeneralReplaceDpV2Route", generalRuntime, StringComparison.Ordinal);
-        Assert.Contains(
-            "BuiltInV2RegistrationRegistry.GeneralReplaceByIc",
-            generalRuntime,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("NT51926", generalV2, StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "nt51926-general-replace-dp-single-candidate",
-            generalV2,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "nt51926-ctrlram-replace-candidate",
-            generalV2,
-            StringComparison.Ordinal);
-        Assert.Contains("selection.Mode != IcNumberInputMode.SingleSelector", generalV2, StringComparison.Ordinal);
-        Assert.Contains(
-            "row.Source.Kind != GeneralMappingSourceKind.FileArtifact",
-            generalV2,
-            StringComparison.Ordinal);
-        Assert.Contains("region.Range.Contains(mapping.TargetRange)", generalV2, StringComparison.Ordinal);
-        Assert.Contains("\"stage\": \"executable-candidate\"", generalProfile, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"blockerId\": \"full-route-parity\"", generalProfile, StringComparison.Ordinal);
-        Assert.Contains("\"blockerId\": \"tp-postbuild-deferred\"", generalProfile, StringComparison.Ordinal);
-        Assert.Contains("\"blockerId\": \"firmware-owner-review\"", generalProfile, StringComparison.Ordinal);
-        Assert.Contains("\"icNumberInputMode\": \"single-selector\"", generalProfile, StringComparison.Ordinal);
-        Assert.Contains("nt51926-general-replace-full-flash-256k", generalProfile, StringComparison.Ordinal);
-        Assert.DoesNotContain("legacy-combiner-v1", generalProfile, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies Merge and Replace clients use canonical workflow identities.</summary>
@@ -444,7 +372,6 @@ public sealed partial class BootstrapCliBoundaryTests
 
         Assert.DoesNotContain("ExperienceIds.DpReplace", infrastructureComposition, StringComparison.Ordinal);
         Assert.Contains("ExperienceIds.CtrlRamReplace", infrastructureComposition, StringComparison.Ordinal);
-        Assert.Contains("ExperienceIds.GeneralReplace", infrastructureComposition, StringComparison.Ordinal);
         Assert.DoesNotContain("ExperienceIds.", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkbenchReplaceModes", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkbenchMergeModes", bootstrapSource, StringComparison.Ordinal);
@@ -463,7 +390,7 @@ public sealed partial class BootstrapCliBoundaryTests
         foreach (string prefix in new[]
         {
             "ui", "ui-merge-general", "ui-merge-ab",
-            "ui-replace-ctrlram", "ui-replace-general",
+            "ui-replace-ctrlram",
         })
         {
             Assert.Equal(1, CountOccurrences(runner, $"\"{prefix}\""));
@@ -575,10 +502,8 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.Contains("public const string ReplaceCtrlRamPostbuildCategoryUnknown = \"replace.ctrlram.postbuild-category-unknown\"", issueCodes, StringComparison.Ordinal);
         Assert.Contains("public const string InputArtifactReadFailed = \"input.artifact.read-failed\"", issueCodes, StringComparison.Ordinal);
         Assert.DoesNotContain("\"ui.general-merge.", bootstrapSource, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"ui.general-replace.", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("\"ui.input.", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("\"replace.ctrlram.", bootstrapSource, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"replace.general.", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("\"replace.dp.", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("\"replace.mode.", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("\"input.artifact.", bootstrapSource, StringComparison.Ordinal);
@@ -605,10 +530,6 @@ public sealed partial class BootstrapCliBoundaryTests
             StringComparison.Ordinal);
         Assert.Contains(
             "public const string ProcessorDependencyUnsupported =",
-            issueCodes,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "public const string ParentUnavailable = \"saved-rule.parent.unavailable\"",
             issueCodes,
             StringComparison.Ordinal);
         Assert.DoesNotContain("PropertyUnknown", issueCodes, StringComparison.Ordinal);
@@ -656,5 +577,4 @@ public sealed partial class BootstrapCliBoundaryTests
             ReadText("src/NvtFwCombiner.Bootstrap/NvtFwCombiner.Bootstrap.csproj"),
             StringComparison.Ordinal);
     }
-
 }

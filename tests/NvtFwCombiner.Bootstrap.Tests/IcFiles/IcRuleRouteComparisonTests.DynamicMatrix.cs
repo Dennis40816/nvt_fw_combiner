@@ -17,7 +17,7 @@ public sealed partial class IcRuleRouteComparisonTests
         TheoryData<string, int> cases = [];
         foreach (IcRuleInventoryRoute route in IcRuleRouteComparisonFixture.LoadRoutes().Where(static route =>
             route.Workflow.StartsWith(ExperienceIds.CtrlRamReplace, StringComparison.Ordinal) ||
-            route.Workflow is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace))
+            route.Workflow == ExperienceIds.GeneralMerge))
         {
             for (int index = 0; index < route.Selections.Length; index++)
             {
@@ -51,7 +51,7 @@ public sealed partial class IcRuleRouteComparisonTests
         IReadOnlyList<FirmwareArtifactPayload>? capturedArtifacts = null, LegacyCombinerPostbuildCommandPlan? postbuildPlan = null)
     {
         IcCatalogSelectionDeclaration declaration = DynamicDeclaration(identity, selection);
-        BuiltInFirmwareSourceResult<CompiledComposition> candidate = products.DynamicSource.CompileDynamicRequest(identity,
+        BuiltInFirmwareSourceResult<CompiledComposition> candidate = products.DynamicSource.Compilation.CompileDynamicRequest(identity,
             declaration, request, (expected.V2Details.Provenance.Context as IPhysicalCompilationContext)?.TopologySelection,
             capturedArtifacts: capturedArtifacts);
         if (candidate is BuiltInFirmwareSourceResult<CompiledComposition>.Available available && postbuildPlan is not null)
@@ -71,7 +71,7 @@ public sealed partial class IcRuleRouteComparisonTests
     private IcRuleRouteComparisonResult AppendDynamicBankProductComparison(IcRuleRouteComparisonResult baseline,
         CompiledComposition expected, CapabilityRouteIdentity identity, IcRuleSelection selection, IcBankReplaceCompileRequest request)
     {
-        BuiltInFirmwareSourceResult<CompiledComposition> candidate = products.DynamicSource.CompileBankReplace(identity,
+        BuiltInFirmwareSourceResult<CompiledComposition> candidate = products.DynamicSource.Compilation.CompileBankReplace(identity,
             DynamicDeclaration(identity, selection), request);
         if (candidate is BuiltInFirmwareSourceResult<CompiledComposition>.Available available)
         {
@@ -141,8 +141,6 @@ public sealed partial class IcRuleRouteComparisonTests
             ("Physical.BankReference.FinalizationKind", left.BankReference?.FinalizationKind, right.BankReference?.FinalizationKind),
             ("Physical.AllowsConditionalProcessor", left.AllowsConditionalProcessor, right.AllowsConditionalProcessor),
             ("Physical.ProcessorWriteViewIds", left.ProcessorWriteViewIds, right.ProcessorWriteViewIds),
-            ("Physical.NvtEndFlagResolution", left.NvtEndFlagResolution, right.NvtEndFlagResolution),
-            ("Physical.ResolvedMetadataStructures", left.ResolvedMetadataStructures, right.ResolvedMetadataStructures),
             // A nested comparison may hold an IC composition on both sides, which keeps its captures on its own context.
             ("Physical.CapturedArtifacts", (expected.V2Details.Provenance.Context as MapBoundV2CompilationContext)?.ResolvedMap.ArtifactIdentities ??
                 (IEnumerable<FirmwareArtifactIdentity>?)(expected.V2Details.Provenance.Context as IcPhysicalMapCompilationContext)?.CapturedArtifacts,
@@ -167,10 +165,9 @@ public sealed partial class IcRuleRouteComparisonTests
                         ? actual.V2Details.Provenance.DefinitionContentHash : bank.DefinitionContentHash));
                 continue;
             }
-            differences.AddRange(field == "Physical.NvtEndFlagResolution"
-                ? IcMetadataComparisonFixture.CompareEndFlagReadRevision(left.MapId, left.NvtEndFlagResolution,
-                    right.NvtEndFlagResolution, field)
-                : IcContractStructuralComparer.AllDifferences(expectedValue, actualValue, field));
+            differences.AddRange(IcContractStructuralComparer.AllDifferences(expectedValue, actualValue, field));
         }
+        differences.AddRange(IcMetadataComparisonFixture.CompareResolvedMetadata(left.MapId, "Physical",
+            left.NvtEndFlagResolution, right.NvtEndFlagResolution, left.ResolvedMetadataStructures, right.ResolvedMetadataStructures));
     }
 }

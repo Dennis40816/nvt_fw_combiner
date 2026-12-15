@@ -1,6 +1,5 @@
+using Nvt.Core.Files;
 using NvtFwCombiner.Application.Ports;
-using System.Runtime.ExceptionServices;
-using System.Security.Cryptography;
 
 namespace NvtFwCombiner.Infrastructure.Files;
 
@@ -56,12 +55,12 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
     ICompositionOutputBundleWriter,
     ICompositionOutputCommitPreflight
 {
-    private const int MaximumPromotionAttempts = 1000;
     private readonly IReadOnlyList<AtomicBundleArtifact> _artifacts;
     private readonly IReadOnlyList<AtomicBundlePlannedArtifact> _additionalArtifacts;
     private readonly IReadOnlyList<ProtectedPathGuard.ProtectedPath> _additionalProtectedPaths;
+    private readonly ProtectedPathGuard.ProtectedPath[] _sourcePaths;
     private readonly string _folderName;
-    private readonly IAtomicBundleFileWriter _fileWriter;
+    private readonly Func<string, ReadOnlyMemory<byte>, CancellationToken, ValueTask> _writeFile;
     private readonly string _parentDirectory;
 
     internal AtomicBundleCompositionOutputWriter(
@@ -73,32 +72,34 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         IEnumerable<ProtectedPathGuard.ProtectedPath>? additionalProtectedPaths = null)
     {
         ArgumentNullException.ThrowIfNull(artifacts);
-        _parentDirectory = FileSystemPathGuard.ResolveExistingRoot(parentDirectory);
+        _parentDirectory = RootedPathGuard.ResolveExistingRoot(parentDirectory);
         AtomicBundlePathRules.EnsureWindowsName(
             folderName,
             "Bundle folder name",
             nameof(folderName));
         _folderName = folderName;
         _artifacts = [.. artifacts];
+        _sourcePaths = [.. _artifacts.Select(static artifact => new ProtectedPathGuard.ProtectedPath(
+            artifact.AcceptedIdentity, $"accepted source '{artifact.BindingId}'"))];
         _additionalArtifacts = [.. additionalArtifacts ?? []];
         _additionalProtectedPaths = [.. additionalProtectedPaths ?? []];
-        _fileWriter = fileWriter ?? new PhysicalAtomicBundleFileWriter();
+        _writeFile = fileWriter is null ? AtomicFileCompositionOutputWriter.WriteStagedFileAsync : fileWriter.WriteAsync;
     }
 
     public void EnsureCanCommit(string fileName, OutputNamingSummary? outputNaming)
     {
         _ = outputNaming;
         List<string> artifactNames = CreateArtifactNames(fileName);
-        ValidateChildPaths(ResolveCandidatePath(FindFirstAvailableSuffix()), fileName, artifactNames);
+        using IEnumerator<string> candidates = AtomicBundlePathRules.AvailableDirectories(_parentDirectory, _folderName).GetEnumerator();
+        ValidateChildPaths(NextDestination(candidates), fileName, artifactNames);
     }
 
-    public async ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+    public ValueTask<CompositionOutputCommitReceipt> CommitAsync(
         string fileName,
         ReadOnlyMemory<byte> outputBytes,
         CancellationToken cancellationToken)
     {
-        return await CommitBundleAsync(fileName, outputBytes, [], cancellationToken)
-            .ConfigureAwait(false);
+        return CommitBundleAsync(fileName, outputBytes, [], cancellationToken);
     }
 
     public async ValueTask<CompositionOutputCommitReceipt> CommitBundleAsync(
@@ -110,9 +111,9 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         ArgumentNullException.ThrowIfNull(additionalArtifacts);
         ValidateAdditionalArtifacts(additionalArtifacts);
         List<string> artifactNames = CreateArtifactNames(fileName);
-        int additionalCount = additionalArtifacts.Count;
-        int suffix = FindFirstAvailableSuffix();
-        ValidateChildPaths(ResolveCandidatePath(suffix), fileName, artifactNames);
+        using IEnumerator<string> candidates = AtomicBundlePathRules.AvailableDirectories(_parentDirectory, _folderName).GetEnumerator();
+        string destination = NextDestination(candidates);
+        ValidateChildPaths(destination, fileName, artifactNames);
         string stagingDirectory = Path.Combine(
             _parentDirectory,
             $".{Guid.NewGuid():N}.staging");
@@ -123,78 +124,40 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         _ = Directory.CreateDirectory(stagingDirectory);
         try
         {
-            await _fileWriter.WriteAsync(
-                    Path.Combine(stagingDirectory, fileName),
-                    outputBytes,
-                    cancellationToken)
-                .ConfigureAwait(false);
-            for (int index = 0; index < additionalCount; index++)
+            List<CompositionOutputBundleArtifactReceipt> receipts = [];
+            await StageAsync("output", null, fileName, outputBytes).ConfigureAwait(false);
+            int nameIndex = 0;
+            foreach (CompositionOutputBundleCommitArtifact artifact in additionalArtifacts)
             {
-                await WriteAdditionalArtifactAsync(
-                        Path.Combine(stagingDirectory, artifactNames[index]),
-                        additionalArtifacts[index],
-                        cancellationToken)
-                    .ConfigureAwait(false);
+                await StageAsync(artifact.Role, artifact.BindingId, artifactNames[nameIndex++], artifact.Bytes).ConfigureAwait(false);
             }
 
-            for (int index = 0; index < _artifacts.Count; index++)
+            foreach (AtomicBundleArtifact source in _artifacts)
             {
-                await _fileWriter.WriteAsync(
-                        Path.Combine(stagingDirectory, artifactNames[additionalCount + index]),
-                        _artifacts[index].Bytes,
-                        cancellationToken)
-                    .ConfigureAwait(false);
+                await StageAsync("source", source.BindingId, artifactNames[nameIndex++], source.Bytes).ConfigureAwait(false);
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
-            while (suffix <= MaximumPromotionAttempts)
+            while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                string destinationDirectory = ResolveCandidatePath(suffix);
-                ValidateChildPaths(destinationDirectory, fileName, artifactNames);
+                ValidateChildPaths(destination, fileName, artifactNames);
+                CompositionOutputCommitReceipt receipt = AtomicFileCompositionOutputWriter.CreateBundleReceipt(destination, receipts);
                 try
                 {
-                    Directory.Move(stagingDirectory, destinationDirectory);
-                    string outputPath = Path.Combine(destinationDirectory, fileName);
-                    List<CompositionOutputBundleArtifactReceipt> receipts =
-                    [
-                        CreateReceipt("output", null, fileName, outputBytes.Span),
-                    ];
-                    for (int index = 0; index < additionalCount; index++)
-                    {
-                        receipts.Add(CreateReceipt(
-                            additionalArtifacts[index].Role,
-                            additionalArtifacts[index].BindingId,
-                            artifactNames[index],
-                            additionalArtifacts[index].Bytes.Span));
-                    }
-
-                    for (int index = 0; index < _artifacts.Count; index++)
-                    {
-                        receipts.Add(CreateReceipt(
-                            "source",
-                            _artifacts[index].BindingId,
-                            artifactNames[additionalCount + index],
-                            _artifacts[index].Bytes.Span));
-                    }
-
-                    return new CompositionOutputCommitReceipt(
-                        outputPath,
-                        fileName,
-                        outputBytes.Length,
-                        ToSha256(outputBytes.Span),
-                        new CompositionOutputBundleCommitReceipt(
-                            destinationDirectory,
-                            receipts));
+                    Directory.Move(stagingDirectory, destination);
+                    return receipt;
                 }
-                catch (IOException) when (DestinationExists(destinationDirectory))
+                catch (IOException) when (AtomicBundlePathRules.DestinationExists(destination))
                 {
-                    suffix++;
+                    destination = NextDestination(candidates);
                 }
             }
 
-            throw new IOException(
-                $"Bundle destination remained occupied after {MaximumPromotionAttempts} attempts.");
+            async ValueTask StageAsync(string role, string? bindingId, string name, ReadOnlyMemory<byte> bytes)
+            {
+                await WriteArtifactAsync(Path.Combine(stagingDirectory, name), role, bytes, cancellationToken).ConfigureAwait(false);
+                receipts.Add(AtomicFileCompositionOutputWriter.CreateArtifactReceipt(role, bindingId, name, bytes.Span));
+            }
         }
         catch (Exception exception)
         {
@@ -210,23 +173,8 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
                 exception.Data["BundleStagingCleanupFailure"] = cleanupException;
             }
 
-            ExceptionDispatchInfo.Capture(exception).Throw();
             throw;
         }
-    }
-
-    private static CompositionOutputBundleArtifactReceipt CreateReceipt(
-        string role,
-        string? bindingId,
-        string deliveredFileName,
-        ReadOnlySpan<byte> bytes)
-    {
-        return new CompositionOutputBundleArtifactReceipt(
-            role,
-            bindingId,
-            deliveredFileName,
-            bytes.Length,
-            ToSha256(bytes));
     }
 
     private void ValidateAdditionalArtifacts(
@@ -254,22 +202,11 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         }
     }
 
-    private static string ToSha256(ReadOnlySpan<byte> bytes)
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(bytes));
-    }
-
     private void ValidateChildPaths(
         string directory,
         string outputFileName,
         List<string> sourceNames)
     {
-        IReadOnlyList<ProtectedPathGuard.ProtectedPath> protectedPaths =
-        [
-            .. _artifacts.Select(static artifact => new ProtectedPathGuard.ProtectedPath(
-                artifact.AcceptedIdentity,
-                $"accepted source '{artifact.BindingId}'")),
-        ];
         string outputPath = Path.Combine(directory, outputFileName);
         AtomicBundlePathRules.EnsureSupportedPathLength(
             outputPath,
@@ -277,11 +214,11 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         ProtectedPathGuard.EnsureDoesNotAlias(
             outputPath,
             "Bundle output path",
-            protectedPaths,
+            _sourcePaths,
             nameof(outputFileName));
         for (int index = 0; index < sourceNames.Count; index++)
         {
-            ValidateArtifactPath(directory, sourceNames[index], protectedPaths, nameof(sourceNames),
+            ValidateArtifactPath(directory, sourceNames[index], _sourcePaths, nameof(sourceNames),
                 index < _additionalArtifacts.Count &&
                 StringComparer.Ordinal.Equals(_additionalArtifacts[index].Role, "intermediate"));
         }
@@ -321,46 +258,18 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         return names;
     }
 
-    private int FindFirstAvailableSuffix()
+    private static string NextDestination(IEnumerator<string> candidates)
     {
-        int suffix = 1;
-        while (suffix <= MaximumPromotionAttempts && DestinationExists(ResolveCandidatePath(suffix)))
+        if (!candidates.MoveNext())
         {
-            suffix++;
+            throw new IOException($"Bundle destination remained occupied after {AtomicBundlePathRules.MaximumPromotionAttempts} attempts.");
         }
 
-        return suffix <= MaximumPromotionAttempts
-            ? suffix
-            : throw new IOException(
-                $"Bundle destination remained occupied after {MaximumPromotionAttempts} attempts.");
-    }
-
-    private string ResolveCandidatePath(int suffix)
-    {
-        ArgumentOutOfRangeException.ThrowIfLessThan(suffix, 1);
-        string folder = suffix == 1 ? _folderName : $"{_folderName} ({suffix})";
-        AtomicBundlePathRules.EnsureWindowsName(folder, "Bundle destination folder", nameof(suffix));
-        string fullPath = Path.GetFullPath(Path.Combine(_parentDirectory, folder));
-        AtomicBundlePathRules.EnsureSupportedPathLength(
-            fullPath,
-            "Bundle destination directory");
-        return fullPath;
-    }
-
-    private static bool DestinationExists(string path)
-    {
-        return File.Exists(path) || Directory.Exists(path);
-    }
-
-    private sealed class PhysicalAtomicBundleFileWriter : IAtomicBundleFileWriter
-    {
-        public async ValueTask WriteAsync(
-            string path,
-            ReadOnlyMemory<byte> bytes,
-            CancellationToken cancellationToken)
-        {
-            await AtomicFileCompositionOutputWriter.WriteStagedFileAsync(path, bytes, cancellationToken)
-                .ConfigureAwait(false);
-        }
+        // The skipped occupied candidates were never length-checked; the next one is longer, so its path
+        // length is checked first to keep the earlier PathTooLongException for an overlong location.
+        string path = candidates.Current;
+        AtomicBundlePathRules.EnsureSupportedPathLength(path, "Bundle destination directory");
+        AtomicBundlePathRules.EnsureWindowsName(Path.GetFileName(path), "Bundle destination folder", "suffix");
+        return path;
     }
 }

@@ -204,7 +204,7 @@ public sealed partial class CtrlRamWorkflowTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-inspection-identity");
-        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926"));
+        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
         string replacementPath = workspace.Write("changing-ctrlram.bin", new byte[0x1660]);
         MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
         {

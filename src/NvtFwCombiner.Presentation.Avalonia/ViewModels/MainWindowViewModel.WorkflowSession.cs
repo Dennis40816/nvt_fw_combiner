@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -35,19 +36,19 @@ internal sealed partial class MainWindowViewModel
 
     private void NotifyCatalogWorkflowCommandStateChanged()
     {
-        PresentationObserver.Invoke(ShowMergeCommand.NotifyCanExecuteChanged);
-        PresentationObserver.Invoke(ShowReplaceCommand.NotifyCanExecuteChanged);
-        PresentationObserver.Invoke(BeginCtrlRamReplaceFromHomeCommand.NotifyCanExecuteChanged);
-        PresentationObserver.Invoke(BeginGeneralReplaceFromHomeCommand.NotifyCanExecuteChanged);
-        PresentationObserver.Invoke(BeginNormalMergeFromHomeCommand.NotifyCanExecuteChanged);
-        PresentationObserver.Invoke(BeginAbMergeFromHomeCommand.NotifyCanExecuteChanged);
-        PresentationObserver.Invoke(BeginGeneralMergeFromHomeCommand.NotifyCanExecuteChanged);
+        IRelayCommand[] commands = [
+            ShowMergeCommand, ShowReplaceCommand,
+            BeginCtrlRamReplaceFromHomeCommand,
+            BeginNormalMergeFromHomeCommand, BeginAbMergeFromHomeCommand, BeginGeneralMergeFromHomeCommand];
+        foreach (IRelayCommand command in commands)
+        {
+            PresentationObserver.Invoke(command.NotifyCanExecuteChanged);
+        }
     }
 
     private void ApplyWorkflowContext(WorkflowContextSelection selection)
     {
-        WorkflowModeNavigationStage stage =
-            WorkflowSession.StageWorkflowModeForNavigation(selection);
+        WorkflowModeNavigationStage stage = WorkflowSession.StageWorkflowModeForNavigation(selection);
         try
         {
             Navigation.NavigateToPage(selection.Page);

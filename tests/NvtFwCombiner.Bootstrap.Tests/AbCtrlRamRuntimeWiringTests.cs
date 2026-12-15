@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.ExternalTools;
@@ -52,7 +53,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         }
         if (bankStart == 0x40000)
         {
-            Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51950", 0x40000,
+            Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51950", 0x40000, selectedInputSlotIds: null,
                 out CompiledComposition? standard, out _, out _));
             Assert.Equal(CompiledFirmwareArtifactKind.FlashCode,
                 CompiledFirmwareArtifactClassifier.Classify(standard, reference.AsSpan(0, 0x40000)).Kind);
@@ -116,9 +117,9 @@ public sealed class AbCtrlRamRuntimeWiringTests
     public void Nt51950StandardPrefixWithSyntheticTailIsNotAb()
     {
         byte[] standard = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
-            "standard-merge", "NT51950", "expected-output"));
+            "standard-merge", "NT51950", "expected-output", caseId: "51950-dp-256k"));
         Assert.Equal(0x40000, standard.Length);
-        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51950", 0x40000,
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51950", 0x40000, selectedInputSlotIds: null,
             out CompiledComposition? standardPlan, out _, out _));
         Assert.Equal(CompiledFirmwareArtifactKind.FlashCode,
             CompiledFirmwareArtifactClassifier.Classify(standardPlan, standard).Kind);
@@ -223,7 +224,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
                     CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 path => bytes[Path.GetFileNameWithoutExtension(path)]);
         Assert.Equal(CtrlRamBaseKind.AbFlash, inspected.CtrlRamBaseInspection?.Kind);
-        using TempWorkspace workspace = TempWorkspace.Create("ab-950-osd-envelope");
+        using var workspace = TempWorkspace.Create("ab-950-osd-envelope");
         paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51950", "single", paths, bytes,
@@ -258,7 +259,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         Assert.Equal(new ByteRange(0, 0x40000), layout.Banks[0].Range);
         Assert.Equal(new ByteRange(0x40000, 0x40000), layout.Banks[1].Range);
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            BootstrapTestHost.Canonical, session, paths, true, workspace.PathFor("result.bin"),
+            BootstrapTestHost.Canonical, session, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, built.Status);
         Assert.Equal(reference.AsSpan(0x80000).ToArray(), built.OutputBytes[0x80000..].ToArray());
@@ -294,16 +295,16 @@ public sealed class AbCtrlRamRuntimeWiringTests
         CompiledComposition compiled = Compile(original, a, b, editVersions: true);
         ResolvedCapability capability = Resolve(compiled);
         var writer = new Writer();
-        using TempWorkspace workspace = TempWorkspace.Create("ab-runtime-wiring");
+        using var workspace = TempWorkspace.Create("ab-runtime-wiring");
         var processor = new CountingProcessor(RealProcessor(workspace));
         CompositionRunService service = Service(original, processor, writer);
         CompositionRunRequest request = Request(capability);
-        CompositionRunResult preview = await service.PreviewAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
         AssertSucceeded(preview);
         Assert.Equal(0, writer.Count);
         int banks = (a ? 1 : 0) + (b ? 1 : 0);
         Assert.Equal(banks, processor.Calls);
-        CompositionRunResult build = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
         AssertSucceeded(build);
         Assert.Equal(1, writer.Count);
         Assert.Equal(banks * 2, processor.Calls);
@@ -344,7 +345,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         original[0x61000] ^= 1;
         var processor = new CountingProcessor(null);
         var writer = new Writer();
-        CompositionRunResult result = await Service(original, processor, writer).PreviewAsync(Request(capability), TestContext.Current.CancellationToken);
+        CompositionRunResult result = await Service(original, processor, writer).PreviewOrBuildAsync(Request(capability), build: false, TestContext.Current.CancellationToken);
         Assert.NotEqual(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Contains(result.Report.Issues, static issue => issue.Code == "input.bank-reference.identity-mismatch");
         Assert.Equal(0, processor.Calls);
@@ -358,7 +359,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         byte[] original = Reference();
         var processor = new CountingProcessor(null);
         var writer = new Writer();
-        CompositionRunResult result = await Service(original, processor, writer).PreviewAsync(Request(Resolve(Compile(original, true, true))), TestContext.Current.CancellationToken);
+        CompositionRunResult result = await Service(original, processor, writer).PreviewOrBuildAsync(Request(Resolve(Compile(original, true, true))), build: false, TestContext.Current.CancellationToken);
         Assert.NotEqual(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Contains(result.Report.Issues, static issue => issue.Code == "test.tool.failure");
         Assert.Equal(1, processor.Calls);
@@ -377,14 +378,14 @@ public sealed class AbCtrlRamRuntimeWiringTests
         }
 
         byte[] original = Reference();
-        using TempWorkspace workspace = TempWorkspace.Create("ab-runtime-failure");
+        using var workspace = TempWorkspace.Create("ab-runtime-failure");
         var processor = new CountingProcessor(RealProcessor(workspace)) { FailOnCall = 4, CorruptBackup = corruptBackup };
         var writer = new Writer();
         CompositionRunService service = Service(original, processor, writer);
         CompositionRunRequest request = Request(Resolve(Compile(original, true, true, editVersions: true)));
-        CompositionRunResult preview = await service.PreviewAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
         AssertSucceeded(preview);
-        CompositionRunResult build = await service.BuildAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
         Assert.NotEqual(CompositionExecutionStatus.Succeeded, build.Status);
         Assert.Contains(build.Report.Issues, issue => issue.Code == (corruptBackup ? "test.version-invalid" : "test.tool.failure"));
         Assert.Equal(4, processor.Calls);
@@ -453,7 +454,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         CompiledComposition compiled = Compile(reference, false, true, extraTestValidation: validation);
         var processor = new CountingProcessor(new PassthroughProcessor());
         var writer = new Writer();
-        CompositionRunResult result = await Service(reference, processor, writer).PreviewAsync(Request(Resolve(compiled)), TestContext.Current.CancellationToken);
+        CompositionRunResult result = await Service(reference, processor, writer).PreviewOrBuildAsync(Request(Resolve(compiled)), build: false, TestContext.Current.CancellationToken);
         if (rule == "uniform")
         {
             Assert.NotEqual(CompositionExecutionStatus.Succeeded, result.Status);
@@ -602,10 +603,10 @@ public sealed class AbCtrlRamRuntimeWiringTests
         return File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("ab-merge", "NT51929", "expected-output", "t05-d06"));
     }
 
-    private static LegacyCombinerPostbuildProcessor RealProcessor(TempWorkspace workspace)
+    private static StagedExternalProcessorHost RealProcessor(TempWorkspace workspace)
     {
         string root = Path.Combine(RepositoryPaths.FindRepositoryRoot(), "external-tools");
-        using JsonDocument json = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "legacy-combiner", "1.14.0", "manifest.json")));
+        using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "legacy-combiner", "1.14.0", "manifest.json")));
         JsonElement m = json.RootElement;
         string S(string name)
         {
@@ -616,7 +617,10 @@ public sealed class AbCtrlRamRuntimeWiringTests
             [.. m.GetProperty("argumentTemplate").EnumerateArray().Select(static item => item.GetString()!)],
             S("workingDirectoryPolicy"), m.GetProperty("timeoutSeconds").GetInt32(),
             [.. m.GetProperty("allowedExtraOutputFiles").EnumerateArray().Select(static item => item.GetString()!)]);
-        return new LegacyCombinerPostbuildProcessor(new ExternalCombinerToolRegistry([manifest]), root, workspace.PathFor("staging"), new SystemExternalProcessRunner());
+        return new StagedExternalProcessorHost(new ExternalCombinerToolRegistry([manifest]), root,
+            workspace.PathFor("staging"), new SystemExternalProcessRunner(),
+            new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
+            runtimeDeployment: null);
     }
 
     private static void AssertSucceeded(CompositionRunResult result)

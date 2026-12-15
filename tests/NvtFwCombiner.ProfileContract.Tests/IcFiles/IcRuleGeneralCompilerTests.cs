@@ -74,81 +74,6 @@ public sealed partial class IcRuleGeneralCompilerTests
         Assert.Equal("profile.v2.logical.source-out-of-bounds", error.Subject);
     }
 
-    /// <summary>Clones the immutable reference and applies only the admitted DP slice.</summary>
-    [Fact]
-    public void GeneralReplaceClonesReferenceAndLowersAdmittedDpMapping()
-    {
-        (IcRuleCatalog catalog, IcRuleSelection selection) = Replace();
-        IcRuleCompileRequest request = ReplaceRequest(Mapping(ExplicitMappingOperationKind.ReplaceRange, new ByteRange(1, 2)));
-
-        IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection, request));
-        byte[] reference = [0xA0, 0xA1, 0xA2, 0xA3];
-        CompositionExecutionResult result = Execute(compiled.Plan, new Dictionary<string, byte[]>
-        {
-            ["reference"] = reference,
-            ["source-1"] = [0x10, 0x20, 0x30, 0x40],
-        });
-
-        Assert.Equal(ImageInitializationKind.Reference, compiled.Plan.OutputInitialization.Kind);
-        Assert.Equal("reference", compiled.Plan.OutputInitialization.ReferenceSpaceId);
-        Assert.Equal(CompositionOperationKind.ReplaceRange, Assert.Single(compiled.Plan.OrderedOperations).Kind);
-        Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.Equal<byte>([0xA0, 0x20, 0x30, 0xA3], result.OutputBytes.ToArray());
-        Assert.Equal<byte>([0xA0, 0xA1, 0xA2, 0xA3], reference);
-    }
-
-    /// <summary>Retains protected-region denial even when the General declaration requests warnings.</summary>
-    [Fact]
-    public void GeneralReplaceCannotRelaxProtectedRegion()
-    {
-        (IcRuleCatalog catalog, IcRuleSelection selection) = Replace();
-        IcRegion root = selection.Layout.Regions["flash-image"];
-        selection = selection with
-        {
-            Layout = selection.Layout with
-            {
-                Regions = selection.Layout.Regions.SetItem(root.Id, root with { Access = "hidden" }),
-            },
-        };
-
-        IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection,
-            ReplaceRequest(Mapping(ExplicitMappingOperationKind.ReplaceRange, new ByteRange(1, 2)))), IcFileErrorCode.InvalidCompilation);
-
-        Assert.Equal("profile.v2.plan.region-access-denied", error.Subject);
-    }
-
-    /// <summary>Preserves writes adjacent to a protected child under the same parent grant.</summary>
-    [Fact]
-    public void GeneralReplaceAllowsAdjacentUnprotectedChild()
-    {
-        (IcRuleCatalog catalog, IcRuleSelection selection) = ReplaceWithProtectedChild();
-        ExplicitMapping mapping = Mapping(ExplicitMappingOperationKind.ReplaceRange, new ByteRange(2, 2));
-
-        IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection, ReplaceRequest(mapping)));
-
-        Assert.Equal(mapping.TargetRange, Assert.Single(compiled.Plan.OrderedOperations).TargetRange);
-    }
-
-    /// <summary>Retains the existing refusal to write TP bytes without an approved refresh stage.</summary>
-    [Fact]
-    public void GeneralReplaceCannotWriteTpWithoutRefreshStage()
-    {
-        (IcRuleCatalog catalog, IcRuleSelection selection) = Replace();
-        IcRegion root = selection.Layout.Regions["flash-image"];
-        selection = selection with
-        {
-            Layout = selection.Layout with
-            {
-                Regions = selection.Layout.Regions.SetItem(root.Id, root with { Owner = "tp", Kind = "ctrlram" }),
-            },
-        };
-
-        IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection,
-            ReplaceRequest(Mapping(ExplicitMappingOperationKind.ReplaceRange, new ByteRange(1, 2)))), IcFileErrorCode.InvalidCompilation);
-
-        Assert.Equal("profile.v2.runtime-reference-replace.processor-required", error.Subject);
-    }
-
     /// <summary>Rejects an unmapped concrete source instead of silently ignoring it.</summary>
     [Fact]
     public void GeneralMergeRequiresEverySourceToBeMapped()
@@ -212,6 +137,22 @@ public sealed partial class IcRuleGeneralCompilerTests
             new IcRuleCompileRequest([new IcResolvedInput("source-1", "source", 4)], [first, second], [])), IcFileErrorCode.InvalidCompilation);
     }
 
+    /// <summary>General Merge reports path syntax after expanding the compiled member token.</summary>
+    [Fact]
+    public void GeneralNamingReportsFolderInOutputTemplate()
+    {
+        (_, IcRuleSelection selection) = Merge();
+        IcNaming naming = selection.Naming with { Template = "release/{ic}-general-merge.bin" };
+
+        IcFileError error = IcFileAssertions.Failure(
+            IcContractProjector.ProjectNaming(selection with { Naming = naming }, "NT51926"),
+            IcFileErrorCode.InvalidCompilation);
+
+        Assert.Equal("CompiledOutputNamingRequirement", error.Subject);
+        Assert.Equal("Output file-name templates must not contain path or control syntax. (Parameter 'fileNameTemplate')",
+            error.RelatedSubject);
+    }
+
     private static (IcRuleCatalog Catalog, IcRuleSelection Selection) Merge()
     {
         IcRuleCatalog catalog = Catalog();
@@ -219,49 +160,9 @@ public sealed partial class IcRuleGeneralCompilerTests
             ImmutableDictionary<string, IcFactValue>.Empty.Add("setting.requested-output-length", IcFactValue.String("0x4")).Add("ic-count", IcFactValue.Integer(1)))));
     }
 
-    private static (IcRuleCatalog Catalog, IcRuleSelection Selection) Replace()
-    {
-        (IcRuleCatalog catalog, IcRuleSelection merge) = Merge();
-        IcRulePlan plan = catalog.Rules["general-replace"].Plans["general-replace-for-nt51926-general-replace-full-flash-256k"];
-        SourceMark mark = merge.Plan.Mark;
-        // Synthetic declaration: no imported facts or production policy are changed.
-        IcRegion root = new("flash-image", "flash", new ByteRange(0, 4), "code", "dp", null, "explicit", 1, "map", mark);
-        IcInput reference = new("reference-base", "reference", true, [4], null, null, "reject", null, "reject", 1, 1, []);
-        IcLayout layout = merge.Layout with
-        {
-            Size = new IcExtent(4, null, null),
-            Regions = ImmutableDictionary<string, IcRegion>.Empty.Add(root.Id, root),
-            Inputs = merge.Layout.Inputs.Add(reference.Id, reference),
-        };
-        return (catalog, merge with { Plan = plan, Layout = layout });
-    }
-
     private static IcRuleCatalog Catalog()
     {
         return IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
-    }
-
-    private static (IcRuleCatalog Catalog, IcRuleSelection Selection) ReplaceWithProtectedChild()
-    {
-        (IcRuleCatalog catalog, IcRuleSelection selection) = Replace();
-        IcRegion prefix = new("prefix", "flash", new ByteRange(0, 1), "data", "dp",
-            "flash-image", "explicit", 1, "map", selection.Layout.Mark);
-        IcRegion child = prefix with { Id = "protected-child", Range = new ByteRange(1, 1), Access = "hidden" };
-        IcRegion suffix = prefix with { Id = "suffix", Range = new ByteRange(2, 2) };
-        ImmutableDictionary<string, IcRegion> regions = selection.Layout.Regions.Add(prefix.Id, prefix).Add(child.Id, child).Add(suffix.Id, suffix);
-        IcLayout layout = selection.Layout with
-        {
-            Regions = regions,
-            RegionIssues = RegionChecks.Check(selection.Layout.Id, 4, [.. regions.Values.Select(static region =>
-                new ResolvedRegion(region.Id, region.Range, region.Parent, region.Mark))]),
-        };
-        return (catalog, selection with { Layout = layout });
-    }
-
-    private static IcRuleCompileRequest ReplaceRequest(ExplicitMapping mapping)
-    {
-        return new IcRuleCompileRequest([new IcResolvedInput("reference", "reference-base", 4),
-            new IcResolvedInput("source-1", "source", 4)], [mapping], []);
     }
 
     private static ExplicitMapping Mapping(ExplicitMappingOperationKind kind, ByteRange target)

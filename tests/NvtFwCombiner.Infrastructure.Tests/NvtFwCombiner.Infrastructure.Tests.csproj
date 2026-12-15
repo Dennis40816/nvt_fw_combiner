@@ -6,11 +6,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\SavedRuleContractTests.cs" Link="Files\Contracts\SavedRuleContractTests.cs" />
-    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeSavedRuleFileService.cs" Link="Files\Contracts\FakeSavedRuleFileService.cs" />
-    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\SavedRuleUiSeams.cs" Link="Files\Contracts\SavedRuleUiSeams.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\UiPortSamples.cs" Link="Files\Contracts\UiPortSamples.cs" />
-    <Compile Include="..\NvtFwCombiner.ProfileContract.Tests\SavedRules\SavedRuleV1Fixture.cs" Link="Files\Contracts\SavedRuleV1Fixture.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\UserScriptCatalogContractTests*.cs"
              Link="UserScripts\Shared\%(Filename)%(Extension)" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\IUserScriptCatalogContractFixture.cs"
@@ -65,12 +61,6 @@
           DestinationFiles="@(LauncherBootstrapFiles->'$(OutDir)launcher-bootstrap\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
-  <Target Name="PublishSingleFileReadyProbe" AfterTargets="Build"
-          Condition="$([MSBuild]::IsOSPlatform('Windows'))">
-    <!-- Custody admits one executable only. Bundle the already-built fixture;
-         test runners provide .NET, so do not include another runtime payload. -->
-    <MSBuild Projects="..\NvtFwCombiner.ReadyProbe\NvtFwCombiner.ReadyProbe.csproj"
-             Targets="Publish"
-             Properties="Configuration=$(Configuration);TargetFramework=$(TargetFramework);RuntimeIdentifier=win-x64;AppendRuntimeIdentifierToOutputPath=false;SelfContained=false;PublishSingleFile=true;NoBuild=true;PublishDir=$(TargetDir)ready-probe-single-file\" />
-  </Target>
+  <Import Project="..\NvtFwCombiner.ReadyProbe\SingleFileProbe.targets" />
+  <Import Project="..\..\eng\ic-tree\NvtFwCombiner.BuiltInIcTree.targets" />
 </Project>

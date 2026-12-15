@@ -213,15 +213,17 @@ public sealed partial class CompiledComposition
 
     private static void AppendPlan(StringBuilder builder, CompositionPlan plan)
     {
-        AppendField(builder, "plan.output-space", plan.OutputSpaceId);
+        AppendPlanSpaces(builder, plan);
+        AppendList(builder, "plan.operation", plan.OrderedOperations, AppendOperation);
+    }
 
-        ImageInitialization[] initializations = [.. plan.Initializations.OrderBy(item => item.TargetSpaceId, StringComparer.Ordinal)];
-        AppendList(builder, "plan.initializer", initializations, AppendInitialization);
+    private static void AppendPlanSpaces(StringBuilder builder, CompositionPlan plan)
+    {
+        AppendField(builder, "plan.output-space", plan.OutputSpaceId);
+        AppendList(builder, "plan.initializer", plan.Initializations, AppendInitialization);
 
         AddressSpace[] addressSpaces = [.. plan.AddressSpaces.OrderBy(item => item.AddressSpaceId, StringComparer.Ordinal)];
         AppendList(builder, "plan.address-space", addressSpaces, AppendAddressSpace);
-
-        AppendList(builder, "plan.operation", plan.OrderedOperations, AppendOperation);
     }
 
     private static void AppendInitialization(
@@ -293,6 +295,11 @@ public sealed partial class CompiledComposition
         AppendField(builder, $"{prefix}.patch-bytes", Convert.ToHexString(operation.PatchBytes.Span).ToLowerInvariant());
         AppendScalarTransform(builder, prefix, operation.ScalarTransform);
         AppendExclusiveMerge(builder, prefix, operation);
+        if (operation.VendorFooterMethod is { } footer)
+        {
+            AppendInteger(builder, $"{prefix}.vendor-footer.method", footer.Code);
+            AppendField(builder, $"{prefix}.vendor-footer.algorithm", footer.Algorithm);
+        }
     }
 
     private static void AppendScalarTransform(

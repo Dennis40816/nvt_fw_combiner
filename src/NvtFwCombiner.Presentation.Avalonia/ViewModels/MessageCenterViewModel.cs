@@ -14,9 +14,8 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     private readonly ISystemDiagnosticsExporter _exporter;
     private readonly Action<bool> _diagnosticsChanged;
     private readonly Func<CancellationToken, Task>? _externalEnvironmentChanged;
-    private readonly Lock _environmentPublicationGate = new();
+    private readonly ExternalEnvironmentPublication _environmentPublication = new();
     private Task? _activeRefresh;
-    private Task<ExternalProcessorEnvironmentLoadResult>? _latestEnvironmentPublication;
     private bool _activeRefreshReloadsCatalog;
 
     internal MessageCenterViewModel(
@@ -174,9 +173,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public bool IsGlobalBuildBlocked => IsRefreshInProgress || GlobalBuildBlocker is not null;
 
     public string GlobalBuildBlockerText => IsRefreshInProgress
-        ? Text.Language == ShellLanguage.ChineseTraditional
-            ? "診斷重新整理期間暫停 Build。"
-            : "Build is paused while diagnostics refresh."
+        ? Text.Get("BuildPausedDuringRefresh")
         : GlobalBuildBlocker is { } blocker
             ? $"{Text.GetSystemDiagnosticMessage(blocker)} {ShellTextResources.GetSystemDiagnosticAction(blocker)}".TrimEnd()
             : string.Empty;
@@ -252,7 +249,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(progress);
         TaskCompletionSource<ExternalProcessorEnvironmentLoadResult> publication =
-            BeginEnvironmentPublication();
+            _environmentPublication.Begin();
         try
         {
             ExternalProcessorEnvironmentLoadResult result =
@@ -273,7 +270,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
                 case ExternalProcessorEnvironmentLoadOutcome.Failed:
                     await RefreshAsync(reloadCatalog: false, cancellationToken);
                     _ = publication.TrySetResult(result);
-                    throw new InvalidOperationException(EnvironmentError(result));
+                    throw new InvalidOperationException(ExternalEnvironmentPublication.Project(result).ErrorMessage);
                 case ExternalProcessorEnvironmentLoadOutcome.Unknown:
                 default:
                     throw new InvalidOperationException(
@@ -296,7 +293,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ReloadExternalEnvironmentAfterConfigurationAsync(CancellationToken cancellationToken)
     {
         TaskCompletionSource<ExternalProcessorEnvironmentLoadResult> publication =
-            BeginEnvironmentPublication();
+            _environmentPublication.Begin();
         try
         {
             PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ExternalEnvironmentSummary)));
@@ -305,11 +302,11 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
             PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ExternalEnvironmentSummary)));
             (bool succeeded, string errorMessage) resolution = result.Outcome ==
                 ExternalProcessorEnvironmentLoadOutcome.Superseded
-                    ? await AwaitSupersedingEnvironmentPublicationAsync(
+                    ? await _environmentPublication.AwaitSupersedingAsync(
                         publication.Task,
                         result.RequestGeneration,
                         cancellationToken)
-                    : ProjectEnvironmentResult(result);
+                    : ExternalEnvironmentPublication.Project(result);
             await RefreshDiagnosticsAfterEnvironmentPublicationAsync(cancellationToken);
             _ = publication.TrySetResult(result);
             return resolution;
@@ -430,7 +427,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         if (_activeRefresh is { IsCompleted: false } active)
         {
             return reloadCatalog && !_activeRefreshReloadsCatalog
-                ? RefreshAfterActiveAsync(active, cancellationToken)
+                ? RefreshAfterActiveAsync(active, reloadCatalog: true, cancellationToken)
                 : active.WaitAsync(cancellationToken);
         }
 
@@ -451,7 +448,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         PresentationObserver.Invoke(() => IsRefreshInProgress = true);
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ExternalEnvironmentSummary)));
         TaskCompletionSource<ExternalProcessorEnvironmentLoadResult> publication =
-            BeginEnvironmentPublication();
+            _environmentPublication.Begin();
         try
         {
             ExternalProcessorEnvironmentLoadResult result =
@@ -479,86 +476,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
             PresentationObserver.Invoke(() => IsRefreshInProgress = false);
             PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ExternalEnvironmentSummary)));
         }
-    }
-
-    private TaskCompletionSource<ExternalProcessorEnvironmentLoadResult>
-        BeginEnvironmentPublication()
-    {
-        var publication = new TaskCompletionSource<ExternalProcessorEnvironmentLoadResult>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        lock (_environmentPublicationGate)
-        {
-            _latestEnvironmentPublication = publication.Task;
-        }
-        return publication;
-    }
-
-    private async Task<(bool Succeeded, string ErrorMessage)>
-        AwaitSupersedingEnvironmentPublicationAsync(
-            Task<ExternalProcessorEnvironmentLoadResult> ownPublication,
-            long ownRequestGeneration,
-            CancellationToken cancellationToken)
-    {
-        Task<ExternalProcessorEnvironmentLoadResult> observed = ownPublication;
-        while (true)
-        {
-            Task<ExternalProcessorEnvironmentLoadResult>? latest;
-            lock (_environmentPublicationGate)
-            {
-                latest = _latestEnvironmentPublication;
-            }
-            if (latest is null || ReferenceEquals(latest, observed))
-            {
-                return (false, "External environment reload was superseded without a newer publication.");
-            }
-
-            ExternalProcessorEnvironmentLoadResult result;
-            try
-            {
-                result = await latest.WaitAsync(cancellationToken);
-            }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                return (false, "The newer external environment reload was canceled before publication.");
-            }
-            observed = latest;
-            if (result.RequestGeneration <= ownRequestGeneration)
-            {
-                return (false, "External environment reload did not publish a newer request.");
-            }
-
-            lock (_environmentPublicationGate)
-            {
-                if (!ReferenceEquals(_latestEnvironmentPublication, latest))
-                {
-                    continue;
-                }
-            }
-            return ProjectEnvironmentResult(result);
-        }
-    }
-
-    private static (bool Succeeded, string ErrorMessage) ProjectEnvironmentResult(
-        ExternalProcessorEnvironmentLoadResult result)
-    {
-        return result.Outcome switch
-        {
-            ExternalProcessorEnvironmentLoadOutcome.Succeeded => (true, string.Empty),
-            ExternalProcessorEnvironmentLoadOutcome.Failed => (false, EnvironmentError(result)),
-            ExternalProcessorEnvironmentLoadOutcome.Superseded =>
-                (false, "External environment reload was superseded without a settled publication."),
-            ExternalProcessorEnvironmentLoadOutcome.Unknown =>
-                (false, "External environment loading returned an invalid terminal result."),
-            _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, null),
-        };
-    }
-
-    private static string EnvironmentError(ExternalProcessorEnvironmentLoadResult result)
-    {
-        string error = string.Join(" ", result.Issues.Select(static issue => issue.Message));
-        return string.IsNullOrWhiteSpace(error)
-            ? "External environment reload failed without a diagnostic issue."
-            : error;
     }
 
     private async Task RefreshCoreAsync(bool reloadCatalog, CancellationToken cancellationToken)
@@ -596,7 +513,10 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         }
     }
 
-    private async Task RefreshAfterActiveAsync(Task active, CancellationToken cancellationToken)
+    private async Task RefreshAfterActiveAsync(
+        Task active,
+        bool reloadCatalog,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -608,9 +528,9 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         }
         catch (Exception)
         {
-            // The explicit operator refresh still owns a fresh full attempt.
+            // The caller still needs a fresh attempt even if the active refresh failed.
         }
-        await RefreshAsync(reloadCatalog: true, cancellationToken);
+        await RefreshAsync(reloadCatalog, cancellationToken);
     }
 
     private async Task RefreshDiagnosticsAfterEnvironmentPublicationAsync(
@@ -618,18 +538,8 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     {
         if (_activeRefresh is { IsCompleted: false } active)
         {
-            try
-            {
-                await active.WaitAsync(cancellationToken);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception)
-            {
-                // The post-publication refresh still owns a fresh diagnostics attempt.
-            }
+            await RefreshAfterActiveAsync(active, reloadCatalog: false, cancellationToken);
+            return;
         }
 
         await RefreshAsync(reloadCatalog: false, cancellationToken);
@@ -666,7 +576,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(SystemStatusAnnouncement)));
         PresentationObserver.Invoke(NotifyActivityChanged);
     }
-
 }
 
 internal enum SystemActivityFilter

@@ -185,7 +185,7 @@ public sealed class UnreadableInputBatchTests
         {
             shell.ShowReplaceCommand.Execute(null);
             shell.Replace.SelectedReplaceMode = mode;
-            string reference = CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output");
+            string reference = CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output", caseId: "nt51929-gen-flash");
             await SelectAsync(CompositionSlotIds.ReplaceBase, workspace.Write("base.bin", File.ReadAllBytes(reference)));
             await SelectAsync("replace-ctrlram-nf", workspace.Write("nf.bin", [0xA5]));
             await SelectAsync("replace-ctrlram-normal", workspace.Write("normal.bin", [0x5A]));
@@ -209,7 +209,7 @@ public sealed class UnreadableInputBatchTests
         }
 
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement inputs = golden.CaseByIc("51929").GetProperty("inputs");
+        JsonElement inputs = golden.CaseByIc("51929", "nt51929-gen-flash").GetProperty("inputs");
         foreach (FirmwareSlotViewModel slot in shell.Merge.MergeSlots.ToArray())
         {
             if (inputs.TryGetProperty(slot.AddressSpaceId!, out JsonElement input))

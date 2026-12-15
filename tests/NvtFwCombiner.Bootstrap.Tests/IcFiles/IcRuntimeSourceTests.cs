@@ -24,14 +24,14 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
         _ = Assert.IsType<ICanonicalDynamicCompilationAdapter>(source.CreateDynamicCompiler().Require(), exactMatch: false);
     }
 
-    /// <summary>Seven static and all 87 dynamic products publish independently of reviewed policy-pin admission.</summary>
+    /// <summary>Seven static and all 86 dynamic products publish independently of reviewed policy-pin admission.</summary>
     [Fact]
     public void AllPublishedRoutesPinAvailableProductsAndRemainingDynamicRefusals()
     {
         IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
         ImmutableArray<BuiltInFirmwareSourceRefusal> refusals = ObserveRefusals(source, fixture.Policy);
 
-        Assert.Equal(94, fixture.Policy.Routes.Count);
+        Assert.Equal(93, fixture.Policy.Routes.Count);
         Assert.Empty(refusals);
     }
 
@@ -78,9 +78,7 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
     {
         IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
         BuiltInFirmwareCatalogBindings bindings = source.CreateCatalogBindings().Require();
-        CanonicalCapabilityCatalogSource catalog = new(bindings.LoadPolicy, bindings.IsDynamicRoute,
-            bindings.ResolveCompiledRoute, bindings.CreateDynamicRouteResolver, bindings.LoadDisclosure,
-            bindings.LoadFullImageMetadataPlans, bindings.PreloadDependencies);
+        CanonicalCapabilityCatalogSource catalog = new(bindings);
         using CancellationTokenSource cancellation = new();
         cancellation.Cancel();
 
@@ -132,7 +130,7 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
             capture.FileHashes[declaration.SourcePath], declaration.BindingId, selected.Binding.RuleId,
             declaration.PlanId, selected.Naming.Id, capture.UnitHashes[identity.IcId], declaration.LayoutId, identity.IcId);
 
-        IcCompilationIdentity actual = source.ReadRuntimeIdentity(identity, declaration).Require();
+        IcCompilationIdentity actual = source.Compilation.ReadRuntimeIdentity(identity, declaration).Require();
 
         Assert.Equal(expected, actual);
     }
@@ -155,7 +153,7 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
         IcCompiledRulePlan expected = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
             IcRuleCompiler.Compile(fixture.Catalog, selected, request)).Value;
 
-        IcCompiledRulePlan actual = source.CompileRuntimePlan(identity, declaration, request).Require();
+        IcCompiledRulePlan actual = source.Compilation.CompileRuntimePlan(identity, declaration, request).Require();
 
         Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, actual.Plan));
         Assert.Null(IcContractStructuralComparer.FirstDifference(
@@ -204,7 +202,6 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
         string fact = identity.WorkflowId switch
         {
             ExperienceIds.CtrlRamReplace => $"Routes[{identity.RouteId}].DynamicPublication.Counterparts",
-            ExperienceIds.GeneralReplace => "Dynamic.Publication.Profile.IcNumberInputMode",
             ExperienceIds.StandardMerge or ExperienceIds.AbMerge => "Dynamic.Publication.CompilationContract",
             _ => throw new ArgumentException("No dynamic census declaration for this workflow.", nameof(identity)),
         };

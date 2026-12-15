@@ -15,7 +15,7 @@ internal sealed partial class GeneralAuthoringExperience
         IProgress<AuthoringInspectionProgress>? progress)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        GeneralMappingDraftRow[] fileRows = FileRows(draft.Mappings);
+        GeneralMappingDraftRow[] fileRows = [.. draft.Mappings.Rows];
         IProgress<AuthoringInspectionProgress>? itemProgress = fileRows.Length == 0 ? null : progress;
         Dictionary<string, GeneralSelectedFileInspection> inspections = [];
         ActiveSessionSnapshot? currentSession = session.CurrentSnapshot;
@@ -44,15 +44,8 @@ internal sealed partial class GeneralAuthoringExperience
             return captureFailure;
         }
 
-        IReadOnlyDictionary<string, long> observedLengths = fileRows.ToDictionary(
-            static row => row.MappingId,
-            row => inspections[row.MappingId].FileStamp.AcceptedLength,
-            StringComparer.Ordinal);
-        ResolvedCapability? retained = TryRetainGeneralMappingCompilation(
-            session,
-            draft.Mappings,
-            fileRows,
-            inspections);
+        (Dictionary<string, long> observedLengths, ResolvedCapability? retained) =
+            ResolveMappingInputs(session, draft.Mappings, fileRows, inspections);
         ResolvedCapability? retainedCapability = retained is not null &&
             session.CurrentSnapshot?.DraftState is GeneralMergeDraftState current &&
             current.OutputInitializer == draft.OutputInitializer
@@ -78,7 +71,7 @@ internal sealed partial class GeneralAuthoringExperience
 
         AuthoringSessionTransitionResult drafted = session.SetDraft(draft);
         GeneralAuthoringSessionPreparation? transitionFailure = drafted.Succeeded
-            ? AcceptSelectedFiles(session, fileRows, inspections, "Merge")
+            ? AcceptSelectedFiles(session, fileRows, inspections)
             : Failed(drafted.Issue!);
         if (transitionFailure is not null)
         {

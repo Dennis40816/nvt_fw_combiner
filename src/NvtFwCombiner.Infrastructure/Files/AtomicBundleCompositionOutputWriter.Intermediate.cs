@@ -1,7 +1,5 @@
 // Copyright (c) 2026. All rights reserved.
 
-using NvtFwCombiner.Application.Ports;
-
 namespace NvtFwCombiner.Infrastructure.Files;
 
 internal sealed partial class AtomicBundleCompositionOutputWriter
@@ -26,17 +24,17 @@ internal sealed partial class AtomicBundleCompositionOutputWriter
         }
     }
 
-    private async ValueTask WriteAdditionalArtifactAsync(string path, CompositionOutputBundleCommitArtifact artifact,
+    private async ValueTask WriteArtifactAsync(string path, string role, ReadOnlyMemory<byte> bytes,
         CancellationToken cancellationToken)
     {
         try
         {
-            await _fileWriter.WriteAsync(path, artifact.Bytes, cancellationToken).ConfigureAwait(false);
+            await _writeFile(path, bytes, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (StringComparer.Ordinal.Equals(artifact.Role, "intermediate") &&
+        catch (Exception exception) when (StringComparer.Ordinal.Equals(role, "intermediate") &&
             (exception is IOException or UnauthorizedAccessException or ArgumentException))
         {
-            throw AtomicFileCompositionOutputWriter.CreateIntermediateRefusal("ab-merge.intermediate.commit-failed",
+            throw AtomicFileCompositionOutputWriter.CreateIntermediateRefusal(CompositionRunIssueCodes.AbIntermediateCommitFailed,
                 "The required output pair could not be published", exception);
         }
     }

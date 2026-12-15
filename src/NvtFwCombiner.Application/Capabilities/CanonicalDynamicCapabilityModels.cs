@@ -14,7 +14,6 @@ public sealed record CanonicalDynamicCapabilityDefinition
         PinnedCapabilityDecision<CapabilityAuthoringAvailability> authoring,
         PinnedCapabilityDecision<CapabilityPublicationStatus> publication,
         PinnedCapabilityDecision<CapabilityEvidenceStatus> evidence,
-        CapabilityNumberChoice? numberChoice = null,
         CapabilityTopologyChoice? abMergeTopologyChoice = null,
         MemoryLayout.MemoryLayoutContextMap? memoryLayoutContext = null)
     {
@@ -38,26 +37,7 @@ public sealed record CanonicalDynamicCapabilityDefinition
                 nameof(capabilityFingerprint));
         }
 
-        ValidateDecision(identity, capabilityFingerprint, authoring);
-        ValidateDecision(identity, capabilityFingerprint, publication);
-        ValidateDecision(identity, capabilityFingerprint, evidence);
-        bool requiresNumberChoice = StringComparer.Ordinal.Equals(
-            identity.WorkflowId,
-            ExperienceIds.GeneralReplace);
-        if (requiresNumberChoice != (numberChoice is not null))
-        {
-            throw new ArgumentException(
-                "Only General Replace dynamic routes require one typed IC-number choice.",
-                nameof(numberChoice));
-        }
-        if (numberChoice is not null &&
-            (string.IsNullOrWhiteSpace(numberChoice.Token) ||
-             string.IsNullOrWhiteSpace(numberChoice.DisplayLabel)))
-        {
-            throw new ArgumentException(
-                "A dynamic route IC-number choice requires a token and display label.",
-                nameof(numberChoice));
-        }
+        CapabilityPublicationCoherence.ValidateDecisions(identity, capabilityFingerprint, authoring, publication, evidence);
         AbMergeTopologyChoiceProjection.ValidateDefinition(identity, abMergeTopologyChoice);
         MemoryLayout.MemoryLayoutContextMap.ValidateBinding(identity, compilationContract, memoryLayoutContext);
         MemoryLayoutContext = memoryLayoutContext;
@@ -68,7 +48,6 @@ public sealed record CanonicalDynamicCapabilityDefinition
         Authoring = authoring;
         Publication = publication;
         Evidence = evidence;
-        NumberChoice = numberChoice;
     }
 
     /// <summary>Stable exact route identity.</summary>
@@ -89,9 +68,6 @@ public sealed record CanonicalDynamicCapabilityDefinition
     /// <summary>Independent evidence decision.</summary>
     public PinnedCapabilityDecision<CapabilityEvidenceStatus> Evidence { get; }
 
-    /// <summary>Typed workflow-scoped count choice, when the route requires one.</summary>
-    public CapabilityNumberChoice? NumberChoice { get; }
-
     /// <summary>Profile-derived AB topology choice; null for selector-free or non-AB routes.</summary>
     public CapabilityTopologyChoice? AbMergeTopologyChoice { get; }
 
@@ -106,22 +82,6 @@ public sealed record CanonicalDynamicCapabilityDefinition
             throw new ArgumentException(
                 "Dynamic capabilities require a lowercase SHA-256 definition fingerprint.",
                 nameof(fingerprint));
-        }
-    }
-
-    private static void ValidateDecision<TValue>(
-        CapabilityRouteIdentity identity,
-        string fingerprint,
-        PinnedCapabilityDecision<TValue> decision)
-        where TValue : struct, Enum
-    {
-        ArgumentNullException.ThrowIfNull(decision);
-        if (!StringComparer.Ordinal.Equals(identity.RouteId, decision.RouteId) ||
-            !StringComparer.Ordinal.Equals(fingerprint, decision.CapabilityFingerprint))
-        {
-            throw new ArgumentException(
-                "Dynamic capability decisions must pin the current route and definition fingerprint.",
-                nameof(decision));
         }
     }
 }
@@ -141,7 +101,6 @@ public sealed record ResolvedCapabilityRoute
         Authoring = definition.Authoring;
         Publication = definition.Publication;
         Evidence = definition.Evidence;
-        NumberChoice = definition.NumberChoice;
         AbMergeTopologyChoice = definition.AbMergeTopologyChoice;
         MemoryLayoutContext = definition.MemoryLayoutContext;
         ResolutionToken = resolutionToken;
@@ -165,9 +124,6 @@ public sealed record ResolvedCapabilityRoute
     /// <summary>Independent evidence decision.</summary>
     public PinnedCapabilityDecision<CapabilityEvidenceStatus> Evidence { get; }
 
-    /// <summary>Typed workflow-scoped count choice, when the route requires one.</summary>
-    public CapabilityNumberChoice? NumberChoice { get; }
-
     /// <summary>Profile-derived AB topology disclosure from this exact publication.</summary>
     public CapabilityTopologyChoice? AbMergeTopologyChoice { get; }
 
@@ -184,36 +140,7 @@ public sealed record ResolvedCapabilityRoute
         RuntimeReferenceCompilationProof? runtimeReferenceProof = null)
     {
         ArgumentNullException.ThrowIfNull(composition);
-        // An already-bound foreign artifact must refuse before the Domain fingerprint comparison.
-        CompilationContract.ValidateCompilationSource(composition.V2Details.Provenance);
-        MetadataPlanDefinition resolvedMetadataPlan =
-            metadataPlan ?? MetadataPlanDefinition.Empty;
-        CompiledComposition bound = composition.BindCapabilityFingerprint(
-            CapabilityFingerprint);
-        WorkflowIcNumberChoiceProjection.ValidateCompilation(NumberChoice, bound);
-        AbMergeTopologyChoiceProjection.ValidateCompilation(Identity, bound);
-        RuntimeReferenceCompilationProof? boundRuntimeReferenceProof =
-            runtimeReferenceProof?.BindCapabilityCompilation(
-                composition,
-                bound);
-        CompilationContract.ValidateCompilation(
-            Identity,
-            bound,
-            resolvedMetadataPlan,
-            boundRuntimeReferenceProof,
-            MemoryLayoutContext);
-        return new ResolvedCapability(
-            Identity,
-            CapabilityFingerprint,
-            bound,
-            Authoring,
-            Publication,
-            Evidence,
-            resolvedMetadataPlan.Resolve(ResolutionToken),
-            ResolutionToken,
-            CompilationContract,
-            boundRuntimeReferenceProof,
-            MemoryLayoutContext);
+        return new ResolvedCapability(this, composition, metadataPlan ?? MetadataPlanDefinition.Empty, runtimeReferenceProof);
     }
 }
 

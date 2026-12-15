@@ -10,13 +10,11 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed partial class MainWindowViewModel
 {
     private const string CtrlRamReplaceMode = ExperienceIds.CtrlRamReplace;
-    private const string GeneralReplaceMode = ExperienceIds.GeneralReplace;
     private const string NormalMergeMode = ExperienceIds.StandardMerge;
     private const string AbCodeMergeMode = ExperienceIds.AbMerge;
     private const string GeneralMergeMode = ExperienceIds.GeneralMerge;
     private readonly PresentationCompositionServices _compositionServices;
     private readonly DeferredShellState _deferredState = new();
-    private readonly IFileRevealService _fileRevealService;
     private readonly IRawBinaryEditorFileSessionFactory _rawBinaryEditorFileSessions;
     private readonly ISystemInformationService _systemInformationService;
     private readonly bool _isInitializing = true;
@@ -50,13 +48,10 @@ internal sealed partial class MainWindowViewModel
         ArgumentNullException.ThrowIfNull(hostServices);
         ArgumentNullException.ThrowIfNull(firmwareInspection);
         _compositionServices = hostServices.Composition.WithFirmwareInspection(firmwareInspection);
-        _fileRevealService = fileRevealService ?? hostServices.FileReveal;
         _rawBinaryEditorFileSessions = hostServices.RawBinaryEditorFileSessions;
         _systemInformationService = systemInformationService ?? hostServices.SystemInformation;
         ShellVersion = shellVersion;
         AppVersion = appVersion;
-        IcFileEditor = hostServices.IcFileStateSession is { } state && hostServices.IcFileEditor is { } editor
-            ? new IcFileEditorViewModel(state, editor, new IcEditorText(language == ShellLanguage.ChineseTraditional)) : null;
         Settings = new SettingsViewModel(
             appVersion,
             supportMatrixQuery ?? hostServices.SupportMatrix,
@@ -73,7 +68,7 @@ internal sealed partial class MainWindowViewModel
             _compositionServices.OutputNaming, () => Text,
             id => Merge!.Issues.LocationName(id), hostServices.VendorOptionsSession);
         OutputDelivery.PropertyChanged += OutputDelivery_OnPropertyChanged;
-        BuildResult = new BuildResultViewModel(_fileRevealService, NotifyFileRevealFailed);
+        BuildResult = new BuildResultViewModel(fileRevealService ?? hostServices.FileReveal, NotifyFileRevealFailed);
         BuildResult.PropertyChanged += BuildResult_OnPropertyChanged;
         Merge = new MergePresentationViewModel(_compositionServices, () => Text,
             new MergeStateBindings(
@@ -111,11 +106,9 @@ internal sealed partial class MainWindowViewModel
                 IsCompositionRunInProgress,
                 IsGlobalBuildBlocked,
                 IsWorkflowLoaded,
-                static slot => slot.InspectedFileLength,
                 () => Replace!.ReplaceBaseSlot.CurrentInspectionProjection,
                  () => Reports!,
                  RunCompositionAsync,
-                 ShowDiagnosticPreviewAsync,
                  ShowActionReadiness,
                  () => WorkflowSession!.ApplyAcceptedReplaceModeContext(),
                 () => WorkflowSession!.RefreshSelectedReplaceFirmwareInspectionsAsync(),
@@ -188,9 +181,9 @@ internal sealed partial class MainWindowViewModel
         OpenSettingsCommand = new RelayCommand(OpenSettings);
         CloseSettingsCommand = new RelayCommand(CloseSettings);
         ShowHexEditorCommand = new RelayCommand(ShowHexEditor);
-        RequestHexEditorSaveCommand = new RelayCommand(RequestHexEditorSave, CanRequestHexEditorSave);
-        RequestHexEditorUndoCommand = new RelayCommand(RequestHexEditorUndo, CanRequestHexEditorUndo);
-        RequestHexEditorRedoCommand = new RelayCommand(RequestHexEditorRedo, CanRequestHexEditorRedo);
+        RequestHexEditorSaveCommand = CreateHexEditorShortcut(editor => editor.RequestSaveCommand);
+        RequestHexEditorUndoCommand = CreateHexEditorShortcut(editor => editor.UndoCommand);
+        RequestHexEditorRedoCommand = CreateHexEditorShortcut(editor => editor.RedoCommand);
         Navigation = new ShellNavigationViewModel(new ShellNavigationBindings(
             () => SelectedPage, () => Text, HasPageSelectedFiles,
             WorkflowSession.InvalidateFirmwareNumberMismatch, WorkflowSession.ClearSelectedInputs,
@@ -204,8 +197,6 @@ internal sealed partial class MainWindowViewModel
             [.. WorkflowPageModeCatalog.ForPage(ShellPage.Replace)]);
         BeginCtrlRamReplaceFromHomeCommand = CreateCatalogCommand(
             () => WorkflowSession.BeginWorkflowContext(ShellPage.Replace, CtrlRamReplaceMode, showNumber: true), CtrlRamReplaceMode);
-        BeginGeneralReplaceFromHomeCommand = CreateCatalogCommand(
-            () => WorkflowSession.BeginWorkflowContext(ShellPage.Replace, GeneralReplaceMode, showNumber: true), GeneralReplaceMode);
         BeginNormalMergeFromHomeCommand = CreateCatalogCommand(
             () => WorkflowSession.BeginWorkflowContext(ShellPage.Merge, NormalMergeMode, showNumber: false), NormalMergeMode);
         BeginAbMergeFromHomeCommand = CreateCatalogCommand(
@@ -213,11 +204,8 @@ internal sealed partial class MainWindowViewModel
             AbCodeMergeMode);
         BeginGeneralMergeFromHomeCommand = CreateCatalogCommand(
             () => WorkflowSession.BeginWorkflowContext(ShellPage.Merge, GeneralMergeMode, showNumber: false), GeneralMergeMode);
-        RevealFileCommand = new RelayCommand<string>(RevealFile);
+        RevealFileCommand = new RelayCommand<string>(BuildResult.RevealFile);
         PropertyChanged += MainWindowViewModel_OnPropertyChanged;
         _isInitializing = false;
-        IcFiles = new IcFileStatePresentationViewModel(this, hostServices.IcFileStateSession);
-        Settings.SupportMatrix.RefreshIcFiles(IcFiles);
-        OutputDelivery.IcFiles = IcFiles;
     }
 }

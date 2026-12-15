@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
@@ -140,25 +142,47 @@ public sealed class AbMergeLaunchTests
         finally { await CloseAndFlushAsync(window); }
     }
 
+    private static AbMergeLaunchRequest Nt51929Request()
+    {
+        JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ab-merge", "nt51929-ab-t05-d06");
+        string Input(string id)
+        {
+            return CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(golden, id));
+        }
+        return new AbMergeLaunchRequest("NT51929", "single", Input("dp-ab-input"),
+            Input("tp-a-input"), Input("tp-b-input"));
+    }
+
     /// <summary>AB workflows with no visible IC Number selector still load the selected NT51929 files.</summary>
     [Fact]
     public async Task Nt51929HiddenNumberSelectorDoesNotBlockAbStartup()
     {
         using var workspace = TempWorkspace.Create("ab-launch-nt51929");
         MainWindowViewModel shell = CreateShell(workspace);
-        JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ab-merge", "nt51929-ab-t05-d06");
-        string Input(string id)
-        {
-            return CanonicalGoldenTestData.ArtifactPath(
-                golden.GetProperty("artifacts").EnumerateArray().Single(artifact =>
-                    artifact.GetProperty("artifactId").GetString() == id));
-        }
-        var request = new AbMergeLaunchRequest("NT51929", "single", Input("dp-ab-input"),
-            Input("tp-a-input"), Input("tp-b-input"));
-        await MainWindow.ApplyAbMergeLaunchAsync(shell, request, TestContext.Current.CancellationToken);
+        await MainWindow.ApplyAbMergeLaunchAsync(shell, Nt51929Request(), TestContext.Current.CancellationToken);
         Assert.Equal(ExperienceIds.AbMerge, shell.Merge.SelectedMergeMode);
         Assert.Equal("NT51929", shell.WorkflowSession.SelectedIc);
         Assert.All(shell.Merge.AbMergeSlots, slot => Assert.True(slot.HasFile));
+    }
+
+    /// <summary>A fixed AB layout reports terminal DP inspection errors before loading either TP.</summary>
+    [Theory]
+    [InlineData(false, InputArtifactInspectionIssueCodes.SourceUnreadable)]
+    [InlineData(true, CompositionIssueCodes.InputAddressSpaceLengthMismatch)]
+    public async Task Nt51929InvalidDpStopsBeforeTpPair(bool truncated, string expectedCode)
+    {
+        using var workspace = TempWorkspace.Create("ab-launch-nt51929-bad-input");
+        MainWindowViewModel shell = CreateShell(workspace);
+        string path = truncated ? workspace.Write("short.bin", new byte[8]) : workspace.PathFor("missing.bin");
+        AbMergeLaunchRequest request = Nt51929Request() with { DpPath = path };
+        await MainWindow.ApplyAbMergeLaunchAsync(shell, request, TestContext.Current.CancellationToken);
+
+        FirmwareSlotViewModel dp = shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.DpAbInput];
+        Assert.Equal(expectedCode, dp.CurrentInspectionProjection?.InputSlotStatus?.InspectionIssueCode);
+        Assert.True(dp.BlocksBuild);
+        Assert.False(shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.TpAInput].HasFile);
+        Assert.False(shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.TpBInput].HasFile);
+        Assert.False(shell.Merge.CanBuildMerge);
     }
 
     /// <summary>Read failure stops immediately; an undersized DP stays blocked after pair admission.</summary>
@@ -172,14 +196,20 @@ public sealed class AbMergeLaunchTests
         string path = truncated ? workspace.Write("short.bin", new byte[8]) : workspace.PathFor("missing.bin");
         AbMergeLaunchRequest request = UiLaunchOptions.Parse(Arguments).AbMerge! with { DpPath = path };
         await MainWindow.ApplyAbMergeLaunchAsync(shell, request, TestContext.Current.CancellationToken);
-        Assert.Equal(path, shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.DpAbInput].FilePath);
-        Assert.True(shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.DpAbInput].BlocksBuild);
+        FirmwareSlotViewModel dp = shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.DpAbInput];
+        Assert.Equal(path, dp.FilePath);
+        Assert.True(dp.BlocksBuild);
         Assert.Equal(truncated, shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.TpAInput].HasFile);
         Assert.Equal(truncated, shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.TpBInput].HasFile);
         if (truncated)
         {
-            Assert.False(shell.Merge.CanBuildMerge);
+            Assert.Equal("profile.v2.plan.invalid-view", dp.CurrentInspectionProjection?.InputSlotStatus?.SelectionReadiness.IssueCode);
         }
+        else
+        {
+            Assert.Equal(MemoryInputAvailabilityIssue.InspectionFailed, dp.InputAvailabilityIssue);
+        }
+        Assert.False(shell.Merge.CanBuildMerge);
         Assert.False(shell.Reports.HasLoadedReport);
     }
 

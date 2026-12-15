@@ -220,21 +220,17 @@ public sealed class FirmwareAbFormatPolicy
             "A/B primary structures must bind different artifacts.",
             nameof(PrimaryBindings));
 
-        FirmwareMetadataField fieldA = ResolveField(tpA, PrimaryBindings.FieldId);
-        FirmwareMetadataField fieldB = ResolveField(tpB, PrimaryBindings.FieldId);
+        FirmwareMetadataField field = ResolveField(tpA, PrimaryBindings.FieldId);
         DomainInvariant.Reject(
-            !ReferenceEquals(fieldA, fieldB) ||
-            fieldA.Encoding != FirmwareMetadataEncoding.UnsignedInteger ||
-            fieldA.WidthBytes != 1 ||
-            fieldA.BitSlice is not null,
+            field.Encoding != FirmwareMetadataEncoding.UnsignedInteger ||
+            field.WidthBytes != 1 ||
+            field.BitSlice is not null,
             "A/B primary bindings require one shared unsliced unsigned one-byte field.",
             nameof(PrimaryBindings));
 
-        FirmwareMetadataFieldRelation relationA = ResolveRelation(tpA, PrimaryBindings.RelationId);
-        FirmwareMetadataFieldRelation relationB = ResolveRelation(tpB, PrimaryBindings.RelationId);
+        FirmwareMetadataFieldRelation relation = ResolveRelation(tpA, PrimaryBindings.RelationId);
         DomainInvariant.Reject(
-            !ReferenceEquals(relationA, relationB) ||
-            relationA.Kind != FirmwareMetadataFieldRelationKind.BitwiseComplement,
+            relation.Kind != FirmwareMetadataFieldRelationKind.BitwiseComplement,
             "A/B primary bindings require one shared bitwise-complement relation.",
             nameof(PrimaryBindings));
     }

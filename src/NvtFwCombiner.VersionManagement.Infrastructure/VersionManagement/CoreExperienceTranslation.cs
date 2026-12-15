@@ -1,0 +1,299 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
+using System.Runtime.CompilerServices;
+using A = NvtFwCombiner.Application.VersionManagement;
+using C = Nvt.Core.Launcher.Contracts;
+using M = Nvt.Core.Launcher.Activation;
+using I = Nvt.Core.Launcher.Integration;
+using S = Nvt.Core.Launcher.Setup;
+
+namespace NvtFwCombiner.Infrastructure.VersionManagement;
+
+/// <summary>One translation boundary, retaining identity for immutable values returned to their original owner.</summary>
+internal sealed class CoreExperienceTranslation
+{
+    // ConditionalWeakTable protects concurrent translations; entries live only as long as either value is in use.
+    private readonly ConditionalWeakTable<object, object> _pairs = [];
+
+    internal static I.VersionManagementLimits Limits { get; } = new(
+        A.UpdateCatalogValidator.MaximumVersionCount, A.UpdateCatalogValidator.MaximumPackageBytes,
+        A.UpdateCatalogValidator.MaximumReleaseNotesBytes,
+        NvtFwCombiner.Contracts.VersionManagement.ManagedRelativePathRules.MaximumCharacters,
+        FileSystemUpdateSourceRegistry.MaximumEntries, 128);
+
+    internal static C.ProductDescriptor Product { get; } = new(
+        "NVT FW Combiner", "win-x64", A.UpdateSourceRegistrySnapshot.ProductionRegistryId,
+        "NvtFwCombiner.exe", A.ManagedLauncherIdentity.ExecutablePath,
+        FileSystemManagedFirstInstallationRootMaterializer.BootstrapFileName,
+        ArchiveRootName, InheritedManagedProcessLifetime.ProtocolNames);
+
+    private static string ArchiveRootName(C.ManagedAppVersion version)
+    {
+        return $"NvtFwCombiner-v{version}-win-x64";
+    }
+
+    private TDestination Pair<TSource, TDestination>(TSource source, Func<TSource, TDestination> create)
+        where TSource : class
+        where TDestination : class
+    {
+        return (TDestination)_pairs.GetValue(source, value =>
+        {
+            TDestination translated = create((TSource)value);
+            _pairs.Add(translated, value);
+            return translated;
+        });
+    }
+
+    internal static C.ManagedAppVersion ToCore(A.ManagedAppVersion value)
+    {
+        return C.ManagedAppVersion.Parse(value.ToString());
+    }
+
+    internal static A.ManagedAppVersion ToNfc(C.ManagedAppVersion value)
+    {
+        return A.ManagedAppVersion.Parse(value.ToString());
+    }
+
+    internal static C.ManagedAppVersion? ToCore(A.ManagedAppVersion? value)
+    {
+        return value is { } version ? ToCore(version) : null;
+    }
+
+    internal static A.ManagedAppVersion? ToNfc(C.ManagedAppVersion? value)
+    {
+        return value is { } version ? ToNfc(version) : null;
+    }
+
+    internal C.ManagedVersionAdmission ToCore(A.ManagedVersionAdmission value)
+    {
+        return Pair(value, item => new C.ManagedVersionAdmission(
+            ToCore(item.Version), item.AdmissionIdentity, item.ReleaseManifestSha256));
+    }
+
+    internal A.ManagedVersionAdmission ToNfc(C.ManagedVersionAdmission value)
+    {
+        return Pair(value, item => new A.ManagedVersionAdmission(
+            ToNfc(item.Version), item.AdmissionIdentity, item.ReleaseManifestSha256));
+    }
+
+    private static M.PendingVersionActivation? ToCore(A.PendingVersionActivation? value)
+    {
+        return value is null ? null : new(ToCore(value.CandidateVersion), value.CandidateAdmissionIdentity,
+            ToCore(value.PreviousActiveVersion), ToCore(value.PreviousLastKnownGoodVersion),
+            (M.VersionActivationPhase)value.Phase);
+    }
+
+    private static A.PendingVersionActivation? ToNfc(M.PendingVersionActivation? value)
+    {
+        return value is null ? null : new(ToNfc(value.CandidateVersion), value.CandidateAdmissionIdentity,
+            ToNfc(value.PreviousActiveVersion), ToNfc(value.PreviousLastKnownGoodVersion),
+            (A.VersionActivationPhase)value.Phase);
+    }
+
+    internal M.VersionManagerState ToCore(A.VersionManagerState value)
+    {
+        return Pair(value, item => M.VersionManagerState.Create(
+            item.UpdateSource, ToCore(item.ActiveVersion), ToCore(item.LastKnownGoodVersion),
+            item.Admissions.Select(ToCore), ToCore(item.PendingActivation), ToCore(item.FailedActivationVersion),
+            item.RetentionReviewDue,
+            item.PendingMutation is { } mutation
+                ? new((M.ManagedVersionMutationKind)mutation.Kind, ToCore(mutation.Admission)) : null,
+            item.ManagedRootIdentity,
+            item.SourceRegistryState is { } registry
+                ? new(registry.AcceptedRevision, registry.AcceptedDigest, registry.IsManualPin) : null));
+    }
+
+    internal A.VersionManagerState ToNfc(M.VersionManagerState value)
+    {
+        return Pair(value, item => A.VersionManagerState.Create(
+            item.UpdateSource, ToNfc(item.ActiveVersion), ToNfc(item.LastKnownGoodVersion),
+            item.Admissions.Select(ToNfc), ToNfc(item.PendingActivation), ToNfc(item.FailedActivationVersion),
+            item.RetentionReviewDue,
+            item.PendingMutation is { } mutation
+                ? new((A.ManagedVersionMutationKind)mutation.Kind, ToNfc(mutation.Admission)) : null,
+            item.ManagedRootIdentity,
+            item.SourceRegistryState is { } registry
+                ? new(registry.AcceptedRevision, registry.AcceptedDigest, registry.IsManualPin) : null));
+    }
+
+    internal C.UpdateCatalogVersionSnapshot ToCore(A.UpdateCatalogVersionSnapshot value)
+    {
+        return Pair(value, item => C.UpdateCatalogVersionSnapshot.Create(
+            Limits.MaximumPackageBytes, Limits.MaximumReleaseNoteBytes, ToCore(item.Version), item.PublishedAt,
+            new(item.PackagePath.Value), item.PackageSize, item.PackageSha256, item.ReleaseManifestSha256,
+            item.ReleaseNotes, (C.UpdateNotificationPolicy)item.NotificationPolicy));
+    }
+
+    internal A.UpdateCatalogVersionSnapshot ToNfc(C.UpdateCatalogVersionSnapshot value)
+    {
+        return Pair(value, item => new A.UpdateCatalogVersionSnapshot(
+            ToNfc(item.Version), item.PublishedAt, new(item.PackagePath.Value!), item.PackageSize,
+            item.PackageSha256, item.ReleaseManifestSha256, item.ReleaseNotes,
+            (A.UpdateNotificationPolicy)item.NotificationPolicy));
+    }
+
+    private I.UpdateCatalogSnapshot ToCore(A.UpdateCatalogSnapshot value)
+    {
+        return Pair(value, item => I.UpdateCatalogSnapshot.Create(Limits, [.. item.Versions.Select(ToCore)]));
+    }
+
+    private A.UpdateCatalogSnapshot ToNfc(I.UpdateCatalogSnapshot value)
+    {
+        return Pair(value, item => new A.UpdateCatalogSnapshot([.. item.Versions.Select(ToNfc)]));
+    }
+
+    internal I.UpdateCatalogLoadResult ToCore(A.UpdateCatalogLoadResult value)
+    {
+        return new(value.Snapshot is { } catalog ? ToCore(catalog) : null, (I.UpdateCatalogLoadIssue)value.Issue,
+            value.ContentIdentity is { } identity ? new(identity.SchemaVersion, identity.Sha256) : null);
+    }
+
+    private C.VerifiedUpdateCandidate ToCore(A.VerifiedUpdateCandidate value)
+    {
+        return Pair(value, item => new C.VerifiedUpdateCandidate(ToCore(item.Version), item.AdmissionIdentity, item.ReleaseNotes));
+    }
+
+    private A.VerifiedUpdateCandidate ToNfc(C.VerifiedUpdateCandidate value)
+    {
+        return Pair(value, item => new A.VerifiedUpdateCandidate(ToNfc(item.Version), item.AdmissionIdentity, item.ReleaseNotes));
+    }
+
+    internal C.ManagedPackageVerificationResult ToCore(A.ManagedPackageVerificationResult value)
+    {
+        return new(value.Candidate is { } candidate ? ToCore(candidate) : null, (C.ManagedVersionInstallIssue)value.Issue)
+        {
+            HasSupportedManagedLauncher = value.HasSupportedManagedLauncher,
+        };
+    }
+
+    internal C.ManagedVersionInstallResult ToCore(A.ManagedVersionInstallResult value)
+    {
+        return new(value.Admission is { } admission ? ToCore(admission) : null,
+            (C.ManagedVersionInstallIssue)value.Issue, value.WasAlreadyInstalled)
+        {
+            FailureDetail = value.FailureDetail,
+        };
+    }
+
+    private A.ManagedVersionInstallResult ToNfc(C.ManagedVersionInstallResult value)
+    {
+        return new(value.Admission is { } admission ? ToNfc(admission) : null,
+            (A.ManagedVersionInstallIssue)value.Issue, value.WasAlreadyInstalled)
+        {
+            FailureDetail = value.FailureDetail,
+        };
+    }
+
+    private M.ManagedVersionInventory ToCore(A.ManagedVersionInventory value)
+    {
+        return Pair(value, item => M.ManagedVersionInventory.Create(item.Versions.Select(row => new M.InstalledVersionSnapshot(
+            ToCore(row.Version), row.AdmissionIdentity, (M.ManagedVersionIntegrity)row.Integrity,
+            (M.ManagedVersionDamageReason?)row.DamageReason, row.IsActive, row.IsLastKnownGood,
+            (M.ManagedVersionAdmissionState)row.AdmissionState,
+            row.ObservedAdmission is { } admission ? ToCore(admission) : null))));
+    }
+
+    internal A.ManagedVersionInventory ToNfc(M.ManagedVersionInventory value)
+    {
+        return Pair(value, item => A.ManagedVersionInventory.Create(item.Versions.Select(row => new A.InstalledVersionSnapshot(
+            ToNfc(row.Version), row.AdmissionIdentity, (A.ManagedVersionIntegrity)row.Integrity,
+            (A.ManagedVersionDamageReason?)row.DamageReason, row.IsActive, row.IsLastKnownGood,
+            (A.ManagedVersionAdmissionState)row.AdmissionState,
+            row.ObservedAdmission is { } admission ? ToNfc(admission) : null))));
+    }
+
+    internal M.ManagedVersionInventoryReadResult ToCore(A.ManagedVersionInventoryReadResult value)
+    {
+        return value.IsSuccess ? M.ManagedVersionInventoryReadResult.Success(ToCore(value.Inventory!))
+            : M.ManagedVersionInventoryReadResult.Unavailable();
+    }
+
+    internal M.LauncherMutationProtection ToCore(A.LauncherMutationProtection value)
+    {
+        return new((M.LauncherMutationFenceIssue)value.Issue, value.HasPendingActivation,
+            value.ActiveOwner is { } active ? ToCore(active) : null,
+            value.LastKnownGoodOwner is { } previous ? ToCore(previous) : null,
+            [.. value.PendingOwners.Select(ToCore)]);
+    }
+
+    internal static I.UpdateSourceRegistryLoadResult ToCore(A.UpdateSourceRegistryLoadResult value)
+    {
+        return new(value.Snapshot is { } registry ? I.UpdateSourceRegistrySnapshot.Create(
+            Limits, Product, registry.RegistryId, registry.RegistryRevision, registry.PublishedAtUtc,
+            I.UpdateCatalogPublicationAssertion.Create(registry.CatalogPublication.LatestVersion.ToString(),
+                registry.CatalogPublication.CatalogSchemaVersion, registry.CatalogPublication.CatalogSha256),
+            registry.ContentDigest,
+            [.. registry.Entries.Select(entry => I.UpdateSourceRegistryEntry.Create(entry.CatalogPath,
+                (I.UpdateSourceRegistryEntryStatus)entry.Status))]) : null,
+            (I.UpdateSourceRegistryLoadIssue)value.Issue,
+            value.Replicas is null ? null : [.. value.Replicas.Select(replica => new I.UpdateSourceRegistryReplicaObservation(
+                replica.Position, (I.UpdateSourceRegistryLoadIssue)replica.Issue, replica.RegistryRevision, replica.IsSelected))]);
+    }
+
+    internal A.VersionManagementSnapshot ToNfc(I.VersionManagementSnapshot value)
+    {
+        return new(value.State is { } state ? ToNfc(state) : null, ToNfc(value.Inventory),
+            value.Catalog is { } catalog ? ToNfc(catalog) : null,
+            value.VerifiedCandidate is { } candidate ? ToNfc(candidate) : null,
+            (A.VersionSourceStatus)value.SourceStatus, (A.UpdateCatalogLoadIssue?)value.CatalogIssue,
+            value.Generation, value.ShouldPromptForUpdate, (A.VersionManagerStateLoadIssue)value.StateIssue,
+            (A.ManagedVersionInventoryReadIssue)value.InventoryIssue, (A.VersionRegistryStatus)value.RegistryStatus,
+            (A.UpdateSourceRegistryIssue)value.RegistryIssue);
+    }
+
+    internal A.VersionInstallOperationResult ToNfc(I.VersionInstallOperationResult value)
+    {
+        return new(ToNfc(value.Install), ToNfc(value.Snapshot));
+    }
+
+    internal A.VersionDeleteOperationResult ToNfc(I.VersionDeleteOperationResult value)
+    {
+        return new(new((A.ManagedVersionDeleteBlock)value.Decision.Block, value.Decision.RequiresRollbackLossWarning),
+            (A.VersionDeleteOperationIssue)value.OperationIssue, (A.ManagedVersionDeleteIssue?)value.RepositoryIssue,
+            ToNfc(value.Snapshot));
+    }
+
+    internal static A.VersionEnvironmentSelfTestResult ToNfc(I.VersionEnvironmentSelfTestResult value)
+    {
+        return new((A.UpdateSourceRegistryLoadIssue)value.RegistryIssue,
+            [.. value.Attempts.Select(attempt => new A.VersionEnvironmentSelfTestAttempt(attempt.SourceRoot,
+                (A.UpdateSourceRegistryEntryStatus)attempt.Status, (A.UpdateCatalogLoadIssue)attempt.CatalogIssue,
+                (A.ManagedVersionInstallIssue?)attempt.PackageIssue, ToNfc(attempt.NewestVersion), attempt.IsVerified))],
+            [.. value.Replicas.Select(replica => new A.UpdateSourceRegistryReplicaObservation(replica.Position,
+                (A.UpdateSourceRegistryLoadIssue)replica.Issue, replica.RegistryRevision, replica.IsSelected))],
+            (A.UpdateSourceRegistryIssue)value.AuthorityIssue, value.AcceptedRegistryRevision);
+    }
+
+    private static S.FreshInstallationCandidateIdentity ToCore(A.FreshInstallationCandidateIdentity value)
+    {
+        return new(Limits.MaximumRegistryIdCharacters, value.RegistryId, value.RegistryRevision, value.RegistryDigest,
+            value.CatalogSchemaVersion, ToCore(value.CatalogLatestVersion), value.CatalogDigest, value.CatalogPath,
+            value.SourceRoot, (S.FreshInstallationSourceStatus)value.SourceStatus, value.PackagePath, value.PackageSize,
+            value.PackageSha256, value.ReleaseManifestSha256);
+    }
+
+    private static A.FreshInstallationCandidateIdentity ToNfc(S.FreshInstallationCandidateIdentity value)
+    {
+        return new(value.RegistryId, value.RegistryRevision, value.RegistryDigest,
+            value.CatalogSchemaVersion, ToNfc(value.CatalogLatestVersion), value.CatalogDigest, value.CatalogPath,
+            value.SourceRoot, (A.UpdateSourceRegistryEntryStatus)value.SourceStatus, value.PackagePath, value.PackageSize,
+            value.PackageSha256, value.ReleaseManifestSha256);
+    }
+
+    internal S.FreshInstallationCandidate ToCore(A.FreshInstallationCandidate value)
+    {
+        return Pair(value, item => new S.FreshInstallationCandidate(ToCore(item.Identity), ToCore(item.Package),
+            ToCore(new A.VerifiedUpdateCandidate(item.Package.Version, item.Package.Identity, item.Package.ReleaseNotes))));
+    }
+
+    private A.FreshInstallationCandidate ToNfc(S.FreshInstallationCandidate value)
+    {
+        return Pair(value, item => new A.FreshInstallationCandidate(ToNfc(item.Identity), ToNfc(item.Package),
+            ToNfc(new C.VerifiedUpdateCandidate(item.Package.Version, item.Package.Identity, item.Package.ReleaseNotes))));
+    }
+
+    internal A.FreshInstallationCandidateResult ToNfc(S.FreshInstallationCandidateResult value)
+    {
+        return new(value.Candidate is { } candidate ? ToNfc(candidate) : null, (A.FreshInstallationCandidateIssue)value.Issue);
+    }
+}

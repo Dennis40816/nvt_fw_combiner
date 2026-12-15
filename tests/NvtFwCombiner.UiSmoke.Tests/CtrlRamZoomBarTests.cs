@@ -7,8 +7,8 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
-using NvtFwCombiner.Presentation.Avalonia.Views;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -19,7 +19,7 @@ public sealed partial class CtrlRamZoomBarTests
     [AvaloniaFact]
     public void SliceBoundsAreProportionalToThePublishedAddresses()
     {
-        using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane()));
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane());
         Button nf = host.Find<Button>("CtrlRamZoom.Slice.0");
         Button normal = host.Find<Button>("CtrlRamZoom.Slice.1");
         Button vn = host.Find<Button>("CtrlRamZoom.Slice.2");
@@ -35,20 +35,22 @@ public sealed partial class CtrlRamZoomBarTests
     [AvaloniaFact]
     public void MixedPhysicalPartsRetainTheirExactGeometryAndKeptPattern()
     {
-        CtrlRamZoomData source = CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane())!;
-        CtrlRamZoomSlice slice = source.Slices[0] with
-        {
-            Fills = [new(0x1000, 0x1080, "NfcMemoryCtrlRamNfFillBrush", true),
-                new(0x1080, 0x1100, "NfcMemoryCtrlRamNormalFillBrush", false)],
-        };
-        using var host = new OutputLayoutPartsTestHost(new(source.Start, source.EndExclusive, source.PositionLabel,
-            source.AddressSpace, source.RangeLabel, source.SizeLabel, [slice, source.Slices[1], source.Slices[2]]));
-        Canvas strip = Assert.Single(host.Find<Button>("CtrlRamZoom.Slice.0").GetVisualDescendants().OfType<Canvas>());
-        Border[] fills = [.. strip.Children.Cast<Border>()];
+        var text = ShellTextResources.For(ShellLanguage.English);
+        MemoryCoverageSegmentViewModel kept = OutputLayoutPanelTestHost.Slice(0x1000, 0x1080, "Reference",
+            MemoryWorkflowDisposition.Kept, role: MemoryCoverageFillRole.CtrlRamNf, weight: 1, contentRole: MemoryContentRole.CtrlRam);
+        MemoryCoverageSegmentViewModel write = OutputLayoutPanelTestHost.Slice(0x1080, 0x1400, "Replacement",
+            MemoryWorkflowDisposition.WillReplace, role: MemoryCoverageFillRole.CtrlRamNormal, weight: 1, contentRole: MemoryContentRole.CtrlRam);
+        var item = new MemoryCoverageLogicalItemViewModel("mixed", [kept, write], text);
+        using var host = new OutputLayoutPartsTestHost(Assert.Single(MemoryFocusLaneViewModel.Create([item], text)));
+        Border[] fills = [.. host.Zoom.GetVisualDescendants().OfType<Border>()
+            .Where(static border => border.Classes.Contains("memoryCoverageFill"))];
         Assert.Equal(2, fills.Length);
         Assert.Equal(host.Rail.Bounds.Width * 0.125, fills[0].Bounds.Width, precision: 3);
         Assert.Equal(fills[0].Bounds.Right, fills[1].Bounds.Left, precision: 3);
-        _ = Assert.IsType<DrawingBrush>(Assert.IsType<Border>(fills[0].Child).Background);
+        Border hatch = Assert.IsType<Border>(fills[0].Child);
+        Assert.True(hatch.IsEffectivelyVisible);
+        _ = Assert.IsType<DrawingBrush>(hatch.Background);
+        Assert.False(Assert.IsType<Border>(fills[1].Child).IsVisible);
         Assert.NotEqual(fills[0].Background, fills[1].Background);
     }
 
@@ -56,7 +58,7 @@ public sealed partial class CtrlRamZoomBarTests
     [AvaloniaFact]
     public void TinyNeighboursRemainIndividuallyReachableWithoutDistortingTheRail()
     {
-        using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane(tiny: true)));
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane(tiny: true));
         Button first = host.Find<Button>("CtrlRamZoom.Tiny.0");
         Button second = host.Find<Button>("CtrlRamZoom.Tiny.1");
         Assert.True(first.IsEffectivelyVisible);
@@ -69,23 +71,45 @@ public sealed partial class CtrlRamZoomBarTests
         Assert.True(second.IsFocused);
         host.Press(Key.Space, PhysicalKey.Space);
         Assert.Equal(1, host.Zoom.SelectedIndex);
-        Assert.Equal("0x01001–0x01001", host.Zoom.Data!.Slices[1].RangeLabel);
+        Assert.Equal("0x01001–0x01001", host.Zoom.Lane!.Ranges[1].AddressRangeLabel);
     }
 
-    /// <summary>The Master position keeps its name and range without an underline and selects a block for the host.</summary>
+    /// <summary>One-byte writes stay visible in the detail without widening their physical targets.</summary>
     [AvaloniaFact]
-    public void MasterPositionRetainsItsNameRangeWithoutUnderlineAndSelectsTheFirstBlock()
+    public void OneByteFillsRemainVisibleAndHiddenZoomDropsEmphasis()
     {
-        using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane()));
-        Button position = host.Find<Button>("CtrlRamZoom.Position");
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane(tiny: true), width: 320);
+        Button slice = host.Find<Button>("CtrlRamZoom.Slice.0");
+        Border[] fills = [.. host.Zoom.GetVisualDescendants().OfType<Border>()
+            .Where(static item => item.Classes.Contains("memoryCoverageFill"))];
+        Assert.Equal(3, fills.Length);
+        Assert.Equal(3, fills[0].Bounds.Width);
+        Assert.Equal(3, fills[1].Bounds.Width);
+        Assert.Equal(fills[0].Bounds.Right, fills[1].Bounds.Left);
+        Assert.Equal(fills[1].Bounds.Right, fills[2].Bounds.Left);
+        Assert.Equal(host.Rail.Bounds.Width, fills[2].Bounds.Right);
+        host.Zoom.SelectedIndex = 0;
+        host.Zoom.HoveredIndex = 1;
+        host.Zoom.IsVisible = false;
+        host.Layout();
+        Assert.Equal(-1, host.Zoom.HoveredIndex);
+        Assert.Equal(-1, host.Zoom.SelectedIndex);
+        Assert.DoesNotContain("selected", slice.Classes);
+    }
+
+    /// <summary>The Master position keeps its name and range without an extra control.</summary>
+    [AvaloniaFact]
+    public void MasterCaptionKeepsItsNameAndRangeWithoutAnExtraTarget()
+    {
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane());
+        TextBlock position = host.Find<TextBlock>("CtrlRamZoom.Position");
         Assert.Contains("Master", AutomationProperties.GetName(position), StringComparison.Ordinal);
         Assert.Contains("0x01000-0x013FF", AutomationProperties.GetName(position), StringComparison.Ordinal);
         Assert.DoesNotContain(host.Zoom.GetVisualDescendants().OfType<Border>(), static border => border.Name == "CtrlRamPositionUnderline");
-        Assert.True(position.Focus());
-        host.Press(Key.Enter, PhysicalKey.Enter);
-        Assert.Equal(0, host.Zoom.SelectedIndex);
-        Assert.Equal("NF CtrlRAM", host.Zoom.Data!.Slices[0].SourceLabel);
-        Assert.Equal("0x100 (0.25 KiB)", host.Zoom.Data.Slices[0].SizeLabel);
+        Assert.False(position.Focusable);
+        Assert.Equal(-1, host.Zoom.SelectedIndex);
+        Assert.Equal("NF CtrlRAM", host.Zoom.Lane!.Ranges[0].SourceLabel);
+        Assert.Equal("0x100 (0.25 KiB)", host.Zoom.Lane.Ranges[0].SizeValue);
         Assert.DoesNotContain(host.Zoom.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Popup>(), p => p.IsOpen);
     }
 
@@ -93,7 +117,7 @@ public sealed partial class CtrlRamZoomBarTests
     [AvaloniaFact]
     public void HoverHighlightsOnlyItsSliceAndLeavesSelectionIntact()
     {
-        using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane()));
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane());
         host.Zoom.SelectedIndex = 0;
         Button normal = host.Find<Button>("CtrlRamZoom.Slice.1");
         Rect bounds = host.Bounds(normal);
@@ -109,11 +133,11 @@ public sealed partial class CtrlRamZoomBarTests
         Assert.Equal(0, host.Zoom.SelectedIndex);
     }
 
-    /// <summary>Real keyboard navigation reaches every range and Escape returns to the position heading.</summary>
+    /// <summary>Real keyboard navigation reaches every range and leaves Escape to the host.</summary>
     [AvaloniaFact]
-    public void KeyboardMovesAcrossSlicesSelectsAndClearsSelection()
+    public void KeyboardMovesAcrossSlicesAndSelects()
     {
-        using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane()));
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane());
         Assert.True(host.Find<Button>("CtrlRamZoom.Slice.0").Focus());
         host.Press(Key.End, PhysicalKey.End);
         Assert.True(host.Find<Button>("CtrlRamZoom.Slice.2").IsFocused);
@@ -126,8 +150,8 @@ public sealed partial class CtrlRamZoomBarTests
         host.Press(Key.Space, PhysicalKey.Space);
         Assert.Equal(1, host.Zoom.SelectedIndex);
         host.Press(Key.Escape, PhysicalKey.Escape);
-        Assert.Equal(-1, host.Zoom.SelectedIndex);
-        Assert.True(host.Find<Button>("CtrlRamZoom.Position").IsFocused);
+        Assert.Equal(1, host.Zoom.SelectedIndex);
+        Assert.True(host.Find<Button>("CtrlRamZoom.Slice.1").IsFocused);
     }
 
     /// <summary>A missing lane collapses the zoom and lets an ordinary host list take its place.</summary>
@@ -138,11 +162,11 @@ public sealed partial class CtrlRamZoomBarTests
         Assert.False(Assert.IsType<StackPanel>(host.Zoom.Content).IsVisible);
         Assert.True(host.Fallback.IsEffectivelyVisible);
         Assert.Equal(0, host.Zoom.DesiredSize.Height);
-        host.Zoom.Data = CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane());
+        host.Zoom.Lane = OutputLayoutPartsTestHost.Lane();
         host.Layout();
         Assert.True(host.Zoom.IsEffectivelyVisible);
         Assert.False(host.Fallback.IsVisible);
-        host.Zoom.Data = null;
+        host.Zoom.Lane = null;
         host.Layout();
         Assert.True(host.Fallback.IsEffectivelyVisible);
         Assert.Empty(host.Rail.Children);
@@ -152,11 +176,11 @@ public sealed partial class CtrlRamZoomBarTests
     [AvaloniaFact]
     public void ReplacingDataClearsTheOldInteractionTargets()
     {
-        using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane(tiny: true)));
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane(tiny: true));
         host.Zoom.SelectedIndex = 1;
         host.Zoom.HoveredIndex = 0;
         Button old = host.Find<Button>("CtrlRamZoom.Tiny.1");
-        host.Zoom.Data = CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane());
+        host.Zoom.Lane = OutputLayoutPartsTestHost.Lane();
         host.Layout();
         Assert.Equal(1, host.Zoom.SelectedIndex);
         Assert.Equal(-1, host.Zoom.HoveredIndex);
@@ -168,14 +192,14 @@ public sealed partial class CtrlRamZoomBarTests
     [AvaloniaFact]
     public void LanguageChangeRelocalizesVisibleAndAccessibleComponentText()
     {
-        using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane()));
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane());
         host.Zoom.SelectedIndex = 1;
         Button selected = host.Find<Button>("CtrlRamZoom.Slice.1");
         Assert.True(selected.Focus());
         host.Zoom.Labels = ShellTextResources.For(ShellLanguage.ChineseTraditional);
         host.Layout();
         Assert.Contains(ShellTextResources.For(ShellLanguage.ChineseTraditional).MemoryCtrlRamDetailLabel,
-            AutomationProperties.GetName(host.Find<Button>("CtrlRamZoom.Position")), StringComparison.Ordinal);
+            AutomationProperties.GetName(host.Find<TextBlock>("CtrlRamZoom.Position")), StringComparison.Ordinal);
         Assert.Equal(1, host.Zoom.SelectedIndex);
         Assert.True(selected.IsFocused);
     }
@@ -184,9 +208,8 @@ public sealed partial class CtrlRamZoomBarTests
     [AvaloniaFact]
     public void TabReachesTinyNeighboursInPhysicalOrder()
     {
-        using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane(tiny: true)));
-        Assert.True(host.Find<Button>("CtrlRamZoom.Position").Focus());
-        host.Press(Key.Tab, PhysicalKey.Tab);
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane(tiny: true));
+        Assert.True(host.Find<Button>("CtrlRamZoom.Tiny.0").Focus());
         Assert.True(host.Find<Button>("CtrlRamZoom.Tiny.0").IsFocused);
         host.Press(Key.Tab, PhysicalKey.Tab);
         Assert.True(host.Find<Button>("CtrlRamZoom.Tiny.1").IsFocused);
@@ -194,37 +217,35 @@ public sealed partial class CtrlRamZoomBarTests
         Assert.True(host.Find<Button>("CtrlRamZoom.Slice.2").IsFocused);
     }
 
-    /// <summary>A valid viewport with no published slices also collapses instead of inventing zoom content.</summary>
+    /// <summary>An empty publication supplies no lane and leaves the ordinary list visible.</summary>
     [AvaloniaFact]
-    public void EmptySnapshotHasTheSameFallbackAsAnAbsentLane()
+    public void EmptyCoverageHasTheSameFallbackAsAnAbsentLane()
     {
-        using var host = new OutputLayoutPartsTestHost(new(0, 1024, "Master", "flash", "0x00000–0x003FF", "1 KiB", []));
+        IReadOnlyList<MemoryFocusLaneViewModel> lanes = MemoryFocusLaneViewModel.Create([], ShellTextResources.For(ShellLanguage.English));
+        using var host = new OutputLayoutPartsTestHost(lanes.SingleOrDefault());
         Assert.False(Assert.IsType<StackPanel>(host.Zoom.Content).IsVisible);
         Assert.True(host.Fallback.IsEffectivelyVisible);
         Assert.Empty(host.Rail.Children);
-        Assert.Null(CtrlRamZoomDisplay.FromLane(null));
     }
 
-    /// <summary>Caller mutation cannot change a published slice or its physical fill parts.</summary>
+    /// <summary>Clearing the input collections leaves the original physical segments on the published lane.</summary>
     [Fact]
-    public void DisplaySnapshotOwnsBothItsSlicesAndFillCollections()
+    public void LaneRetainsItsRangesAndOriginalPhysicalParts()
     {
-        CtrlRamZoomData source = CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane())!;
-        var fills = source.Slices[0].Fills.ToList();
-        var slices = new List<CtrlRamZoomSlice> { source.Slices[0] with { Fills = fills } };
-        var snapshot = new CtrlRamZoomData(source.Start, source.EndExclusive, source.PositionLabel,
-            source.AddressSpace, source.RangeLabel, source.SizeLabel, slices);
-        fills.Clear();
-        slices.Clear();
-        Assert.Equal("NF", Assert.Single(snapshot.Slices).Label);
-        Assert.Equal(0x1000, Assert.Single(snapshot.Slices[0].Fills).Start);
+        MemoryFocusLaneViewModel source = OutputLayoutPartsTestHost.Lane();
+        var segments = source.Ranges.ToList();
+        List<MemoryCoverageLogicalItemViewModel> items = [new("lane", segments, source.Text)];
+        MemoryFocusLaneViewModel lane = Assert.Single(MemoryFocusLaneViewModel.Create(items, source.Text));
+        segments.Clear();
+        items.Clear();
+        Assert.Equal(source.Ranges, lane.Ranges.SelectMany(static range => range.Parts));
     }
 
     /// <summary>Resizing updates the same address geometry and preserves selection without a lift or animation.</summary>
     [AvaloniaFact]
     public void ResizeAndEmphasisKeepTheSelectedSliceProportionalAndStationary()
     {
-        using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane()));
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane());
         host.Zoom.SelectedIndex = 1;
         host.Window.Width = 320;
         host.Layout();
@@ -244,14 +265,14 @@ public sealed partial class CtrlRamZoomBarTests
     [AvaloniaFact]
     public void RepublishedLaneRefreshesTheLocalizedPositionAndSourceFacts()
     {
-        using var host = new OutputLayoutPartsTestHost(CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane()));
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane());
         MemoryFocusLaneViewModel lane = OutputLayoutPartsTestHost.Lane(chinese: true);
-        host.Zoom.Data = CtrlRamZoomDisplay.FromLane(lane);
+        host.Zoom.Lane = lane;
         host.Zoom.Labels = ShellTextResources.For(ShellLanguage.ChineseTraditional);
         host.Zoom.SelectedIndex = 1;
         host.Layout();
-        Assert.Contains("主 IC", AutomationProperties.GetName(host.Find<Button>("CtrlRamZoom.Position")), StringComparison.Ordinal);
+        Assert.Contains("主 IC", AutomationProperties.GetName(host.Find<TextBlock>("CtrlRamZoom.Position")), StringComparison.Ordinal);
         Assert.Equal(lane.Ranges[1].AccessibleDetail, AutomationProperties.GetName(host.Find<Button>("CtrlRamZoom.Slice.1")));
-        Assert.Equal("合成輸入的顯示細節。", host.Zoom.Data!.Slices[1].Detail);
+        Assert.Equal("合成輸入的顯示細節。", host.Zoom.Lane.Ranges[1].Detail);
     }
 }

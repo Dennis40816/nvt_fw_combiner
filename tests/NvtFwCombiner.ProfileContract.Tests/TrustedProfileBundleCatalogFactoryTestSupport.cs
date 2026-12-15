@@ -695,7 +695,7 @@ internal static class TrustedProfileBundleCatalogFactoryTestSupport
             targetRange,
             overlapPolicy,
             alignment,
-            reason: "Synthetic runtime General Replace mapping");
+            reason: "Synthetic runtime reference Replace mapping");
     }
 
     internal static void AssertEquivalentRuntimeExecutionSemantics(

@@ -63,7 +63,7 @@ public sealed partial class ReportReloadParityTests
     [InlineData(true)]
     public async Task CtrlRamStandardZoomAndEmptyIcScreenMatchesV2Async(bool chinese)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ctrlram-standard-screen-parity");
+        using var workspace = TempWorkspace.Create("ctrlram-standard-screen-parity");
         Dictionary<string, string> paths = WriteInputs(workspace, ExperienceIds.CtrlRamReplace,
             "nt51950-fw200-single-auto-prj-676-20260717", "expected-output", "postbuild-normal-ctrlram");
         (MainWindowViewModel v2, MainWindowViewModel current) = await CreateScreenModelsAsync();
@@ -171,7 +171,7 @@ public sealed partial class ReportReloadParityTests
         Assert.Equal("0x40000", bankB.StartAddress);
         Assert.Equal("0x7FFFF", bankB.EndAddress);
         Assert.All(bankB.RowSegments, static segment => Assert.True(segment.RangeStart >= 0x40000));
-        Assert.All(bankB.LaneLinks, static link => Assert.True(link.Lane.Start >= 0x40000));
+        Assert.All(bankB.FocusLanes, static link => Assert.True(link.Start >= 0x40000));
         Assert.DoesNotContain(bankB.RowSegments, static segment => segment.IsSelectedForWrite);
         Assert.Same(draft, model.Replace.CurrentCtrlRamDraft);
         Assert.Equal(revision, model.Replace.ReplaceInputAuthoringRevision);
@@ -220,29 +220,14 @@ public sealed partial class ReportReloadParityTests
     private static void ExpandFirstCtrlRamZoom(OutputLayoutPanelTestHost host)
     {
         OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(host.Panel.Model);
-        OutputLayoutPreparedLaneLink link = panel.LaneLinks[0];
-        OutputLayoutPanelRow row = panel.Rows.First(row => row.Members.Any(member => OutputLayoutRowIdentity.For(member) == link.Row));
-        Button group = host.Group(row.Group);
-        if (!OutputLayoutPanelTestHost.Body(group).IsVisible)
-        {
-            group.Command!.Execute(null);
-            host.Layout();
-        }
-        Button header = host.Row(row.Id);
-        header.Command!.Execute(null);
+        MemoryFocusLaneViewModel lane = panel.FocusLanes[0];
+        OutputLayoutPanelTestHost.Open(host.Window, host.Panel, lane.Ranges[0]);
         host.Layout();
-        CtrlRamZoomBar zoom = Assert.Single(OutputLayoutPanelTestHost.Body(header).GetVisualDescendants().OfType<CtrlRamZoomBar>());
+        CtrlRamZoomBar zoom = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
         Assert.True(zoom.IsEffectivelyVisible);
-        Assert.Same(link.Zoom, zoom.Data);
-        Button target = Assert.Single(zoom.GetVisualDescendants().OfType<Button>(),
-            static button => AutomationProperties.GetAutomationId(button) == "CtrlRamZoom.Slice.0");
-        target.Command!.Execute(0);
-        host.Layout();
+        Assert.Same(lane, zoom.Lane);
         Assert.Equal(0, zoom.SelectedIndex);
-        MemoryCoverageSegmentViewModel selected = link.Lane.Ranges[0];
-        OutputLayoutPanelRow selectedRow = panel.Rows.First(item => item.Members.Any(member =>
-            OutputLayoutRowIdentity.For(member) == OutputLayoutRowIdentity.For(selected)));
-        Assert.True(OutputLayoutPanelTestHost.Body(host.Row(selectedRow.Id)).IsVisible);
+        Assert.Contains("active", OutputLayoutPanelTestHost.MappingFor(host.Panel, lane.Ranges[0]).Classes);
     }
 
     private static void AssertEmptyIcRetainsCtrlRamScreen(MainWindowViewModel model, OutputLayoutPanelTestHost host)
@@ -256,7 +241,7 @@ public sealed partial class ReportReloadParityTests
         Assert.Same(previous, model.Replace.OutputLayout.Current.Panel);
         Assert.Same(previous, host.Panel.Model);
         Assert.Null(previous.Notice);
-        Assert.NotEmpty(previous.LaneLinks);
+        Assert.NotEmpty(previous.FocusLanes);
         DeliveredReportComparison.AssertEqual(before, CtrlRamLayoutScreen(model, host), "CtrlRAM.EmptyIc.Retained");
     }
 
@@ -311,27 +296,12 @@ public sealed partial class ReportReloadParityTests
             }),
             Zoom = root.GetVisualDescendants().OfType<CtrlRamZoomBar>().Select(static zoom => new
             {
-                Data = ZoomScreenData(zoom.Data),
+                zoom.Lane,
                 zoom.SelectedIndex,
                 zoom.HoveredIndex,
                 zoom.IsVisible,
                 zoom.IsEffectivelyVisible,
             }),
-        }));
-    }
-
-    private static JsonObject? ZoomScreenData(CtrlRamZoomData? data)
-    {
-        // CtrlRamZoomData deliberately exposes only internal members; default JSON would be an empty object.
-        return data is null ? null : Assert.IsType<JsonObject>(JsonSerializer.SerializeToNode(new
-        {
-            data.Start,
-            data.EndExclusive,
-            data.PositionLabel,
-            data.AddressSpace,
-            data.RangeLabel,
-            data.SizeLabel,
-            data.Slices,
         }));
     }
 }

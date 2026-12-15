@@ -26,7 +26,7 @@ public sealed partial class IcRuntimeReferenceContextTests
 
         _ = Assert.Throws<ArgumentException>(() => new IcPhysicalMapCompilationContext(
             Identity(changedFact == "member" ? "other" : "member"),
-            changedFact == "mode" ? ExperienceIds.GeneralReplace : ExperienceIds.CtrlRamReplace,
+            changedFact == "mode" ? ExperienceIds.StandardMerge : ExperienceIds.CtrlRamReplace,
             changedFact == "map" ? "other-map" : "map", geometry, [],
             topologySelection: changedFact == "topology"
                 ? new TopologySelection(1, "one", TopologySelectionSource.Requested, "selection") : null,
@@ -111,7 +111,7 @@ public sealed partial class IcRuntimeReferenceContextTests
     {
         FirmwareResolvedMetadataStructure metadata = ResolvedMetadata(Geometry(), 0, out FirmwareImageMap map);
         FirmwareMapResolutionInputs inputs = new(changedFact == "member" ? "other" : "member",
-            changedFact == "mode" ? ExperienceIds.GeneralReplace : ExperienceIds.CtrlRamReplace,
+            changedFact == "mode" ? ExperienceIds.StandardMerge : ExperienceIds.CtrlRamReplace,
             changedFact == "capacity" ? 16 : 8, null,
             [new FirmwareArtifactPayload("reference", new byte[8])]);
 

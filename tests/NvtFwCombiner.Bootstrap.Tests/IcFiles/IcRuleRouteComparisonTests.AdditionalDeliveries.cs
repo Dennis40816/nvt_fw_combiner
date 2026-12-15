@@ -59,6 +59,6 @@ public sealed partial class IcRuleRouteComparisonTests
         string mapId = IcBuiltInFirmwareRouteCompilation.DeclaredLayoutMapId(identity, rule);
 
         return IcContractProjector.ProjectDynamicComposition(catalog, rule, compiled,
-            products.DynamicSource.ReadRuntimeIdentity(identity, declaration).Require(), profile, mapId, request.Inputs);
+            products.DynamicSource.Compilation.ReadRuntimeIdentity(identity, declaration).Require(), profile, mapId, request.Inputs);
     }
 }

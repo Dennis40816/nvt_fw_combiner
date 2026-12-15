@@ -14,7 +14,6 @@ public sealed partial class XamlControlStyleContractTests
     public void HexViewportUsesShellReducedMotionAndThemeFont()
     {
         string editor = ReadPresentationFile("Views/HexEditorPanel.axaml");
-        string inspector = ReadPresentationFile("Views/BinInspectorPanel.axaml");
         string report = ReadPresentationFile("Resources/MainWindowReportAuditTemplates.axaml");
         string viewport = ReadPresentationFile("Views/HexViewportControl.cs");
         string viewportTheme = ReadPresentationFile("Views/HexViewportControl.Theme.cs");
@@ -23,7 +22,6 @@ public sealed partial class XamlControlStyleContractTests
             "IsReducedMotionEnabled=\"{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}\"";
 
         Assert.Contains(reducedMotionBinding, editor, StringComparison.Ordinal);
-        Assert.Contains(reducedMotionBinding, inspector, StringComparison.Ordinal);
         Assert.Contains(reducedMotionBinding, report, StringComparison.Ordinal);
         Assert.Contains("IsReducedMotionEnabledProperty", viewport, StringComparison.Ordinal);
         Assert.Contains("NfcTechnicalFontFamily", viewportTheme, StringComparison.Ordinal);
@@ -79,7 +77,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotMatch("#[0-9A-Fa-f]{6,8}", viewportTheme);
         Assert.Contains("DrawAsciiStructuralBlocks", viewport, StringComparison.Ordinal);
         Assert.DoesNotContain("IBrush StructuralBrush =", viewport, StringComparison.Ordinal);
-        Assert.Contains("$\"0x{address:X6}  {ComparisonRowLabel}\"", renderingSupport, StringComparison.Ordinal);
+        Assert.Contains("$\"{FormatAddress(address)}  {ComparisonRowLabel}\"", renderingSupport, StringComparison.Ordinal);
         Assert.Contains("NfcHexOriginalRowSurfaceBrush", viewportTheme, StringComparison.Ordinal);
         Assert.Contains("NfcHexOriginalChangedSurfaceBrush", viewportTheme, StringComparison.Ordinal);
         Assert.Contains("NfcHexOriginalChangedBorderBrush", viewportTheme, StringComparison.Ordinal);
@@ -95,7 +93,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("DrawHistoryFeedback", historyFeedback, StringComparison.Ordinal);
         Assert.Contains("DrawAsciiSearchRanges", viewport, StringComparison.Ordinal);
         Assert.Equal(2, viewport.Split("DrawHoverOutline(context, rect", StringSplitOptions.None).Length - 1);
-        Assert.Contains("TextChanged=\"HexByteEditBox_OnTextChanged\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("behaviors:HexTextInputBehavior.Mode=\"Byte\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("behaviors:HexTextInputBehavior.Mode=\"ByteSequence\"", hexEditor, StringComparison.Ordinal);
         Assert.Equal(3, hexEditor.Split("behaviors:HexTextInputBehavior.Mode=\"Address\"", StringSplitOptions.None).Length - 1);

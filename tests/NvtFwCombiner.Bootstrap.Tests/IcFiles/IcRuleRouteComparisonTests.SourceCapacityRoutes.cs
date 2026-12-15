@@ -43,7 +43,7 @@ public sealed partial class IcRuleRouteComparisonTests
             V2CompositionPlanCompileResult expected = BuiltInV2BundleRegistry.All[definition.Route.BundleId]
                 .CompileRuntimeReferenceReplace(definition.Route.ProfileId, definition.Route.ProfileVersion,
                     ic, ExperienceIds.CtrlRamReplace, topology, [reference], request);
-            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.CompileRuntimeReferenceReplace(
+            BuiltInFirmwareSourceResult<CompiledComposition> actual = Comparison.Products.DynamicSource.Compilation.CompileRuntimeReferenceReplace(
                 identity, row.Publication.Selections[0], [reference], request, topology);
 
             Assert.NotEmpty(request.Mappings);

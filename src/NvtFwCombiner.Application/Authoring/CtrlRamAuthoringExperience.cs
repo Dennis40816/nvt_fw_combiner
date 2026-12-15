@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
@@ -207,27 +208,8 @@ internal sealed partial class CtrlRamAuthoringExperience :
             issues = [new(AuthoringSessionIssueCodes.StaleInspection, "The catalog changed between Base classification and compilation.")];
             return false;
         }
-        AuthoringSessionTransitionResult activated = session.Activate(catalog);
-        if (!activated.Succeeded)
-        {
-            acceptedSession = activated.Snapshot;
-            issues = [new CompositionIssue(
-                activated.Issue!.Code,
-                activated.Issue.Message,
-                activated.Issue.Subject)];
-            return false;
-        }
-
-        AuthoringSessionTransitionResult drafted = session.SetDraft(firmwareVersionEdit);
-        if (!drafted.Succeeded)
-        {
-            acceptedSession = null;
-            issues = [new CompositionIssue(drafted.Issue!.Code, drafted.Issue.Message)];
-            return false;
-        }
-
         AuthoringSlotInspectionBatchStartResult started =
-            session.BeginSlotFileInspections(pathsByDefinition);
+            session.BeginCtrlRamInspections(catalog, firmwareVersionEdit, pathsByDefinition);
         if (!started.Succeeded)
         {
             acceptedSession = started.Snapshot;

@@ -7,16 +7,16 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed class IssueListTextResources(ShellLanguage language)
 {
     private readonly ShellTextResources _text = ShellTextResources.For(language);
-    internal string Title => _text.SelectLanguage("Issues", "問題");
-    internal string Selected => _text.SelectLanguage("Selected", "已選取");
-    internal string NotSelected => _text.SelectLanguage("Not selected", "未選取");
+    internal string Title => _text.Get("IssuesLabel");
+    internal string Selected => _text.Get("IssueListSelected");
+    internal string NotSelected => _text.Get("IssueListNotSelected");
 
     internal string Severity(IssueListSeverity severity)
     {
         return severity switch
         {
-            IssueListSeverity.Error => _text.SelectLanguage("Error", "錯誤"),
-            IssueListSeverity.Warning => _text.SelectLanguage("Warning", "警告"),
+            IssueListSeverity.Error => _text.Get("ErrorLabel"),
+            IssueListSeverity.Warning => _text.Get("WarningLabel"),
             _ => throw new ArgumentOutOfRangeException(nameof(severity)),
         };
     }
@@ -25,8 +25,8 @@ internal sealed class IssueListTextResources(ShellLanguage language)
     {
         string label = severity switch
         {
-            IssueListSeverity.Error => _text.SelectLanguage("Errors", "錯誤"),
-            IssueListSeverity.Warning => _text.SelectLanguage("Warnings", "警告"),
+            IssueListSeverity.Error => _text.Get("ErrorsLabel"),
+            IssueListSeverity.Warning => _text.Get("WarningsLabel"),
             _ => throw new ArgumentOutOfRangeException(nameof(severity)),
         };
         return $"{label}: {count.ToString(CultureInfo.InvariantCulture)}";
@@ -34,7 +34,7 @@ internal sealed class IssueListTextResources(ShellLanguage language)
 
     internal string IssueName(IssueListItem issue, bool selected)
     {
-        string[] multiplicity = issue.OccurrenceCount > 1 ? [Multiplicity(issue.OccurrenceCount)] : [];
+        string[] multiplicity = issue.IsRepeated ? [issue.Multiplicity] : [];
         IReadOnlyList<string> details = selected ? issue.DetailLines : [];
         string[] lines = [Severity(issue.Severity), issue.Sentence, .. multiplicity, .. issue.LocationChips, .. details];
         return string.Join(" · ", lines);

@@ -2,7 +2,8 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text;
-using NvtFwCombiner.Platform.Processes;
+using Nvt.Core.Processes;
+using NvtFwCombiner.Infrastructure.Tests.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
@@ -205,7 +206,7 @@ public sealed class ProcessLaunchGateTests
         _ = Directory.CreateDirectory(Path.GetDirectoryName(marker)!);
         int custodyValid = 1;
 
-        Process? rejected = WindowsContainedProcessStarter.Start(
+        Process? rejected = CoreProcessHooks.StartContained(
             CreateProbe(marker, pipe.GetClientHandleAsString()),
             [ProcessInheritedHandle.Parse("NVT_VALID_TEST_HANDLE", pipe.GetClientHandleAsString())],
             () => Volatile.Read(ref custodyValid) != 0,
@@ -312,7 +313,7 @@ public sealed class ProcessLaunchGateTests
         InvalidOperationException? observed = null;
         try
         {
-            _ = WindowsContainedProcessStarter.Start(
+            _ = CoreProcessHooks.StartContained(
                 startInfo,
                 [ProcessInheritedHandle.Parse(
                     AllowedHandleEnvironment,

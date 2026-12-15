@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
@@ -40,10 +41,10 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         Assert.True(LegacyCombinerPostbuildCatalog.TryGetDefaultProfile("NT51929", out LegacyCombinerPostbuildProfile? profile));
         var selection = new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]);
         LegacyCombinerPostbuildCommandPlan plan = profile!.ResolvePlan(selection);
+        Assert.True(BuiltInTpFlashMapCatalog.TryFind("NT51929", out TpFlashMapProfile? map));
         // NF first-byte replacement also propagates to 0x2EA00 outside this plan's
         // authority (retained failed experiment). Use Normal to isolate bank addresses.
-        TpFlashMapRegion region = BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegions(
-            "NT51929", selection, profile).Single(item => item.RegionId == "normal");
+        TpFlashMapRegion region = BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegionsOf(map!, plan).Single(item => item.RegionId == "normal");
         Assert.True(region.Range.Contains(new ByteRange(0x21B90, 1)));
         byte[] replacement = aInput.AsSpan((int)region.Range.Start, (int)region.Range.Length).ToArray();
         replacement[0] ^= 0x5A;
@@ -65,8 +66,10 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         _ = Directory.CreateDirectory(evidenceRoot);
         List<object> cases = [];
         var runner = new Nt51929EvidenceRunner(evidenceRoot, plan.ProtocolPlan.TargetFileName);
-        var processor = new LegacyCombinerPostbuildProcessor(
-            new ExternalCombinerToolRegistry([manifest]), toolRoot, workspace.PathFor("staging"), runner);
+        var processor = new StagedExternalProcessorHost(
+            new ExternalCombinerToolRegistry([manifest]), toolRoot, workspace.PathFor("staging"), runner,
+            new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
+            runtimeDeployment: null);
 
         async Task<ExternalProcessorResult> RunAsync(string name, byte[] input)
         {

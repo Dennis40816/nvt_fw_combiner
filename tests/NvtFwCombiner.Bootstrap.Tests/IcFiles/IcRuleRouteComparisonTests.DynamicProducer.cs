@@ -54,7 +54,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 [new V2ExplicitMappingInputBinding("source-1", "source", 2)], [mapping]);
             CompiledComposition expected = Assert.IsType<CompiledComposition>(Comparison.CompileGeneralMergeProduct(identity.IcId, capacity, mapping).CompiledComposition);
 
-            CompiledComposition actual = Comparison.Products.DynamicSource.CompileLogicalOutput(identity, declaration, request).Require();
+            CompiledComposition actual = Comparison.Products.DynamicSource.Compilation.CompileLogicalOutput(identity, declaration, request).Require();
 
             List<PlanDifference> differences = [.. NeutralPlanComparison.Compare(expected.Plan, actual.Plan)];
             AddGeneralCompositionDifferences(expected, actual, differences);
@@ -85,7 +85,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 [new V2ExplicitMappingInputBinding("source-1", "source", 2)], [mapping]);
 
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-                Comparison.Products.DynamicSource.CompileLogicalOutput(identity, declaration, request)).Refusal;
+                Comparison.Products.DynamicSource.Compilation.CompileLogicalOutput(identity, declaration, request)).Refusal;
 
             Assert.Equal(IcPublishedPlanRefusalKind.FingerprintMismatch,
                 Assert.IsType<IcPublishedPlanRefusal>(refusal.PlanBindingRefusal).Kind);
@@ -103,7 +103,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 [GeneralMapping(ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 2))]);
 
             BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-                Comparison.Products.DynamicSource.CompileLogicalOutput(identity, foreign, request)).Refusal;
+                Comparison.Products.DynamicSource.Compilation.CompileLogicalOutput(identity, foreign, request)).Refusal;
 
             Assert.Equal("Dynamic.ExactPublishedSelection", refusal.Fact);
         }

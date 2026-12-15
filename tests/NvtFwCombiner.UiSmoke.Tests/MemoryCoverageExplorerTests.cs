@@ -1,7 +1,5 @@
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
-using NvtFwCombiner.Bootstrap;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -21,18 +19,16 @@ public sealed class MemoryCoverageExplorerTests
         using var workspace = TempWorkspace.Create("memory-explorer");
         if (replace)
         {
-            CompositionHostServices comparisonHost = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
-                false, BuiltInCanonicalCapabilityPolicy.Load(), TestContext.Current.CancellationToken);
             await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace,
-                dark: darkChinese, chinese: darkChinese, compositionHost: comparisonHost);
-            await host.LoadGeneralAsync(workspace);
+                dark: darkChinese, chinese: darkChinese);
+            await host.LoadCtrlRamAsync();
             OutputLayoutPanelModel model = host.Model;
             Assert.NotEmpty(model.Rows);
             Assert.Same(host.Shell.Replace.OutputLayout.Current.Panel, host.Panel.Model);
             MemoryCoverageSegmentViewModel selected = model.Rows.SelectMany(static row => row.Members)
                 .First(static segment => segment.IsSelectedForWrite);
             host.AssertDetails(selected);
-            host.Capture($"memory-replace-inline-{darkChinese}");
+            host.Capture($"memory-replace-ctrlram-{darkChinese}");
         }
         else
         {
@@ -70,10 +66,10 @@ public sealed class MemoryCoverageExplorerTests
                 segment => segment.CtrlRamRegionRole == role && segment.IsSelectedForWrite);
             MemoryCoverageSegmentViewModel selected = host.Model.RowSegments.First(
                 segment => segment.CtrlRamRegionRole == role && segment.IsSelectedForWrite);
-            OutputLayoutPreparedLaneLink lane = Assert.Single(host.Model.LaneLinks,
-                link => link.Row == OutputLayoutRowIdentity.For(selected));
+            MemoryFocusLaneViewModel lane = Assert.Single(host.Model.FocusLanes,
+                item => item.Ranges.Any(range => OutputLayoutRowIdentity.For(range) == OutputLayoutRowIdentity.For(selected)));
             Assert.Equal(role, selected.CtrlRamRegionRole);
-            Assert.NotNull(lane.Zoom);
+            Assert.Contains(lane, ((OutputLayoutPanelRow)host.LineFor(selected).DataContext!).Bands);
             if (role == CtrlRamRegionRole.Nf)
             {
                 Assert.Equal(2816, selected.DisplayParts.Where(static part => part.IsSelectedForWrite)

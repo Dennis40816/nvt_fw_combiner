@@ -9,15 +9,15 @@ namespace NvtFwCombiner.ProfileContract.Tests;
 
 public sealed partial class TrustedProfileBundleCatalogFactoryTests
 {
-    /// <summary>Verifies General Replace cannot attach private map-resolution artifacts to its length-only request.</summary>
+    /// <summary>Verifies synthetic Replace cannot attach private map-resolution artifacts to its length-only request.</summary>
     [Fact]
-    public void RuntimeReferenceGeneralReplaceRejectsResolutionArtifact()
+    public void RuntimeReferenceSyntheticReplaceRejectsResolutionArtifact()
     {
         V2CompositionPlanCompileResult result = CreateConditionalRuntimeReferenceReplaceCatalog(includeProcessor: false).CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
-            ExperienceIds.GeneralReplace,
+            "synthetic-replace",
             requestedTopology: null,
             [new FirmwareArtifactPayload("base", new byte[16])],
             RuntimeReferenceReplaceRequest());
@@ -202,13 +202,13 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
             request);
         V2CompositionPlanCompileResult alternateResult = CreateConditionalRuntimeReferenceReplaceCatalog(
                 includeProcessor: true,
-                experienceId: ExperienceIds.GeneralReplace,
+                experienceId: "synthetic-replace",
                 mapDefinitions: maps,
                 usesCtrlRamSemantics: true).CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
-            ExperienceIds.GeneralReplace,
+            "synthetic-replace",
             topology,
             [new FirmwareArtifactPayload("base", new byte[16])],
             request);
@@ -222,7 +222,7 @@ public sealed partial class TrustedProfileBundleCatalogFactoryTests
         CompiledComposition ctrlRam = Assert.IsType<CompiledComposition>(ctrlRamResult.CompiledComposition);
         CompiledComposition alternate = Assert.IsType<CompiledComposition>(alternateResult.CompiledComposition);
         Assert.Equal(ExperienceIds.CtrlRamReplace, ctrlRam.V2Details.ExperienceId);
-        Assert.Equal(ExperienceIds.GeneralReplace, alternate.V2Details.ExperienceId);
+        Assert.Equal("synthetic-replace", alternate.V2Details.ExperienceId);
         AssertEquivalentRuntimeExecutionSemantics(ctrlRam, alternate);
     }
 
@@ -331,15 +331,15 @@ catalog.CompileRuntimeReferenceReplace(
         Assert.Contains("closed user-defined source or fixed processor mapping shape", exception.Message);
     }
 
-    /// <summary>Verifies General Replace cannot use the CtrlRAM-only topology disambiguation input.</summary>
+    /// <summary>Verifies synthetic Replace cannot use the CtrlRAM-only topology disambiguation input.</summary>
     [Fact]
-    public void RuntimeReferenceGeneralReplaceRejectsExplicitTopology()
+    public void RuntimeReferenceSyntheticReplaceRejectsExplicitTopology()
     {
         V2CompositionPlanCompileResult result = CreateConditionalRuntimeReferenceReplaceCatalog(includeProcessor: true).CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
-            ExperienceIds.GeneralReplace,
+            "synthetic-replace",
             new TopologySelection(1, "single", TopologySelectionSource.Requested, "ic-number"),
             RuntimeReferenceReplaceRequest());
 
@@ -381,7 +381,7 @@ catalog.CompileRuntimeReferenceReplace(
             {
                 Assert.Equal(CompositionOperationKind.RunExternalProcessor, processor.Kind);
                 Assert.Equal(int.MaxValue, processor.Sequence);
-                Assert.Equal("nfc.synthetic.general-replace", processor.ExternalProcessorInvocation!.ProcessorId);
+                Assert.Equal("nfc.synthetic.synthetic-replace", processor.ExternalProcessorInvocation!.ProcessorId);
                 Assert.Equal("legacy-combiner-1.14.0", processor.ExternalProcessorInvocation.ToolBindingId);
                 Assert.Empty(processor.ExternalProcessorInvocation.StagedSourceBindings);
                 Assert.Empty(processor.ExternalProcessorInvocation.StagedArtifactBindings);
@@ -442,7 +442,7 @@ catalog.CompileRuntimeReferenceReplace(
             issue => issue.Code == "profile.v2.runtime-reference-replace.processor-order-invalid");
     }
 
-    /// <summary>Verifies processor-only header authority never becomes General Replace authoring authority.</summary>
+    /// <summary>Verifies processor-only header authority never becomes synthetic Replace authoring authority.</summary>
     [Fact]
     public void RuntimeReferenceReplaceRejectsDirectHeaderMapping()
     {
@@ -462,7 +462,7 @@ catalog.CompileRuntimeReferenceReplace(
         V2CompositionPlanCompileResult result = CreateConditionalRuntimeReferenceReplaceCatalog(
                 includeProcessor: true,
                 headerWriteConstraint: "forbidden").CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             RuntimeReferenceReplaceRequest(
@@ -480,7 +480,7 @@ catalog.CompileRuntimeReferenceReplace(
         V2CompositionPlanCompileResult result = CreateConditionalRuntimeReferenceReplaceCatalog(
                 includeProcessor: true,
                 headerAccess: "explicit-range").CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             RuntimeReferenceReplaceRequest(
@@ -496,7 +496,7 @@ catalog.CompileRuntimeReferenceReplace(
         bool includeProcessor = true)
     {
         return CreateConditionalRuntimeReferenceReplaceCatalog(includeProcessor).CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             request);
@@ -506,7 +506,7 @@ catalog.CompileRuntimeReferenceReplace(
         bool includeProcessor,
         string headerWriteConstraint = "explicit-range",
         string headerAccess = "hidden",
-        string experienceId = ExperienceIds.GeneralReplace,
+        string experienceId = "synthetic-replace",
         IReadOnlyList<RuntimeReferenceReplaceMapDocument>? mapDefinitions = null,
         bool usesCtrlRamSemantics = false)
     {
@@ -669,7 +669,7 @@ catalog.CompileRuntimeReferenceReplace(
         {
             ["regionId"] = regionId,
             ["access"] = access,
-            ["reason"] = "Synthetic General Replace policy.",
+            ["reason"] = "Synthetic reference Replace policy.",
         };
     }
 

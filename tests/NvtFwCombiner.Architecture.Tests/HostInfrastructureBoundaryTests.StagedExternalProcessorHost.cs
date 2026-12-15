@@ -4,7 +4,7 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class HostInfrastructureBoundaryTests
 {
-    /// <summary>External diff ownership excludes the existing CompositionEngine and CompositionRunService owners.</summary>
+    /// <summary>Processors and user scripts share a single staged byte comparison.</summary>
     [Fact]
     public void ExternalProcessorStagingDiffHasOneHostOwnerExcludingCompositionEngineAndCompositionRunService()
     {
@@ -14,34 +14,7 @@ public sealed partial class HostInfrastructureBoundaryTests
                 .Select(path => (Path.GetFileName(path).Split('.')[0], File.ReadAllText(path))),
         ];
 
-        Assert.Equal(["StagedExternalProcessorHost"], FindExternalDiffOwners(sources));
-    }
-
-    /// <summary>The two compatibility wrappers remain test entry points until the g.2 wiring wave deletes them.</summary>
-    [Fact]
-    public void ProductionSourcesCannotConstructLegacyProcessorTestEntryPoints()
-    {
-        string[] productionSources = [
-            .. Directory.EnumerateFiles(Path.Combine(Root.FullName, "src"), "*.cs", SearchOption.AllDirectories)
-                .Where(path => !HasPathSegment(path, "bin") && !HasPathSegment(path, "obj"))
-                .Where(path => Path.GetFileName(path) is not ("ExternalCombinerProcessor.cs" or "LegacyCombinerPostbuildProcessor.cs"))
-                .Select(File.ReadAllText),
-        ];
-
-        // Banning all references also catches qualified names and target-typed construction.
-        Assert.All(productionSources, source => Assert.False(ReferencesLegacyProcessorTestEntryPoint(source)));
-    }
-
-    /// <summary>The forbidden-reference rule detects explicit, qualified and target-typed wrapper construction.</summary>
-    [Theory]
-    [InlineData("new ExternalCombinerProcessor(registry, tools, staging, runner, profiles)")]
-    [InlineData("new LegacyCombinerPostbuildProcessor(registry, tools, staging, runner)")]
-    [InlineData("new NvtFwCombiner.Infrastructure.ExternalTools.ExternalCombinerProcessor(registry, tools, staging, runner, profiles)")]
-    [InlineData("LegacyCombinerPostbuildProcessor processor = new(registry, tools, staging, runner)")]
-    public void LegacyProcessorTestEntryPointRuleDetectsProductionConstruction(string source)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        Assert.True(ReferencesLegacyProcessorTestEntryPoint(source));
+        Assert.Equal(["StagedOutputDiff"], FindExternalDiffOwners(sources));
     }
 
     /// <summary>Only the exact user-script environment policy file can override the child environment.</summary>
@@ -56,11 +29,11 @@ public sealed partial class HostInfrastructureBoundaryTests
     public void ExternalProcessorDiffOwnerRuleDetectsSecondImplementation()
     {
         (string TypeName, string Source)[] sources = [
-            ("StagedExternalProcessorHost", "ByteDiff.FindChangedRanges(before, after)"),
+            ("StagedOutputDiff", "ByteDiff.FindChangedRanges(before, after)"),
             ("AnotherProcessor", "ByteDiff.FindChangedRanges(before, after)"),
         ];
 
-        Assert.Equal(["AnotherProcessor", "StagedExternalProcessorHost"], FindExternalDiffOwners(sources));
+        Assert.Equal(["AnotherProcessor", "StagedOutputDiff"], FindExternalDiffOwners(sources));
     }
 
     /// <summary>The production composition root builds the shared host directly.</summary>
@@ -73,8 +46,6 @@ public sealed partial class HostInfrastructureBoundaryTests
 
         Assert.Equal(1, CountOccurrences(loader, "new StagedExternalProcessorHost("));
         Assert.DoesNotContain("new ExternalProcessorRouter(", loader, StringComparison.Ordinal);
-        Assert.DoesNotContain("new ExternalCombinerProcessor(", loader, StringComparison.Ordinal);
-        Assert.DoesNotContain("new LegacyCombinerPostbuildProcessor(", loader, StringComparison.Ordinal);
         Assert.DoesNotContain("ByteDiff", adapters, StringComparison.Ordinal);
         Assert.DoesNotContain("ChangedRangePolicy", adapters, StringComparison.Ordinal);
         Assert.DoesNotContain("_processRunner.RunAsync", adapters, StringComparison.Ordinal);
@@ -93,11 +64,5 @@ public sealed partial class HostInfrastructureBoundaryTests
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal),
         ];
-    }
-
-    private static bool ReferencesLegacyProcessorTestEntryPoint(string source)
-    {
-        return source.Contains("ExternalCombinerProcessor", StringComparison.Ordinal) ||
-            source.Contains("LegacyCombinerPostbuildProcessor", StringComparison.Ordinal);
     }
 }

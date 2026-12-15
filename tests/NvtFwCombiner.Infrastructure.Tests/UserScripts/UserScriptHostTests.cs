@@ -1,6 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Text;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
@@ -16,7 +17,7 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-user-script");
         ScriptRunner runner = new(result: new(-1, true, string.Empty, new string('x', 5000) + "tail"));
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(CreateRequest(), TestContext.Current.CancellationToken);
 
@@ -39,7 +40,7 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-user-script");
         ScriptRunner runner = new(result: new(exitCode, false, string.Empty, "failure") { Cleanup = cleanup });
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(CreateRequest(), TestContext.Current.CancellationToken);
 
@@ -56,7 +57,7 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-user-script");
         ScriptRunner runner = new();
-        StagedExternalProcessorHost host = CreateHost(workspace, runner, findExecutable: _ => null);
+        UserScriptRunner host = CreateHost(workspace, runner, findExecutable: _ => null);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(CreateRequest(), TestContext.Current.CancellationToken);
 
@@ -73,7 +74,7 @@ public sealed partial class UserScriptHostTests
         byte[] expected = [0, 1, 1, 1, 1, 1, 1, 1];
         ScriptRunner runner = new((command, token) => WriteBytesAsync(Path.Combine(command.WorkingDirectory, "work.bin"), expected, token));
         UserScriptRequest request = CreateRequest([new("work", 2, 4), new("work", 6, 7)]);
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(request, TestContext.Current.CancellationToken);
 
@@ -103,7 +104,7 @@ public sealed partial class UserScriptHostTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-user-script");
         byte[] expected = new byte[finalLength];
         ScriptRunner runner = new((command, token) => WriteBytesAsync(Path.Combine(command.WorkingDirectory, "work.bin"), expected, token));
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(CreateRequest(phase: phase), TestContext.Current.CancellationToken);
 
@@ -120,7 +121,7 @@ public sealed partial class UserScriptHostTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-user-script");
         ScriptRunner runner = new((command, token) => WriteResultAsync(command.WorkingDirectory,
             "{\"notes\":[\"" + new string('x', UserScriptLimits.MaximumResultBytes) + "\"]}", token));
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(CreateRequest(), TestContext.Current.CancellationToken);
 
@@ -135,7 +136,7 @@ public sealed partial class UserScriptHostTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-user-script");
         ScriptRunner runner = new((command, token) => WriteBytesAsync(Path.Combine(command.WorkingDirectory, "inputs", "dp.bin"), new ReadOnlyMemory<byte>([9]), token));
         UserScriptRequest request = CreateRequest();
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(request, TestContext.Current.CancellationToken);
 
@@ -154,7 +155,7 @@ public sealed partial class UserScriptHostTests
         UserScriptRequest previous = CreateRequest();
         UserScriptRequest changed = CreateRequest(script: Encoding.UTF8.GetBytes("# changed\n"), allowed: [previous.Script.Sha256]);
         ScriptRunner runner = new();
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(changed, TestContext.Current.CancellationToken);
 

@@ -43,13 +43,15 @@ internal sealed class MemoryCoverageLogicalItemViewModel
             throw new ArgumentException("A logical memory item requires at least one range.", nameof(ranges));
         }
 
-        MemoryCoverageSegmentViewModel primary =
-            projectedSegments.FirstOrDefault(static range => range.IsSelectedForWrite) ?? projectedSegments[0];
-        MemoryCoverageSegmentViewModel[] ordered = [.. projectedSegments.OrderBy(static segment => segment.RangeStart ?? long.MaxValue)];
         DisplayId = displayId;
-        Ranges = ProjectRanges(ordered, text);
         Segments = Array.AsReadOnly(projectedSegments);
-        SourceLabel = primary.LogicalSourceLabel;
+        SourceLabel = MemoryCoverageBarProjection.Primary(Segments).LogicalSourceLabel;
+        Ranges = [.. MemoryCoverageBarProjection.AdjacentRuns(
+            Segments.OrderBy(static segment => segment.RangeStart ?? long.MaxValue),
+            static (previous, next) => previous.RegionGroup == next.RegionGroup &&
+                previous.ContentRole == next.ContentRole && previous.CtrlRamRegionRole == next.CtrlRamRegionRole &&
+                !previous.HasPreservationDetails && !next.HasPreservationDetails)
+            .Select(parts => ProjectRange(parts, text))];
         long? totalLength = Ranges.All(static range => range.RangeStart.HasValue)
             ? Ranges.Sum(static range => range.RangeEndExclusive!.Value - range.RangeStart!.Value)
             : null;
@@ -79,39 +81,9 @@ internal sealed class MemoryCoverageLogicalItemViewModel
 
     public bool HasMultipleRanges => Ranges.Count > 1;
 
-    public bool HasSingleRange => Ranges.Count == 1;
-
     public string RangeSummaryLabel { get; }
 
     public string AccessibleDetail { get; }
-
-    private static IReadOnlyList<MemoryCoverageSegmentViewModel> ProjectRanges(
-        IReadOnlyList<MemoryCoverageSegmentViewModel> ordered,
-        ShellTextResources text)
-    {
-        var bundles = new List<List<MemoryCoverageSegmentViewModel>>();
-        foreach (MemoryCoverageSegmentViewModel segment in ordered)
-        {
-            List<MemoryCoverageSegmentViewModel>? current = bundles.LastOrDefault();
-            if (current is null ||
-                !segment.ImmediatelyFollows(current[^1]) ||
-                current[^1].RegionGroup != segment.RegionGroup ||
-                current[^1].ContentRole != segment.ContentRole ||
-                current[^1].CtrlRamRegionRole != segment.CtrlRamRegionRole ||
-                current[^1].HasPreservationDetails ||
-                segment.HasPreservationDetails)
-            {
-                current = [];
-                bundles.Add(current);
-            }
-            current.Add(segment);
-        }
-
-        return
-        [
-            .. bundles.Select(bundle => ProjectRange(bundle, text)),
-        ];
-    }
 
     private static MemoryCoverageSegmentViewModel ProjectRange(
         List<MemoryCoverageSegmentViewModel> projected,
@@ -122,24 +94,19 @@ internal sealed class MemoryCoverageLogicalItemViewModel
             return projected[0];
         }
 
-        MemoryCoverageSegmentViewModel primary =
-            projected.FirstOrDefault(static segment => segment.IsSelectedForWrite) ?? projected[0];
+        MemoryCoverageSegmentViewModel primary = MemoryCoverageBarProjection.Primary(projected);
         long start = projected[0].RangeStart!.Value;
         long endExclusive = projected[^1].RangeEndExclusive!.Value;
-        bool isPartial = projected.Any(static segment => segment.IsSelectedForWrite) &&
-            projected.Any(static segment => segment.UsesKeptPattern);
+        bool isPartial = MemoryCoverageBarProjection.IsPartialReplacement(projected);
         string detail = isPartial
             ? text.FormatMemoryCoveragePartialReplaceDetail(primary.SourceLabel)
             : string.Join(
                 " ",
                 projected.Select(static segment => segment.CompactDetail).Distinct(StringComparer.Ordinal));
-        string addressRange = FormattableString.Invariant($"0x{start:X5}-0x{endExclusive - 1:X5}");
-        string length = FormattableString.Invariant($"len 0x{endExclusive - start:X}");
+        string addressRange = OutputLayoutPanelText.AddressRange(start, endExclusive);
+        string length = OutputLayoutPanelText.Length(endExclusive - start);
         return new MemoryCoverageSegmentViewModel(
-            $"{addressRange} ({length})",
-            primary.SourceLabel,
-            detail,
-            primary.FillRole,
+            $"{addressRange} ({length})", primary.SourceLabel, detail, primary.FillRole,
             projected.Sum(static segment => segment.BarWidth),
             disposition: primary.Disposition,
             observedChange: projected.Any(static segment => segment.IsChanged)
@@ -152,10 +119,7 @@ internal sealed class MemoryCoverageLogicalItemViewModel
             logicalSourceLabel: primary.LogicalSourceLabel,
             text: text,
             regionGroup: primary.RegionGroup,
-            rangeStart: start,
-            rangeEndExclusive: endExclusive,
-            addressRangeLabel: addressRange,
-            lengthLabel: length,
+            rangeStart: start, rangeEndExclusive: endExclusive, addressRangeLabel: addressRange, lengthLabel: length,
             compactDetail: detail,
             changeLabel: isPartial ? text.GetMemoryCoveragePartialReplaceLabel() : null,
             logicalCoverageGroupId: primary.LogicalCoverageGroupId,
@@ -163,9 +127,6 @@ internal sealed class MemoryCoverageLogicalItemViewModel
             ctrlRamRegionRole: primary.CtrlRamRegionRole,
             sourceFieldLabel: primary.SourceFieldLabel,
             displayTitle: primary.DisplayTitle,
-            addressSpaceId: primary.AddressSpaceId)
-        {
-            DisplayParts = [.. projected],
-        };
+            addressSpaceId: primary.AddressSpaceId, displayParts: projected.AsReadOnly());
     }
 }

@@ -57,7 +57,7 @@ public abstract class V2CompilationContext
     public CompositionContextFacts ContractFacts => new(
         this switch
         {
-            IcPhysicalMapCompilationContext ic => ic.ModeId is ExperienceIds.GeneralReplace or ExperienceIds.CtrlRamReplace
+            IcPhysicalMapCompilationContext ic => ic.ModeId is ExperienceIds.CtrlRamReplace
                 ? V2CompilationContextKind.RuntimeReferenceReplace : V2CompilationContextKind.ResolvedMap,
             LogicalOutputV2CompilationContext => V2CompilationContextKind.LogicalOutput,
             RuntimeReferenceReplaceV2CompilationContext or RuntimeReferenceBankReplaceV2CompilationContext =>

@@ -5,30 +5,31 @@ using CommunityToolkit.Mvvm.Input;
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 /// <summary>Bounded report-detail window that materializes more UI rows only when requested.</summary>
-internal sealed class ReportPagedListViewModel : ObservableObject
+internal sealed partial class ReportPagedListViewModel : ObservableObject
 {
     private readonly IReadOnlyList<object> _allItems;
-    private readonly ObservableCollection<object> _items = [];
+    private readonly ResettableObservableCollection<object> _items = [];
+    private readonly bool _replacesPage;
     private readonly int _pageSize;
     private readonly ShellTextResources _text;
-    private readonly RelayCommand _loadMoreCommand;
 
     private ReportPagedListViewModel(
         IReadOnlyList<object> allItems,
         int pageSize,
         ShellLanguage language,
-        bool loadInitialPage)
+        bool loadInitialPage,
+        bool replacesPage)
     {
         ArgumentNullException.ThrowIfNull(allItems);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageSize);
         _allItems = allItems;
         _pageSize = pageSize;
         _text = ShellTextResources.For(language);
+        _replacesPage = replacesPage;
         Items = new ReadOnlyObservableCollection<object>(_items);
-        _loadMoreCommand = new RelayCommand(LoadMore, () => HasMoreItems);
         if (loadInitialPage)
         {
-            LoadMore();
+            EnsureInitialPage();
         }
     }
 
@@ -38,13 +39,34 @@ internal sealed class ReportPagedListViewModel : ObservableObject
 
     public int VisibleCount => Items.Count;
 
-    public int RemainingCount => TotalCount - VisibleCount;
+    public int PageIndex { get; private set; }
+    public int PageCount => TotalCount == 0 ? 0 : ((TotalCount - 1) / _pageSize) + 1;
+    public bool HasMultiplePages => PageCount > 1;
+    private bool HasPreviousPage => PageIndex > 0;
+    private int FirstIndex => checked(PageIndex * _pageSize);
+    public int RemainingCount => TotalCount - FirstIndex - VisibleCount;
+    public string PreviousPageLabel => _text.Get("ReportPreviousPage");
+    public string NextPageLabel => _text.Get("ReportNextPage");
 
     /// <summary>True when another bounded row page is available.</summary>
     public bool HasMoreItems => RemainingCount > 0;
 
     /// <summary>Localized bounded-page status for sighted and assistive review.</summary>
-    public string PageStatus => _text.SelectLanguage($"Showing {VisibleCount}/{TotalCount}", $"已顯示 {VisibleCount}/{TotalCount} 筆");
+    public string PageStatus
+    {
+        get
+        {
+            if (!_replacesPage)
+            {
+                return _text.Format("ReportShowingCount", VisibleCount, TotalCount);
+            }
+
+            int last = FirstIndex + VisibleCount;
+            return VisibleCount == 0
+                ? _text.Get("ReportNoItems")
+                : _text.Format("ReportShowingRange", FirstIndex + 1, last, TotalCount);
+        }
+    }
 
     /// <summary>Localized label for the next bounded page.</summary>
     public string LoadMoreLabel
@@ -53,17 +75,15 @@ internal sealed class ReportPagedListViewModel : ObservableObject
         {
             if (!HasMoreItems)
             {
-                return _text.SelectLanguage("All items loaded", "已載入全部項目");
+                return _text.Get("ReportAllLoaded");
             }
 
             int nextCount = Math.Min(_pageSize, RemainingCount);
-            return _text.SelectLanguage($"Load {nextCount} more ({RemainingCount} remaining)", $"再載入 {nextCount} 筆（尚餘 {RemainingCount} 筆）");
+            return _text.Format("ReportLoadMore", nextCount, RemainingCount);
         }
     }
 
-    /// <summary>Loads one more bounded row page.</summary>
-    public IRelayCommand LoadMoreCommand => _loadMoreCommand;
-
+    /// <summary>Appends each requested page below the rows already shown.</summary>
     internal static ReportPagedListViewModel Create<T>(
         IReadOnlyList<T> items,
         int pageSize,
@@ -71,11 +91,18 @@ internal sealed class ReportPagedListViewModel : ObservableObject
         bool loadInitialPage = true)
     {
         ArgumentNullException.ThrowIfNull(items);
-        return new ReportPagedListViewModel(
-            new ObjectReadOnlyList<T>(items),
-            pageSize,
-            language,
-            loadInitialPage);
+        return new ReportPagedListViewModel(new ObjectReadOnlyList<T>(items), pageSize, language, loadInitialPage, replacesPage: false);
+    }
+
+    /// <summary>Shows one fixed-size page at a time and replaces it in a single collection reset.</summary>
+    internal static ReportPagedListViewModel CreateWindow<T>(
+        IReadOnlyList<T> items,
+        int pageSize,
+        ShellLanguage language,
+        bool loadInitialPage = true)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return new ReportPagedListViewModel(new ObjectReadOnlyList<T>(items), pageSize, language, loadInitialPage, replacesPage: true);
     }
 
     internal void EnsureInitialPage()
@@ -86,12 +113,59 @@ internal sealed class ReportPagedListViewModel : ObservableObject
         }
     }
 
+    [RelayCommand(CanExecute = nameof(HasPreviousPage))]
+    private void PreviousPage()
+    {
+        if (HasPreviousPage)
+        {
+            ShowItemAt(FirstIndex - 1);
+        }
+    }
+
+    public IRelayCommand NextPageCommand => LoadMoreCommand;
+
+    /// <summary>Shows the page that holds <paramref name="index"/>; only fixed-size windows support it.</summary>
+    internal void ShowItemAt(int index)
+    {
+        if (!_replacesPage)
+        {
+            throw new InvalidOperationException("Only a fixed-size window can jump to an item.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, TotalCount);
+        int page = index / _pageSize;
+        if (VisibleCount == 0 || page != PageIndex)
+        {
+            ShowPage(page * _pageSize);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasMoreItems))]
     private void LoadMore()
     {
-        int endExclusive = Math.Min(checked(VisibleCount + _pageSize), TotalCount);
-        for (int index = VisibleCount; index < endExclusive; index++)
+        if (HasMoreItems)
         {
-            _items.Add(_allItems[index]);
+            ShowPage(FirstIndex + VisibleCount);
+        }
+    }
+
+    private void ShowPage(int start)
+    {
+        int count = Math.Min(_pageSize, TotalCount - start);
+        if (_replacesPage)
+        {
+            PageIndex = start / _pageSize;
+            _items.ReplaceAll(Enumerable.Range(start, count).Select(index => _allItems[index]));
+            OnPropertyChanged(nameof(PageIndex));
+            PreviousPageCommand.NotifyCanExecuteChanged();
+        }
+        else
+        {
+            for (int index = start; index < start + count; index++)
+            {
+                _items.Add(_allItems[index]);
+            }
         }
 
         OnPropertyChanged(nameof(VisibleCount));
@@ -99,7 +173,6 @@ internal sealed class ReportPagedListViewModel : ObservableObject
         OnPropertyChanged(nameof(HasMoreItems));
         OnPropertyChanged(nameof(PageStatus));
         OnPropertyChanged(nameof(LoadMoreLabel));
-        _loadMoreCommand.NotifyCanExecuteChanged();
+        LoadMoreCommand.NotifyCanExecuteChanged();
     }
-
 }

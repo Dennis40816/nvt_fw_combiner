@@ -33,7 +33,6 @@ public static class ProtectedPathGuard
         List<ProtectedPath> protectedPaths =
         [
             .. bindings
-                .Where(binding => !VirtualArtifactLocator.IsVirtual(binding.ArtifactId))
                 .Select(binding =>
                 new ProtectedPath(binding.ArtifactId, $"input artifact '{binding.BindingId}'")),
         ];

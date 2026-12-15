@@ -22,7 +22,7 @@ public sealed partial class RepositoryBoundaryTests
     /// <summary>Negative controls reject adapter dependencies and direct footer implementation access.</summary>
     [Theory]
     [InlineData("using NvtFwCombiner.Profiles.IcFiles;", true)]
-    [InlineData("using NvtFwCombiner.Infrastructure.RuleRun;", true)]
+    [InlineData("using NvtFwCombiner.Infrastructure.Composition;", true)]
     [InlineData("VendorFooterCalculator.Calculate(name, bytes);", true)]
     [InlineData("VendorFooterBuilder.Build(bytes, code, name, timestamp);", true)]
     [InlineData("RestrictedYamlReader.Read(source);", true)]

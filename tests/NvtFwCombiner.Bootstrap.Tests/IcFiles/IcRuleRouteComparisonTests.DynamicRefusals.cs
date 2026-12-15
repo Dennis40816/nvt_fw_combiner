@@ -36,41 +36,6 @@ public sealed partial class IcRuleRouteComparisonTests
             Comparison.AssertCtrlRamRefusalMatchesV2(identity, declaration, request, [], "profile.v2.runtime-reference-replace.reference-length-invalid");
         }
 
-        /// <summary>General Replace cannot adopt a topology request that V2 refuses.</summary>
-        [Fact]
-        public void WrongGeneralTopologyUsesV2RefusalCode()
-        {
-            (CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration, long capacity) = Comparison.DynamicRefusalCase(ExperienceIds.GeneralReplace);
-            GeneralReplaceV2Registration registration = BuiltInV2RegistrationRegistry.GeneralReplaceByIc[identity.IcId];
-            V2RuntimeReferenceReplaceCompileRequest request = new([new V2ExplicitMappingInputBinding(
-                GeneralReplaceV2Registration.ReferenceAddressSpaceId, registration.ReferenceSlotId, capacity)], []);
-            TopologySelection topology = new(2, "two", TopologySelectionSource.Requested, "ic-count");
-            V2CompositionPlanCompileResult expected = registration.Bundle.CompileRuntimeReferenceReplace(registration.ProfileId,
-                registration.ProfileVersion, identity.IcId, identity.WorkflowId, topology, request);
-
-            BuiltInFirmwareSourceRefusal actual = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-                Comparison.Products.DynamicSource.CompileRuntimeReferenceReplace(identity, declaration, [], request, topology)).Refusal;
-
-            Assert.Equal("profile.v2.runtime-reference-replace.topology-not-admitted", Assert.Single(expected.Issues).Code);
-            Assert.Equal(Assert.Single(expected.Issues).Code, Assert.Single(actual.CompilationIssues).Code);
-            Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Issues, actual.CompilationIssues, "CompilationIssues"));
-        }
-
-        /// <summary>An unsupported General capacity retains the V2 map-selection refusal.</summary>
-        [Fact]
-        public void WrongGeneralCapacityUsesV2RefusalCode()
-        {
-            (CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration, long capacity) = Comparison.DynamicRefusalCase(ExperienceIds.GeneralReplace);
-            V2CompositionPlanCompileResult expected = Comparison.CompileGeneralReplaceProduct(identity.IcId, capacity + 1, [], []);
-
-            BuiltInFirmwareSourceRefusal actual = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-                Comparison.Products.DynamicSource.CompileGeneralReplace(identity, declaration, capacity + 1, [], [])).Refusal;
-
-            Assert.Equal("profile.v2.compile.map-selection-invalid", Assert.Single(expected.Issues).Code);
-            Assert.Equal(Assert.Single(expected.Issues).Code, Assert.Single(actual.CompilationIssues).Code);
-            Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Issues, actual.CompilationIssues, "CompilationIssues"));
-        }
-
         /// <summary>A foreign declaration remains stale even when its other selection fields match.</summary>
         [Fact]
         public void ForeignDeclarationKeepsSelectionStaleCode()
@@ -79,7 +44,7 @@ public sealed partial class IcRuleRouteComparisonTests
             IcRuleCompileRequest request = new([], [], []);
 
             BuiltInFirmwareSourceRefusal actual = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-                Comparison.Products.DynamicSource.CompileDynamicRequest(identity, declaration with { SourcePath = "ic/foreign.yaml" }, request)).Refusal;
+                Comparison.Products.DynamicSource.Compilation.CompileDynamicRequest(identity, declaration with { SourcePath = "ic/foreign.yaml" }, request)).Refusal;
 
             Assert.Equal("Dynamic.ExactPublishedSelection", actual.Fact);
             Assert.Equal("profile.v2.selection.stale", Assert.Single(actual.CompilationIssues).Code);
@@ -97,7 +62,7 @@ public sealed partial class IcRuleRouteComparisonTests
             V2LogicalOutputCompileRequest request = new(new GeneralMergeOutputInitializer(capacity),
                 [new V2ExplicitMappingInputBinding("source-1", "source", 2)],
                 [GeneralMapping(ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 2))]);
-            CompiledComposition composition = Comparison.Products.DynamicSource.CompileLogicalOutput(identity, declaration, request).Require();
+            CompiledComposition composition = Comparison.Products.DynamicSource.Compilation.CompileLogicalOutput(identity, declaration, request).Require();
             CanonicalCapabilityCompilationContract contract = new(composition.V2Details.ProfileId, composition.V2Details.ProfileVersion,
                 composition.V2Details.Provenance.DefinitionContentHash, ["generic"], CapabilityDefinitionFingerprint.LogicalOutputCompilerSemanticId,
                 ["family:synthetic-family"], allowsLogicalOutput: true)
@@ -131,7 +96,7 @@ public sealed partial class IcRuleRouteComparisonTests
         V2CompositionPlanCompileResult expected = BuiltInV2BundleRegistry.All[definition.Route.BundleId].CompileRuntimeReferenceReplace(
             definition.Route.ProfileId, definition.Route.ProfileVersion, identity.IcId, identity.WorkflowId, topology, captures, request);
         BuiltInFirmwareSourceRefusal actual = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-            products.DynamicSource.CompileRuntimeReferenceReplace(identity, declaration, captures, request, topology)).Refusal;
+            products.DynamicSource.Compilation.CompileRuntimeReferenceReplace(identity, declaration, captures, request, topology)).Refusal;
         Assert.Equal(code, Assert.Single(expected.Issues).Code);
         Assert.Equal(Assert.Single(expected.Issues).Code, Assert.Single(actual.CompilationIssues).Code);
         Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.Issues, actual.CompilationIssues, "CompilationIssues"));

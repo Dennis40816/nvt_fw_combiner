@@ -1,6 +1,8 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Diagnostics;
+using Nvt.Core.Processes;
+using NvtFwCombiner.Infrastructure.Tests.ExternalTools;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Tests.VersionManagement;
@@ -27,7 +29,7 @@ public sealed partial class UserScriptHostTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-script-environment");
         using HostEnvironmentScope secret = new("NFC_TEST_SECRET_TOKEN", "synthetic-secret-do-not-inherit");
         ScriptRunner runner = new();
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(
             CreateRequest(phase: phase, language: language), TestContext.Current.CancellationToken);
@@ -109,7 +111,7 @@ public sealed partial class UserScriptHostTests
         ExternalProcessStartInfo command = new("interpreter", workspace.Root, [], TimeSpan.FromSeconds(1),
             empty);
 
-        ProcessStartInfo actual = SystemExternalProcessRunner.CreateProcessStartInfo(command);
+        ProcessStartInfo actual = CoreProcessHooks.CreateProcessStartInfo(command);
 
         Assert.Empty(actual.Environment);
     }
@@ -141,7 +143,7 @@ public sealed partial class UserScriptHostTests
 
         IReadOnlyDictionary<string, string> snapshot = Assert.IsType<IReadOnlyDictionary<string, string>>(
             command.EnvironmentOverride, exactMatch: false);
-        ProcessStartInfo actual = SystemExternalProcessRunner.CreateProcessStartInfo(command);
+        ProcessStartInfo actual = CoreProcessHooks.CreateProcessStartInfo(command);
         Assert.Equal(expected.OrderBy(pair => pair.Key, StringComparer.Ordinal),
             snapshot.OrderBy(pair => pair.Key, StringComparer.Ordinal));
         Assert.Equal(expected.Keys.Order(StringComparer.Ordinal), actual.Environment.Keys.Order(StringComparer.Ordinal));

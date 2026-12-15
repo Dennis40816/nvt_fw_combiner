@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -13,7 +14,36 @@ internal sealed record IcRuleCatalog(
     ImmutableDictionary<string, IcRule> Rules,
     ImmutableDictionary<string, IcInvocation> Invocations)
 {
+    private readonly ImmutableDictionary<string, (IcPublishedRoute Route, IcCatalogRouteFacts Facts)> _published = [];
+
     internal ImmutableArray<IcPublishedRoute> PublishedRoutes { get; init; } = [];
+    internal ImmutableArray<IcVendorCapability> VendorCapabilities { get; init; } = [];
+
+    internal IcRuleCatalog(IcRuleCatalog source, List<(IcPublishedRoute Route, SourceMark Mark)> routes)
+        : this(source.Ics, source.Rules, source.Invocations)
+    {
+        VendorCapabilities = source.VendorCapabilities;
+        // Selection applies static traces from the complete declaration set. Proofs must bind to this instance.
+        PublishedRoutes = [.. routes.Select(static item => item.Route)];
+        IcCatalogProjectionResult result = IcCatalogProjector.Project(this, PublishedRoutes.Select(static row => row.Publication));
+        if (result.Projection is not { } projection)
+        {
+            IcCatalogIssue issue = result.Issues[0];
+            (IcPublishedRoute route, SourceMark mark) = routes.First(item => item.Route.Publication.Axes == issue.Axes);
+            throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, mark, route.RouteId)
+            {
+                ProjectionError = issue.SourceError,
+            });
+        }
+        Dictionary<IcCatalogRouteAxes, IcCatalogRouteFacts> facts = projection.Routes.ToDictionary(static row => row.Axes);
+        _published = PublishedRoutes.ToImmutableDictionary(static row => row.RouteId,
+            row => (row, facts[row.Publication.Axes]), StringComparer.Ordinal);
+    }
+
+    internal (IcPublishedRoute Route, IcCatalogRouteFacts Facts)? FindPublishedRoute(string routeId)
+    {
+        return _published.TryGetValue(routeId, out (IcPublishedRoute Route, IcCatalogRouteFacts Facts) published) ? published : null;
+    }
 }
 
 internal sealed partial record IcFacts(
@@ -47,14 +77,39 @@ internal sealed record IcLayout(
     ImmutableArray<IcCheck> Checks,
     ImmutableArray<IcBank> Banks,
     ImmutableArray<IcBankProcessing> BankProcessing,
-    IcRecompute? Recompute,
     ImmutableArray<IcFileError> RegionIssues,
     SourceMark Mark)
 {
+    internal BankReferenceFinalizationKind BankFinalization => BankProcessing.Any(static bank =>
+        bank.AddressRebases.Any(static rebase => !rebase.Restore))
+        ? BankReferenceFinalizationKind.RunAbHeaderProcessor : BankReferenceFinalizationKind.RestoreAddresses;
+
     internal string RegionContainment { get; init; } = "strict";
 
     internal ImmutableArray<string>? MetadataMembership { get; init; }
-    internal ImmutableArray<IcRegion> PhysicalRegions { get; init; } = [];
+
+    // A changed declaration must not inherit the previous layout's checked geometry.
+    public ImmutableDictionary<string, IcRegion> Regions
+    {
+        get;
+        init
+        {
+            field = value;
+            if (PhysicalRegions.IsEmpty) { Geometry = null; }
+        }
+    } = Regions;
+
+    internal ImmutableArray<IcRegion> PhysicalRegions
+    {
+        get;
+        init
+        {
+            field = value;
+            Geometry = null;
+        }
+    } = [];
+
+    internal FirmwareMapGeometry? Geometry { get; init; }
     internal string? ReadViewId { get; init; }
     internal ImmutableArray<string> AdditionalDeliveryKinds { get; init; }
 
@@ -82,8 +137,6 @@ internal sealed record IcBankProcessing(
     string Bank, string RuleId, ImmutableArray<IcAddressRebase> AddressRebases, string? Finalize);
 
 internal sealed record IcAddressRebase(IcEndpoint StoredAt, long ImageBase, long LocalBase, bool Restore);
-
-internal sealed record IcRecompute(string RuleId, string Run);
 
 internal sealed record IcRegion(
     string Id,
@@ -187,6 +240,28 @@ internal sealed record IcInitial(
     IcInitialKind Kind, byte? Fill, string? Input, IcExtent? Length,
     string? Root, IcExtent? SizeWithoutSource);
 
+// Kind is the declared workflow id. Unknown kinds have no compilation context.
+internal readonly record struct PlanKindTraits(V2CompilationContextKind? Context, bool IsAb)
+{
+    internal static PlanKindTraits For(string kind)
+    {
+        return kind switch
+        {
+            ExperienceIds.StandardMerge => new(V2CompilationContextKind.ResolvedMap, IsAb: false),
+            ExperienceIds.AbMerge => new(V2CompilationContextKind.ResolvedMap, IsAb: true),
+            ExperienceIds.GeneralMerge => new(V2CompilationContextKind.LogicalOutput, IsAb: false),
+            ExperienceIds.CtrlRamReplace => new(V2CompilationContextKind.RuntimeReferenceReplace, IsAb: false),
+            _ => default,
+        };
+    }
+
+    internal bool IsLogical => Context == V2CompilationContextKind.LogicalOutput;
+    internal bool IsReference => Context == V2CompilationContextKind.RuntimeReferenceReplace;
+    internal bool IsMapBound => Context == V2CompilationContextKind.ResolvedMap;
+    internal bool IsCtrlRam => IsReference;
+    internal bool IsStandard => IsMapBound && !IsAb;
+}
+
 internal sealed record IcRulePlan(
     string Id,
     string Kind,
@@ -200,6 +275,10 @@ internal sealed record IcRulePlan(
     ImmutableArray<IcStep> Post,
     SourceMark Mark)
 {
+    internal PlanKindTraits Traits => PlanKindTraits.For(Kind);
+    internal bool UsesRuntimeMappings => Traits.IsCtrlRam && !UserMappings.IsEmpty;
+    internal IEnumerable<IcStep> AllSteps => Pre.Concat(Steps).Concat(Post);
+
     internal bool RequireAddendSource { get; init; }
 }
 
@@ -312,8 +391,13 @@ internal sealed record IcRuleSelection(
     IcFacts Ic, IcRuleBinding Binding, IcLayout Layout, IcRulePlan Plan, IcNaming Naming,
     ImmutableDictionary<string, IcFactValue> Facts)
 {
-    // Only a saved user rule sets this: its later writes win and user-check
-    // reports the overlap. A built-in selection keeps the profile overlap rule.
-    internal bool LaterWriteWins { get; init; }
+    internal IEnumerable<IcStep> ActiveIntegritySteps => Plan.AllSteps.Where(step =>
+        step.Kind == IcStepKind.Integrity && IcRuleSelector.Matches(step.When, Facts, step.Mark));
+
+    internal IcBindingException Error(IcFileErrorCode code, string? subject)
+    {
+        return new IcBindingException(new IcFileError(code, Plan.Mark, subject));
+    }
+
     internal IcViewContract? Contract { get; init; }
 }

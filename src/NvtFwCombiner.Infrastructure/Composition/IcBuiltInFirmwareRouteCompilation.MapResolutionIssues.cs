@@ -3,7 +3,7 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
@@ -15,10 +15,10 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>.Refused refused =
             _source.Missing<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>(
                 "Dynamic.Physical.CapturedMetadata." + result.Status + "." + result.RejectionKind);
-        return identity.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralReplace
+        return identity.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.CtrlRamReplace
             ? new(refused.Refusal with
             {
-                CompilationIssues = [.. V2CompositionPreparationService.MapResolutionIssues(result.RejectionKind)],
+                CompilationIssues = [.. MapResolutionAdmission.MapResolutionIssues(result.RejectionKind)],
             })
             : refused;
     }

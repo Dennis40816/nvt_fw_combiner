@@ -3,11 +3,8 @@ using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
-using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Metadata;
-using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -21,7 +18,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergeSlotClearRetainsPeerAndNeverDeletesSource()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         string dpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input"));
         MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
@@ -71,7 +68,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergePrerequisiteClearInvalidatesRetainedDependentProjection()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51950");
+        JsonElement goldenCase = golden.CaseByIc("51950", "51950-dp-256k");
         string dpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input"));
         MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
@@ -176,81 +173,13 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.True(File.Exists(tpBPath));
     }
 
-    /// <summary>General Replace Base Clear invalidates acceptance while preserving the mapping selection and both source files.</summary>
-    [Fact]
-    public async Task GeneralReplaceBaseClearPreservesMappingAndInvalidatesAcceptance()
-    {
-        using var workspace = TempWorkspace.Create("general-replace-slot-clear");
-        string basePath = workspace.Write("reference.bin", CreatePattern(0x40000, 0x26));
-        string replacementPath = workspace.Write("replacement.bin", [0xA5, 0x5A]);
-        // The retired General Replace entry keeps its original acceptance on the explicit V2 source.
-        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
-            false, BuiltInCanonicalCapabilityPolicy.Load(), TestContext.Current.CancellationToken);
-        MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
-            host, TestContext.Current.CancellationToken);
-        viewModel.ShowReplaceCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51926";
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-        await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionSlotIds.ReplaceBase, basePath, TestContext.Current.CancellationToken);
-        GeneralReplaceMappingViewModel mapping = Assert.Single(viewModel.Replace.GeneralReplaceMappings);
-        string mappingId = mapping.MappingId;
-        mapping.TargetStartAddress = "0x3E020";
-        mapping.Length = "0x2";
-        await viewModel.WorkflowSession.SetSlotFileAsync(
-            mappingId, replacementPath, TestContext.Current.CancellationToken);
-        await viewModel.Replace.Inspection.ActiveTask;
-        Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);
-        _ = Assert.NotNull(mapping.AcceptedFileStamp);
-        await viewModel.Replace.PreviewReplaceCommand.ExecuteAsync(null);
-        Assert.True(viewModel.RunSession.LastRunResult.Succeeded);
-        CompositionRunContext completed = viewModel.Replace.CaptureRunContext(ExperienceIds.GeneralReplace);
-        Assert.NotNull(completed.AcceptedSession);
-        Assert.True(completed.IsPublicationCurrent);
-        await viewModel.WorkflowSession.ClearSlotFileAsync(
-            CompositionSlotIds.ReplaceBase, TestContext.Current.CancellationToken);
-
-        Assert.False(viewModel.Replace.ReplaceBaseSlot.HasFile);
-        Assert.Null(viewModel.Replace.ReplaceBaseSlot.CurrentInspectionProjection);
-        Assert.Null(viewModel.Replace.ReplaceBaseSlot.InputInspectionSeverity);
-        Assert.Same(mapping, Assert.Single(viewModel.Replace.GeneralReplaceMappings));
-        Assert.Equal(mappingId, mapping.MappingId);
-        Assert.Equal(replacementPath, mapping.FilePath);
-        Assert.Equal("0x3E020", mapping.TargetStartAddress);
-        Assert.Equal("0x2", mapping.Length);
-        Assert.False(completed.IsPublicationCurrent);
-        ActiveSessionSnapshot? cleared = viewModel.Replace
-            .CaptureRunContext(ExperienceIds.GeneralReplace).AcceptedSession;
-        Assert.NotNull(cleared);
-        string? referenceSpaceId = cleared.ExactCapability?.CompiledComposition
-            .Plan.OutputInitialization.ReferenceSpaceId;
-        Assert.NotNull(referenceSpaceId);
-        AuthoringSlotState reference = Assert.Single(cleared.Slots, slot =>
-            StringComparer.Ordinal.Equals(slot.DefinitionId, referenceSpaceId));
-        Assert.Equal(AuthoringSlotLifecycle.Empty, reference.Lifecycle);
-        Assert.Null(reference.SelectedPath);
-        Assert.Null(reference.FileStamp);
-        Assert.True(reference.AcceptedBytes.GetValueOrDefault().IsEmpty);
-        Assert.False(cleared.HasCurrentInputInspection);
-        Assert.False(viewModel.Replace.CanBuildReplace);
-        Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
-        Assert.Equal("Context changed", viewModel.RunSession.LastRunResult.Title);
-        Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
-        Assert.True(File.Exists(basePath));
-        Assert.True(File.Exists(replacementPath));
-        await viewModel.WorkflowSession.ClearSlotFileAsync(
-            CompositionSlotIds.ReplaceBase, TestContext.Current.CancellationToken);
-        Assert.Same(cleared, viewModel.Replace
-            .CaptureRunContext(ExperienceIds.GeneralReplace).AcceptedSession);
-    }
-
     /// <summary>CtrlRAM region Clear retains the accepted Base and recomputes replacement readiness.</summary>
     [Fact]
     public async Task CtrlRamRegionClearRetainsBaseAndNeverDeletesSource()
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-slot-clear");
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         string basePath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input"));
         MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
             TestContext.Current.CancellationToken);
@@ -310,7 +239,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task SelectedSlotCardClearActionUsesApprovedSharedControl()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         string dpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         MainWindowViewModel viewModel = await Task.Run(
             () => PresentationTestHost.CreateViewModel(),

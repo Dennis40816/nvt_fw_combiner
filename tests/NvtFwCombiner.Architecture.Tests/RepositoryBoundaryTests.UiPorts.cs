@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class RepositoryBoundaryTests
 {
-    /// <summary>Extends the existing Presentation boundary to forbid bypassing IC, rule and script ports.</summary>
+    /// <summary>Keeps Presentation away from the IC loader and the owners behind the UI ports.</summary>
     [Fact]
     public void PresentationCannotBypassUiDataPortsWithCanonicalOwners()
     {
@@ -15,12 +15,8 @@ public sealed partial class RepositoryBoundaryTests
 
     /// <summary>Negative controls catch qualified names, aliases and direct canonical-owner calls.</summary>
     [Theory]
-    [InlineData("IcTreeReloader.Recompute(snapshot, changes);")]
-    [InlineData("IcOverrideValidator.Validate(document, schema);")]
+    [InlineData("IcFileTreeLoader.Load(sources);")]
     [InlineData("using Reader = NvtFwCombiner.Profiles.SavedRules.SavedRuleReader;")]
-    [InlineData("new SavedRuleDocumentLifecycleUseCase(storage, codec);")]
-    [InlineData("new SavedRuleStepCodec(catalog, history, hashes);")]
-    [InlineData("ISavedRuleStepCodec codec;")]
     [InlineData("IUserScriptLibrary library;")]
     [InlineData("IUserScriptApprovalRepository approvals;")]
     [InlineData("new UserScriptSequence(host, library, approvals);")]
@@ -33,8 +29,7 @@ public sealed partial class RepositoryBoundaryTests
 
     /// <summary>The guard permits only the intended Application entry points for these data operations.</summary>
     [Theory]
-    [InlineData("IIcFileStateSession state; IIcFileEditor editor;")]
-    [InlineData("ISavedRuleFileService rules; IRuleRunService runner;")]
+    [InlineData("RuleRunStep row;")]
     [InlineData("IUserScriptCatalog scripts;")]
     [InlineData("IVendorOptionsSession vendors; VendorOptionChoice choice;")]
     public void UiDataGuardAllowsApplicationPorts(string source)
@@ -42,6 +37,6 @@ public sealed partial class RepositoryBoundaryTests
         Assert.DoesNotMatch(UiDataOwnerBypass(), source);
     }
 
-    [GeneratedRegex(@"\b(?:IcTreeReloader|IcFileTreeLoader|IcOverride(?:Reader|Validator|Applier)|SavedRule(?:Reader|Writer|Binder|FileCodec|StepCodec|DocumentStorage|DocumentLifecycleUseCase)|ISavedRule(?:FileCodec|StepCodec|FileStorage|DocumentStorage)|IRuleRun(?:Source|ScriptSource)|I?UserScript(?:Library|ApprovalStore|ApprovalRepository|Host)|UserScriptSequence|VendorFooter(?:Calculator|Builder))\b")]
+    [GeneratedRegex(@"\b(?:IcFileTreeLoader|SavedRule(?:Reader|Writer|Binder)|IRuleRun(?:Source|ScriptSource)|I?UserScript(?:Library|ApprovalStore|ApprovalRepository|Host)|UserScriptSequence|VendorFooter(?:Calculator|Builder))\b")]
     private static partial Regex UiDataOwnerBypass();
 }

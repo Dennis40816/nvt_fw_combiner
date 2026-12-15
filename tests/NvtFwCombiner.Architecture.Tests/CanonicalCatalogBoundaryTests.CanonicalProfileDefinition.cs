@@ -246,6 +246,11 @@ public sealed partial class CanonicalCatalogBoundaryTests
                 [
                     Path.Combine(compilerRoot, "V2BankReferenceAdmission.cs"),
                     Path.Combine(compilerRoot, "V2BankReferenceStages.cs"),
+                    Path.Combine(compilerRoot, "..", "Composition", "BankReferenceAdmission.cs"),
+                    Path.Combine(compilerRoot, "..", "Composition", "CompositionOperationAdmission.cs"),
+                    Path.Combine(compilerRoot, "..", "Composition", "FirmwareVersionLowering.cs"),
+                    Path.Combine(compilerRoot, "..", "Composition", "RegionWriteAuthority.cs"),
+                    Path.Combine(compilerRoot, "..", "Composition", "RuntimeReferenceMappingAdmission.cs"),
                     Path.Combine(compilerRoot, "..", "Composition", "GeneralRuleLowering.cs"),
                     Path.Combine(compilerRoot, "..", "Composition", "PostbuildPlacementRules.cs"),
                 ])
@@ -270,7 +275,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
                      "\"general-merge\"",
                      "\"dp-replace\"",
                      "\"ctrlram-replace\"",
-                     "\"general-replace\"",
                  })
         {
             Assert.DoesNotContain(workflowLiteral, compilationSources, StringComparison.Ordinal);
@@ -364,7 +368,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
                             return V2CompositionPlanCompileResult.Failed(
                             [
                                 new CompositionIssue(
-                                    "profile.v2.plan.retired-experience",
+                                    ProfileCompilationIssueCodes.RetiredExperience,
                                     "DP Replace is retired and cannot produce a composition artifact."),
                             ]);
                         }

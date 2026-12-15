@@ -15,7 +15,7 @@ internal sealed class BuildResultViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(notifyFileRevealFailed);
         _fileRevealService = fileRevealService;
         _notifyFileRevealFailed = notifyFileRevealFailed;
-        RevealOutputCommand = new RelayCommand(RevealOutput, () => HasLatestCommittedOutput);
+        RevealOutputCommand = new RelayCommand(() => RevealFile(LatestCommittedOutputPath), () => HasLatestCommittedOutput);
     }
 
     public string LatestCommittedOutputPath { get; private set; } = string.Empty;
@@ -55,9 +55,9 @@ internal sealed class BuildResultViewModel : ObservableObject
         return additional is null ? outputName : outputName + Environment.NewLine + additional.OutputFileName;
     }
 
-    private void RevealOutput()
+    internal void RevealFile(string? filePath)
     {
-        if (!_fileRevealService.TryRevealFile(LatestCommittedOutputPath))
+        if (!_fileRevealService.TryRevealFile(filePath))
         {
             _notifyFileRevealFailed();
         }

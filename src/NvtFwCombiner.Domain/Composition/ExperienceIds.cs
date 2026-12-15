@@ -17,7 +17,4 @@ public static class ExperienceIds
 
     /// <summary>CtrlRAM replace workflow over a reference image.</summary>
     public const string CtrlRamReplace = "ctrlram-replace";
-
-    /// <summary>Advanced replace workflow using explicit mappings over a reference image.</summary>
-    public const string GeneralReplace = "general-replace";
 }

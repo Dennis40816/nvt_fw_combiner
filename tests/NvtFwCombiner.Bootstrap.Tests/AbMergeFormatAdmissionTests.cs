@@ -10,7 +10,7 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Real compiled primary metadata drives one Application format decision; not runtime publication.</summary>
+/// <summary>Captured primary metadata drives one Application format decision; not runtime publication.</summary>
 public sealed partial class AbMergeFormatAdmissionTests
 {
     private const string ConfigHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -22,17 +22,10 @@ public sealed partial class AbMergeFormatAdmissionTests
         return AbMergeFormatAdmission.Assess(family, ic, state, topology, artifacts, InputCandidates(ic, topology));
     }
 
-    private static AbMergeFormatAdmissionResult AssessFormat(FirmwareFamilyResolutionDefinition family, string ic,
-        EventBufferFormatConfigurationState? state, MetadataInspectionSnapshot? primary, TopologySelection? topology,
-        IReadOnlyCollection<FirmwareBinInspectionArtifact>? artifacts)
-    {
-        return AbMergeFormatAdmission.Assess(family, ic, state, primary, topology, artifacts, InputCandidates(ic, topology));
-    }
-
     private static CompiledComposition[] InputCandidates(string ic, TopologySelection? topology)
     {
         TopologySelection? effective = ic == "NT51950" ? topology ?? Topology(1) : null;
-        var compositions = new List<CompiledComposition>();
+        List<CompiledComposition> compositions = [];
         foreach (ResolvedCapabilityRoute route in BootstrapTestHost.Canonical.Catalog.GetCurrentSnapshot().DynamicRoutes.Where(route =>
             route.Identity.WorkflowId == ExperienceIds.AbMerge && route.Identity.IcId == ic &&
             (route.AbMergeTopologyChoice is { } choice ? effective is not null && choice.Selection.ChipCount == 1 == (effective.ChipCount == 1) : effective is null)))
@@ -53,8 +46,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(true, 0x84, "common", "nt51951-ab-merge-1024k")]
     public async Task PersistedConfigurationIsAcceptedByFormatAdmissionAsync(bool reload, byte raw, string format, string map)
     {
-        MetadataPlanDefinition plan = Plan("NT51951", 0);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
+        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
         FirmwareAbFormatPolicy policy = Assert.IsType<FirmwareAbFormatPolicy>(family.AbFormatPolicy);
         EventBufferFormatIdentity[] identities = [.. policy.Formats.Select(item =>
             new EventBufferFormatIdentity(item.UniqueId, item.DisplayName))];
@@ -62,12 +54,12 @@ public sealed partial class AbMergeFormatAdmissionTests
             item.UniqueId, null, [.. item.DefaultRecognitionValues.Select(value => (int)value)]))];
         using TempWorkspace workspace = TempWorkspace.Create();
         string path = workspace.PathFor("config/event-buffer-format.v1.json");
-        using var savedSession = new EventBufferFormatConfigurationSession(policy.ScopeId, identities, defaults,
+        using EventBufferFormatConfigurationSession savedSession = new(policy.ScopeId, identities, defaults,
             new EventBufferFormatConfigurationStorage(new LocalFileStore(), path));
         EventBufferFormatConfigurationOperationResult saved = await savedSession.SaveAsync(
             savedSession.CreateDefaultsDraft(), TestContext.Current.CancellationToken);
         Assert.True(saved.Succeeded);
-        using var freshSession = new EventBufferFormatConfigurationSession(policy.ScopeId, identities, defaults,
+        using EventBufferFormatConfigurationSession freshSession = new(policy.ScopeId, identities, defaults,
             new EventBufferFormatConfigurationStorage(new LocalFileStore(), path));
         EventBufferFormatConfigurationOperationResult current = reload
             ? await freshSession.ReloadAsync(TestContext.Current.CancellationToken)
@@ -75,7 +67,7 @@ public sealed partial class AbMergeFormatAdmissionTests
         Assert.True(current.Succeeded);
         byte[] tp = Tp(raw);
         AbMergeFormatAdmissionResult result = AssessFormat(family, "NT51951", current.State,
-            Inspect(plan, tp, tp), null, Artifacts(tp, tp));
+            null, Artifacts(tp, tp));
 
         Assert.True(result.Succeeded, string.Join(" | ", result.Issues.Select(issue => issue.Code)));
         AbMergeFormatSelection selected = Assert.IsType<AbMergeFormatSelection>(result.Selection);
@@ -85,63 +77,18 @@ public sealed partial class AbMergeFormatAdmissionTests
         Assert.Equal(saved.State.SourceSha256, current.State.SourceSha256);
     }
 
-    /// <summary>Raw format IDs may differ within one format; both observed TP counts must agree.</summary>
-    [Theory]
-    [InlineData("NT51950", 1, 1, 1, 0x97, 0xA6, "desay", "nt51950-ab-merge-512k")]
-    [InlineData("NT51950", 2, 3, 3, 0xA6, 0x97, "desay", "nt51950-ab-merge-1024k")]
-    [InlineData("NT51950", 2, 2, 2, 0x84, 0x85, "common", "nt51950-ab-merge-1024k")]
-    [InlineData("NT51950", 2, 3, 3, 0x84, 0x85, "common", "nt51950-ab-merge-1024k")]
-    [InlineData("NT51950", 2, 3, 3, 0x84, 0x84, "common", "nt51950-ab-merge-1024k")]
-    [InlineData("NT51950", 1, 1, 1, 0x84, 0x84, "common", "nt51950-ab-merge-512k")]
-    [InlineData("NT51951", 0, 1, 1, 0x97, 0xA6, "desay", "nt51951-ab-merge-1024k")]
-    [InlineData("NT51951", 0, 2, 2, 0x84, 0x84, "common", "nt51951-ab-merge-1024k")]
-    public void CompiledPrimaryAndSuccessfulTopologySelectDeclaredMap(
-        string ic, int requestedCount, byte countA, byte countB, byte rawA, byte rawB, string format, string map)
-    {
-        MetadataPlanDefinition plan = Plan(ic, requestedCount);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
-        byte[] tpA = Tp(rawA, countA);
-        byte[] tpB = Tp(rawB, countB);
-
-        MetadataInspectionSnapshot primary = Inspect(plan, tpA, tpB);
-        TopologySelection? topology = Topology(requestedCount);
-        AbMergeFormatAdmissionResult result = AssessFormat(family, ic, Configuration(family), primary,
-            topology, Artifacts(tpA, tpB));
-
-        Assert.True(result.Succeeded, string.Join(" | ", result.Issues.Select(issue => issue.Code)));
-        AbMergeFormatSelection selected = Assert.IsType<AbMergeFormatSelection>(result.Selection);
-        Assert.Equal(map, selected.MapId);
-        Assert.Equal(format, selected.FormatId);
-        Assert.Equal(rawA, selected.TpAFormatByte);
-        Assert.Equal(rawB, selected.TpBFormatByte);
-        Assert.Equal(ConfigHash, selected.ConfigurationSourceSha256);
-        Assert.Equal(family.FamilyContentHash, selected.FamilyContentHash);
-        Assert.Same(primary, selected.PrimaryInspection);
-    }
-
     /// <summary>Changing alias alone cannot select another map; configured bytes actually change recognition.</summary>
     [Theory]
     [InlineData(0x97, "customer alias", "desay", "customer alias")]
     [InlineData(0x84, "customer alias", "common", "Common")]
     public void ConfigurationValuesAndDisplayAliasHaveSeparateAuthority(byte recognition, string alias, string expectedFormat, string label)
     {
-        MetadataPlanDefinition plan = Plan("NT51951", 0);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
+        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
         AbMergeFormatAdmissionResult result = AssessFormat(family, "NT51951",
-            Configuration(family, values: [recognition], alias: alias), Inspect(plan, Tp(0x97), Tp(0x97)), null, Artifacts(Tp(0x97), Tp(0x97)));
+            Configuration(family, values: [recognition], alias: alias), null, Artifacts(Tp(0x97), Tp(0x97)));
         Assert.True(result.Succeeded);
         Assert.Equal(expectedFormat, result.Selection!.FormatId);
         Assert.Equal(label, result.Selection.DisplayName);
-    }
-
-    /// <summary>Two valid but different effective formats never deliver a selected map.</summary>
-    [Fact]
-    public void EffectiveFormatMismatchBlocks()
-    {
-        MetadataPlanDefinition plan = Plan("NT51951", 0);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
-        AssertBlocked(AssessFormat(family, "NT51951", Configuration(family),
-            Inspect(plan, Tp(0x97), Tp(0x84)), null, Artifacts(Tp(0x97), Tp(0x84))), "AB_FORMAT_MISMATCH");
     }
 
     /// <summary>Invalid primary relations cannot borrow valid Backup values or imply Common.</summary>
@@ -150,8 +97,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(true)]
     public void InvalidOrTruncatedPrimaryBlocks(bool truncate)
     {
-        MetadataPlanDefinition plan = Plan("NT51951", 0);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
+        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
         byte[] tpA = Tp(0x84);
         if (truncate)
         {
@@ -163,7 +109,7 @@ public sealed partial class AbMergeFormatAdmissionTests
         }
 
         AssertBlocked(AssessFormat(family, "NT51951", Configuration(family),
-            Inspect(plan, tpA, Tp(0x84)), null, Artifacts(tpA, Tp(0x84))), "AB_FORMAT_PRIMARY_INVALID");
+            null, Artifacts(tpA, Tp(0x84))), "AB_FORMAT_PRIMARY_INVALID");
     }
 
     /// <summary>Absent, invalid or wrong-scope config cannot reuse LastSaved or become Common.</summary>
@@ -174,8 +120,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(3)]
     public void ConfigurationFailureNeverFallsBack(int failure)
     {
-        MetadataPlanDefinition plan = Plan("NT51951", 0);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
+        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
         EventBufferFormatConfigurationState saved = Configuration(family);
         EventBufferFormatConfigurationState? state = failure switch
         {
@@ -185,81 +130,32 @@ public sealed partial class AbMergeFormatAdmissionTests
             _ => saved with { SourceSha256 = null },
         };
         AssertBlocked(AssessFormat(family, "NT51951", state,
-            Inspect(plan, Tp(0x84), Tp(0x84)), null, Artifacts(Tp(0x84), Tp(0x84))), "AB_FORMAT_CONFIGURATION_INVALID");
-    }
-
-    /// <summary>Missing or duplicate observations cannot lend a fact to another slot.</summary>
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void PrimaryBindingMustHaveOneResult(bool duplicate)
-    {
-        MetadataPlanDefinition plan = Plan("NT51951", 0);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
-        MetadataInspectionSnapshot source = Inspect(plan, Tp(0x97), Tp(0xA6));
-        var primary = new MetadataInspectionSnapshot(source.ResolutionToken, source.AuthoringRevision, source.ArtifactIdentities,
-            duplicate ? [.. source.Results, source.Results[0]] : [source.Results[1]]);
-        AssertBlocked(AssessFormat(family, "NT51951", Configuration(family), primary, null, Artifacts(Tp(0x97), Tp(0xA6))),
-            "AB_FORMAT_PRIMARY_INVALID");
+            null, Artifacts(Tp(0x84), Tp(0x84))), "AB_FORMAT_CONFIGURATION_INVALID");
     }
 
     /// <summary>Rejected topology cannot be hidden by two apparent exact counts.</summary>
     [Fact]
     public void TopologyFailurePrecedesExactOverride()
     {
-        MetadataPlanDefinition plan = Plan("NT51950", 1);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
+        FirmwareFamilyResolutionDefinition family = Family("NT51950", 1);
         byte[] a = Tp(0x84, 2);
         byte[] b = Tp(0x84, 2);
         TopologySelection topology = Topology(1)!;
-        AssertBlocked(AssessFormat(family, "NT51950", Configuration(family), Inspect(plan, a, b),
-            topology, Artifacts(a, b)), "AB_TP_TOPOLOGY_SELECTION_MISMATCH");
-    }
-
-    /// <summary>An observation from another selected member or without artifact provenance cannot be borrowed.</summary>
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ForeignOrUnboundObservationsAreRejected(bool missingIdentities)
-    {
-        MetadataPlanDefinition plan = Plan("NT51951", 0);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
-        MetadataInspectionSnapshot primary = Inspect(plan, Tp(0x97), Tp(0x97));
-        primary = missingIdentities
-            ? new(primary.ResolutionToken, primary.AuthoringRevision, [], primary.Results)
-            : Inspect(Plan("NT51950", 1), Tp(0x97, 1), Tp(0x97, 1));
-
-        byte count = missingIdentities ? (byte)2 : (byte)1;
-        AssertBlocked(AssessFormat(family, "NT51951", Configuration(family), primary, null, Artifacts(Tp(0x97, count), Tp(0x97, count))),
-            "AB_FORMAT_PRIMARY_INVALID");
+        AssertBlocked(AssessFormat(family, "NT51950", Configuration(family), topology, Artifacts(a, b)),
+            "AB_TP_TOPOLOGY_SELECTION_MISMATCH");
     }
 
     /// <summary>Matching scope alone does not admit a now-unknown configured identity.</summary>
     [Fact]
     public void StaleConfigurationCatalogIsRejected()
     {
-        MetadataPlanDefinition plan = Plan("NT51951", 0);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
+        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
         EventBufferFormatConfigurationState state = Configuration(family);
         EventBufferFormatConfiguration stale = EventBufferFormatConfigurationAdmission.Admit(
             state.Configuration!.ScopeId, [new("unknown-vendor", "Old vendor")],
             [new("unknown-vendor", null, [0x97])]).Configuration!;
         AssertBlocked(AssessFormat(family, "NT51951", state with { Configuration = stale },
-            Inspect(plan, Tp(0x97), Tp(0x97)), null, Artifacts(Tp(0x97), Tp(0x97))), "AB_FORMAT_CONFIGURATION_INVALID");
-    }
-
-    /// <summary>A valid result object for the other slot cannot satisfy this slot's primary binding.</summary>
-    [Fact]
-    public void CrossSlotResolutionIsRejected()
-    {
-        MetadataPlanDefinition plan = Plan("NT51951", 0);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
-        MetadataInspectionSnapshot primary = Inspect(plan, Tp(0x97), Tp(0xA6));
-        MetadataInspectionResult[] results = [.. primary.Results];
-        results[0] = results[0] with { Resolution = results[1].Resolution };
-        primary = new(primary.ResolutionToken, primary.AuthoringRevision, primary.ArtifactIdentities, results);
-        AssertBlocked(AssessFormat(family, "NT51951", Configuration(family), primary, null, Artifacts(Tp(0x97), Tp(0xA6))),
-            "AB_FORMAT_PRIMARY_INVALID");
+            null, Artifacts(Tp(0x97), Tp(0x97))), "AB_FORMAT_CONFIGURATION_INVALID");
     }
 
     /// <summary>Old count admission cannot be combined with new inputs or a changed selector.</summary>
@@ -268,16 +164,14 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(2, 1)]
     public void OldTopologySuccessCannotAuthorizeAnotherInputOrSelector(byte currentCount, int selectedCount)
     {
-        MetadataPlanDefinition plan = Plan("NT51950", selectedCount);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
-        MetadataPlanDefinition oldPlan = Plan("NT51950", 2);
-        FirmwareFamilyResolutionDefinition oldFamily = oldPlan.Entries[0].FamilyDefinition;
+        FirmwareFamilyResolutionDefinition family = Family("NT51950", selectedCount);
+        FirmwareFamilyResolutionDefinition oldFamily = Family("NT51950", 2);
         AbMergeFormatAdmissionResult previous = AssessFormat(oldFamily, "NT51950", Configuration(oldFamily),
-            Inspect(oldPlan, Tp(0x84, 2), Tp(0x84, 2)), Topology(2), Artifacts(Tp(0x84, 2), Tp(0x84, 2)));
+            Topology(2), Artifacts(Tp(0x84, 2), Tp(0x84, 2)));
         Assert.True(previous.Succeeded);
         Assert.Equal("nt51950-ab-merge-1024k", previous.Selection!.MapId);
         AbMergeFormatAdmissionResult result = AssessFormat(family, "NT51950", Configuration(family),
-            Inspect(plan, Tp(0x84, currentCount), Tp(0x84, currentCount)), Topology(selectedCount), Artifacts(Tp(0x84, currentCount), Tp(0x84, currentCount)));
+            Topology(selectedCount), Artifacts(Tp(0x84, currentCount), Tp(0x84, currentCount)));
         if (selectedCount == 1)
         {
             AssertBlocked(result, "AB_TP_TOPOLOGY_SELECTION_MISMATCH");
@@ -289,27 +183,39 @@ public sealed partial class AbMergeFormatAdmissionTests
         }
     }
 
-    /// <summary>The same slot name cannot conceal changed bytes, an absent input or duplicate bindings.</summary>
+    /// <summary>Each primary must be resolved from its own current payload, even when only unrelated bytes change.</summary>
+    [Fact]
+    public void CurrentPayloadDeterminesPrimaryIdentity()
+    {
+        FirmwareFamilyResolutionDefinition family = Family("NT51950", 2);
+        byte[] a = Tp(0x84, 2);
+        byte[] b = Tp(0x84, 2);
+        a[0x10] ^= 1;
+        FirmwareBinInspectionArtifact[] artifacts = Artifacts(a, b);
+        AbMergeFormatAdmissionResult result = AssessFormat(family, "NT51950", Configuration(family), Topology(2), artifacts);
+
+        Assert.True(result.Succeeded);
+        AbMergeFormatSelection selection = Assert.IsType<AbMergeFormatSelection>(result.Selection);
+        Assert.Equal(artifacts[0].Sha256, selection.TpAPrimary.Resolved!.ArtifactIdentity.Sha256);
+        Assert.Equal(artifacts[1].Sha256, selection.TpBPrimary.Resolved!.ArtifactIdentity.Sha256);
+    }
+
+    /// <summary>Missing or duplicate TP bindings cannot supply both primaries.</summary>
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    [InlineData(3)]
-    public void CurrentPayloadMustMatchExactPrimaryIdentity(int mutation)
+    public void MissingOrDuplicatePayloadBlocks(int mutation)
     {
-        MetadataPlanDefinition plan = Plan("NT51950", 2);
-        FirmwareFamilyResolutionDefinition family = plan.Entries[0].FamilyDefinition;
-        MetadataInspectionSnapshot primary = Inspect(plan, Tp(0x84, 2), Tp(0x84, 2));
-        byte[] changed = Tp(0x84, 2);
-        changed[0x10] ^= 1;
+        FirmwareFamilyResolutionDefinition family = Family("NT51950", 2);
+        FirmwareBinInspectionArtifact[] pair = Artifacts(Tp(0x84), Tp(0x84));
         FirmwareBinInspectionArtifact[]? artifacts = mutation switch
         {
-            0 => Artifacts(changed, Tp(0x84, 2)),
-            1 => [Artifacts(Tp(0x84, 2), Tp(0x84, 2))[0]],
-            2 => [.. Artifacts(Tp(0x84, 2), Tp(0x84, 2)), new("tp-a-input", Tp(0x84, 2))],
-            _ => null,
+            0 => null,
+            1 => [pair[0]],
+            _ => [.. pair, pair[0]],
         };
-        AssertBlocked(AssessFormat(family, "NT51950", Configuration(family), primary, Topology(2), artifacts),
+        AssertBlocked(AssessFormat(family, "NT51950", Configuration(family), Topology(2), artifacts),
             "AB_FORMAT_PRIMARY_INVALID");
     }
 
@@ -336,19 +242,12 @@ public sealed partial class AbMergeFormatAdmissionTests
         return new(1, EventBufferFormatConfigurationStatus.Ready, configuration, ConfigHash, configuration, ConfigHash);
     }
 
-    private static MetadataPlanDefinition Plan(string ic, int count)
+    private static FirmwareFamilyResolutionDefinition Family(string ic, int count)
     {
-        BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.FindAbMergeRegistration(ic, ic == "NT51950" ? count == 1 ? "nt51950-ab-merge-maps" : "nt51950-ab-cascade-maps"
-            : "nt51951-ab-merge-1024k")!;
-        registration.TryCompile(null, Topology(count), out CompiledComposition? composition, out IReadOnlyList<CompositionIssue> issues);
-        Assert.Empty(issues);
-        return registration.CreateMetadataPlan(Assert.IsType<CompiledComposition>(composition));
-    }
-
-    private static MetadataInspectionSnapshot Inspect(MetadataPlanDefinition plan, byte[] a, byte[] b)
-    {
-        return FirmwareMetadataInspector.Inspect(plan.Resolve(new ResolutionToken("ab-format-test")),
-            [new FirmwareArtifactPayload("tp-a-input", a), new FirmwareArtifactPayload("tp-b-input", b)]);
+        string variant = ic == "NT51950"
+            ? count == 1 ? "nt51950-ab-merge-maps" : "nt51950-ab-cascade-maps"
+            : "nt51951-ab-merge-1024k";
+        return BuiltInV2RegistrationRegistry.FindAbMergeRegistration(ic, variant)!.GetFirmwareFamily();
     }
 
     private static TopologySelection? Topology(int count)

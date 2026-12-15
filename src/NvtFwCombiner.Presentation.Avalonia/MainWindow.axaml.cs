@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Nvt.Core.Avalonia.Shell;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -33,6 +34,7 @@ public sealed partial class MainWindow : Window, IDisposable
     private bool _localStateSealed;
     private bool _preferenceChangedWhileSealed;
     private bool _historyChangedWhileSealed;
+    private (Control Target, NavigationMethod Method)? _navigationReturnFocus;
     private bool _isExitConfirmed;
     private bool _isDisposed;
     private bool _isStartupLoadStarted;
@@ -112,7 +114,7 @@ public sealed partial class MainWindow : Window, IDisposable
             stage => PresentPreloadStage(viewModel, stage),
             viewModel.Text,
             _launchOptions.HasStartupReportStage);
-        LaunchCoordinator = new(this, launchOptions, startupTrace, hostServices, _preloadSession, viewModel, () => { _isExitConfirmed = true; Close(); });
+        LaunchCoordinator = new(this, launchOptions, startupTrace, hostServices, _preloadSession, viewModel, ConfirmExit);
         viewModel.Reports.Persistence = LaunchCoordinator.Persistence;
         _preloadLoading = new(RetryStartupPreloadAsync, CancelStartupAsync);
         _preloadSession.SetReducedMotion(viewModel.IsReducedMotionEnabled);
@@ -134,14 +136,17 @@ public sealed partial class MainWindow : Window, IDisposable
         ApplyThemePreference(viewModel.SelectedTheme);
         _startupTrace.Mark("shell-theme.applied");
 
-        if (DataContext is INotifyPropertyChanged notifier)
-        {
-            notifier.PropertyChanged += ViewModel_OnPropertyChanged;
-        }
+        viewModel.PropertyChanged += ViewModel_OnPropertyChanged;
         viewModel.Reports.PropertyChanged += Reports_OnPropertyChanged;
         _startupTrace.Mark("shell-notifications.ready");
 
         _startupTrace.Mark("main-window-constructor.completed");
+    }
+
+    private void ConfirmExit()
+    {
+        _isExitConfirmed = true;
+        Close();
     }
 
     /// <inheritdoc />
@@ -175,13 +180,9 @@ public sealed partial class MainWindow : Window, IDisposable
         }
 
         if (!_isExitConfirmed && !_restartThroughStableLauncher && DataContext is MainWindowViewModel selectedViewModel &&
-            (selectedViewModel.HasSelectedFiles || selectedViewModel.IcFileEditor?.HasEdits == true))
+            selectedViewModel.HasSelectedFiles)
         {
-            selectedViewModel.Navigation.RequestExitConfirmation(() =>
-            {
-                _isExitConfirmed = true;
-                Close();
-            }, selectedViewModel.IcFileEditor is { HasEdits: true } editor ? () => editor.Text.ExitDetail : null);
+            selectedViewModel.Navigation.RequestExitConfirmation(ConfirmExit);
             base.OnClosing(e);
             return;
         }
@@ -199,12 +200,9 @@ public sealed partial class MainWindow : Window, IDisposable
     protected override void OnClosed(EventArgs e)
     {
         ClosePhase = WindowClosePhase.Closed;
-        if (DataContext is INotifyPropertyChanged notifier)
-        {
-            notifier.PropertyChanged -= ViewModel_OnPropertyChanged;
-        }
         if (DataContext is MainWindowViewModel closedViewModel)
         {
+            closedViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
             closedViewModel.Reports.PropertyChanged -= Reports_OnPropertyChanged;
             closedViewModel.Settings.UpdateSourceBrowseRequested -= Settings_UpdateSourceBrowseRequested;
             closedViewModel.Settings.ActivationRequested -= Settings_ActivationRequested;
@@ -230,7 +228,6 @@ public sealed partial class MainWindow : Window, IDisposable
         ClosePhase = WindowClosePhase.Closed;
         _windowPublication.Revoke();
         _localStateSave.Detach();
-        (DataContext as MainWindowViewModel)?.IcFiles.Detach();
         _startupLoadCancellation.Cancel();
         _preloadSession.StopAcceptingAndRevoke();
         RetireSession(_startupLoadCancellation);
@@ -565,10 +562,9 @@ public sealed partial class MainWindow : Window, IDisposable
         }
 
         ApplyDeferredShellContent(viewModel);
-        RetryOutputDeliveryReturnFocus();
+        OutputDeliveryModal?.RetryPendingFocusRestore();
 
-        if (e.PropertyName is nameof(MainWindowViewModel.IsSettingsModalOpen) or
-            nameof(MainWindowViewModel.OutputDelivery) or nameof(MainWindowViewModel.IsCompositionActionRailVisible))
+        if (e.PropertyName == nameof(MainWindowViewModel.IsFreeOfBlockingSurface))
         {
             ApplyShellInteractionState(viewModel);
         }
@@ -597,7 +593,7 @@ public sealed partial class MainWindow : Window, IDisposable
             }
             else if (!_isDisposed)
             {
-                LaunchCoordinator.Persistence.QueueLocalState(() => _shellPreferencePersistence.Queue(LaunchCoordinator.Persistence.ExportPreferences(viewModel)));
+                LaunchCoordinator.Persistence.QueueLocalState(() => _shellPreferencePersistence.Queue(viewModel.ExportShellPreferences()));
             }
         }
 
@@ -605,10 +601,21 @@ public sealed partial class MainWindow : Window, IDisposable
 
     private void ApplyShellInteractionState(MainWindowViewModel viewModel)
     {
-        ApplyShellInteractionState(
-            ShellInteractionHost,
-            _isStartupShellEnabled && !_isStartupInputLoading,
-            viewModel);
+        // Disabling the shell clears its focus before the deferred confirmation can capture it.
+        if (viewModel.Navigation.IsNavigationClearConfirmationOpen && ShellInteractionHost.IsKeyboardFocusWithin &&
+            FocusManager?.GetFocusedElement() is Control trigger)
+        {
+            _navigationReturnFocus = (trigger, Views.ModalInitialFocus.ReturnMethod(trigger));
+        }
+
+        ApplyShellInteractionState(ShellInteractionHost, _isStartupShellEnabled && !_isStartupInputLoading, viewModel);
+        if (_navigationReturnFocus is not { } focus) { return; }
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!ShellInteractionHost.IsEnabled) { return; }
+            _navigationReturnFocus = null;
+            _ = focus.Target.Focus(focus.Method);
+        }, DispatcherPriority.Input);
     }
 
     internal static void ApplyShellInteractionState(
@@ -618,10 +625,8 @@ public sealed partial class MainWindow : Window, IDisposable
     {
         ArgumentNullException.ThrowIfNull(shellInteractionHost);
         ArgumentNullException.ThrowIfNull(viewModel);
-        bool interactive = isStartupShellEnabled &&
-            !viewModel.Merge.IsAbDummyDpPromptOpen &&
-            !viewModel.IsSettingsModalOpen &&
-            !viewModel.Navigation.IsNavigationClearConfirmationOpen &&
+        bool interactive = isStartupShellEnabled && !viewModel.Merge.IsAbDummyDpPromptOpen &&
+            !viewModel.IsSettingsModalOpen && !viewModel.Navigation.IsNavigationClearConfirmationOpen &&
             !viewModel.OutputDelivery.IsOpen;
         shellInteractionHost.IsEnabled = interactive;
         shellInteractionHost.IsHitTestVisible = interactive;
@@ -637,24 +642,14 @@ public sealed partial class MainWindow : Window, IDisposable
         }
 
         Dispatcher.UIThread.Post(
-            () => OutputDeliveryConfirmationModalHost
-                .GetVisualDescendants()
-                .OfType<Views.OutputDeliveryConfirmationModal>()
-                .FirstOrDefault()
-                ?.CaptureReturnFocus(
-                    returnFocus, returnMethod,
-                    () => viewModel.CanRestoreOutputDeliveryFocus),
+            () => OutputDeliveryModal?.CaptureReturnFocus(
+                returnFocus, returnMethod, () => viewModel.CanRestoreOutputDeliveryFocus),
             DispatcherPriority.Input);
     }
 
-    private void RetryOutputDeliveryReturnFocus()
-    {
-        OutputDeliveryConfirmationModalHost
-            .GetVisualDescendants()
-            .OfType<Views.OutputDeliveryConfirmationModal>()
-            .FirstOrDefault()
-            ?.RetryPendingFocusRestore();
-    }
+    private Views.OutputDeliveryConfirmationModal? OutputDeliveryModal =>
+        OutputDeliveryConfirmationModalHost.GetVisualDescendants()
+            .OfType<Views.OutputDeliveryConfirmationModal>().FirstOrDefault();
 
     private void Reports_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -734,33 +729,22 @@ public sealed partial class MainWindow : Window, IDisposable
 
     private void ApplyDeferredShellContent(MainWindowViewModel viewModel)
     {
-        LoadContent(DeviceContextHost, viewModel.IsDeviceContextVisible, viewModel);
-        LoadContent(HomePageHost, viewModel.IsHomeVisible, viewModel);
-        LoadContent(SettingsModalHost, viewModel.IsSettingsModalOpen, viewModel);
-        LoadContent(HexEditorPageHost, viewModel.IsHexEditorVisible, viewModel);
-        LoadContent(ReplacePageHost, viewModel.IsReplaceVisible, viewModel.Replace);
-        LoadContent(MergePageHost, viewModel.IsMergeVisible, viewModel.Merge);
-        LoadContent(ReportToastHost, viewModel.Reports.HasReportToast, viewModel.Reports);
-        LoadContent(OutputDeliveryConfirmationModalHost,
-            viewModel.OutputDelivery.IsOpen,
-            viewModel.OutputDelivery);
-        LoadContent(ReplaceSelectionModalHost, viewModel.Replace.IsReplaceSelectionModalOpen, viewModel.Replace);
-        LoadContent(WorkflowContextSetupModalHost, viewModel.WorkflowSession.IsWorkflowContextModalOpen, viewModel.WorkflowSession);
-        // Firmware mismatch notices use inline bindings rather than deferred modal loading.
-        // Hiding a notice does not change the workflow session's Build authority.
-        LoadContent(NavigationClearConfirmationModalHost, viewModel.Navigation.IsNavigationClearConfirmationOpen, viewModel.Navigation);
-        LoadContent(AbSameTpConflictModalHost, viewModel.Merge.IsAbSameTpConflictPromptOpen, viewModel.Merge);
-        LoadContent(AbDummyDpConfirmationModalHost, viewModel.Merge.IsAbDummyDpPromptOpen, viewModel.Merge);
-        LoadContent(MessageCenterModalHost, viewModel.MessageCenter.IsOpen, viewModel.MessageCenter);
-        LoadContent(ReportModalHost, viewModel.Reports.IsReportModalOpen, viewModel.Reports);
-    }
+        PageHost.EnsureContent(DeviceContextHost, viewModel.IsDeviceContextVisible, viewModel);
+        PageHost.EnsureContent(HomePageHost, viewModel.IsHomeVisible, viewModel);
+        PageHost.EnsureContent(HexEditorPageHost, viewModel.IsHexEditorVisible, viewModel);
+        PageHost.EnsureContent(ReplacePageHost, viewModel.IsReplaceVisible, viewModel.Replace);
+        PageHost.EnsureContent(MergePageHost, viewModel.IsMergeVisible, viewModel.Merge);
+        PageHost.EnsureContent(ReportToastHost, viewModel.Reports.HasReportToast, viewModel.Reports);
 
-    private static void LoadContent(ContentControl host, bool shouldLoad, object content)
-    {
-        if (shouldLoad)
-        {
-            host.Content ??= content;
-        }
+        PageHost.EnsureContent(SettingsModalHost, viewModel.IsSettingsModalOpen, viewModel);
+        PageHost.EnsureContent(OutputDeliveryConfirmationModalHost, viewModel.OutputDelivery.IsOpen, viewModel.OutputDelivery);
+        PageHost.EnsureContent(ReplaceSelectionModalHost, viewModel.Replace.IsReplaceSelectionModalOpen, viewModel.Replace);
+        PageHost.EnsureContent(WorkflowContextSetupModalHost, viewModel.WorkflowSession.IsWorkflowContextModalOpen, viewModel.WorkflowSession);
+        PageHost.EnsureContent(NavigationClearConfirmationModalHost, viewModel.Navigation.IsNavigationClearConfirmationOpen, viewModel.Navigation);
+        PageHost.EnsureContent(AbSameTpConflictModalHost, viewModel.Merge.IsAbSameTpConflictPromptOpen, viewModel.Merge);
+        PageHost.EnsureContent(AbDummyDpConfirmationModalHost, viewModel.Merge.IsAbDummyDpPromptOpen, viewModel.Merge);
+        PageHost.EnsureContent(MessageCenterModalHost, viewModel.MessageCenter.IsOpen, viewModel.MessageCenter);
+        PageHost.EnsureContent(ReportModalHost, viewModel.Reports.IsReportModalOpen, viewModel.Reports);
     }
 
     private void ApplyThemePreference(string selectedTheme)

@@ -31,7 +31,8 @@ public sealed class Nt51925VersionSelectionIdentityTests
 
         Assert.Equal("d554add5e98eba11064dda83c47b4222b3209341", baseline.RootElement.GetProperty("sourceBase").GetString());
         AssertRows(baseline.RootElement.GetProperty("bundleRows"), actualBundles, IsNt51925Bundle, Combiner114IdentityPins.BundleRows);
-        AssertRows(baseline.RootElement.GetProperty("policyRows"), actualPolicy, static _ => false, Combiner114IdentityPins.PolicyRows);
+        AssertRows(baseline.RootElement.GetProperty("policyRows"), actualPolicy,
+            static id => id == CanonicalCapabilityCatalogMigrationTests.RetiredRouteId, Combiner114IdentityPins.PolicyRows);
     }
 
     /// <summary>All seven previous family schema files retain their exact base bytes.</summary>

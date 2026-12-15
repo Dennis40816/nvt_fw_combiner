@@ -14,7 +14,10 @@ public sealed partial class XamlControlStyleContractTests
         string inspection = ReadPresentationFile(
             "ViewModels/WorkflowSessionPresentationViewModel.FirmwareInspection.cs");
 
-        Assert.Contains("!FirmwareInspectionProjection.SupportsFacts(slot, inspection)", localization, StringComparison.Ordinal);
+        Assert.Contains(
+            "if (slot.CurrentInspectionProjection is { } inspection && FirmwareInspectionProjection.SupportsFacts(slot, inspection))",
+            localization,
+            StringComparison.Ordinal);
         Assert.Contains(
             "if ((inspection.AbMergeFacts is not null || item.PublishFacts) && FirmwareInspectionProjection.SupportsFacts(slot, inspection))",
             inspection,
@@ -30,7 +33,7 @@ public sealed partial class XamlControlStyleContractTests
 
         Assert.Contains("Styles/FirmwareSlotExperienceStyles.axaml", app, StringComparison.Ordinal);
         Assert.Contains(
-            "xmlns:behaviors=\"using:NvtFwCombiner.Presentation.Avalonia.Behaviors\"",
+            "xmlns:focus=\"using:Nvt.Core.Avalonia.Focus\"",
             slotCard,
             StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding Display.IsRequirementLabelVisible, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
@@ -38,7 +41,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("IsVisible=\"{Binding Display.HasSemanticState, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("IsChecked=\"{Binding Display.Slot.IsSemanticStateDetailExpanded, ElementName=Root, Mode=TwoWay}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Focusable=\"{Binding !Display.IsSource, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("behaviors:FocusToolTipBehavior.IsEnabled=\"True\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("focus:FocusToolTipBehavior.IsEnabled=\"True\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("<views:IssueDetailsCard DataContext=\"{Binding IssueCard}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains(
             "AutomationProperties.Name=\"{Binding Display.SemanticStateAutomationText, ElementName=Root}\"",
@@ -186,19 +189,18 @@ public sealed partial class XamlControlStyleContractTests
     [Fact]
     public void FirmwareSlotCopyUsesCanonicalLdcTerminology()
     {
-        string localized = ReadPresentationFile("ViewModels/ShellTextResources.Localized.cs");
+        string localized = ReadPresentationFile("Resources/ShellText.resx") +
+            ReadPresentationFile("Resources/ShellText.zh-Hant.resx");
         string dynamicText = ReadPresentationFile("ViewModels/ShellTextResources.DynamicText.cs");
 
-        Assert.DoesNotContain("optional LD\"", localized, StringComparison.Ordinal);
-        Assert.DoesNotContain("選用 LD\"", localized, StringComparison.Ordinal);
-        Assert.DoesNotContain("optional LD payload", dynamicText, StringComparison.Ordinal);
-        Assert.DoesNotContain("選用 LD payload", dynamicText, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"(?:optional|選用) LD\b", localized);
         Assert.DoesNotContain("separate DP and LD payloads", localized, StringComparison.Ordinal);
         Assert.DoesNotContain("DP 與 LD payload", localized, StringComparison.Ordinal);
-        Assert.Contains("optional LDC", localized, StringComparison.Ordinal);
-        Assert.Contains("選用 LDC", localized, StringComparison.Ordinal);
-        Assert.Contains("CompositionAddressSpaceIds.LdcReplacement => (", dynamicText, StringComparison.Ordinal);
-        Assert.Contains("\"LDC 取代 BIN 檔案\"", dynamicText, StringComparison.Ordinal);
+        Assert.Contains("Optional LDC input", ShellTextResources.For(ShellLanguage.English).MergeLdcSlotDescription, StringComparison.Ordinal);
+        var text = ShellTextResources.For(ShellLanguage.ChineseTraditional);
+        Assert.Contains("可選擇 LDC 輸入", text.MergeLdcSlotDescription, StringComparison.Ordinal);
+        Assert.Equal("LDC 取代 BIN 檔案", text.GetReplaceInputText(CompositionAddressSpaceIds.LdcReplacement,
+            ReplaceInputRole.Dp, ReplaceRegionGroup.Other, "LDC", "Declared detail", null).Title);
         Assert.DoesNotContain("InputSelectionNextActionKind.LoadPrerequisite", dynamicText, StringComparison.Ordinal);
         Assert.Contains("InputSelectionNextActionKind.LoadArtifactFirst", dynamicText, StringComparison.Ordinal);
     }
@@ -230,11 +232,8 @@ public sealed partial class XamlControlStyleContractTests
         string[] localizedGuidance =
         [
             text.GetReplaceMemorySummary(ExperienceIds.CtrlRamReplace),
-            text.GetReplaceMemorySummary(ExperienceIds.GeneralReplace),
             text.GetReplaceReadinessStatus(ExperienceIds.CtrlRamReplace, canRun: true),
             text.GetReplaceReadinessStatus(ExperienceIds.CtrlRamReplace, canRun: false),
-            text.GetReplaceReadinessStatus(ExperienceIds.GeneralReplace, canRun: true),
-            text.GetReplaceReadinessStatus(ExperienceIds.GeneralReplace, canRun: false),
             text.GetMergeMemorySummary(
                 ExperienceIds.StandardMerge,
                 isStandardMergeSupported: true,

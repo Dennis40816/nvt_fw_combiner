@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -88,80 +89,16 @@ public sealed partial class CompositionRunService
             boundInputs.IssueCauses);
     }
 
-    /// <summary>Executes the request without committing output.</summary>
-    public ValueTask<CompositionRunResult> PreviewAsync(
-        CompositionRunRequest request,
-        CancellationToken cancellationToken)
-    {
-        return RunAsync(
-            request,
-            commitOutput: false,
-            progress: null,
-            cancellationToken);
-    }
-
-    /// <summary>Executes Preview and publishes bounded typed lifecycle phases.</summary>
-    public ValueTask<CompositionRunResult> PreviewAsync(
-        CompositionRunRequest request,
-        CompositionRunProgressFeed progress,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(progress);
-        return RunWithProgressAsync(
-            request,
-            commitOutput: false,
-            progress,
-            cancellationToken);
-    }
-
-    /// <summary>Executes the request and commits output when execution succeeds.</summary>
-    public ValueTask<CompositionRunResult> BuildAsync(
-        CompositionRunRequest request,
-        CancellationToken cancellationToken)
-    {
-        _ = _outputWriter ?? throw new InvalidOperationException("Build requires an output writer.");
-
-        return RunAsync(
-            request,
-            commitOutput: true,
-            progress: null,
-            cancellationToken);
-    }
-
-    /// <summary>Executes Build and publishes bounded typed lifecycle phases.</summary>
-    public ValueTask<CompositionRunResult> BuildAsync(
-        CompositionRunRequest request,
-        CompositionRunProgressFeed progress,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(progress);
-        _ = _outputWriter ?? throw new InvalidOperationException("Build requires an output writer.");
-        return RunWithProgressAsync(
-            request,
-            commitOutput: true,
-            progress,
-            cancellationToken);
-    }
-
-    /// <summary>Executes once and commits that same validated output when automatic Build is requested.</summary>
+    /// <summary>Runs a Preview or commits the validated result for Build.</summary>
     public ValueTask<CompositionRunResult> PreviewOrBuildAsync(
         CompositionRunRequest request,
         bool build,
         CancellationToken cancellationToken)
     {
-        if (build)
-        {
-            _ = _outputWriter ?? throw new InvalidOperationException("Build requires an output writer.");
-        }
-
-        return RunAsync(
-            request,
-            commitOutput: build,
-            progress: null,
-            cancellationToken);
+        return RunAsync(request, build, null, cancellationToken);
     }
 
-    /// <summary>Executes once, optionally commits, and publishes bounded typed lifecycle phases.</summary>
+    /// <summary>Runs the same operation with a bounded lifecycle feed.</summary>
     public ValueTask<CompositionRunResult> PreviewOrBuildAsync(
         CompositionRunRequest request,
         bool build,
@@ -169,39 +106,7 @@ public sealed partial class CompositionRunService
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(progress);
-        if (build)
-        {
-            _ = _outputWriter ?? throw new InvalidOperationException("Build requires an output writer.");
-        }
-
-        return RunWithProgressAsync(
-            request,
-            commitOutput: build,
-            progress,
-            cancellationToken);
-    }
-
-    private async ValueTask<CompositionRunResult> RunWithProgressAsync(
-        CompositionRunRequest request,
-        bool commitOutput,
-        CompositionRunProgressFeed progress,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        progress.Start(request.RunId);
-        try
-        {
-            return await RunAsync(
-                    request,
-                    commitOutput,
-                    progress,
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
-        finally
-        {
-            progress.Complete();
-        }
+        return RunAsync(request, build, progress, cancellationToken);
     }
 
     private async ValueTask<CompositionRunResult> RunAsync(
@@ -210,10 +115,31 @@ public sealed partial class CompositionRunService
         CompositionRunProgressFeed? progress,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
+        if (commitOutput && _outputWriter is null)
+        {
+            throw new InvalidOperationException("Build requires an output writer.");
+        }
 
+        ArgumentNullException.ThrowIfNull(request);
+        progress?.Start(request.RunId);
+        try
+        {
+            var publisher = new CompositionRunProgressPublisher(request, commitOutput, progress);
+            return await ExecuteAsync(request, commitOutput, publisher, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            progress?.Complete();
+        }
+    }
+
+    private async ValueTask<CompositionRunResult> ExecuteAsync(
+        CompositionRunRequest request,
+        bool commitOutput,
+        CompositionRunProgressPublisher progressPublisher,
+        CancellationToken cancellationToken)
+    {
         (DateTimeOffset startedAtUtc, DateTimeOffset runDateLocal) = CompositionRunTime.Capture(_clock, request.NamingInstant);
-        var progressPublisher = new CompositionRunProgressPublisher(request, commitOutput, progress);
         progressPublisher.Report(CompositionRunPhase.Preparing);
 
         progressPublisher.Report(CompositionRunPhase.ReadingInputs);
@@ -281,7 +207,7 @@ public sealed partial class CompositionRunService
                         boundInputs,
                         executedCommandsByOperationId,
                         progressPublisher,
-                        cancellationToken)
+                        cancellationToken, runDateLocal)
                     .ConfigureAwait(false);
             }
         }
@@ -303,8 +229,13 @@ public sealed partial class CompositionRunService
         {
             finalOutputValidations = CreateSkippedFinalOutputValidations(request.CompiledComposition);
         }
+        (string? inspectionOutputSpaceId, string? inspectionReferenceSpaceId, byte[]? inspectionReferenceBytes) = GetInspectionReference(
+            request,
+            execution.Status,
+            boundInputs.InputBytes,
+            execution.OutputBytes.Length);
         OutputDifferenceSummary[] outputDifferences = [
-            .. CreateOutputDifferences(request, execution, boundInputs.InputBytes, execution.OutputBytes),
+            .. CreateOutputDifferences(request, boundInputs.InputBytes, inspectionReferenceBytes, execution.OutputBytes),
         ];
         List<CompositionIssue> runIssues = [
             .. request.AdvisoryIssues,
@@ -326,12 +257,10 @@ public sealed partial class CompositionRunService
             ? CompositionExecutionStatus.Succeeded
             : CompositionExecutionStatus.Failed;
 
-        string? committedOutputId = null;
         CompositionOutputCommitReceipt? commitReceipt = null;
-        CompositionOutputBundleDeliverySummary? bundleDeliverySummary = null;
         CompositionAdditionalDeliveryPlan? bundledDeliveryPlan =
             request.BundleDelivery?.AdditionalDelivery;
-        ReadOnlyMemory<byte>? bundledDeliveryBytes = null;
+        ReadOnlyMemory<byte> bundledDeliveryBytes = default;
         if (commitOutput && runStatus == CompositionExecutionStatus.Succeeded)
         {
             progressPublisher.Report(CompositionRunPhase.CommittingOutput);
@@ -339,40 +268,31 @@ public sealed partial class CompositionRunService
             {
                 cancellationToken.ThrowIfCancellationRequested();
             }
-            CompositionOutputCommitReceipt receipt;
-            if (bundledDeliveryPlan is not null || request.PreparedIntermediate is not null)
+            if (bundledDeliveryPlan is not null)
             {
-                ReadOnlyMemory<byte> deliveryBytes = bundledDeliveryPlan is null
-                    ? ReadOnlyMemory<byte>.Empty
-                    : SliceDeliveryBytes(execution.OutputBytes, bundledDeliveryPlan.SourceRange, bundledDeliveryPlan.DeliveryKind);
-                bundledDeliveryBytes = bundledDeliveryPlan is null ? (ReadOnlyMemory<byte>?)null : deliveryBytes;
-                receipt = await CompositionIntermediatePublication.CommitAsync(_outputWriter, outputName.FileName,
-                        execution.OutputBytes, bundledDeliveryPlan, deliveryBytes, request.PreparedIntermediate, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            else
-            {
-                receipt = await _outputWriter!
-                    .CommitAsync(outputName.FileName, execution.OutputBytes, cancellationToken)
-                    .ConfigureAwait(false);
+                bundledDeliveryBytes = SliceDeliveryBytes(execution.OutputBytes, bundledDeliveryPlan.SourceRange, bundledDeliveryPlan.DeliveryKind);
             }
 
-            bundleDeliverySummary = ValidateCommitReceipt(
-                request,
-                receipt,
-                outputName.FileName,
-                execution.OutputBytes);
-            commitReceipt = receipt;
-            committedOutputId = receipt.OutputId;
+            commitReceipt = bundledDeliveryPlan is not null || request.PreparedIntermediate is not null
+                ? await CompositionIntermediatePublication.CommitAsync(_outputWriter, outputName.FileName,
+                    execution.OutputBytes, bundledDeliveryPlan, bundledDeliveryBytes, request.PreparedIntermediate, cancellationToken)
+                    .ConfigureAwait(false)
+                : await _outputWriter!.CommitAsync(outputName.FileName, execution.OutputBytes, cancellationToken)
+                    .ConfigureAwait(false);
+            ArgumentNullException.ThrowIfNull(commitReceipt);
         }
 
+        OutputArtifactSummary output = new(outputName.FileName, execution.OutputBytes.Length,
+            CanonicalSha256.Compute(execution.OutputBytes.Span), commitReceipt is not null);
+        CompositionOutputBundleDeliverySummary? bundleDeliverySummary = commitReceipt is null
+            ? null
+            : ValidateCommitReceipt(request, commitReceipt, output, bundledDeliveryBytes);
+        string? committedOutputId = commitReceipt?.OutputId;
         List<DeliveryArtifactSummary> deliverySummaries = [];
         List<CompositionDeliveryArtifact> deliveredArtifacts = [];
         bool isDeliveryComplete = true;
         string? deliveryFailureMessage = null;
-        if (committedOutputId is not null &&
-            bundledDeliveryPlan is not null &&
-            bundledDeliveryBytes is { } committedDeliveryBytes &&
+        if (bundledDeliveryPlan is not null &&
             commitReceipt?.Bundle is { } committedBundle)
         {
             CompositionOutputBundleArtifactReceipt artifact = committedBundle.Artifacts[1];
@@ -382,7 +302,7 @@ public sealed partial class CompositionRunService
             deliverySummaries.Add(new DeliveryArtifactSummary(
                 bundledDeliveryPlan.DeliveryKind,
                 artifact.DeliveredFileName,
-                committedDeliveryBytes.Length,
+                bundledDeliveryBytes.Length,
                 artifact.Sha256,
                 committed: true,
                 bundledDeliveryPlan.SourceRange));
@@ -390,7 +310,7 @@ public sealed partial class CompositionRunService
                 bundledDeliveryPlan.DeliveryKind,
                 deliveryOutputId,
                 artifact.DeliveredFileName,
-                committedDeliveryBytes.Length,
+                bundledDeliveryBytes.Length,
                 bundledDeliveryPlan.SourceRange,
                 artifact.Sha256));
         }
@@ -449,15 +369,14 @@ public sealed partial class CompositionRunService
 
         DateTimeOffset completedAtUtc = _clock.UtcNow;
         progressPublisher.Report(CompositionRunPhase.PreparingReport, committedOutputId);
-        CompositionRunReport report = CompositionRunReport.CreateReport(
+        var report = CompositionRunReport.CreateReport(
             request,
             execution,
             boundInputs.InputSummaries,
             outputDifferences,
             startedAtUtc,
             completedAtUtc,
-            committedOutputId is not null,
-            outputFileName: outputName.FileName,
+            output,
             outputNaming: outputName.Summary,
             deliveryArtifacts: deliverySummaries,
             additionalIssues: runIssues,
@@ -472,11 +391,6 @@ public sealed partial class CompositionRunService
             userScripts: userScripts,
             mappingExecution: mappingExecution);
 
-        (string? inspectionOutputSpaceId, string? inspectionReferenceSpaceId, byte[]? inspectionReferenceBytes) = GetInspectionReference(
-            request,
-            execution.Status,
-            boundInputs.InputBytes,
-            execution.OutputBytes.Length);
         return new CompositionRunResult(
             runStatus,
             runStatus == CompositionExecutionStatus.Succeeded ? execution.OutputBytes : ReadOnlyMemory<byte>.Empty,
@@ -497,14 +411,12 @@ public sealed partial class CompositionRunService
     private static CompositionOutputBundleDeliverySummary? ValidateCommitReceipt(
         CompositionRunRequest request,
         CompositionOutputCommitReceipt receipt,
-        string outputFileName,
-        ReadOnlyMemory<byte> outputBytes)
+        OutputArtifactSummary output,
+        ReadOnlyMemory<byte> additionalBytes)
     {
-        ArgumentNullException.ThrowIfNull(receipt);
-        string outputSha256 = ToSha256Hex(outputBytes.Span);
-        if (!StringComparer.Ordinal.Equals(receipt.OutputFileName, outputFileName) ||
-            receipt.OutputSize != outputBytes.Length ||
-            !StringComparer.Ordinal.Equals(receipt.OutputSha256, outputSha256))
+        if (!StringComparer.Ordinal.Equals(receipt.OutputFileName, output.FileName) ||
+            receipt.OutputSize != output.Size ||
+            !StringComparer.Ordinal.Equals(receipt.OutputSha256, output.Sha256))
         {
             throw new InvalidOperationException(
                 "Output writer receipt does not match the canonical committed output.");
@@ -525,8 +437,8 @@ public sealed partial class CompositionRunService
             bundle,
             request.BundleDelivery?.Sources ?? [],
             request.BundleDelivery?.AdditionalDelivery,
-            outputFileName,
-            outputBytes,
+            output,
+            additionalBytes,
             request.PreparedIntermediate);
     }
 
@@ -534,14 +446,12 @@ public sealed partial class CompositionRunService
         CompositionOutputBundleCommitReceipt bundle,
         IReadOnlyList<CompositionExecutionBundleSource> sources,
         CompositionAdditionalDeliveryPlan? additionalDelivery,
-        string outputFileName,
-        ReadOnlyMemory<byte> outputBytes,
+        OutputArtifactSummary output,
+        ReadOnlyMemory<byte> additionalBytes,
         CompositionOutputBundleCommitArtifact? intermediate = null)
     {
         ArgumentNullException.ThrowIfNull(bundle);
         ArgumentNullException.ThrowIfNull(sources);
-        ArgumentException.ThrowIfNullOrWhiteSpace(outputFileName);
-        string outputSha256 = ToSha256Hex(outputBytes.Span);
         IReadOnlyList<CompositionOutputBundleArtifactReceipt> artifacts = bundle.Artifacts;
         int additionalArtifactCount = (additionalDelivery is null ? 0 : 1) + (intermediate is null ? 0 : 1);
         if (artifacts.Count != sources.Count + 1 + additionalArtifactCount)
@@ -554,16 +464,12 @@ public sealed partial class CompositionRunService
             artifacts[0],
             expectedRole: "output",
             expectedBindingId: null,
-            outputFileName,
-            outputBytes.Length,
-            outputSha256);
+            output.FileName,
+            output.Size,
+            output.Sha256);
         int sourceOffset = 1;
         if (additionalDelivery is not null)
         {
-            ReadOnlyMemory<byte> additionalBytes = SliceDeliveryBytes(
-                outputBytes,
-                additionalDelivery.SourceRange,
-                additionalDelivery.DeliveryKind);
             ValidateBundleArtifact(
                 artifacts[1],
                 expectedRole: "additional-delivery",

@@ -36,7 +36,7 @@ internal sealed record IcCatalogReportIdentity(
 internal sealed record IcCatalogProductRoute(
     CapabilityRouteIdentity Identity, CanonicalSupportMatrixRow Support,
     CanonicalCapabilityCompilationContract CompilationContract,
-    CapabilityNumberChoice? NumberChoice, CapabilityTopologyChoice? AbTopologyChoice,
+    CapabilityTopologyChoice? AbTopologyChoice,
     MemoryLayoutContextMap? MemoryLayoutContext,
     ImmutableArray<IcCatalogProductProfile> Profiles,
     ImmutableArray<IcCatalogReportIdentity> ReportIdentities,
@@ -55,7 +55,6 @@ internal sealed record IcCatalogProductIc(
     ImmutableArray<CapabilityProfileSummary> ProfileSummaries,
     ImmutableArray<CapabilityNumberChoice> NumberChoices,
     ImmutableArray<CapabilityNumberChoice> CtrlRamNumberChoices,
-    ImmutableArray<CapabilityNumberChoice> GeneralReplaceNumberChoices,
     ImmutableArray<CapabilityTopologyChoice> AbTopologyChoices,
     IcCatalogGeneralInitialValue GeneralInitialValue, bool IsDpPerspectiveIc);
 
@@ -152,7 +151,7 @@ public sealed class IcCatalogBaselineFixture
         ResolvedCapabilityRoute? dynamicRoute = snapshot.DynamicRoutes.FirstOrDefault(route => route.Identity == row.Identity);
         MemoryLayoutContextMap? context = dynamicRoute?.MemoryLayoutContext ?? snapshot.Capabilities
             .FirstOrDefault(route => route.Identity == row.Identity)?.MemoryLayoutContext;
-        return new IcCatalogProductRoute(row.Identity, row, contract, dynamicRoute?.NumberChoice, dynamicRoute?.AbMergeTopologyChoice, context,
+        return new IcCatalogProductRoute(row.Identity, row, contract, dynamicRoute?.AbMergeTopologyChoice, context,
             [.. sources.Select(static entry => CaptureProfile(entry.Profile))],
             [.. sources.Select(entry => new IcCatalogReportIdentity(
                 bundles.First(bundle => bundle.Profiles.Contains(entry)).BundleIdentity, entry.EntryIdentity,
@@ -187,7 +186,7 @@ public sealed class IcCatalogBaselineFixture
             [.. experience.GetStandardMergeProfileSummaries().Concat(experience.GetAbMergeProfileSummaries())
                 .Where(summary => summary.IcId == icId).OrderBy(static summary => summary.ProfileId, StringComparer.Ordinal)],
             [.. selector.GetNumberSelectionChoices(icId)], [.. selector.GetNumberSelectionChoices(icId, ExperienceIds.CtrlRamReplace)],
-            [.. selector.GetNumberSelectionChoices(icId, ExperienceIds.GeneralReplace)], [.. selector.GetAbMergeTopologyChoices(icId)],
+            [.. selector.GetAbMergeTopologyChoices(icId)],
             CaptureGeneralInitialValue(icId, general), experience.IsDpPerspectiveIc(icId));
     }
 

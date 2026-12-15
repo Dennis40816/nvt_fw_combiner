@@ -35,7 +35,7 @@ NT51925 candidate amendment (owner decision 334, 2026-10-07: 「我覺得是這�
 restores Standard Merge and CtrlRAM Replace for NT51925 in NFC 1.2.2 from
 v1.2.1, with core integration targeted at 1.3.0 and 1.2.x becoming a correction
 line afterwards. NT51925 owns a separate map, family and candidate bundles.
-NT51923 and NT51926 retain their v1.2.1 identities and Saved Rules resolution.
+The original amendment retained NT51923 and NT51926 v1.2.1 identities and Saved Rules resolution.
 Following the owner direction of 2026-10-14 01:20, PR4b opens both NT51925
 workflows for unverified candidate authoring and execution. They stay
 Candidate/ContractOnly, every output name carries `_UNVERIFIED`, and every
@@ -45,7 +45,10 @@ owner approval. A later family join requires the official map proving identical
 facts and separate owner approval. NT51920, NT51930 and NT51931 remain retired.
 This amendment does not promote support or declare a release.
 
-The 1.3.0 IC switch supersedes the earlier Saved Rules resolution promise: Customized Merge rules saved by earlier versions are refused and must be recreated.
+The 1.3.0 IC switch requires older Customized Merge rules to be recreated.
+Under the 2026-12-12 owner decision, `saved-rule validate` and `saved-rule mappings`
+require the current exact parent.
+General Merge Preview and Build accept manual mappings only.
 
 
 The owner-approved `1.1.10` scope retires the dedicated `dp-replace`
@@ -265,7 +268,7 @@ passing.
   FWConfig at `0x22200` into that fixed Backup; Replace does not relocate it.
   Their current Cascade applicability is exactly 2 IC. Wider counts and the
   NT51929-family count-derived Backup placement formula are not inferred.
-- FW Register ranges are first-class map evidence. REG Replace is represented as a pending capability over those regions, but remains without an executable profile or UI exposure until owner evidence is approved. Current executable Replace semantics are CtrlRAM Replace and General Replace. The dedicated DP experience is retired in 1.1.10; its canonical firmware facts and historical records remain.
+- FW Register ranges are first-class map evidence. REG Replace is represented as a pending capability over those regions, but remains without an executable profile or UI exposure until owner evidence is approved. CtrlRAM Replace is the only executable Replace workflow. The dedicated DP experience is retired in 1.1.10; its canonical firmware facts and historical records remain.
 - Merge and Replace runs must produce a report modal after Preview/Build and persist run history. The report must show each operation step, input/output hashes, IC/IC-num context, normalized ranges, external Combiner command sequence, processor result, warnings, and final artifact path.
 - Per-IC Merge/Replace flowcharts live in [`docs/architecture/ic-workflow-flowcharts.md`](docs/architecture/ic-workflow-flowcharts.md). Any change to built-in merge profiles, replace profiles, CtrlRAM postbuild catalog, 950/951 DP policy, or supported IC workflow matrix must update that reference in the same change.
 - Real firmware golden evidence is still required before declaring end-to-end CtrlRAM Replace parity for a production IC profile.
@@ -299,8 +302,8 @@ Replace：
 
 - `ctrlram-replace`：只操作 physical `owner = tp`、`kind = ctrlram` 的 named regions，或完全由
   這類 regions 組成的 approved groups。
-- `general-replace`：required reference BIN 加上一或多個 replacement BIN；使用者自由建立多筆 explicit mappings，但仍受 protected ranges、alignment、overlap、processor dependency 與 Preview/Build validation 約束。Any mapping that touches a TP-classified range must compile with an approved legacy Combiner CRC/header refresh after the replacement mutation.
-- `Hex Editor`（`0.9.0`）：由 Home 的 `Util Tools` 獨立入口開啟，是無 firmware 語意的 raw BIN 工具。它將最多 `0x800000` bytes 的來源讀取一次到私有記憶體，可 overwrite/fill、單筆或 bounded multi-byte insert、delete、undo/redo，並以確認後的 Save As 輸出新 BIN；不會讀取或修改 IC、profile、Flash Map、CRC、postbuild、General Replace 或 report。
+
+- `Hex Editor`（`0.9.0`）：由 Home 的 `Util Tools` 獨立入口開啟，是無 firmware 語意的 raw BIN 工具。它將最多 `0x800000` bytes 的來源讀取一次到私有記憶體，可 overwrite/fill、單筆或 bounded multi-byte insert、delete、undo/redo，並以確認後的 Save As 輸出新 BIN；不會讀取或修改 IC、profile、Flash Map、CRC、postbuild 或 report。
 
 Experience 只控制 catalog、UI authoring policy 與 profile compile constraints。Executor 不依 `experienceId` 寫 workflow-specific branch。
 
@@ -377,7 +380,7 @@ Codex 與 agent governance 主要參考：
 
 1. 所有支援 IC/mode 的輸出可與核准 golden output byte-for-byte 相等。
 2. 所有 range 使用明確的 half-open 語意 `[start, end)`，禁止混用 inclusive end。
-3. Standard/AB/General Merge 與 DP/CtrlRAM/General Replace 共用同一套 composition primitives 與 executor。
+3. Standard/AB/General Merge 與 CtrlRAM Replace 共用同一套 composition primitives 與 executor。
 4. Merge/Replace 的根本差異只由 `ImageInitialization` 表達：`blank` 或 `reference`。
 5. UI、CLI、測試都呼叫同一個 application core；UI drag/drop 只建立 typed mappings，不直接修改 bytes。
 6. 所有 byte mutation 都要有 operation id、operation provenance、來源/目標 address space、target range、原因、前後 hash 與 changed ranges。
@@ -600,7 +603,7 @@ The current Python worker is a constrained pure CRC calculation prototype. It is
 - Schema：JSON Schema Draft 2020-12。
 - Human authoring：第一階段直接編輯 JSON；後續可加入 Excel importer/compiler。
 - Automated IC intake（規劃於 0.9.4）：輸入必須是宣告完整的 IC intake manifest 與其檔案；輸出只能是 candidate bundle、materialization/validation report 與待補 evidence 清單。它不得成為 runtime source of truth，不得掃描未宣告的目錄、網路或使用者 BIN，也不得直接變更已核准 profile、support catalog 或 promotion。
-- General Merge / General Replace：UI 或 CLI（CLI 只提供 General Merge）產生 typed mapping overlay，可保存成 versioned saved rule/profile fragment；不得產生 script、shell command 或 executable path。Saved-rule validation and consumption compile back to the same normal explicit mappings. A rule references one exact separately installed Trusted Parent rather than embedding trust. Local authoring files may be edited and saved in place, but semantic change creates a new hash and Draft; installed Catalog versions stay read-only/immutable and republication requires a new rule version.
+- General Merge：UI 或 CLI產生 typed mapping overlay，可保存成 versioned saved rule/profile fragment；不得產生 script、shell command 或 executable path。Saved-rule inspection projects the same typed mappings without execution. A rule references one exact separately installed Trusted Parent rather than embedding trust. Local authoring files may be edited and saved in place, but semantic change creates a new hash and Draft; installed Catalog versions stay read-only/immutable and republication requires a new rule version.
 - Processor/tool recipe：JSON/typed declaration，與 memory mapping 分離但由 profile 明確引用。
 - Reports：JSON；UI 顯示由 typed report 轉換。
 - Spec/ADR/guide：Markdown。
@@ -803,7 +806,7 @@ RegionAccessRule
   reason
 ```
 
-This avoids duplicating memory maps for DP/CtrlRAM/General Replace while keeping each UI constrained.
+This keeps the CtrlRAM Replace access policy independent of the shared memory map.
 
 ### 7.5 Detailed Authoring and Operation Rules
 
@@ -838,12 +841,8 @@ Load profile and IC definition
 → atomically commit output
 ```
 
-Preview either executes through plan/validation and available processor dry-run
-capability without committing output, or produces an explicitly plan-only
-diagnostic report. When General Replace requires POSTBUILD but the Parent stage
-or runtime dependency is unavailable, Build is blocked and diagnostic Preview
-does not execute mappings/processors, produce a BIN, or claim final
-Header/CRC/hash validity.
+Preview runs the applicable plan, validation and processor dry-run steps without committing output.
+Previously published plan-only diagnostic reports remain readable.
 
 ### 10.2 Merge vs Replace
 
@@ -893,7 +892,7 @@ Whole-container authority is separate from a range projection. Replace
 Reference and DP AB/AB seed inputs must match one declared complete-container
 variant because bytes outside later section writes remain output authority.
 Source-view coverage cannot weaken those exact-capacity gates. General
-Merge/Replace may still explicitly author From File Start mappings; that is a
+Merge may still explicitly author From File Start mappings; that is a
 user mapping preset, not an inferred built-in firmware rule.
 
 DP-only Replace flows that do not require CRC/header recalculation may use profile-declared padding.
@@ -923,19 +922,19 @@ owner ranges, Combiner 1.13 B-code behavior, and golden evidence.
 
 General Merge is an advanced authoring surface, not a separate executor. User rows compile to
 checked `copy-range` operations; fixed profile stages may add the other closed primitives. Dragging a
-range in UI is equivalent to editing typed mapping data. Reviewed saved-rule fragments still compile
-through the same profile/compiler/engine and report `saved-rule` provenance.
+range in UI is equivalent to editing typed mapping data. General Merge Preview and Build accept
+manual mappings only. `saved-rule validate` and `saved-rule mappings` inspect v2 documents without
+compiling or executing their fragments.
 
 One immutable General Merge initializer owns the exact positive output capacity and blank fill byte
 for an authoring revision. Fill accepts the complete `0x00..0xFF` byte domain and defaults to
 `0x00` only when omitted. UI, CLI, profile compilation, Preview/Build identity, reports, and Saved
-Rule v2 consume that same value; General Replace cannot declare it.
+Rule v2 consume that same value.
 
 ### 10.6 Replace experiences
 
 - CtrlRAM Replace：只允許 physical `owner = tp`、`kind = ctrlram` regions 或完全由它們組成的
   approved groups。
-- General：explicit mapping inside profile-approved envelope。
 
 The pre-retirement compatibility runtime implemented 31 modeled CtrlRAM
 interval/plan pairs. The `0.10.x` target does not preserve that inventory:
@@ -999,7 +998,7 @@ Preview/Build Run Reports and refreshable System Information/Diagnostics.
 Sharing the entry, container, visual hierarchy, and localization never merges
 their contracts, persistence, or lifecycle.
 
-Reports and diagnostics are secondary surfaces. Preview/Build reports and diagnostics open in a report modal; Settings may expose diagnostics configuration/export. Saved Rules is hidden in the first UI release until the saved-rule workflow is implemented and reviewed. CLI saved-rule validation and General Merge rule consumption do not create a first-level Saved Rules navigation entry. These surfaces are not first-level navigation entries unless explicitly expanded by the owner.
+Reports and diagnostics are secondary surfaces. Preview/Build reports and diagnostics open in a report modal; Settings may expose diagnostics configuration/export. Saved Rules is hidden in the first UI release until the saved-rule workflow is implemented and reviewed. CLI Saved Rule validation and mapping inspection do not create a first-level Saved Rules navigation entry. These surfaces are not first-level navigation entries unless explicitly expanded by the owner.
 
 ### 11.2 Merge page
 
@@ -1007,12 +1006,9 @@ Reports and diagnostics are secondary surfaces. Preview/Build reports and diagno
 
 ### 11.3 Replace page
 
-Replace taxonomy groups experiences by user mental model：
+CtrlRAM Replace is the only Replace experience.
 
-- CtrlRAM Replace。
-- General Replace。
-
-The UI must make atomicity visible: whole-only, declared-parts, or explicit-range. Replace uses slot cards for firmware inputs and the same fixed-position Memory coverage before/after area as Merge. Retired DP projections are absent. Shared input, cancellation, layout and report behavior must retain regression coverage through surviving workflows. Memory coverage is visual-first; tables are supporting detail. Replace must expose an explicit IC num selector/input before profile regions and processor readiness are shown. Current ordinary-authoring priority is CtrlRAM Replace; General Replace retains its existing gated surface. IC num mode is profile-declared: two-option profiles use text choices such as `single` and `cascade`; three-or-more concrete IC-count profiles use numeric count selection with future room for Other/custom exceptions.
+The UI must make atomicity visible: whole-only, declared-parts, or explicit-range. Replace uses slot cards for firmware inputs and the same fixed-position Memory coverage before/after area as Merge. Retired DP projections are absent. Shared input, cancellation, layout and report behavior must retain regression coverage through surviving workflows. Memory coverage is visual-first; tables are supporting detail. Replace must expose an explicit IC num selector/input before profile regions and processor readiness are shown. IC num mode is profile-declared: two-option profiles use text choices such as `single` and `cascade`; three-or-more concrete IC-count profiles use numeric count selection with future room for Other/custom exceptions.
 
 ### 11.4 Preview/Build separation
 
@@ -1150,7 +1146,7 @@ to each `0.10.x` version.
 
 1. As a firmware operator, I want to select an IC and understandable IC Count, so that I never need to interpret internal topology terminology.
 2. As a firmware operator, I want each selected IC/count combination to expose only applicable workflows, slots, metadata, and integrity routes, so that unavailable behavior cannot appear usable.
-3. As a firmware operator, I want switching between Standard Merge, AB Merge, General Merge, CtrlRAM Replace, and General Replace to restore only compatible state, so that data from a previous mode cannot leak into the current page.
+3. As a firmware operator, I want switching between Standard Merge, AB Merge, General Merge, and CtrlRAM Replace to restore only compatible state, so that data from a previous mode cannot leak into the current page.
 4. As a firmware operator, I want stale background inspection results rejected after an IC, count, slot, or file change, so that the UI cannot publish obsolete facts.
 5. As a firmware operator, I want a missing prerequisite to say which input must be loaded, so that a topology-dependent DP inspection can say `TP input pending` instead of showing an unexplained gray value.
 6. As a firmware operator, I want each file slot to remain compact while showing Checking, Verified, Warning, or Error through consistent icons and surfaces, so that status is clear without repeated badges.
@@ -1169,7 +1165,7 @@ to each `0.10.x` version.
 19. As a report reader, I want Hex Diff to reuse the same high-performance read-only viewport foundation, so that reports and the editor share rendering quality without sharing mutation authority.
 20. As a BIN inspector user, I want metadata structures formatted through the same read-only viewer and formatter pipeline, so that identical bytes are not interpreted differently by each screen.
 21. As a CLI user, I want the same IC resolution, mapping draft, inspection, validation, naming, and composition contracts as the UI, so that automation and desktop behavior cannot diverge.
-22. As a General Merge or General Replace user, I want one Start + Length
+22. As a General Merge user, I want one Start + Length
     range editor with a derived read-only inclusive end and selected files
     bound to accepted length and SHA-256 snapshots through explicit
     Reload/Rebind, so that every surface uses the same half-open ranges and
@@ -1525,8 +1521,8 @@ to each `0.10.x` version.
   capability, and compilation-identity snapshot;
   `CapabilityActionReadinessSnapshot` is the only Preview/Build readiness
   result; and `CompositionRunResult` plus its typed `CompositionRunReport` is
-  the only execution result/report boundary consumed by UI and CLI. A rejected,
-  unavailable, or diagnostic-plan-only action is a typed readiness or
+  the only execution result/report boundary consumed by UI and CLI. A rejected
+  or unavailable action is a typed readiness or
   diagnostic/report outcome and cannot be represented as a fabricated
   execution result. Bootstrap cannot serialize an Application report into JSON
   for an in-process CLI or Presentation consumer to parse again. Exact
@@ -1539,7 +1535,7 @@ to each `0.10.x` version.
   same Application Preview/Build boundary from an exact accepted
   `ActiveSessionSnapshot` and a minimal typed request. Workflow-specific
   Bootstrap execution gateways such as Standard Merge, AB Merge, DP Replace,
-  CtrlRAM Replace, General Merge, and General Replace `Run*` methods are
+  CtrlRAM Replace, and General Merge `Run*` methods are
   migration-only and are deleted. Firmware-semantic selections, including
   topology, IC-number policy, CtrlRAM firmware-version edits, General mappings,
   naming admission, and the compiled processor plan, must already be bound to
@@ -1579,7 +1575,7 @@ to each `0.10.x` version.
   path's current length and SHA-256 with its accepted stamp and refuse any
   difference. Execution uses accepted bytes; current path content never enters
   execution. Preview does not check paths. There is no repeat metadata decode
-  or Build-confirmation lease reread. General Replace keeps its present behavior.
+  or Build-confirmation lease reread.
   **Dated clarification (2026-11-30, owner decision 16:27):** General Merge
   (shown as Customized Merge) checks current length and SHA-256 at Build start,
   once per distinct selected path, using identity-only inspection. A changed
@@ -1883,9 +1879,9 @@ to each `0.10.x` version.
 23. Application owns the host-independent `AuthoringSessionState` model and
     transition policy, including IC/IC Count selection, slot-definition
     references, mapping drafts, `AuthoringRevision`, compatibility preservation,
-    and derived-state invalidation. The desktop Presentation owns exactly five
+    and derived-state invalidation. The desktop Presentation owns exactly four
     metadata-only in-memory instances—Standard Merge, AB Merge, General Merge,
-    CtrlRAM Replace, and General Replace—plus page, disclosure,
+    and CtrlRAM Replace—plus page, disclosure,
     hover, file-picker, and localized display state. CLI creates an ephemeral
     instance over the same Application contract; Application does not maintain
     a process-global mutable session store.
@@ -1953,7 +1949,7 @@ to each `0.10.x` version.
     bindings.
     Canonical public, profile, CLI, report, and UI terminology is `LDC`;
     new contracts do not introduce `LD` aliases.
-28. General Merge and General Replace use one `AuthoringMappingState`, one
+28. General Merge uses one `AuthoringMappingState`, one
     invariant range codec, one Start + Length editor, and one typed draft shared
     by UI, CLI, Saved Rules, validation, memory projection, and compilation.
     File-backed rows expose only two authoring presets over the same operation:
@@ -1965,26 +1961,24 @@ to each `0.10.x` version.
     length plus SHA-256. Explicit selection/Reload/Rebind updates that identity
     and invalidates derived publications while preserving editable rows.
     General Merge Build warns about external path changes and executes accepted
-    bytes under the 2026-11-30 clarification above; General Replace retains its
-    present lifecycle. A materialized full-file length never silently follows
+    bytes under the 2026-11-30 clarification above. A materialized full-file length never silently follows
     a changed file.
     One output occupancy ledger rejects every intersection between
-    user-authored File, Hex Overwrite, and Hex Fill target ranges and reports
+    user-authored file mapping target ranges and reports
     both mapping ids plus the exact half-open intersection. A profile-owned
     POSTBUILD stage is outside this authored-overlap ledger and retains its own
     compiled sequence and write-authority audit.
-    Application technical ceilings, exact Trusted Parent semantic/slot limits,
-    and Saved Rule narrowing limits are intersected. UI/CLI do not own separate
+    General admission intersects Application technical ceilings with exact Trusted
+    Parent semantic and slot limits. UI/CLI do not own separate
     limits; unreferenced file tails are allowed unless the whole file violates
     the technical ceiling or resolved slot contract.
     General Merge owns one positive logical-output capacity and one blank fill
     byte (`0x00..0xFF`, omitted/default `0x00`) as compilation/Preview identity.
-    A reproducible General Merge Saved Rule closes over both. General Replace
-    declares neither and clones its immutable Reference.
-    Saved Rule execution resolves an exact parent bundle/profile/family/map
-    identity and may only narrow it. General Replace rules cannot add/remove
-    protected-range decisions, POSTBUILD stages, tool bindings, parameters, or
-    allowed writes. Local user-owned rule JSON supports Save-in-place; a
+    A reproducible General Merge Saved Rule closes over both. Rules for the
+    retired Replace experience fail validation. A General Merge rule whose
+    recorded parent no longer matches the installed IC definitions must be
+    reviewed and saved again against the current parent. The rule may only
+    narrow its authority. Local user-owned rule JSON supports Save-in-place. A
     semantic edit changes the canonical rule hash, returns to Draft, invalidates
     prior approvals/evidence/promotion, and requires a new version to publish.
     Catalog-managed rules are read-only and Edit creates a separate working
@@ -2007,12 +2001,6 @@ to each `0.10.x` version.
     Run Report. A genuinely absent required input (`PendingInput`) blocks
     Preview; a supplied but invalid input (`Blocked`) remains diagnostically
     previewable while Build stays unavailable.
-    For General Replace that requires POSTBUILD, this is a labelled
-    plan-only Diagnostic Preview: it may show accepted/compiled mappings,
-    projected Kept/Changed coverage, required stage, and blocker, but executes
-    no mappings or processors, produces no downloadable BIN, and claims no
-    final Header/CRC/hash/output validity. Missing Parent stage authority and
-    missing runtime tool are distinct issues.
 31. Structural artifact admission remains blocking when a selected file is
     unreadable, cannot cover a required read, would create an out-of-bounds
     operation, or is a complete-container input whose length matches no
@@ -2146,10 +2134,7 @@ Presentation consumes the typed result and offers no manual Standard/AB override
     widths.
     General Merge renders blank output as a low-emphasis neutral fine-dot
     surface with the exact blank byte in its summary; it never calls blank
-    bytes `Kept`. Selected mappings are `WillWrite`. General Replace renders
-    untouched Reference ranges as striped/icon-labelled `Kept` and mappings as
-    `WillReplace`. File/overwrite/fill sources share that disposition color and
-    use compact source-kind icons. Mapping conflicts mark only the exact
+    bytes `Kept`. Selected mappings are `WillWrite`. Mapping conflicts mark only the exact
     intersection with Error state and name both mapping ids. A compact legend
     appears only when multiple non-obvious states lack an adjacent self-labeling
     list; segment/supporting hover and focus cards remain the primary
@@ -2272,7 +2257,7 @@ after the grill closes so issues do not become a competing draft specification.
 7. Surviving mapping-family migrations require at least one changed-input
    oracle that would fail for a no-op executor; self-replacement alone is
    insufficient.
-8. CtrlRAM Replace and General Replace processor migrations require command
+8. CtrlRAM Replace processor migrations require command
    closure, declared read/write authority, host staging-diff tests, and direct
    or independently differential byte evidence before deleting the old R3
    owner.
@@ -2599,7 +2584,7 @@ after the grill closes so issues do not become a competing draft specification.
 26. Application exposes capability-centered use cases only: capability
     resolution/query, shared authoring-session transition, selected-artifact
     inspection, Preview/Build, typed report retrieval, and runtime-dependency
-    refresh. Standard/AB/General Merge and DP/CtrlRAM/General Replace vary by
+    refresh. Standard/AB/General Merge and CtrlRAM Replace vary by
     canonical definitions, authoring/slot policy, typed child drafts, and
     compiled operations; they do not retain separate service/request/result
     hierarchies. General mapping and CtrlRAM selections may be typed child state

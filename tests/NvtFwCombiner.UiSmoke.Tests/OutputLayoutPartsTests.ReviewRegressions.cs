@@ -40,7 +40,7 @@ public sealed partial class OutputLayoutPartsTests
     public void GenericHoverInstructionDoesNotAppearAsASharedInputRow(bool chinese)
     {
         using OutputLayoutPartsTestHost host = new(null);
-        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         string emptyHint = text.FormatMemorySharedInputHint(string.Empty);
         Assert.Equal(text.MemoryFocusHint, emptyHint);
         // Hint and Labels may be published separately during a language change.
@@ -103,7 +103,7 @@ public sealed partial class OutputLayoutPartsTests
         Assert.False(host.Hint.IsVisible);
         selection.ShowParts = true;
         host.Layout();
-        host.Zoom.Data = null;
+        host.Zoom.Lane = null;
         host.Banks.CanSwitchBanks = false;
         host.Hint.Hint = null;
         host.Layout();
@@ -122,10 +122,10 @@ public sealed partial class OutputLayoutPartsTests
 
     private static void RepublishParts(OutputLayoutPartsTestHost host)
     {
-        host.Zoom.Data = null;
+        host.Zoom.Lane = null;
         host.Banks.CanSwitchBanks = false;
         host.Hint.Hint = null;
-        host.Zoom.Data = CtrlRamZoomDisplay.FromLane(OutputLayoutPartsTestHost.Lane());
+        host.Zoom.Lane = OutputLayoutPartsTestHost.Lane();
         host.Banks.CanSwitchBanks = true;
         host.Hint.Hint = ShellTextResources.For(ShellLanguage.English).FormatMemorySharedInputHint("NF / Normal");
         host.Layout();

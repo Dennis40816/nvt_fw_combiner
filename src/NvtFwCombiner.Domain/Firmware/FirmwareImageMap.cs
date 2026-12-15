@@ -31,21 +31,14 @@ public sealed class FirmwareImageMap
         ArgumentNullException.ThrowIfNull(applicability);
         ClosedEnum.ThrowIfUndefined(coveragePolicy, "Unknown map coverage policy.");
 
-        _regionSetBindings = SnapshotBindings(
-            regionSetBindings,
-            mapId,
-            FirmwareFactKind.RegionSet,
-            requireValue: true);
-        _metadataSetBindings = SnapshotBindings(
-            metadataSetBindings,
-            mapId,
-            FirmwareFactKind.MetadataSet,
-            requireValue: false);
+        _regionSetBindings = SnapshotBindings(regionSetBindings, mapId, requireValue: true);
+        _metadataSetBindings = SnapshotBindings(metadataSetBindings, mapId, requireValue: false);
         Dictionary<string, FirmwareMetadataStructure> structuresById = BuildStructureIndex(_metadataSetBindings);
+        // Every map has a region binding, so this also validates all map predicates against the selected structures.
         ValidateBindingApplicability(_regionSetBindings, applicability, structuresById);
         ValidateBindingApplicability(_metadataSetBindings, applicability, structuresById);
-        ValidateBindingCoverage(_regionSetBindings, applicability.MemberIds, FirmwareFactKind.RegionSet);
-        ValidateBindingCoverage(_metadataSetBindings, applicability.MemberIds, FirmwareFactKind.MetadataSet);
+        ValidateBindingCoverage(_regionSetBindings, applicability.MemberIds);
+        ValidateBindingCoverage(_metadataSetBindings, applicability.MemberIds);
         ValidateCanonicalValueIdentity(_regionSetBindings);
         ValidateCanonicalValueIdentity(_metadataSetBindings);
         FirmwareRegionSet[] regionSetsSnapshot = DeriveCanonicalValues(_regionSetBindings, addressSpaceId);
@@ -116,7 +109,6 @@ public sealed class FirmwareImageMap
     private static FirmwareMapFactBinding<TFact>[] SnapshotBindings<TFact>(
         IEnumerable<FirmwareMapFactBinding<TFact>> bindings,
         string mapId,
-        FirmwareFactKind expectedKind,
         bool requireValue)
         where TFact : class, IFirmwareMapFact
     {
@@ -128,15 +120,8 @@ public sealed class FirmwareImageMap
         foreach (FirmwareMapFactBinding<TFact> binding in snapshot)
         {
             DomainInvariant.Reject(
-                !StringComparer.Ordinal.Equals(binding.EffectiveKey.MapId, mapId) ||
-                (!StringComparer.Ordinal.Equals(binding.DirectSourceKey.MapId, mapId) &&
-                binding.Provenance.AliasChain.Count == 0),
+                !StringComparer.Ordinal.Equals(binding.EffectiveKey.MapId, mapId),
                 "Direct map bindings must use the containing map id.", nameof(bindings));
-
-            DomainInvariant.Reject(
-                binding.EffectiveKey.FactKind != expectedKind ||
-                binding.DirectSourceKey.FactKind != expectedKind,
-                "Image-map bindings use the wrong fact kind.", nameof(bindings));
         }
 
         DomainInvariant.Reject(
@@ -149,27 +134,23 @@ public sealed class FirmwareImageMap
 
     private static void ValidateBindingCoverage<TFact>(
         IReadOnlyList<FirmwareMapFactBinding<TFact>> bindings,
-        IReadOnlyList<string> memberIds,
-        FirmwareFactKind expectedKind)
+        IReadOnlyList<string> memberIds)
         where TFact : class, IFirmwareMapFact
     {
         foreach (IGrouping<string, FirmwareMapFactBinding<TFact>> group in bindings.GroupBy(
                      static binding => binding.EffectiveKey.FactId,
                      StringComparer.Ordinal))
         {
-            FirmwareMapFactBinding<TFact>[] references = [.. group];
+            // Effective keys are unique and the group fixes map, kind and fact id.
             DomainInvariant.Reject(
-                references.Any(binding => !memberIds.Contains(binding.EffectiveKey.MemberId, StringComparer.Ordinal)) ||
-                references.Select(static binding => binding.EffectiveKey.MemberId).Distinct(StringComparer.Ordinal).Count() !=
-                memberIds.Count ||
-                references.Length != memberIds.Count,
+                group.Count() != memberIds.Count ||
+                group.Any(binding => !memberIds.Contains(binding.EffectiveKey.MemberId, StringComparer.Ordinal)),
                 "Every image-map fact reference must bind exactly once for every map member.",
                 nameof(bindings));
 
+            TFact first = group.First().Value;
             DomainInvariant.Reject(
-                references.Any(binding => binding.EffectiveKey.FactKind != expectedKind) ||
-                references.Select(static binding => binding.CanonicalFactId).Distinct(StringComparer.Ordinal).Count() != 1 ||
-                references.Skip(1).Any(binding => !ReferenceEquals(binding.Value, references[0].Value)),
+                group.Skip(1).Any(binding => !ReferenceEquals(binding.Value, first)),
                 "One image-map fact reference must retain one canonical immutable value for all members.",
                 nameof(bindings));
         }

@@ -5,40 +5,22 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class HostInfrastructureBoundaryTests
 {
-    /// <summary>Release guidance must retain the one canonical local-admission budget.</summary>
+    /// <summary>Setup and release guidance use the accepted startup guard.</summary>
     [Fact]
-    public void LauncherReleaseGuidanceMatchesCanonicalAdmissionBudget()
+    public void LauncherReleaseGuidanceMatchesStartupGuard()
     {
-        string entry = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedLauncherEntry.cs");
-        string contract = ReadText("docs/contracts/managed-setup-v1.md");
-        string release = ReadText("docs/ci/release-package.md");
-
-        AssertContainsAll(
-            entry,
-            "DefaultAdmissionOperationCutoff = TimeSpan.FromSeconds(5)",
-            "DefaultAdmissionDeadline =",
-            "DefaultAdmissionOperationCutoff + DefaultCleanupObservationBudget");
-        Assert.Contains("5.5-second end-to-end hard local-admission deadline", contract,
-            StringComparison.Ordinal);
-        AssertContainsAll(
-            release,
-            "five-second operation cutoff",
-            "deadline is 5.5 seconds",
-            "final 0.5 seconds");
-        Assert.DoesNotContain("two-second local deadline", release, StringComparison.Ordinal);
+        const string guard = "60-second anti-hang guard";
+        Assert.Contains(guard, ReadText("docs/adr/0094-launcher-startup-waits.md"), StringComparison.Ordinal);
+        Assert.Contains(guard, ReadText("docs/contracts/managed-setup-v1.md"), StringComparison.Ordinal);
+        Assert.Contains(guard, ReadText("docs/ci/release-package.md"), StringComparison.Ordinal);
     }
 
     /// <summary>Every production child start crosses the one Platform containment gate.</summary>
     [Fact]
     public void ProductionProcessStartsAreOwnedOnlyByPlatformGate()
     {
-        const string processGatePath =
-            "src/NvtFwCombiner.Platform/Processes/ProcessLaunchGate.cs";
-        const string containedStarterPath =
-            "src/NvtFwCombiner.Platform/Processes/WindowsContainedProcessStarter.cs";
-        string processGate = ReadText(processGatePath);
-        string containedStarter = ReadText(containedStarterPath);
+        string transport = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedProcessTransport.cs");
         string app = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedApplicationProcess.cs");
         string launcher = ReadText(
@@ -46,23 +28,20 @@ public sealed partial class HostInfrastructureBoundaryTests
         string bootstrap = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/StableLauncherHandoff.cs");
         string external = ReadText(
-            "src/NvtFwCombiner.Infrastructure/ExternalTools/SystemExternalProcessRunner.cs");
+            "src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalProcessorEnvironmentLoader.cs");
         string explorer = ReadText(
             "src/NvtFwCombiner.Infrastructure/Shell/WindowsExplorerFileRevealService.cs");
 
-        AssertContainsAll(
-            processGate,
-            "private static readonly Lock StartLock",
-            "WindowsContainedProcessStarter.Start");
-        AssertContainsAll(
-            containedStarter,
-            "ProcThreadAttributeHandleList",
-            "DuplicateHandle(",
-            "CreateProcessW");
+        AssertContainsAll(transport, "using Nvt.Core.Processes;",
+            "ProcessLaunchGate.StartContained(startInfo, inheritedHandles, validateImmediatelyBeforeStart)");
+        Assert.Contains("using Nvt.Core.Processes;", explorer, StringComparison.Ordinal);
+        Assert.Contains("using Nvt.Core.Processes;", external, StringComparison.Ordinal);
+        AssertDoesNotContainAny(ReadProductionSources(), "class ProcessLaunchGate", "class WindowsContainedProcessStarter",
+            "class SystemExternalProcessRunner", "class ExternalProcessStartInfo", "class BoundedProcessOutputReader");
         Assert.Equal(1, CountOccurrences(app, "ManagedProcessTransport.StartContained("));
         Assert.Equal(1, CountOccurrences(launcher, "ManagedProcessTransport.StartContained("));
         Assert.Equal(2, CountOccurrences(bootstrap, "ManagedProcessTransport.StartContained("));
-        Assert.Equal(1, CountOccurrences(external, "ProcessLaunchGate.Start("));
+        Assert.Equal(1, CountOccurrences(external, "SystemExternalProcessRunner runner = new("));
         Assert.Equal(1, CountOccurrences(explorer, "ProcessLaunchGate.Start("));
 
         string sourceRoot = Path.Combine(Root.FullName, "src");
@@ -74,13 +53,11 @@ public sealed partial class HostInfrastructureBoundaryTests
         {
             string relative = Path.GetRelativePath(Root.FullName, path).Replace('\\', '/');
             string source = File.ReadAllText(path);
-            if (RawProcessStartPattern().IsMatch(source) &&
-                !StringComparer.Ordinal.Equals(relative, processGatePath))
+            if (RawProcessStartPattern().IsMatch(source))
             {
                 rawOwners.Add($"{relative}: Process.Start");
             }
-            if (source.Contains("WindowsContainedProcessStarter.Start", StringComparison.Ordinal) &&
-                !StringComparer.Ordinal.Equals(relative, processGatePath))
+            if (source.Contains("WindowsContainedProcessStarter.Start", StringComparison.Ordinal))
             {
                 rawOwners.Add($"{relative}: WindowsContainedProcessStarter.Start");
             }
@@ -88,9 +65,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             {
                 rawOwners.Add($"{relative}: new Process");
             }
-            if ((RawCreateProcessPattern().IsMatch(source) ||
-                 RawCreateProcessEntryPointPattern().IsMatch(source)) &&
-                !StringComparer.Ordinal.Equals(relative, containedStarterPath))
+            if (RawCreateProcessPattern().IsMatch(source) || RawCreateProcessEntryPointPattern().IsMatch(source))
             {
                 rawOwners.Add($"{relative}: CreateProcess");
             }
@@ -155,7 +130,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         AssertContainsAll(
             program,
             "ManagedDistributionLauncherHostServices.Create()",
-            ".RunAsync(CancellationToken.None)",
+            ".RunAsync(lifetime.Token, checking.SetResult)",
             "App.ConfigureAndRun(result",
             "DistributionLauncherExitCode");
         AssertDoesNotContainAny(
@@ -289,7 +264,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             "BootstrapStartGate.Capture()",
             "BootstrapAdmissionSignal.Capture()",
             "TryAcquireWriteLeaseAsync",
-            "LauncherBootstrapCoordinator.StartupWriterLeaseTimeout");
+            "ManagedLauncherEntryCoordinator.StartupHangGuard");
         Assert.True(
             bootstrapParser.IndexOf("JsonVersionManagerStateStore.GetDefaultPath()", StringComparison.Ordinal) >
             bootstrapParser.IndexOf("for (int index = 0; index < args.Length; index++)", StringComparison.Ordinal));
@@ -357,24 +332,6 @@ public sealed partial class HostInfrastructureBoundaryTests
         AssertContainsAll(contracts, "launcher/NvtFwCombiner.Launcher.exe", "SupportedProtocolVersion = 1");
     }
 
-    /// <summary>Durable generation equality stays with both Application state owners.</summary>
-    [Fact]
-    public void LauncherSelfTestConsumesOwnerGeneratedDurableSnapshotTokens()
-    {
-        string appState = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionActivationPolicy.cs");
-        string launcherState = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/LauncherBootstrapContracts.cs");
-        string selfTest = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemLauncherInstallationSelfTest.cs");
-
-        AssertContainsAll(appState, "CreateDurableSnapshotToken", "HasSameDurableSnapshot");
-        AssertContainsAll(launcherState, "CreateDurableSnapshotToken", "HasSameDurableSnapshot");
-        Assert.Equal(4, CountOccurrences(selfTest, "CreateDurableSnapshotToken()"));
-        Assert.DoesNotContain("SameSnapshot", selfTest, StringComparison.Ordinal);
-        Assert.DoesNotContain("TryAcquireWriteLease", selfTest, StringComparison.Ordinal);
-    }
-
     /// <summary>Cleanup uncertainty and ordinary-attempt recovery remain one bounded fail-closed contract.</summary>
     [Fact]
     public void ManagedProcessCleanupAndLifetimeRecoveryStayFailClosed()
@@ -400,16 +357,26 @@ public sealed partial class HostInfrastructureBoundaryTests
         AssertContainsAll(
             lifetime,
             "SetHandleInformation",
-            "AssignProcessToJobObject",
-            "GetFinalPathNameByHandle",
+            "Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetime Lifetime",
+            "new(ProtocolNames, ManagedProcessLifetimeLease.JobNamePrefix)",
+            "Lifetime.Capture(",
+            "statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)kind, managedContextAdvertised",
+            "Outcome => (InheritedManagedProcessLifetimeOutcome)capture.Outcome",
             "StatePathEnvironment",
             "KindEnvironment",
             "TryReleaseAcceptedTree",
             "QueryInformationJobObject",
             "TerminateJobObject",
-            "InvalidInheritedContext",
             "ManagedProcessLifetimeStatus.Active",
             "ManagedProcessLifetimeStatus.Unavailable");
+        AssertDoesNotContainAny(ReadProductionSources("NvtFwCombiner.VersionManagement.Infrastructure"),
+            "AssignProcessToJobObject", "GetFinalPathNameByHandle");
+        string[] hosts = ["Launcher", "Desktop"];
+        foreach (string host in hosts)
+        {
+            Assert.Matches(@"if \(lifetime\.Outcome == InheritedManagedProcessLifetimeOutcome\.InvalidInheritedContext\)\s*\{\s*return 22;",
+                ReadText($"src/NvtFwCombiner.{host}/Program.cs"));
+        }
         AssertContainsAll(appCoordinator, "ActiveLaunchRecorded", "GetLifetimeStatusAsync");
         AssertContainsAll(launcherCoordinator, "ActiveLaunchRecorded", "GetLifetimeStatusAsync");
         Assert.Contains("activeLaunchRecorded", schema, StringComparison.Ordinal);
@@ -532,12 +499,12 @@ public sealed partial class HostInfrastructureBoundaryTests
     public void VersionManagementProductionCompositionRequiresOneLauncherFence()
     {
         string experience = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.cs");
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/VersionManagementExperience.cs");
         string fence = ReadText(
             "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/LauncherMutationFence.cs");
         string composition = ReadText("src/NvtFwCombiner.Bootstrap/CompositionHostServices.cs");
 
-        AssertContainsAll(experience, "ILauncherMutationFence launcherFence", "throw new ArgumentNullException(nameof(launcherFence))");
+        AssertContainsAll(experience, "ILauncherMutationFence launcherFence", "ArgumentNullException.ThrowIfNull(launcherFence)");
         Assert.DoesNotContain("ILauncherMutationFence?", experience, StringComparison.Ordinal);
         Assert.DoesNotContain("NoLauncherMutationFence", fence, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(composition, "new JsonLauncherMutationFence("));

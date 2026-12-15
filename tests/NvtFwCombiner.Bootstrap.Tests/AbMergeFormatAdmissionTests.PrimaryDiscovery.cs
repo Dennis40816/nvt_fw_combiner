@@ -30,7 +30,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(true)]
     public void CountAdmissionIgnoresTrailingBackup(bool backupOnlyInTail)
     {
-        FirmwareFamilyResolutionDefinition family = BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51951", "nt51951-ab-merge-1024k")!.GetFirmwareFamily();
+        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
         byte[] original = Tp(0x84, 2);
         byte[] tailed = new byte[original.Length + 0x1000];
         original.CopyTo(tailed, 0);
@@ -68,18 +68,21 @@ public sealed partial class AbMergeFormatAdmissionTests
         Assert.False(result.Succeeded);
     }
 
-    /// <summary>Trusted family declarations and immutable inputs suffice; no compiled map is required.</summary>
+    /// <summary>Raw format IDs may differ within one format; both observed TP counts must agree.</summary>
     [Theory]
-    [InlineData("NT51950", 1, 1, 1, 0x97, 0xA6, "nt51950-ab-merge-512k")]
-    [InlineData("NT51950", 2, 3, 3, 0x97, 0xA6, "nt51950-ab-merge-1024k")]
-    [InlineData("NT51950", 2, 2, 2, 0x84, 0x85, "nt51950-ab-merge-1024k")]
-    [InlineData("NT51950", 2, 3, 3, 0x84, 0x85, "nt51950-ab-merge-1024k")]
-    [InlineData("NT51951", 0, 1, 1, 0x97, 0xA6, "nt51951-ab-merge-1024k")]
-    [InlineData("NT51951", 0, 2, 2, 0x84, 0x84, "nt51951-ab-merge-1024k")]
+    [InlineData("NT51950", 1, 1, 1, 0x97, 0xA6, "desay", "nt51950-ab-merge-512k")]
+    [InlineData("NT51950", 2, 3, 3, 0x97, 0xA6, "desay", "nt51950-ab-merge-1024k")]
+    [InlineData("NT51950", 2, 3, 3, 0xA6, 0x97, "desay", "nt51950-ab-merge-1024k")]
+    [InlineData("NT51950", 2, 2, 2, 0x84, 0x85, "common", "nt51950-ab-merge-1024k")]
+    [InlineData("NT51950", 2, 3, 3, 0x84, 0x85, "common", "nt51950-ab-merge-1024k")]
+    [InlineData("NT51950", 2, 3, 3, 0x84, 0x84, "common", "nt51950-ab-merge-1024k")]
+    [InlineData("NT51950", 1, 1, 1, 0x84, 0x84, "common", "nt51950-ab-merge-512k")]
+    [InlineData("NT51951", 0, 1, 1, 0x97, 0xA6, "desay", "nt51951-ab-merge-1024k")]
+    [InlineData("NT51951", 0, 2, 2, 0x84, 0x84, "common", "nt51951-ab-merge-1024k")]
     public void PrimaryDiscoverySelectsFormatWithoutCompiledSnapshot(
-        string ic, int count, byte countA, byte countB, byte rawA, byte rawB, string expectedMap)
+        string ic, int count, byte countA, byte countB, byte rawA, byte rawB, string expectedFormat, string expectedMap)
     {
-        FirmwareFamilyResolutionDefinition family = BuiltInV2RegistrationRegistry.FindAbMergeRegistration(ic, ic == "NT51950" ? "nt51950-ab-merge-maps" : "nt51951-ab-merge-1024k")!.GetFirmwareFamily();
+        FirmwareFamilyResolutionDefinition family = Family(ic, count);
         byte[] a = Tp(rawA, countA);
         byte[] b = Tp(rawB, countB);
 
@@ -90,31 +93,31 @@ public sealed partial class AbMergeFormatAdmissionTests
         Assert.Equal(expectedMap, selection.MapId);
         Assert.Equal(rawA, selection.TpAFormatByte);
         Assert.Equal(rawB, selection.TpBFormatByte);
-        Assert.Null(selection.PrimaryInspection);
-        Assert.Equal(artifacts[0].Sha256, selection.TpAPrimary.Resolved!.ArtifactIdentity.Sha256);
-        Assert.Equal(artifacts[1].Sha256, selection.TpBPrimary.Resolved!.ArtifactIdentity.Sha256);
+        Assert.Equal(expectedFormat, selection.FormatId);
+        Assert.Equal(ConfigHash, selection.ConfigurationSourceSha256);
+        Assert.Equal(family.FamilyContentHash, selection.FamilyContentHash);
+        Assert.Equal(countA, selection.Topology!.TpAChipCount);
+        Assert.Equal(countB, selection.Topology.TpBChipCount);
+        Assert.Equal(artifacts[0].ArtifactId, selection.TpAPrimary.Resolved!.ArtifactIdentity.ArtifactId);
+        Assert.Equal(artifacts[1].ArtifactId, selection.TpBPrimary.Resolved!.ArtifactIdentity.ArtifactId);
+        Assert.Equal(artifacts[0].Sha256, selection.TpAPrimary.Resolved.ArtifactIdentity.Sha256);
+        Assert.Equal(artifacts[1].Sha256, selection.TpBPrimary.Resolved.ArtifactIdentity.Sha256);
         Assert.Equal(new ByteRange(0x22200, 41), selection.TpAPrimary.Resolved.LocatorOutcome.ResolvedRange.Range);
-
-        // The migration adapter must select exactly the same semantic result.
-        MetadataPlanDefinition plan = Plan(ic, count);
-        AbMergeFormatAdmissionResult legacy = AssessFormat(family, ic, Configuration(family),
-            Inspect(plan, a, b), Topology(count), artifacts);
-        Assert.True(legacy.Succeeded);
-        Assert.Equal((selection.MapId, selection.FormatId, selection.DisplayName),
-            (legacy.Selection!.MapId, legacy.Selection.FormatId, legacy.Selection.DisplayName));
+        Assert.Equal(new ByteRange(0x22200, 41), selection.TpBPrimary.Resolved.LocatorOutcome.ResolvedRange.Range);
     }
 
     /// <summary>Discovery is not a fallback around invalid configuration, inputs or primary relations.</summary>
     [Theory]
     [InlineData("complement", "AB_FORMAT_PRIMARY_INVALID")]
     [InlineData("short", "AB_FORMAT_PRIMARY_INVALID")]
+    [InlineData("missing-a", "AB_FORMAT_PRIMARY_INVALID")]
     [InlineData("missing", "AB_FORMAT_PRIMARY_INVALID")]
     [InlineData("duplicate", "AB_FORMAT_PRIMARY_INVALID")]
     [InlineData("config", "AB_FORMAT_CONFIGURATION_INVALID")]
     [InlineData("mismatch", "AB_FORMAT_MISMATCH")]
     public void PrimaryDiscoveryFailsClosed(string mutation, string code)
     {
-        FirmwareFamilyResolutionDefinition family = BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51951", "nt51951-ab-merge-1024k")!.GetFirmwareFamily();
+        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
         byte[] a = Tp(0x97);
         if (mutation == "complement")
         {
@@ -128,6 +131,7 @@ public sealed partial class AbMergeFormatAdmissionTests
         FirmwareBinInspectionArtifact[] artifacts = Artifacts(a, Tp(mutation == "mismatch" ? (byte)0x84 : (byte)0xA6));
         artifacts = mutation switch
         {
+            "missing-a" => [artifacts[1]],
             "missing" => [artifacts[0]],
             "duplicate" => [.. artifacts, artifacts[0]],
             _ => artifacts,
@@ -150,7 +154,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [Fact]
     public void PrimaryDiscoveryUsesCurrentCapturedBytesWithoutRetainingPreviousDecision()
     {
-        FirmwareFamilyResolutionDefinition family = BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51951", "nt51951-ab-merge-1024k")!.GetFirmwareFamily();
+        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
         byte[] a = Tp(0x97);
         byte[] b = Tp(0xA6);
         FirmwareBinInspectionArtifact[] captured = Artifacts(a, b);

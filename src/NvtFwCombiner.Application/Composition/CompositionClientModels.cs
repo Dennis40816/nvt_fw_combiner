@@ -51,7 +51,15 @@ public sealed record EventBufferFormatObservation(
     FirmwareArtifactIdentity ArtifactIdentity)
 {
     /// <summary>Canonical name of this observed byte, separate from the effective format's DisplayName alias.</summary>
-    public string? DetectedDisplayName => FirmwareEventBufferFormatDisplayNames.GetDisplayName(RawByte);
+    public string? DetectedDisplayName => GetDetectedDisplayName(RawByte);
+
+    /// <summary>Input name from the observed byte, falling back to the label captured at admission.</summary>
+    public string PreferredDisplayName => DetectedDisplayName ?? DisplayName;
+
+    internal static string? GetDetectedDisplayName(byte? rawByte)
+    {
+        return rawByte is byte value ? FirmwareEventBufferFormatDisplayNames.GetDisplayName(value) : null;
+    }
 }
 
 /// <summary>Firmware facts read from the canonical NVT-located FWConfig Backup block.</summary>
@@ -154,6 +162,8 @@ public sealed record FirmwareInspectionSnapshot(
     CtrlRamInspectionDisplay? CtrlRamDisplay,
     BaseFirmwareArtifactKind BaseFirmwareArtifactKind = BaseFirmwareArtifactKind.Unknown)
 {
+    private const int FirmwareIcHintHeaderProbeLength = 256 * 1024;
+
     /// <summary>Typed advisory-marker provenance; defaults to Unknown for existing producers.</summary>
     public FirmwareIcHintSource DetectedIcHintSource { get; init; }
 
@@ -169,8 +179,19 @@ public sealed record FirmwareInspectionSnapshot(
     /// <summary>Optional canonical Event Buffer byte selected by this exact Standard input inspection.</summary>
     public byte? StandardEventBufferFormatVersion { get; init; }
 
+    /// <summary>Canonical name of the Standard byte, if listed.</summary>
+    public string? StandardEventBufferDisplayName =>
+        EventBufferFormatObservation.GetDetectedDisplayName(StandardEventBufferFormatVersion);
+
     /// <summary>Optional read-only common Event Buffer display byte for one captured AB TP input.</summary>
     public byte? AbCommonEventBufferFormatVersion { get; init; }
+
+    /// <summary>Admitted AB byte and name, or the common observation when no format was admitted.</summary>
+    public (byte RawByte, string? DisplayName)? AbEventBufferDisplay =>
+        AbMergeFacts?.EventBufferFormat is { } format
+            ? (format.RawByte, format.PreferredDisplayName)
+            : AbCommonEventBufferFormatVersion is byte raw
+                ? (raw, EventBufferFormatObservation.GetDetectedDisplayName(raw)) : null;
 
     /// <summary>
     /// Optional read-only TP SVN stamp of this exact Standard TP input, or of a current Standard CtrlRAM
@@ -204,6 +225,44 @@ public sealed record FirmwareInspectionSnapshot(
 
     /// <summary>Complete same-capture CtrlRAM reference classification and bank facts.</summary>
     public CtrlRamBaseInspection? CtrlRamBaseInspection { get; init; }
+
+    /// <summary>Returns the first advisory NT519xx hint in the first 256 KiB of the image, or null if absent.</summary>
+    public static string? DetectFirmwareIcHintFromHeader(ReadOnlySpan<byte> image)
+    {
+        int length = Math.Min(image.Length, FirmwareIcHintHeaderProbeLength);
+        ReadOnlySpan<byte> probe = image[..length];
+        for (int index = 0; index <= probe.Length - 5; index++)
+        {
+            if (probe[index] != (byte)'5' ||
+                probe[index + 1] != (byte)'1' ||
+                probe[index + 2] != (byte)'9' ||
+                !IsAsciiDigit(probe[index + 3]) ||
+                !IsAsciiDigit(probe[index + 4]))
+            {
+                continue;
+            }
+
+            if (index > 0 && IsAsciiDigit(probe[index - 1]))
+            {
+                continue;
+            }
+
+            int endExclusive = index + 5;
+            if (endExclusive < probe.Length && IsAsciiDigit(probe[endExclusive]))
+            {
+                continue;
+            }
+
+            return $"NT519{(char)probe[index + 3]}{(char)probe[index + 4]}";
+        }
+
+        return null;
+    }
+
+    private static bool IsAsciiDigit(byte value)
+    {
+        return value is >= (byte)'0' and <= (byte)'9';
+    }
 }
 
 /// <summary>Diagnostic bytes owned by the inspection and bound to their complete-file identity.</summary>

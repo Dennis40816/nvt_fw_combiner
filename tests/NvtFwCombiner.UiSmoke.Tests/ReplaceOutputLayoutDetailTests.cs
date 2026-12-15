@@ -1,5 +1,4 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -12,16 +11,16 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Replace rows retain the retired map's section facts and own the standalone zoom selection.</summary>
+/// <summary>Replace keeps section context separate from the shared inline selection.</summary>
 public sealed class ReplaceOutputLayoutDetailTests
 {
-    /// <summary>Every original overview section remains readable in the technical details of an overlapping row.</summary>
+    /// <summary>Every original overview section remains readable in the technical context.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task CtrlRamRowsKeepOverviewSectionFactsAndNumberedTitles(bool chinese)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("replace-layout-section-facts");
+        using var workspace = TempWorkspace.Create("replace-layout-section-facts");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace, chinese: chinese);
         await XamlControlStyleContractTests.LoadNt51950GoldenCtrlRamInputsAsync(host.Shell, TestContext.Current.CancellationToken);
         await host.SettleAsync();
@@ -30,18 +29,10 @@ public sealed class ReplaceOutputLayoutDetailTests
             .Where(static row => row.ContentRole == MemoryContentRole.Dp).Select(static row => row.DisplayTitle));
         foreach (MemoryCoverageSegmentViewModel context in host.Model.ContextRows)
         {
-            // Unnamed base context has no row, so the section facts must stay reachable from a listed one.
-            MemoryCoverageSegmentViewModel member = host.Model.Rows.SelectMany(static row => row.Members).First(row =>
-                row.AddressSpaceId == context.AddressSpaceId && row.RangeStart < context.RangeEndExclusive &&
-                context.RangeStart < row.RangeEndExclusive);
-            host.AssertDetails(member);
-            host.Open(member);
-            Control body = OutputLayoutPanelTestHost.Body(host.RowFor(member));
-            Button technical = Assert.Single(body.GetVisualDescendants().OfType<Button>(),
-                static button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Technical");
-            if (!OutputLayoutPanelTestHost.Body(technical).IsVisible) { technical.Command!.Execute(null); }
+            Expander information = host.Panel.FindControl<Expander>("LayoutContext")!;
+            information.IsExpanded = true;
             host.Render();
-            string?[] visible = [.. OutputLayoutPanelTestHost.Body(technical).GetVisualDescendants().OfType<TextBlock>()
+            string?[] visible = [.. information.GetVisualDescendants().OfType<TextBlock>()
                 .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text)];
             Assert.Contains(context.DisplayTitle, visible);
             Assert.Contains(context.AddressRangeLabel, visible);
@@ -56,40 +47,35 @@ public sealed class ReplaceOutputLayoutDetailTests
         Assert.Empty(host.Shell.Reports.ReportHistoryEntries);
     }
 
-    /// <summary>Each lane member selects its own index; Escape clears a selection, then reaches the row disclosure.</summary>
+    /// <summary>Each lane member selects its own index; Escape returns to its single line.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ZoomSelectionBelongsToTheCurrentRowAndEscapeReachesItsHost(bool bankB)
+    public async Task ZoomSelectionBelongsToTheActiveLaneAndEscapeReturnsToItsLine(bool bankB)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("replace-layout-zoom-indices");
+        using var workspace = TempWorkspace.Create("replace-layout-zoom-indices");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
         await ReplaceOutputLayoutScenarios.LoadAbAsync(host);
         host.Shell.Replace.IsViewingCtrlRamBankB = bankB;
         host.Render();
-        OutputLayoutPreparedLaneLink link = host.Model.LaneLinks.First(static item => item.Lane.Ranges.Count > 1);
-        for (int index = 0; index < link.Lane.Ranges.Count; index++)
+        MemoryFocusLaneViewModel lane = host.Model.FocusLanes.First(static item => item.Ranges.Count > 1);
+        for (int index = 0; index < lane.Ranges.Count; index++)
         {
-            MemoryCoverageSegmentViewModel member = link.Lane.Ranges[index];
+            MemoryCoverageSegmentViewModel member = lane.Ranges[index];
             host.Open(member);
-            Button row = host.RowFor(member);
-            Control body = OutputLayoutPanelTestHost.Body(row);
+            Button row = host.LineFor(member);
+            Control body = host.Inline;
             CtrlRamZoomBar zoom = Assert.Single(body.GetVisualDescendants().OfType<CtrlRamZoomBar>());
             Assert.Equal(index, zoom.SelectedIndex);
-            Assert.Same(link.Zoom, zoom.Data);
-            Button position = Assert.Single(zoom.GetVisualDescendants().OfType<Button>(),
-                static button => AutomationProperties.GetAutomationId(button) == "CtrlRamZoom.Position");
-            Assert.True(position.Focus());
+            Assert.Same(lane, zoom.Lane);
+            Button target = Assert.Single(zoom.GetVisualDescendants().OfType<Button>(),
+                button => button.IsEffectivelyVisible && button.Focusable && Equals(button.CommandParameter, index));
+            Assert.True(target.Focus());
             host.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             host.Window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             host.Render();
-            Assert.Equal(-1, zoom.SelectedIndex);
-            Assert.True(row.IsFocused);
-            Assert.True(body.IsVisible);
-            Assert.True(position.Focus());
-            host.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            host.Window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            host.Render();
+            Assert.Null(host.Inline.Child);
+            Assert.DoesNotContain("active", OutputLayoutPanelTestHost.MappingFor(host.Panel, member).Classes);
             Assert.False(body.IsVisible);
             Assert.True(row.IsFocused);
             host.AssertDetails(member);

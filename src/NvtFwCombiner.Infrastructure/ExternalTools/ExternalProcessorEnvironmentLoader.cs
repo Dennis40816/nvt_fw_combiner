@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Threading.Channels;
-using NvtFwCombiner.Application.Authoring;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
@@ -456,7 +456,7 @@ internal sealed class ExternalProcessorEnvironmentLoader :
             return CreateEnvironment([], configuredRoot, cancellationToken, toolchain);
         }
 
-        string root = FileSystemPathGuard.ResolveExistingRoot(configuredRoot);
+        string root = Nvt.Core.Files.RootedPathGuard.ResolveExistingRoot(configuredRoot);
         string[] manifests = DiscoverManifestPaths(root, cancellationToken);
         if (manifests.Length > 0)
         {
@@ -494,7 +494,7 @@ internal sealed class ExternalProcessorEnvironmentLoader :
             {
                 throw new IOException("An external tool manifest changed while it was being read.");
             }
-            _ = FileSystemPathGuard.ResolveExistingFileUnderRoots(path, [root]);
+            _ = Nvt.Core.Files.RootedPathGuard.ResolveExistingFileUnderRoots(path, [root]);
             cancellationToken.ThrowIfCancellationRequested();
             ExternalCombinerToolManifest manifest =
                 JsonSerializer.Deserialize<ExternalCombinerToolManifest>(content, ManifestJson) ??
@@ -613,7 +613,7 @@ internal sealed class ExternalProcessorEnvironmentLoader :
             return new(null, readiness, 0, null, toolchain?.Generation ?? 0);
         }
 
-        var runner = new SystemExternalProcessRunner();
+        SystemExternalProcessRunner runner = new();
         ExternalRuntimeDeployment? deployment = toolchain is null ? null : new(
             toolchain,
             new LocalFileStore(),
@@ -624,7 +624,7 @@ internal sealed class ExternalProcessorEnvironmentLoader :
                 toolRoot,
                 stagingRoot,
                 runner,
-                [new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All)],
+                new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All),
                 deployment),
             readiness,
             manifests.Count,

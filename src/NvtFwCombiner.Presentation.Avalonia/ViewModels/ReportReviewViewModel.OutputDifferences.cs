@@ -46,26 +46,19 @@ internal sealed partial class ReportReviewViewModel
                 out long rangeStart,
                 out long rangeLength,
                 out long rangeEndExclusive);
-            items[index++] = new OutputDifferenceProjectionItem(
+            items[index] = new OutputDifferenceProjectionItem(
                 classification,
                 GetOutputDifferenceSectionLabel(difference, classification, language),
-                hasTypedRange ? rangeStart : -1,
-                hasTypedRange ? rangeLength : 0,
-                hasTypedRange ? rangeEndExclusive : -1,
-                GetLong(difference, "ChangedByteCount"),
-                IsAcceptedOutputDifference(difference, classification));
+                new(index, hasTypedRange ? rangeStart : -1, rangeLength, rangeEndExclusive,
+                    GetLong(difference, "ChangedByteCount"), IsAcceptedOutputDifference(difference, classification)));
+            index++;
         }
 
         return CreateOutputDifferenceProjection(
             items,
             index => ParseOutputDifference(reportJson, slices[index], language),
-            (sourceIndex, descriptor) => ParseHexDiffRange(
-                reportJson,
-                slices[sourceIndex],
-                descriptor,
-                outputSpaceId,
-                outputSize,
-                language),
+            descriptor => ParseHexDiffRange(reportJson, slices[descriptor.SourceIndex], descriptor, outputSpaceId, outputSize, language),
+            outputSize,
             outputSpaceId,
             language,
             cancellationToken);
@@ -91,22 +84,15 @@ internal sealed partial class ReportReviewViewModel
             items[index] = new OutputDifferenceProjectionItem(
                 difference.Classification,
                 GetOutputDifferenceSectionLabel(difference, language),
-                difference.Range.Start,
-                difference.Range.Length,
-                difference.Range.EndExclusive,
-                difference.ChangedByteCount,
-                IsAcceptedOutputDifference(difference));
+                new(index, difference.Range.Start, difference.Range.Length, difference.Range.EndExclusive,
+                    difference.ChangedByteCount, IsAcceptedOutputDifference(difference)));
         }
 
         return CreateOutputDifferenceProjection(
             items,
             index => ProjectOutputDifference(differences[index], language),
-            (sourceIndex, descriptor) => ProjectHexDiffRange(
-                differences[sourceIndex],
-                descriptor,
-                outputSpaceId,
-                outputSize,
-                language),
+            descriptor => ProjectHexDiffRange(differences[descriptor.SourceIndex], descriptor, outputSpaceId, outputSize, language),
+            reportedSize: null,
             outputSpaceId,
             language,
             cancellationToken);
@@ -115,17 +101,18 @@ internal sealed partial class ReportReviewViewModel
     private static OutputDifferenceProjection CreateOutputDifferenceProjection(
         IReadOnlyList<OutputDifferenceProjectionItem> items,
         Func<int, ReportLineViewModel> rowFactory,
-        Func<int, ReportHexDiffRangeDescriptor, ReportHexDiffRangeViewModel> hexDiffRowFactory,
+        Func<ReportHexDiffRangeDescriptor, ReportHexDiffRangeViewModel> hexDiffRowFactory,
+        long? reportedSize,
         string outputSpaceId,
         ShellLanguage language,
         CancellationToken cancellationToken)
     {
+        var text = ShellTextResources.For(language);
         var rows = new MemoizedIndexedReadOnlyList<ReportLineViewModel>(items.Count, rowFactory);
         var groupBySection = new Dictionary<string, DifferenceGroupBuilder>(StringComparer.Ordinal);
         var groupOrder = new List<DifferenceGroupBuilder>();
         var summaryBySection = new Dictionary<string, DifferenceSummaryBuilder>(StringComparer.Ordinal);
         var summaryOrder = new List<DifferenceSummaryBuilder>();
-        var hexDiffDescriptors = new ReportHexDiffRangeDescriptor[items.Count];
         int acceptedCount = 0;
         for (int index = 0; index < items.Count; index++)
         {
@@ -142,7 +129,7 @@ internal sealed partial class ReportReviewViewModel
             }
 
             string summaryLabel = string.IsNullOrWhiteSpace(item.SectionLabel)
-                ? T(language, "Unclassified changes", "未分類差異")
+                ? text.Get("ReportDifferenceUnclassified")
                 : item.SectionLabel;
             if (!summaryBySection.TryGetValue(summaryLabel, out DifferenceSummaryBuilder? summary))
             {
@@ -152,14 +139,7 @@ internal sealed partial class ReportReviewViewModel
             }
 
             group.SourceIndices.Add(index);
-            hexDiffDescriptors[index] = new ReportHexDiffRangeDescriptor(
-                index,
-                item.Start,
-                item.Length,
-                item.EndExclusive,
-                item.ChangedByteCount,
-                item.IsAccepted);
-            if (item.IsAccepted)
+            if (item.Range.IsAccepted)
             {
                 group.AcceptedCount++;
                 summary.AcceptedCount++;
@@ -178,14 +158,8 @@ internal sealed partial class ReportReviewViewModel
             cancellationToken.ThrowIfCancellationRequested();
             int groupCount = group.SourceIndices.Count;
             string status = group.ReviewCount == 0
-                ? T(
-                    language,
-                    $"{group.AcceptedCount.ToString(System.Globalization.CultureInfo.InvariantCulture)}/{groupCount.ToString(System.Globalization.CultureInfo.InvariantCulture)} expected",
-                    $"{group.AcceptedCount.ToString(System.Globalization.CultureInfo.InvariantCulture)}/{groupCount.ToString(System.Globalization.CultureInfo.InvariantCulture)} 預期")
-                : T(
-                    language,
-                    $"{group.AcceptedCount.ToString(System.Globalization.CultureInfo.InvariantCulture)} expected / {group.ReviewCount.ToString(System.Globalization.CultureInfo.InvariantCulture)} review",
-                    $"{group.AcceptedCount.ToString(System.Globalization.CultureInfo.InvariantCulture)} 預期 / {group.ReviewCount.ToString(System.Globalization.CultureInfo.InvariantCulture)} 待審查");
+                ? text.FormatInvariant("ReportDifferenceExpectedCount", group.AcceptedCount, groupCount)
+                : text.FormatInvariant("ReportDifferenceAcceptedAndReviewCount", group.AcceptedCount, group.ReviewCount);
             groups.Add(new ReportDifferenceGroupViewModel(
                 group.SectionLabel,
                 FormatDifferenceGroupDetail(groupCount, group.AcceptedCount, group.ReviewCount, language),
@@ -203,10 +177,10 @@ internal sealed partial class ReportReviewViewModel
             summaryRows.Add(new ReportDifferenceSummaryRowViewModel(
                 summary.SectionLabel,
                 summaryCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                summary.IsAccepted ? T(language, "expected", "預期") : T(language, "review", "待審查"),
+                summary.IsAccepted ? text.Get("ReportDifferenceExpectedBadge") : text.Get("ReportDifferenceReviewBadge"),
                 summary.IsAccepted
-                    ? T(language, "profile-approved changes", "profile 核准的差異")
-                    : T(language, "contains a difference that needs review", "包含需要審查的差異")));
+                    ? text.Get("ReportDifferenceApproved")
+                    : text.Get("ReportDifferenceNeedsReview")));
         }
 
         return new OutputDifferenceProjection(
@@ -214,10 +188,8 @@ internal sealed partial class ReportReviewViewModel
             groups,
             summaryRows,
             acceptedCount,
-            new ReportHexDiffSource(
-                hexDiffDescriptors,
-                outputSpaceId,
-                sourceIndex => hexDiffRowFactory(sourceIndex, hexDiffDescriptors[sourceIndex])));
+            new ReportHexDiffSource(items.Select(item => item.Range), outputSpaceId, reportedSize,
+                index => hexDiffRowFactory(items[index].Range)));
     }
 
     private static ReportLineViewModel ParseOutputDifference(
@@ -231,6 +203,7 @@ internal sealed partial class ReportReviewViewModel
 
     private static ReportLineViewModel ParseOutputDifference(JsonElement difference, ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         string classification = GetString(difference, "Classification");
         bool accepted = IsAcceptedOutputDifference(difference, classification);
         string beforeFullHex = GetStringOrNull(difference, "BeforeHex") ?? string.Empty;
@@ -281,7 +254,7 @@ internal sealed partial class ReportReviewViewModel
             GetString(difference, "DifferenceId"),
             badges:
             [
-                new ReportLineBadgeViewModel(accepted ? T(language, "expected", "預期") : T(language, "review", "待審查")),
+                new ReportLineBadgeViewModel(accepted ? text.Get("ReportDifferenceExpectedBadge") : text.Get("ReportDifferenceReviewBadge")),
                 new ReportLineBadgeViewModel(FormatDifferenceClassification(classification, language)),
             ],
             facts: CreateOutputDifferenceFacts(
@@ -297,11 +270,11 @@ internal sealed partial class ReportReviewViewModel
             sectionLabel: sectionLabel,
             beforeLabel: hasHex
                 ? FormatByteValueLabel(isBefore: true, isComplete: isHexComplete, displayedByteCount, language)
-                : T(language, "Before range hash", "變更前 range hash"),
+                : text.Get("ReportDifferenceBeforeHash"),
             beforeValue: before,
             afterLabel: hasHex
                 ? FormatByteValueLabel(isBefore: false, isComplete: isHexComplete, displayedByteCount, language)
-                : T(language, "After range hash", "變更後 range hash"),
+                : text.Get("ReportDifferenceAfterHash"),
             afterValue: after);
     }
 
@@ -309,6 +282,7 @@ internal sealed partial class ReportReviewViewModel
         OutputDifferenceSummary difference,
         ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         bool accepted = IsAcceptedOutputDifference(difference);
         bool hasHex = !string.IsNullOrWhiteSpace(difference.BeforeHexPreview) ||
             !string.IsNullOrWhiteSpace(difference.AfterHexPreview);
@@ -338,7 +312,7 @@ internal sealed partial class ReportReviewViewModel
             difference.DifferenceId,
             badges:
             [
-                new ReportLineBadgeViewModel(accepted ? T(language, "expected", "預期") : T(language, "review", "待審查")),
+                new ReportLineBadgeViewModel(accepted ? text.Get("ReportDifferenceExpectedBadge") : text.Get("ReportDifferenceReviewBadge")),
                 new ReportLineBadgeViewModel(FormatDifferenceClassification(difference.Classification, language)),
             ],
             facts: CreateOutputDifferenceFacts(
@@ -354,21 +328,22 @@ internal sealed partial class ReportReviewViewModel
             sectionLabel: sectionLabel,
             beforeLabel: hasHex
                 ? FormatByteValueLabel(isBefore: true, isComplete: isHexComplete, displayedByteCount, language)
-                : T(language, "Before range hash", "變更前 range hash"),
+                : text.Get("ReportDifferenceBeforeHash"),
             beforeValue: hasHex ? beforePreview.Value : difference.BeforeSha256,
             afterLabel: hasHex
                 ? FormatByteValueLabel(isBefore: false, isComplete: isHexComplete, displayedByteCount, language)
-                : T(language, "After range hash", "變更後 range hash"),
+                : text.Get("ReportDifferenceAfterHash"),
             afterValue: hasHex ? afterPreview.Value : difference.AfterSha256);
     }
 
     private static string FormatDifferenceClassification(string classification, ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         return classification switch
         {
-            OutputDifferenceClassifications.DeclaredReplacement => T(language, "replacement", "替換"),
-            OutputDifferenceClassifications.PostbuildCrcHeader => T(language, "CRC/header", "CRC/header"),
-            OutputDifferenceClassifications.Unexpected => T(language, "unexpected", "意外"),
+            OutputDifferenceClassifications.DeclaredReplacement => text.Get("ReportDifferenceReplacement"),
+            OutputDifferenceClassifications.PostbuildCrcHeader => text.Get("ReportDifferenceCrcHeader"),
+            OutputDifferenceClassifications.Unexpected => text.Get("ReportDifferenceUnexpected"),
             _ => classification,
         };
     }
@@ -379,19 +354,20 @@ internal sealed partial class ReportReviewViewModel
         long previewByteCount,
         ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         if (isComplete)
         {
             return isBefore
-                ? T(language, "Before bytes", "變更前 bytes")
-                : T(language, "After bytes", "變更後 bytes");
+                ? text.Get("ReportDifferenceBeforeBytes")
+                : text.Get("ReportDifferenceAfterBytes");
         }
 
         string count = previewByteCount > 0
             ? previewByteCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : "?";
         return isBefore
-            ? T(language, $"Before preview, first {count} bytes", $"變更前 preview，前 {count} bytes")
-            : T(language, $"After preview, first {count} bytes", $"變更後 preview，前 {count} bytes");
+            ? text.Format("ReportDifferenceBeforePreview", count)
+            : text.Format("ReportDifferenceAfterPreview", count);
     }
 
     private static string GetOutputDifferenceSectionLabel(
@@ -462,26 +438,22 @@ internal sealed partial class ReportReviewViewModel
 
     private static string FormatDifferenceGroupDetail(int count, int accepted, int review, ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         return review == 0
             ? count == 1
-                ? T(language, "1 expected field update", "1 筆預期欄位更新")
-                : T(
-                    language,
-                    $"{count.ToString(System.Globalization.CultureInfo.InvariantCulture)} expected field updates",
-                    $"{count.ToString(System.Globalization.CultureInfo.InvariantCulture)} 筆預期欄位更新")
-            : T(
-                language,
-                $"{accepted.ToString(System.Globalization.CultureInfo.InvariantCulture)} expected, {review.ToString(System.Globalization.CultureInfo.InvariantCulture)} review required",
-                $"{accepted.ToString(System.Globalization.CultureInfo.InvariantCulture)} 筆預期，{review.ToString(System.Globalization.CultureInfo.InvariantCulture)} 筆需審查");
+                ? text.Get("ReportDifferenceOneFieldUpdate")
+                : text.FormatInvariant("ReportDifferenceFieldUpdates", count)
+            : text.FormatInvariant("ReportDifferenceFieldUpdatesAndReview", accepted, review);
     }
 
     private static string FormatDifferenceSectionLabel(string classification, ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         return classification switch
         {
-            OutputDifferenceClassifications.DeclaredReplacement => T(language, "Declared replacement", "宣告替換區段"),
-            OutputDifferenceClassifications.PostbuildCrcHeader => T(language, "Header / CRC refresh", "Header / CRC refresh"),
-            OutputDifferenceClassifications.Unexpected => T(language, "Unexpected range", "非預期區段"),
+            OutputDifferenceClassifications.DeclaredReplacement => text.Get("ReportDifferenceDeclaredReplacement"),
+            OutputDifferenceClassifications.PostbuildCrcHeader => text.Get("ReportDifferenceHeaderRefresh"),
+            OutputDifferenceClassifications.Unexpected => text.Get("ReportDifferenceUnexpectedRange"),
             _ => classification,
         };
     }
@@ -492,19 +464,16 @@ internal sealed partial class ReportReviewViewModel
         string sectionLabel,
         ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         return !string.IsNullOrWhiteSpace(recordedExplanation)
             ? recordedExplanation
             : classification switch
             {
-                OutputDifferenceClassifications.DeclaredReplacement => T(language,
-                    $"Source bytes copied into {(string.IsNullOrWhiteSpace(sectionLabel) ? "the declared replacement range" : sectionLabel)}.",
-                    $"來源 bytes 已複製至{(string.IsNullOrWhiteSpace(sectionLabel) ? "宣告的替換區段" : sectionLabel)}。"),
-                OutputDifferenceClassifications.PostbuildCrcHeader => T(language,
-                    $"Postbuild updated {NormalizePostbuildSectionForReason(sectionLabel)}.",
-                    $"Postbuild 已更新 {NormalizePostbuildSectionForReason(sectionLabel)}。"),
-                OutputDifferenceClassifications.PreservedReference => T(language,
-                    "Bytes changed in a range declared to remain unchanged.", "宣告應保持不變的區段中出現 byte 變更。"),
-                _ => T(language, "No specific cause was recorded for this change.", "此變更未記錄具體原因。"),
+                OutputDifferenceClassifications.DeclaredReplacement => text.Format("ReportDifferenceReplacementReason",
+                    string.IsNullOrWhiteSpace(sectionLabel) ? text.Get("ReportDifferenceDefaultRange") : sectionLabel),
+                OutputDifferenceClassifications.PostbuildCrcHeader => text.Format("ReportDifferencePostbuildReason", NormalizePostbuildSectionForReason(sectionLabel)),
+                OutputDifferenceClassifications.PreservedReference => text.Get("ReportDifferencePreservedReason"),
+                _ => text.Get("ReportDifferenceUnknownReason"),
             };
     }
 
@@ -515,12 +484,10 @@ internal sealed partial class ReportReviewViewModel
 
     private static string FormatChangedBytes(long changedByteCount, ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         return changedByteCount == 1
-            ? T(language, "1 byte changed", "1 byte 變更")
-            : T(
-                language,
-                $"{changedByteCount.ToString(System.Globalization.CultureInfo.InvariantCulture)} bytes changed",
-                $"{changedByteCount.ToString(System.Globalization.CultureInfo.InvariantCulture)} bytes 變更");
+            ? text.Get("ReportDifferenceOneByteChanged")
+            : text.FormatInvariant("ReportDifferenceBytesChanged", changedByteCount);
     }
 
     private static string GetSemanticString(JsonElement difference, string propertyName)
@@ -537,16 +504,17 @@ internal sealed partial class ReportReviewViewModel
         string semanticSubjectId,
         string evidence)
     {
+        var text = ShellTextResources.For(language);
         List<ReportLineFactViewModel> facts =
         [
-            new ReportLineFactViewModel(T(language, "Reason", "原因"), reason),
+            new ReportLineFactViewModel(text.Get("ReportDifferenceReason"), reason),
         ];
         if (!string.IsNullOrWhiteSpace(semanticSubjectId))
         {
-            facts.Add(new ReportLineFactViewModel(T(language, "Subject id", "欄位 ID"), semanticSubjectId, isTechnical: true));
+            facts.Add(new ReportLineFactViewModel(text.Get("ReportDifferenceSubjectId"), semanticSubjectId, isTechnical: true));
         }
 
-        facts.Add(new ReportLineFactViewModel(T(language, "Evidence id", "證據 ID"), evidence, isTechnical: true));
+        facts.Add(new ReportLineFactViewModel(text.Get("ReportDifferenceEvidenceId"), evidence, isTechnical: true));
         return facts;
     }
 
@@ -670,13 +638,7 @@ internal sealed partial class ReportReviewViewModel
     }
 
     private readonly record struct OutputDifferenceProjectionItem(
-        string Classification,
-        string SectionLabel,
-        long Start,
-        long Length,
-        long EndExclusive,
-        long ChangedByteCount,
-        bool IsAccepted);
+        string Classification, string SectionLabel, ReportHexDiffRangeDescriptor Range);
 
     private readonly record struct FormattedHexPreview(string Value, int ByteCount, bool IsComplete);
 }

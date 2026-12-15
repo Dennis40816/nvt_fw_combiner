@@ -1,6 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Immutable;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.UserScripts;
 
@@ -40,13 +41,12 @@ public sealed partial class StagedExternalProcessorHost
             throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.Unavailable);
         }
 
-        if (UserProcessFailure(result) is not null)
+        if (result.UserScriptFailure() is not null)
         {
             throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.Unavailable);
         }
 
-        string version = string.IsNullOrWhiteSpace(result.StandardOutput)
-            ? result.StandardError.Trim() : result.StandardOutput.Trim();
+        string version = result.InterpreterVersion();
         return version.Length is > 0 and <= 256 ? version : null;
     }
 }

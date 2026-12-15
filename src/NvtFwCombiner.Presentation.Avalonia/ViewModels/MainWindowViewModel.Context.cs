@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.Diagnostics;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -65,50 +66,21 @@ internal sealed partial class MainWindowViewModel
         }
     }
 
-    private bool CanRequestHexEditorSave()
+    private RelayCommand CreateHexEditorShortcut(Func<HexEditorWorkspaceViewModel, IRelayCommand> command)
     {
-        return IsHexEditorVisible && !HexEditorWorkspace.IsTextEntryFocused &&
-               !HexEditorWorkspace.IsInlineEditActive && HexEditorWorkspace.CanSave;
-    }
-
-    private void RequestHexEditorSave()
-    {
-        if (CanRequestHexEditorSave())
+        bool CanExecute()
         {
-            HexEditorWorkspace.RequestSaveCommand.Execute(null);
+            return IsHexEditorVisible && !HexEditorWorkspace.IsTextEntryFocused &&
+            !HexEditorWorkspace.IsInlineEditActive && command(HexEditorWorkspace).CanExecute(null);
         }
-    }
 
-    private bool CanRequestHexEditorUndo()
-    {
-        return IsHexEditorVisible &&
-               !HexEditorWorkspace.IsTextEntryFocused &&
-               !HexEditorWorkspace.IsInlineEditActive &&
-               HexEditorWorkspace.UndoCommand.CanExecute(null);
-    }
-
-    private void RequestHexEditorUndo()
-    {
-        if (CanRequestHexEditorUndo())
+        return new RelayCommand(() =>
         {
-            HexEditorWorkspace.UndoCommand.Execute(null);
-        }
-    }
-
-    private bool CanRequestHexEditorRedo()
-    {
-        return IsHexEditorVisible &&
-               !HexEditorWorkspace.IsTextEntryFocused &&
-               !HexEditorWorkspace.IsInlineEditActive &&
-               HexEditorWorkspace.RedoCommand.CanExecute(null);
-    }
-
-    private void RequestHexEditorRedo()
-    {
-        if (CanRequestHexEditorRedo())
-        {
-            HexEditorWorkspace.RedoCommand.Execute(null);
-        }
+            if (CanExecute())
+            {
+                command(HexEditorWorkspace).Execute(null);
+            }
+        }, CanExecute);
     }
 
     private void HexEditorWorkspace_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)

@@ -1,4 +1,11 @@
 using System.Xml.Linq;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -23,7 +30,7 @@ public sealed partial class XamlControlStyleContractTests
             StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(
             shellText + workspace + actions,
-            "behaviors:FocusToolTipBehavior.IsEnabled=\"True\""));
+            "focus:FocusToolTipBehavior.IsEnabled=\"True\""));
         Assert.Equal(1, CountOccurrences(shellText + workspace + actions, "Classes=\"buildBlockerBadge\""));
         Assert.Contains(
             "AutomationProperties.Name=\"{Binding MessageCenter.MessageCenterAccessibleName}\"",
@@ -38,7 +45,6 @@ public sealed partial class XamlControlStyleContractTests
 
         string modal = ReadPresentationFile("Views/MessageCenterModal.axaml");
         Assert.Contains("KeyboardNavigation.TabNavigation=\"Cycle\"", modal, StringComparison.Ordinal);
-        Assert.Contains("KeyDown=\"MessageCenterModal_OnKeyDown\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"MessageCenterSurface\"", modal, StringComparison.Ordinal);
         Assert.Contains("Width=\"1570\"", modal, StringComparison.Ordinal);
         Assert.Contains("Height=\"910\"", modal, StringComparison.Ordinal);
@@ -80,12 +86,38 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("Border.activityRow:focus-visible", activityStyles, StringComparison.Ordinal);
         Assert.Contains("Border.buildBlockerBadge:focus-visible", controlStyles, StringComparison.Ordinal);
         Assert.Contains("NfcAccentBrush", activityStyles, StringComparison.Ordinal);
+    }
 
-        string codeBehind = ReadPresentationFile("Views/MessageCenterModal.axaml.cs");
-        Assert.Contains("PropertyChanged += MessageCenterModal_OnPropertyChanged", codeBehind,
-            StringComparison.Ordinal);
-        Assert.Contains("e.Property == IsVisibleProperty", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("FocusInitialControl();", codeBehind, StringComparison.Ordinal);
+    /// <summary>Opening or showing the modal focuses Close, and Escape closes the active window overlay.</summary>
+    [AvaloniaFact]
+    public void MessageCenterFocusesCloseOnEveryOpeningAndHandlesEscape()
+    {
+        MessageCenterViewModel center = PresentationTestHost.CreateViewModel().MessageCenter;
+        var modal = new MessageCenterModal { DataContext = center };
+        var window = new Window { Content = modal, Width = 980, Height = 640 };
+        AddMessageCenterStyles(window);
+        try
+        {
+            center.OpenCommand.Execute(null);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Button close = modal.FindControl<Button>("CloseButton")!;
+            Assert.True(close.IsFocused);
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Assert.False(center.IsOpen);
+            modal.IsVisible = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(close.IsFocused);
+            center.OpenCommand.Execute(null);
+            modal.IsVisible = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(close.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static int CountOccurrences(string source, string value)

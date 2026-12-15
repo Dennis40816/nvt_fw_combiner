@@ -1,4 +1,8 @@
 using System.Xml.Linq;
+using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using Avalonia.Headless.XUnit;
+using Nvt.Core.Avalonia.Shell;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -28,6 +32,8 @@ public sealed partial class XamlControlStyleContractTests
             "ReplaceSelectionModalHost",
             "WorkflowContextSetupModalHost",
             "NavigationClearConfirmationModalHost",
+            "AbSameTpConflictModalHost",
+            "AbDummyDpConfirmationModalHost",
             "MessageCenterModalHost",
             "ReportModalHost",
         ];
@@ -38,7 +44,7 @@ public sealed partial class XamlControlStyleContractTests
                 shell.Descendants(),
                 element => element.Attribute(x + "Name")?.Value == hostName);
             Assert.Null(host.Attribute("Content"));
-            Assert.Contains($"LoadContent({hostName},", codeBehind, StringComparison.Ordinal);
+            Assert.Contains($"PageHost.EnsureContent({hostName},", codeBehind, StringComparison.Ordinal);
         }
 
         string[] reportResources =
@@ -73,11 +79,11 @@ public sealed partial class XamlControlStyleContractTests
         string warmup = ReadPresentationFile("MainWindow.StartupWarmup.cs");
         string[] warmedHosts =
         [
-            "DeviceContextHost",
-            "ReplacePageHost",
-            "MergePageHost",
-            "SettingsModalHost",
-            "HexEditorPageHost",
+            "(DeviceContextHost, viewModel, \"startup-warmup.device-context\"),",
+            "(ReplacePageHost, viewModel.Replace, \"startup-warmup.replace-view\"),",
+            "(MergePageHost, viewModel.Merge, \"startup-warmup.merge-view\"),",
+            "(SettingsModalHost, viewModel, \"startup-warmup.settings-view\"),",
+            "(HexEditorPageHost, viewModel, \"startup-warmup.hex-editor-view\"),",
         ];
 
         Assert.True(
@@ -107,18 +113,12 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("DispatcherPriority.Background", warmup, StringComparison.Ordinal);
         Assert.Contains("$\"{traceStage}.started\"", warmup, StringComparison.Ordinal);
         Assert.Contains("$\"{traceStage}.ready\"", warmup, StringComparison.Ordinal);
-        Assert.Contains("host.ContentTemplate?.Build(dataContext)", warmup, StringComparison.Ordinal);
-        Assert.Contains("host.Content = content", warmup, StringComparison.Ordinal);
+        Assert.Contains("() => PageHost.MaterializeContent(host, context)", warmup, StringComparison.Ordinal);
         Assert.Contains("WaitForRunIdleAsync(viewModel.RunSession", warmup, StringComparison.Ordinal);
         Assert.Contains("if (runSession.IsRunInProgress)", warmup, StringComparison.Ordinal);
         Assert.Contains("runSession.PropertyChanged += handler", warmup, StringComparison.Ordinal);
-        foreach (string hostName in warmedHosts)
-        {
-            Assert.Contains($"{hostName},", warmup, StringComparison.Ordinal);
-        }
-
-        Assert.Contains("(ReplacePageHost, viewModel.Replace,", warmup, StringComparison.Ordinal);
-        Assert.Contains("(MergePageHost, viewModel.Merge,", warmup, StringComparison.Ordinal);
+        Assert.Equal(warmedHosts, warmup.Split('\n', StringSplitOptions.TrimEntries)
+            .Where(line => line.Contains("\"startup-warmup.", StringComparison.Ordinal)));
 
         Assert.DoesNotContain("ReportModalHost,", warmup, StringComparison.Ordinal);
         Assert.DoesNotContain("ReportToastHost,", warmup, StringComparison.Ordinal);
@@ -127,6 +127,31 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain("MessageCenterModalHost,", warmup, StringComparison.Ordinal);
         Assert.DoesNotContain("File.", warmup, StringComparison.Ordinal);
         Assert.DoesNotContain("Process.", warmup, StringComparison.Ordinal);
+    }
+
+    /// <summary>Warm-up builds the template with the page context and retains the resulting control.</summary>
+    [AvaloniaFact]
+    public void WarmupMaterializesPageContentOnce()
+    {
+        object context = new();
+        var page = new Border();
+        var host = new ContentControl
+        {
+            ContentTemplate = new FuncDataTemplate<object>((data, _) =>
+            {
+                Assert.Same(context, data);
+                return page;
+            }),
+        };
+
+        PageHost.MaterializeContent(host, context);
+
+        Assert.Same(page, host.Content);
+        Assert.Same(context, page.DataContext);
+        Assert.Null(host.ContentTemplate);
+        PageHost.MaterializeContent(host, new object());
+        Assert.Same(page, host.Content);
+        Assert.Same(context, page.DataContext);
     }
 
     /// <summary>The required shell preload exposes exact stage progress, cancellation, retry, and bounded identity.</summary>
@@ -472,13 +497,12 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain("Stopwatch", lifecycle, StringComparison.Ordinal);
         Assert.Contains(
             typeof(PresentationHostServices).GetConstructors(),
-                constructor => constructor.GetParameters().Length == 12 &&
-                constructor.GetParameters()[^5].ParameterType ==
-                    typeof(Application.ExternalTools.IExternalProcessorEnvironmentLoader) &&
+                constructor => constructor.GetParameters().Length == 11 &&
                 constructor.GetParameters()[^4].ParameterType ==
+                    typeof(Application.ExternalTools.IExternalProcessorEnvironmentLoader) &&
+                constructor.GetParameters()[^3].ParameterType ==
                     typeof(ILocalFileStore) &&
-                constructor.GetParameters()[^3].ParameterType == typeof(string) &&
-                constructor.GetParameters()[^2].ParameterType == typeof(Application.UiPorts.IIcFileStateSession) &&
+                constructor.GetParameters()[^2].ParameterType == typeof(string) &&
                 constructor.GetParameters()[^1].ParameterType == typeof(Application.UiPorts.IVendorOptionsSession));
     }
 

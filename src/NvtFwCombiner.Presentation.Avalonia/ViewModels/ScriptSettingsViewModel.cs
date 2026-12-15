@@ -53,19 +53,15 @@ internal sealed partial class ScriptSettingsViewModel(
     public partial bool CanPickFile { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanEdit))]
-    [NotifyPropertyChangedFor(nameof(CanAdd))]
+    [NotifyPropertyChangedFor(nameof(CanEdit), nameof(CanAdd))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEmpty))]
-    [NotifyPropertyChangedFor(nameof(IsUnavailable))]
+    [NotifyPropertyChangedFor(nameof(IsEmpty), nameof(IsUnavailable))]
     public partial bool IsLoading { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanEdit))]
-    [NotifyPropertyChangedFor(nameof(CanAdd))]
-    [NotifyPropertyChangedFor(nameof(IsUnavailable))]
+    [NotifyPropertyChangedFor(nameof(CanEdit), nameof(CanAdd), nameof(IsUnavailable))]
     public partial bool NeedsReload { get; private set; }
 
     [ObservableProperty]
@@ -84,33 +80,19 @@ internal sealed partial class ScriptSettingsViewModel(
         }
     }
 
-    [RelayCommand]
-    private async Task LoadAsync()
-    {
-        _ = await ReloadCatalogAsync();
-    }
+    public IAsyncRelayCommand LoadCommand => field ??= new AsyncRelayCommand(ReloadCatalogAsync);
 
     public void BeginSectionLoad(SettingsSection section)
     {
-        if (section is SettingsSection.Scripts or SettingsSection.Interpreters)
-        {
-            _ = LoadCommand.ExecuteAsync(null);
-        }
-        if (section == SettingsSection.Interpreters)
-        {
-            _ = InterpreterEditor.LoadCommand.ExecuteAsync(null);
-        }
+        if (section is not (SettingsSection.Scripts or SettingsSection.Interpreters)) { return; }
+        _ = LoadCommand.ExecuteAsync(null);
+        // Catalog refusal must not gate the independent interpreter settings read.
+        if (section == SettingsSection.Interpreters) { _ = InterpreterEditor.LoadCommand.ExecuteAsync(null); }
     }
 
-    public async Task<bool> ReloadCatalogAsync()
+    public Task<bool> ReloadCatalogAsync()
     {
-        if (IsBusy)
-        {
-            return false;
-        }
-        bool ready = false;
-        await OperateAsync(async () => ready = await ReloadAsync());
-        return ready;
+        return IsBusy ? Task.FromResult(false) : OperateAsync(ReloadAsync);
     }
 
     private async Task<bool> ReloadAsync()
@@ -119,14 +101,7 @@ internal sealed partial class ScriptSettingsViewModel(
         NeedsReload = true;
         try
         {
-            UserScriptCatalogResult result = await catalog.ReadCatalogAsync([], CancellationToken.None);
-            if (result is UserScriptCatalogResult.Ready ready)
-            {
-                Adopt(ready.Snapshot, preserveDrafts: !_discardDrafts);
-                return true;
-            }
-            SetFailure(((UserScriptCatalogResult.Refused)result).Failure);
-            return false;
+            return Adopt(await catalog.ReadCatalogAsync([], CancellationToken.None));
         }
         finally
         {
@@ -134,18 +109,21 @@ internal sealed partial class ScriptSettingsViewModel(
         }
     }
 
-    private void Adopt(UserScriptCatalogSnapshot snapshot, bool preserveDrafts)
+    private bool Adopt(UserScriptCatalogResult result)
     {
-        Dictionary<UserScriptIdentity, ScriptGlobalRowViewModel> previous = Rows.ToDictionary(row => row.Entry.Script);
-        Dictionary<UserScriptIdentity, UserScriptCatalogEntry> entries = snapshot.Entries.ToDictionary(entry => entry.Script);
+        if (result is UserScriptCatalogResult.Refused refused)
+        {
+            SetFailure(refused.Failure);
+            return false;
+        }
+        UserScriptCatalogSnapshot snapshot = ((UserScriptCatalogResult.Ready)result).Snapshot;
+        var previous = Rows.ToDictionary(row => row.Entry.Script);
+        var entries = snapshot.Entries.ToDictionary(entry => entry.Script);
         Rows = [.. snapshot.Globals.Select((entry, index) =>
         {
             ScriptGlobalRowViewModel row = new(entry, entries[entry.Script], index + 1, this);
-            if (preserveDrafts && previous.TryGetValue(entry.Script, out ScriptGlobalRowViewModel? old) &&
-                old.Entry.Timeout == entry.Timeout)
-            {
-                row.TimeoutText = old.TimeoutText;
-            }
+            row.TimeoutText = !_discardDrafts && previous.TryGetValue(entry.Script, out ScriptGlobalRowViewModel? old) &&
+                old.Entry.Timeout == entry.Timeout ? old.TimeoutText : row.SavedTimeout;
             return row;
         })];
         _snapshot = snapshot;
@@ -158,6 +136,7 @@ internal sealed partial class ScriptSettingsViewModel(
         OnPropertyChanged(nameof(Interpreters));
         OnPropertyChanged(nameof(HasNoInterpreters));
         RefreshText();
+        return true;
     }
 
     public Task MoveAsync(ScriptGlobalRowViewModel row, int targetIndex)
@@ -200,49 +179,39 @@ internal sealed partial class ScriptSettingsViewModel(
                 if (imported.Failure is { } failure)
                 {
                     SetFailure(failure);
-                    return;
+                    return false;
                 }
                 // Import changes the catalog revision; keep unrelated timeout drafts during that read.
-                if (await ReloadAsync())
-                {
+                return await ReloadAsync() &&
                     await SaveAsync(_snapshot!.Globals.Add(new UserScriptGlobalEntry(imported.Identity!)));
-                }
             });
     }
 
-    private async Task SaveAsync(ImmutableArray<UserScriptGlobalEntry> entries)
+    private async Task<bool> SaveAsync(ImmutableArray<UserScriptGlobalEntry> entries)
     {
         UserScriptCatalogResult result = await catalog.SaveGlobalsAsync(new(entries, _snapshot!.Revision), CancellationToken.None);
-        if (result is UserScriptCatalogResult.Ready ready)
+        if (result is UserScriptCatalogResult.Refused { Failure: UserScriptStoreFailure.StaleRevision })
         {
-            Adopt(ready.Snapshot, preserveDrafts: true);
+            _discardDrafts = true;
+            _staleReloaded = await ReloadAsync();
+            NotifyNotice();
+            return false;
         }
-        else if (result is UserScriptCatalogResult.Refused refused)
-        {
-            if (refused.Failure == UserScriptStoreFailure.StaleRevision)
-            {
-                _discardDrafts = true;
-                _staleReloaded = await ReloadAsync();
-                NotifyNotice();
-            }
-            else
-            {
-                SetFailure(refused.Failure);
-            }
-        }
+        return Adopt(result);
     }
 
-    private async Task OperateAsync(Func<Task> operation)
+    private async Task<bool> OperateAsync(Func<Task<bool>> operation)
     {
         IsBusy = true;
         SetFailure(null);
         try
         {
-            await operation();
+            return await operation();
         }
         catch (Exception)
         {
             SetFailure(UserScriptStoreFailure.Unavailable);
+            return false;
         }
         finally
         {

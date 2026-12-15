@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.UserScripts;
 using NvtFwCombiner.TestSupport;
 
@@ -60,7 +61,7 @@ internal sealed class ScriptCatalogFixture : IDisposable
         {
             string name = "script-" + index.ToString("D4", System.Globalization.CultureInfo.InvariantCulture) + ".py";
             byte[] source = System.Text.Encoding.UTF8.GetBytes(name);
-            UserScriptIdentity script = new(name, UserScriptProcessorAdapter.Hash(source));
+            UserScriptIdentity script = new(name, CanonicalSha256.Compute(source));
             _ = Workspace.Write(Path.Combine("user", "scripts", name, script.Sha256), source);
             entries.Add(new(script));
         }

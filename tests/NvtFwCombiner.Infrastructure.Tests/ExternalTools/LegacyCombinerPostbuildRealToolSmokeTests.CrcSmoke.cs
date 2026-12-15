@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
@@ -30,7 +31,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
 
         try
         {
-            byte[] goldenBytes = File.ReadAllBytes(FindGoldenExpectedOutput("51927"));
+            byte[] goldenBytes = File.ReadAllBytes(FindGoldenExpectedOutput("51927", "nt51927-gen-flash"));
             ExternalCombinerToolManifest manifest = LoadManifest(
                 Path.Combine(toolRoot, "legacy-combiner", "1.14.0", "manifest.json"));
             Assert.Equal(
@@ -64,11 +65,12 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
                     new LocalFileStore(),
                     Path.Combine(executionRoot, "toolchain"));
             }
-            var processor = new LegacyCombinerPostbuildProcessor(
+            var processor = new StagedExternalProcessorHost(
                 registry,
                 toolRoot,
                 stagingRoot,
                 new SystemExternalProcessRunner(),
+                new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
                 deployment);
             var request = new ExternalProcessorRequest(
                 "real-tool-nt51927-crc-smoke",

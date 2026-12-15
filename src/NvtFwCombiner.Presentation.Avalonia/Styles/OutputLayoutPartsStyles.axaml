@@ -1,15 +1,6 @@
 <!-- Copyright (c) 2026 Dennis Liu. All rights reserved. -->
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
-  <Styles.Resources>
-    <DrawingBrush x:Key="LayoutPartKeptHatch" DestinationRect="0,0,10,10" SourceRect="0,0,10,10" Stretch="None" TileMode="Tile">
-      <DrawingBrush.Drawing>
-        <GeometryDrawing Geometry="M -2,10 L 10,-2">
-          <GeometryDrawing.Pen><Pen Brush="{DynamicResource NfcKeptStripeBrush}" Thickness="1" /></GeometryDrawing.Pen>
-        </GeometryDrawing>
-      </DrawingBrush.Drawing>
-    </DrawingBrush>
-  </Styles.Resources>
   <Style Selector="views|CtrlRamZoomBar, views|OutputLayoutBankSwitch, views|SharedInputHintRow">
     <Setter Property="FontFamily" Value="{DynamicResource NfcUiFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
@@ -45,7 +36,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryAddressBorderBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
-  <Style Selector="Button.layoutPartTarget, Button.layoutPartPosition, RadioButton.layoutPartBank">
+  <Style Selector="Button.layoutPartTarget, RadioButton.layoutPartBank">
     <Setter Property="MinWidth" Value="0" /><Setter Property="MinHeight" Value="0" />
     <Setter Property="Padding" Value="0" /><Setter Property="BorderThickness" Value="0" />
     <Setter Property="Background" Value="{DynamicResource NfcMemoryTrackBrush}" />
@@ -68,17 +59,11 @@
       </ControlTemplate>
     </Setter>
   </Style>
-  <Style Selector="Button.layoutPartPosition">
-    <Setter Property="MinHeight" Value="24" />
-    <!-- The outline keeps clear of the heading, which stays on the facts column. -->
-    <Setter Property="Margin" Value="-8,0" />
-    <Setter Property="Padding" Value="8,4" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
-    <Setter Property="HorizontalContentAlignment" Value="Left" />
-  </Style>
-  <Style Selector="Button.layoutPartTarget.selected /template/ Rectangle#PartOutline, Button.layoutPartTarget.highlighted /template/ Rectangle#PartOutline, Button.layoutPartTarget:focus-visible /template/ Rectangle#PartOutline, Button.layoutPartPosition:focus-visible /template/ Rectangle#PartOutline, RadioButton.layoutPartBank:focus-visible /template/ Rectangle#PartOutline">
+  <Style Selector="Button.layoutPartTarget.selected /template/ Rectangle#PartOutline, Button.layoutPartTarget.highlighted /template/ Rectangle#PartOutline, Button.layoutPartTarget:focus-visible /template/ Rectangle#PartOutline, RadioButton.layoutPartBank:focus-visible /template/ Rectangle#PartOutline">
     <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="Button.layoutPartSlice">
+    <Setter Property="Background" Value="Transparent" />
   </Style>
   <Style Selector="Button.layoutPartTiny">
     <Setter Property="MinWidth" Value="24" /><Setter Property="MinHeight" Value="24" />

@@ -6,6 +6,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -699,7 +700,7 @@ public sealed class StandardMergeCliCommandTests
     [Fact]
     public async Task StandardMergeBuildUsesDpLengthForDpPerspectiveGolden()
     {
-        GoldenCasePaths golden = LoadGoldenCase("51950-dp-256k");
+        GoldenCasePaths golden = LoadGoldenCase("51950", "51950-dp-256k");
         using var workspace = TempWorkspace.Create();
         string outputPath = workspace.PathFor("out.bin");
 
@@ -831,6 +832,64 @@ public sealed class StandardMergeCliCommandTests
         Assert.False(File.Exists(reportPath));
     }
 
+    /// <summary>Aliases retain each logical path, the stricter DP limit and any prior discovery capture.</summary>
+    [Fact]
+    public async Task FixedWorkflowReaderSharesOneBoundedCaptureWithinEachSelection()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        byte[] dp = new byte[0x40000];
+        dp[0] = 0x13;
+        string path = workspace.Write("shared.bin", dp);
+        string alias = Path.Combine(workspace.Root, ".", "shared.bin");
+        Dictionary<string, string> paths = new(StringComparer.Ordinal)
+        {
+            [CompositionAddressSpaceIds.TpInput] = path,
+            [CompositionAddressSpaceIds.DpInput] = alias,
+        };
+        CompositionHostServices host = BootstrapTestHost.Services;
+        CompiledAuthoringSelectionSnapshot selection = host.StandardMergeAuthoring.ResolveCapturedDpSelection(
+            "NT51950", dp, [.. paths.Keys], new AuthoringRevision(1));
+        ILocalFileStore files = DispatchProxy.Create<ILocalFileStore, CapturedCliProxy>();
+        CapturedCliProxy probe = (CapturedCliProxy)files;
+        probe.Target = host.LocalFiles;
+        List<long> limits = [];
+        probe.Intercept = (method, result, args) =>
+        {
+            if (method.Name == nameof(ILocalFileStore.ReadAsync))
+            {
+                limits.Add((long)args![1]!);
+            }
+            return result;
+        };
+
+        CancellationToken token = TestContext.Current.CancellationToken;
+        IReadOnlyList<CompiledAuthoringSelectedInput> inputs = await CliFixedWorkflowInputReader.ReadAsync(
+            files, selection, paths, null, token);
+        Assert.Equal([path, alias], inputs.Select(static input => input.SelectedPathHint));
+        Assert.Equal(0x40000L, Assert.Single(limits));
+
+        _ = workspace.Write("shared.bin", new byte[dp.Length + 1]);
+        inputs = await CliFixedWorkflowInputReader.ReadAsync(
+            files, selection, paths, (CompositionAddressSpaceIds.DpInput, dp), token);
+        Assert.Equal([CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.TpInput],
+            inputs.Select(static input => input.SlotId));
+        Assert.All(inputs, input => Assert.Equal(dp, input.Bytes!.Value.ToArray()));
+        _ = Assert.Single(limits);
+
+        try
+        {
+            _ = await CliFixedWorkflowInputReader.ReadAsync(files, selection, paths, null, token);
+            Assert.Fail("The shared file exceeds the DP limit.");
+        }
+        catch (CliFixedWorkflowInputReadException failure)
+        {
+            CompositionIssue issue = failure.ToIssue();
+            Assert.Equal(CompositionPlanningIssueCodes.InputArtifactReadFailed, issue.Code);
+            Assert.Equal(CompositionAddressSpaceIds.DpInput, issue.OperationId);
+            Assert.Equal("File length 262145 exceeds the 262144-byte limit.", issue.Message);
+        }
+    }
+
     /// <summary>The shared stable reader treats the decimal 100 MB resource ceiling as inclusive.</summary>
     [Fact]
     public async Task FixedWorkflowReaderAcceptsInclusiveDecimalHundredMegabyteBoundary()
@@ -876,15 +935,12 @@ public sealed class StandardMergeCliCommandTests
         await stream.FlushAsync(TestContext.Current.CancellationToken);
     }
 
-    private static GoldenCasePaths LoadGoldenCase(string caseId)
+    private static GoldenCasePaths LoadGoldenCase(string ic, string caseId)
     {
         string goldenRoot = CanonicalGoldenTestData.Root;
-        using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
-        JsonElement goldenCase = manifestDocument.RootElement.GetProperty("cases")
-            .EnumerateArray()
-            .Single(item =>
-                item.TryGetProperty("caseId", out JsonElement id) &&
-                string.Equals(id.GetString(), caseId, StringComparison.Ordinal));
+        using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge", caseIds: [caseId]);
+        JsonElement goldenCase = CanonicalGoldenTestData.SelectCase(
+            manifestDocument.RootElement.GetProperty("cases"), ic, caseId);
 
         JsonElement inputs = goldenCase.GetProperty("inputs");
         return new GoldenCasePaths(

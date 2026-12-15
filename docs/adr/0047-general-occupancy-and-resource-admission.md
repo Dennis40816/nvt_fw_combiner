@@ -1,11 +1,16 @@
 # ADR 0047: Application owns General occupancy and resource admission
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-07-30
 - Owners: Product owner + architecture owner
 - Amends: ADR 0005
 - Amended by: 2026-08-09 complete legacy-architecture retirement
 - Issue: #250
+
+2026-12-12 amendment (v3 item 19). General admission intersects the Application
+and Trusted Parent limits. [Saved Rule v2 inspection](../contracts/saved-composition-rule-v2.md#resource-limit-resolution)
+checks the document's access envelope separately. Saved Rules no longer enter
+General Merge Preview or Build. Occupancy and manual mapping rules are unchanged.
 
 2026-08-09 amendment: `GeneralAuthoringAdmissionResult`, its exact Parent
 authority, occupancy, and resource-admission semantics remain accepted. The

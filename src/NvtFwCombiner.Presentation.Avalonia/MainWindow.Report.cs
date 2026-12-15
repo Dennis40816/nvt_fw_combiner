@@ -2,6 +2,7 @@ using Avalonia.Interactivity;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -60,11 +61,11 @@ public sealed partial class MainWindow
         {
             IReadOnlyList<IStorageFile> files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = viewModel.Text.SelectLanguage("Load run report", "載入執行報告"),
+                Title = viewModel.Text.Get("LoadRunReportTitle"),
                 AllowMultiple = false,
                 FileTypeFilter =
                 [
-                    new FilePickerFileType(viewModel.Text.SelectLanguage("Run report JSON", "執行報告 JSON"))
+                    new FilePickerFileType(viewModel.Text.Get("RunReportJsonFileType"))
                 {
                     Patterns = ["*.json"],
                     MimeTypes = ["application/json"],
@@ -120,38 +121,33 @@ public sealed partial class MainWindow
         Action<long, long> progress,
         CancellationToken cancellationToken)
     {
+        ReportPresentationViewModel reports = viewModel.Reports;
         string? terminalDiagnostic = null;
         if (launchOptions.Issues.Count > 0)
         {
             terminalDiagnostic = string.Join(Environment.NewLine, launchOptions.Issues);
-            viewModel.Reports.LoadReportError("Startup arguments", terminalDiagnostic);
+            reports.LoadReportError(viewModel.Text.Get("ReportStartupArguments"), terminalDiagnostic);
         }
 
-        if (!string.IsNullOrWhiteSpace(launchOptions.ReportPath))
+        if (launchOptions.ReportPath is { } reportPath)
         {
-            ReportPublicationResult result = await viewModel.Reports.LoadReportFileAsync(
-                token => reportFiles.ReadTextAsync(
-                    launchOptions.ReportPath,
-                    MaximumStandaloneReportBytes,
-                    token,
+            RequireStartupPublication(await reports.LoadReportFileAsync(
+                token => reportFiles.ReadTextAsync(reportPath, MaximumStandaloneReportBytes, token,
                     update => ReportStartupFileProgress(progress, update, token)),
-                Path.GetFileName(launchOptions.ReportPath),
-                cancellationToken);
-            if (result.Outcome != ReportPublicationOutcome.Published)
-            {
-                RequireStartupPublication(result);
-            }
+                Path.GetFileName(reportPath), cancellationToken));
         }
 
-        if (launchOptions.OpenReport && viewModel.Reports.ShowReportCommand.CanExecute(null))
+        if (launchOptions.OpenReport)
         {
-            viewModel.Reports.ShowReportCommand.Execute(null);
-        }
-        else if (launchOptions.OpenReport)
-        {
-            terminalDiagnostic =
-                "--open-report requires a loaded report. Pass --load-report <path> or --report <path>.";
-            viewModel.Reports.LoadReportError("Startup report", terminalDiagnostic);
+            if (reports.ShowReportCommand.CanExecute(null))
+            {
+                reports.ShowReportCommand.Execute(null);
+            }
+            else
+            {
+                terminalDiagnostic = UiLaunchOptions.MissingReportMessage;
+                reports.LoadReportError(viewModel.Text.Get("ReportStartupSource"), terminalDiagnostic);
+            }
         }
 
         if (terminalDiagnostic is not null)
@@ -196,23 +192,15 @@ public sealed partial class MainWindow
 
     private static void ApplyLaunchPage(MainWindowViewModel viewModel, UiLaunchOptions launchOptions)
     {
-        switch (launchOptions.Page)
+        IRelayCommand? command = launchOptions.Page switch
         {
-            case ShellPage.Home:
-                viewModel.ShowHomeCommand.Execute(null);
-                break;
-            case ShellPage.Merge:
-                viewModel.ShowMergeCommand.Execute(null);
-                break;
-            case ShellPage.Replace:
-                viewModel.ShowReplaceCommand.Execute(null);
-                break;
-            case ShellPage.HexEditor:
-                viewModel.ShowHexEditorCommand.Execute(null);
-                break;
-            default:
-                break;
-        }
+            ShellPage.Home => viewModel.ShowHomeCommand,
+            ShellPage.Merge => viewModel.ShowMergeCommand,
+            ShellPage.Replace => viewModel.ShowReplaceCommand,
+            ShellPage.HexEditor => viewModel.ShowHexEditorCommand,
+            _ => null,
+        };
+        command?.Execute(null);
 
         if (launchOptions.OpenSettings)
         {

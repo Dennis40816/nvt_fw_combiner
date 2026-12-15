@@ -94,7 +94,7 @@ public sealed partial class CtrlRamWorkflowTests
         }
         MemoryCoverageLogicalItemViewModel[] multiSourceRegionItems =
         [
-            .. ReplaceRegionGroupBuilder.CreateCoverageGroups(
+            .. MemoryCoverageGroupContractTests.CreateCoverageGroups(
                     [
                         new MemoryCoverageSegmentViewModel(
                             "0x600-0x60F",
@@ -130,8 +130,7 @@ public sealed partial class CtrlRamWorkflowTests
                             sourceSlotId: "slot-b",
                             rangeStart: 0x620,
                             rangeEndExclusive: 0x630, logicalCoverageGroupId: "slot:slot-b"),
-                    ],
-                    ShellTextResources.For(ShellLanguage.English))
+                    ])
                 .SelectMany(static group => group.Items),
         ];
         Assert.Equal(
@@ -141,7 +140,7 @@ public sealed partial class CtrlRamWorkflowTests
                 .Order(StringComparer.Ordinal));
         MemoryCoverageLogicalItemViewModel[] sourceAndOutputItems =
         [
-            .. ReplaceRegionGroupBuilder.CreateCoverageGroups(
+            .. MemoryCoverageGroupContractTests.CreateCoverageGroups(
                     [
                         new MemoryCoverageSegmentViewModel(
                             "0x700-0x70F",
@@ -176,8 +175,7 @@ public sealed partial class CtrlRamWorkflowTests
                             regionId: "single-source-region",
                             rangeStart: 0x720,
                             rangeEndExclusive: 0x730, logicalCoverageGroupId: "region:single-source-region"),
-                    ],
-                    ShellTextResources.For(ShellLanguage.English))
+                    ])
                 .SelectMany(static group => group.Items),
         ];
         Assert.Equal(
@@ -204,7 +202,7 @@ public sealed partial class CtrlRamWorkflowTests
         {
             string sourceSlotId = $"replace-ctrlram-{role}";
             MemoryCoverageGroupViewModel noncontiguous = Assert.Single(
-                ReplaceRegionGroupBuilder.CreateCoverageGroups(
+                MemoryCoverageGroupContractTests.CreateCoverageGroups(
                 [
                     new MemoryCoverageSegmentViewModel(
                         "0x100-0x10F",
@@ -228,11 +226,10 @@ public sealed partial class CtrlRamWorkflowTests
                         sourceSlotId: sourceSlotId,
                         rangeStart: 0x200,
                         rangeEndExclusive: 0x210, logicalCoverageGroupId: $"slot:{sourceSlotId}"),
-                ],
-                ShellTextResources.For(ShellLanguage.English)));
+                ]));
             Assert.Equal(2, Assert.Single(noncontiguous.Items).Ranges.Count);
             MemoryCoverageGroupViewModel contiguous = Assert.Single(
-                ReplaceRegionGroupBuilder.CreateCoverageGroups(
+                MemoryCoverageGroupContractTests.CreateCoverageGroups(
                 [
                     new MemoryCoverageSegmentViewModel(
                         "0x300-0x30F",
@@ -256,12 +253,11 @@ public sealed partial class CtrlRamWorkflowTests
                         sourceSlotId: sourceSlotId,
                         rangeStart: 0x310,
                         rangeEndExclusive: 0x320, logicalCoverageGroupId: $"slot:{sourceSlotId}", addressSpaceId: "flash"),
-                ],
-                ShellTextResources.For(ShellLanguage.English)));
+                ]));
             Assert.Equal("0x00300-0x0031F", Assert.Single(Assert.Single(contiguous.Items).Ranges).AddressRangeLabel);
             MemoryCoverageGroupViewModel[] crossGroup =
             [
-                .. ReplaceRegionGroupBuilder.CreateCoverageGroups(
+                .. MemoryCoverageGroupContractTests.CreateCoverageGroups(
                 [
                     new MemoryCoverageSegmentViewModel(
                         "0x400-0x40F",
@@ -289,8 +285,7 @@ public sealed partial class CtrlRamWorkflowTests
                         displayGroup: ReplaceRegionGroup.Common,
                         rangeStart: 0x500,
                         rangeEndExclusive: 0x510, logicalCoverageGroupId: $"slot:{sourceSlotId}"),
-                ],
-                ShellTextResources.For(ShellLanguage.English)),
+                ]),
             ];
             MemoryCoverageLogicalItemViewModel crossGroupItem = Assert.Single(
                 crossGroup.SelectMany(static group => group.Items),
@@ -317,7 +312,7 @@ public sealed partial class CtrlRamWorkflowTests
 
         await viewModel.WorkflowSession.SetSlotFileAsync(
             "replace-base",
-            golden.ExpectedOutputPath(golden.CaseByIc("51923")),
+            golden.ExpectedOutputPath(golden.CaseByIc("51923", "nt51923-gen-flash")),
             TestContext.Current.CancellationToken);
         FirmwareSlotViewModel normalSlot = Assert.Single(
             viewModel.Replace.ReplaceSlots,
@@ -415,7 +410,7 @@ public sealed partial class CtrlRamWorkflowTests
         viewModel.WorkflowSession.SelectedNumber = "cascade";
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
         using var golden = StandardMergeGoldenManifest.Load();
-        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926"));
+        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
 
         Assert.Contains(viewModel.Replace.ReplaceSlots, slot =>
             slot.SlotId == "replace-ctrlram-vn" &&
@@ -501,12 +496,6 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("基底韌體", viewModel.Replace.ReplaceBaseSlot.Title);
         Assert.Equal("FlashCode / TP FW", viewModel.Replace.ReplaceBaseSlot.Subtitle);
         viewModel.SelectedLanguage = "English";
-
-        OpenReplace(viewModel, ExperienceIds.GeneralReplace);
-        Assert.Equal(ExperienceIds.GeneralReplace, viewModel.Replace.SelectedReplaceMode);
-        Assert.Equal("Base firmware (FlashCode)", viewModel.Replace.ReplaceBaseSlot.Title);
-        Assert.False(viewModel.Replace.ReplaceBaseSlot.HasSubtitle);
-        Assert.DoesNotContain("TP FW", viewModel.Replace.ReplaceBaseSlot.Title, StringComparison.Ordinal);
 
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
         Assert.Equal(ExperienceIds.CtrlRamReplace, viewModel.Replace.SelectedReplaceMode);

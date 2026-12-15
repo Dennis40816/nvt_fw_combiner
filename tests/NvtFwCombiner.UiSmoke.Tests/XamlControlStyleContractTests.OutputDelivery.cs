@@ -130,7 +130,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("AbCodeMergeMode => _abMergeSession", mergeState, StringComparison.Ordinal);
         Assert.Contains("GeneralMergeMode => _generalMergeSession", mergeState, StringComparison.Ordinal);
         Assert.Contains("CtrlRamReplaceMode => _ctrlRamReplaceSession", replaceState, StringComparison.Ordinal);
-        Assert.Contains("GeneralReplaceMode => _generalReplaceSession", replaceState, StringComparison.Ordinal);
         Assert.Contains("context.AcceptedSession", merge, StringComparison.Ordinal);
         Assert.Contains("context.AcceptedSession", replace, StringComparison.Ordinal);
         Assert.Contains("outputBundle: outputBundle", merge, StringComparison.Ordinal);

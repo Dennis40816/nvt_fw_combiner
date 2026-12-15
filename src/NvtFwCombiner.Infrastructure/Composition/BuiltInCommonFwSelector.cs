@@ -39,14 +39,35 @@ internal static class BuiltInCommonFwSelector
             return false;
         }
 
-        if (!BuiltInPostbuildProfileResolver.TryResolvePostbuildProfile(
-                icId,
-                BuiltInPostbuildProfileCatalog.GetProfiles(normalizedIcId),
-                hasCommonFwVersion,
+        IReadOnlyList<LegacyCombinerPostbuildProfile> profiles = BuiltInPostbuildProfileCatalog.GetProfiles(normalizedIcId);
+        if (profiles.Count == 0)
+        {
+            issue = new CompositionIssue(
+                CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildProfileMissing,
+                $"No legacy Combiner postbuild profile is registered for {icId}.",
+                "postbuild");
+            return false;
+        }
+
+        if (profiles.Count > 1 && !hasCommonFwVersion)
+        {
+            issue = new CompositionIssue(
+                CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnknown,
+                $"{icId} has multiple runtime postbuild profiles, but the base BIN FWConfig Common FW version could not be read.",
+                CompositionSlotIds.ReplaceBase);
+            return false;
+        }
+
+        if (!BuiltInPostbuildProfileCatalog.TrySelectProfileForCommonFwVersion(
+                normalizedIcId,
                 commonFwVersion,
                 out LegacyCombinerPostbuildProfile? postbuildProfile,
-                out issue))
+                out string? profileIssue))
         {
+            issue = new CompositionIssue(
+                CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnsupported,
+                profileIssue ?? $"No legacy Combiner postbuild profile is registered for {icId}.",
+                "postbuild");
             return false;
         }
 
@@ -82,15 +103,6 @@ internal static class BuiltInCommonFwSelector
         return !selected &&
             tpFlashMap is null &&
             BuiltInTpFlashMapCatalog.IcIds.Contains(IcIdentifier.Normalize(icId), StringComparer.Ordinal);
-    }
-
-    /// <summary>
-    /// Finds the TP flash map for a display that must stay available while an input is incomplete. A refusal
-    /// shows no map instead of an unverified one, except that an IC with exactly one map keeps it.
-    /// </summary>
-    internal static TpFlashMapProfile? FindTpFlashMap(string icId, string? commonFwVersion)
-    {
-        return FindTpFlashMap(icId, commonFwVersion, out _);
     }
 
     internal static TpFlashMapProfile? FindTpFlashMap(

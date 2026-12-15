@@ -123,7 +123,7 @@ public sealed partial class ShellNavigationSystemTests
     public async Task HiddenStandardMergeSelectionIsClearedBeforeLeavingMergeAsync()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
@@ -177,7 +177,6 @@ public sealed partial class ShellNavigationSystemTests
             slot.SlotId == "replace-ctrlram-normal").HasFile);
         Assert.True(viewModel.Replace.Inspection.State is WorkflowInspectionAttemptState.Succeeded);
 
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
         viewModel.ShowHomeCommand.Execute(null);
 
         Assert.True(viewModel.Navigation.IsNavigationClearConfirmationOpen);

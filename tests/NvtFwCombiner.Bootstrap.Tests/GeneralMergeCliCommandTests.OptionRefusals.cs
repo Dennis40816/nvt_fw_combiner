@@ -7,12 +7,26 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>General Merge CLI option refusal regressions.</summary>
 public sealed partial class GeneralMergeCliCommandTests
 {
+    /// <summary>Retired Saved Rule options use the standard unknown-option refusal.</summary>
+    [Theory]
+    [InlineData("preview", "--rule")]
+    [InlineData("preview", "--slot")]
+    [InlineData("build", "--rule")]
+    [InlineData("build", "--slot")]
+    public async Task GeneralMergeRejectsRetiredSavedRuleOptions(string action, string option)
+    {
+        CliRunResult result = await RunCliAsync(["general-merge", action, "--profile", "NT51926", option, "value"]);
+
+        Assert.Equal(64, result.ExitCode);
+        Assert.Equal($"error: unknown option '{option}'{Environment.NewLine}", result.Error);
+        Assert.Empty(result.Output);
+    }
+
     /// <summary>Repeated scalar options are refused before preparation or output publication.</summary>
     [Theory]
     [InlineData("--profile")]
     [InlineData("--size")]
     [InlineData("--fill")]
-    [InlineData("--rule")]
     [InlineData("--output")]
     [InlineData("--report")]
     [InlineData("--bundle-parent")]
@@ -40,7 +54,6 @@ public sealed partial class GeneralMergeCliCommandTests
     [Theory]
     [InlineData("--profile")]
     [InlineData("--mapping")]
-    [InlineData("--slot")]
     [InlineData("--bundle-name")]
     public async Task GeneralMergeRejectsOptionAsValueBeforeExecution(string option)
     {

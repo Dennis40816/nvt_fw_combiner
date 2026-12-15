@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text.Json;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.TestSupport;
@@ -7,7 +5,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>Behavioral coverage for the single public Launcher composition graph.</summary>
-public sealed class ManagedDistributionLauncherHostServicesTests
+public sealed partial class ManagedDistributionLauncherHostServicesTests
 {
     // Real-time bound on waiting for the resource callback: if the coordinator's work never reaches it, the
     // test fails with a TimeoutException instead of holding the shard until the CI job timeout.
@@ -469,29 +467,6 @@ public sealed class ManagedDistributionLauncherHostServicesTests
             Enum.GetValues<NvtFwCombiner.DistributionLauncher.DistributionLauncherExitCode>();
 
         Assert.Equal(values.Length, values.Select(static value => (int)value).Distinct().Count());
-    }
-
-    private static byte[] PayloadDescriptor(byte[] bootstrap, string launcherVersion = "1.0.3")
-    {
-        return JsonSerializer.SerializeToUtf8Bytes(new
-        {
-            schemaVersion = "1.0",
-            product = "NVT FW Combiner",
-            payloadKind = "distribution-launcher-bootstrap",
-            launcherSetupProtocolVersion = 1,
-            launcherVersion,
-            runtimeIdentifier = "win-x64",
-            sourceCommit = new string('c', 40),
-            bootstrap = new
-            {
-                resourceName = ManagedDistributionLauncherHostServices.BootstrapResourceName,
-                installedFileName = "NvtFwCombiner.Bootstrap.exe",
-                size = bootstrap.LongLength,
-                sha256 = Convert.ToHexStringLower(SHA256.HashData(bootstrap)),
-                versionManagementProtocolVersion = 1,
-                sourceCommit = new string('c', 40),
-            },
-        });
     }
 
     private static MemoryStream? OpenResource(

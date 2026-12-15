@@ -40,7 +40,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task Nt51951HistoricalAcceptedInputChecksReachPreviewAndBuild(string scenario, string? warning)
         {
             ArgumentNullException.ThrowIfNull(scenario);
-            using TempWorkspace workspace = TempWorkspace.Create("nt51951-input-checks");
+            using var workspace = TempWorkspace.Create("nt51951-input-checks");
             Dictionary<string, byte[]> bytes = Nt51951CheckInputs(scenario);
             Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
             if (scenario == "uppercase-extension")
@@ -63,12 +63,12 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.All(session.InputSlotStatuses, static status => Assert.False(status.BlocksBuild));
             Assert.DoesNotContain(session.InputSlotStatuses, static status => status.SlotId == "ldc-input" && status.SelectedPathHint is not null);
             CompositionRunResult preview = await host.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(session, paths, false),
+                new AcceptedCompositionExecutionRequest(session, false),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             string output = workspace.PathFor(preview.OutputFileName);
             Assert.False(File.Exists(output));
             CompositionRunResult build = await host.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(session, paths, true, outputPath: output),
+                new AcceptedCompositionExecutionRequest(session, true, outputPath: output),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
             Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
@@ -100,7 +100,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(scenario);
             ArgumentNullException.ThrowIfNull(issueCode);
-            using TempWorkspace workspace = TempWorkspace.Create("nt51951-input-refusals");
+            using var workspace = TempWorkspace.Create("nt51951-input-refusals");
             Dictionary<string, byte[]> bytes = Nt51951CheckInputs(scenario);
             Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
             string slot = scenario == "dp-extension" ? "dp-input" : "tp-input";
@@ -124,14 +124,14 @@ public sealed partial class IcRuleRouteComparisonTests
                 Assert.Equal(expectedFindings,
                     Nt51951Findings(Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot)));
             }
-            await AssertNt51951ActionsBlockedAsync(host, prepared, paths, workspace);
+            await AssertNt51951ActionsBlockedAsync(host, prepared, workspace);
         }
 
         /// <summary>No selected input can produce either an executable Preview request or a Build request.</summary>
         [Fact]
         public async Task Nt51951HistoricalNoSelectedInputChecksBlockPreviewAndBuild()
         {
-            using TempWorkspace workspace = TempWorkspace.Create("nt51951-no-inputs");
+            using var workspace = TempWorkspace.Create("nt51951-no-inputs");
             CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
             AuthoringSessionState session = new(ExperienceIds.StandardMerge);
 
@@ -140,7 +140,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Equal("inputs", exception.ParamName);
             Assert.Null(session.CurrentSnapshot);
-            AssertNt51951RequestsRequireSnapshot(session.CurrentSnapshot, [], workspace);
+            AssertNt51951RequestsRequireSnapshot(session.CurrentSnapshot, workspace);
             Assert.False(File.Exists(workspace.PathFor("result.bin")));
         }
 
@@ -175,7 +175,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task Nt51951HistoricalChangedFileRefusesBuildAndPreservesPreview(string slot)
         {
             ArgumentNullException.ThrowIfNull(slot);
-            using TempWorkspace workspace = TempWorkspace.Create("nt51951-changed-input");
+            using var workspace = TempWorkspace.Create("nt51951-changed-input");
             Dictionary<string, byte[]> bytes = Nt51951CheckInputs("baseline");
             Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
             CompiledAuthoringSelectedInput[] inputs = [.. paths.Select(pair =>
@@ -186,7 +186,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
             ActiveSessionSnapshot session = Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot);
             CompositionRunResult before = await host.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(session, paths, false),
+                new AcceptedCompositionExecutionRequest(session, false),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             // Change a byte inside the copied range: TP output copies [0xA000, 0x37000), DP output copies from offset 0.
             int changedOffset = slot == "tp-input" ? 0xA000 : 0;
@@ -194,10 +194,10 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(paths[slot], workspace.Write(Path.GetRelativePath(workspace.Root, paths[slot]), bytes[slot]));
 
             CompositionRunResult after = await host.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(session, paths, false),
+                new AcceptedCompositionExecutionRequest(session, false),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-                host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, paths, true,
+                host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, true,
                     outputPath: workspace.PathFor("result.bin")), new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken).AsTask());
 
@@ -220,7 +220,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task Nt51951HistoricalRequiredInputChecksBlockPreviewAndBuild(string slot, bool unreadable)
         {
             ArgumentNullException.ThrowIfNull(slot);
-            using TempWorkspace workspace = TempWorkspace.Create("nt51951-required-inputs");
+            using var workspace = TempWorkspace.Create("nt51951-required-inputs");
             Dictionary<string, byte[]> bytes = Nt51951CheckInputs("baseline");
             Dictionary<string, string> paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
             CompiledAuthoringSelectedInput[] inputs = [.. paths.Where(pair => unreadable || pair.Key != slot)
@@ -237,7 +237,7 @@ public sealed partial class IcRuleRouteComparisonTests
             {
                 Assert.Equal(["input.inspection.source-unreadable"], prepared.Issues.Select(static issue => issue.Code));
             }
-            await AssertNt51951ActionsBlockedAsync(host, prepared, paths, workspace);
+            await AssertNt51951ActionsBlockedAsync(host, prepared, workspace);
         }
 
         /// <summary>Empty payloads retain the historical exception rather than falsely accepting an input.</summary>
@@ -247,7 +247,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public async Task Nt51951HistoricalEmptyInputChecksRejectPayload(string scenario)
         {
             ArgumentNullException.ThrowIfNull(scenario);
-            using TempWorkspace workspace = TempWorkspace.Create("nt51951-empty-inputs");
+            using var workspace = TempWorkspace.Create("nt51951-empty-inputs");
             Dictionary<string, byte[]> bytes = Nt51951CheckInputs(scenario);
             CompiledAuthoringSelectedInput[] inputs = [.. bytes.Select(pair =>
                 new CompiledAuthoringSelectedInput(pair.Key, pair.Key + ".bin", pair.Value))];
@@ -256,7 +256,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             _ = Assert.Throws<ArgumentException>(() => host.StandardMergeAuthoring.PrepareSession(session, "NT51951", inputs));
 
-            await AssertNt51951SnapshotActionsBlockedAsync(host, session.CurrentSnapshot, [], workspace);
+            await AssertNt51951SnapshotActionsBlockedAsync(host, session.CurrentSnapshot, workspace);
         }
 
         /// <summary>Repeated singleton selections fail before a session can authorize execution.</summary>
@@ -267,7 +267,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(slot);
             Dictionary<string, byte[]> bytes = Nt51951CheckInputs("baseline");
-            using TempWorkspace workspace = TempWorkspace.Create("nt51951-duplicate-inputs");
+            using var workspace = TempWorkspace.Create("nt51951-duplicate-inputs");
             CompiledAuthoringSelectedInput selected = new(slot, slot + ".bin", bytes[slot]);
             CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
             AuthoringSessionState session = new(ExperienceIds.StandardMerge);
@@ -277,7 +277,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Equal("inputs", exception.ParamName);
             Assert.Null(session.CurrentSnapshot);
-            AssertNt51951RequestsRequireSnapshot(session.CurrentSnapshot, [], workspace);
+            AssertNt51951RequestsRequireSnapshot(session.CurrentSnapshot, workspace);
         }
     }
 
@@ -289,43 +289,43 @@ public sealed partial class IcRuleRouteComparisonTests
     }
 
     private static async Task AssertNt51951ActionsBlockedAsync(CompositionHostServices host,
-        CompiledAuthoringSessionPreparation prepared, Dictionary<string, string> paths, TempWorkspace workspace)
+        CompiledAuthoringSessionPreparation prepared, TempWorkspace workspace)
     {
         if (prepared.Snapshot is null)
         {
             Assert.Null(prepared.Selection.Catalog.Routes.SingleOrDefault()?.ExactCapability);
         }
-        await AssertNt51951SnapshotActionsBlockedAsync(host, prepared.Snapshot, paths, workspace);
+        await AssertNt51951SnapshotActionsBlockedAsync(host, prepared.Snapshot, workspace);
     }
 
     private static async Task AssertNt51951SnapshotActionsBlockedAsync(CompositionHostServices host,
-        ActiveSessionSnapshot? session, Dictionary<string, string> paths, TempWorkspace workspace)
+        ActiveSessionSnapshot? session, TempWorkspace workspace)
     {
         if (session is not null)
         {
             Assert.False(session.HasCurrentInputInspection);
             _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                _ = await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, paths, false),
+                _ = await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, false),
                     new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                _ = await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, paths, true,
+                _ = await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, true,
                     outputPath: workspace.PathFor("result.bin")), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         }
         else
         {
-            AssertNt51951RequestsRequireSnapshot(session, paths, workspace);
+            AssertNt51951RequestsRequireSnapshot(session, workspace);
         }
         Assert.False(File.Exists(workspace.PathFor("result.bin")));
     }
 
     private static void AssertNt51951RequestsRequireSnapshot(ActiveSessionSnapshot? snapshot,
-        Dictionary<string, string> paths, TempWorkspace workspace)
+        TempWorkspace workspace)
     {
         // Without a snapshot, both actions are refused at request admission, before ExecuteAsync.
         ArgumentNullException preview = Assert.Throws<ArgumentNullException>(() =>
-            new AcceptedCompositionExecutionRequest(snapshot!, paths, false));
+            new AcceptedCompositionExecutionRequest(snapshot!, false));
         ArgumentNullException build = Assert.Throws<ArgumentNullException>(() =>
-            new AcceptedCompositionExecutionRequest(snapshot!, paths, true,
+            new AcceptedCompositionExecutionRequest(snapshot!, true,
                 outputPath: workspace.PathFor("result.bin")));
         Assert.Equal("acceptedSession", preview.ParamName);
         Assert.Equal("acceptedSession", build.ParamName);
@@ -334,7 +334,7 @@ public sealed partial class IcRuleRouteComparisonTests
     private static Dictionary<string, byte[]> Nt51951CheckInputs(string scenario)
     {
         Dictionary<string, byte[]> bytes = V2StandardMergeGoldenTestSupport.ReadInputs(
-            V2StandardMergeGoldenTestSupport.ReadGoldenCase("51951").GetProperty("inputs"));
+            V2StandardMergeGoldenTestSupport.ReadGoldenCase("51951", "51951-dp-512k").GetProperty("inputs"));
         byte[] tp = bytes["tp-input"];
         // Frozen TP-input coordinates from 742052913d5eb0526beac318bd1a6afe320f5f12:
         // profile end flag [0x36FFC, 0x37000), Backup start 0x36000;

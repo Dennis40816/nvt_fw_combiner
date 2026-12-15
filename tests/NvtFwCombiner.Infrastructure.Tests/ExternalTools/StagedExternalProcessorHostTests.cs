@@ -2,6 +2,7 @@
 
 using System.Diagnostics;
 using System.Security.Cryptography;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Contracts.ExternalTools;
@@ -27,12 +28,11 @@ public sealed class StagedExternalProcessorHostTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-staged-host");
         MutationRunner runner = new(changedOffset);
         StagedExternalProcessorHost host = CreateHost(workspace, runner);
-        ExternalProcessorRequest request = CreateRequest(postbuild, []);
+        ExternalProcessorRequest request = CreateRequest(postbuild, [new ByteRange(2, 3)]);
         byte[] expected = new byte[8];
         expected[changedOffset] = 0x7B;
 
-        ExternalProcessorResult result = await host.TransformAsync(
-            "legacy-combiner", request, [new ByteRange(2, 3)], TestContext.Current.CancellationToken);
+        ExternalProcessorResult result = await host.TransformAsync(request, TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
         Assert.Equal(expected, result.OutputBytes.ToArray());
@@ -43,7 +43,7 @@ public sealed class StagedExternalProcessorHostTests
         Assert.False(Directory.Exists(Path.Combine(workspace.Root, "staging", request.RunId)));
     }
 
-    /// <summary>The preceding byte and endExclusive byte are rejected even when the request permits the full image.</summary>
+    /// <summary>The preceding byte and endExclusive byte are rejected for both command forms.</summary>
     [Theory]
     [InlineData(false, 1, "External processor changed bytes outside declared write ranges.")]
     [InlineData(false, 5, "External processor changed bytes outside declared write ranges.")]
@@ -54,10 +54,9 @@ public sealed class StagedExternalProcessorHostTests
         using TempWorkspace workspace = TempWorkspace.Create("nfc-staged-host");
         MutationRunner runner = new(changedOffset);
         StagedExternalProcessorHost host = CreateHost(workspace, runner);
-        ExternalProcessorRequest request = CreateRequest(postbuild, [new ByteRange(0, 8)]);
+        ExternalProcessorRequest request = CreateRequest(postbuild, [new ByteRange(2, 3)]);
 
-        ExternalProcessorResult result = await host.TransformAsync(
-            "legacy-combiner", request, [new ByteRange(2, 3)], TestContext.Current.CancellationToken);
+        ExternalProcessorResult result = await host.TransformAsync(request, TestContext.Current.CancellationToken);
 
         Assert.False(result.Succeeded);
         Assert.True(result.OutputBytes.IsEmpty);
@@ -85,9 +84,7 @@ public sealed class StagedExternalProcessorHostTests
         expected[changedOffset] = 0x7B;
 
         ExternalProcessorResult result = await host.TransformAsync(
-            "legacy-combiner",
-            CreateRequest(false, []),
-            [new ByteRange(0, 1), new ByteRange(7, 1)],
+            CreateRequest(false, [new ByteRange(0, 1), new ByteRange(7, 1)]),
             TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
@@ -105,7 +102,7 @@ public sealed class StagedExternalProcessorHostTests
         StagedExternalProcessorHost host = CreateHost(workspace, runner);
 
         ExternalProcessorResult result = await host.TransformAsync(
-            "legacy-combiner", CreateRequest(false, [new ByteRange(0, 8)]), [], TestContext.Current.CancellationToken);
+            CreateRequest(false, []), TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
         Assert.Equal(new byte[8], result.OutputBytes.ToArray());
@@ -129,7 +126,7 @@ public sealed class StagedExternalProcessorHostTests
         ExternalProcessStartInfo invocation = Assert.IsType<ExternalProcessStartInfo>(runner.StartInfo);
         Assert.Null(invocation.EnvironmentOverride);
         Assert.Equal(TimeSpan.FromSeconds(5), invocation.Timeout);
-        ProcessStartInfo actual = SystemExternalProcessRunner.CreateProcessStartInfo(invocation);
+        ProcessStartInfo actual = CoreProcessHooks.CreateProcessStartInfo(invocation);
         ProcessStartInfo inherited = new();
         Assert.Equal(
             inherited.Environment.OrderBy(pair => pair.Key, StringComparer.Ordinal),

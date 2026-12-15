@@ -1,4 +1,5 @@
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -102,7 +103,7 @@ internal sealed class V2RuntimeReferenceReplacePostbuildPolicy
     internal string UnexpectedPlacementIssueCode { get; }
 }
 
-/// <summary>Typed map-bound General Replace overlay containing only input lengths and explicit half-open mappings.</summary>
+/// <summary>Typed CtrlRAM reference request with explicit mappings and declared postbuild authority.</summary>
 internal sealed class V2RuntimeReferenceReplaceCompileRequest : V2ExplicitMappingCompileRequest
 {
     internal V2RuntimeReferenceReplaceCompileRequest(

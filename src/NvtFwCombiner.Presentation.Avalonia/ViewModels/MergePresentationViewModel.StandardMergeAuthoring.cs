@@ -27,46 +27,14 @@ internal sealed partial class MergePresentationViewModel
     internal IReadOnlyDictionary<string, AuthoringSlotInspectionLease>
         BeginStandardMergeSlotInspections(IEnumerable<FirmwareSlotViewModel> slots)
     {
-        ArgumentNullException.ThrowIfNull(slots);
-        if (!IsNormalMergeModeSelected)
-        {
-            return new Dictionary<string, AuthoringSlotInspectionLease>(StringComparer.Ordinal);
-        }
-
-        CompiledAuthoringSelectionSnapshot projection =
-            ResolveStandardMergeAuthoringSnapshot();
-        AuthoringSessionTransitionResult activated =
-            _standardMergeSession.Activate(projection);
-        ApplyStandardMergeReadiness(projection);
-        SyncStandardMergeMembership(activated.Snapshot);
-        return !activated.Succeeded
-            ? EmptyInspectionLeases()
-            : BeginInputInspections(
-                _standardMergeSession,
-                activated.Snapshot!,
-                slots,
-                static slot => slot.AddressSpaceId);
+        return BeginInputInspections(_standardMergeSession, slots);
     }
 
     internal bool TryCompleteStandardMergeInputBatch(
         IReadOnlyList<FirmwareInspectionItemRequest> items,
         IReadOnlyDictionary<string, FirmwareInspectionSnapshot> inspections)
     {
-        FirmwareInspectionItemRequest[] selected =
-        [
-            .. items.Where(static item => item.StandardMergeAddressSpaceId is not null),
-        ];
-        bool completed = TryCompleteInputBatch(
-            _standardMergeSession,
-            selected,
-            inspections,
-            static item => item.InspectionLease,
-            out ActiveSessionSnapshot? snapshot);
-        if (completed && selected.Length > 0)
-        {
-            SyncStandardMergeMembership(snapshot);
-        }
-        return completed;
+        return TryCompleteInputBatch(_standardMergeSession, items, inspections);
     }
 
     internal void RefreshStandardMergeAuthoringState()
@@ -83,93 +51,92 @@ internal sealed partial class MergePresentationViewModel
             return;
         }
 
-        CompiledAuthoringSelectionSnapshot projection =
-            ResolveStandardMergeAuthoringSnapshot();
-        AuthoringSessionTransitionResult activated =
-            _standardMergeSession.Activate(projection);
-        ApplyStandardMergeReadiness(projection);
-        SyncStandardMergeMembership(activated.Snapshot);
+        _ = ActivateMergeInputs(_standardMergeSession, ResolveStandardMergeAuthoringSnapshot());
     }
 
     internal void RelocalizeStandardMergeReadiness()
     {
         if (IsNormalMergeModeSelected && _standardMergeSession.CurrentSnapshot is { } snapshot)
         {
-            ApplyInputReadiness(
-                StandardMergeSlots,
-                snapshot.InputSelectionReadiness,
-                static slot => slot.AddressSpaceId);
+            ApplyInputReadiness(_standardMergeSession, snapshot.InputSelectionReadiness);
         }
     }
 
     private CompiledAuthoringSelectionSnapshot ResolveStandardMergeAuthoringSnapshot()
     {
-        return ResolveStandardMergeAuthoringSnapshot(SelectedIc);
-    }
-
-    private CompiledAuthoringSelectionSnapshot ResolveStandardMergeAuthoringSnapshot(
-        string icId)
-    {
-        if (string.Equals(_preparedStandardMergeIc, icId, StringComparison.Ordinal) &&
-            _preparedStandardMergeSnapshot is not null)
+        if (_preparedStandardMerge is { } prepared && prepared.Ic == SelectedIc)
         {
-            CompiledAuthoringSelectionSnapshot prepared = _preparedStandardMergeSnapshot;
-            _preparedStandardMergeIc = null;
-            _preparedStandardMergeSnapshot = null;
-            return prepared;
+            _preparedStandardMerge = null;
+            return prepared.Snapshot;
         }
-
-        return ResolveStandardMergeAuthoringSnapshotCore(icId);
+        return ResolveStandardMergeAuthoringSnapshotCore(SelectedIc);
     }
 
     private CompiledAuthoringSelectionSnapshot ResolveStandardMergeAuthoringSnapshotCore(
         string icId)
     {
-        string[] selectedSlotIds =
-        [
-            .. StandardMergeSlots
-                .Where(static slot => slot.HasFile)
-                .Select(static slot => slot.AddressSpaceId)
-                .Where(static slotId => slotId is not null)
-                .Select(static slotId => slotId!),
-        ];
-        Dictionary<string, FileStamp> accepted = AcceptedInputStamps(
-            _standardMergeSession,
-            StandardMergeSlots,
-            static slot => slot.AddressSpaceId);
         return _compositionServices.StandardMergeAuthoring.GetAuthoringSnapshot(
-            icId,
-            selectedSlotIds,
-            accepted,
-            StandardMergeAuthoringRevision,
-            _standardMergeSession.CurrentSnapshot);
+            icId, SelectedInputIds(_standardMergeSession), AcceptedInputStamps(_standardMergeSession),
+            StandardMergeAuthoringRevision, _standardMergeSession.CurrentSnapshot);
     }
 
-    private void ApplyStandardMergeReadiness(CompiledAuthoringSelectionSnapshot projection)
+    private IEnumerable<FirmwareSlotViewModel> InputSlots(AuthoringSessionState session)
     {
-        ApplyInputReadiness(StandardMergeSlots, projection.Slots, static slot => slot.AddressSpaceId);
+        return session.WorkflowId == AbCodeMergeMode ? AbMergeSlots : StandardMergeSlots;
     }
 
-    private void SyncStandardMergeMembership(ActiveSessionSnapshot? snapshot)
+    // AB definitions use logical slot IDs. Standard definitions use address spaces.
+    private static string? InputId(AuthoringSessionState session, FirmwareSlotViewModel slot)
     {
-        SyncInputMembership(snapshot, StandardMergeSlots, static slot => slot.AddressSpaceId);
+        return session.WorkflowId == AbCodeMergeMode ? slot.SlotId : slot.AddressSpaceId;
     }
 
-    private static Dictionary<string, AuthoringSlotInspectionLease> BeginInputInspections(
-        AuthoringSessionState session,
-        ActiveSessionSnapshot snapshot,
-        IEnumerable<FirmwareSlotViewModel> slots,
-        Func<FirmwareSlotViewModel, string?> inputId)
+    private string[] SelectedInputIds(AuthoringSessionState session)
     {
-        var members = snapshot.Slots.Select(static slot => slot.DefinitionId)
+        return [.. InputSlots(session).Where(static slot => slot.HasFile).Select(slot => InputId(session, slot)).OfType<string>()];
+    }
+
+    private Dictionary<string, FileStamp> AcceptedInputStamps(AuthoringSessionState session)
+    {
+        FirmwareSlotViewModel[] candidates = [.. InputSlots(session)];
+        return session.CurrentSnapshot?.Slots.Where(slot => slot.FileStamp is not null &&
+                candidates.Any(candidate => InputId(session, candidate) == slot.DefinitionId &&
+                    candidate.FilePath == slot.SelectedPath))
+            .ToDictionary(static slot => slot.DefinitionId, static slot => slot.FileStamp!.Value,
+                StringComparer.Ordinal) ?? [];
+    }
+
+    private AuthoringSessionTransitionResult ActivateMergeInputs(
+        AuthoringSessionState session, CompiledAuthoringSelectionSnapshot projection)
+    {
+        bool ab = session.WorkflowId == AbCodeMergeMode;
+        AuthoringSessionTransitionResult activated = ab
+            ? session.Activate(projection.Catalog)
+            : session.Activate(projection);
+        ApplyInputReadiness(session, projection.Slots);
+        if (ab) { ApplyBlockedAbInspections(); }
+        SyncInputMembership(session, activated.Snapshot);
+        return activated;
+    }
+
+    private Dictionary<string, AuthoringSlotInspectionLease> BeginInputInspections(
+        AuthoringSessionState session, IEnumerable<FirmwareSlotViewModel> slots)
+    {
+        ArgumentNullException.ThrowIfNull(slots);
+        if (session.WorkflowId != SelectedMergeMode) { return EmptyInspectionLeases(); }
+
+        bool ab = session.WorkflowId == AbCodeMergeMode;
+        if (ab) { ClearAbMergeActionReadiness(); }
+        AuthoringSessionTransitionResult activated = ActivateMergeInputs(session,
+            ab ? ResolveAbMergeAuthoringSnapshot() : ResolveStandardMergeAuthoringSnapshot());
+        if (!activated.Succeeded) { return EmptyInspectionLeases(); }
+
+        var members = activated.Snapshot!.Slots.Select(static slot => slot.DefinitionId)
             .ToHashSet(StringComparer.Ordinal);
         var selections = slots
-            .Where(slot => slot.FilePath is not null && inputId(slot) is { } id && members.Contains(id))
-            .ToDictionary(slot => inputId(slot)!, static slot => slot.FilePath!, StringComparer.Ordinal);
-        if (selections.Count == 0)
-        {
-            return EmptyInspectionLeases();
-        }
+            .Where(slot => slot.FilePath is not null && InputId(session, slot) is { } id && members.Contains(id))
+            .ToDictionary(slot => InputId(session, slot)!, static slot => slot.FilePath!, StringComparer.Ordinal);
+        if (selections.Count == 0) { return EmptyInspectionLeases(); }
 
         AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(selections);
         return started.Succeeded
@@ -177,62 +144,44 @@ internal sealed partial class MergePresentationViewModel
             : EmptyInspectionLeases();
     }
 
-    private static bool TryCompleteInputBatch(
+    private bool TryCompleteInputBatch(
         AuthoringSessionState session,
-        FirmwareInspectionItemRequest[] selected,
-        IReadOnlyDictionary<string, FirmwareInspectionSnapshot> inspections,
-        Func<FirmwareInspectionItemRequest, AuthoringSlotInspectionLease?> selectLease,
-        out ActiveSessionSnapshot? snapshot,
-        Func<AuthoringCapabilityCatalogSnapshot, IReadOnlyList<AuthoringSlotInspectionLease>,
-            IReadOnlyDictionary<string, AuthoringInputSlotStatus>, AuthoringSessionTransitionResult>? complete = null)
+        IReadOnlyList<FirmwareInspectionItemRequest> items,
+        IReadOnlyDictionary<string, FirmwareInspectionSnapshot> inspections)
     {
-        snapshot = session.CurrentSnapshot;
-        if (selected.Length == 0)
-        {
-            return true;
-        }
+        bool ab = session.WorkflowId == AbCodeMergeMode;
+        FirmwareInspectionItemRequest[] selected = [.. items.Where(item =>
+            (ab ? item.AbMergeAddressSpaceId : item.StandardMergeAddressSpaceId) is not null)];
+        if (selected.Length == 0) { return true; }
 
         FirmwareInspectionSnapshot[] results = [.. selected.Select(item => inspections[item.SlotId])];
-        AuthoringCapabilityCatalogSnapshot? catalog = results[0].InputSlotCatalog;
-        AuthoringSlotInspectionLease?[] leases = [.. selected.Select(selectLease)];
-        if (catalog is null || leases.Any(static lease => lease is null) || results.Any(
-                static result => result.InputSlotCatalog is null || result.InputSlotStatus is null))
+        if (results[0].InputSlotCatalog is not { } catalog ||
+            selected.Any(static item => item.InspectionLease is null) ||
+            results.Any(static result => result.InputSlotCatalog is null || result.InputSlotStatus is null))
         {
             return false;
         }
 
-        complete ??= (target, sourceLeases, statuses) => session.TryCompleteSlotFileInspectionBatch(target, sourceLeases, statuses);
-        AuthoringSessionTransitionResult completed = complete(
-            catalog,
-            [.. leases.Select(static lease => lease!)],
-            results.ToDictionary(static result => result.InputSlotStatus!.SlotId,
-                static result => result.InputSlotStatus!, StringComparer.Ordinal));
-        snapshot = completed.Snapshot;
-        return completed.Succeeded;
-    }
+        AuthoringSlotInspectionLease[] leases = [.. selected.Select(static item => item.InspectionLease!)];
+        Dictionary<string, AuthoringInputSlotStatus> statuses = results.ToDictionary(static result => result.InputSlotStatus!.SlotId,
+            static result => result.InputSlotStatus!, StringComparer.Ordinal);
+        AuthoringSessionTransitionResult completed = ab
+            ? _compositionServices.AbMergeAuthoring.AdoptInspectedBatch(session, catalog, leases, statuses)
+            : session.TryCompleteSlotFileInspectionBatch(catalog, leases, statuses);
+        if (!completed.Succeeded) { return false; }
 
-    private static Dictionary<string, FileStamp> AcceptedInputStamps(
-        AuthoringSessionState session,
-        IEnumerable<FirmwareSlotViewModel> slots,
-        Func<FirmwareSlotViewModel, string?> inputId)
-    {
-        FirmwareSlotViewModel[] candidates = [.. slots];
-        return session.CurrentSnapshot?.Slots.Where(slot => slot.FileStamp is not null &&
-                candidates.Any(candidate => StringComparer.Ordinal.Equals(inputId(candidate), slot.DefinitionId) &&
-                    StringComparer.Ordinal.Equals(candidate.FilePath, slot.SelectedPath)))
-            .ToDictionary(static slot => slot.DefinitionId, static slot => slot.FileStamp!.Value,
-                StringComparer.Ordinal) ?? [];
+        if (ab) { OutputLayout.AcceptInputs(AbCodeMergeMode); }
+        SyncInputMembership(session, completed.Snapshot);
+        return true;
     }
 
     private void ApplyInputReadiness(
-        IEnumerable<FirmwareSlotViewModel> slots,
-        IReadOnlyList<InputSelectionMemberReadiness> readiness,
-        Func<FirmwareSlotViewModel, string?> inputId)
+        AuthoringSessionState session, IReadOnlyList<InputSelectionMemberReadiness> readiness)
     {
-        foreach (FirmwareSlotViewModel slot in slots)
+        foreach (FirmwareSlotViewModel slot in InputSlots(session))
         {
             InputSelectionMemberReadiness? member = readiness.SingleOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(candidate.SlotId, inputId(slot)));
+                StringComparer.Ordinal.Equals(candidate.SlotId, InputId(session, slot)));
             if (member is null)
             {
                 slot.ClearSelectionReadiness();
@@ -246,15 +195,12 @@ internal sealed partial class MergePresentationViewModel
         }
     }
 
-    private static void SyncInputMembership(
-        ActiveSessionSnapshot? snapshot,
-        IEnumerable<FirmwareSlotViewModel> slots,
-        Func<FirmwareSlotViewModel, string?> inputId)
+    private void SyncInputMembership(AuthoringSessionState session, ActiveSessionSnapshot? snapshot)
     {
         var members = (snapshot?.Slots ?? []).Select(static slot => slot.DefinitionId)
             .ToHashSet(StringComparer.Ordinal);
-        foreach (FirmwareSlotViewModel slot in slots.Where(slot =>
-                     inputId(slot) is { } id && !members.Contains(id)))
+        foreach (FirmwareSlotViewModel slot in InputSlots(session).Where(slot =>
+                     InputId(session, slot) is { } id && !members.Contains(id)))
         {
             slot.FilePath = null;
             slot.SetFirmwareFacts([]);

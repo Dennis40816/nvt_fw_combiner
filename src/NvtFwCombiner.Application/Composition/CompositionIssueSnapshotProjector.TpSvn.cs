@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -26,19 +25,13 @@ public static partial class CompositionIssueSnapshotProjector
         {
             throw new ArgumentException("TP SVN inputs require the accepted session's complete authoring scope.", nameof(identity));
         }
-        bool general = session.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.GeneralReplace;
-        ResolvedCapability? capability = session.ExactCapability;
-        if (capability is null || capability.Identity.WorkflowId != session.WorkflowId ||
-            capability.Identity.RouteId != session.SelectedRouteId || capability.ResolutionToken != session.ResolutionToken ||
-            capability.CapabilityFingerprint != session.CapabilityFingerprint ||
-            capability.CompiledComposition.CompilationFingerprint != session.CompilationFingerprint)
-        {
-            throw new ArgumentException("TP SVN inputs require the accepted session's exact capability.", nameof(session));
-        }
+        bool general = session.WorkflowId == ExperienceIds.GeneralMerge;
         if (general && session.InputSlotStatuses.Count == 0)
         {
             // GeneralSelectedFileInspection owns General captures; there is no TP SVN producer or slot inspection publication.
-            return Array.AsReadOnly<CompositionIssueTpSvnInput>([]);
+            return session.MatchingCapability is not null
+                ? Array.AsReadOnly<CompositionIssueTpSvnInput>([])
+                : throw new ArgumentException("TP SVN inputs require the accepted session's exact capability.", nameof(session));
         }
         if (session.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection) is null || session.InputSlotStatuses.Count == 0 ||
             session.InputSlotStatuses.Count != session.Slots.Count(static slot => slot.SelectedPath is not null))

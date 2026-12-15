@@ -1,6 +1,4 @@
 using NvtFwCombiner.Application.MemoryLayout;
-using NvtFwCombiner.Bootstrap;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -9,42 +7,6 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Surviving Replace workflows and Standard DP perspective smoke coverage.</summary>
 public sealed partial class ReplaceSurfaceCompatibilityTests
 {
-    /// <summary>General Replace retains readable coverage ranges through the shared display projection.</summary>
-    [Fact]
-    public async Task ReplaceCoverageUsesReadableInclusiveSegments()
-    {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-coverage");
-        using var golden = StandardMergeGoldenManifest.Load();
-        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
-            false, BuiltInCanonicalCapabilityPolicy.Load(), TestContext.Current.CancellationToken);
-        MainWindowViewModel viewModel = await PresentationTestHost.CreateViewModelAsync(
-            host, TestContext.Current.CancellationToken);
-        viewModel.ShowReplaceCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51926";
-        viewModel.Replace.SelectedReplaceMode = Domain.Composition.ExperienceIds.GeneralReplace;
-        viewModel.SetSlotFile("replace-base", golden.ExpectedOutputPath(golden.CaseByIc("51926")));
-        GeneralReplaceMappingViewModel mapping = Assert.Single(viewModel.Replace.GeneralReplaceMappings);
-        mapping.TargetStartAddress = "0x3E020";
-        mapping.Length = "0x2";
-        viewModel.SetSlotFile(mapping.MappingId, workspace.Write("replacement.bin", [0xA5, 0x5A]));
-
-        Assert.True(viewModel.IsReplaceVisible);
-        Assert.NotEmpty(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Rows);
-        Assert.NotEmpty(viewModel.Replace.ReplaceCoverageSegments);
-        Assert.All(viewModel.Replace.ReplaceCoverageSegments, segment =>
-        {
-            Assert.Contains("-", segment.RangeLabel, StringComparison.Ordinal);
-            Assert.Contains("len 0x", segment.RangeLabel, StringComparison.Ordinal);
-            Assert.DoesNotContain("..", segment.RangeLabel, StringComparison.Ordinal);
-        });
-        Assert.Contains(viewModel.Replace.ReplaceCoverageSegments, segment => segment.SourceLabel == "Base flash");
-        Assert.DoesNotContain(viewModel.Replace.ReplaceCoverageSegments, segment =>
-            segment.SourceLabel.Contains("Restored", StringComparison.Ordinal) ||
-            segment.SourceLabel.Contains("Preserved", StringComparison.Ordinal));
-        Assert.Contains(viewModel.Replace.ReplaceCoverageSegments, segment => segment.IsSelectedForWrite);
-        Assert.True(viewModel.Replace.CanBuildReplace);
-    }
-
     /// <summary>Verifies NT51950 CtrlRAM Replace does not draw a max-length range before the base BIN is selected.</summary>
     [Fact]
     public void Nt51950CtrlRamCoverageWaitsForSelectedBaseLength()
@@ -315,7 +277,8 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         Assert.True(viewModel.Replace.CanBuildReplace);
         Assert.True(viewModel.Replace.BuildReplaceCommand.CanExecute(null));
 
-        await viewModel.Replace.BuildReplaceAsync(outputPath);
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.True(File.Exists(outputPath), outputPath);

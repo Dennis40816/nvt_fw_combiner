@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Contracts.ExternalTools;
@@ -584,8 +585,10 @@ public sealed class AbCtrlRamReferencePlanTests
             [.. m.GetProperty("argumentTemplate").EnumerateArray().Select(static item => item.GetString()!)],
             S("workingDirectoryPolicy"), m.GetProperty("timeoutSeconds").GetInt32(),
             [.. m.GetProperty("allowedExtraOutputFiles").EnumerateArray().Select(static item => item.GetString()!)]);
-        var processor = new LegacyCombinerPostbuildProcessor(new ExternalCombinerToolRegistry([manifest]), toolRoot,
-            workspace.PathFor("staging"), new SystemExternalProcessRunner());
+        var processor = new StagedExternalProcessorHost(new ExternalCombinerToolRegistry([manifest]), toolRoot,
+            workspace.PathFor("staging"), new SystemExternalProcessRunner(),
+            new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
+            runtimeDeployment: null);
         int calls = 0;
         async ValueTask<CompositionExternalProcessorResult> Run(CompositionOperation operation, ReadOnlyMemory<byte> input,
             IReadOnlyList<ExternalProcessorStagedSource> sources, IReadOnlyList<ExternalProcessorStagedArtifact> artifacts, CancellationToken ct)

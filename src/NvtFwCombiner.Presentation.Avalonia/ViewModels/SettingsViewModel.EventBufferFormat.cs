@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -26,7 +25,7 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
             StringComparer.Ordinal.Equals(identity.UniqueId, entry?.UniqueId));
         AliasName = entry?.AliasName;
         RecognitionValues = new ObservableCollection<int>(entry?.RecognitionValues ?? []);
-        RecognitionValues.CollectionChanged += RecognitionValues_OnCollectionChanged;
+        RecognitionValues.CollectionChanged += (_, _) => OnPropertyChanged(nameof(RecognitionValues));
         ApplyOutputEffect(SelectedIdentity?.UniqueId);
     }
 
@@ -36,8 +35,7 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
     public IReadOnlyList<EventBufferFormatIdentity> IdentityChoices { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UniqueId))]
-    [NotifyPropertyChangedFor(nameof(DisplayName))]
+    [NotifyPropertyChangedFor(nameof(UniqueId), nameof(DisplayName))]
     public partial EventBufferFormatIdentity? SelectedIdentity { get; set; }
 
     public string? UniqueId => SelectedIdentity?.UniqueId;
@@ -67,18 +65,10 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
 
     public string RecognitionValueLabel => _textProvider().EventBufferFormatRecognitionValueLabel;
 
-    public string IdentityHint => _textProvider().EventBufferFormatIdentityHint;
-
-    public string AliasHint => _textProvider().EventBufferFormatAliasHint;
-
-    public string RecognitionValuesHint => _textProvider().EventBufferFormatRecognitionValuesHint;
-
     [RelayCommand(CanExecute = nameof(CanEditRecognitionValues))]
     private void BeginAddRecognitionValue()
     {
-        RecognitionValueDraft = "0x";
-        RecognitionValueValidationMessage = string.Empty;
-        IsAddingRecognitionValue = true;
+        ResetRecognitionValue(adding: true);
     }
 
     [RelayCommand(CanExecute = nameof(CanEditRecognitionValues))]
@@ -97,17 +87,20 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
         }
 
         RecognitionValues.Add(parsed);
-        RecognitionValueDraft = "0x";
-        RecognitionValueValidationMessage = string.Empty;
-        IsAddingRecognitionValue = false;
+        ResetRecognitionValue(adding: false);
     }
 
     [RelayCommand(CanExecute = nameof(CanEditRecognitionValues))]
     private void CancelAddRecognitionValue()
     {
+        ResetRecognitionValue(adding: false);
+    }
+
+    private void ResetRecognitionValue(bool adding)
+    {
         RecognitionValueDraft = "0x";
         RecognitionValueValidationMessage = string.Empty;
-        IsAddingRecognitionValue = false;
+        IsAddingRecognitionValue = adding;
     }
 
     [RelayCommand(CanExecute = nameof(CanEditRecognitionValues))]
@@ -121,22 +114,16 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
 
     internal EventBufferFormatDraftEntry ToDraft()
     {
-        return new EventBufferFormatDraftEntry(UniqueId, AliasName, [.. RecognitionValues]);
+        return new(UniqueId, AliasName, [.. RecognitionValues]);
     }
 
-    partial void OnSelectedIdentityChanged(EventBufferFormatIdentity? value)
-    {
-        ApplyOutputEffect(value?.UniqueId);
-    }
+    partial void OnSelectedIdentityChanged(EventBufferFormatIdentity? value) => ApplyOutputEffect(value?.UniqueId);
 
     internal void RefreshText()
     {
         OnPropertyChanged(nameof(AddRecognitionValueLabel));
         OnPropertyChanged(nameof(RemoveRecognitionValueLabel));
         OnPropertyChanged(nameof(RecognitionValueLabel));
-        OnPropertyChanged(nameof(IdentityHint));
-        OnPropertyChanged(nameof(AliasHint));
-        OnPropertyChanged(nameof(RecognitionValuesHint));
         if (!string.IsNullOrEmpty(RecognitionValueValidationMessage))
         {
             RecognitionValueValidationMessage = _textProvider().EventBufferFormatInvalidHexLabel;
@@ -167,11 +154,6 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
         OutputEffect = output.Effect;
         OutputApplicability = output.Applicability;
     }
-
-    private void RecognitionValues_OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        OnPropertyChanged(nameof(RecognitionValues));
-    }
 }
 
 internal sealed partial class SettingsViewModel
@@ -191,33 +173,21 @@ internal sealed partial class SettingsViewModel
         _eventBufferFormatConfigurationSession?.Catalog.Identities ?? [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EventBufferFormatFooterStatus))]
-    [NotifyPropertyChangedFor(nameof(EventBufferFormatDraftStatus))]
-    [NotifyPropertyChangedFor(nameof(CanSaveEventBufferFormat))]
-    [NotifyPropertyChangedFor(nameof(CanDiscardEventBufferFormat))]
-    [NotifyPropertyChangedFor(nameof(CanRestoreEventBufferFormat))]
-    [NotifyPropertyChangedFor(nameof(CanConfirmEventBufferFormatClose))]
-    [NotifyPropertyChangedFor(nameof(HasEventBufferFormatUnsavedChanges))]
+    [NotifyPropertyChangedFor(nameof(EventBufferFormatFooterStatus), nameof(EventBufferFormatDraftStatus),
+        nameof(CanSaveEventBufferFormat), nameof(CanDiscardEventBufferFormat), nameof(CanRestoreEventBufferFormat),
+        nameof(CanConfirmEventBufferFormatClose), nameof(HasEventBufferFormatUnsavedChanges))]
     public partial bool IsEventBufferFormatLoading { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EventBufferFormatFooterStatus))]
-    [NotifyPropertyChangedFor(nameof(EventBufferFormatDraftStatus))]
-    [NotifyPropertyChangedFor(nameof(CanSaveEventBufferFormat))]
-    [NotifyPropertyChangedFor(nameof(CanDiscardEventBufferFormat))]
-    [NotifyPropertyChangedFor(nameof(CanRestoreEventBufferFormat))]
-    [NotifyPropertyChangedFor(nameof(CanConfirmEventBufferFormatClose))]
-    [NotifyPropertyChangedFor(nameof(HasEventBufferFormatUnsavedChanges))]
+    [NotifyPropertyChangedFor(nameof(EventBufferFormatFooterStatus), nameof(EventBufferFormatDraftStatus),
+        nameof(CanSaveEventBufferFormat), nameof(CanDiscardEventBufferFormat), nameof(CanRestoreEventBufferFormat),
+        nameof(CanConfirmEventBufferFormatClose), nameof(HasEventBufferFormatUnsavedChanges))]
     public partial bool IsEventBufferFormatAvailable { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EventBufferFormatFooterStatus))]
-    [NotifyPropertyChangedFor(nameof(EventBufferFormatDraftStatus))]
-    [NotifyPropertyChangedFor(nameof(CanSaveEventBufferFormat))]
-    [NotifyPropertyChangedFor(nameof(CanDiscardEventBufferFormat))]
-    [NotifyPropertyChangedFor(nameof(CanRestoreEventBufferFormat))]
-    [NotifyPropertyChangedFor(nameof(CanConfirmEventBufferFormatClose))]
-    [NotifyPropertyChangedFor(nameof(HasEventBufferFormatUnsavedChanges))]
+    [NotifyPropertyChangedFor(nameof(EventBufferFormatFooterStatus), nameof(EventBufferFormatDraftStatus),
+        nameof(CanSaveEventBufferFormat), nameof(CanDiscardEventBufferFormat), nameof(CanRestoreEventBufferFormat),
+        nameof(CanConfirmEventBufferFormatClose), nameof(HasEventBufferFormatUnsavedChanges))]
     public partial bool IsEventBufferFormatBusy { get; private set; }
 
     [ObservableProperty]
@@ -263,34 +233,27 @@ internal sealed partial class SettingsViewModel
 
     internal bool RequestSettingsClose()
     {
-        if (IsEventBufferFormatBusy || IsToolchainBusy)
+        if (IsEventBufferFormatBusy || IsToolchainBusy) { return false; }
+
+        if (HasEventBufferFormatUnsavedChanges)
         {
+            SelectedSection = SettingsSection.EventBufferFormat;
+            IsEventBufferFormatCloseConfirmationOpen = true;
             return false;
         }
-
-        if (!HasEventBufferFormatUnsavedChanges)
+        if (HasToolchainUnsavedChanges)
         {
-            if (HasToolchainUnsavedChanges)
-            {
-                SelectedSection = SettingsSection.Toolchain;
-                IsToolchainCloseConfirmationOpen = true;
-                return false;
-            }
-            InvalidateToolchainOperations();
-            return true;
+            SelectedSection = SettingsSection.Toolchain;
+            IsToolchainCloseConfirmationOpen = true;
+            return false;
         }
-
-        SelectedSection = SettingsSection.EventBufferFormat;
-        IsEventBufferFormatCloseConfirmationOpen = true;
-        return false;
+        InvalidateToolchainOperations();
+        return true;
     }
 
     private void BeginEventBufferFormatLoad()
     {
-        if (_eventBufferFormatLoadStarted)
-        {
-            return;
-        }
+        if (_eventBufferFormatLoadStarted) { return; }
 
         _eventBufferFormatLoadStarted = true;
         EventBufferFormatLoadTask = LoadEventBufferFormatAsync();
@@ -298,22 +261,17 @@ internal sealed partial class SettingsViewModel
 
     private async Task LoadEventBufferFormatAsync(bool reapply = false)
     {
-        if (_eventBufferFormatConfigurationSessionFactory is null)
-        {
-            return;
-        }
+        if (_eventBufferFormatConfigurationSessionFactory is null) { return; }
 
         using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        if (reapply) { IsEventBufferFormatBusy = true; }
         IsEventBufferFormatLoading = true;
         try
         {
             _eventBufferFormatConfigurationSession ??= await _eventBufferFormatConfigurationSessionFactory(CancellationToken.None);
             EventBufferFormatConfigurationOperationResult result = await _eventBufferFormatConfigurationSession
                 .ReloadAsync(CancellationToken.None);
-            if (!await WaitForWindowPublicationAsync())
-            {
-                return;
-            }
+            if (!await WaitForWindowPublicationAsync()) { return; }
             ApplyEventBufferFormatState(result, preferDefaultsForUnavailable: true);
             if (reapply)
             {
@@ -334,50 +292,32 @@ internal sealed partial class SettingsViewModel
             {
                 IsEventBufferFormatLoading = false;
                 ReloadEventBufferFormatCommand.NotifyCanExecuteChanged();
+                if (reapply) { IsEventBufferFormatBusy = false; }
             }
         }
     }
 
     [RelayCommand(CanExecute = nameof(CanReloadEventBufferFormat))]
-    private async Task ReloadEventBufferFormatAsync()
+    private Task ReloadEventBufferFormatAsync()
     {
-        if (!CanReloadEventBufferFormat) { return; }
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
-        IsEventBufferFormatBusy = true;
-        try
-        {
-            await LoadEventBufferFormatAsync(reapply: true);
-        }
-        finally
-        {
-            if (MayPublishWindow)
-            {
-                IsEventBufferFormatBusy = false;
-            }
-        }
+        return CanReloadEventBufferFormat ? LoadEventBufferFormatAsync(reapply: true) : Task.CompletedTask;
     }
 
     private async Task ReapplyEventBufferFormatStateAsync(bool preferDefaultsForUnavailable)
     {
         long generation = _eventBufferFormatConfigurationSession?.Current.Generation ?? 0;
+        bool failed;
         try
         {
-            _eventBufferFormatReapplyFailed = ReapplyEventBufferFormatAsync is not null &&
-                !await ReapplyEventBufferFormatAsync();
-            if (!await WaitForWindowPublicationAsync())
-            {
-                return;
-            }
+            failed = ReapplyEventBufferFormatAsync is not null && !await ReapplyEventBufferFormatAsync();
         }
         catch (Exception)
         {
             // The configuration publication is already complete; report refresh failure separately.
-            if (!await WaitForWindowPublicationAsync())
-            {
-                return;
-            }
-            _eventBufferFormatReapplyFailed = true;
+            failed = true;
         }
+        if (!await WaitForWindowPublicationAsync()) { return; }
+        _eventBufferFormatReapplyFailed = failed;
         if (_eventBufferFormatConfigurationSession?.Current is { } current && current.Generation != generation)
         {
             ApplyEventBufferFormatState(new(current, null, []), preferDefaultsForUnavailable);
@@ -388,10 +328,7 @@ internal sealed partial class SettingsViewModel
     [RelayCommand(CanExecute = nameof(CanSaveEventBufferFormat))]
     private async Task SaveEventBufferFormatAsync()
     {
-        if (!CanSaveEventBufferFormat || _eventBufferFormatConfigurationSession is null)
-        {
-            return;
-        }
+        if (!CanSaveEventBufferFormat || _eventBufferFormatConfigurationSession is null) { return; }
 
         using WindowOperationRegistration windowOperation = BeginWindowOperation();
         IsEventBufferFormatBusy = true;
@@ -399,10 +336,7 @@ internal sealed partial class SettingsViewModel
         {
             EventBufferFormatConfigurationOperationResult result = await _eventBufferFormatConfigurationSession.SaveAsync(
                 [.. EventBufferFormatRows.Select(static row => row.ToDraft())], CancellationToken.None);
-            if (!await WaitForWindowPublicationAsync())
-            {
-                return;
-            }
+            if (!await WaitForWindowPublicationAsync()) { return; }
             if (result.Succeeded)
             {
                 _eventBufferFormatReapplyFailed = false;
@@ -418,15 +352,7 @@ internal sealed partial class SettingsViewModel
         }
         finally
         {
-            if (MayPublishWindow)
-            {
-                IsEventBufferFormatBusy = false;
-                SetEventBufferFormatRowsEditingEnabled(true);
-                SaveEventBufferFormatCommand.NotifyCanExecuteChanged();
-                RestoreEventBufferFormatDefaultsCommand.NotifyCanExecuteChanged();
-                DiscardEventBufferFormatChangesCommand.NotifyCanExecuteChanged();
-                ConfirmEventBufferFormatCloseCommand.NotifyCanExecuteChanged();
-            }
+            if (MayPublishWindow) { IsEventBufferFormatBusy = false; }
         }
     }
 
@@ -442,10 +368,7 @@ internal sealed partial class SettingsViewModel
     [RelayCommand(CanExecute = nameof(CanDiscardEventBufferFormat))]
     private void DiscardEventBufferFormatChanges()
     {
-        if (!CanDiscardEventBufferFormat)
-        {
-            return;
-        }
+        if (!CanDiscardEventBufferFormat) { return; }
 
         ReplaceEventBufferFormatRows(_eventBufferFormatBaseline ??
             _eventBufferFormatConfigurationSession?.CreateDefaultsDraft() ?? []);
@@ -454,10 +377,7 @@ internal sealed partial class SettingsViewModel
     [RelayCommand(CanExecute = nameof(CanConfirmEventBufferFormatClose))]
     private void ConfirmEventBufferFormatClose()
     {
-        if (!CanConfirmEventBufferFormatClose)
-        {
-            return;
-        }
+        if (!CanConfirmEventBufferFormatClose) { return; }
 
         DiscardEventBufferFormatChanges();
         IsEventBufferFormatCloseConfirmationOpen = false;
@@ -481,42 +401,20 @@ internal sealed partial class SettingsViewModel
         _eventBufferFormatOperationFailure = result.Failure;
         _eventBufferFormatOperationIssues = result.Issues;
         IsEventBufferFormatAvailable = true;
-        IReadOnlyList<EventBufferFormatDraftEntry?>? saved = _eventBufferFormatConfigurationSession?.CreateSavedDraft();
+        IEventBufferFormatConfigurationSession session = _eventBufferFormatConfigurationSession!;
         _eventBufferFormatBaseline = state.UsesBuiltInDefaults
-            ? _eventBufferFormatConfigurationSession?.CreateDefaultsDraft()
-            : saved ?? _eventBufferFormatConfigurationSession?.CreateDefaultsDraft();
-        IReadOnlyList<EventBufferFormatDraftEntry?> editor = state.Status == EventBufferFormatConfigurationStatus.Ready
-            ? _eventBufferFormatBaseline ?? []
-            : preferDefaultsForUnavailable
-                ? _eventBufferFormatConfigurationSession?.CreateDefaultsDraft() ?? []
-                : _eventBufferFormatBaseline ?? [];
-        ReplaceEventBufferFormatRows(editor);
-        EventBufferFormatStatus = state.Status switch
-        {
-            EventBufferFormatConfigurationStatus.Ready => state.UsesBuiltInDefaults
-                ? _textProvider().EventBufferFormatBuiltInLabel : _textProvider().EventBufferFormatSavedLabel,
-            EventBufferFormatConfigurationStatus.Missing => _textProvider().EventBufferFormatMissingLabel,
-            EventBufferFormatConfigurationStatus.Invalid => _textProvider().EventBufferFormatInvalidLabel,
-            EventBufferFormatConfigurationStatus.NotLoaded => _textProvider().EventBufferFormatInvalidLabel,
-            _ => throw new ArgumentOutOfRangeException(nameof(result)),
-        };
-        if (result.Failure is not null)
-        {
-            EventBufferFormatStatus = FormatEventBufferFormatOperationFailure();
-        }
+            ? session.CreateDefaultsDraft()
+            : session.CreateSavedDraft() ?? session.CreateDefaultsDraft();
+        ReplaceEventBufferFormatRows(preferDefaultsForUnavailable && state.Status != EventBufferFormatConfigurationStatus.Ready
+            ? session.CreateDefaultsDraft() : _eventBufferFormatBaseline);
+        EventBufferFormatStatus = FormatEventBufferFormatStatus(state, reapplyFailed: false);
         OnPropertyChanged(nameof(IsEventBufferFormatMissingOrInvalid));
-        OnPropertyChanged(nameof(CanSaveEventBufferFormat));
-        OnPropertyChanged(nameof(CanDiscardEventBufferFormat));
     }
 
     private void ReplaceEventBufferFormatRows(IEnumerable<EventBufferFormatDraftEntry?> draft)
     {
         EventBufferFormatRows.Clear();
-        if (_eventBufferFormatConfigurationSession is null)
-        {
-            return;
-        }
-
+        if (_eventBufferFormatConfigurationSession is null) { return; }
         foreach (EventBufferFormatDraftEntry? entry in draft)
         {
             var row = new EventBufferFormatDraftRowViewModel(
@@ -529,6 +427,11 @@ internal sealed partial class SettingsViewModel
             EventBufferFormatRows.Add(row);
         }
 
+        NotifyEventBufferFormatDraftChanged();
+    }
+
+    private void NotifyEventBufferFormatDraftChanged()
+    {
         OnPropertyChanged(nameof(HasEventBufferFormatUnsavedChanges));
         OnPropertyChanged(nameof(CanSaveEventBufferFormat));
         OnPropertyChanged(nameof(CanDiscardEventBufferFormat));
@@ -568,42 +471,37 @@ internal sealed partial class SettingsViewModel
             nameof(EventBufferFormatDraftRowViewModel.RecognitionValues) or
             nameof(EventBufferFormatDraftRowViewModel.SelectedIdentity))
         {
-            OnPropertyChanged(nameof(HasEventBufferFormatUnsavedChanges));
-            OnPropertyChanged(nameof(CanSaveEventBufferFormat));
-            OnPropertyChanged(nameof(CanDiscardEventBufferFormat));
-            OnPropertyChanged(nameof(EventBufferFormatDraftStatus));
-            SaveEventBufferFormatCommand.NotifyCanExecuteChanged();
-            DiscardEventBufferFormatChangesCommand.NotifyCanExecuteChanged();
-            RestoreEventBufferFormatDefaultsCommand.NotifyCanExecuteChanged();
-            ReloadEventBufferFormatCommand.NotifyCanExecuteChanged();
+            NotifyEventBufferFormatDraftChanged();
         }
+    }
+
+    private string FormatEventBufferFormatStatus(EventBufferFormatConfigurationState state, bool reapplyFailed)
+    {
+        if (_eventBufferFormatOperationFailure is not null) { return FormatEventBufferFormatOperationFailure(); }
+        ShellTextResources text = _textProvider();
+        return state.Status switch
+        {
+            EventBufferFormatConfigurationStatus.Ready when reapplyFailed => text.EventBufferFormatReapplyFailedLabel,
+            EventBufferFormatConfigurationStatus.Ready => state.UsesBuiltInDefaults
+                ? text.EventBufferFormatBuiltInLabel : text.EventBufferFormatSavedLabel,
+            EventBufferFormatConfigurationStatus.Missing => text.EventBufferFormatMissingLabel,
+            EventBufferFormatConfigurationStatus.Invalid or EventBufferFormatConfigurationStatus.NotLoaded =>
+                text.EventBufferFormatInvalidLabel,
+            _ => throw new ArgumentOutOfRangeException(nameof(state)),
+        };
     }
 
     private void RefreshEventBufferFormatLabels()
     {
-        if (!IsEventBufferFormatAvailable || _eventBufferFormatConfigurationSession is null)
-        {
-            return;
-        }
+        if (!IsEventBufferFormatAvailable || _eventBufferFormatConfigurationSession is null) { return; }
 
         foreach (EventBufferFormatDraftRowViewModel row in EventBufferFormatRows)
         {
             row.RefreshText();
         }
 
-        EventBufferFormatStatus = _eventBufferFormatOperationFailure is not null
-            ? FormatEventBufferFormatOperationFailure()
-            : _eventBufferFormatConfigurationSession.Current.Status switch
-            {
-                EventBufferFormatConfigurationStatus.Ready => _eventBufferFormatReapplyFailed
-                    ? _textProvider().EventBufferFormatReapplyFailedLabel
-                    : _eventBufferFormatConfigurationSession.Current.UsesBuiltInDefaults
-                        ? _textProvider().EventBufferFormatBuiltInLabel : _textProvider().EventBufferFormatSavedLabel,
-                EventBufferFormatConfigurationStatus.Missing => _textProvider().EventBufferFormatMissingLabel,
-                EventBufferFormatConfigurationStatus.Invalid => _textProvider().EventBufferFormatInvalidLabel,
-                EventBufferFormatConfigurationStatus.NotLoaded => _textProvider().EventBufferFormatInvalidLabel,
-                _ => throw new ArgumentOutOfRangeException(),
-            };
+        EventBufferFormatStatus = FormatEventBufferFormatStatus(
+            _eventBufferFormatConfigurationSession.Current, _eventBufferFormatReapplyFailed);
         OnPropertyChanged(nameof(EventBufferFormatFooterStatus));
         OnPropertyChanged(nameof(EventBufferFormatDraftStatus));
     }
@@ -611,7 +509,7 @@ internal sealed partial class SettingsViewModel
     partial void OnIsEventBufferFormatBusyChanged(bool value)
     {
         ReloadEventBufferFormatCommand.NotifyCanExecuteChanged();
-        SetEventBufferFormatRowsEditingEnabled(!value);
+        foreach (EventBufferFormatDraftRowViewModel row in EventBufferFormatRows) { row.SetEditingEnabled(!value); }
         SaveEventBufferFormatCommand.NotifyCanExecuteChanged();
         RestoreEventBufferFormatDefaultsCommand.NotifyCanExecuteChanged();
         DiscardEventBufferFormatChangesCommand.NotifyCanExecuteChanged();
@@ -622,14 +520,6 @@ internal sealed partial class SettingsViewModel
     {
         ReloadEventBufferFormatCommand.NotifyCanExecuteChanged();
         ConfirmEventBufferFormatCloseCommand.NotifyCanExecuteChanged();
-    }
-
-    private void SetEventBufferFormatRowsEditingEnabled(bool enabled)
-    {
-        foreach (EventBufferFormatDraftRowViewModel row in EventBufferFormatRows)
-        {
-            row.SetEditingEnabled(enabled);
-        }
     }
 
     private string FormatEventBufferFormatOperationFailure()
@@ -649,26 +539,23 @@ internal sealed partial class SettingsViewModel
 
     private string FormatEventBufferFormatIssues(IReadOnlyList<EventBufferFormatConfigurationIssue> issues)
     {
-        return issues.Count == 0
-            ? _textProvider().EventBufferFormatInvalidLabel
-            : string.Join(" ", issues.Select(issue => issue.Code switch
+        ShellTextResources text = _textProvider();
+        return issues.Count == 0 ? text.EventBufferFormatInvalidLabel : string.Join(" ", issues.Select(issue =>
         {
-            EventBufferFormatConfigurationIssueCode.MissingEntries => _textProvider().EventBufferFormatEntryRequiredLabel,
-            EventBufferFormatConfigurationIssueCode.MissingEntry =>
-                $"{_textProvider().EventBufferFormatEntryLabel} {issue.EntryIndex + 1}: {_textProvider().EventBufferFormatEntryRequiredLabel}",
-            EventBufferFormatConfigurationIssueCode.UnknownIdentity =>
-                $"{_textProvider().EventBufferFormatEntryLabel} {issue.EntryIndex + 1}: {_textProvider().EventBufferFormatIdentityRequiredLabel}",
-            EventBufferFormatConfigurationIssueCode.ValueOutOfRange =>
-                $"{_textProvider().EventBufferFormatEntryLabel} {issue.EntryIndex + 1}: {issue.RecognitionValue} {_textProvider().EventBufferFormatValueOutOfRangeLabel}",
-            EventBufferFormatConfigurationIssueCode.MissingValues =>
-                $"{_textProvider().EventBufferFormatEntryLabel} {issue.EntryIndex + 1}: {_textProvider().EventBufferFormatValuesRequiredLabel}",
-            EventBufferFormatConfigurationIssueCode.DuplicateValue =>
-                $"{_textProvider().EventBufferFormatEntryLabel} {issue.EntryIndex + 1}: {_textProvider().EventBufferFormatDuplicateValueLabel} 0x{issue.RecognitionValue:X2}.",
-            EventBufferFormatConfigurationIssueCode.ConflictingValue =>
-                $"{_textProvider().EventBufferFormatEntryLabel} {issue.EntryIndex + 1}: 0x{issue.RecognitionValue:X2} {_textProvider().EventBufferFormatConflictingValueLabel}",
-            EventBufferFormatConfigurationIssueCode.DuplicateIdentity =>
-                $"{_textProvider().EventBufferFormatEntryLabel} {issue.EntryIndex + 1}: {_textProvider().EventBufferFormatDuplicateIdentityLabel}",
-            _ => throw new ArgumentOutOfRangeException(nameof(issue)),
+            string detail = issue.Code switch
+            {
+                EventBufferFormatConfigurationIssueCode.MissingEntries or EventBufferFormatConfigurationIssueCode.MissingEntry =>
+                    text.EventBufferFormatEntryRequiredLabel,
+                EventBufferFormatConfigurationIssueCode.UnknownIdentity => text.EventBufferFormatIdentityRequiredLabel,
+                EventBufferFormatConfigurationIssueCode.ValueOutOfRange => $"{issue.RecognitionValue} {text.EventBufferFormatValueOutOfRangeLabel}",
+                EventBufferFormatConfigurationIssueCode.MissingValues => text.EventBufferFormatValuesRequiredLabel,
+                EventBufferFormatConfigurationIssueCode.DuplicateValue => $"{text.EventBufferFormatDuplicateValueLabel} 0x{issue.RecognitionValue:X2}.",
+                EventBufferFormatConfigurationIssueCode.ConflictingValue => $"0x{issue.RecognitionValue:X2} {text.EventBufferFormatConflictingValueLabel}",
+                EventBufferFormatConfigurationIssueCode.DuplicateIdentity => text.EventBufferFormatDuplicateIdentityLabel,
+                _ => throw new ArgumentOutOfRangeException(nameof(issues)),
+            };
+            return issue.Code == EventBufferFormatConfigurationIssueCode.MissingEntries
+                ? detail : $"{text.EventBufferFormatEntryLabel} {issue.EntryIndex + 1}: {detail}";
         }));
     }
 

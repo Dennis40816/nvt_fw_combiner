@@ -33,7 +33,7 @@ internal static class ShellViewModelTestData
             replay: OutputDifferenceReplaySegment.CreateWithAlignedContext(before, after, range));
         var report = new CompositionRunReport(
             "historical-general-replace", "nt51926-general-replace-dp-single-candidate", "0.1.0", "NT51926",
-            ExperienceIds.GeneralReplace, ExperienceIds.GeneralReplace, CompositionKind.Replace,
+            "general-replace", "general-replace", CompositionKind.Replace,
             DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch,
             [
                 new InputArtifactSummary("reference-image", "base.bin", before.Length,

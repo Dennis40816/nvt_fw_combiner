@@ -13,19 +13,15 @@ internal sealed partial class IcBuiltInFirmwarePublication
 {
     /// <summary>Projects the complete declared map-bound capability.</summary>
     internal BuiltInFirmwareSourceResult<CanonicalDynamicRoute> ReadMapBoundDynamicPublication(
-        CapabilityRouteIdentity identity, IcPublishedRoute row)
+        CapabilityRouteIdentity identity, (IcPublishedRoute Route, IcCatalogRouteFacts Facts) published)
     {
+        IcPublishedRoute row = published.Route;
         BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition> family = ReadMapBoundFamily(row);
         if (family is BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition>.Refused refused)
         {
             return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(refused.Refusal);
         }
-        BuiltInFirmwareSourceResult<List<IcRuleSelection>> selected = ReadMapBoundSelections(identity, row);
-        if (selected is BuiltInFirmwareSourceResult<List<IcRuleSelection>>.Refused selectionRefused)
-        {
-            return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(selectionRefused.Refusal);
-        }
-        List<IcRuleSelection> selections = selected.Require();
+        IcRuleSelection[] selections = [.. published.Facts.Selections.Select(static facts => facts.Selection)];
         BuiltInFirmwareSourceResult<IcCompilationIdentity> source = ProjectDynamicPublicationIdentity(identity, selections[0]);
         return source is BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused sourceRefused
             ? new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(sourceRefused.Refusal)
@@ -118,22 +114,6 @@ internal sealed partial class IcBuiltInFirmwarePublication
                 readView.Source == source));
     }
 
-    private BuiltInFirmwareSourceResult<List<IcRuleSelection>> ReadMapBoundSelections(
-        CapabilityRouteIdentity identity, IcPublishedRoute row)
-    {
-        List<IcRuleSelection> selections = [];
-        foreach (IcCatalogSelectionDeclaration declaration in row.Publication.Selections)
-        {
-            BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, declaration.Facts);
-            if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
-            {
-                return new BuiltInFirmwareSourceResult<List<IcRuleSelection>>.Refused(refused.Refusal);
-            }
-            selections.Add(selected.Require());
-        }
-        return new BuiltInFirmwareSourceResult<List<IcRuleSelection>>.Available(selections);
-    }
-
     private static IcRuleSelection? FindCoveringMapBoundSelection(IReadOnlyList<IcRuleSelection> selections)
     {
         return selections.Where(candidate => candidate.Contract is { } contract && selections.All(selection =>
@@ -164,21 +144,18 @@ internal sealed partial class IcBuiltInFirmwarePublication
     internal BuiltInFirmwareSourceResult<CanonicalAbAuthoringDefinition> ReadAbAuthoringDefinition(
         CapabilityRouteIdentity identity, CanonicalDynamicRoute publication)
     {
-        if (identity.WorkflowId != ExperienceIds.AbMerge || FindDynamicPublication(identity) is not { } row)
+        if (identity.WorkflowId != ExperienceIds.AbMerge || FindDynamicPublication(identity) is not { } published)
         {
             return Missing<CanonicalAbAuthoringDefinition>("Dynamic.AbAuthoring.ExactRoute");
         }
+        IcPublishedRoute row = published.Route;
         BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition> family = ReadMapBoundFamily(row);
         if (family is BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition>.Refused familyRefused)
         {
             return new BuiltInFirmwareSourceResult<CanonicalAbAuthoringDefinition>.Refused(familyRefused.Refusal);
         }
-        BuiltInFirmwareSourceResult<List<IcRuleSelection>> selected = ReadMapBoundSelections(identity, row);
-        if (selected is BuiltInFirmwareSourceResult<List<IcRuleSelection>>.Refused selectionRefused)
-        {
-            return new BuiltInFirmwareSourceResult<CanonicalAbAuthoringDefinition>.Refused(selectionRefused.Refusal);
-        }
-        IcRuleSelection covering = FindCoveringMapBoundSelection(selected.Require()) ??
+        IcRuleSelection[] selections = [.. published.Facts.Selections.Select(static facts => facts.Selection)];
+        IcRuleSelection covering = FindCoveringMapBoundSelection(selections) ??
             throw new InvalidOperationException("Published map-bound inputs are required.");
         IcViewContract contract = covering.Contract!;
         IcFileResult<CompiledOutputNamingRequirement> naming = IcContractProjector.ProjectAbTpFirmwareNaming(_catalog, covering);
@@ -192,7 +169,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
             return Missing<CanonicalAbAuthoringDefinition>("Dynamic.AbAuthoring.SingletonBindings");
         }
         CanonicalCapabilityCompilationContract compiled = publication.CompilationContract;
-        string[] unofferedMembers = UnofferedGroupMembers(contract, selected.Require());
+        string[] unofferedMembers = UnofferedGroupMembers(contract, selections);
         List<CompiledAuthoringInputBinding> bindings = [];
         foreach (CompositionInputSlotDefinition input in contract.Inputs.Where(input => !unofferedMembers.Contains(input.SlotId, StringComparer.Ordinal)))
         {

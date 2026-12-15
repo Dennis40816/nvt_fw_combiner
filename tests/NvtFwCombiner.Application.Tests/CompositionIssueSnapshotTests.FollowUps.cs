@@ -113,7 +113,7 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionIssueSnapshotIdentity identity = new(route.WorkflowId, route.RouteId, session.AuthoringRevision,
             session.ResolutionToken, CompositionIssueStage.Authoring);
 
-        CapabilityActionAvailability availability = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(session, route.WorkflowId);
+        CapabilityActionAvailability availability = CapabilityActionReadinessResolver.ResolveBuildAvailability(session, route.WorkflowId);
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity, new(identity, availability), []);
 
         CapabilityActionBlocker blocker = Assert.Single(availability.Blockers);
@@ -249,9 +249,11 @@ public sealed partial class CompositionIssueSnapshotTests
     private static GeneralAuthoringAdmissionResult OwnerGeneralAdmission()
     {
         GeneralMappingDraftState draft = new([
-            new GeneralMappingDraftRow("a", ExplicitMappingOperationKind.ReplaceRange, GeneralMappingSource.HexFill("FF"),
+            new GeneralMappingDraftRow("a", ExplicitMappingOperationKind.CopyRange,
+                GeneralMappingSource.File("first.bin", FileStamp.FromBytes([1, 2, 3, 4])),
                 new ByteRange(0, 4), CompositionAddressSpaceIds.OutputImage, new ByteRange(0, 4), OverlapPolicy.Reject, 1, "First."),
-            new GeneralMappingDraftRow("b", ExplicitMappingOperationKind.ReplaceRange, GeneralMappingSource.HexFill("00"),
+            new GeneralMappingDraftRow("b", ExplicitMappingOperationKind.CopyRange,
+                GeneralMappingSource.File("second.bin", FileStamp.FromBytes([5, 6, 7, 8])),
                 new ByteRange(0, 4), CompositionAddressSpaceIds.OutputImage, new ByteRange(2, 4), OverlapPolicy.Reject, 1, "Second.")]);
         return GeneralAuthoringAdmissionUseCase.Resolve(draft, 8, GeneralAuthoringAdmissionUseCase.CreateTrustedParentPolicy("synthetic", draft));
     }

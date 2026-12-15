@@ -10,7 +10,6 @@ public sealed partial class BuildOutcomeTests
     [Theory]
     [InlineData("home")]
     [InlineData("merge")]
-    [InlineData("replace-mode")]
     [InlineData("merge-mode")]
     public void LatestOutputSurvivesWorkflowNavigation(string destination)
     {
@@ -21,7 +20,6 @@ public sealed partial class BuildOutcomeTests
         }
         else
         {
-            // The General Replace choice exists only for an IC that publishes it.
             viewModel.WorkflowSession.SelectedIc = "NT51926";
             OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
         }
@@ -35,10 +33,6 @@ public sealed partial class BuildOutcomeTests
                 break;
             case "merge":
                 viewModel.ShowMergeCommand.Execute(null);
-                break;
-            case "replace-mode":
-                viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-                Assert.Equal(ExperienceIds.GeneralReplace, viewModel.Replace.SelectedReplaceMode);
                 break;
             default:
                 viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
@@ -71,7 +65,8 @@ public sealed partial class BuildOutcomeTests
         MainWindowViewModel shell = await CreateSelectedFileStandardMergeAsync(workspace);
         string output = workspace.PathFor("merged.bin");
 
-        await shell.Merge.BuildMergeAsync(output);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        await shell.ConfirmLooseBuildAsync(output);
 
         Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
         Assert.True(HasCompletionToast(shell));
@@ -90,10 +85,11 @@ public sealed partial class BuildOutcomeTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace workspace = TempWorkspace.Create("build-toast-ctrlram-input");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel shell = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
 
-        await shell.Replace.BuildReplaceAsync(workspace.PathFor("replaced.bin"));
+        Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
+        await shell.ConfirmLooseBuildAsync(workspace.PathFor("replaced.bin"));
 
         Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
         Assert.True(HasCompletionToast(shell));
@@ -109,7 +105,8 @@ public sealed partial class BuildOutcomeTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("build-toast-unreadable");
         MainWindowViewModel shell = await CreateSelectedFileStandardMergeAsync(workspace);
-        await shell.Merge.BuildMergeAsync(workspace.PathFor("merged.bin"));
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        await shell.ConfirmLooseBuildAsync(workspace.PathFor("merged.bin"));
         Assert.True(HasCompletionToast(shell));
         string unreadable = workspace.Write("unreadable-dp.bin",
             File.ReadAllBytes(shell.Merge.MergeDpSlot.FilePath!));
@@ -123,28 +120,15 @@ public sealed partial class BuildOutcomeTests
 
     /// <summary>Editing or removing a mapping preserves the last committed output.</summary>
     [Theory]
-    [InlineData(false, "edit")]
-    [InlineData(false, "remove")]
-    [InlineData(true, "edit")]
-    [InlineData(true, "remove")]
-    public void LatestOutputSurvivesGeneralMappingChanges(bool merge, string change)
+    [InlineData("edit")]
+    [InlineData("remove")]
+    public void LatestOutputSurvivesGeneralMappingChanges(string change)
     {
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-        GeneralMappingRowViewModel row;
-        if (merge)
-        {
-            viewModel.ShowMergeCommand.Execute(null);
-            viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
-            viewModel.Merge.AddGeneralMergeMappingCommand.Execute(null);
-            row = viewModel.Merge.GeneralMergeMappings[^1];
-        }
-        else
-        {
-            viewModel.WorkflowSession.SelectedIc = "NT51926";
-            OpenReplace(viewModel, ExperienceIds.GeneralReplace);
-            viewModel.Replace.AddGeneralReplaceMappingCommand.Execute(null);
-            row = viewModel.Replace.GeneralReplaceMappings[^1];
-        }
+        viewModel.ShowMergeCommand.Execute(null);
+        viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+        viewModel.Merge.AddGeneralMergeMappingCommand.Execute(null);
+        GeneralMappingRowViewModel row = viewModel.Merge.GeneralMergeMappings[^1];
 
         ShowBuildToast(viewModel);
 

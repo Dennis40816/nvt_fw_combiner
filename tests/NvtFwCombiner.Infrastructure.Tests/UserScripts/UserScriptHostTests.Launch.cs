@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.UserScripts;
@@ -31,7 +32,7 @@ public sealed partial class UserScriptHostTests
         ScriptRunner runner = new();
         string interpreterPath = workspace.PathFor("interpreter");
         UserScriptInterpreterSettings settings = configured ? new(interpreterPath, interpreterPath) : new();
-        StagedExternalProcessorHost host = new(workspace.PathFor("staging"), runner,
+        UserScriptRunner host = new(workspace.PathFor("staging"), _ => runner,
             new UserScriptProcessorAdapter(settings, new(false, _ => interpreterPath), TimeProvider.System));
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(
@@ -52,15 +53,16 @@ public sealed partial class UserScriptHostTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("nfc-script-detached");
         using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        IDisposable? detached = null;
-        ScriptRunner runner = new(async (command, token) =>
+        StagedArtifactFileLease? detached = null;
+        ScriptRunner? runner = null;
+        runner = new ScriptRunner(async (_, token) =>
         {
-            detached = command.TakeLaunchCustody();
+            detached = runner!.Artifacts?.Transfer();
             Assert.NotNull(detached);
             await cancellation.CancelAsync();
             token.ThrowIfCancellationRequested();
         });
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
         string runDirectory = Path.Combine(workspace.Root, "staging", "script-test");
         try
         {
@@ -108,7 +110,7 @@ public sealed partial class UserScriptHostTests
                 Path.GetDirectoryName(path) ?? throw new InvalidOperationException("Missing artifact directory."),
                 Path.Combine(workspace.Root, "moved-artifacts")));
         });
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
 
         UserScriptOutcome outcome = await host.RunUserScriptAsync(CreateRequest(language: language), TestContext.Current.CancellationToken);
 
@@ -144,7 +146,7 @@ public sealed partial class UserScriptHostTests
                 throw new ExternalProcessStartFailedException(new System.ComponentModel.Win32Exception(5));
             }
         }, result: new(terminal == "failure" ? 7 : 0, false, string.Empty, string.Empty));
-        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        UserScriptRunner host = CreateHost(workspace, runner);
         Task<UserScriptOutcome> execution = host.RunUserScriptAsync(CreateRequest(), cancellation.Token).AsTask();
         Task first = await Task.WhenAny(entered.Task, execution);
         Assert.Same(entered.Task, first);

@@ -55,7 +55,8 @@ public sealed class CtrlRamCascadeMemoryLayoutTests
                 static control => control.IsEffectivelyVisible);
             OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
             Assert.Same(model, panel.Model);
-            Assert.Contains(model.LaneLinks, static link => link.Lane.Title == "Cascade" && link.Zoom is not null);
+            Assert.Equal(["Common", "Diff"], model.FocusLanes.Select(static lane => lane.PositionLabel));
+            Assert.Contains(model.FocusLanes, static link => link.Title == "Cascade" && link.Ranges.Count > 0);
             Assert.Contains(model.RowSegments, static segment => segment.CtrlRamRegionRole == CtrlRamRegionRole.DiffDlm);
             Assert.DoesNotContain(window.GetVisualDescendants(),
                 static control => control.Name is "MemoryLocalView" or "MemorySliceCard");
@@ -79,7 +80,7 @@ public sealed class CtrlRamCascadeMemoryLayoutTests
             ["replace-ctrlram-diff"] = PathFor("diffdlm-input"),
         };
         // NT51950 has a declared TP-work geometry alias, not a 512-KiB FlashCode fixture.
-        UiLaunchOptions options = UiLaunchOptions.Parse(["--workflow", "ctrlram-replace", "--ic", ic,
+        var options = UiLaunchOptions.Parse(["--workflow", "ctrlram-replace", "--ic", ic,
             "--ic-num", "cascade", "--base", PathFor(ic == "NT51950" ? "tp-firmware-input" : "expected-output"),
             "--ctrlram", "replace-ctrlram-normal=" + inputs["replace-ctrlram-normal"]]);
         Assert.Empty(options.Issues);

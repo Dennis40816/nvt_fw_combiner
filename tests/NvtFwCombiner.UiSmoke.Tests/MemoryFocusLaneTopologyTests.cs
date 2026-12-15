@@ -9,10 +9,10 @@ public sealed class MemoryFocusLaneTopologyTests
     /// <summary>The cascade-only DIFF range (Base group) is a lane on 2 IC cascade and context only on single IC.</summary>
     [Theory]
     [InlineData(true, new[] { "Master" })]
-    [InlineData(false, new[] { "Common", "•" })]
+    [InlineData(false, new[] { "Common", "Diff" })]
     public void UnboundBaseCtrlRamRangeHasNoLaneOnSingleIc(bool isSingleIc, string[] positionLabels)
     {
-        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        var text = ShellTextResources.For(ShellLanguage.English);
         var normal = new MemoryCoverageSegmentViewModel("flash [0x25610,0x2B210)", "Normal CtrlRAM", "detail",
             MemoryCoverageFillRole.CtrlRamNormal, 0x5C00, regionGroup: ReplaceRegionGroup.Common,
             rangeStart: 0x25610, rangeEndExclusive: 0x2B210, contentRole: MemoryContentRole.CtrlRam, addressSpaceId: "flash");

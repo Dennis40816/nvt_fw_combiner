@@ -60,20 +60,14 @@ for the screen's combined list. CLI prints successful warnings even when JSON
 was written. Other workflows retain their present behavior.
 
 
-### Saved Rule executing parent (1.14.0 x64)
+### Saved Rule executing parent (historical reports)
 
-`GeneralAdmission.SavedRule.Parent` retains the exact parent declared by the
-resolved rule, together with its unchanged canonical rule identity. When a
-certified earlier parent is admitted, optional `GeneralAdmission.ExecutingParent`
-records the complete current bundle/profile/family/map identity supplied by the
-same admission policy used to compile the run. It never replaces the rule's
-recorded parent or resolves newer policy during serialization.
-
-`ExecutingParent` is omitted for exact-current rules and runs without a Saved
-Rule. Absence in a historical report means not recorded. This additive
-Application projection reuses the existing parent identity contract and legacy
-report resolver; it changes neither the frozen canonical
-`composition-report-v1.schema.json`, read completeness, nor any hash definition.
+General Merge Preview and Build use manual mappings in 1.3.0.
+`GeneralAdmission.SavedRuleId` and `GeneralAdmission.SavedRule` remain null,
+and `GeneralAdmission.ExecutingParent` is omitted. In historical reports,
+`SavedRule.Parent` identifies the recorded parent and an optional
+`ExecutingParent` identifies the current parent used for that run. Missing
+evidence stays absent. The canonical report schema and hash definitions are unchanged.
 
 ### Execution-captured capability verification (1.2.2)
 
@@ -225,10 +219,8 @@ two replay-plane hashes, changed-range hashes, and observed changed-byte count
 must match the row; otherwise Diff preview fails closed without fabricating
 bytes.
 
-For an explicit General Replace Preview blocked by unavailable required
-POSTBUILD, that Application projection may instead carry `DiagnosticPreview`,
-but only after the exact canonical route has produced the one accepted
-`CompiledComposition` and its compilation-bound readiness snapshot.
+Readers continue to accept `DiagnosticPreview` from historical General Replace
+reports. Current workflows do not produce these plan-only previews.
 `Mode = diagnostic-plan-only`, `OutputProduced = false`, and
 `ClaimsFinalIntegrity = false` distinguish it from executable Preview. It
 retains the shared Build-readiness blocker, accepted mapping operations,
@@ -236,11 +228,6 @@ projected complete `Kept`/`Changed` coverage, and the compiled required stage
 id when one exists. Its `Output` projection is `null`, so no filename
 or empty-content SHA-256 can be mistaken for a produced artifact. The canonical
 report-v1 schema is unchanged.
-A disabled General Replace Build action returns only the shared typed readiness
-snapshot; it creates neither `CompositionRunReport` nor report JSON/file. Only
-an explicit coherent, exactly compiled Preview may create the diagnostic
-plan-only report. Route-unavailable targets fail admission before runtime
-inspection and create no report.
 
 `Validations[]` is another optional projection field. Each immutable row contains `RuleId`, `Stage`, `Status`, `Severity`, and the requirement's declared or emitted `IssueCode`. `Passed` and `Failed` mean the rule evaluated against the completed image; an `Error`-severity failure blocks publication. `Skipped` means an earlier stage produced no image suitable for that rule, so it neither passes nor fails. Older report JSON that lacks `Semantic` or `Validations` is interpreted as an empty collection for the absent field.
 

@@ -6,6 +6,19 @@ namespace NvtFwCombiner.Application.Tests.Authoring;
 /// <summary>Verifies the canonical typed General mapping draft and range codec.</summary>
 public sealed class GeneralMappingDraftStateTests
 {
+    /// <summary>Valid range text at an unaligned destination retains the target-specific explanation.</summary>
+    [Fact]
+    public void UnalignedMappingIdentifiesTheTargetRange()
+    {
+        AuthoringMappingState state = GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
+            "header", "source.bin", "0", "0x12", "4", alignment: 4);
+
+        Assert.Null(state.Mapping);
+        AuthoringMappingIssue issue = Assert.IsType<AuthoringMappingIssue>(state.Issue);
+        Assert.Equal("authoring.general.mapping.invalid", issue.Code);
+        Assert.Equal("Target start must satisfy the mapping alignment. (Parameter 'targetRange')", issue.Message);
+    }
+
     /// <summary>File selection identity changes the draft without changing compilation inputs.</summary>
     [Theory]
     [InlineData(true, false)]
@@ -27,10 +40,6 @@ public sealed class GeneralMappingDraftStateTests
             [FileRow("mapping", ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 4), new ByteRange(5, 4))])));
         Assert.False(before.HasSameCompilationInputs(new GeneralMappingDraftState(
             [FileRow("mapping", ExplicitMappingOperationKind.ReplaceRange, new ByteRange(0, 4), new ByteRange(4, 4))])));
-        Assert.False(new GeneralMappingDraftState([CreateRow(ExplicitMappingOperationKind.ReplaceRange,
-            GeneralMappingSource.HexOverwrite("AA"))]).HasSameCompilationInputs(
-            new GeneralMappingDraftState([CreateRow(ExplicitMappingOperationKind.ReplaceRange,
-                GeneralMappingSource.HexOverwrite("BB"))])));
     }
 
     /// <summary>Draft snapshots retain typed facts without caller-owned collection aliases.</summary>
@@ -91,23 +100,6 @@ public sealed class GeneralMappingDraftStateTests
                 "Copy explicit mapping."));
     }
 
-    /// <summary>Copy operations cannot consume virtual patch sources.</summary>
-    [Fact]
-    public void MappingRowRejectsPatchSourceForCopyOperation()
-    {
-        _ = Assert.Throws<ArgumentException>(() =>
-            new GeneralMappingDraftRow(
-                "bad-source-kind",
-                ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.HexOverwrite("AABB"),
-                new ByteRange(0, 2),
-                CompositionAddressSpaceIds.OutputImage,
-                new ByteRange(0, 2),
-                OverlapPolicy.Reject,
-                alignment: 1,
-                "Copy explicit mapping."));
-    }
-
     /// <summary>Editable state reports non-range mapping invariants without throwing.</summary>
     [Fact]
     public void AuthoringStateCapturesMappingInvariantFailure()
@@ -127,34 +119,6 @@ public sealed class GeneralMappingDraftStateTests
         Assert.False(state.IsValid);
         Assert.Null(state.Mapping);
         Assert.Equal(AuthoringMappingIssueCodes.MappingInvalid, state.Issue!.Code);
-    }
-
-    /// <summary>Inline sources cannot acquire file-only selection or inspection state.</summary>
-    [Fact]
-    public void InlineMappingRowsRejectFileRebinding()
-    {
-        var row = new GeneralMappingDraftRow(
-            "inline",
-            ExplicitMappingOperationKind.ReplaceRange,
-            GeneralMappingSource.HexOverwrite("AABB"),
-            new ByteRange(0, 2),
-            CompositionAddressSpaceIds.OutputImage,
-            new ByteRange(0, 2),
-            OverlapPolicy.Reject,
-            alignment: 1,
-            "Inline overwrite mapping.");
-
-        InvalidOperationException inspection = Assert.Throws<InvalidOperationException>(() =>
-            row.WithAcceptedFileStamp(FileStamp.FromBytes([0xAA, 0xBB])));
-        InvalidOperationException selection = Assert.Throws<InvalidOperationException>(() =>
-            row.RebindSelectedFile("source.bin"));
-
-        Assert.Equal(
-            "Only file-backed General sources can accept a content stamp.",
-            inspection.Message);
-        Assert.Equal(
-            "Only file-backed General sources can be rebound.",
-            selection.Message);
     }
 
     /// <summary>Hexadecimal and decimal authoring text produce one half-open range.</summary>
@@ -244,32 +208,10 @@ public sealed class GeneralMappingDraftStateTests
             issue!.Code);
     }
 
-    /// <summary>The shared inline codec accepts only complete hexadecimal byte pairs.</summary>
-    [Theory]
-    [InlineData(null, false, 0)]
-    [InlineData(" ", false, 0)]
-    [InlineData("A-", false, 0)]
-    [InlineData("GG", false, 0)]
-    [InlineData("AA-BB,cc_dd ", true, 4)]
-    public void InlineCodecMeasuresAndParsesCanonicalText(
-        string? value,
-        bool expectedSuccess,
-        long expectedByteCount)
-    {
-        bool measured = GeneralInlineSourceCodec.TryMeasure(value, out long byteCount);
-        bool parsed = GeneralInlineSourceCodec.TryParse(value, out byte[]? bytes);
-
-        Assert.Equal(expectedSuccess, measured);
-        Assert.Equal(expectedSuccess, parsed);
-        Assert.Equal(expectedByteCount, byteCount);
-        Assert.Equal(expectedSuccess ? expectedByteCount : 0, bytes?.LongLength ?? 0);
-    }
-
     /// <summary>Closed mapping values and file-only presets fail at the typed row boundary.</summary>
     [Fact]
     public void MappingRowRejectsInvalidClosedValuesAndPresets()
     {
-        _ = Assert.Throws<ArgumentException>(() => GeneralMappingSource.HexOverwrite(" "));
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => CreateRow(
             (ExplicitMappingOperationKind)int.MaxValue,
             GeneralMappingSource.File("input.bin")));
@@ -286,14 +228,6 @@ public sealed class GeneralMappingDraftStateTests
             GeneralMappingSource.File("input.bin"),
             targetStart: 1,
             alignment: 2));
-        _ = Assert.Throws<ArgumentException>(() => CreateRow(
-            ExplicitMappingOperationKind.ReplaceRange,
-            GeneralMappingSource.HexOverwrite("AA"),
-            sourceStart: 1));
-        _ = Assert.Throws<ArgumentException>(() => CreateRow(
-            ExplicitMappingOperationKind.ReplaceRange,
-            GeneralMappingSource.HexFill("AA"),
-            fileRangePreset: GeneralMappingFileRangePreset.FromFileStart));
         _ = Assert.Throws<ArgumentException>(() => CreateRow(
             ExplicitMappingOperationKind.CopyRange,
             GeneralMappingSource.File("input.bin"),

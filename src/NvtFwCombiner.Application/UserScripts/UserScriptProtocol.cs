@@ -3,6 +3,7 @@
 using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.UserScripts;
@@ -67,7 +68,7 @@ public sealed record UserScriptIdentity
     /// <summary>Admits only a complete SHA-256 hexadecimal digest, without whitespace or prefixes.</summary>
     public static bool IsValidSha256([NotNullWhen(true)] string? value)
     {
-        return value is { Length: 64 } && value.All(char.IsAsciiHexDigit);
+        return CanonicalSha256.IsValidIgnoringCase(value);
     }
 
     internal static FrozenSet<string> OwnAllowedHashes(IEnumerable<string>? hashes)

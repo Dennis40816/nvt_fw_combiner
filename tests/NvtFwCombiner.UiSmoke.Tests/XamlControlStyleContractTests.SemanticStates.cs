@@ -12,24 +12,6 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>General rows expose prerequisite blocking and typed inspection failures without local firmware rules.</summary>
-    [Fact]
-    public void GeneralMappingRowBindsCanonicalSelectionAndInspectionState()
-    {
-        string row = ReadPresentationFile("Views/GeneralMappingRow.axaml");
-        string codeBehind = ReadPresentationFile("Views/GeneralMappingRow.axaml.cs");
-
-        Assert.Contains("DragDrop.AllowDrop=\"{Binding CanSelectFile}\"", row, StringComparison.Ordinal);
-        Assert.Contains("IsEnabled=\"{Binding CanSelectFile}\"", row, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"firmwareSlotFact pendingInput\"", row, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding FileSelectionAvailabilityMessage}\"", row, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"firmwareSlotFact error\"", row, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding IssueMessage}\"", row, StringComparison.Ordinal);
-        Assert.Contains("CanSelectFile: true", codeBehind, StringComparison.Ordinal);
-        Assert.DoesNotContain("replace-base", row, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("replace-base", codeBehind, StringComparison.OrdinalIgnoreCase);
-    }
-
     /// <summary>Keeps typed firmware fact state in the ViewModel while shared styles own each presentation.</summary>
     [Fact]
     public void FirmwareSlotFactsUseSharedNormalAndWarningVisualStates()
@@ -317,18 +299,15 @@ public sealed partial class XamlControlStyleContractTests
         OutputLayoutPanelModel model = new([written, retained, kept, changed],
             writeDisposition: MemoryWorkflowDisposition.WillReplace);
         using OutputLayoutPanelTestHost host = new(model, dark: useDarkTheme);
-        Assert.Equal("Will replace", AutomationProperties.GetName(host.Group(OutputLayoutGroupKind.Write)));
-        Assert.Equal("Kept from base", AutomationProperties.GetName(host.Group(OutputLayoutGroupKind.Kept)));
-        Assert.Equal("Partial", Assert.Single(host.Row("1").GetVisualDescendants().OfType<TextBlock>(),
+        Assert.Equal("Partial", Assert.Single(host.Mapping(0).GetVisualDescendants().OfType<TextBlock>(),
             static text => text.Classes.Contains("outputLayoutBadge")).Text);
-        Assert.Equal("Changed", Assert.Single(host.Row("3").GetVisualDescendants().OfType<TextBlock>(),
+        Assert.Equal("Changed", Assert.Single(host.Mapping(2).GetVisualDescendants().OfType<TextBlock>(),
             static text => text.Classes.Contains("outputLayoutBadge")).Text);
-        Assert.DoesNotContain(host.Row("2").GetVisualDescendants().OfType<TextBlock>(),
-            static text => text.Classes.Contains("outputLayoutBadge") && text.IsEffectivelyVisible);
-        Assert.Equal(3, host.Pins.Children.Count);
+        Assert.Contains("Kept from base", AutomationProperties.GetName(host.Mapping(1)), StringComparison.Ordinal);
+        Assert.Equal(2, host.Lines.Length);
         Assert.Equal(2, model.Rows[0].Members[0].DisplayParts.Count);
 
-        ProportionalStackPanel swatch = Assert.Single(host.Row("1").GetVisualDescendants().OfType<ProportionalStackPanel>());
+        ProportionalStackPanel swatch = Assert.Single(host.Mapping(0).GetVisualDescendants().OfType<ProportionalStackPanel>());
         Assert.Equal(2, swatch.Children.Count);
         Border firstFill = Assert.IsType<Border>(swatch.Children[0]);
         Border secondFill = Assert.IsType<Border>(swatch.Children[1]);
@@ -340,9 +319,9 @@ public sealed partial class XamlControlStyleContractTests
             static border => border.IsEffectivelyVisible && border.Background is DrawingBrush);
         Assert.Contains(secondFill.GetVisualDescendants().OfType<Border>(),
             static border => border.IsEffectivelyVisible && border.Background is DrawingBrush);
-        Assert.Contains(host.Group(OutputLayoutGroupKind.Kept).GetVisualDescendants().OfType<Border>(),
+        Assert.Contains(host.Mapping(1).GetVisualDescendants().OfType<Border>(),
             static border => border.IsEffectivelyVisible && border.Background is DrawingBrush);
-        Border changedFill = Assert.Single(host.Row("3").GetVisualDescendants().OfType<Border>(),
+        Border changedFill = Assert.Single(host.Mapping(2).GetVisualDescendants().OfType<Border>(),
             static border => border.Classes.Contains("memoryCoverageFill"));
         AssertOutputLayoutBrush(changedFill.Background, "NfcMemoryTpFillBrush", useDarkTheme);
         Assert.Contains("changed", changedFill.Classes);
@@ -382,7 +361,7 @@ public sealed partial class XamlControlStyleContractTests
             "Kept bytes",
             MemoryCoverageFillRole.Kept,
             20,
-            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.Kept,
+            disposition: MemoryWorkflowDisposition.Kept,
             usesBaseFirmwarePattern: true,
             regionGroup: ReplaceRegionGroup.Common,
             displayGroup: ReplaceRegionGroup.Base,
@@ -393,15 +372,15 @@ public sealed partial class XamlControlStyleContractTests
             "Written bytes",
             MemoryCoverageFillRole.Tp,
             20,
-            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillWrite,
-            observedChange: Application.MemoryLayout.MemoryObservedChange.Changed);
+            disposition: MemoryWorkflowDisposition.WillWrite,
+            observedChange: MemoryObservedChange.Changed);
         MemoryCoverageSegmentViewModel planned = new(
             "0x0010-0x0020",
             "TP input",
             "Planned bytes",
             MemoryCoverageFillRole.Tp,
             20,
-            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
+            disposition: MemoryWorkflowDisposition.WillReplace,
             text: ShellTextResources.For(ShellLanguage.ChineseTraditional),
             regionGroup: ReplaceRegionGroup.SlaveLeft,
             displayGroup: ReplaceRegionGroup.SlaveLeft,
@@ -412,8 +391,8 @@ public sealed partial class XamlControlStyleContractTests
             "Compared bytes",
             MemoryCoverageFillRole.Tp,
             20,
-            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-            observedChange: Application.MemoryLayout.MemoryObservedChange.Unchanged,
+            disposition: MemoryWorkflowDisposition.WillReplace,
+            observedChange: MemoryObservedChange.Unchanged,
             text: ShellTextResources.For(ShellLanguage.ChineseTraditional));
         MemoryCoverageSegmentViewModel reserved = new(
             "0x0020-0x0030",

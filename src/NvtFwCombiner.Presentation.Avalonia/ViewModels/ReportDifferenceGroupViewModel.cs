@@ -35,8 +35,6 @@ internal sealed partial class ReportDifferenceGroupViewModel : ObservableObject
 
     public string Count => RowsPage.TotalCount.ToString(CultureInfo.InvariantCulture);
 
-    public bool HasDetail => !string.IsNullOrWhiteSpace(Detail);
-
     public bool IsAccepted { get; }
 
     public bool IsReviewRequired => !IsAccepted;

@@ -1,6 +1,7 @@
 using System.Numerics;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.V2;
 
@@ -9,13 +10,13 @@ internal static partial class V2CompositionPlanCompiler
     private static void LowerFillOperation(
         CompositionOperationDefinition operation,
         int sequence,
-        IReadOnlyDictionary<string, ResolvedView> views,
+        Dictionary<string, ResolvedView> views,
         LoweredRegionAccess regionAccess,
         List<CompositionOperation> operations,
         List<CompositionIssue> issues)
     {
         ResolvedView target = views[operation.TargetViewId];
-        if (!TryAuthorizeTargetWrite(operation.OperationId, operation.TargetViewId, target, regionAccess, issues))
+        if (!RegionWriteAuthority.TryAuthorizeTargetWrite(operation.OperationId, operation.TargetViewId, target, regionAccess, issues))
         {
             return;
         }
@@ -33,7 +34,7 @@ internal static partial class V2CompositionPlanCompiler
     private static void LowerPatchOperation(
         CompositionOperationDefinition operation,
         int sequence,
-        IReadOnlyDictionary<string, ResolvedView> views,
+        Dictionary<string, ResolvedView> views,
         LoweredRegionAccess regionAccess,
         List<CompositionOperation> operations,
         List<CompositionIssue> issues)
@@ -46,7 +47,7 @@ internal static partial class V2CompositionPlanCompiler
             return;
         }
 
-        if (!TryAuthorizeTargetWrite(operation.OperationId, operation.TargetViewId, target, regionAccess, issues))
+        if (!RegionWriteAuthority.TryAuthorizeTargetWrite(operation.OperationId, operation.TargetViewId, target, regionAccess, issues))
         {
             return;
         }
@@ -65,7 +66,7 @@ internal static partial class V2CompositionPlanCompiler
         CompositionOperationDefinition operation,
         int sequence,
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,
-        IReadOnlyDictionary<string, ResolvedView> views,
+        Dictionary<string, ResolvedView> views,
         LoweredRegionAccess regionAccess,
         List<CompositionOperation> operations,
         List<CompositionIssue> issues)
@@ -102,7 +103,7 @@ internal static partial class V2CompositionPlanCompiler
             return;
         }
 
-        if (!TryAuthorizeTargetWrite(operation.OperationId, operation.TargetViewId, target, regionAccess, issues))
+        if (!RegionWriteAuthority.TryAuthorizeTargetWrite(operation.OperationId, operation.TargetViewId, target, regionAccess, issues))
         {
             return;
         }

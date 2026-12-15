@@ -16,7 +16,7 @@ public sealed class IcFileTreeLoaderTests
 
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(sources));
 
-        Assert.Equal(68, sources.Length);
+        Assert.Equal(67, sources.Length);
         Assert.Equal(9, catalog.Ics.Count);
         Assert.Equal("ic/nt51950.yaml", catalog.Ics["ic/nt51950.yaml"].SourcePath);
         Assert.Contains("NT51950", catalog.Ics["ic/nt51950.yaml"].IcIds);
@@ -202,7 +202,7 @@ public sealed class IcFileTreeLoaderTests
 
     internal static IcFileSource[] Snapshot()
     {
-        string root = RepositoryPaths.FromRepositoryRoot("profiles", "ic-files");
+        string root = RepositoryPaths.ExpandedIcTree;
         string[] folders = ["ic", "parts", "definitions", "rules", "tools"];
         string[] paths = [.. Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
             .Where(path => (Path.GetDirectoryName(Path.GetRelativePath(root, path)) == "schema" &&

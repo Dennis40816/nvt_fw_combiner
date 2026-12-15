@@ -140,6 +140,39 @@ public sealed partial class ReportHistoryControlTests
         }
     }
 
+    /// <summary>The first keyboard opening focuses Close. Escape dismisses the modal without refocusing the opener.</summary>
+    [AvaloniaFact]
+    public async Task MessageCenterFocusesCloseOnFirstShellOpeningWithoutReturningFocusOnEscape()
+    {
+        using var workspace = TempWorkspace.Create("v115-message-center-focus");
+        PresentationHostServices services = await CreateServicesAsync(workspace);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, ShellPreferenceSnapshot.Default);
+        var shell = (MainWindowViewModel)window.DataContext!;
+        window.Show();
+        window.WindowState = WindowState.Normal;
+        window.Width = 1536;
+        window.Height = 864;
+        try
+        {
+            await AwaitHistoryReadyAsync(window);
+            Button opener = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+                button => ReferenceEquals(button.Command, shell.MessageCenter.OpenCommand));
+            Activate(window, opener, "Enter");
+            Dispatcher.UIThread.RunJobs();
+            MessageCenterModal modal = Assert.Single(window.GetVisualDescendants().OfType<MessageCenterModal>());
+            Assert.True(modal.FindControl<Button>("CloseButton")!.IsFocused);
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(shell.MessageCenter.IsOpen);
+            Assert.False(opener.IsFocused);
+        }
+        finally
+        {
+            await CloseAndFlushAsync(window);
+        }
+    }
+
     /// <summary>One pointer/keyboard activation opens the selected report without appending history.</summary>
     [AvaloniaTheory]
     [InlineData("mouse")]

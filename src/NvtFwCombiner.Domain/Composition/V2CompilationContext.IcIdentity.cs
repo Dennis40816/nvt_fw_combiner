@@ -71,6 +71,8 @@ public sealed record IcCompilationIdentity
     public string LayoutId { get; }
     /// <summary>Explicit IC member, including members sharing one document.</summary>
     public string MemberId { get; }
+    // The observed LDC selection can differ from the publication template.
+    internal long? ObservedTpCount { get; init; }
 }
 
 public sealed partial class V2CompilationProvenance

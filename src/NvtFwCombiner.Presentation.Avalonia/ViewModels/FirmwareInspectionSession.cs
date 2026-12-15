@@ -164,14 +164,9 @@ internal static class FirmwareInspectionProjection
         if (slotKind == FirmwareSlotKind.Tp)
         {
             facts.AddRange(UiCompositionRunner.GetFirmwareSlotFacts(inspection, text: text, includeTpVersion: false));
-            if (abInput.EventBufferFormat is { } format)
+            if (inspection.AbEventBufferDisplay is { } format)
             {
-                facts.Add(UiCompositionRunner.CreateEventBufferFact(format.RawByte, text,
-                    fallbackDisplayName: format.DisplayName));
-            }
-            else if (inspection.AbCommonEventBufferFormatVersion is { } commonRaw)
-            {
-                facts.Add(UiCompositionRunner.CreateEventBufferFact(commonRaw, text));
+                facts.Add(UiCompositionRunner.CreateEventBufferFact(format.RawByte, format.DisplayName, text));
             }
             if (abInput.TpSvn is { } tpSvn)
             {
@@ -276,6 +271,12 @@ internal static class FirmwareInspectionProjection
         slot.ClearInputInspection();
     }
 
+    internal static void ApplyStaleInputInspection(FirmwareSlotViewModel slot, ShellTextResources text)
+    {
+        slot.SetInputInspection(FirmwareInputInspectionSeverity.Blocking,
+            text.FirmwareInspectionStaleFileStatus, availabilityIssue: MemoryInputAvailabilityIssue.ContentChanged);
+    }
+
     internal static bool ApplyStaleInputInspection(
         IEnumerable<FirmwareSlotViewModel> slots,
         FirmwareInspectionBatchRequest request,
@@ -298,9 +299,7 @@ internal static class FirmwareInspectionProjection
                 continue;
             }
 
-            slot.SetInputInspection(
-                FirmwareInputInspectionSeverity.Blocking,
-                text.FirmwareInspectionStaleFileStatus, availabilityIssue: MemoryInputAvailabilityIssue.ContentChanged);
+            ApplyStaleInputInspection(slot, text);
             applied = true;
         }
 
@@ -325,7 +324,6 @@ internal readonly record struct WorkflowInspectionContext(
     internal bool IsAbMerge => IsMerge && Mode == ExperienceIds.AbMerge;
     internal bool IsGeneralMerge => IsMerge && Mode == ExperienceIds.GeneralMerge;
     internal bool IsCtrlRamReplace => IsReplace && Mode == ExperienceIds.CtrlRamReplace;
-    internal bool IsGeneralReplace => IsReplace && Mode == ExperienceIds.GeneralReplace;
 }
 
 internal readonly record struct FirmwareInspectionBatchRequest(

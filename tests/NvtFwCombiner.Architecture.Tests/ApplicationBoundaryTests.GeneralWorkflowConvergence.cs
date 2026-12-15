@@ -31,13 +31,11 @@ public sealed partial class ApplicationBoundaryTests
         string session = ReadText(
             "src/NvtFwCombiner.Application/Authoring/GeneralAuthoringExperience.cs");
         Assert.Contains("PrepareMergeSessionAsync(", session, StringComparison.Ordinal);
-        Assert.Contains("PrepareReplaceSessionAsync(", session, StringComparison.Ordinal);
 
         string ports = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionExperiencePorts.cs");
         Assert.Contains("public interface IGeneralAuthoring", ports, StringComparison.Ordinal);
         Assert.Contains("PrepareMergeSessionAsync(", ports, StringComparison.Ordinal);
-        Assert.Contains("PrepareReplaceSessionAsync(", ports, StringComparison.Ordinal);
         Assert.DoesNotContain("ObserveGeneralSelectedFileLengthAsync", ports, StringComparison.Ordinal);
         Assert.DoesNotContain("InspectGeneralSelectedFileAsync", ports, StringComparison.Ordinal);
 
@@ -45,7 +43,6 @@ public sealed partial class ApplicationBoundaryTests
             "src/NvtFwCombiner.Bootstrap/CompositionHostServices.cs");
         Assert.Contains("public IGeneralAuthoring GeneralAuthoring", host, StringComparison.Ordinal);
         Assert.DoesNotContain("PrepareGeneralMergeSessionAsync(", ports + host, StringComparison.Ordinal);
-        Assert.DoesNotContain("PrepareGeneralReplaceSessionAsync(", ports + host, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(
             Root.FullName,
             "src",
@@ -61,11 +58,5 @@ public sealed partial class ApplicationBoundaryTests
         Assert.Contains("ResolvedCapability capability,", execution, StringComparison.Ordinal);
         Assert.Contains("request.AcceptedSession", execution, StringComparison.Ordinal);
         Assert.Contains("capability.GeneralExecutionPlan", execution, StringComparison.Ordinal);
-        Assert.DoesNotContain("PrepareGeneralReplaceSession", execution, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionPlanningAdapter.Replace.General.Context.cs")));
     }
 }

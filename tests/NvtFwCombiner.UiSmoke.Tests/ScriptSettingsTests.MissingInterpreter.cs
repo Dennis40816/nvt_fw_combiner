@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.ExternalTools;
@@ -86,7 +87,7 @@ public sealed partial class ScriptSettingsTests
     private static UserScriptCatalog CreateRealCatalog(TempWorkspace workspace)
     {
         StagedExternalProcessorHost processHost = new(new ExternalCombinerToolRegistry([]),
-            AppContext.BaseDirectory, workspace.PathFor("staging"), new SystemExternalProcessRunner(), [], null);
+            AppContext.BaseDirectory, workspace.PathFor("staging"), new SystemExternalProcessRunner(), []);
         return processHost.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
             static (_, _) => ValueTask.FromResult(ImmutableArray<UserScriptRule>.Empty));
     }

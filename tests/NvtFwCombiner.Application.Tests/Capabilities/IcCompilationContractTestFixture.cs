@@ -34,8 +34,7 @@ internal static partial class IcCompilationContractTestFixture
     {
         return CompositionRunRequestV2TestSupport.CreateRuntimeReferenceCandidate(
             modeId: workflow, experienceId: workflow,
-            sourceArtifactClass: workflow == ExperienceIds.GeneralReplace
-                ? CompiledInputArtifactClass.Auxiliary : CompiledInputArtifactClass.CtrlRamReplacement,
+            sourceArtifactClass: CompiledInputArtifactClass.CtrlRamReplacement,
             processorId: "nfc.synthetic.postbuild",
             processorToolBindingId: changedFact == "tool" ? "foreign-tool" : "synthetic-postbuild-tool",
             processorWriteSectionId: changedFact == "section" ? "foreign-section" : null,
@@ -59,7 +58,8 @@ internal static partial class IcCompilationContractTestFixture
     }
 
     internal static (CompiledComposition Composition, FirmwareImageMap Map) Static(
-        string workflow = ExperienceIds.StandardMerge, char receipt = 'a', string mapId = "map", long metadataStart = 0)
+        string workflow = ExperienceIds.StandardMerge, char receipt = 'a', string mapId = "map", long metadataStart = 0,
+        string deliveryTemplate = "{ic}_A.bin")
     {
         FirmwareMetadataStructureDefinition definition = new("synthetic-metadata", 1,
             [new FirmwareMetadataField("value", 0, 1, FirmwareMetadataEncoding.UnsignedInteger,
@@ -79,7 +79,7 @@ internal static partial class IcCompilationContractTestFixture
             new CompiledProfilePromotion(CompiledProfilePromotionStage.Compilable, []), ["synthetic-evidence"], [], []);
         CompiledAdditionalDelivery[] deliveries = workflow == ExperienceIds.AbMerge
             ? [new CompiledAdditionalDelivery(CompiledAdditionalDelivery.AbAFlashCodeKind, new ByteRange(0, 4),
-                "{ic}_A.bin", ["ic"])] : [];
+                deliveryTemplate, ["ic"])] : [];
         V2CompiledCompositionDetails details = new("synthetic-profile", "1.0.0", workflow, CompositionKind.Merge,
             provenance, Inputs(8), new CompiledRegionAccessContract([], []),
             new CompiledOutputNamingRequirement("synthetic.bin", false, CompiledOutputInvalidCharacterPolicy.Reject, []),
@@ -120,7 +120,7 @@ internal static partial class IcCompilationContractTestFixture
         IPhysicalCompilationContext? physical = composition.V2Details.Provenance.Context as IPhysicalCompilationContext;
         string semantic = logical ? CapabilityDefinitionFingerprint.LogicalOutputCompilerSemanticId
             : physical?.BankReference is not null ? CapabilityDefinitionFingerprint.RuntimeBankReplaceCompilerSemanticId
-            : workflow is ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralReplace
+            : workflow == ExperienceIds.CtrlRamReplace
                 ? CapabilityDefinitionFingerprint.RuntimeReferenceReplaceCompilerSemanticId
                 : CapabilityDefinitionFingerprint.MapBoundCompilerSemanticId;
         string countVariant = workflow == ExperienceIds.AbMerge && physical?.TopologySelection is null ? "selector-free" : "1-ic";
@@ -137,8 +137,7 @@ internal static partial class IcCompilationContractTestFixture
         return new(new CanonicalDynamicCapabilityDefinition(identity, fingerprint, contract,
             new("decision:authoring", identity.RouteId, fingerprint, CapabilityAuthoringAvailability.Available, "owner:synthetic-test"),
             new("decision:publication", identity.RouteId, fingerprint, CapabilityPublicationStatus.Candidate, "owner:synthetic-test"),
-            new("decision:evidence", identity.RouteId, fingerprint, CapabilityEvidenceStatus.ContractOnly, "owner:synthetic-test"),
-            numberChoice: workflow == ExperienceIds.GeneralReplace ? new CapabilityNumberChoice("single", "Single") : null),
+            new("decision:evidence", identity.RouteId, fingerprint, CapabilityEvidenceStatus.ContractOnly, "owner:synthetic-test")),
             new ResolutionToken("synthetic:ic-context"));
     }
 }

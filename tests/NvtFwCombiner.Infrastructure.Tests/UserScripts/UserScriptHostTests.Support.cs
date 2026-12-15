@@ -2,8 +2,10 @@
 
 using System.Text;
 using System.Text.Json;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.UserScripts;
 using NvtFwCombiner.TestSupport;
@@ -26,24 +28,29 @@ public sealed partial class UserScriptHostTests
         ReadOnlyMemory<byte>? work = null)
     {
         ReadOnlyMemory<byte> source = script ?? ScriptSource;
+        string hash = CanonicalSha256.Compute(source.Span);
         using JsonDocument parameters = JsonDocument.Parse("{\"value\":123}");
         return new("script-test", "SyntheticIC", new("synthetic-rule", "rule.json"), 0, phase,
-            parameters.RootElement, new(language == UserScriptLanguage.Python ? "example.py" : "example.ps1", UserScriptProcessorAdapter.Hash(source.Span)),
+            parameters.RootElement, new(language == UserScriptLanguage.Python ? "example.py" : "example.ps1", hash),
             language, source, work ?? new byte[8],
             [new("visible", new("work", 0, 8), UserScriptRegionAccess.Write),
                 new("hidden", new("work", 0, 1), UserScriptRegionAccess.Hidden)],
             [new("version", new("work", 0, 1), null)],
             [new UserScriptInput("dp", InputSource)],
             writable ?? [new UserScriptRange("work", 0, 8)], timeout,
-            allowedScriptHashes: allowed ?? [UserScriptProcessorAdapter.Hash(source.Span)]);
+            allowedScriptHashes: allowed ?? [hash]);
     }
 
-    private static StagedExternalProcessorHost CreateHost(
+    private static UserScriptRunner CreateHost(
         TempWorkspace workspace,
         ScriptRunner runner,
         Func<string, string?>? findExecutable = null)
     {
-        return new(Path.Combine(workspace.Root, "staging"), runner,
+        return new(Path.Combine(workspace.Root, "staging"), artifacts =>
+        {
+            runner.Artifacts = artifacts;
+            return runner;
+        },
             new UserScriptProcessorAdapter(new(),
                 new(false, findExecutable ?? (_ => Path.Combine(workspace.Root, "interpreter")),
                     supportsStagedFileCustody: true), new ManualTimeProvider()));
@@ -75,6 +82,7 @@ public sealed partial class UserScriptHostTests
         ExternalProcessResult? versionResult = null) : IExternalProcessRunner
     {
         // The host invokes this runner sequentially; each test owns one instance.
+        internal StagedArtifactFileLease? Artifacts { get; set; }
         internal List<ExternalProcessStartInfo> Commands { get; } = [];
 
         public async ValueTask<ExternalProcessResult> RunAsync(ExternalProcessStartInfo startInfo, CancellationToken cancellationToken)

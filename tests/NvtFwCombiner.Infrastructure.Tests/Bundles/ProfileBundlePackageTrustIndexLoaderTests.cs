@@ -67,16 +67,8 @@ public sealed class ProfileBundlePackageTrustIndexLoaderTests
         Assert.Equal("built-in-profile-bundle-v2", index.TrustAnchorBindingId);
         Assert.Equal(26, index.Bundles.Count);
         Assert.Equal(
-            57,
+            56,
             index.Bundles.Sum(static bundle => bundle.RuntimeRegistrations.Count));
-        ProfileBundleRuntimeRegistration generalReplace = index.Bundles
-            .SelectMany(static bundle => bundle.RuntimeRegistrations)
-            .Single(static registration => registration.WorkflowId == "general-replace");
-        Assert.Equal("NT51926", generalReplace.IcId);
-        Assert.Equal(
-            "nt51926-general-replace-dp-single-candidate",
-            generalReplace.ProfileId);
-        Assert.Equal("0.1.0", generalReplace.ProfileVersion);
         Assert.Equal(
             ["nt51919-ab-merge-512k", "nt51929-ab-merge-512k", "nt51932-ab-merge-512k",
                 "nt51925-common-fw-256k", "nt51928-dual-capacity-256k-512k",
@@ -203,19 +195,6 @@ public sealed class ProfileBundlePackageTrustIndexLoaderTests
         {
             Assert.Equal(2, Assert.Single(ProfileBundlePackageTrustIndexLoader.Load(path).Bundles).RuntimeRegistrations.Count);
         }
-    }
-
-    /// <summary>A map-set cannot extend a workflow outside the closed map-bound selection vocabulary.</summary>
-    [Fact]
-    public void LoadRejectsMapSetOnGeneralReplace()
-    {
-        string bundle = Bundle().Replace("\"runtimeRegistrations\": []",
-            "\"runtimeRegistrations\":[{\"workflowId\":\"general-replace\",\"icId\":\"NT12345\"," +
-            "\"profileId\":\"synthetic\",\"profileVersion\":\"1.0.0\",\"mapVariantSetId\":\"forbidden\"}]",
-            StringComparison.Ordinal);
-        using TempWorkspace workspace = WriteIndex(bundle);
-        _ = Assert.Throws<InvalidDataException>(() => ProfileBundlePackageTrustIndexLoader.Load(
-            Path.Combine(workspace.Root, "package-trust-index.json")));
     }
 
     /// <summary>A CtrlRAM registration retains its exact token-only report metadata counterpart.</summary>

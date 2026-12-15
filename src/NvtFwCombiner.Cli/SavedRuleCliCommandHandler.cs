@@ -19,7 +19,7 @@ internal static partial class SavedRuleCliCommandHandler
         _ = cancellationToken;
         if (args.Length == 0 || args[0] is "--help")
         {
-            await WriteUsageAsync(output).ConfigureAwait(false);
+            await CliApplication.WriteUsageAsync(output, "saved-rule").ConfigureAwait(false);
             return args.Length == 0 ? UsageError : Success;
         }
 
@@ -36,12 +36,7 @@ internal static partial class SavedRuleCliCommandHandler
             return UsageError;
         }
 
-        return await RunV2Async(
-            authoring,
-            action,
-            args[1],
-            output,
-            error).ConfigureAwait(false);
+        return await RunV2Async(authoring, action, args[1], output, error).ConfigureAwait(false);
     }
 
     private static async Task PrintMappingsAsync(
@@ -59,31 +54,10 @@ internal static partial class SavedRuleCliCommandHandler
         await output.WriteLineAsync("CLI mapping fragments:").ConfigureAwait(false);
         foreach (GeneralMappingDraftRow row in draft.Rows)
         {
-            string fragment = row.OperationKind switch
-            {
-                Domain.Composition.ExplicitMappingOperationKind.CopyRange =>
-                    FormatGeneralMergeMapping(row),
-                Domain.Composition.ExplicitMappingOperationKind.ReplaceRange =>
-                    FormatGeneralReplaceMapping(row),
-                _ => throw new InvalidOperationException(
-                    $"Unsupported General mapping operation kind '{row.OperationKind}'."),
-            };
+            string fragment = string.Create(CultureInfo.InvariantCulture,
+                $"--mapping 0x{row.SourceRange.Start:X}+0x{row.TargetRange.Start:X}+0x{row.TargetRange.Length:X}=<{row.Source.Reference}>");
             await output.WriteLineAsync($"  {fragment}").ConfigureAwait(false);
         }
-    }
-
-    private static string FormatGeneralMergeMapping(GeneralMappingDraftRow row)
-    {
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"--mapping 0x{row.SourceRange.Start:X}+0x{row.TargetRange.Start:X}+0x{row.TargetRange.Length:X}=<{row.Source.Reference}>");
-    }
-
-    private static string FormatGeneralReplaceMapping(GeneralMappingDraftRow row)
-    {
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"--mapping 0x{row.TargetRange.Start:X}+0x{row.TargetRange.Length:X}=<{row.Source.Reference}>");
     }
 
     private static async Task PrintIssuesAsync(IReadOnlyList<SavedRuleValidationIssue> issues, TextWriter error)
@@ -93,12 +67,5 @@ internal static partial class SavedRuleCliCommandHandler
         {
             await error.WriteLineAsync($"  {issue.Code} at {issue.Path}: {issue.Message}").ConfigureAwait(false);
         }
-    }
-
-    private static Task WriteUsageAsync(TextWriter output)
-    {
-        return output.WriteLineAsync(
-            "usage: nvt_fw_combiner saved-rule validate <rule.json>\n" +
-            "       nvt_fw_combiner saved-rule mappings <rule.json>");
     }
 }

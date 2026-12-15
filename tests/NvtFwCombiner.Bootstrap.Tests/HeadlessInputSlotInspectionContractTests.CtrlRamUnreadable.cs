@@ -240,7 +240,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.Equal(exact.CompiledComposition.CompilationFingerprint, publication.CompilationFingerprint);
         Assert.Same(exact, snapshot.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection));
         Assert.False(snapshot.HasCurrentInputInspection);
-        Assert.False(ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(snapshot, ExperienceIds.CtrlRamReplace).IsAvailable);
+        Assert.False(CapabilityActionReadinessResolver.ResolveBuildAvailability(snapshot, ExperienceIds.CtrlRamReplace).IsAvailable);
         AssertBaseTpSvnRetained(results[0].Inspection, results[0].Inspection.CtrlRamBaseInspection!);
     }
 
@@ -309,7 +309,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.NotNull(snapshot.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection));
         Assert.Contains(snapshot.InputSlotStatuses, static status => status.BlocksBuild);
         Assert.False(snapshot.HasCurrentInputInspection);
-        Assert.False(ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(snapshot, ExperienceIds.CtrlRamReplace).IsAvailable);
+        Assert.False(CapabilityActionReadinessResolver.ResolveBuildAvailability(snapshot, ExperienceIds.CtrlRamReplace).IsAvailable);
         AssertBaseTpSvnRetained(results[0].Inspection, results[0].Inspection.CtrlRamBaseInspection!);
     }
 
@@ -332,7 +332,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         // Existing owner-approved public Golden references; replacement bytes are synthetic.
         string path = ab
             ? CanonicalGoldenTestData.ArtifactPath("ab-merge", "NT51929", "expected-output", "t05-d06")
-            : CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output");
+            : CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output", caseId: "nt51929-gen-flash");
         using FileStream stream = File.OpenRead(path);
         using MemoryStream bytes = new();
         stream.CopyTo(bytes);

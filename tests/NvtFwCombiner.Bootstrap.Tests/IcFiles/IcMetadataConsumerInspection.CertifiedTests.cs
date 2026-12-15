@@ -50,6 +50,7 @@ public sealed partial class IcMetadataConsumerInspectionTests
         MetadataInspectionSnapshot actual = FirmwareMetadataInspector.Inspect(actualPlan, inputs);
 
         EqualSnapshots(expected, actual);
+        IcMetadataComparisonFixture.VerifyCertifiedFields(actualPlan, expected, actual, inputs);
         Assert.Equal(product.GetStructuresForMap(mapId).Count, actual.Results.Count);
         Assert.Contains(actual.Results, static result => result.State == MetadataInspectionState.Value);
         output.WriteLine($"{caseId}: compared {actual.Results.Count} product-declared structures, including non-Value outcomes; " +
@@ -85,6 +86,7 @@ public sealed partial class IcMetadataConsumerInspectionTests
         MetadataInspectionSnapshot actual = FirmwareMetadataInspector.Inspect(actualPlan, inputs);
 
         EqualSnapshots(expected, actual);
+        IcMetadataComparisonFixture.VerifyCertifiedFields(actualPlan, expected, actual, inputs);
         Assert.Contains(actual.Results, static result => result.State == MetadataInspectionState.Value);
     }
 

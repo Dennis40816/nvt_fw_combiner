@@ -22,7 +22,8 @@ public sealed partial class GeneralSelectedFileWarningTests
             workspace, 1280, 800, chinese: chinese);
         await LoadChangedAndUnavailableAsync(host, workspace);
         string output = workspace.PathFor("output.bin");
-        await host.Shell.Merge.BuildMergeAsync(output);
+        await host.Shell.Merge.RequestBuildOutputDeliveryAsync();
+        await host.Shell.ConfirmLooseBuildAsync(output);
         host.Shell.ShowMergeCommand.Execute(null);
         host.Render();
 
@@ -90,7 +91,8 @@ public sealed partial class GeneralSelectedFileWarningTests
                 host.Shell.RunSession.RevokeActiveRun();
             }
         };
-        await host.Shell.Merge.BuildMergeAsync(workspace.PathFor("output.bin"));
+        await host.Shell.Merge.RequestBuildOutputDeliveryAsync();
+        await host.Shell.ConfirmLooseBuildAsync(workspace.PathFor("output.bin"));
         await host.SettleAsync();
 
         Assert.Null(host.Shell.Merge.Issues.Projection.Model);

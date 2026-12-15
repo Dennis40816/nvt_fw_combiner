@@ -2,8 +2,8 @@
 
 using System.Collections.Immutable;
 using System.IO.Pipes;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.UserScripts;
-using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.UserScripts;
 
 namespace NvtFwCombiner.Infrastructure.Tests.UserScripts;

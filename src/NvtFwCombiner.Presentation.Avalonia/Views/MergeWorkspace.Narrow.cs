@@ -3,7 +3,6 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -50,7 +49,7 @@ public sealed partial class MergeWorkspace
             _isNarrow = narrow;
             ApplyLayoutMode();
         }
-        ReserveRailSpace(narrow);
+        ReserveRailSpace();
         if (narrow)
         {
             Issues.MaxHeight = Math.Floor(Bounds.Height * NarrowListHeightShare);
@@ -63,14 +62,10 @@ public sealed partial class MergeWorkspace
         StackPanel input = this.FindControl<StackPanel>("MergeInputColumn")!;
         StackPanel wide = this.FindControl<StackPanel>("MergeWideColumn")!;
         Control header = this.FindControl<Control>("MergePageHeader")!;
-        ContentControl wideOutput = this.FindControl<ContentControl>("MergeWideOutputHost")!;
-        ContentControl narrowOutput = this.FindControl<ContentControl>("MergeNarrowOutputHost")!;
-        ContentControl wideIssues = this.FindControl<ContentControl>("MergeWideIssuesHost")!;
-        ContentControl narrowIssues = this.FindControl<ContentControl>("MergeNarrowIssuesHost")!;
-
-        // Detach before attaching: each card retains its model, bindings and local interaction state.
-        MoveContent(_isNarrow ? wideOutput : narrowOutput, _isNarrow ? narrowOutput : wideOutput);
-        MoveContent(_isNarrow ? wideIssues : narrowIssues, _isNarrow ? narrowIssues : wideIssues);
+        MoveContent(this.FindControl<ContentControl>("MergeWideOutputHost")!,
+            this.FindControl<ContentControl>("MergeNarrowOutputHost")!);
+        MoveContent(this.FindControl<ContentControl>("MergeWideIssuesHost")!,
+            this.FindControl<ContentControl>("MergeNarrowIssuesHost")!);
         content.ColumnDefinitions[1].Width = _isNarrow ? new GridLength(0) : new GridLength(430);
         Grid.SetColumnSpan(header, _isNarrow ? 2 : 1);
         Grid.SetColumnSpan(input, _isNarrow ? 2 : 1);
@@ -80,10 +75,9 @@ public sealed partial class MergeWorkspace
         if (!_isNarrow)
         {
             // Hands the height limit back to the list style.
-            Issues.ClearValue(Layoutable.MaxHeightProperty);
+            Issues.ClearValue(MaxHeightProperty);
         }
         SyncIssueSummary();
-        SyncIssueListVisibility();
     }
 
     private void SyncIssueListVisibility()
@@ -93,7 +87,7 @@ public sealed partial class MergeWorkspace
 
     private void SyncIssueSummary()
     {
-        IssueListTextResources text = new IssueListTextResources((Issues.Labels as ShellTextResources)?.Language ?? ShellLanguage.English);
+        var text = new IssueListTextResources((Issues.Labels as ShellTextResources)?.Language ?? ShellLanguage.English);
         long errors = Issues.Model?.ErrorCount ?? 0;
         long warnings = Issues.Model?.WarningCount ?? 0;
         List<string> counts = [];
@@ -117,8 +111,9 @@ public sealed partial class MergeWorkspace
         SyncIssueListVisibility();
     }
 
-    private static void MoveContent(ContentControl source, ContentControl destination)
+    private void MoveContent(ContentControl wide, ContentControl narrow)
     {
+        (ContentControl source, ContentControl destination) = _isNarrow ? (wide, narrow) : (narrow, wide);
         if (source.Content is not Control content)
         {
             return;
@@ -133,21 +128,21 @@ public sealed partial class MergeWorkspace
         content.DataContext = context;
         source.Content = null;
         destination.Content = content;
-        content.ClearValue(StyledElement.DataContextProperty);
+        content.ClearValue(DataContextProperty);
         if (keepsFocus)
         {
             Dispatcher.UIThread.Post(() => focused?.Focus(method), DispatcherPriority.Input);
         }
     }
 
-    private void ReserveRailSpace(bool narrow)
+    private void ReserveRailSpace()
     {
         StackPanel? rail = TopLevel.GetTopLevel(this)?.FindControl<StackPanel>("CompositionBuildActionRail");
         Grid content = this.FindControl<Grid>("MergeContentGrid")!;
         ContentControl bottom = this.FindControl<ContentControl>("MergeNarrowIssuesHost")!;
         // Scrollable bottom space keeps the last row reachable without shrinking the viewport.
         content.Margin = new Thickness(0, 0, 0, Math.Max(120, (rail?.Bounds.Height ?? 0) + 16));
-        bottom.Margin = narrow
+        bottom.Margin = _isNarrow
             ? new Thickness(0, 0, Math.Max(MinimumRailClearance, (rail?.Bounds.Width ?? 0) + 8), 0)
             : default;
     }

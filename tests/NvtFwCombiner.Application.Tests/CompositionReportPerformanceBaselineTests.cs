@@ -16,8 +16,9 @@ public sealed class CompositionReportPerformanceBaselineTests
     private const int DifferenceCount = 10_000;
     private const int BaselineJsonCharacterCount = 17_718_178;
     private const string BaselineOutputSha256 = "e7b39a736b02c1793f1c22ab4c21e29bc478bd94465614c27bd70c4ac42c25b4";
-    // Synthetic source is Auxiliary rather than TP firmware; only CompilationFingerprint changes.
-    private const string BaselineReportJsonSha256 = "336c58c137c48dd332396f6eb37b61a4e5f1667f63fdb2314ea75c8f71ceda87";
+    // Item 44 moved this synthetic report from General Replace to CtrlRAM Replace. The workflow id and
+    // CompilationFingerprint text change; output bytes and JSON length stay the same.
+    private const string BaselineReportJsonSha256 = "07c825acc0a94d1bf55d667f7c7dc87f98b3427fadba2926964de50d321b3d6e";
     private static readonly DateTimeOffset StartedAtUtc = new(2026, 7, 18, 12, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset CompletedAtUtc = StartedAtUtc.AddSeconds(1);
     private static readonly JsonSerializerOptions ReportJsonOptions = new()
@@ -42,8 +43,8 @@ public sealed class CompositionReportPerformanceBaselineTests
         int runThroughReportThread = Environment.CurrentManagedThreadId;
         long runThroughReportAllocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         var runThroughReportTimer = Stopwatch.StartNew();
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateFragmentedReplaceRequest(referenceBytes.Length),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateFragmentedReplaceRequest(referenceBytes.Length), build: false,
             TestContext.Current.CancellationToken);
         runThroughReportTimer.Stop();
         long runThroughReportAllocated = Environment.CurrentManagedThreadId == runThroughReportThread
@@ -128,11 +129,11 @@ public sealed class CompositionReportPerformanceBaselineTests
             new FakeArtifactReader(artifacts),
             new FakeClock([StartedAtUtc, CompletedAtUtc]));
 
-        CompositionRunResult first = await firstService.PreviewAsync(
-            CreateFragmentedReplaceRequest(referenceBytes.Length),
+        CompositionRunResult first = await firstService.PreviewOrBuildAsync(
+            CreateFragmentedReplaceRequest(referenceBytes.Length), build: false,
             TestContext.Current.CancellationToken);
-        CompositionRunResult second = await secondService.PreviewAsync(
-            CreateFragmentedReplaceRequest(referenceBytes.Length),
+        CompositionRunResult second = await secondService.PreviewOrBuildAsync(
+            CreateFragmentedReplaceRequest(referenceBytes.Length), build: false,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(differenceCount, first.Report.OutputDifferences.Count);
@@ -188,12 +189,12 @@ public sealed class CompositionReportPerformanceBaselineTests
                 "fragmented-report-baseline",
                 "1.0.0",
                 "NT-SYNTHETIC",
-                "general-replace",
-                "general-replace",
+                "ctrlram-replace",
+                "ctrlram-replace",
                 CompositionKind.Replace),
             "fragmented-report.bin",
             IcNumberInputMode.SingleSelector,
-            nonReferenceArtifactClass: CompiledInputArtifactClass.Auxiliary);
+            nonReferenceArtifactClass: CompiledInputArtifactClass.CtrlRamReplacement);
         return new CompositionRunRequest(
             "fragmented-report-baseline-run",
             compiledComposition,
@@ -209,7 +210,7 @@ public sealed class CompositionReportPerformanceBaselineTests
                     "replacement-input",
                     "replacement-artifact",
                     "replacement-input.bin",
-                    CompiledInputArtifactClass.Auxiliary),
+                    CompiledInputArtifactClass.CtrlRamReplacement),
             ],
             "fragmented-report.bin",
             icNumberSelection: new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]));

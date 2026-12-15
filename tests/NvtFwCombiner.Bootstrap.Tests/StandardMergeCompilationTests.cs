@@ -12,8 +12,8 @@ public sealed class StandardMergeCompilationTests
     {
         bool succeeded = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             "NT51923",
-            dpInputLength: null,
-            out CompiledComposition? composition,
+            dpInputLength: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(succeeded);
@@ -36,8 +36,8 @@ public sealed class StandardMergeCompilationTests
     {
         bool succeeded = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            dpInputLength,
-            out CompiledComposition? composition,
+            dpInputLength, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(succeeded);
@@ -71,8 +71,8 @@ public sealed class StandardMergeCompilationTests
     {
         bool succeeded = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            dpInputLength: null,
-            out CompiledComposition? composition,
+            dpInputLength: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.False(succeeded);
@@ -88,8 +88,8 @@ public sealed class StandardMergeCompilationTests
     {
         bool succeeded = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            0x40001,
-            out CompiledComposition? composition,
+            0x40001, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.False(succeeded);
@@ -103,8 +103,8 @@ public sealed class StandardMergeCompilationTests
     {
         bool succeeded = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             "NT00000",
-            dpInputLength: null,
-            out CompiledComposition? composition,
+            dpInputLength: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.False(succeeded);

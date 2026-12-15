@@ -1,11 +1,9 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO.Pipes;
 using System.Text;
-using Microsoft.Win32.SafeHandles;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.VersionManagement;
-using NvtFwCombiner.Platform.Processes;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -346,96 +344,22 @@ internal sealed class ManagedProcessTermination : IManagedProcessTermination
 /// <summary>Consumes and clears the inherited one-use anonymous ready-pipe handle.</summary>
 public sealed class InheritedPipeApplicationReadySignal : IApplicationReadySignal, IDisposable
 {
-    private readonly ApplicationReadySignalOutcome _captureOutcome;
-    private readonly string? _expected;
-    private SafePipeHandle? _handle;
-
-    /// <summary>Captures and clears one inherited READY context immediately at process entry.</summary>
-    public InheritedPipeApplicationReadySignal()
-    {
-        string? handle = Environment.GetEnvironmentVariable(
-            AnonymousPipeManagedApplicationProcess.ReadyPipeHandleEnvironment);
-        string? expected = Environment.GetEnvironmentVariable(
-            AnonymousPipeManagedApplicationProcess.ExpectedVersionEnvironment);
-        Environment.SetEnvironmentVariable(
-            AnonymousPipeManagedApplicationProcess.ReadyPipeHandleEnvironment,
-            null);
-        Environment.SetEnvironmentVariable(
-            AnonymousPipeManagedApplicationProcess.ExpectedVersionEnvironment,
-            null);
-        if (handle is null && expected is null)
-        {
-            _captureOutcome = ApplicationReadySignalOutcome.NotInherited;
-            return;
-        }
-        if (string.IsNullOrWhiteSpace(handle) ||
-            !long.TryParse(handle, NumberStyles.None, CultureInfo.InvariantCulture, out long rawHandle) ||
-            rawHandle <= 0)
-        {
-            _captureOutcome = ApplicationReadySignalOutcome.InvalidInheritedContext;
-            return;
-        }
-#pragma warning disable CA2000 // Ownership transfers into this typed signal.
-        var ownedHandle = new SafePipeHandle(new IntPtr(rawHandle), ownsHandle: true);
-#pragma warning restore CA2000
-        if (!ProcessLaunchGate.TryClearInheritance(ownedHandle.DangerousGetHandle()))
-        {
-            ownedHandle.Dispose();
-            _captureOutcome = ApplicationReadySignalOutcome.InvalidInheritedContext;
-            return;
-        }
-        if (string.IsNullOrWhiteSpace(expected))
-        {
-            ownedHandle.Dispose();
-            _captureOutcome = ApplicationReadySignalOutcome.InvalidInheritedContext;
-            return;
-        }
-        _handle = ownedHandle;
-        _expected = expected;
-        _captureOutcome = ApplicationReadySignalOutcome.Reported;
-    }
+    private readonly Nvt.Core.Launcher.Transport.InheritedPipeApplicationReadySignal _signal =
+        new(InheritedManagedProcessLifetime.ProtocolNames);
 
     /// <inheritdoc />
     public async ValueTask<ApplicationReadySignalOutcome> ReportReadyAsync(
         ManagedAppVersion version,
         CancellationToken cancellationToken)
     {
-        if (_captureOutcome != ApplicationReadySignalOutcome.Reported)
-        {
-            return _captureOutcome;
-        }
-        SafePipeHandle? handle = Interlocked.Exchange(ref _handle, null);
-        if (handle is null)
-        {
-            return ApplicationReadySignalOutcome.NotInherited;
-        }
-        if (!string.Equals(_expected, version.ToString(), StringComparison.Ordinal))
-        {
-            handle.Dispose();
-            return ApplicationReadySignalOutcome.InvalidInheritedContext;
-        }
-
-        try
-        {
-            await using var pipe = new AnonymousPipeClientStream(PipeDirection.Out, handle);
-            byte[] message = Encoding.UTF8.GetBytes($"READY:{version}\n");
-            await pipe.WriteAsync(message, cancellationToken).ConfigureAwait(false);
-            await pipe.FlushAsync(cancellationToken).ConfigureAwait(false);
-            return ApplicationReadySignalOutcome.Reported;
-        }
-        catch (ArgumentException)
-        {
-            return ApplicationReadySignalOutcome.InvalidInheritedContext;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return ApplicationReadySignalOutcome.WriteFailed;
-        }
+        Nvt.Core.Launcher.Contracts.ManagedAppVersion expected =
+            Nvt.Core.Launcher.Contracts.ManagedAppVersion.Parse(version.ToString());
+        return (ApplicationReadySignalOutcome)await _signal.ReportReadyAsync(expected, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        Interlocked.Exchange(ref _handle, null)?.Dispose();
+        _signal.Dispose();
     }
 }

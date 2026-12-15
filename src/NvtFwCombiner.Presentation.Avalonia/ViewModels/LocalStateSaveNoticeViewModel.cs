@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NvtFwCombiner.Application.Ports;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -20,13 +21,6 @@ internal enum LocalStateSaveTarget
 /// </summary>
 internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
 {
-    // Win32 HRESULTs the atomic local-file writer surfaces through IOException.
-    private const int ErrorSharingViolation = unchecked((int)0x80070020);
-    private const int ErrorLockViolation = unchecked((int)0x80070021);
-    private const int ErrorHandleDiskFull = unchecked((int)0x80070027);
-    private const int ErrorDiskFull = unchecked((int)0x80070070);
-    // HRESULT_FROM_WIN32(ERROR_REPARSE_POINT_ENCOUNTERED, 4395) from the atomic writer.
-    private const int ErrorReparsePointEncountered = unchecked((int)0x8007112B);
     private static readonly string[] PublishedPropertyNames =
     [
         nameof(IsVisible), nameof(Title), nameof(Detail), nameof(DetailToolTip), nameof(AccessibleStatus),
@@ -52,7 +46,7 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
 
     public bool IsVisible => _failures.Count > 0;
 
-    public bool IsRetryAvailable => _failures.Values.Any(static failure => !IsRedirected(failure));
+    public bool IsRetryAvailable => _failures.Values.Any(static failure => !LocalFileWriteFailure.IsRedirected(failure));
 
     public string Title => IsVisible ? _text().LocalStateSaveFailedTitle : string.Empty;
 
@@ -88,7 +82,7 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
         get
         {
             string detail = FailureDetails(_messageCenter?.IsDebugActivityExpanded == true);
-            return _failures.Values.Any(IsRedirected)
+            return _failures.Values.Any(LocalFileWriteFailure.IsRedirected)
                 ? $"{detail}{Environment.NewLine}{_text().LocalStateSaveRedirectedHelp}"
                 : detail;
         }
@@ -165,12 +159,12 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
     {
         return failure switch
         {
-            IOException { HResult: ErrorReparsePointEncountered } => text.LocalStateSaveRedirectedReason,
+            _ when LocalFileWriteFailure.IsRedirected(failure) => text.LocalStateSaveRedirectedReason,
             UnauthorizedAccessException => text.LocalStateSaveAccessDeniedReason,
             ReportHistoryPersistenceException { Failure: ReportHistoryPersistenceFailure.EntryTooLargeToPersist } =>
                 text.LocalStateSaveTooLargeReason,
-            IOException { HResult: ErrorDiskFull or ErrorHandleDiskFull } => text.LocalStateSaveStorageFullReason,
-            IOException { HResult: ErrorSharingViolation or ErrorLockViolation } => text.LocalStateSaveFileInUseReason,
+            _ when LocalFileWriteFailure.IsStorageFull(failure) => text.LocalStateSaveStorageFullReason,
+            _ when LocalFileWriteFailure.IsFileInUse(failure) => text.LocalStateSaveFileInUseReason,
             _ => text.LocalStateSaveUnexpectedReason,
         };
     }
@@ -180,11 +174,6 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
         ShellTextResources text = _text();
         return string.Join(Environment.NewLine, _failures.OrderBy(static pair => pair.Key).Select(pair =>
             $"{TargetLabel(text, pair.Key)}: {(debug ? Diagnostic(pair.Value) : DescribeReason(text, pair.Value))}"));
-    }
-
-    private static bool IsRedirected(Exception failure)
-    {
-        return failure is IOException { HResult: ErrorReparsePointEncountered };
     }
 
     private static string TargetLabel(ShellTextResources text, LocalStateSaveTarget target)
@@ -208,7 +197,7 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
 
         foreach (LocalStateSaveTarget target in _failures.Keys.ToArray())
         {
-            if (_failures.TryGetValue(target, out Exception? failure) && !IsRedirected(failure) &&
+            if (_failures.TryGetValue(target, out Exception? failure) && !LocalFileWriteFailure.IsRedirected(failure) &&
                 _retries.TryGetValue(target, out Func<bool>? retry))
             {
                 // The outcome returns through ObserveSave; the notice stays until a save succeeds.

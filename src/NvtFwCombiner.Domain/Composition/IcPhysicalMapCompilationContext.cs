@@ -25,7 +25,7 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(banks);
         if (modeId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge or
-            ExperienceIds.GeneralReplace or ExperienceIds.CtrlRamReplace))
+            ExperienceIds.CtrlRamReplace))
         {
             throw new ArgumentException("An IC physical context requires a physical workflow.", nameof(modeId));
         }
@@ -100,4 +100,19 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
     public TopologySelection? TopologySelection { get; }
     /// <summary>Actual accepted source extent when it differs from template capacity.</summary>
     public SourceEnvelopeExtent? SourceEnvelope { get; }
+    /// <summary>Exact immutable captured inputs. Lengths alone never bind reference contents.</summary>
+    public IReadOnlyList<FirmwareArtifactIdentity> CapturedArtifacts { get; }
+
+    // Supplied only by the projection owner after exact selection, geometry and capture admission.
+    internal FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? ResolvedMap { get; }
+
+    private static System.Collections.ObjectModel.ReadOnlyCollection<FirmwareArtifactIdentity> SnapshotCapturedArtifacts(
+        IEnumerable<FirmwareArtifactIdentity> artifacts)
+    {
+        FirmwareArtifactIdentity[] snapshot = ImmutableReferenceSnapshot.CreateUnique(artifacts,
+            static artifact => artifact.ArtifactId, "Captured artifact identities must be unique.",
+            "Captured artifact identities must be unique.", StringComparer.Ordinal);
+        Array.Sort(snapshot, static (left, right) => StringComparer.Ordinal.Compare(left.ArtifactId, right.ArtifactId));
+        return Array.AsReadOnly(snapshot);
+    }
 }

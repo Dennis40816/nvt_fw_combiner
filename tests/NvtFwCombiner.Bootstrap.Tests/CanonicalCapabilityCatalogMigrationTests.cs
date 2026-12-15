@@ -10,6 +10,42 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Tests the first canonical route and the remaining one-way migration seam.</summary>
 public sealed partial class CanonicalCapabilityCatalogMigrationTests
 {
+    /// <summary>Classification must reach exactly the published maps of each dynamic Standard route.</summary>
+    [Fact]
+    public void EveryDynamicStandardRouteCompilesExactlyItsAllowedMaps()
+    {
+        CanonicalTestContext host = BootstrapTestHost.ProductCanonical;
+        CanonicalCapabilityCatalogSnapshot snapshot = host.Catalog.GetCurrentSnapshot();
+        ResolvedCapabilityRoute[] routes =
+            [.. snapshot.DynamicRoutes.Where(static route => route.Identity.WorkflowId == ExperienceIds.StandardMerge)];
+        Assert.NotEmpty(routes);
+        foreach (ResolvedCapabilityRoute route in routes)
+        {
+            string ic = route.Identity.IcId;
+            Assert.True(host.Compiler.TryGetPublishedStandardSourceEnvelopeClassificationRoutes(
+                snapshot, ic, out IReadOnlyList<(ResolvedCapabilityRoute Route, long Capacity)> envelopes));
+            long? capacity = envelopes.Count == 0 ? null : Assert.Single(envelopes, item => item.Route == route).Capacity;
+            CanonicalCapabilityCompilationContract contract = route.CompilationContract;
+            IReadOnlyList<string> offered = contract.OfferedSelectionGroupMemberSlotIds;
+            IReadOnlyList<string>[] selections = offered.Count == 0 ? [[]] : [[], offered];
+            IReadOnlyList<string?> maps = host.Compiler.GetStandardMapSelectionPrerequisite(ic) is null
+                ? [null] : [.. contract.AllowedMapVariantIds];
+            var compiled = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (string? map in maps)
+            {
+                foreach (IReadOnlyList<string> selection in selections)
+                {
+                    bool success = host.Compiler.TryCompilePublishedClassificationCandidate(
+                        route, selection, out ResolvedCapability? candidate, capacity is null ? map : null, capacity);
+                    Assert.True(success, route.Identity.RouteId);
+                    Assert.NotNull(candidate);
+                    _ = compiled.Add(candidate.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
+                }
+            }
+            Assert.Equal(contract.AllowedMapVariantIds, compiled);
+        }
+    }
+
     /// <summary>Format variants retain exact route pins without claiming independent Golden support.</summary>
     [Theory]
     [InlineData("NT51950", "2-plus-ic", "nt51950-ab-cascade-maps", "nt51950-ab-merge-1024k")]
@@ -93,7 +129,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         Assert.Equal("NT51929", definition.Identity.IcId);
         Assert.Equal("nt51929-standard-merge-256k", definition.Identity.MapVariant);
         Assert.Equal(
-            "3b037d908ab590fa72adeb8370016fffedffb2f87d4f02e4be5d45bdbb53e380",
+            "0c43040a7e6f94b4ef05717e154de5619de8bb6321aec3f57feb917c1694dd64",
             definition.CapabilityFingerprint);
         Assert.NotEqual(
             definition.CapabilityFingerprint,
@@ -368,8 +404,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
 
         bool recognized = host.Canonical.Compiler.TryCompileStandardMerge(
             "NT51929",
-            dpInputLength: 0x40000,
-            out CompiledComposition? composition,
+            dpInputLength: 0x40000, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
         CapabilityResolutionResult afterCompile = host.Canonical.Catalog.ResolveUniqueRoute(
                 "NT51929",
@@ -538,8 +574,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     {
         bool recognized = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             "NT51923",
-            dpInputLength: 0x40000,
-            out CompiledComposition? composition,
+            dpInputLength: 0x40000, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
         CapabilityResolutionResult canonical = BootstrapTestHost.Canonical.Catalog.ResolveUniqueRoute(
                 "NT51923",
@@ -569,8 +605,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
                 "1-ic");
         bool standardRecognized = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            dpInputLength: 0x40000,
-            out CompiledComposition? standardComposition,
+            dpInputLength: 0x40000, selectedInputSlotIds: null,
+            out CompiledComposition? standardComposition, out _,
             out IReadOnlyList<CompositionIssue> standardIssues);
 
         Assert.False(standard.Succeeded);

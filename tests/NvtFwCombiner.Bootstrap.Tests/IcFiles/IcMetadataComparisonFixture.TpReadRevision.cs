@@ -31,7 +31,7 @@ public sealed partial class IcMetadataComparisonFixture
                 revisions.Add(map.MapId, (flag, retained.ResolveNvtEndFlag(map.MapId).UsesLegacyCompatibilityRead));
             }
         }
-        Assert.Equal(29, revisions.Count);
+        Assert.Equal(28, revisions.Count);
         // The owner confirmed that the same read policy applies to every IC. These Standard
         // maps already declare their complete TP code ranges; no new range is authorized here.
         foreach ((string ic, string mapId, long end) in
@@ -45,8 +45,33 @@ public sealed partial class IcMetadataComparisonFixture
             Assert.True(retained.ResolveNvtEndFlag(mapId).UsesLegacyCompatibilityRead);
             revisions.Add(mapId, (flag, true));
         }
-        Assert.Equal(34, revisions.Count);
+        Assert.Equal(33, revisions.Count);
         return revisions;
+    }
+
+    internal static List<PlanDifference> CompareResolvedMetadata(string mapId, string scope,
+        FirmwareNvtEndFlagResolution expected, FirmwareNvtEndFlagResolution actual,
+        IReadOnlyList<FirmwareResolvedMetadataStructure> left, IReadOnlyList<FirmwareResolvedMetadataStructure> right)
+    {
+        List<PlanDifference> differences = CompareEndFlagReadRevision(mapId, expected, actual, scope + ".NvtEndFlagResolution");
+        bool acceptedRevision = expected != actual && differences.Count == 0;
+        string path = scope + ".ResolvedMetadataStructures";
+        differences.AddRange(IcContractStructuralComparer.AllDifferences(left, right, path));
+        if (acceptedRevision)
+        {
+            // Only the exact before/after declarations can repeat the map revision. Keep all observed locator facts.
+            for (int index = 0; index < Math.Min(left.Count, right.Count); index++)
+            {
+                if (left[index].MapId == mapId && right[index].MapId == mapId &&
+                    left[index].LocatorOutcome.EndFlag == expected.EndFlag && right[index].LocatorOutcome.EndFlag == actual.EndFlag)
+                {
+                    string flagPath = FormattableString.Invariant($"{path}[{index}].LocatorOutcome.EndFlag");
+                    PlanDifference copy = Assert.Single(IcContractStructuralComparer.AllDifferences(expected.EndFlag, actual.EndFlag, flagPath));
+                    Assert.True(differences.Remove(copy));
+                }
+            }
+        }
+        return differences;
     }
 
     internal static List<PlanDifference> CompareEndFlagReadRevision(string mapId,

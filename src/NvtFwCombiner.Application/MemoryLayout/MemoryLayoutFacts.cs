@@ -77,6 +77,24 @@ public sealed class MemoryLayoutFactSet<T> where T : class
     }
 }
 
+/// <summary>One accepted input's display area. A shared merge window does not imply exclusive byte provenance.</summary>
+public sealed class MemoryLayoutInputArea
+{
+    internal MemoryLayoutInputArea(MemoryLayoutContentSource input, IEnumerable<FirmwareAddressedRange> ranges)
+    {
+        SourceSlotId = input.SourceSlotId;
+        ArtifactKind = input.ArtifactKind;
+        OutputRanges = Array.AsReadOnly([.. ranges]);
+    }
+
+    /// <summary>Direct authoring slot, even when another slot selects the same file.</summary>
+    public string SourceSlotId { get; }
+    /// <summary>Canonical kind of the selected input.</summary>
+    public MemoryArtifactKind ArtifactKind { get; }
+    /// <summary>Disjoint half-open display ranges in output address order.</summary>
+    public IReadOnlyList<FirmwareAddressedRange> OutputRanges { get; }
+}
+
 /// <summary>An effective canonical authoring prohibition, independent of planned writes.</summary>
 public sealed record MemoryLayoutReadOnlyRange
 {

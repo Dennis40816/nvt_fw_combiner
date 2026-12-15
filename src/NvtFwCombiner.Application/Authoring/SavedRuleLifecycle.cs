@@ -178,20 +178,6 @@ public sealed record SavedRuleLifecycleSnapshot
     public bool IsTrusted { get; }
 }
 
-/// <summary>Stable lifecycle issue returned for an unsafe save request.</summary>
-public sealed record SavedRuleLifecycleIssue(string Code, string Message);
-
-/// <summary>Decision returned before an adapter writes a Saved Rule document.</summary>
-public sealed record SavedRuleSaveDecision(
-    SavedRuleLifecycleSnapshot? Snapshot,
-    bool SemanticContentChanged,
-    bool RequiresNewRuleVersionForPublication,
-    IReadOnlyList<SavedRuleLifecycleIssue> Issues)
-{
-    /// <summary>Whether the adapter may perform the requested write.</summary>
-    public bool IsAllowed => Snapshot is not null && Issues.Count == 0;
-}
-
 /// <summary>Pure lifecycle policy; adapters remain responsible for actual filesystem writes.</summary>
 public static class SavedRuleLifecycle
 {
@@ -199,87 +185,9 @@ public static class SavedRuleLifecycle
     public static SavedRuleLifecycleSnapshot Import(SavedRuleExecutionIdentity identity)
     {
         ArgumentNullException.ThrowIfNull(identity);
-        return Draft(identity, SavedRuleStorageKind.Imported);
-    }
-
-    /// <summary>
-    /// Returns whether one exact parsed revision was independently resolved as
-    /// the approved, evidenced, immutable Trusted Catalog publication.
-    /// </summary>
-    public static bool IsExecutionAuthorized(
-        SavedRuleExecutionIdentity parsedIdentity,
-        SavedRuleLifecycleSnapshot lifecycle)
-    {
-        ArgumentNullException.ThrowIfNull(parsedIdentity);
-        ArgumentNullException.ThrowIfNull(lifecycle);
-        return lifecycle.Identity == parsedIdentity &&
-            lifecycle.StorageKind == SavedRuleStorageKind.TrustedCatalog &&
-            lifecycle.State == SavedRuleLifecycleState.Published &&
-            lifecycle.HasApproval &&
-            lifecycle.HasEvidence &&
-            lifecycle.IsTrusted;
-    }
-
-    /// <summary>
-    /// Determines whether a local save or Catalog-to-working-copy operation is allowed.
-    /// Publication into Catalog storage remains a separate gated use case.
-    /// </summary>
-    public static SavedRuleSaveDecision PrepareSave(
-        SavedRuleLifecycleSnapshot original,
-        SavedRuleExecutionIdentity editedIdentity,
-        SavedRuleStorageKind targetStorageKind,
-        bool savesToOriginalLocation)
-    {
-        ArgumentNullException.ThrowIfNull(original);
-        ArgumentNullException.ThrowIfNull(editedIdentity);
-        if (targetStorageKind == SavedRuleStorageKind.TrustedCatalog ||
-            (original.StorageKind == SavedRuleStorageKind.TrustedCatalog &&
-             savesToOriginalLocation))
-        {
-            return new SavedRuleSaveDecision(
-                null,
-                SemanticContentChanged: false,
-                RequiresNewRuleVersionForPublication: false,
-                [
-                    new SavedRuleLifecycleIssue(
-                        "saved-rule.lifecycle.catalog-read-only",
-                        "Installed Trusted Catalog rules are read-only; create a working copy outside Catalog storage."),
-                ]);
-        }
-
-        bool semanticContentChanged = !StringComparer.Ordinal.Equals(
-            original.Identity.ContentHash,
-            editedIdentity.ContentHash);
-        bool createsWorkingCopy =
-            original.StorageKind == SavedRuleStorageKind.TrustedCatalog;
-        SavedRuleLifecycleSnapshot snapshot =
-            semanticContentChanged || createsWorkingCopy
-                ? Draft(editedIdentity, targetStorageKind)
-                : new SavedRuleLifecycleSnapshot(
-                    editedIdentity,
-                    targetStorageKind,
-                    original.State,
-                    original.HasApproval,
-                    original.HasEvidence,
-                    original.IsTrusted &&
-                    targetStorageKind == SavedRuleStorageKind.TrustedCatalog);
-        return new SavedRuleSaveDecision(
-            snapshot,
-            semanticContentChanged,
-            semanticContentChanged &&
-            StringComparer.Ordinal.Equals(
-                original.Identity.RuleVersion,
-                editedIdentity.RuleVersion),
-            []);
-    }
-
-    private static SavedRuleLifecycleSnapshot Draft(
-        SavedRuleExecutionIdentity identity,
-        SavedRuleStorageKind storageKind)
-    {
         return new SavedRuleLifecycleSnapshot(
             identity,
-            storageKind,
+            SavedRuleStorageKind.Imported,
             SavedRuleLifecycleState.Draft,
             hasApproval: false,
             hasEvidence: false,

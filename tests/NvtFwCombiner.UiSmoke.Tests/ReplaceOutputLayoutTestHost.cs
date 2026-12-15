@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Text.Json;
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -9,7 +8,6 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Bootstrap;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -65,27 +63,11 @@ internal sealed class ReplaceOutputLayoutTestHost(MainWindow window) : IAsyncDis
         }
     }
 
-    /// <summary>Authors a small General replacement through the real input and inspection path.</summary>
-    internal async Task LoadGeneralAsync(TempWorkspace workspace)
-    {
-        Shell.WorkflowSession.SelectedIc = "NT51926";
-        Shell.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-        using var golden = StandardMergeGoldenManifest.Load();
-        await Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
-            golden.ExpectedOutputPath(golden.CaseByIc("51926")), TestContext.Current.CancellationToken);
-        GeneralReplaceMappingViewModel mapping = Assert.Single(Shell.Replace.GeneralReplaceMappings);
-        mapping.TargetStartAddress = "0x3E020";
-        mapping.Length = "0x4";
-        await Shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
-            workspace.Write("replacement.bin", [0x10, 0x11, 0x12, 0x13]), TestContext.Current.CancellationToken);
-        await SettleAsync();
-    }
-
     /// <summary>Loads a canonical CtrlRAM replacement through the production launch path.</summary>
     internal async Task LoadCtrlRamAsync(string ic = "NT51950", string caseId = "nt51950-fw200-single-auto-prj-676-20260717")
     {
         JsonElement fixture = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", caseId);
-        UiLaunchOptions options = UiLaunchOptions.Parse(["--workflow", "ctrlram-replace", "--ic", ic, "--ic-num", "single",
+        var options = UiLaunchOptions.Parse(["--workflow", "ctrlram-replace", "--ic", ic, "--ic-num", "single",
             "--base", PathFor("expected-output"), "--ctrlram",
             "replace-ctrlram-nf=" + PathFor("postbuild-nf-ctrlram", "nf-ctrlram-input")]);
         Shell.ShowHomeCommand.Execute(null);
@@ -116,7 +98,7 @@ internal sealed class ReplaceOutputLayoutTestHost(MainWindow window) : IAsyncDis
             arguments.Add(slot == "replace-base" ? "--base" : "--ctrlram");
             arguments.Add(slot == "replace-base" ? path : $"{slot}={path}");
         }
-        UiLaunchOptions options = UiLaunchOptions.Parse([.. arguments]);
+        var options = UiLaunchOptions.Parse([.. arguments]);
         Assert.Empty(options.Issues);
         Shell.ShowHomeCommand.Execute(null);
         if (Shell.Navigation.IsNavigationClearConfirmationOpen) { Shell.Navigation.ConfirmNavigationAndClearCommand.Execute(null); }
@@ -133,81 +115,22 @@ internal sealed class ReplaceOutputLayoutTestHost(MainWindow window) : IAsyncDis
         Render();
     }
 
-    /// <summary>Finds a row containing an original or coalesced coverage member.</summary>
-    internal Button RowFor(MemoryCoverageSegmentViewModel segment)
+    internal Button LineFor(MemoryCoverageSegmentViewModel segment)
     {
-        return Assert.Single(Panel.GetVisualDescendants().OfType<Button>(),
-            button => button.DataContext is OutputLayoutPanelRow { Members.Count: 1 } row &&
-                (OutputLayoutRowIdentity.For(row.Members[0]) == OutputLayoutRowIdentity.For(segment) ||
-                row.Members[0].DisplayParts.Any(part => OutputLayoutRowIdentity.For(part) == OutputLayoutRowIdentity.For(segment))));
+        return OutputLayoutPanelTestHost.LineFor(Panel, segment);
     }
 
-    /// <summary>Opens a row through the same keyboard path as the Merge page.</summary>
+    internal Border Inline => Panel.FindControl<Border>("LayoutInline")!;
+
     internal void Open(MemoryCoverageSegmentViewModel segment)
     {
-        Button row = RowFor(segment);
-        foreach (StackPanel ancestor in row.GetVisualAncestors().OfType<StackPanel>().Reverse())
-        {
-            if (ancestor.Children.Count == 2 && ancestor.Children[0] is Button header &&
-                AutomationProperties.GetAutomationId(header)?.StartsWith("OutputLayout.", StringComparison.Ordinal) == true &&
-                !ancestor.Children[1].IsVisible)
-            {
-                header.Command!.Execute(null);
-            }
-        }
-        _ = row.Focus(NavigationMethod.Tab);
-        Window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
-        Window.KeyRelease(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
+        OutputLayoutPanelTestHost.Open(Window, Panel, segment);
         Render();
-        Assert.True(OutputLayoutPanelTestHost.Body(RowFor(segment)).IsVisible);
     }
 
-    /// <summary>Checks complete inline details, technical context, containment and Escape focus.</summary>
     internal void AssertDetails(MemoryCoverageSegmentViewModel segment)
     {
-        Open(segment);
-        Button row = RowFor(segment);
-        Control body = OutputLayoutPanelTestHost.Body(row);
-        MemoryCoverageSegmentViewModel displayed = Assert.IsType<OutputLayoutPanelRow>(row.DataContext).Members[0];
-        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == displayed.AddressRangeLabel);
-        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == displayed.SourceLabel);
-        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == displayed.SizeValue);
-        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == displayed.PreservationSummary);
-        Button technical = Assert.Single(body.GetVisualDescendants().OfType<Button>(),
-            static button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Technical");
-        if (!OutputLayoutPanelTestHost.Body(technical).IsVisible) { technical.Command!.Execute(null); }
-        Render();
-        Assert.Contains(OutputLayoutPanelTestHost.Body(technical).GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == displayed.AddressSpaceId);
-        string?[] facts = [.. OutputLayoutPanelTestHost.Body(technical).GetVisualDescendants().OfType<TextBlock>()
-            .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text)];
-        foreach (MemoryRegionFact fact in displayed.ProcessingFacts.Concat(displayed.DisplayParts.SelectMany(static part => part.ProcessingFacts)))
-        {
-            Assert.Contains(fact.Label, facts);
-            Assert.Contains(fact.Value, facts);
-        }
-        if (displayed.HasAdditionalDetail) { Assert.Contains(displayed.Detail, facts); }
-        foreach (DiffDlmPreservationDetailViewModel detail in displayed.PreservationDetails)
-        {
-            Assert.Contains(detail.IcLabel, facts);
-            Assert.Contains(detail.BlockLabel, facts);
-            Assert.Contains(detail.ArtifactRangeLabel, facts);
-            Assert.Contains(detail.FlashRangeLabel, facts);
-            Assert.Contains(detail.DispositionLabel, facts);
-        }
-        Assert.All(body.GetVisualDescendants().OfType<TextBlock>().Where(static text => text.IsEffectivelyVisible),
-            text => Assert.True(Bounds(text).Right <= Bounds(Panel).Right + 0.5));
-        _ = row.Focus(NavigationMethod.Tab);
-        Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-        Window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-        Render();
-        Assert.False(body.IsVisible);
-        Assert.True(row.IsFocused);
-        Assert.DoesNotContain(Window.GetVisualDescendants(), static control => control.Name is "MemorySliceCard" or "MemoryLocalView");
+        OutputLayoutPanelTestHost.AssertDetails(Window, Panel, segment);
     }
 
     /// <summary>Measures a production control in window coordinates.</summary>
