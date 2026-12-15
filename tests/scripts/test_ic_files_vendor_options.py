@@ -19,6 +19,8 @@ BASE = "e6cf1d0160fecc0bae7c1ed7c802425dbf3d690f"
 DECLARATION = "catalog/vendor-options.yaml"
 # ADR 0099 retired General Replace after BASE was frozen.
 RETIRED_WORKFLOW = "general-replace"
+# Item 55 enables the INX footer after BASE was frozen.
+ENABLED_AFTER_BASE = "NfcInxFooter"
 
 
 def removal_only(current, frozen):
@@ -116,6 +118,9 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
         frozen[path] = checker.YamlDocument(path, raw)
     checker.expand_sources(frozen)
     frozen = {path: document.root.plain() for path, document in frozen.items()}
+    features = baseline.documents["catalog/customizations.yaml"]["features"]
+    [enabled] = [feature for feature in features if feature["id"] == ENABLED_AFTER_BASE]
+    assert set(enabled.pop("by-ic").values()) == {True}
     for path, document in frozen.items():
         assert removal_only(comparable(baseline.documents[path]), comparable(document)), path
     routes = catalog_routes(baseline.documents)

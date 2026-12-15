@@ -17,9 +17,12 @@ public sealed partial class IcVendorOptionsDeclarationTests
 
         Assert.Equal("inx", capability.VendorId);
         Assert.Equal(93, catalog.PublishedRoutes.Length);
-        Assert.Equal(93, capability.RouteIds.Length);
+        // A TP-only CtrlRAM work route writes no FlashCode, so it declares no footer.
+        Assert.Equal(70, capability.RouteIds.Length);
         Assert.Equal(catalog.PublishedRoutes
-            .Select(static route => route.RouteId).Order(StringComparer.Ordinal), capability.RouteIds.Order(StringComparer.Ordinal));
+            .Select(static route => route.RouteId)
+            .Where(static id => !id.EndsWith("-tp-work", StringComparison.Ordinal) && !id.Contains("-tp-work-", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal), capability.RouteIds.Order(StringComparer.Ordinal));
         Assert.Equal(["checksum32", "crc32", "md5", "sha1", "sha256"], capability.Methods.Select(static method => method.Algorithm));
     }
 

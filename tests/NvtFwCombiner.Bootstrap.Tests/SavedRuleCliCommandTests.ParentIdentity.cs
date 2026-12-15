@@ -25,7 +25,8 @@ public sealed partial class SavedRuleCliCommandTests
         // 2026-12-12: the source union includes catalog/customizations.yaml.
         // 2026-12-13 item 44 (ADR 0099): the General Replace declarations leave the source union.
         // 2026-12-14: merged with 1.3.0 #902 (INX vendor options). Measured on the merged tree.
-        const string treeDigest = "69eb8d333849c343893e3af687e9e411fc539d283bab03e4237b6255d29ac81b";
+        // 2026-12-15: the INX footer setting is enabled for every FlashCode route (item 55).
+        const string treeDigest = "61a5fde09f4c2fdb0c86d672ce674ca0dda6bcb08bacec5cff6463db5904aad2";
         SavedRuleParentIdentity expected = new(bundleId, "1.0.0", treeDigest, profileId, "0.1.0", treeDigest,
             "nt51950-nt51951-dp-perspective", "1.0.0", treeDigest, "logical-output");
 
