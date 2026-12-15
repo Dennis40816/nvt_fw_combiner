@@ -9,37 +9,31 @@ internal sealed partial class ShellTextResources
     {
         return phase switch
         {
-            CompositionRunPhase.Preparing => SelectLanguage("Preparing run", "準備執行"),
-            CompositionRunPhase.ReadingInputs => SelectLanguage("Reading input files", "讀取輸入檔案"),
-            CompositionRunPhase.ExecutingComposition => SelectLanguage("Executing composition", "執行韌體合成"),
-            CompositionRunPhase.RunningExternalProcessor => SelectLanguage("Running external processor", "執行外部處理器"),
-            CompositionRunPhase.ValidatingOutput => SelectLanguage("Validating output", "驗證輸出"),
-            CompositionRunPhase.CommittingOutput => SelectLanguage("Committing output", "寫入輸出檔案"),
-            CompositionRunPhase.PreparingReport => SelectLanguage("Preparing report", "準備報告"),
+            CompositionRunPhase.Preparing => Get("CompositionRunPhasePreparing"),
+            CompositionRunPhase.ReadingInputs => Get("CompositionRunPhaseReadingInputs"),
+            CompositionRunPhase.ExecutingComposition => Get("CompositionRunPhaseExecutingComposition"),
+            CompositionRunPhase.RunningExternalProcessor => Get("CompositionRunPhaseRunningExternalProcessor"),
+            CompositionRunPhase.ValidatingOutput => Get("CompositionRunPhaseValidatingOutput"),
+            CompositionRunPhase.CommittingOutput => Get("CompositionRunPhaseCommittingOutput"),
+            CompositionRunPhase.PreparingReport => Get("CompositionRunPhasePreparingReport"),
             _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, null),
         };
     }
 
     /// <summary>Returns the localized post-commit label while the report completes on a worker.</summary>
-    internal string CompositionArtifactCommittedLabel => SelectLanguage(
-        "Output ready; preparing report in background", "輸出已就緒，正在背景整理報告");
+    internal string CompositionArtifactCommittedLabel => Get(nameof(CompositionArtifactCommittedLabel));
 
     /// <summary>Returns the localized label after the complete report becomes reviewable.</summary>
-    internal string CompositionReportReadyLabel => SelectLanguage("Report ready", "報告已就緒");
+    internal string CompositionReportReadyLabel => Get(nameof(CompositionReportReadyLabel));
 
     /// <summary>Returns the localized terminal label when a committed output has no reviewable report.</summary>
-    internal string CompositionReportUnavailableLabel => SelectLanguage(
-        "Output ready; report unavailable", "輸出已就緒，報告無法使用");
+    internal string CompositionReportUnavailableLabel => Get(nameof(CompositionReportUnavailableLabel));
 
     /// <summary>Gets the run-result title for a committed Build output whose report is unavailable.</summary>
-    internal string CommittedOutputReportUnavailableTitle => SelectLanguage(
-        "Build output committed; report unavailable",
-        "Build 輸出已寫入，報告無法使用");
+    internal string CommittedOutputReportUnavailableTitle => Get(nameof(CommittedOutputReportUnavailableTitle));
 
     /// <summary>Gets the report failure shown when cancellation arrives after the output commit.</summary>
-    internal string CommittedOutputCancelledReportFailure => SelectLanguage(
-        "Cancelled after output commit.",
-        "輸出寫入後已取消。");
+    internal string CommittedOutputCancelledReportFailure => Get(nameof(CommittedOutputCancelledReportFailure));
 
     /// <summary>Formats the committed output receipt that remains visible without its report.</summary>
     internal string FormatCommittedOutputReportUnavailableDetail(
@@ -47,21 +41,13 @@ internal sealed partial class ShellTextResources
         string outputSha256,
         string reportFailure)
     {
-        return SelectLanguage(
-            string.Create(
-                CultureInfo.CurrentCulture,
-                $"{outputSize} bytes / SHA-256 {outputSha256}. Report unavailable: {reportFailure}"),
-            string.Create(
-                CultureInfo.CurrentCulture,
-                $"{outputSize} 位元組 / SHA-256 {outputSha256}。報告無法使用：{reportFailure}"));
+        return Format("CommittedOutputReportUnavailableDetail", outputSize, outputSha256, reportFailure);
     }
 
     /// <summary>Formats the lifecycle ordinal without presenting it as byte completion.</summary>
     public string FormatCompositionRunStepOrdinal(int currentStep, int stepCount)
     {
-        return Language == ShellLanguage.ChineseTraditional
-            ? string.Create(CultureInfo.CurrentCulture, $"步驟 {currentStep}/{stepCount}")
-            : string.Create(CultureInfo.CurrentCulture, $"Step {currentStep} of {stepCount}");
+        return Format("CompositionRunStepOrdinal", currentStep, stepCount);
     }
 
     /// <summary>Formats the screen-reader live status for one Application phase transition.</summary>
@@ -80,9 +66,9 @@ internal sealed partial class ShellTextResources
         ArgumentException.ThrowIfNullOrWhiteSpace(phaseLabel);
         string stateLabel = state switch
         {
-            CompositionRunProgressStepState.Pending => SelectLanguage("pending", "尚未開始"),
-            CompositionRunProgressStepState.Active => SelectLanguage("in progress", "執行中"),
-            CompositionRunProgressStepState.Completed => SelectLanguage("completed", "已完成"),
+            CompositionRunProgressStepState.Pending => Get("CompositionRunProgressStepStatePending"),
+            CompositionRunProgressStepState.Active => Get("CompositionRunProgressStepStateActive"),
+            CompositionRunProgressStepState.Completed => Get("CompositionRunProgressStepStateCompleted"),
             _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
         };
         return string.Create(CultureInfo.CurrentCulture, $"{phaseLabel}: {stateLabel}");

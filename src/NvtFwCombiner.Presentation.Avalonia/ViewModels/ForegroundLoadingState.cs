@@ -37,10 +37,8 @@ internal sealed class ForegroundLoadingState : ObservableObject
     public string? HiddenDetail => ShowsDetail ? null : Detail;
     public string RetryLabel { get; private set; } = string.Empty;
     public string CancelLabel { get; private set; } = string.Empty;
-    public string InspectionStatusCollapseLabel => _language == ShellLanguage.ChineseTraditional
-        ? "收合檢查狀態" : "Collapse inspection status";
-    public string InspectionStatusOpenLabel => _language == ShellLanguage.ChineseTraditional
-        ? "開啟檢查狀態" : "Open inspection status";
+    public string InspectionStatusCollapseLabel => ShellTextResources.For(_language).Get("InspectionStatusCollapseLabel");
+    public string InspectionStatusOpenLabel => ShellTextResources.For(_language).Get("InspectionStatusOpenLabel");
     public double? Progress { get; private set; }
     public bool IsVisible => _phase != ForegroundLoadingPhase.Hidden;
     public bool IsExpanded => IsVisible && !IsCollapsed;

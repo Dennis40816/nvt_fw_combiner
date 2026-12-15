@@ -177,24 +177,25 @@ internal sealed partial class ReportReviewViewModel
         long? actualLength = null,
         IReadOnlyList<long>? expectedOuterLengths = null)
     {
-        (string Title, string Detail)? help = ShellTextResources.For(language).GetInputIssueHelp(
+        var text = ShellTextResources.For(language);
+        (string Title, string Detail)? help = text.GetInputIssueHelp(
             code, severity, evidence, actualLength: actualLength, expectedOuterLengths: expectedOuterLengths);
         string badge = severity.ToLowerInvariant() switch
         {
-            "error" => T(language, "Error", "錯誤"),
-            "warning" => T(language, "Warning", "警告"),
-            "info" => T(language, "Info", "資訊"),
+            "error" => text.Get("ErrorLabel"),
+            "warning" => text.Get("WarningLabel"),
+            "info" => text.Get("InfoLabel"),
             _ => severity,
         };
-        List<ReportLineFactViewModel> facts = [new(T(language, "Code", "診斷碼"), code, isTechnical: true)];
+        List<ReportLineFactViewModel> facts = [new(text.Get("ReportCode"), code, isTechnical: true)];
         if (evidence is not null)
         {
-            facts.Add(new(T(language, "Input", "輸入"), evidence.AddressSpaceId, isTechnical: true));
+            facts.Add(new(text.Get("InputWord"), evidence.AddressSpaceId, isTechnical: true));
         }
-        facts.Add(new(T(language, "Step", "步驟"), operationId, isTechnical: true));
+        facts.Add(new(text.Get("ReportStep"), operationId, isTechnical: true));
         return new ReportLineViewModel(code, help?.Detail ?? message, operationId,
             codeBlock: help is not null ? message : string.Empty,
-            codeBlockLabel: T(language, "Original diagnostic", "原始診斷"), severity: severity,
+            codeBlockLabel: text.Get("ReportOriginalDiagnostic"), severity: severity,
             issueSummary: help?.Title ?? string.Empty, badges: [new(badge)], facts: facts);
     }
 
@@ -250,7 +251,7 @@ internal sealed partial class ReportReviewViewModel
     {
         string source = string.IsNullOrWhiteSpace(artifactId) ? addressSpaceId : artifactId;
         return ClassifyInput(addressSpaceId) == ReportInputClassifications.Base
-            ? "Base flash image"
+            ? ShellTextResources.Neutral.Get("ReportBaseFlashImage")
             : DynamicCtrlRamReplacementIds.TryFormatDisplayLabel(source, out string ctrlRamLabel)
                 ? ctrlRamLabel
                 : source;
@@ -260,7 +261,7 @@ internal sealed partial class ReportReviewViewModel
     {
         if (!root.TryGetProperty(nameof(Output), out JsonElement output) || output.ValueKind != JsonValueKind.Object)
         {
-            return "No output";
+            return ShellTextResources.Neutral.NoOutputLabel;
         }
 
         string committed = output.TryGetProperty("Committed", out JsonElement committedElement) &&
@@ -273,7 +274,7 @@ internal sealed partial class ReportReviewViewModel
     internal static string ProjectOutput(OutputArtifactSummary? output)
     {
         return output is null
-            ? "No output"
+            ? ShellTextResources.Neutral.NoOutputLabel
             : $"{output.FileName} / {output.Size} bytes / {(output.Committed ? "committed" : "preview")}";
     }
 
