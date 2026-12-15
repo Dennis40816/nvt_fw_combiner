@@ -27,6 +27,9 @@ capture from scratch (RenderTargetBitmap) instead of reading the window's last f
 Fix (2026-12-16, tracker item 90): after the settle wait, `CaptureSettledFrameAsync` renders the whole
 window with the product's `DesktopScreenshotCapture.Render(MainWindow)` on a new RenderTargetBitmap.
 It no longer reads the window's last composed frame. In 10 local runs on 1.3.0 166131482, all 47 PNGs
-had the same SHA-256 in every run, including the three gen-flash screens. The 47 new PNGs are
-pixel-identical to an earlier capture of the old code (8816c61e6, run 1 of 6).
+had the same SHA-256 in every run, including the three gen-flash screens. One run of the old code on
+the same tree and day gave 36 identical PNGs. The other 11 differ by at most 12 color levels: 9 in
+11 pixels at the edge of the round button at the bottom right, and the 2 dark Preferences screens in
+1 pixel. In that old run the three gen-flash screens matched the new code, so it does not show the
+flake itself. The flake evidence is the 6 repeat runs above.
 The hosted `visual / baseline` run is pending. Status stays `fixing` until it passes.
