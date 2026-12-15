@@ -151,6 +151,8 @@ General Replace has been retired from the application, capability catalog and fi
 
 #### 14. Managed starts and external-tool failures retain better diagnostics
 
+- Fixed: Removing an incomplete managed installation can be interrupted after some program files are deleted. The next start then said that automatic recovery was not safe, and the files had to be removed by hand. The start now recognizes the remaining files and offers the removal again. 1.2.0 and 1.2.1 have the same defect.
+
 - Before → After: Starting a managed process could leave an inconsistent state in some cases, installation conflicts could lose the failing step, and collecting an external tool's output could stall a build. The merged fixes close those cases, retain the failing installation step and collect process output independently. This makes failures easier to diagnose and avoids the reproduced output-collection stall.
 - Affected: Managed application startup, installation diagnostics and builds using external tools.
 - Support status: Available ICs are unchanged.
