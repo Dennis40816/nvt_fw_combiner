@@ -10,7 +10,6 @@ public sealed partial class BuildOutcomeTests
     [Theory]
     [InlineData("home")]
     [InlineData("merge")]
-    [InlineData("replace-mode")]
     [InlineData("merge-mode")]
     public void LatestOutputSurvivesWorkflowNavigation(string destination)
     {
@@ -21,7 +20,6 @@ public sealed partial class BuildOutcomeTests
         }
         else
         {
-            // The General Replace choice exists only for an IC that publishes it.
             viewModel.WorkflowSession.SelectedIc = "NT51926";
             OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
         }
@@ -35,10 +33,6 @@ public sealed partial class BuildOutcomeTests
                 break;
             case "merge":
                 viewModel.ShowMergeCommand.Execute(null);
-                break;
-            case "replace-mode":
-                viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-                Assert.Equal(ExperienceIds.GeneralReplace, viewModel.Replace.SelectedReplaceMode);
                 break;
             default:
                 viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
@@ -126,28 +120,15 @@ public sealed partial class BuildOutcomeTests
 
     /// <summary>Editing or removing a mapping preserves the last committed output.</summary>
     [Theory]
-    [InlineData(false, "edit")]
-    [InlineData(false, "remove")]
-    [InlineData(true, "edit")]
-    [InlineData(true, "remove")]
-    public void LatestOutputSurvivesGeneralMappingChanges(bool merge, string change)
+    [InlineData("edit")]
+    [InlineData("remove")]
+    public void LatestOutputSurvivesGeneralMappingChanges(string change)
     {
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-        GeneralMappingRowViewModel row;
-        if (merge)
-        {
-            viewModel.ShowMergeCommand.Execute(null);
-            viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
-            viewModel.Merge.AddGeneralMergeMappingCommand.Execute(null);
-            row = viewModel.Merge.GeneralMergeMappings[^1];
-        }
-        else
-        {
-            viewModel.WorkflowSession.SelectedIc = "NT51926";
-            OpenReplace(viewModel, ExperienceIds.GeneralReplace);
-            viewModel.Replace.AddGeneralReplaceMappingCommand.Execute(null);
-            row = viewModel.Replace.GeneralReplaceMappings[^1];
-        }
+        viewModel.ShowMergeCommand.Execute(null);
+        viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+        viewModel.Merge.AddGeneralMergeMappingCommand.Execute(null);
+        GeneralMappingRowViewModel row = viewModel.Merge.GeneralMergeMappings[^1];
 
         ShowBuildToast(viewModel);
 

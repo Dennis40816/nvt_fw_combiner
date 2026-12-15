@@ -20,7 +20,7 @@ The UI shell is production-backed: it may introduce page structure and presentat
 - AB relocation patch logic;
 - CRC/Header calculation or `combiner.exe` invocation;
 - protected range decisions;
-- deciding DP/CtrlRAM/General Replace access policy;
+- deciding DP/CtrlRAM Replace access policy;
 - interpreting file names as IC/mode truth;
 - modifying input/output bytes;
 - shell command construction;

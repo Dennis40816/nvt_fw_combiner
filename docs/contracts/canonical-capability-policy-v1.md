@@ -2,12 +2,16 @@
 
 `canonical-capability-policy-v1.json` is the sole publication and evidence policy for exact compiled capability routes. Its normative structure is `canonical-capability-policy-v1.schema.json`.
 
+The current policy admits 93 routes across `standard-merge`, `ab-merge`,
+`general-merge` and `ctrlram-replace`. The retirement in [ADR 0099](../adr/INDEX.md)
+removes one NT51926 route and preserves all remaining decisions.
+
 ## NT51925 unverified authoring (owner direction 2026-10-14 01:20; PR4b, 2026-10-28)
 
 Owner decision 334 (2026-10-07) isolated nine NT51925 Standard Merge/CtrlRAM
 Replace routes from the 85-route v1.2.1 catalog. PR4b opens all nine under
 [ADR 0084](../adr/0084-restore-nt51925-standard-merge-and-ctrlram-replace.md).
-Catalog `1.25.0` now has 94 routes, all 94 with `Available` authoring and zero
+Catalog `1.25.0` had 94 routes, all 94 with `Available` authoring and zero
 `Unavailable` authoring decisions. NT51925 participates in both workflow
 selectors; the catalog, Standard Merge and CtrlRAM Replace available-IC
 counts are each 11. Publication and evidence remain independent of authoring.
@@ -23,10 +27,10 @@ and `human-review` promotion blockers. Standard uses the existing shared
 Replace uses the existing runtime-reference candidate admission. Authoring
 and execution require valid inputs and runtime dependencies. This grants no
 support upgrade, Golden certification or release approval. The 94-route
-publication counts remain 63 Supported, 20 Candidate, ten Internal and one
+publication counts were 63 Supported, 20 Candidate, ten Internal and one
 TestOnly; evidence was 26 DirectGolden, seven ApprovedAlias, four
-SyntheticOracle and 57 ContractOnly at that change. No other IC's route or
-trust identity changes. No other NT51925 workflow is registered.
+SyntheticOracle and 57 ContractOnly at that change. The NT51925 change preserved other ICs' route and
+trust identities. No other NT51925 workflow is registered.
 
 ### Version-conditioned Standard map set
 
@@ -58,8 +62,7 @@ the 2.0.0 map boundary and does not promote route evidence or support.
 ## Historical active admission (catalog 1.17.0)
 
 Schema `1.1` and catalog `1.17.0` retire all 14 DP Replace policy routes.
-The active workflow set is exactly `standard-merge`, `ab-merge`,
-`ctrlram-replace`, `general-merge`, and `general-replace`. The runtime policy
+The runtime policy
 loader rejects old schema `1.0`, `dp-replace`, and unknown workflows even when
 the row identity, three decision bindings, and source hash are self-consistent.
 Generic historical route identities remain valid as traceability values; they

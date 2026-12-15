@@ -43,10 +43,6 @@ public sealed class ProductSelectorProfileModeConsistencyTests
             {
                 AssertCtrlRamChoices(host, snapshot, selector, icId);
             }
-            if (workflows.Contains(ExperienceIds.GeneralReplace, StringComparer.Ordinal))
-            {
-                AssertCompiledReplaceChoices(snapshot, selector, icId, ExperienceIds.GeneralReplace);
-            }
         }
     }
 
@@ -133,37 +129,6 @@ public sealed class ProductSelectorProfileModeConsistencyTests
                 icId,
                 choice.Token);
             Assert.Equal(choice.Token, display.NumberToken);
-        }
-    }
-
-    private static void AssertCompiledReplaceChoices(
-        CanonicalCapabilityCatalogSnapshot snapshot,
-        CapabilitySelectorPublication selector,
-        string icId,
-        string workflowId)
-    {
-        IReadOnlyList<CapabilityNumberChoice> choices =
-            selector.GetNumberSelectionChoices(icId, workflowId);
-        Assert.NotEmpty(choices);
-        _ = AuthorableCapabilities(snapshot, icId, workflowId);
-        ResolvedCapabilityRoute[] dynamicRoutes =
-        [
-            .. snapshot.DynamicRoutes
-                .Where(route =>
-                    StringComparer.Ordinal.Equals(route.Identity.IcId, icId) &&
-                    StringComparer.Ordinal.Equals(route.Identity.WorkflowId, workflowId) &&
-                    route.Authoring.Value == CapabilityAuthoringAvailability.Available)
-        ];
-        Assert.NotEmpty(dynamicRoutes);
-        foreach (ResolvedCapabilityRoute route in dynamicRoutes)
-        {
-            CapabilityNumberChoice choice = Assert.IsType<CapabilityNumberChoice>(
-                route.NumberChoice);
-            Assert.Contains(choice, choices);
-        }
-        foreach (CapabilityNumberChoice choice in choices)
-        {
-            Assert.Contains(dynamicRoutes, route => route.NumberChoice == choice);
         }
     }
 

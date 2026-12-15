@@ -97,7 +97,7 @@ internal static class RegionWriteAuthority
             AddAccessDenied(
                 issues,
                 operationId,
-                $"processor target view '{targetViewId}' is not isolated from General Replace authoring");
+                $"processor target view '{targetViewId}' must be hidden or read-only outside TP CtrlRAM");
             return false;
         }
 

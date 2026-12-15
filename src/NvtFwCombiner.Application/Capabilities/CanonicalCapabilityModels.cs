@@ -218,7 +218,6 @@ public sealed record ResolvedCapability
         // Refuse a foreign source before attempting to bind its capability fingerprint.
         CompilationContract.ValidateCompilationSource(composition.V2Details.Provenance);
         CompiledComposition = composition.BindCapabilityFingerprint(CapabilityFingerprint);
-        WorkflowIcNumberChoiceProjection.ValidateCompilation(route.NumberChoice, CompiledComposition);
         AbMergeTopologyChoiceProjection.ValidateCompilation(Identity, CompiledComposition);
         RuntimeReferenceProof = runtimeReferenceProof?.BindCapabilityCompilation(composition, CompiledComposition);
         CapabilityPublicationCoherence.ValidateCompilation(Identity, CompiledComposition, CompilationContract,
@@ -327,8 +326,7 @@ public sealed record ResolvedCapability
     public ResolvedCapability BindGeneralExecutionPlan(AcceptedGeneralExecutionPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        return StringComparer.Ordinal.Equals(Identity.WorkflowId, ExperienceIds.GeneralMerge) ||
-               StringComparer.Ordinal.Equals(Identity.WorkflowId, ExperienceIds.GeneralReplace)
+        return StringComparer.Ordinal.Equals(Identity.WorkflowId, ExperienceIds.GeneralMerge)
             ? this with { GeneralExecutionPlan = plan }
             : throw new InvalidOperationException(
                 "Only a General workflow capability may retain a General execution plan.");

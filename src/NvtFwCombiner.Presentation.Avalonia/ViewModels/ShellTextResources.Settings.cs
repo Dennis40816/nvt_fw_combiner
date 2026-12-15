@@ -304,7 +304,6 @@ internal sealed partial class ShellTextResources
             ExperienceIds.GeneralMerge => language == ShellLanguage.ChineseTraditional ? "自訂合併" : "Customized Merge",
             ExperienceIds.DpReplace => "DP Replace",
             ExperienceIds.CtrlRamReplace => "CtrlRAM Replace",
-            ExperienceIds.GeneralReplace => language == ShellLanguage.ChineseTraditional ? "自訂取代" : "Customized Replace",
             _ => workflowId,
         };
     }

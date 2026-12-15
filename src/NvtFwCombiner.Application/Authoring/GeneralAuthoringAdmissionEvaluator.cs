@@ -116,7 +116,7 @@ public sealed record GeneralAuthoringAdmissionResult
 }
 
 /// <summary>
-/// Canonical Application-owned admission seam shared by General Merge, General Replace, CLI,
+/// Canonical Application-owned admission seam shared by General Merge, CLI,
 /// memory projection, and compilation adapters.
 /// </summary>
 public static class GeneralAuthoringAdmission
@@ -144,7 +144,6 @@ public static class GeneralAuthoringAdmission
             .. draft.Rows
                 .Select(static row => new GeneralOccupancySegment(
                     row.MappingId,
-                    row.Source.Kind,
                     row.TargetAddressSpaceId,
                     row.TargetRange))
                 .OrderBy(static segment => segment.TargetAddressSpaceId, StringComparer.Ordinal)
@@ -239,54 +238,7 @@ public static class GeneralAuthoringAdmission
                     [row.MappingId]));
             }
 
-            if (row.Source.Kind == GeneralMappingSourceKind.FileArtifact)
-            {
-                ValidateFileResource(row, resources, limits, issues);
-            }
-            else
-            {
-                bool parsed = GeneralInlineSourceCodec.TryMeasure(
-                    row.Source.InlineValue,
-                    out long payloadBytes);
-                long requiredBytes = row.Source.Kind == GeneralMappingSourceKind.HexFill
-                    ? row.TargetRange.Length
-                    : Math.Max(row.TargetRange.Length, payloadBytes);
-                if (!parsed)
-                {
-                    issues.Add(CreateIssue(
-                        GeneralAuthoringIssueCodes.InlineHexInvalid,
-                        row.MappingId,
-                        $"General inline mapping '{row.MappingId}' must contain complete hexadecimal byte pairs.",
-                        [row.MappingId]));
-                }
-                else if (requiredBytes > limits.MaximumSafeMaterializationBytes)
-                {
-                    issues.Add(CreateIssue(
-                        GeneralAuthoringIssueCodes.InlineMaterializationExceeded,
-                        row.MappingId,
-                        $"General inline mapping '{row.MappingId}' requires {requiredBytes} bytes, exceeding the safe materialization maximum {limits.MaximumSafeMaterializationBytes}.",
-                        [row.MappingId]));
-                }
-                else if (row.Source.Kind == GeneralMappingSourceKind.HexOverwrite &&
-                         payloadBytes != row.TargetRange.Length)
-                {
-                    issues.Add(CreateIssue(
-                        GeneralAuthoringIssueCodes.InlineOverwriteLengthMismatch,
-                        row.MappingId,
-                        $"General overwrite '{row.MappingId}' supplies {payloadBytes} byte(s) for a {row.TargetRange.Length}-byte target range.",
-                        [row.MappingId]));
-                }
-                else if (row.Source.Kind == GeneralMappingSourceKind.HexFill &&
-                         payloadBytes != 1)
-                {
-                    issues.Add(CreateIssue(
-                        GeneralAuthoringIssueCodes.InlineFillByteInvalid,
-                        row.MappingId,
-                        $"General fill '{row.MappingId}' must contain exactly one hexadecimal byte.",
-                        [row.MappingId]));
-                }
-
-            }
+            ValidateFileResource(row, resources, limits, issues);
         }
 
         if (totalOverflow)

@@ -362,60 +362,6 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
         CompositionProgress.MarkReportUnavailable();
     }
 
-    internal async Task ShowDiagnosticPreviewAsync(CompositionRunContext context, CompositionRunReport report)
-    {
-        ArgumentNullException.ThrowIfNull(report);
-        GeneralReplaceDiagnosticPreviewSummary diagnostic = report.DiagnosticPreview ??
-            throw new ArgumentException(
-                "A plan-only Preview requires its typed diagnostic marker.",
-                nameof(report));
-        RunAttempt? attempt = BeginRun(context, build: false);
-        if (attempt is null)
-        {
-            return;
-        }
-        CancellationTokenSource cancellationSource = attempt.Cancellation;
-        try
-        {
-            await Task.Yield();
-            ReportPresentationViewModel reports = _stateBindings.Reports();
-            long projectionGeneration = reports.BeginReportProjection();
-            Task<string> reportJsonTask = Task.Run(
-                () => CompositionRunReportJson.SerializeDiagnosticPreview(report),
-                cancellationSource.Token);
-            Task<ReportReviewViewModel> projectionTask = reports.ProjectReportAsync(
-                report,
-                suppressOutput: true,
-                "preview report",
-                null,
-                cancellationSource.Token,
-                materializationErrorsAsReport: false,
-                inspectionSnapshot: null);
-            await Task.WhenAll(reportJsonTask, projectionTask);
-            string reportJson = await reportJsonTask;
-            ReportReviewViewModel projected = await projectionTask;
-            cancellationSource.Token.ThrowIfCancellationRequested();
-            if (!CanPublish(attempt))
-            {
-                return;
-            }
-            PublishNoOutput(context, "Preview blocked", diagnostic.Message);
-            if (reports.IsCurrentReportProjection(projectionGeneration))
-            {
-                reports.PublishGeneratedReport(
-                    projected,
-                    reportJson,
-                    "Preview",
-                    show: false);
-                CompositionProgress.MarkReportReady(true);
-            }
-        }
-        finally
-        {
-            CompleteRun(attempt);
-        }
-    }
-
     internal void ShowActionReadiness(
         CompositionRunContext context,
         CapabilityActionReadinessSnapshot readiness,

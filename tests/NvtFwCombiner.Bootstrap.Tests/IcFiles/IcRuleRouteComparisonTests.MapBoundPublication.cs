@@ -57,7 +57,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [Fact]
         public void DynamicPublicationIncludesAllMapBoundRoutes()
         {
-            Assert.Equal(87, CanonicalDynamicPublicationRoutes().Count);
+            Assert.Equal(86, CanonicalDynamicPublicationRoutes().Count);
             Assert.Equal(14, CanonicalMapBoundRoutes().Count);
             Assert.Equal(27, CanonicalMapBoundCompilationSelections().Count);
         }

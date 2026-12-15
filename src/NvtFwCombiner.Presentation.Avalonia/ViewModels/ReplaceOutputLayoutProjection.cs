@@ -1,6 +1,4 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
-using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.MemoryLayout;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -17,8 +15,7 @@ internal static class ReplaceOutputLayoutProjection
         IReadOnlyList<MemoryFocusLaneViewModel> focusLanes,
         bool useFocusLayout, OutputLayoutBankDisplay? bank,
         IEnumerable<FirmwareSlotViewModel> slots,
-        GeneralAuthoringAdmissionResult? admission,
-        CapabilityActionAvailability availability, string summary, IssueListModel? issues = null)
+        string summary, IssueListModel? issues = null)
     {
         IReadOnlyList<MemoryCoverageSegmentViewModel> rail = useFocusLayout
             ? MemoryCoverageBarProjection.CoalesceContent(overview, text) : segments;
@@ -33,7 +30,7 @@ internal static class ReplaceOutputLayoutProjection
             visibleRows = [.. visibleRows.Where(segment => segment.IsWithin(viewport))];
         }
         return OutputLayoutPanelModel.CreatePublication(context, text, rangeLabel, rows, segments, coverageRows,
-            [.. slots], admission, availability, issues, summary, MemoryWorkflowDisposition.WillReplace,
+            [.. slots], admission: null, availability: null, issues, summary, MemoryWorkflowDisposition.WillReplace,
             context.Layout?.AuthoringRevision, bank: bank, sharedInputHint: SharedInputHint(lanes, text),
             focusLanes: lanes,
             rowSegments: visibleRows, overview: useFocusLayout ? rail : null);

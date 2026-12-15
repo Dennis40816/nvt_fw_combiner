@@ -12,16 +12,10 @@ internal static partial class IcMetadataProjector
         FirmwareMetadataStructureDefinition definition)
     {
         List<IcMetadataBindingProjection> bindings = [];
-        HashSet<string> ids = new(StringComparer.Ordinal);
         foreach (YamlNode node in source.List("bindings"))
         {
             Reader binding = new(node);
             string id = binding.String("id");
-            if (!ids.Add(id))
-            {
-                throw Error(node, IcFileErrorCode.DuplicateId, id);
-            }
-
             string input = binding.String("input");
             FirmwareMetadataReferenceTarget[] targets = [.. binding.List("targets").Select(Target)];
             string[] uses = [.. binding.List("uses").Select(Text)];
@@ -92,16 +86,10 @@ internal static partial class IcMetadataProjector
         FirmwareMetadataStructureDefinition definition)
     {
         List<IcMetadataSelectionProjection> selections = [];
-        HashSet<string> ids = new(StringComparer.Ordinal);
         foreach (YamlNode node in source.List("map-selection"))
         {
             Reader selection = new(node);
             string id = selection.String("id");
-            if (!ids.Add(id))
-            {
-                throw Error(node, IcFileErrorCode.DuplicateId, id);
-            }
-
             string input = selection.String("input");
             string[] fields = [.. selection.List("from-fields").Select(Text)];
             if (fields.Length == 0 || fields.Distinct(StringComparer.Ordinal).Count() != fields.Length)

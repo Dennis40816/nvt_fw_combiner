@@ -11,13 +11,13 @@ namespace NvtFwCombiner.ProfileContract.Tests;
 [Collection(nameof(TrustedProfileBundleCatalogFactorySerialGroup))]
 public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTests
 {
-    /// <summary>Verifies one map-bound General Replace candidate lowers and executes through the shared reference-clone engine.</summary>
+    /// <summary>Verifies one map-bound synthetic Replace candidate lowers and executes through the shared reference-clone engine.</summary>
     [Fact]
     public void RuntimeReferenceReplaceLoweringCompilesAndExecutesThroughTheSharedEngine()
     {
         TrustedProfileBundleCatalog catalog = CreateRuntimeReferenceReplaceCatalog();
         V2CompositionPlanCompileResult result = catalog.CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             RuntimeReferenceReplaceRequest());
@@ -56,14 +56,14 @@ public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTe
         V2CompositionPlanCompileResult supported = CreateRuntimeReferenceReplaceCatalog(
                 promotionStage: "supported")
             .CompileRuntimeReferenceReplace(
-                "runtime-general-replace",
+                "runtime-synthetic-replace",
                 "1.0.0",
                 LogicalTestMemberId,
                 RuntimeReferenceReplaceRequest());
         V2CompositionPlanCompileResult candidate = CreateRuntimeReferenceReplaceCatalog(
                 promotionStage: "executable-candidate")
             .CompileRuntimeReferenceReplace(
-                "runtime-general-replace",
+                "runtime-synthetic-replace",
                 "1.0.0",
                 LogicalTestMemberId,
                 RuntimeReferenceReplaceRequest());
@@ -92,7 +92,7 @@ public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTe
     public void RuntimeReferenceReplaceLoweringRejectsForbiddenPhysicalTarget()
     {
         V2CompositionPlanCompileResult result = CreateRuntimeReferenceReplaceCatalog(FirmwareWriteConstraint.Forbidden).CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             RuntimeReferenceReplaceRequest());
@@ -106,7 +106,7 @@ public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTe
     public void RuntimeReferenceReplaceLoweringRejectsMissingReferenceLengthBeforeMapSelection()
     {
         V2CompositionPlanCompileResult result = CreateRuntimeReferenceReplaceCatalog().CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             new V2RuntimeReferenceReplaceCompileRequest(
@@ -131,7 +131,7 @@ public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTe
             ]);
 
         V2CompositionPlanCompileResult result = catalog.CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             RuntimeReferenceReplaceRequest(referenceLength: 16, sourceLength: 32));
@@ -154,12 +154,12 @@ public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTe
                 new RuntimeReferenceReplaceMapDocument("map-32", 32),
             ]);
         V2CompositionPlanCompileResult unavailable = catalog.CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             RuntimeReferenceReplaceRequest(referenceLength: 24));
         V2CompositionPlanCompileResult duplicateReference = catalog.CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             new V2RuntimeReferenceReplaceCompileRequest(
@@ -170,7 +170,7 @@ public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTe
                 ],
                 [RuntimeReferenceReplaceMapping("replace-source", 10, new ByteRange(2, 2), new ByteRange(8, 2))]));
         V2CompositionPlanCompileResult valid = catalog.CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             RuntimeReferenceReplaceRequest());
@@ -194,7 +194,7 @@ public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTe
                     new RuntimeReferenceReplaceMapDocument("map-a", 16),
                     new RuntimeReferenceReplaceMapDocument("map-b", 16),
                 ]).CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             RuntimeReferenceReplaceRequest());
@@ -209,7 +209,7 @@ public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTe
     {
         TrustedProfileBundleCatalog catalog = CreateRuntimeReferenceReplaceCatalog();
         V2CompositionPlanCompileResult rejected = catalog.CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             RuntimeReferenceReplaceRequest(
@@ -220,7 +220,7 @@ public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTe
                     new ByteRange(3, 2),
                     new ByteRange(8, 2))]));
         V2CompositionPlanCompileResult valid = catalog.CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             RuntimeReferenceReplaceRequest());
@@ -235,7 +235,7 @@ public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTe
     public void RuntimeReferenceReplaceLoweringRejectsOutOfBoundsTarget()
     {
         V2CompositionPlanCompileResult result = CreateRuntimeReferenceReplaceCatalog().CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             RuntimeReferenceReplaceRequest(
@@ -257,7 +257,7 @@ public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTe
     public void RuntimeReferenceReplaceLoweringRejectsOverlappingTargets()
     {
         V2CompositionPlanCompileResult result = CreateRuntimeReferenceReplaceCatalog().CompileRuntimeReferenceReplace(
-            "runtime-general-replace",
+            "runtime-synthetic-replace",
             "1.0.0",
             LogicalTestMemberId,
             RuntimeReferenceReplaceRequest(
@@ -368,7 +368,7 @@ public sealed partial class TrustedProfileBundleCatalogRuntimeReferenceReplaceTe
 
         V2CompositionPlanCompileResult result = CreateRuntimeReferenceReplaceCatalog()
             .CompileRuntimeReferenceReplace(
-                "runtime-general-replace",
+                "runtime-synthetic-replace",
                 "1.0.0",
                 LogicalTestMemberId,
                 new V2RuntimeReferenceReplaceCompileRequest(bindings, mappings));

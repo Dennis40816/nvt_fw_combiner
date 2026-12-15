@@ -197,10 +197,6 @@ internal static class CatalogEvidence
         {
             parents.Add(JsonSerializer.SerializeToNode(registration.Bundle.GetGeneralMergeSavedRuleParentBinding(registration.ProfileId)));
         }
-        foreach (GeneralReplaceV2Registration registration in BuiltInV2RegistrationRegistry.GeneralReplaceByIc.Values.OrderBy(r => r.IcId, StringComparer.Ordinal))
-        {
-            parents.Add(JsonSerializer.SerializeToNode(registration.ExactParent.Admission.ParentBinding));
-        }
         return parents;
     }
 

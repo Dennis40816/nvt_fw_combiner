@@ -128,7 +128,7 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.Contains("Perfect IC Family", viewModel.WorkflowSession.SelectedIcDetailFamily, StringComparison.Ordinal);
         Assert.Contains("AB", viewModel.WorkflowSession.SelectedIcDetailRuntime, StringComparison.Ordinal);
-        Assert.Equal("✓ Verified: CtrlRAM · — Unavailable: Customized", viewModel.WorkflowSession.SelectedIcDetailEvidence);
+        Assert.Equal("✓ Verified: CtrlRAM", viewModel.WorkflowSession.SelectedIcDetailEvidence);
         Assert.DoesNotContain("golden", viewModel.WorkflowSession.SelectedIcDetailEvidence, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("NT51929", viewModel.WorkflowSession.SelectedIcDetailAutomationText, StringComparison.Ordinal);
         Assert.Contains(viewModel.WorkflowSession.SelectedIcDetailEvidence, viewModel.WorkflowSession.SelectedIcDetailAutomationText, StringComparison.Ordinal);
@@ -137,7 +137,7 @@ public sealed partial class ShellNavigationSystemTests
         viewModel.WorkflowSession.SelectedIc = "NT51950";
 
         Assert.Contains("AB", viewModel.WorkflowSession.SelectedIcDetailRuntime, StringComparison.Ordinal);
-        Assert.Equal("✓ Verified: CtrlRAM · — Unavailable: Customized", viewModel.WorkflowSession.SelectedIcDetailEvidence);
+        Assert.Equal("✓ Verified: CtrlRAM", viewModel.WorkflowSession.SelectedIcDetailEvidence);
         Assert.Contains("compiled profile contracts", viewModel.WorkflowSession.SelectedIcDetailSupport, StringComparison.Ordinal);
 
     }

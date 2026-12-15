@@ -15,7 +15,7 @@ internal sealed partial class GeneralAuthoringExperience
         IProgress<AuthoringInspectionProgress>? progress)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        GeneralMappingDraftRow[] fileRows = FileRows(draft.Mappings);
+        GeneralMappingDraftRow[] fileRows = [.. draft.Mappings.Rows];
         IProgress<AuthoringInspectionProgress>? itemProgress = fileRows.Length == 0 ? null : progress;
         Dictionary<string, GeneralSelectedFileInspection> inspections = [];
         ActiveSessionSnapshot? currentSession = session.CurrentSnapshot;
@@ -71,7 +71,7 @@ internal sealed partial class GeneralAuthoringExperience
 
         AuthoringSessionTransitionResult drafted = session.SetDraft(draft);
         GeneralAuthoringSessionPreparation? transitionFailure = drafted.Succeeded
-            ? AcceptSelectedFiles(session, fileRows, inspections, "Merge")
+            ? AcceptSelectedFiles(session, fileRows, inspections)
             : Failed(drafted.Issue!);
         if (transitionFailure is not null)
         {

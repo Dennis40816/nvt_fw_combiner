@@ -39,7 +39,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
         Assert.Contains("public const string GeneralMerge = \"general-merge\"", experienceIds, StringComparison.Ordinal);
         Assert.Contains("public const string DpReplace = \"dp-replace\"", experienceIds, StringComparison.Ordinal);
         Assert.Contains("public const string CtrlRamReplace = \"ctrlram-replace\"", experienceIds, StringComparison.Ordinal);
-        Assert.Contains("public const string GeneralReplace = \"general-replace\"", experienceIds, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(
             Root.FullName,
             "src",
@@ -69,7 +68,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
         Assert.DoesNotContain("ExperienceIds.DpReplace", infrastructureComposition, StringComparison.Ordinal);
         Assert.Contains("ExperienceIds.CtrlRamReplace", infrastructureComposition, StringComparison.Ordinal);
         Assert.Contains("ExperienceIds.GeneralMerge", infrastructureComposition, StringComparison.Ordinal);
-        Assert.Contains("ExperienceIds.GeneralReplace", infrastructureComposition, StringComparison.Ordinal);
         Assert.DoesNotContain("ExperienceIds.", bootstrapSources, StringComparison.Ordinal);
 
         foreach (string workflowLiteral in new[]
@@ -78,7 +76,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
             "\"dp-replace\"",
             "\"ctrlram-replace\"",
             "\"general-merge\"",
-            "\"general-replace\"",
         })
         {
             Assert.DoesNotContain(workflowLiteral, profileSources, StringComparison.Ordinal);

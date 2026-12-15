@@ -225,15 +225,6 @@ internal sealed class BuiltInV2Bundle
             ]);
     }
 
-    /// <summary>Projects Saved Rule and runtime facts from one exact profile entry.</summary>
-    internal SavedRuleV2GeneralReplaceExactParent
-        GetGeneralReplaceExactParent(string profileId)
-    {
-        return SavedRuleV2GeneralReplaceExactParentResolver.Resolve(
-            _catalog.Value,
-            profileId);
-    }
-
     /// <summary>Returns the family of one exact trusted registered profile without compiling an output.</summary>
     internal FirmwareFamilyResolutionDefinition GetFirmwareFamily(string profileId, string profileVersion)
     {

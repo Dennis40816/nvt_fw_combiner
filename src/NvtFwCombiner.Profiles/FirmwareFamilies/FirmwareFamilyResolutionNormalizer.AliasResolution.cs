@@ -61,7 +61,7 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                 throw Error(path, $"Duplicate alias target '{DescribeKey(target)}'.");
             }
 
-            aliases[index] = new AliasDeclaration(index, path, document, target, source);
+            aliases[index] = new AliasDeclaration(path, document, target, source);
         }
 
         return aliases;
@@ -99,9 +99,9 @@ internal static partial class FirmwareFamilyResolutionNormalizer
     {
         var expected = new List<FirmwareMapFactKey>();
         var direct = new Dictionary<FirmwareMapFactKey, TFact>();
-        AliasDeclaration[] typedAliases = [.. aliases.Where(alias => alias.TargetKey.FactKind == kind)];
-        Dictionary<FirmwareMapFactKey, AliasDeclaration> aliasesByTarget = typedAliases.ToDictionary(
-            static alias => alias.TargetKey);
+        Dictionary<FirmwareMapFactKey, AliasDeclaration> aliasesByTarget = aliases
+            .Where(alias => alias.TargetKey.FactKind == kind)
+            .ToDictionary(static alias => alias.TargetKey);
         foreach (MapInput map in maps)
         {
             IReadOnlyList<string> ids = factIds(map);
@@ -117,9 +117,9 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                         throw Error(map.Path, $"Duplicate direct fact '{DescribeKey(key)}'.");
                     }
 
-                    if (!directValuesById.ContainsKey(factId) && !aliasesByTarget.ContainsKey(key))
+                    if (value is null && !aliasesByTarget.ContainsKey(key))
                     {
-                        AliasDeclaration? sourceAlias = typedAliases.FirstOrDefault(alias => alias.SourceKey == key);
+                        AliasDeclaration? sourceAlias = aliasesByTarget.Values.FirstOrDefault(alias => alias.SourceKey == key);
                         throw Error(
                             sourceAlias is null
                                 ? $"{map.Path}.{FactCollectionName(kind)}[{index}]"
@@ -130,7 +130,7 @@ internal static partial class FirmwareFamilyResolutionNormalizer
             }
         }
 
-        return new FactAliasResolver<TFact>(direct, typedAliases).ResolveAll(expected);
+        return ResolveFacts(direct, aliasesByTarget, expected);
     }
 
     private static Dictionary<string, IReadOnlyDictionary<string, FirmwareMetadataStructure>> MaterializeStructuresByMap(
@@ -149,9 +149,7 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                         new FirmwareMapFactKey(memberId, map.Document.MapId, FirmwareFactKind.MetadataSet, factId)]),
                 ];
                 ResolvedFact<FirmwareMetadataSet> first = values[0];
-                if (values.Skip(1).Any(value =>
-                    !StringComparer.Ordinal.Equals(value.Value.CanonicalFactId, first.Value.CanonicalFactId) ||
-                    !ReferenceEquals(value.Value, first.Value)))
+                if (values.Skip(1).Any(value => !ReferenceEquals(value.Value, first.Value)))
                 {
                     throw Error(
                         $"{map.Path}.metadataSetIds",

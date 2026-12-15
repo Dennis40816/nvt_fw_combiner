@@ -95,8 +95,6 @@ public sealed class AbCtrlRamVisualTests(ShellViewModelTestHostFixture fixture)
             Assert.Equal("0x00000", Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).StartAddress);
             viewModel.WorkflowSession.SelectedIc = "NT51926";
             await viewModel.Replace.Inspection.ActiveTask;
-            Assert.Contains(ExperienceIds.GeneralReplace, viewModel.Replace.ReplaceModeChoices);
-            viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
             Assert.False(viewModel.Replace.HasCtrlRamBankView);
             Assert.Null(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Bank);
             viewModel.WorkflowSession.SelectedIc = "NT51929";

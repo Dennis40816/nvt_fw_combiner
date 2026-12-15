@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
@@ -99,7 +98,7 @@ internal static partial class MergeCliCommandHandler
         }
 
         mapping = new GeneralMappingDraftRow(
-            string.Create(CultureInfo.InvariantCulture, $"general-merge-map-{index}"),
+            GeneralMergeIds.MappingId(index),
             ExplicitMappingOperationKind.CopyRange,
             GeneralMappingSource.File(Path.GetFullPath(path)),
             sourceRange,

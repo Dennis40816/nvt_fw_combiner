@@ -496,7 +496,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
     [Fact]
     public void InspectionPreservesOtherTypedDraftContracts()
     {
-        var session = new AuthoringSessionState(ExperienceIds.GeneralReplace);
+        AuthoringSessionState session = new(ExperienceIds.GeneralMerge);
         Activate(session);
         var draft = new TestDraftState("draft");
         Assert.True(session.SetDraft(draft).Succeeded);
@@ -709,7 +709,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
     }
 
     private sealed record TestDraftState(string Value)
-        : AuthoringDraftState(AuthoringDraftKind.GeneralMapping)
+        : AuthoringDraftState(AuthoringDraftKind.GeneralMerge)
     {
         internal override AuthoringDraftState CreateImmutableSnapshot()
         {

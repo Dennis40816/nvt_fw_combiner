@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+import json
 from pathlib import Path
 import subprocess
 
@@ -16,6 +17,32 @@ from scripts import ic_files_vendor_options as vendors
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "e6cf1d0160fecc0bae7c1ed7c802425dbf3d690f"
 DECLARATION = "catalog/vendor-options.yaml"
+# ADR 0099 retired General Replace after BASE was frozen.
+RETIRED_WORKFLOW = "general-replace"
+
+
+def removal_only(current, frozen):
+    """True when current equals frozen with some mapping keys or list items removed."""
+    if isinstance(current, dict) and isinstance(frozen, dict):
+        return current.keys() <= frozen.keys() and all(removal_only(current[key], frozen[key]) for key in current)
+    if isinstance(current, list) and isinstance(frozen, list):
+        remaining = iter(frozen)
+        return all(any(removal_only(item, candidate) for candidate in remaining) for item in current)
+    return current == frozen
+
+
+def comparable(document):
+    """Reads embedded family JSON as data. Its content hash follows the JSON."""
+    document = copy.deepcopy(document)
+    for family in document.get("metadata-families", []):
+        family["document-json"] = json.loads(family["document-json"])
+        del family["source-content-hash"]
+    return document
+
+
+def catalog_routes(documents):
+    return [route for path, document in documents.items() if path.startswith("catalog/")
+            for route in document["routes"]]
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +74,7 @@ def test_unknown_references_fail_closed(tree, field, value, message):
         vendors.validate(changed, checker.require)
 
 
-@pytest.mark.parametrize("workflow", ["ab-merge", "general-replace", "ctrlram-replace"])
+@pytest.mark.parametrize("workflow", ["ab-merge", "ctrlram-replace"])
 def test_unsupported_workflows_fail_closed(tree, workflow):
     changed = copy.deepcopy(tree)
     route = next(route for path, document in tree.documents.items() if path.startswith("catalog/")
@@ -96,12 +123,15 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
                              capture_output=True, check=True).stdout
         frozen[path] = checker.YamlDocument(path, raw)
     checker.expand_sources(frozen)
+    frozen = {path: document.root.plain() for path, document in frozen.items()}
     for path, document in frozen.items():
-        assert document.root.plain() == baseline.documents[path], path
+        assert removal_only(comparable(baseline.documents[path]), comparable(document)), path
+    routes = catalog_routes(baseline.documents)
+    retired = [route for route in catalog_routes(frozen) if route["workflow"] == RETIRED_WORKFLOW]
+    assert [route for route in catalog_routes(frozen) if route["workflow"] != RETIRED_WORKFLOW] == routes
+    assert len(retired) == 1
     baseline.layout_cache = {}
-    routes = [route for path, document in baseline.documents.items() if path.startswith("catalog/")
-              for route in document["routes"]]
-    assert len(routes) == 94
+    assert len(routes) == 93
     for route in routes:
         for selection in route["selections"]:
             arguments = (selection["file"], selection["binding"], selection["facts"])

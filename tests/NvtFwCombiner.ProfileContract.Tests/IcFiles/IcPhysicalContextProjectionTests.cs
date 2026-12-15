@@ -115,7 +115,7 @@ public sealed class IcPhysicalContextProjectionTests
         IcLayout layout = new("layout", new IcExtent(8, null, null),
             ImmutableDictionary<string, IcRegion>.Empty.Add("root", root),
             [], [],
-            [], [], [], [], [], null, [], mark);
+            [], [], [], [], [], [], mark);
         IcRuleBinding binding = new("binding", ["member"], "rule", [], [], mark);
         IcTopology? topology = changedFact == "declaration" ? null : new IcTopology("numeric", 1, 4);
         IcFacts ic = new("ic/synthetic.yaml", ["member"], topology,

@@ -1,6 +1,6 @@
 # ADR 0046: Separate reviewed capability identity from per-compilation identity
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-08-01
 - Accepted: 2026-08-01 by the repository owner
 - Owners: Product owner + architecture owner

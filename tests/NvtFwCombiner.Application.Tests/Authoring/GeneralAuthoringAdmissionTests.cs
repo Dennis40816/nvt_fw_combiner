@@ -73,8 +73,8 @@ public sealed partial class GeneralAuthoringAdmissionTests
         GeneralMappingDraftRow[] rows =
         [
             CreateRow("file", GeneralMappingSource.File("file.bin"), 0x10, 0x10),
-            CreateRow("overwrite", GeneralMappingSource.HexOverwrite("AA"), 0x18, 0x08),
-            CreateRow("fill", GeneralMappingSource.HexFill("FF"), 0x0F, 0x02),
+            CreateRow("overwrite", GeneralMappingSource.File("overwrite.bin"), 0x18, 0x08),
+            CreateRow("fill", GeneralMappingSource.File("fill.bin"), 0x0F, 0x02),
         ];
 
         GeneralAuthoringAdmissionResult forward = Evaluate(rows);
@@ -113,7 +113,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
         GeneralAuthoringAdmissionResult result = Evaluate(
         [
             CreateRow("outer", GeneralMappingSource.File("outer.bin"), 0x10, 0x20),
-            CreateRow("inner", GeneralMappingSource.HexFill("00"), 0x18, 0x04),
+            CreateRow("inner", GeneralMappingSource.File("inner.bin"), 0x18, 0x04),
         ]);
 
         GeneralAuthoringAdmissionIssue issue = Assert.Single(result.Issues);
@@ -157,7 +157,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
         Assert.Equal([0x20, 0x40], slot.AllowedLengths);
     }
 
-    /// <summary>Count, total-write, whole-file, slot, and inline allocation ceilings block before execution.</summary>
+    /// <summary>Count, total-write, whole-file and slot ceilings block before execution.</summary>
     [Fact]
     public void ReportsEveryResourceCeilingBeforeExecution()
     {
@@ -170,7 +170,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
         GeneralMappingDraftRow[] rows =
         [
             CreateRow("file", GeneralMappingSource.File("file.bin"), 0, 2),
-            CreateRow("fill", GeneralMappingSource.HexFill("FF"), 4, 3),
+            CreateRow("fill", GeneralMappingSource.File("fill.bin"), 4, 3),
         ];
 
         GeneralAuthoringAdmissionResult result = GeneralAuthoringAdmission.Evaluate(
@@ -179,7 +179,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
             {
                 [CompositionAddressSpaceIds.OutputImage] = 0x20,
             },
-            [new GeneralInputResource("file", 6)],
+            [new GeneralInputResource("file", 6), new GeneralInputResource("fill", 3)],
             technical,
             Parent(technical));
 
@@ -188,42 +188,6 @@ public sealed partial class GeneralAuthoringAdmissionTests
         Assert.Contains(result.Issues, issue => issue.Code == GeneralAuthoringIssueCodes.TotalWriteBytesExceeded);
         Assert.Contains(result.Issues, issue => issue.Code == GeneralAuthoringIssueCodes.FileSizeExceeded);
         Assert.Contains(result.Issues, issue => issue.Code == GeneralAuthoringIssueCodes.SlotLengthRejected);
-        Assert.Contains(result.Issues, issue => issue.Code == GeneralAuthoringIssueCodes.InlineMaterializationExceeded);
-    }
-
-    /// <summary>An oversized overwrite payload is measured without allocating its byte array.</summary>
-    [Fact]
-    public void RejectsOversizedInlineOverwritePayload()
-    {
-        GeneralMappingDraftRow row = new(
-            "overwrite",
-            ExplicitMappingOperationKind.ReplaceRange,
-            GeneralMappingSource.HexOverwrite(new string('A', 18), "overwrite"),
-            new ByteRange(0, 1),
-            CompositionAddressSpaceIds.OutputImage,
-            new ByteRange(0, 1),
-            OverlapPolicy.Reject,
-            alignment: 1,
-            "Test overwrite.");
-        GeneralResourceLimits limits = new(
-            maximumMappingCount: 1,
-            maximumTotalWriteBytes: 1,
-            maximumFileBytes: 1,
-            maximumSafeMaterializationBytes: 4);
-
-        GeneralAuthoringAdmissionResult result = GeneralAuthoringAdmission.Evaluate(
-            new GeneralMappingDraftState([row]),
-            new Dictionary<string, long>(StringComparer.Ordinal)
-            {
-                [CompositionAddressSpaceIds.OutputImage] = 1,
-            },
-            [],
-            limits,
-            Parent(limits));
-
-        GeneralAuthoringAdmissionIssue issue = Assert.Single(result.Issues);
-        Assert.Equal(GeneralAuthoringIssueCodes.InlineMaterializationExceeded, issue.Code);
-        Assert.Contains("requires 9 bytes", issue.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Unused file tails remain valid when whole-file and resolved slot admission allow them.</summary>
@@ -280,11 +244,11 @@ public sealed partial class GeneralAuthoringAdmissionTests
     public void RejectsTotalWriteLengthOverflow()
     {
         long largeLength = (long.MaxValue / 2) + 1;
-        GeneralMappingDraftRow first = CreateInlineRow(
+        GeneralMappingDraftRow first = CreateFileRow(
             "first",
             "first-output",
             largeLength);
-        GeneralMappingDraftRow second = CreateInlineRow(
+        GeneralMappingDraftRow second = CreateFileRow(
             "second",
             "second-output",
             largeLength);
@@ -390,9 +354,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
     {
         return new GeneralMappingDraftRow(
             id,
-            source.Kind == GeneralMappingSourceKind.FileArtifact
-                ? ExplicitMappingOperationKind.CopyRange
-                : ExplicitMappingOperationKind.ReplaceRange,
+            ExplicitMappingOperationKind.CopyRange,
             source,
             new ByteRange(0, length),
             CompositionAddressSpaceIds.OutputImage,
@@ -409,21 +371,21 @@ public sealed partial class GeneralAuthoringAdmissionTests
             new FileStamp(length, new string('a', 64)));
     }
 
-    private static GeneralMappingDraftRow CreateInlineRow(
+    private static GeneralMappingDraftRow CreateFileRow(
         string id,
         string targetSpaceId,
         long length)
     {
         return new GeneralMappingDraftRow(
             id,
-            ExplicitMappingOperationKind.ReplaceRange,
-            GeneralMappingSource.HexFill("00", id),
+            ExplicitMappingOperationKind.CopyRange,
+            GeneralMappingSource.File($"{id}.bin"),
             new ByteRange(0, length),
             targetSpaceId,
             new ByteRange(0, length),
             OverlapPolicy.Reject,
             alignment: 1,
-            "Test inline mapping.");
+            "Test mapping.");
     }
 
 }

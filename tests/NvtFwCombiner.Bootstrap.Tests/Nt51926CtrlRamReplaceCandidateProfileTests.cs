@@ -253,11 +253,12 @@ public sealed class Nt51926CtrlRamReplaceCandidateProfileTests
         CompiledComposition first = CompileRegisteredCascade(referenceBase);
         CompiledComposition second = CompileRegisteredCascade([.. referenceBase]);
 
+        // Item 44 removed the General Replace map from this family file, so both source-bound values changed.
         Assert.Equal(
-            "9b3c01ce065cbbc97ac78c0d7044d98916ba9d66b49a9e6eeed388390f66b087",
+            "468887f00eacd7f520279d2d8da249b6e6298df2f7357734c437717eb87c1da1",
             first.V2Details.Provenance.ResolvedMap.ResolutionFingerprint);
         Assert.Equal(
-            "b5d6e9ad10aa71a0de86e536ee21ac1ecea791686595a8a3e301cdfbf03a8d1a",
+            "092b3ed19d1262b9d586587f03336472f13556cd8dc171df573106f2db66c76e",
             first.CompilationFingerprint);
         Assert.Equal(
             first.V2Details.Provenance.ResolvedMap.ResolutionFingerprint,

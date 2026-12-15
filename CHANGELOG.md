@@ -17,6 +17,8 @@ Later changes remain assigned by the canonical roadmap.
 
 Install 1.3.0 from its complete package. The in-app updater in 1.2.x cannot install 1.3.0. Customized Merge rules saved with older versions must be created and saved again; there is no automatic conversion.
 
+General Replace has been retired from the application, capability catalog and firmware declarations. Existing General Replace Saved Rule documents are rejected. General Merge Saved Rules whose recorded parent identity no longer matches the installed IC definitions must be saved again. Existing run reports remain readable. General Merge, Standard Merge, AB Merge and CtrlRAM Replace retain their supported operations.
+
 ### Product changes
 
 #### 1. NT51925 can be used for experimental builds

@@ -624,19 +624,6 @@ public sealed partial class FirmwareInspectionSlotTests
             viewModel.Replace.ReplaceOutputFileName);
     }
 
-    private static string GeneralReplaceDraftSignature(MainWindowViewModel viewModel)
-    {
-        GeneralReplaceMappingViewModel mapping = Assert.Single(viewModel.Replace.GeneralReplaceMappings);
-        return string.Join(
-            '|',
-            viewModel.Replace.SelectedReplaceMode,
-            viewModel.WorkflowSession.GetWorkflowPageIc(WorkflowInspectionOwner.Replace),
-            viewModel.WorkflowSession.GetWorkflowPageNumber(WorkflowInspectionOwner.Replace),
-            mapping.MappingId,
-            mapping.TargetStartAddress,
-            mapping.Length);
-    }
-
     private static string ActiveWorkflowDraftSignature(MainWindowViewModel viewModel)
     {
         return viewModel.IsMergeVisible
@@ -646,8 +633,6 @@ public sealed partial class FirmwareInspectionSlotTests
                 ExperienceIds.GeneralMerge => GeneralMergeDraftSignature(viewModel),
                 _ => StandardMergeDraftSignature(viewModel),
             }
-            : viewModel.Replace.SelectedReplaceMode == ExperienceIds.GeneralReplace
-                ? GeneralReplaceDraftSignature(viewModel)
-                : CtrlRamReplaceDraftSignature(viewModel);
+            : CtrlRamReplaceDraftSignature(viewModel);
     }
 }

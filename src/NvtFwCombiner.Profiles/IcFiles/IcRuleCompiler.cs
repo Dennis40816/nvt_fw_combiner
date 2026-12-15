@@ -78,7 +78,7 @@ internal static partial class IcRuleCompiler
 
         internal IcCompiledRulePlan Compile()
         {
-            if (selection.Plan.Traits.IsGeneral)
+            if (selection.Plan.Traits.IsLogical)
             {
                 return new IcCompiledRulePlan(LowerGeneral(), selection.Naming);
             }
@@ -135,7 +135,7 @@ internal static partial class IcRuleCompiler
             }
             else
             {
-                _ = Value(IcFileIdIndex.Create(request.Inputs.Select(input => new IdDeclaration("binding", input.BindingId, selection.Plan.Mark))));
+                _ = Value(IcFileIdIndex.RequireUnique(request.Inputs.Select(input => new IdDeclaration("binding", input.BindingId, selection.Plan.Mark))));
             }
             Envelope = IcSourceContracts.ResolveEnvelope(selection, request);
             foreach (IcResolvedInput input in request.Inputs)

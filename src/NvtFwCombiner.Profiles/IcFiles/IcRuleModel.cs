@@ -77,7 +77,6 @@ internal sealed record IcLayout(
     ImmutableArray<IcCheck> Checks,
     ImmutableArray<IcBank> Banks,
     ImmutableArray<IcBankProcessing> BankProcessing,
-    IcRecompute? Recompute,
     ImmutableArray<IcFileError> RegionIssues,
     SourceMark Mark)
 {
@@ -138,8 +137,6 @@ internal sealed record IcBankProcessing(
     string Bank, string RuleId, ImmutableArray<IcAddressRebase> AddressRebases, string? Finalize);
 
 internal sealed record IcAddressRebase(IcEndpoint StoredAt, long ImageBase, long LocalBase, bool Restore);
-
-internal sealed record IcRecompute(string RuleId, string Run);
 
 internal sealed record IcRegion(
     string Id,
@@ -244,17 +241,16 @@ internal sealed record IcInitial(
     string? Root, IcExtent? SizeWithoutSource);
 
 // Kind is the declared workflow id. Unknown kinds have no compilation context.
-internal readonly record struct PlanKindTraits(V2CompilationContextKind? Context, bool IsGeneral, bool IsAb)
+internal readonly record struct PlanKindTraits(V2CompilationContextKind? Context, bool IsAb)
 {
     internal static PlanKindTraits For(string kind)
     {
         return kind switch
         {
-            ExperienceIds.StandardMerge => new(V2CompilationContextKind.ResolvedMap, IsGeneral: false, IsAb: false),
-            ExperienceIds.AbMerge => new(V2CompilationContextKind.ResolvedMap, IsGeneral: false, IsAb: true),
-            ExperienceIds.GeneralMerge => new(V2CompilationContextKind.LogicalOutput, IsGeneral: true, IsAb: false),
-            ExperienceIds.GeneralReplace => new(V2CompilationContextKind.RuntimeReferenceReplace, IsGeneral: true, IsAb: false),
-            ExperienceIds.CtrlRamReplace => new(V2CompilationContextKind.RuntimeReferenceReplace, IsGeneral: false, IsAb: false),
+            ExperienceIds.StandardMerge => new(V2CompilationContextKind.ResolvedMap, IsAb: false),
+            ExperienceIds.AbMerge => new(V2CompilationContextKind.ResolvedMap, IsAb: true),
+            ExperienceIds.GeneralMerge => new(V2CompilationContextKind.LogicalOutput, IsAb: false),
+            ExperienceIds.CtrlRamReplace => new(V2CompilationContextKind.RuntimeReferenceReplace, IsAb: false),
             _ => default,
         };
     }
@@ -262,7 +258,7 @@ internal readonly record struct PlanKindTraits(V2CompilationContextKind? Context
     internal bool IsLogical => Context == V2CompilationContextKind.LogicalOutput;
     internal bool IsReference => Context == V2CompilationContextKind.RuntimeReferenceReplace;
     internal bool IsMapBound => Context == V2CompilationContextKind.ResolvedMap;
-    internal bool IsCtrlRam => IsReference && !IsGeneral;
+    internal bool IsCtrlRam => IsReference;
     internal bool IsStandard => IsMapBound && !IsAb;
 }
 

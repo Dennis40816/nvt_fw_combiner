@@ -106,8 +106,8 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 receipt,
                 [source],
                 additional,
-                "output.bin",
-                output);
+                new OutputArtifactSummary("output.bin", output.Length, Sha256(output), committed: true),
+                output.AsMemory(0, 2));
 
         Assert.Equal(
             ["output", "additional-delivery", "source"],
@@ -141,8 +141,8 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 receipt,
                 [],
                 additional,
-                "output.bin",
-                output));
+                new OutputArtifactSummary("output.bin", output.Length, Sha256(output), committed: true),
+                output.AsMemory(0, 1)));
     }
 
     private static CompositionOutputBundleArtifactReceipt Artifact(
@@ -199,12 +199,6 @@ public sealed class CompositionExecutionBundleDeliveryTests
         [
             new("dp", "dp-slot", "C:/input/same.bin", stamp, accepted),
             new("dp-alias", "alias-slot", "c:/INPUT/SAME.bin", stamp, accepted),
-            new(
-                "virtual",
-                "virtual-slot",
-                "nvt-memory://general-replace-patch/generated",
-                stamp,
-                accepted),
         ];
 
         IReadOnlyList<CompositionExecutionBundleSource> actual =

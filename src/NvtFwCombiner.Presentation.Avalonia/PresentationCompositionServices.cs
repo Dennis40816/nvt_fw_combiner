@@ -37,7 +37,7 @@ public sealed class PresentationCompositionServices
     /// <summary>Canonical AB Merge authoring.</summary>
     public IAbMergeAuthoring AbMergeAuthoring { get; }
 
-    /// <summary>Canonical General Merge and General Replace authoring.</summary>
+    /// <summary>Canonical General Merge authoring.</summary>
     public IGeneralAuthoring GeneralAuthoring { get; }
 
     /// <summary>Canonical CtrlRAM Replace authoring.</summary>

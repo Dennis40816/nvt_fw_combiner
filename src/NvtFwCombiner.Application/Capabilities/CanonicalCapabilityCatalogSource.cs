@@ -32,7 +32,6 @@ public sealed record CanonicalCompiledRoute(
 public sealed partial record CanonicalDynamicRoute(
     string CapabilityFingerprint,
     CanonicalCapabilityCompilationContract CompilationContract,
-    CapabilityNumberChoice? NumberChoice = null,
     CapabilityTopologyChoice? AbMergeTopologyChoice = null,
     MemoryLayoutContextMap? MemoryLayoutContext = null);
 
@@ -132,7 +131,6 @@ internal sealed class CanonicalCapabilityCatalogSource(BuiltInFirmwareCatalogBin
                 policy.Authoring,
                 policy.Publication,
                 policy.Evidence,
-                route.NumberChoice,
                 route.AbMergeTopologyChoice,
                 route.MemoryLayoutContext);
     }

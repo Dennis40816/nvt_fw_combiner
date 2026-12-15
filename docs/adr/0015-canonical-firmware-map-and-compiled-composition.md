@@ -1,6 +1,6 @@
 # ADR 0015: Use canonical firmware-family maps and one compiled composition boundary
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-07-11
 - Last amended: 2026-11-27
 - Owners: Product owner + architecture owner + firmware reviewers
