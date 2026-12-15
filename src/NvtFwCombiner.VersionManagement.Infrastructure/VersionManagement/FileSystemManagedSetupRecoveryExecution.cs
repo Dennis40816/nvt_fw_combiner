@@ -811,7 +811,7 @@ public sealed class FileSystemManagedSetupRecoveryExecution :
             FileSystemManagedVersionRepository.AdmissionFileName);
         if (snapshot.Files.ContainsKey(admissionPath) &&
             await FileSystemManagedVersionRepository.ReadAdmissionAsync(
-                Path.Combine(custody.RootPath, admissionPath.Replace('/', Path.DirectorySeparatorChar)),
+                Path.Combine(custody.RootPath, versionRoot.Replace('/', Path.DirectorySeparatorChar)),
                 cancellationToken).ConfigureAwait(false) != admission)
         {
             return false;
