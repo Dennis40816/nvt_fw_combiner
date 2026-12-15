@@ -6798,7 +6798,6 @@ class VerifyOrchestrationTests(unittest.TestCase):
         return (
             *(f"NvtFwCombiner.Bootstrap.Tests.Other.Case{index}" for index in range(3)),
             *(f"{prefix}+Group{index:02}.Case" for index in range(1, 9)),
-            *(f"{prefix}+EdgeCounts{index:02}.Case" for index in range(1, 7)),
             f"{prefix}.EdgeCascadePartitionsPreserveEveryOriginalRowExactlyOnce",
             f"{prefix}.ParallelComparisonGroupsReuseOneProductCompilation",
             *(
@@ -8161,8 +8160,8 @@ class VerifyOrchestrationTests(unittest.TestCase):
             verify_coverage.assert_called_once_with("dotnet", coverage_root)
             self.assertEqual(["coverage"], events)
             self.assertEqual(
-                ".NET CI evidence: 8 projects, 55 active tests, 0 excluded skips, "
-                "55 discovered, GoldenRegression 5/5.\n",
+                ".NET CI evidence: 8 projects, 50 active tests, 0 excluded skips, "
+                "50 discovered, GoldenRegression 5/5.\n",
                 output.getvalue(),
             )
 
