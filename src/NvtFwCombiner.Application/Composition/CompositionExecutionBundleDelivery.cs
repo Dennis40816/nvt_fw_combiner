@@ -217,30 +217,19 @@ internal static class CompositionOutputBundleSourcePlanner
         if (capability.GeneralExecutionPlan is { } plan)
         {
             CompiledComposition compiled = capability.CompiledComposition;
-            (InputArtifactBinding[] bindings, IReadOnlyDictionary<string, byte[]> artifacts) =
-                session.WorkflowId == ExperienceIds.GeneralReplace
-                    ? AcceptedSessionExecutionInputs.CreateGeneralReplaceBindings(compiled, session,
-                        plan.InputBindings, plan.VirtualArtifacts,
-                        AcceptedSessionExecutionInputs.ResolveReferenceImageAddressSpaceId(compiled))
-                    : AcceptedSessionExecutionInputs.CreateGeneralBindings(compiled, session,
-                        plan.InputBindings, plan.VirtualArtifacts);
+            InputArtifactBinding[] bindings =
+                AcceptedSessionExecutionInputs.CreateGeneralBindings(compiled, session, plan.InputBindings).Bindings;
             List<CompositionOutputBundleSourceCandidate> generalSources = [];
             foreach (InputArtifactBinding binding in bindings)
             {
-                // Generated General mappings have no selected file or accepted source stamp.
-                if (binding.AcceptedContentStamp is not { } stamp) { continue; }
-                byte[] bytes = artifacts[binding.ArtifactId];
-                if (session.WorkflowId == ExperienceIds.GeneralMerge)
-                {
-                    InputArtifactBinding planned = plan.InputBindings.Single(input => input.AddressSpaceId == binding.AddressSpaceId);
-                    bytes = session.Slots.Single(slot => slot.DefinitionId == planned.BindingId).AcceptedByteArray!;
-                }
+                InputArtifactBinding planned = plan.InputBindings.Single(input => input.AddressSpaceId == binding.AddressSpaceId);
+                byte[] bytes = session.Slots.Single(slot => slot.DefinitionId == planned.BindingId).AcceptedByteArray!;
 
                 generalSources.Add(new CompositionOutputBundleSourceCandidate(
                     binding.AddressSpaceId,
                     compiled.V2Details.InputContract.SpaceBindings.Single(input => input.AddressSpaceId == binding.AddressSpaceId).SlotId,
                     binding.ArtifactId,
-                    stamp,
+                    binding.AcceptedContentStamp!.Value,
                     bytes));
             }
 
@@ -286,11 +275,6 @@ internal static class CompositionOutputBundleSourcePlanner
         List<CompositionExecutionBundleSource> sources = [];
         foreach (CompositionOutputBundleSourceCandidate candidate in candidates)
         {
-            if (VirtualArtifactLocator.IsVirtual(candidate.ArtifactLocator))
-            {
-                continue;
-            }
-
             CompositionAcceptedArtifactIdentity identity =
                 identityPolicy.Resolve(candidate.ArtifactLocator);
             CompositionExecutionBundleSource? duplicate = sources.FirstOrDefault(source =>

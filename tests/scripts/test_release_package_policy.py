@@ -58,7 +58,7 @@ CAPABILITY_POLICY_RELATIVE_PATH = Path(
 )
 CAPABILITY_POLICY_ROLE = "capabilityPolicy"
 CAPABILITY_POLICY_SHA256 = (
-    "90a9fbe0040d59c911419acabe65a03046ff109ce8abe036706de9bc830f4960"
+    "993428285d2ede481e56930248900acc42427e8f7199d1e1a2266d98b8dabe04"
 )
 RUNTIME_CAPABILITY_POLICY = (
     ROOT
@@ -2815,6 +2815,15 @@ finally {
                     },
                     snapshot_lock_graph,
                 )
+                # Same step as package-distribution-launcher.ps1: the snapshot has no Core feed yet.
+                fetched = subprocess.run(
+                    [sys.executable, "-B", str(snapshot_root / "scripts/fetch_core_packages.py"),
+                     "--manifest", str(snapshot_root / "core-packages.json")],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(0, fetched.returncode, fetched.stdout + fetched.stderr)
                 for project in (
                     "src/NvtFwCombiner.LauncherBootstrap/NvtFwCombiner.LauncherBootstrap.csproj",
                     "src/NvtFwCombiner.DistributionLauncher/NvtFwCombiner.DistributionLauncher.csproj",

@@ -1,6 +1,6 @@
 # ADR 0049: Unify observable preload lifecycle without unifying feature semantics
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-08-13
 - Accepted: 2026-08-13 by the product and architecture owner; the owner
   explicitly delegated routine roadmap decisions and continuation to the agent

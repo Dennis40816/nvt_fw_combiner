@@ -100,11 +100,12 @@ public sealed partial class RepositoryBoundaryTests
         Assert.DoesNotContain("100_000_000", contentRead, StringComparison.Ordinal);
         Assert.DoesNotContain("MaximumContentReadBytes", presentation, StringComparison.Ordinal);
         Assert.DoesNotContain("MaximumContentReadBytes", generalLimits, StringComparison.Ordinal);
-        Assert.Contains("observedLength > maximumBytes", filesystemAdapter, StringComparison.Ordinal);
-        Assert.Contains("new byte[checked((int)observedLength)]", filesystemAdapter, StringComparison.Ordinal);
-        Assert.True(
-            filesystemAdapter.IndexOf("observedLength > maximumBytes", StringComparison.Ordinal) <
-            filesystemAdapter.IndexOf("new byte[checked((int)observedLength)]", StringComparison.Ordinal));
+        AssertContainsAll(filesystemAdapter, "using Nvt.Core.Files;",
+            "BoundedFileReader.ReadFileAsync(",
+            "selectedPath, _allowedRoots, maximumBytes, (FileCaptureMode)mode, cancellationToken)",
+            "BoundedFileReader.ReadAndHashAsync(", "error.ObservedBytes, error.MaximumBytes, error.IsCaptureStorageLimit");
+        AssertDoesNotContainAny(filesystemAdapter, "new byte[", "File.ReadAllBytes", "FileStream(", ".ReadAsync(");
+        Assert.DoesNotContain("class BoundedFileReader", ReadProductionSources(), StringComparison.Ordinal);
     }
 
     /// <summary>Slot and context refreshes cannot synchronously inspect firmware from Presentation.</summary>
@@ -247,8 +248,6 @@ public sealed partial class RepositoryBoundaryTests
         string production = ReadProductionSources();
 
         Assert.DoesNotContain("WorkbenchGeneralMergeMappingInput", bootstrap, StringComparison.Ordinal);
-        Assert.DoesNotContain("WorkbenchGeneralReplaceMappingInput", bootstrap, StringComparison.Ordinal);
-        Assert.DoesNotContain("WorkbenchGeneralReplacePatchInput", bootstrap, StringComparison.Ordinal);
         Assert.DoesNotContain("TryParseLegacyInclusiveRange", bootstrap, StringComparison.Ordinal);
         Assert.DoesNotContain("TargetEndInclusive", production, StringComparison.Ordinal);
     }
@@ -284,33 +283,18 @@ public sealed partial class RepositoryBoundaryTests
             StringComparison.Ordinal);
     }
 
-    /// <summary>General Replace callers use the unified accepted execution request.</summary>
+    /// <summary>CtrlRAM callers use the unified accepted execution request.</summary>
     [Fact]
-    public void GeneralReplacePreviewBuildBoundaryStaysTyped()
+    public void CtrlRamPreviewBuildBoundaryStaysTyped()
     {
         string run = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
         string presentation = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.Execution.cs");
 
-        Assert.Contains("ExecuteGeneralReplaceAsync(", run, StringComparison.Ordinal);
-        Assert.Contains("AcceptedSessionExecutionInputs.CreateGeneralReplaceBindings(", run, StringComparison.Ordinal);
-        Assert.Contains("plan.VirtualArtifacts", run, StringComparison.Ordinal);
-        Assert.Contains("RequireGeneralReplaceActionReadiness", run, StringComparison.Ordinal);
+        Assert.Contains("ExecuteCtrlRamReplaceAsync(", run, StringComparison.Ordinal);
         Assert.Contains("_compositionServices.Execution.ExecuteAsync", presentation, StringComparison.Ordinal);
         Assert.Contains("AcceptedCompositionExecutionRequest", presentation, StringComparison.Ordinal);
-        Assert.DoesNotContain("GeneralReplaceAcceptedSessionRunner", presentation, StringComparison.Ordinal);
-        Assert.Contains(
-            "ExecuteGeneralReplaceAsync(\n        AcceptedCompositionExecutionRequest request,",
-            run.ReplaceLineEndings("\n"),
-            StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionPlanningAdapter.Replace.General.Context.cs")));
-        Assert.DoesNotContain("TryCreateGeneralReplaceRunContext", ReadProductionSources(), StringComparison.Ordinal);
-        Assert.DoesNotContain("replaceMode == GeneralReplaceMode\n                        ? build", presentation, StringComparison.Ordinal);
         Assert.DoesNotContain("CapabilityActionKind", run, StringComparison.Ordinal);
     }
 
@@ -330,10 +314,6 @@ public sealed partial class RepositoryBoundaryTests
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
         string mergeDisplay = ReadText(
             "src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutProjector.cs");
-        string replaceMapping = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralReplace.Mapping.cs");
-        string replaceRun = ReadText(
-            "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
         string runner = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
 
@@ -356,21 +336,11 @@ public sealed partial class RepositoryBoundaryTests
             "admission.RequireAdmittedDraft()",
             mergeMapping,
             StringComparison.Ordinal);
-        Assert.Contains(
-            "admission.RequireAdmittedDraft()",
-            replaceMapping,
-            StringComparison.Ordinal);
         Assert.DoesNotContain("File.Exists", mergeMapping, StringComparison.Ordinal);
         Assert.DoesNotContain("FileInfo", mergeMapping, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.Exists", replaceMapping, StringComparison.Ordinal);
-        Assert.DoesNotContain("FileInfo", replaceMapping, StringComparison.Ordinal);
         Assert.Contains(
             "generalExecution: (plan.Admission, draft.Mappings)",
             mergeRun,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "generalExecution: (plan.Admission, draft)",
-            replaceRun,
             StringComparison.Ordinal);
         Assert.Contains(
             "GeneralAuthoringAdmissionUseCase.Resolve(",
@@ -429,7 +399,7 @@ public sealed partial class RepositoryBoundaryTests
         Assert.All(entries, entry =>
             Assert.True(IsSha256Literal(entry.GetProperty("contentHash").GetString()!)));
         Assert.Equal(
-            28,
+            27,
             entries.Sum(static entry => entry.GetProperty("runtimeRegistrations")
                 .EnumerateArray()
                 .Count(static registration => registration.GetProperty("workflowId").GetString() != "ctrlram-replace")));
@@ -507,8 +477,6 @@ public sealed partial class RepositoryBoundaryTests
         Assert.DoesNotContain("IsOverwriteModeSelected", rangeEditing, StringComparison.Ordinal);
         Assert.DoesNotContain("UiCompositionRunner", presentationPartials, StringComparison.Ordinal);
         Assert.Contains("RawBinaryEditorSession", session, StringComparison.Ordinal);
-        Assert.DoesNotContain("GeneralReplace", panel, StringComparison.Ordinal);
-        Assert.DoesNotContain("GeneralReplace", presentationPartials, StringComparison.Ordinal);
         Assert.DoesNotContain("profile", panel, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("postbuild", panel, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("File.", panel, StringComparison.Ordinal);

@@ -17,13 +17,12 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                 root,
                 admissionContext);
         return admission.IsValid
-            ? ProjectMappings(root, targetRegions: null, admission.ParentBinding!)
+            ? ProjectMappings(root, admission.ParentBinding!)
             : Failed(admission.Issues);
     }
 
     private static SavedRuleV2InspectionResult ProjectMappings(
         JsonElement root,
-        IReadOnlyDictionary<string, ByteRange>? targetRegions,
         SavedRuleV2ParentBinding parentBinding)
     {
         List<SavedRuleValidationIssue> issues = [];
@@ -40,7 +39,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         GeneralMappingDraftRow[] rows = ReadMappings(
             root,
             ReadSlotTemplateIds(root, issues),
-            targetRegions,
             ruleId,
             ruleVersion,
             issues);
@@ -64,7 +62,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         {
             return Failed([Issue(
                 SavedRuleIssueCodes.MappingRowInvalid,
-                $"Saved Rule v2 cannot form one typed General {(targetRegions is null ? "Merge" : "Replace")} draft: {exception.Message}",
+                $"Saved Rule v2 cannot form one typed General Merge draft: {exception.Message}",
                 "$.mappingFragments")]);
         }
     }
@@ -117,7 +115,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
     private static GeneralMappingDraftRow[] ReadMappings(
         JsonElement root,
         IReadOnlySet<string> slotTemplateIds,
-        IReadOnlyDictionary<string, ByteRange>? targetRegions,
         string ruleId,
         string ruleVersion,
         List<SavedRuleValidationIssue> issues)
@@ -152,7 +149,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                 fragment,
                 path,
                 slotTemplateIds,
-                targetRegions,
                 ruleId,
                 ruleVersion,
                 rows,
@@ -174,7 +170,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         JsonElement fragment,
         string path,
         IReadOnlySet<string> slotTemplateIds,
-        IReadOnlyDictionary<string, ByteRange>? targetRegions,
         string ruleId,
         string ruleVersion,
         List<GeneralMappingDraftRow> rows,
@@ -190,17 +185,14 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
             "operationKind",
             $"{path}.operationKind",
             issues);
-        bool isReplace = targetRegions is not null;
-        string expectedOperationKind = isReplace
-            ? SavedRuleSchemaTokens.OperationKindReplaceRange
-            : SavedRuleSchemaTokens.OperationKindCopyRange;
+        const string expectedOperationKind = SavedRuleSchemaTokens.OperationKindCopyRange;
         if (!StringComparer.Ordinal.Equals(
                 operationKind,
                 expectedOperationKind))
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.OperationFragmentKindUnsupported,
-                $"General {(isReplace ? "Replace" : "Merge")} Saved Rule v2 mappings must use {expectedOperationKind}.",
+                $"General Merge Saved Rule v2 mappings must use {expectedOperationKind}.",
                 $"{path}.operationKind"));
         }
 
@@ -224,18 +216,11 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
             "targetRegionId",
             $"{path}.targetRegionId",
             issues);
-        ByteRange targetRegion = default;
-        if (isReplace
-                ? !targetRegions!.TryGetValue(targetRegionId, out targetRegion)
-                : !StringComparer.Ordinal.Equals(
-                    targetRegionId,
-                    GeneralMergeIds.OutputRegionId))
+        if (!StringComparer.Ordinal.Equals(targetRegionId, GeneralMergeIds.OutputRegionId))
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.MappingRowTargetRegionUnsupported,
-                isReplace
-                    ? $"General Replace Saved Rule v2 target region '{targetRegionId}' is not writable by its exact Parent."
-                    : $"Current General Merge supports only target region '{GeneralMergeIds.OutputRegionId}'.",
+                $"Current General Merge supports only target region '{GeneralMergeIds.OutputRegionId}'.",
                 $"{path}.targetRegionId"));
         }
 
@@ -263,10 +248,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         ByteRange targetRange;
         try
         {
-            targetRange = new ByteRange(
-                checked(
-                    (isReplace ? targetRegion.Start : 0) +
-                    targetOffset),
+            targetRange = new ByteRange(targetOffset,
                 sourceRange.Length);
         }
         catch (Exception exception) when (
@@ -288,10 +270,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
             slotId.Length == 0 ||
             operationKind != expectedOperationKind ||
             overlapPolicy != SavedRuleSchemaTokens.MappingOverlapReject ||
-            (isReplace
-                ? !targetRegion.Contains(targetRange)
-                : targetRegionId !=
-                  GeneralMergeIds.OutputRegionId) ||
+            targetRegionId != GeneralMergeIds.OutputRegionId ||
             reason.Length == 0)
         {
             return;
@@ -301,9 +280,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         {
             rows.Add(new GeneralMappingDraftRow(
                 fragmentId,
-                isReplace
-                    ? ExplicitMappingOperationKind.ReplaceRange
-                    : ExplicitMappingOperationKind.CopyRange,
+                ExplicitMappingOperationKind.CopyRange,
                 GeneralMappingSource.File(slotId),
                 sourceRange,
                 CompositionAddressSpaceIds.OutputImage,
@@ -311,9 +288,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                 OverlapPolicy.Reject,
                 alignment: 1,
                 reason,
-                isReplace
-                    ? null
-                    : GeneralMergeIds.OutputRegionId,
+                GeneralMergeIds.OutputRegionId,
                 OperationProvenance.SavedRule(ruleId, ruleVersion),
                 GeneralMappingFileRangePreset.SourceSlice));
         }

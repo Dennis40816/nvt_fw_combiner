@@ -26,7 +26,7 @@ public sealed class PrebuiltProfileCatalogEquivalenceTests
         Assert.True(JsonNode.DeepEquals(first["bundles"], second["bundles"]));
         Assert.True(JsonNode.DeepEquals(first["publication"], second["publication"]));
         Assert.True(JsonNode.DeepEquals(first["parents"], second["parents"]));
-        Assert.Equal(11, first["parents"]!.AsArray().Count);
+        Assert.Equal(10, first["parents"]!.AsArray().Count);
         Assert.True(first["sharedMetadata"]!.GetValue<bool>());
         Assert.True(second["sharedMetadata"]!.GetValue<bool>());
         Assert.All(first["bundles"]!.AsArray(), b => Assert.All(b!["normalized"]!["profiles"]!.AsArray(),
@@ -37,7 +37,7 @@ public sealed class PrebuiltProfileCatalogEquivalenceTests
         Assert.True(second["entryEvaluations"]!.GetValue<long>() > 0);
     }
 
-    /// <summary>All five on-demand contracts compare complete plans and exact failure issues on selected catalogs.</summary>
+    /// <summary>All four on-demand contracts compare complete plans and exact failure issues on selected catalogs.</summary>
     [Fact]
     public async Task SelectedSourcesPreserveOnDemandSuccessAndFailureContracts()
     {
@@ -52,7 +52,7 @@ public sealed class PrebuiltProfileCatalogEquivalenceTests
         Assert.True(JsonNode.DeepEquals(first["reports"], second["reports"]));
         Assert.Equal(2, first["reports"]!.AsArray().Count);
         Assert.All(first["reports"]!.AsArray(), r => Assert.Contains("ReportClassification", r!.GetValue<string>(), StringComparison.Ordinal));
-        Assert.Equal(5, first["compilations"]!.AsArray().Select(c => c!["group"]!.GetValue<string>()).Distinct().Count());
+        Assert.Equal(4, first["compilations"]!.AsArray().Select(c => c!["group"]!.GetValue<string>()).Distinct().Count());
         Assert.All(first["compilations"]!.AsArray(), c =>
         {
             Assert.Equal(c!["expectedSuccess"]!.GetValue<bool>(), c["success"]!.GetValue<bool>());

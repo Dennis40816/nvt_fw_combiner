@@ -1,7 +1,5 @@
 # Saved General Rule Promotion
 
-General Merge and General Replace are core authoring features. They are not disposable manual modes.
-
 This design describes how a reviewed general mapping could become a reusable
 rule. The [current implementation](#current-implementation-status) supports
 document inspection only.
@@ -10,7 +8,7 @@ document inspection only.
 
 | Term | Meaning |
 | --- | --- |
-| General mapping | User-authored set of source-to-target mappings created in General Merge or General Replace. |
+| General mapping | User-authored set of source-to-target mappings created in General Merge. |
 | Saved rule | Versioned profile fragment generated from a validated general mapping. |
 | Promotion | Review process that makes a saved rule selectable from normal profile/catalog workflows. |
 | Compatibility envelope | Exact bundle/profile/family/map binding plus a parent-narrowing access envelope. |
@@ -24,7 +22,6 @@ naming overrides, or hidden byte mutation logic. Each mapping compiles through t
 
 ```text
 copy-range
-replace-range
 ```
 
 ## Saved rule fields
@@ -37,12 +34,12 @@ SavedCompositionRule
   ruleVersion
   displayName
   description
-  compositionKind: merge | replace
-  sourceExperienceId: general-merge | general-replace
+  compositionKind: merge
+  sourceExperienceId: general-merge
   parentBinding
     exact bundle/profile/family ids, versions, hashes
     canonical mapId
-  outputInitialization?                 # General Merge only
+  imageInitialization
     capacity
     fillByte
   promotion
@@ -67,20 +64,9 @@ identity, and potentially output bytes. A future parameterized rule must
 declare a reviewed typed parameter and bounds; an unrelated UI/CLI value is
 not an implicit parameter.
 
-General Replace has no saved blank initializer. It continues to clone the
-required immutable Reference, and the exact parent/map compatibility plus the
-accepted Reference resolves output capacity.
-
-The accepted future General Replace execution boundary is parent-authority
-only. A rule may execute only after its exact Trusted Parent resolves and the
-parent already owns every authorable region, protected-range decision,
-required POSTBUILD stage, processor/tool binding, parameter, and allowed-write
-range. The rule and its access envelope may narrow those facts but cannot add,
-replace, omit, or broaden them. The compiled parent decides whether the
-resolved mapping targets require POSTBUILD; the rule cannot turn that stage on
-or off. Processor-free mappings execute only when the parent admits that exact
-shape, while TP-touching mappings remain blocked until the parent stage,
-golden evidence, and applicable firmware-owner gate are satisfied.
+Inspection accepts only the General Merge pair and the current parent. The IC
+source digest contributes to parent identity. If that identity changes, review
+and save the rule again with the installed definitions.
 
 The rule stores only the exact parent binding identity; it never embeds or
 duplicates the Trusted Profile/Family/Bundle documents. Importing a rule does
@@ -144,7 +130,7 @@ consumer must not invent it from UI state.
 ```text
 MappingFragment
   fragmentId
-  operationKind: copy-range | replace-range
+  operationKind: copy-range
   parent-slot or rule-slot
   sourceRange
   targetRegionId
@@ -167,7 +153,7 @@ A general mapping can become a saved rule only after:
 8. It has golden evidence when firmware semantics are affected.
 9. It is reviewed by the relevant owner for `R2`/`R3` risk.
 10. A General Merge rule declares one exact output capacity and blank fill
-    byte; a General Replace rule declares neither.
+    byte.
 11. Every resolved mapping count, total-write size, and input length is within
     the intersection of Application, Trusted Parent, and rule limits.
 
@@ -178,7 +164,7 @@ A promoted saved rule may appear as:
 - a named option inside Standard Merge;
 - a named option inside AB Merge;
 - a named option inside DP Replace / CtrlRAM Replace;
-- an advanced preset inside General Merge / General Replace.
+- an advanced preset inside General Merge.
 
 The rule is available only when its compatibility envelope matches the current IC/profile/mode.
 
@@ -195,8 +181,8 @@ The CLI supports two read-only operations on
   normalized rows and CLI mapping fragments. It reads no firmware bytes.
 
 Both commands reject v1 with `saved-rule.schema-version.unsupported`.
-They also reject the 1.2.1 NT51926 General Replace parent with
-`saved-rule.v2.parent-narrowing-invalid`. The parent must match the current
+They reject a rule for the retired Replace experience with
+`saved-rule.v2.contract-invalid`. The parent must match the current
 bundle, profile, family and map exactly.
 
 For General Merge Preview or Build, provide `--size`, optional `--fill` and

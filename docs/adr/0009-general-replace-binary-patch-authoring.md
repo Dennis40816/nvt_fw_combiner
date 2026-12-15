@@ -1,6 +1,7 @@
 # ADR 0009: Compile General Replace binary patches as explicit mappings
 
-- Status: Partially superseded by ADR 0014 for the Home Hex Editor UI
+- Status: Superseded by ADR 0099, which retired General Replace
+- History: the Home Hex Editor UI portion moved to ADR 0014 before the retirement
 - Date: 2026-07-10
 - Owners: Product owner + architecture owner; individual IC/range enablement remains firmware-owner reviewed
 - Amended by: ADR 0027 for authoritative Build orchestration

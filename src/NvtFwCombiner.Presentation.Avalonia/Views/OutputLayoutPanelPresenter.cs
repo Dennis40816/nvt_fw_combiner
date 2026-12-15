@@ -216,17 +216,6 @@ internal sealed partial class OutputLayoutPanelPresenter
         StackPanel body = OutputLayoutVisuals.Stack();
         OutputLayoutDisclosure? technical = null;
         OutputLayoutPanelModel model = _owner.Model!;
-        OutputLayoutPreparedLaneLink? laneLink = row.Members.Count == 1
-            ? model.LaneLinks.FirstOrDefault(link => MatchesRowLink(segment, link.Row))
-            : null;
-        CtrlRamZoomBar? zoom = laneLink?.Zoom is { } zoomData
-            ? new CtrlRamZoomBar
-            {
-                Data = zoomData,
-                Labels = _owner.Labels ?? model.Text,
-                SelectedIndex = Array.FindIndex(laneLink.Lane.Ranges.ToArray(), range => MatchesRowLink(segment, OutputLayoutRowIdentity.For(range))),
-            }
-            : null;
         if (row.Members.Count > 1)
         {
             body.Children.Add(BuildSmallBlockBar(row));
@@ -240,14 +229,22 @@ internal sealed partial class OutputLayoutPanelPresenter
         }
         else
         {
+            CtrlRamZoomBar? zoom = null;
+            if (model.LaneLinks.FirstOrDefault(link => MatchesRowLink(segment, link.Row))?.Lane is { } lane)
+            {
+                zoom = new CtrlRamZoomBar(_owner) { Lane = lane, Labels = _owner.Labels ?? model.Text };
+                for (int index = 0; index < lane.Ranges.Count; index++)
+                {
+                    if (!MatchesRowLink(segment, OutputLayoutRowIdentity.For(lane.Ranges[index]))) { continue; }
+                    zoom.SelectedIndex = index;
+                    break;
+                }
+                WireZoom(zoom, key);
+            }
             var details = new OutputLayoutDetails(_owner, Text, key, segment,
                 previous.GetValueOrDefault(key).Technical, zoom);
             body.Children.Add(details.Root);
             technical = details.Technical;
-        }
-        if (laneLink is not null && zoom is not null)
-        {
-            WireZoom(zoom, laneLink, key);
         }
         Grid header = OutputLayoutVisuals.MarkerGrid("10,*,Auto");
         Control marker = OutputLayoutVisuals.Pin(row.PinLabel);
@@ -289,7 +286,7 @@ internal sealed partial class OutputLayoutPanelPresenter
         return entry;
     }
 
-    private void WireZoom(CtrlRamZoomBar zoom, OutputLayoutPreparedLaneLink laneLink, EntryKey ownerKey)
+    private void WireZoom(CtrlRamZoomBar zoom, EntryKey ownerKey)
     {
         zoom.PropertyChanged += (_, change) =>
         {
@@ -300,8 +297,8 @@ internal sealed partial class OutputLayoutPanelPresenter
             }
             int index = change.Property == CtrlRamZoomBar.HoveredIndexProperty && zoom.HoveredIndex >= 0
                 ? zoom.HoveredIndex : zoom.SelectedIndex;
-            Entry[] targets = index >= 0 && index < laneLink.Lane.Ranges.Count
-                ? FindExactEntries(laneLink.Lane.Ranges[index])
+            Entry[] targets = zoom.Lane is { } lane && index >= 0 && index < lane.Ranges.Count
+                ? FindExactEntries(lane.Ranges[index])
                 : [];
             _zoomEmphasis[zoom] = [.. targets.Select(static target => target.Key)];
             if (change.Property == CtrlRamZoomBar.SelectedIndexProperty)

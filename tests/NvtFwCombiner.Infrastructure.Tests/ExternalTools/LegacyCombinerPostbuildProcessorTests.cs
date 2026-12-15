@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;

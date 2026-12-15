@@ -49,7 +49,6 @@ internal sealed partial class MainWindowViewModel
     public IRelayCommand RequestHexEditorRedoCommand { get; }
 
     public IRelayCommand BeginCtrlRamReplaceFromHomeCommand { get; }
-    public IRelayCommand BeginGeneralReplaceFromHomeCommand { get; }
     public IRelayCommand BeginNormalMergeFromHomeCommand { get; }
     public IRelayCommand BeginAbMergeFromHomeCommand { get; }
     public IRelayCommand BeginGeneralMergeFromHomeCommand { get; }

@@ -497,12 +497,6 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("FlashCode / TP FW", viewModel.Replace.ReplaceBaseSlot.Subtitle);
         viewModel.SelectedLanguage = "English";
 
-        OpenReplace(viewModel, ExperienceIds.GeneralReplace);
-        Assert.Equal(ExperienceIds.GeneralReplace, viewModel.Replace.SelectedReplaceMode);
-        Assert.Equal("Base firmware (FlashCode)", viewModel.Replace.ReplaceBaseSlot.Title);
-        Assert.False(viewModel.Replace.ReplaceBaseSlot.HasSubtitle);
-        Assert.DoesNotContain("TP FW", viewModel.Replace.ReplaceBaseSlot.Title, StringComparison.Ordinal);
-
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
         Assert.Equal(ExperienceIds.CtrlRamReplace, viewModel.Replace.SelectedReplaceMode);
         Assert.Equal("Base firmware", viewModel.Replace.ReplaceBaseSlot.Title);

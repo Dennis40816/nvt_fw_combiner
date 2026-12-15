@@ -499,5 +499,3 @@ fact-sets:
               -
                 span: "final-header-backup-source"
             uses: ["copy"]
-  -
-    copy-from: ["parts/nt51917.facts.yaml", "shared-checks-header-crc-023c"]

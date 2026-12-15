@@ -24,14 +24,14 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
         _ = Assert.IsType<ICanonicalDynamicCompilationAdapter>(source.CreateDynamicCompiler().Require(), exactMatch: false);
     }
 
-    /// <summary>Seven static and all 87 dynamic products publish independently of reviewed policy-pin admission.</summary>
+    /// <summary>Seven static and all 86 dynamic products publish independently of reviewed policy-pin admission.</summary>
     [Fact]
     public void AllPublishedRoutesPinAvailableProductsAndRemainingDynamicRefusals()
     {
         IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
         ImmutableArray<BuiltInFirmwareSourceRefusal> refusals = ObserveRefusals(source, fixture.Policy);
 
-        Assert.Equal(94, fixture.Policy.Routes.Count);
+        Assert.Equal(93, fixture.Policy.Routes.Count);
         Assert.Empty(refusals);
     }
 
@@ -202,7 +202,6 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
         string fact = identity.WorkflowId switch
         {
             ExperienceIds.CtrlRamReplace => $"Routes[{identity.RouteId}].DynamicPublication.Counterparts",
-            ExperienceIds.GeneralReplace => "Dynamic.Publication.Profile.IcNumberInputMode",
             ExperienceIds.StandardMerge or ExperienceIds.AbMerge => "Dynamic.Publication.CompilationContract",
             _ => throw new ArgumentException("No dynamic census declaration for this workflow.", nameof(identity)),
         };

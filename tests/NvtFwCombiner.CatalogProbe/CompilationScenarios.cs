@@ -54,15 +54,6 @@ internal static class CompilationScenarios
                 new V2LogicalOutputCompileRequest(new GeneralMergeOutputInitializer(16),
                     [new("source-a", "source", 4)], [Mapping(ExplicitMappingOperationKind.CopyRange, "source-a", offset, 3)])));
         }
-        TrustedProfileBundleCatalog replace = Selected("nt51926-ctrlram-replace-candidate");
-        foreach (long offset in new long[] { 0x3E000, 0x40000 })
-        {
-            Add(results, "general-replace", offset == 0x3E000, replace.CompileRuntimeReferenceReplace(
-                "nt51926-general-replace-dp-single-candidate", "0.1.0", "NT51926", ExperienceIds.GeneralReplace, null, [],
-                new V2RuntimeReferenceReplaceCompileRequest(
-                    [new("base", "reference", 0x40000), new("source-a", "source", 4)],
-                    [Mapping(ExplicitMappingOperationKind.ReplaceRange, "source-a", offset, 3)])));
-        }
         return results;
     }
 

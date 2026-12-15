@@ -197,10 +197,6 @@
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}" />
   </Style>
-  <Style Selector="TextBlock.supportMatrixNotDeclared">
-    <Setter Property="Foreground" Value="{DynamicResource NfcTextMutedBrush}" />
-    <Setter Property="FontSize" Value="16" />
-  </Style>
   <Style Selector="TextBlock.supportMatrixLegend">
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="TextAlignment" Value="Center" />
@@ -621,9 +617,6 @@
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" />
     <Setter Property="FontWeight" Value="Normal" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}" />
-  </Style>
-  <Style Selector="ToggleButton.referenceChoice:checked /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
   <Style Selector="DropDownButton.bankScope">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />

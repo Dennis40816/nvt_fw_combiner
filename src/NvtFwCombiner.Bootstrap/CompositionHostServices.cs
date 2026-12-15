@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
@@ -81,13 +82,10 @@ public sealed partial class CompositionHostServices
         AbMergeAuthoring = abMergeAuthoring;
         ExternalEnvironment = externalEnvironment ??
             throw new ArgumentNullException(nameof(externalEnvironment));
-        IntegrityRecomputeFactsQuery = new BuiltInIntegrityRecomputeFactsQuery(builtInFirmwareSource, projection);
         FileContentSnapshotInspector contentInspector = new();
         GeneralAuthoring = new GeneralAuthoringExperience(
             new BuiltInGeneralAuthoringPlanner(builtInFirmwareSource, catalog, compiler, projection),
-            contentInspector,
-            externalEnvironment,
-            new SystemClock());
+            contentInspector);
         var artifactClassification = new FirmwareArtifactClassificationResolver(catalog, compiler);
         var ctrlRamAuthoring = new CtrlRamAuthoringExperience(
             new BuiltInCtrlRamAuthoringAdapter(builtInFirmwareSource, catalog, projection),
@@ -286,11 +284,8 @@ public sealed partial class CompositionHostServices
     /// <summary>Gets the focused AB Merge authoring owner.</summary>
     public IAbMergeAuthoring AbMergeAuthoring { get; }
 
-    /// <summary>Gets the focused General Merge and Replace authoring owner.</summary>
+    /// <summary>Gets the focused General Merge authoring owner.</summary>
     public IGeneralAuthoring GeneralAuthoring { get; }
-
-    /// <summary>Gets the recompute confirmation facts port for General Replace.</summary>
-    public IIntegrityRecomputeFactsQuery IntegrityRecomputeFactsQuery { get; }
 
     /// <summary>Gets the focused CtrlRAM Replace authoring owner.</summary>
     public ICtrlRamAuthoring CtrlRamAuthoring { get; }
@@ -354,15 +349,6 @@ public sealed partial class CompositionHostServices
         ManagedAppVersion version = ManagedAppVersion.Parse(applicationVersion);
         string root = managedRoot ?? ManagedInstallationLayout.ResolveManagedRoot(AppContext.BaseDirectory);
         string exactStatePath = statePath ?? JsonVersionManagerStateStore.GetDefaultPath();
-        IUpdateSourceRegistry[] registries =
-        [.. updateSourceRegistryPaths.Select(static path => string.IsNullOrWhiteSpace(path)
-            ? new FileSystemUpdateSourceRegistry(path)
-            : UpdateSourceRegistryAdapterFactory.Create(path))];
-        IUpdateSourceRegistry? sourceRegistry = registries.Length switch
-        {
-            0 => null,
-            _ => new ReplicatedUpdateSourceRegistry(registries),
-        };
         return new VersionManagementExperience(
             version,
             root,
@@ -370,7 +356,21 @@ public sealed partial class CompositionHostServices
             new FileSystemUpdateCatalogSource(),
             new FileSystemManagedVersionRepository(),
             new JsonLauncherMutationFence(exactStatePath),
-            sourceRegistry);
+            CreateUpdateSourceRegistry(updateSourceRegistryPaths));
+    }
+
+    /// <summary>Wraps every Registry locator, even a single one, in the bounded replicated reader.</summary>
+    internal static IUpdateSourceRegistry? CreateUpdateSourceRegistry(IReadOnlyList<string> updateSourceRegistryPaths)
+    {
+        IUpdateSourceRegistry[] registries =
+        [.. updateSourceRegistryPaths.Select(static path => string.IsNullOrWhiteSpace(path)
+            ? new FileSystemUpdateSourceRegistry(path)
+            : UpdateSourceRegistryAdapterFactory.Create(path))];
+        return registries.Length switch
+        {
+            0 => null,
+            _ => new ReplicatedUpdateSourceRegistry(registries),
+        };
     }
 
     /// <summary>Creates the inherited one-use app-side ready signal.</summary>

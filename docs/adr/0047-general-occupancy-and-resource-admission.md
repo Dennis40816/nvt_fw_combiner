@@ -1,6 +1,6 @@
 # ADR 0047: Application owns General occupancy and resource admission
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-07-30
 - Owners: Product owner + architecture owner
 - Amends: ADR 0005

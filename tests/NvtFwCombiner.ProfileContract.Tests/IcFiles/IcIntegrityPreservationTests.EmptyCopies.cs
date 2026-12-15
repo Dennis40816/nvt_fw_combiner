@@ -13,7 +13,7 @@ public sealed partial class IcIntegrityPreservationTests
         TheoryData<string, string> cases = [];
         string[] ics = ["nt51950", "nt51951"];
         string[] changes = ["missing-seed", "mutable-source", "scalar-write", "unproved-seed",
-            "processor", "unconditional-writer", "bank", "rebase", "recompute", "unproved-shared-seed"];
+            "processor", "unconditional-writer", "bank", "rebase", "unproved-shared-seed"];
         foreach (string ic in ics)
         {
             foreach (string change in changes)
@@ -67,7 +67,6 @@ public sealed partial class IcIntegrityPreservationTests
                 BankProcessing = [new IcBankProcessing("unproved-bank", binding.Id,
                     [new IcAddressRebase(seed.To!, 1, 0, true)], null)],
             },
-            "recompute" => layout with { Recompute = new IcRecompute(binding.Id, footer.Run!) },
             _ => layout,
         };
         catalog = change == "processor" ? catalog with

@@ -1,4 +1,3 @@
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Profiles.V2;
@@ -55,7 +54,7 @@ internal static class TrustedProfileBundleCatalogTestExtensions
             profileId,
             profileVersion,
             memberId,
-            ExperienceIds.GeneralReplace,
+            "synthetic-replace",
             requestedTopology: null,
             [],
             request);

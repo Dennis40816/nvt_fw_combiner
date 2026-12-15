@@ -23,7 +23,7 @@ public sealed partial class IcCatalogCompatibilityTests
             ("nt51923-standard-merge", "26707141ccf58dc3da87e755f41b9851af44914c6a5b14e1dc81f7cd099dbbcd"),
             ("nt51925-ctrlram-replace-candidate", "bf7827f0d3e56aea12ac52d1ed819c9e566ebf81d402ab20771e6d775ba10c13"),
             ("nt51925-standard-merge-candidate", "8906fedd20e05beffc619b392e6d7b665c9d50344c8ef80293c13a8e30db0a31"),
-            ("nt51926-ctrlram-replace-candidate", "b23abd0b6d5e6a06c9632e76ee9c772a8c1e56426d71c88799dbca929933feb1"),
+            ("nt51926-ctrlram-replace-candidate", "21d6dd43fc4a17918d35015d863e7461157c478f93b82398c81b73a426948db0"),
             ("nt51927-ctrlram-replace-candidate", "7043afa212975a84665f575fe7d6e8f24a26375257c31f3523527717d77a553f"),
             ("nt51927-standard-merge", "59b51e5357fd7567315c6cc85289e2d5d78783e6ed027c421409c4a7f8cc6584"),
             ("nt51928-ctrlram-replace-candidate", "15dc32b15a69efb8b20b546cc0b61996988a77fa274f9860a567e6f847390889"),

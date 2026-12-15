@@ -2,17 +2,11 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
 
-/// <summary>Closed source kinds accepted by General Merge and General Replace authoring.</summary>
+/// <summary>Source kind accepted by General Merge authoring.</summary>
 public enum GeneralMappingSourceKind
 {
     /// <summary>Bytes come from one caller-selected file or artifact binding.</summary>
     FileArtifact,
-
-    /// <summary>Bytes come from one validated inline hexadecimal overwrite.</summary>
-    HexOverwrite,
-
-    /// <summary>Bytes are materialized by repeating one validated hexadecimal byte.</summary>
-    HexFill,
 }
 
 /// <summary>
@@ -28,97 +22,26 @@ public enum GeneralMappingFileRangePreset
     FromFileStart,
 }
 
-/// <summary>Canonical parser shared by General inline admission and lowering adapters.</summary>
-public static class GeneralInlineSourceCodec
-{
-    /// <summary>Validates approved hexadecimal text and measures payload bytes without allocation.</summary>
-    public static bool TryMeasure(string? value, out long byteCount)
-    {
-        byteCount = 0;
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return false;
-        }
-
-        long hexadecimalCharacters = 0;
-        foreach (char character in value)
-        {
-            if (char.IsWhiteSpace(character) || character is '-' or ',' or '_')
-            {
-                continue;
-            }
-
-            if (!Uri.IsHexDigit(character))
-            {
-                return false;
-            }
-
-            hexadecimalCharacters++;
-        }
-
-        byteCount = hexadecimalCharacters / 2;
-        return hexadecimalCharacters > 0 && hexadecimalCharacters % 2 == 0;
-    }
-
-    /// <summary>Parses non-empty hexadecimal byte pairs with approved visual separators.</summary>
-    public static bool TryParse(string? value, out byte[]? bytes)
-    {
-        bytes = null;
-        if (!TryMeasure(value, out _))
-        {
-            return false;
-        }
-
-        string compact = string.Concat(value!.Where(character =>
-            !char.IsWhiteSpace(character) && character is not '-' and not ',' and not '_'));
-        bytes = Convert.FromHexString(compact);
-        return true;
-    }
-}
-
 /// <summary>
 /// Immutable source identity for one General mapping row. The Application
-/// retains references and authoring payload text, never filesystem bytes.
+/// retains selected file references and stamps, never filesystem bytes.
 /// </summary>
 public sealed record GeneralMappingSource
 {
     private GeneralMappingSource(
-        GeneralMappingSourceKind kind,
         string reference,
-        string? inlineValue,
         FileStamp? acceptedFileStamp)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reference);
-        if (kind != GeneralMappingSourceKind.FileArtifact &&
-            string.IsNullOrWhiteSpace(inlineValue))
-        {
-            throw new ArgumentException(
-                "Inline General mapping sources require a value.",
-                nameof(inlineValue));
-        }
-
-        if (kind != GeneralMappingSourceKind.FileArtifact &&
-            acceptedFileStamp is not null)
-        {
-            throw new ArgumentException(
-                "Only file-backed General sources can carry an accepted content stamp.",
-                nameof(acceptedFileStamp));
-        }
-
-        Kind = kind;
         Reference = reference;
-        InlineValue = inlineValue;
         AcceptedFileStamp = acceptedFileStamp;
     }
 
     /// <summary>Closed source kind used by adapters and compilers.</summary>
-    public GeneralMappingSourceKind Kind { get; }
+    public GeneralMappingSourceKind Kind { get; } = GeneralMappingSourceKind.FileArtifact;
 
-    /// <summary>Opaque selected-file reference or stable virtual-source identity.</summary>
+    /// <summary>Opaque selected-file reference.</summary>
     public string Reference { get; }
-
-    /// <summary>Inline hexadecimal text for patch sources, otherwise null.</summary>
-    public string? InlineValue { get; }
 
     /// <summary>
     /// Accepted complete-file content identity. Null means the selected file
@@ -132,34 +55,8 @@ public sealed record GeneralMappingSource
         FileStamp? acceptedFileStamp = null)
     {
         return new GeneralMappingSource(
-            GeneralMappingSourceKind.FileArtifact,
             reference,
-            inlineValue: null,
             acceptedFileStamp);
-    }
-
-    /// <summary>Creates one inline hexadecimal overwrite source.</summary>
-    public static GeneralMappingSource HexOverwrite(
-        string value,
-        string reference = "inline-overwrite")
-    {
-        return new GeneralMappingSource(
-            GeneralMappingSourceKind.HexOverwrite,
-            reference,
-            value,
-            acceptedFileStamp: null);
-    }
-
-    /// <summary>Creates one inline hexadecimal fill source.</summary>
-    public static GeneralMappingSource HexFill(
-        string value,
-        string reference = "inline-fill")
-    {
-        return new GeneralMappingSource(
-            GeneralMappingSourceKind.HexFill,
-            reference,
-            value,
-            acceptedFileStamp: null);
     }
 }
 
@@ -226,38 +123,10 @@ public sealed record GeneralMappingDraftRow
                 nameof(targetRange));
         }
 
-        if (operationKind == ExplicitMappingOperationKind.CopyRange &&
-            source.Kind != GeneralMappingSourceKind.FileArtifact)
-        {
-            throw new ArgumentException(
-                "Copy mappings require a file-backed source.",
-                nameof(source));
-        }
-
-        if (source.Kind != GeneralMappingSourceKind.FileArtifact &&
-            (operationKind != ExplicitMappingOperationKind.ReplaceRange ||
-             sourceRange.Start != 0))
-        {
-            throw new ArgumentException(
-                "Inline patch sources require ReplaceRange and source offset zero.",
-                nameof(source));
-        }
-
-        if (source.Kind != GeneralMappingSourceKind.FileArtifact &&
-            fileRangePreset is not null)
-        {
-            throw new ArgumentException(
-                "Only file-backed General mappings can declare a file range preset.",
-                nameof(fileRangePreset));
-        }
-
-        GeneralMappingFileRangePreset? effectiveFileRangePreset =
-            source.Kind == GeneralMappingSourceKind.FileArtifact
-                ? fileRangePreset ??
-                    (sourceRange.Start == 0
-                        ? GeneralMappingFileRangePreset.FromFileStart
-                        : GeneralMappingFileRangePreset.SourceSlice)
-                : null;
+        GeneralMappingFileRangePreset effectiveFileRangePreset = fileRangePreset ??
+            (sourceRange.Start == 0
+                ? GeneralMappingFileRangePreset.FromFileStart
+                : GeneralMappingFileRangePreset.SourceSlice);
         if (effectiveFileRangePreset ==
                 GeneralMappingFileRangePreset.FromFileStart &&
             sourceRange.Start != 0)
@@ -291,7 +160,7 @@ public sealed record GeneralMappingDraftRow
     public ExplicitMappingOperationKind OperationKind { get; }
 
     /// <summary>Typed source role and immutable source reference.</summary>
-    public GeneralMappingSource Source { get; }
+    public GeneralMappingSource Source { get; private init; }
 
     /// <summary>Half-open source range.</summary>
     public ByteRange SourceRange { get; }
@@ -347,43 +216,19 @@ public sealed record GeneralMappingDraftRow
     /// <summary>Returns this row bound to one accepted complete-file stamp.</summary>
     public GeneralMappingDraftRow WithAcceptedFileStamp(FileStamp fileStamp)
     {
-        return new GeneralMappingDraftRow(
-            MappingId,
-            OperationKind,
-            Source.Kind == GeneralMappingSourceKind.FileArtifact
-                ? GeneralMappingSource.File(Source.Reference, fileStamp)
-                : throw new InvalidOperationException(
-                    "Only file-backed General sources can accept a content stamp."),
-            SourceRange,
-            TargetAddressSpaceId,
-            TargetRange,
-            OverlapPolicy,
-            Alignment,
-            Reason,
-            TargetRegionId,
-            Provenance,
-            FileRangePreset);
+        return this with
+        {
+            Source = GeneralMappingSource.File(Source.Reference, fileStamp),
+        };
     }
 
     /// <summary>Returns this row rebound to a selected file pending inspection.</summary>
     public GeneralMappingDraftRow RebindSelectedFile(string selectedPath)
     {
-        return new GeneralMappingDraftRow(
-            MappingId,
-            OperationKind,
-            Source.Kind == GeneralMappingSourceKind.FileArtifact
-                ? GeneralMappingSource.File(selectedPath)
-                : throw new InvalidOperationException(
-                    "Only file-backed General sources can be rebound."),
-            SourceRange,
-            TargetAddressSpaceId,
-            TargetRange,
-            OverlapPolicy,
-            Alignment,
-            Reason,
-            TargetRegionId,
-            Provenance,
-            FileRangePreset);
+        return this with
+        {
+            Source = GeneralMappingSource.File(selectedPath),
+        };
     }
 
     internal GeneralMappingDraftRow WithLength(long length)
@@ -405,7 +250,7 @@ public sealed record GeneralMappingDraftRow
 }
 
 /// <summary>
-/// Deeply immutable typed draft shared by General Merge and General Replace
+/// Deeply immutable typed draft shared by General Merge
 /// authoring adapters before validation and compilation.
 /// </summary>
 public sealed record GeneralMappingDraftState : AuthoringDraftState
@@ -514,10 +359,8 @@ public sealed record GeneralMappingDraftState : AuthoringDraftState
     {
         return StringComparer.Ordinal.Equals(left.MappingId, right.MappingId) &&
             left.OperationKind == right.OperationKind &&
-            left.Source.Kind == right.Source.Kind &&
-            ((!includeFileIdentity && left.Source.Kind == GeneralMappingSourceKind.FileArtifact) ||
+            (!includeFileIdentity ||
                 StringComparer.Ordinal.Equals(left.Source.Reference, right.Source.Reference)) &&
-            StringComparer.Ordinal.Equals(left.Source.InlineValue, right.Source.InlineValue) &&
             (!includeFileIdentity ||
                 left.Source.AcceptedFileStamp == right.Source.AcceptedFileStamp) &&
             left.SourceRange == right.SourceRange &&

@@ -56,7 +56,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.NotEmpty(bar.Children);
         Assert.InRange(bar.Bounds.Height, 33.5, 34.5);
         Assert.True(bar.Bounds.Width > 300d);
-        Assert.All(model.LaneLinks, static link => Assert.NotNull(link.Zoom));
+        Assert.All(model.LaneLinks, static link => Assert.NotEmpty(link.Lane.Ranges));
         MemoryCoverageSegmentViewModel nf = model.RowSegments.First(
             static segment => segment.CtrlRamRegionRole == CtrlRamRegionRole.Nf && segment.IsSelectedForWrite);
         host.AssertDetails(nf);
@@ -73,7 +73,7 @@ public sealed partial class XamlControlStyleContractTests
         bool useDarkTheme, bool useTraditionalChinese)
     {
         ShellLanguage language = useTraditionalChinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
-        ShellTextResources text = ShellTextResources.For(language);
+        var text = ShellTextResources.For(language);
         MemoryLayoutPreservationDetail detail = new(
             "diff-nf-0",
             blockIndex: 0,

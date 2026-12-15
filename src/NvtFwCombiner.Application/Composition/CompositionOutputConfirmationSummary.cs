@@ -86,8 +86,7 @@ internal static class CompositionOutputConfirmationProjector
                 ? new(physical.MapId, physical.DisplayName) : null,
             TopologyRequirement = compiled.V2Details.Provenance.Context is IPhysicalCompilationContext context
                 ? context.TopologyRequirement : null,
-            IcNumber = capability.CtrlRamExecutionPlan?.IcNumberSelection ??
-                capability.GeneralExecutionPlan?.IcNumberSelection,
+            IcNumber = capability.CtrlRamExecutionPlan?.IcNumberSelection,
         };
     }
 }

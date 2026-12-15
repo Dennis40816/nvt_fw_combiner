@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.Bundles;
 

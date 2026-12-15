@@ -62,13 +62,15 @@ public sealed partial class FileContentSnapshotInspectorTests
         }
         var inspector = new FileContentSnapshotInspector([workspace.Root]);
 
+        // The length check runs synchronously before the first read. Count allocations on that thread only.
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        Task<SelectedFileContentInspection> read = inspector.InspectAsync(
+            path, maximumBytes: 100_000_000, TestContext.Current.CancellationToken).AsTask();
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         SelectedFileSizeLimitExceededException exception =
-            await Assert.ThrowsAsync<SelectedFileSizeLimitExceededException>(() =>
-                inspector.InspectAsync(
-                    path,
-                    maximumBytes: 100_000_000,
-                    TestContext.Current.CancellationToken).AsTask());
+            await Assert.ThrowsAsync<SelectedFileSizeLimitExceededException>(() => read);
 
+        Assert.True(allocated < exception.ObservedBytes);
         Assert.Equal(100_000_001, exception.ObservedBytes);
         Assert.Equal(100_000_000, exception.MaximumBytes);
     }

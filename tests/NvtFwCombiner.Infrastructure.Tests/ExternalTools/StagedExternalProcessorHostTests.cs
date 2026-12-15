@@ -2,6 +2,7 @@
 
 using System.Diagnostics;
 using System.Security.Cryptography;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Contracts.ExternalTools;
@@ -125,7 +126,7 @@ public sealed class StagedExternalProcessorHostTests
         ExternalProcessStartInfo invocation = Assert.IsType<ExternalProcessStartInfo>(runner.StartInfo);
         Assert.Null(invocation.EnvironmentOverride);
         Assert.Equal(TimeSpan.FromSeconds(5), invocation.Timeout);
-        ProcessStartInfo actual = SystemExternalProcessRunner.CreateProcessStartInfo(invocation);
+        ProcessStartInfo actual = CoreProcessHooks.CreateProcessStartInfo(invocation);
         ProcessStartInfo inherited = new();
         Assert.Equal(
             inherited.Environment.OrderBy(pair => pair.Key, StringComparer.Ordinal),

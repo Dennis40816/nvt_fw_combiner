@@ -25,38 +25,6 @@ internal sealed partial class BuiltInFirmwareInspection
             : ReadFirmwareConfigMetadata(firmwareSource, projection, icId, image);
     }
 
-    private static bool TryResolveNumberTokenForFirmwareConfig(
-        ICompositionCapabilityExperience projection,
-        string icId,
-        FirmwareConfigMetadata firmwareConfig,
-        out string? numberToken)
-    {
-        numberToken = null;
-        if (!TryResolvePostbuildProfileForDisplay(
-                projection,
-                icId,
-                firmwareConfig,
-                out LegacyCombinerPostbuildProfile? profile) ||
-            profile is null)
-        {
-            return false;
-        }
-
-        LegacyCombinerPostbuildPlanSelector[] matches =
-        [
-            .. profile.PlanSelectors.Where(selector =>
-                selector.MatchesReportedChipCount(firmwareConfig.ChipNumber)),
-        ];
-        if (matches.Length != 1 ||
-            !CtrlRamV2RouteRegistry.TryResolve(profile, matches[0].Branch, out _))
-        {
-            return false;
-        }
-
-        numberToken = matches[0].Token;
-        return true;
-    }
-
     internal static bool TryReadFirmwareConfigBackupMetadata(
         IBuiltInFirmwareSource firmwareSource,
         ICompositionCapabilityExperience projection,

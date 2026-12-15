@@ -45,21 +45,6 @@ public sealed class FocusedCompositionAdaptersTests
                 parameter.ParameterType));
     }
 
-    /// <summary>General Replace Preview/Build crosses workflow boundaries as explicit entry points.</summary>
-    [Fact]
-    public void GeneralReplaceRunBoundaryDoesNotExposeBooleanActionAdapters()
-    {
-        MethodInfo execution = Assert.Single(
-            typeof(CompositionExecutionExperience).GetMethods(
-                BindingFlags.NonPublic | BindingFlags.Instance),
-            static method => method.Name == "ExecuteGeneralReplaceAsync");
-
-        Assert.DoesNotContain(
-            execution.GetParameters(),
-            static parameter => parameter.ParameterType == typeof(bool));
-    }
-
-
     private sealed class CountingExternalProcessor : IExternalProcessor
     {
         internal int CallCount { get; private set; }
@@ -290,101 +275,6 @@ public sealed class FocusedCompositionAdaptersTests
         Assert.Equal("AUTO_PRJ-576", metadata.JiraBadge);
     }
 
-    /// <summary>General Replace mappings fail closed after the production V1 compiler is retired.</summary>
-    [Fact]
-    public async Task GeneralReplaceBuildFailsClosedWithoutMutatingTheBase()
-    {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-workbench-general");
-        byte[] baseBytes = CreatePattern(0x40000, 0x20);
-        byte[] replacementBytes = [0xA5, 0x5A];
-        string basePath = workspace.Write("base.bin", baseBytes);
-        string replacementPath = workspace.Write("replacement.bin", replacementBytes);
-        string outputPath = workspace.PathFor("out.bin");
-        Dictionary<string, string> slotPaths = new(StringComparer.Ordinal)
-        {
-            ["replace-base"] = basePath,
-        };
-
-        GeneralAuthoringSessionPreparation prepared =
-            await GeneralWorkflowTestSupport.PrepareGeneralReplaceAsync(
-            BootstrapTestHost.Canonical,
-            "NT51950",
-            "single",
-            slotPaths,
-            GeneralTestDraftFactory.CreateReplaceDraft([
-                GeneralTestDraftFactory.ReplaceFile("general-map-1", replacementPath, "0x00100", "0x2"),
-            ]),
-            TestContext.Current.CancellationToken);
-
-        Assert.False(prepared.Succeeded);
-        Assert.Contains(
-            prepared.Issues,
-            issue => issue.Code == ReplaceWorkflowNotSupported);
-        Assert.False(File.Exists(outputPath));
-        Assert.Equal(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
-    }
-
-    /// <summary>General Replace TP mappings do not fall back to the retired V1 compiler.</summary>
-    [Fact]
-    public async Task GeneralReplaceTpPreviewFailsClosed()
-    {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-workbench-general-tp");
-        string basePath = GoldenArtifactPath("51950", "expected-output", caseId: "51950-dp-256k", variantOrVersion: "dp-256k");
-        string replacementPath = workspace.PathFor("replacement.bin");
-        byte[] baseBytes = File.ReadAllBytes(basePath);
-        File.WriteAllBytes(replacementPath, baseBytes[0x22C00..0x22C02]);
-        Dictionary<string, string> slotPaths = new(StringComparer.Ordinal)
-        {
-            ["replace-base"] = basePath,
-        };
-
-        GeneralAuthoringSessionPreparation prepared =
-            await GeneralWorkflowTestSupport.PrepareGeneralReplaceAsync(
-            BootstrapTestHost.Canonical,
-            "NT51950",
-            "single",
-            slotPaths,
-            GeneralTestDraftFactory.CreateReplaceDraft([
-                GeneralTestDraftFactory.ReplaceFile("general-map-1", replacementPath, "0x22C00", "0x2"),
-            ]),
-            TestContext.Current.CancellationToken);
-
-        Assert.False(prepared.Succeeded);
-        Assert.Contains(
-            prepared.Issues,
-            issue => issue.Code == ReplaceWorkflowNotSupported);
-        Assert.Equal(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
-    }
-
-    /// <summary>Unsupported General Replace rows fail at routing after input parsing succeeds.</summary>
-    [Fact]
-    public async Task GeneralReplaceRejectsFwInformationRows()
-    {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-workbench-general-protected");
-        string basePath = workspace.Write("base.bin", CreatePattern(0x40000, 0x20));
-        string replacementPath = workspace.Write("replacement.bin", [0xA5]);
-        Dictionary<string, string> slotPaths = new(StringComparer.Ordinal)
-        {
-            ["replace-base"] = basePath,
-        };
-
-        GeneralAuthoringSessionPreparation prepared =
-            await GeneralWorkflowTestSupport.PrepareGeneralReplaceAsync(
-            BootstrapTestHost.Canonical,
-            "NT51950",
-            "single",
-            slotPaths,
-            GeneralTestDraftFactory.CreateReplaceDraft([
-                GeneralTestDraftFactory.ReplaceFile("general-map-1", replacementPath, "0x36000", "0x1"),
-            ]),
-            TestContext.Current.CancellationToken);
-
-        Assert.False(prepared.Succeeded);
-        Assert.Contains(
-            prepared.Issues,
-            issue => issue.Code == ReplaceWorkflowNotSupported);
-    }
-
     /// <summary>FW/bar validity cannot block Common FW interval selection during CtrlRAM Preview.</summary>
     [Fact]
     public async Task CtrlRamReplaceKeepsPostbuildSelectionIndependentFromFirmwareVersionBar()
@@ -573,31 +463,6 @@ public sealed class FocusedCompositionAdaptersTests
                 ctrlRamFirmwareVersionEdit: new CtrlRamFirmwareVersionDraftState(0x27, 0x04)).AsTask());
 
         Assert.Contains("CtrlRAM Replace Build", exception.Message, StringComparison.Ordinal);
-    }
-
-    /// <summary>Verifies gated Replace reports can summarize missing inputs without throwing.</summary>
-    [Fact]
-    public async Task GeneralReplacePlanningReportIncludesMissingInputSummary()
-    {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-workbench");
-        string missingBase = workspace.PathFor("missing-base.bin");
-        Dictionary<string, string> slotPaths = new(StringComparer.Ordinal)
-        {
-            ["replace-base"] = missingBase,
-        };
-
-        GeneralAuthoringSessionPreparation prepared =
-            await GeneralWorkflowTestSupport.PrepareGeneralReplaceAsync(
-            BootstrapTestHost.Canonical,
-            "NT51926",
-            "single",
-            slotPaths,
-            GeneralTestDraftFactory.CreateReplaceDraft([]),
-            CancellationToken.None);
-
-        Assert.False(prepared.Succeeded);
-        Assert.Null(prepared.AcceptedSession);
-        Assert.Equal(InputArtifactReadFailed, Assert.Single(prepared.Issues).Code);
     }
 
     /// <summary>An unknown IC DP Replace stays blocked without projecting legacy flash-map operations.</summary>

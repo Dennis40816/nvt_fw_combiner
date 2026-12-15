@@ -340,7 +340,6 @@ public sealed partial class UserScriptSequenceTests
     [InlineData(ExperienceIds.StandardMerge)]
     [InlineData(ExperienceIds.AbMerge)]
     [InlineData(ExperienceIds.CtrlRamReplace)]
-    [InlineData(ExperienceIds.GeneralReplace)]
     public async Task CompositionRunRejectsScriptsOutsideCustomizedMerge(string experience)
     {
         ArgumentNullException.ThrowIfNull(experience);

@@ -1,6 +1,6 @@
 # ADR 0084: Prepare isolated NT51925 Standard Merge and CtrlRAM Replace candidates
 
-- Status: Accepted for unverified candidate authoring through the owner's R3 approval of PR4b; support and release promotion remain gated
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted for unverified candidate authoring through the owner's R3 approval of PR4b; support and release promotion remain gated
 - Date: 2026-10-07
 - Owners: Product owner + firmware owner + architecture owner
 - Risk: R3 firmware/support capability restoration

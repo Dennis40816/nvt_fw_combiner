@@ -184,7 +184,7 @@
       "bundleDirectory": "nt51926-ctrlram-replace-candidate",
       "bundleSchemaVersion": "1.0",
       "bundleVersion": "1.1.13-tp-svn.1",
-      "contentHash": "b23abd0b6d5e6a06c9632e76ee9c772a8c1e56426d71c88799dbca929933feb1",
+      "contentHash": "21d6dd43fc4a17918d35015d863e7461157c478f93b82398c81b73a426948db0",
       "materialization": {
         "compositionProfileSchemaFile": "composition-profile-v2.9.schema.json",
         "firmwareFamilySchemaFile": "firmware-family-v1-relations.schema.json"
@@ -225,12 +225,6 @@
           "reportMetadataMapId": "nt51926-standard-merge-256k",
           "postbuildProcessorId": "nfc.nt51926.ctrlram-postbuild-v1",
           "postbuildBranch": "cascade"
-        },
-        {
-          "workflowId": "general-replace",
-          "icId": "NT51926",
-          "profileId": "nt51926-general-replace-dp-single-candidate",
-          "profileVersion": "0.1.0"
         }
       ]
     },

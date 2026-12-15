@@ -17,7 +17,6 @@ public sealed partial class PresentationBoundaryTests
             "\"dp-replace\"",
             "\"ctrlram-replace\"",
             "\"general-merge\"",
-            "\"general-replace\"",
         })
         {
             Assert.DoesNotContain(workflowLiteral, presentationSource, StringComparison.Ordinal);

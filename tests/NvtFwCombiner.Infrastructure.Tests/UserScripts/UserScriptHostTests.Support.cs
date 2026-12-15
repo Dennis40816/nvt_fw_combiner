@@ -2,6 +2,7 @@
 
 using System.Text;
 using System.Text.Json;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain;
@@ -45,7 +46,11 @@ public sealed partial class UserScriptHostTests
         ScriptRunner runner,
         Func<string, string?>? findExecutable = null)
     {
-        return new(Path.Combine(workspace.Root, "staging"), runner,
+        return new(Path.Combine(workspace.Root, "staging"), artifacts =>
+        {
+            runner.Artifacts = artifacts;
+            return runner;
+        },
             new UserScriptProcessorAdapter(new(),
                 new(false, findExecutable ?? (_ => Path.Combine(workspace.Root, "interpreter")),
                     supportsStagedFileCustody: true), new ManualTimeProvider()));
@@ -77,6 +82,7 @@ public sealed partial class UserScriptHostTests
         ExternalProcessResult? versionResult = null) : IExternalProcessRunner
     {
         // The host invokes this runner sequentially; each test owns one instance.
+        internal StagedArtifactFileLease? Artifacts { get; set; }
         internal List<ExternalProcessStartInfo> Commands { get; } = [];
 
         public async ValueTask<ExternalProcessResult> RunAsync(ExternalProcessStartInfo startInfo, CancellationToken cancellationToken)

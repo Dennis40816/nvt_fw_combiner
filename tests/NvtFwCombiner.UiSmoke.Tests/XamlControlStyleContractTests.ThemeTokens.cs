@@ -149,7 +149,6 @@ public sealed partial class XamlControlStyleContractTests
             "Resources/MainWindowWorkflowTemplates.axaml",
             "Resources/MainWindowShellPanels.axaml",
             "Views/FirmwareSlotCard.axaml",
-            "Views/GeneralMappingRow.axaml",
             "Views/HexEditorPanel.axaml",
             "Views/ReportCodeBlockView.axaml",
             "Views/ReportModal.axaml",
@@ -198,15 +197,13 @@ public sealed partial class XamlControlStyleContractTests
             referencedKeys.UnionWith(PresentationThemeResourceRegex().Matches(ReadPresentationFile(consumer))
                 .Select(static reference => reference.Groups["key"].Value));
         }
-        // The zoom display forms fill keys dynamically for every typed fill role.
-        Assert.Contains("$\"NfcMemory{part.FillRole}FillBrush\"",
-            ReadPresentationFile("ViewModels/CtrlRamZoomDisplay.cs"), StringComparison.Ordinal);
+        Assert.DoesNotContain("LayoutPartKeptHatch", ReadPresentationFile("Styles/OutputLayoutPartsStyles.axaml"),
+            StringComparison.Ordinal);
         foreach (MemoryCoverageFillRole role in Enum.GetValues<MemoryCoverageFillRole>())
         {
             string key = $"NfcMemory{role}FillBrush";
             Assert.Contains(key, themeKeys["Light"]);
             Assert.Contains(key, themeKeys["Dark"]);
-            _ = referencedKeys.Add(key);
         }
         Assert.Empty(referencedKeys.Except(definedKeys, StringComparer.Ordinal));
         Assert.Empty(definedKeys.Except(referencedKeys, StringComparer.Ordinal));
@@ -255,7 +252,7 @@ public sealed partial class XamlControlStyleContractTests
                      ("Views/MergeWorkspace.axaml", 0, 0, 1),
                      ("Views/WorkflowPageHeader.axaml", 1, 0, 0),
                      ("Views/GeneralMergeSources.axaml", 1, 0, 0),
-                     ("Resources/MainWindowWorkflowTemplates.axaml", 7, 5, 0),
+                     ("Resources/MainWindowWorkflowTemplates.axaml", 5, 4, 0),
                      ("Resources/MainWindowSharedTemplates.axaml", 0, 0, 0),
                  })
         {
@@ -394,7 +391,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal(3, textBlocks.Count(element => HasClass(element, "workflowKicker")));
         Assert.Equal(3, textBlocks.Count(element => HasClass(element, "pageSubtitle")));
         _ = Assert.Single(textBlocks, element => HasClass(element, "workflowActionText"));
-        Assert.Equal(6, home.Descendants().Count(element =>
+        Assert.Equal(5, home.Descendants().Count(element =>
             (string?)element.Attribute("ContentTemplate") == "{StaticResource WorkflowEntryCardTemplate}"));
         Assert.All(textBlocks, static textBlock =>
         {
@@ -454,7 +451,11 @@ public sealed partial class XamlControlStyleContractTests
             (string?)element.Attribute(x + "Key") == "ReplaceModeContentTemplate");
 
         Assert.DoesNotContain(replaceOutput.Descendants(), IsReplaceReadinessProjection);
-        Assert.Contains(replaceMode.Descendants(), IsReplaceReadinessProjection);
+        Assert.DoesNotContain(replaceMode.Descendants(), IsReplaceReadinessProjection);
+        XElement replaceBuild = Assert.Single(XDocument.Parse(ReadPresentationFile("MainWindow.axaml")).Descendants(),
+            element => element.Name.LocalName == "BuildActions" &&
+                (string?)element.Attribute(x + "Name") == "ReplaceBuildActions");
+        Assert.Equal("{Binding Replace.ReplaceReadinessStatus}", (string?)replaceBuild.Attribute("ReadinessStatus"));
 
         AssertHostsSharedBlocker("MainWindow.axaml", "Replace");
     }

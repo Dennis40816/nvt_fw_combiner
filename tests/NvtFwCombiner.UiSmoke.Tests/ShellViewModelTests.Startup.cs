@@ -22,7 +22,6 @@ public sealed partial class ShellNavigationSystemTests
             viewModel.BeginAbMergeFromHomeCommand,
             viewModel.BeginGeneralMergeFromHomeCommand,
             viewModel.BeginCtrlRamReplaceFromHomeCommand,
-            viewModel.BeginGeneralReplaceFromHomeCommand,
         ];
 
         Assert.Empty(viewModel.WorkflowSession.WorkflowContextSetup.IcChoices);

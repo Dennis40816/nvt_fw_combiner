@@ -26,8 +26,7 @@ internal sealed record IssueCardViewModel(
         return !unreadable ? this : this with
         {
             Action = string.Empty,
-            OutputLayoutText = language == ShellLanguage.ChineseTraditional
-                ? $"無法讀取 {Subject}。" : $"{Subject} can't be read.",
+            OutputLayoutText = ShellTextResources.For(language).Format("UnreadableInput", Subject),
         };
     }
 
@@ -86,9 +85,8 @@ internal sealed record IssueCardViewModel(
     private static string BlockerDetail(CapabilityActionBlocker blocker, ShellTextResources text)
     {
         bool specific = blocker.Code is CapabilityActionReadinessIssueCodes.InputBlocked or
-            CapabilityActionReadinessIssueCodes.PostbuildStageAuthorityMissing or
             CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked;
-        return specific && text.Language != ShellLanguage.ChineseTraditional ? blocker.Message : string.Empty;
+        return specific && text.UseOriginalEnglishText ? blocker.Message : string.Empty;
     }
 
     private static IssueCardViewModel? FindInputCard(CapabilityActionBlocker? blocker, IEnumerable<FirmwareSlotViewModel> slots)

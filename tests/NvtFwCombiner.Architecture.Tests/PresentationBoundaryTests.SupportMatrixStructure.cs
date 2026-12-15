@@ -29,7 +29,7 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("ItemsSource=\"{Binding Settings.SupportMatrix.IcRows}\"", pageTemplates, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{Binding Settings.SupportMatrix.WorkflowColumns}\"", pageTemplates, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.HelpText=\"{Binding AccessibleDetail}\"", pageTemplates, StringComparison.Ordinal);
-        Assert.Contains("behaviors:FocusToolTipBehavior.IsEnabled=\"True\"", pageTemplates, StringComparison.Ordinal);
+        Assert.Contains("focus:FocusToolTipBehavior.IsEnabled=\"True\"", pageTemplates, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding ProvenanceDetail}\"", pageTemplates, StringComparison.Ordinal);
         Assert.Contains("ToolTip.ShowDelay=\"220\"", pageTemplates, StringComparison.Ordinal);
         // Cell geometry is measured by SupportMatrixInteractionTests; this test owns boundaries.

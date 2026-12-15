@@ -21,7 +21,6 @@ WORKFLOWS = (
     "standard-merge",
     "dp-replace",
     "ctrlram-replace",
-    "general-replace",
 )
 
 SKIP_DIRECTORY_NAMES = {
@@ -171,14 +170,6 @@ MODE_REQUIREMENTS: dict[str, tuple[tuple[str, ...], ...]] = {
     "ctrlram-replace": (
         ("flashmap-reference",),
         ("mmap-header",),
-        ("postbuild-script",),
-        ("combiner-source-reference", "external-tool-binary"),
-        ("firmware-payload",),
-    ),
-    "general-replace": (
-        ("flashmap-reference",),
-        ("mmap-header",),
-        ("flash-header-reference",),
         ("postbuild-script",),
         ("combiner-source-reference", "external-tool-binary"),
         ("firmware-payload",),
@@ -460,7 +451,7 @@ def next_actions(mode: str, missing: list[str]) -> list[str]:
         "Place approved confidential references under nfc/references in the private repository, index them in SHA256SUMS, and add their public manifest entries by SHA-256.",
         "Promote firmware payloads only through a workflow-specific golden manifest with sizes, SHA-256, provenance, and owner approval.",
     ]
-    if mode in {"ctrlram-replace", "general-replace"}:
+    if mode == "ctrlram-replace":
         actions.append(
             "Derive structured combiner commands from postbuild evidence; do not run BAT/CMD directly from production code."
         )

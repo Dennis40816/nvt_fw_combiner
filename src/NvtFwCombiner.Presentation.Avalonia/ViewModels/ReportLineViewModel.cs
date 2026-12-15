@@ -92,9 +92,6 @@ internal sealed class ReportLineViewModel(
     /// <summary>Input address space rendered in the report input table.</summary>
     public string InputAddressSpace { get; } = inputAddressSpace ?? string.Empty;
 
-    /// <summary>True when the row has a before/after comparison block.</summary>
-    public bool HasBeforeAfter => !string.IsNullOrWhiteSpace(BeforeValue) || !string.IsNullOrWhiteSpace(AfterValue);
-
     public bool HasInputFields =>
         !string.IsNullOrWhiteSpace(InputRole) ||
         !string.IsNullOrWhiteSpace(InputSizeLabel) ||
@@ -105,13 +102,6 @@ internal sealed class ReportLineViewModel(
         HasInputFields &&
         !string.IsNullOrWhiteSpace(Detail) &&
         !string.Equals(Detail, InputAddressSpace, StringComparison.Ordinal);
-
-    public bool HasReason => !string.IsNullOrWhiteSpace(Reason);
-
-    /// <summary>True when the row has a dedicated range value.</summary>
-    public bool HasRange => !string.IsNullOrWhiteSpace(Range);
-
-    public bool HasChangedSummary => !string.IsNullOrWhiteSpace(ChangedSummary);
 
     public bool HasMeta => !string.IsNullOrWhiteSpace(Meta);
 

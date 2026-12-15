@@ -22,8 +22,9 @@ creation boundary.
 
 ## Decision
 
-One low-level Platform owner serializes every production process creation in a
-process. Ordinary launches pass through the same gate. Managed launches use
+The shared Platform gate, Nvt.Core.Processes.ProcessLaunchGate as of the
+2026-12-13 [runner adoption](0081-external-process-cleanup.md), serializes
+every production process creation in a process. Ordinary launches pass through the same gate. Managed launches use
 `CreateProcessW` with `STARTUPINFOEX`,
 `PROC_THREAD_ATTRIBUTE_HANDLE_LIST`, and `EXTENDED_STARTUPINFO_PRESENT`.
 

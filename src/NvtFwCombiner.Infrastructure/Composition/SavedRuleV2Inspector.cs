@@ -34,14 +34,9 @@ internal static class SavedRuleV2Inspector
                     SavedRuleSchemaTokens.CompositionKindMerge,
                     ExperienceIds.GeneralMerge)
                     ? InspectGeneralMerge(root, icSource)
-                    : MatchesWorkflow(
-                        root,
-                        SavedRuleSchemaTokens.CompositionKindReplace,
-                        ExperienceIds.GeneralReplace)
-                        ? InspectGeneralReplace(root)
-                        : Failed(
-                            SavedRuleIssueCodes.V2ContractInvalid,
-                            "Saved Rule v2 requires one supported compositionKind/sourceExperienceId pair.");
+                    : Failed(
+                        SavedRuleIssueCodes.V2ContractInvalid,
+                        "Saved Rule v2 requires one supported compositionKind/sourceExperienceId pair.");
         }
         catch (JsonException) when (text.Contains("schema-version:", StringComparison.Ordinal))
         {
@@ -97,28 +92,6 @@ internal static class SavedRuleV2Inspector
             ];
         return matches.Length == 1
             ? SavedRuleV2GeneralMergeDraftLoader.Load(root, matches[0])
-            : ParentUnavailable(profileId!);
-    }
-
-    private static SavedRuleV2InspectionResult InspectGeneralReplace(
-        JsonElement root)
-    {
-        if (!TryReadParentProfileId(root, out string? profileId, out SavedRuleValidationIssue? issue))
-        {
-            return new SavedRuleV2InspectionResult(null, null, [issue!]);
-        }
-
-        SavedRuleV2GeneralReplaceAdmissionContext[] matches =
-        [
-            .. BuiltInV2RegistrationRegistry.GeneralReplaceByIc.Values
-                .Where(registration => StringComparer.Ordinal.Equals(
-                    registration.ProfileId,
-                    profileId))
-                .Select(static registration => registration.SavedRuleAdmissionContext)
-                .DistinctBy(static candidate => candidate.ParentBinding),
-        ];
-        return matches.Length == 1
-            ? SavedRuleV2GeneralMergeDraftLoader.LoadGeneralReplace(root, matches[0])
             : ParentUnavailable(profileId!);
     }
 

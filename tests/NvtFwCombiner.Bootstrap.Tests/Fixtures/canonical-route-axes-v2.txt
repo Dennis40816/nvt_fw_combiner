@@ -27,7 +27,6 @@ NT51926|ctrlram-replace|2-plus-ic|nt51926-ctrlram-fw141-tp-work-240k
 NT51926|ctrlram-replace|2-plus-ic|nt51926-ctrlram-fw200-full-flash-256k
 NT51926|ctrlram-replace|2-plus-ic|nt51926-ctrlram-fw200-tp-work-240k
 NT51926|general-merge|not-applicable|generic
-NT51926|general-replace|1-ic|nt51926-general-replace-full-flash-256k
 NT51926|standard-merge|selector-free|nt51926-standard-merge-256k
 NT51927|ctrlram-replace|1-ic|nt51927-ctrlram-fw141-single-full-flash
 NT51927|ctrlram-replace|1-ic|nt51927-ctrlram-fw141-single-tp-work-212k

@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using Nvt.Core.ReportList;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;

@@ -2,7 +2,7 @@
 
 The executable schema is
 [`saved-composition-rule-v2.schema.json`](saved-composition-rule-v2.schema.json). A saved rule is a
-reviewed, constrained overlay on one trusted General Merge or General Replace profile. It is not an
+reviewed, constrained overlay on one trusted General Merge profile. It is not an
 alternate executor or script format.
 
 ## Runtime version policy
@@ -41,9 +41,13 @@ incompatible. Neither command rewrites the document or its canonical hash.
 The 2026-12-12 owner decision retires the only earlier registration,
 the NT51926 General Replace parent published in 1.2.1
 ([ADR 0091](../adr/0091-saved-rule-earlier-published-parents.md)).
-Both inspection commands refuse that binding with
-`saved-rule.v2.parent-narrowing-invalid`. General Merge already required
-the current parent.
+General Replace itself is retired, so no registration declares an earlier parent.
+
+Only `compositionKind = merge` with `sourceExperienceId = general-merge` is valid.
+Inspection rejects other pairs with `saved-rule.v2.contract-invalid`. General Merge
+requires the current parent. A rule bound to the previous IC tree fails with
+`saved-rule.v2.parent-narrowing-invalid` at `$.parentBinding`. Review and save
+it again against the installed definitions. Inspection never rewrites the parent.
 
 ## Editable file and immutable publication lifecycle
 
@@ -80,12 +84,12 @@ ordinary user-owned/imported authoring path, never to Catalog storage.
 
 General Merge additionally closes over one `imageInitialization` object. It declares
 `kind = blank`, one exact positive `capacity` in the supported in-memory range, and an optional
-`fillByte` in `0..255`; omitted fill is exactly `0`. General Replace cannot declare this object.
+`fillByte` in `0..255`; omitted fill is exactly `0`.
 Normal rule consumption uses the closed-over value and cannot accept an out-of-band capacity or
 fill override. Changing capacity or fill changes the rule and compiled output identity.
 
 `slotTemplates` may add declarative BIN slots. `mappingFragments` compile to the parent's normal
-`copy-range` or `replace-range` operation. Source ranges are relative to a named parent/rule slot;
+`copy-range` operation. Source ranges are relative to a named parent/rule slot;
 targets are offsets within canonical map regions, never absolute unowned writes. Equal length,
 bounds, alignment, overlap, atomicity, protected range, and processor dependencies are checked by
 the same profile compiler.
@@ -94,7 +98,7 @@ Parent input slot ids and rule `slotTemplateId` values are one disjoint namespac
 slot template collides with any exact Parent slot is compatibility-invalid and must fail closed;
 it cannot shadow or rebind the Parent's required input.
 
-The General Merge/General Replace authoring contract currently admits only
+The General Merge authoring contract currently admits only
 `overlapPolicy = reject`. Any intersection between two user-authored target
 ranges is an order-independent blocker even though the wider profile operation
 vocabulary contains reviewed overlap policies for other built-in workflows.
@@ -126,33 +130,7 @@ That capability requires a versioned schema revision plus strict
 loader/compiler round-trip and negative tests; it is not inferred from local
 UI or CLI state.
 
-## General Replace execution boundary
-
-A General Replace rule may execute only through its exact resolved Trusted
-Parent. The parent remains the sole owner of physical region access,
-protected-range policy, conditional POSTBUILD selection, processor/tool
-binding and parameters, stage order, and allowed-write ranges. Rule mappings
-and `accessEnvelope` may narrow that authority but cannot introduce, replace,
-omit, or broaden it. A referenced stage id is compatibility evidence for an
-already parent-owned stage, not a rule-defined processor.
-
-The parent compiler determines from the accepted target ranges whether
-POSTBUILD is required. A processor-free shape executes only when the parent
-admits it. A TP-touching shape fails closed unless the exact parent declares
-the reviewed final stage and its golden/evidence and firmware-owner gates are
-satisfied. There is no projection-only fallback that executes bytes under a
-weaker profile.
-
-The General Replace mapping boundary is the exact
-`nt51926-general-replace-dp-single-candidate` Parent and its
-`general-replace-full-flash-dp-code` explicit-range region. Inspection resolves
-target offsets relative to that region and rejects mappings outside it.
-The CLI does not execute a General Replace Saved Rule.
-
-All TP-touching and POSTBUILD-dependent General Replace saved rules remain
-closed. Enabling one requires an exact Parent stage declaration, strict
-loader/compiler round-trip tests, parent-authority negative tests, processor
-diff auditing, full-output golden evidence, and the firmware-owner R3 gate.
+## Promotion
 
 Promotion uses the same monotonic stages as composition profiles. Migration or successful parsing
 does not promote a rule. `supported` requires an empty blocker list, exact parent compatibility,
@@ -167,10 +145,6 @@ defaults to `0x00` only when the versioned rule declaration omits it under a
 schema rule that explicitly defines that default; an explicit value may be any
 byte in `0x00..0xFF`. Rule consumers cannot supply a hidden capacity or fill
 override. Either change creates a new rule revision and changes its canonical identity.
-
-General Replace never declares this logical-output initializer. Its output
-capacity and initial bytes come from the required immutable Reference and the
-exact resolved parent map.
 
 The pinned v2 JSON schema carries this initializer as
 `imageInitialization`. Inspection defaults an omitted `fillByte` to `0x00`.

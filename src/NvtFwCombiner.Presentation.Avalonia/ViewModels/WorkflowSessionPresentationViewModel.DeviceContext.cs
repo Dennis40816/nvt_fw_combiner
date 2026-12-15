@@ -142,15 +142,13 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         : Text.GetIcDetailRuntimeValue(
             _merge.IsStandardMergeSupported,
             _merge.IsAbMergeSupported,
-            IsPublishedWorkflowAuthorable(SelectedIc, ExperienceIds.CtrlRamReplace),
-            IsPublishedWorkflowAuthorable(SelectedIc, ExperienceIds.GeneralReplace));
+            IsPublishedWorkflowAuthorable(SelectedIc, ExperienceIds.CtrlRamReplace));
 
     /// <summary>Evidence summary shown without badge clusters.</summary>
     public string SelectedIcDetailEvidence => string.IsNullOrWhiteSpace(SelectedIc)
         ? string.Empty
         : Text.GetIcDetailEvidenceValue(
-            _compositionServices.Capabilities.GetReplaceWorkflowReadiness(SelectedIc, ExperienceIds.CtrlRamReplace),
-            _compositionServices.Capabilities.GetReplaceWorkflowReadiness(SelectedIc, ExperienceIds.GeneralReplace));
+            _compositionServices.Capabilities.GetReplaceWorkflowReadiness(SelectedIc, ExperienceIds.CtrlRamReplace));
 
     public string SelectedIcDetailSupport => string.IsNullOrWhiteSpace(SelectedIc)
         ? string.Empty
@@ -225,10 +223,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             if (ActiveWorkflowOwner == WorkflowInspectionOwner.Merge)
             {
                 RefreshGeneralMergeDefaults(GetWorkflowPageIc(WorkflowInspectionOwner.Merge));
-            }
-            if (_replace.GeneralReplaceMappings.Count == 0)
-            {
-                _replace.AddGeneralReplaceMapping();
             }
             if (_merge.GeneralMergeMappings.Count == 0)
             {

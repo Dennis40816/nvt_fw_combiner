@@ -8,8 +8,6 @@ public sealed partial class ApplicationBoundaryTests
     {
         string ports = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionExperiencePorts.cs");
-        string clientModels = ReadText(
-            "src/NvtFwCombiner.Application/Composition/CompositionClientModels.cs");
         string applicationExecution = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
 
@@ -40,14 +38,6 @@ public sealed partial class ApplicationBoundaryTests
         Assert.DoesNotContain(
             "RunReplaceAcceptedSessionWithProgressAsync",
             applicationExecution,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "RunGeneralReplaceAcceptedSessionWithOverridesAsync",
-            applicationExecution,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "GeneralReplaceAcceptedSessionRunner",
-            clientModels,
             StringComparison.Ordinal);
     }
 }
