@@ -1,3 +1,4 @@
+using Nvt.Core.Launcher.Repository;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Platform.Files;
 
@@ -33,8 +34,8 @@ public sealed class FileSystemManagedSetupRecoveryProbe : IManagedSetupRecoveryP
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!ManagedPathSafety.TryNormalizeExactAbsolutePath(managedRoot, out string root) ||
-            !ManagedPathSafety.TryNormalizeExactAbsolutePath(statePathIdentity, out string statePath))
+        if (!RepositoryPathSafety.TryNormalizeExactAbsolutePath(managedRoot, out string root) ||
+            !RepositoryPathSafety.TryNormalizeExactAbsolutePath(statePathIdentity, out string statePath))
         {
             return ValueTask.FromResult(Fact(ManagedSetupRecoveryFactKind.IdentityMismatch));
         }

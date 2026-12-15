@@ -157,7 +157,9 @@ public static partial class MemoryLayoutProjector
             (sourceSpaceId, range) => contentSources.FindOutputLocations(sourceSpaceId, range, after,
                 compiledOverlay is null ? 0 : plan.OrderedOperations.Count),
             compiledOverlay,
-            MemoryLayoutOutputWriteProjection.Create(compiledOverlay, addressSpaceId, slotsBySpace, bankLocators));
+            MemoryLayoutOutputWriteProjection.Create(compiledOverlay, addressSpaceId, slotsBySpace, bankLocators),
+            compiledOverlay is null ? null : MemoryLayoutFactProjection.ProjectInputAreas(
+                details.ExperienceId, after, contentSources.Inputs));
 
         return new MemoryLayoutSnapshot(capability, authoring, capacity, before, after, pendingItems,
             ProjectSections(capability, addressSpaceId, capacity, bankLocators), bankLocators, facts);

@@ -387,7 +387,7 @@ public sealed class MemoryLayoutSnapshot
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentNullException.ThrowIfNull(authoring);
         CompiledComposition composition = capability.CompiledComposition;
-        IPhysicalCompilationContext? physical = composition.V2Details.Provenance.Context as IPhysicalCompilationContext;
+        var physical = composition.V2Details.Provenance.Context as IPhysicalCompilationContext;
         FirmwareMapGeometry? map = physical?.Geometry;
         string? mapId = physical?.MapId;
         string addressSpaceId = map?.AddressSpaceId ?? composition.Plan.OutputSpaceId;
@@ -492,6 +492,8 @@ public sealed class MemoryLayoutSnapshot
         Banks = Array.AsReadOnly(banks.ToArray());
         CanViewIndividualBanks = capability.CompiledComposition.V2Details.Ab?.IsFullySymmetric == true && Banks.Count == 2;
         _facts = facts ?? MemoryLayoutFactProjection.CreatePhysical(capability, authoring, map, addressSpaceId, capacity);
+        InputAreas = _facts.InputAreas ?? MemoryLayoutFactSet<MemoryLayoutInputArea>.Unavailable(
+            MemoryLayoutFactUnavailableReason.CompiledPlanNotResolved);
     }
 
     /// <summary>Exact canonical route identity.</summary>
@@ -565,6 +567,9 @@ public sealed class MemoryLayoutSnapshot
     /// These planned declarations do not assert final ownership, execution or observed byte changes.
     /// </summary>
     public MemoryLayoutFactSet<MemoryLayoutOutputWrite> OutputWrites => _facts.OutputWrites;
+
+    /// <summary>First-level display shares by accepted slot. AfterSegments and OutputWrites retain provenance.</summary>
+    public MemoryLayoutFactSet<MemoryLayoutInputArea> InputAreas { get; }
 
     private static void ValidateCoverage(
         MemoryLayoutSegment[] segments,

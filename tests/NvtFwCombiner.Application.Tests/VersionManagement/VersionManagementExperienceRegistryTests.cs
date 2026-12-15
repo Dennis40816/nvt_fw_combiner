@@ -203,7 +203,7 @@ public sealed partial class VersionManagementExperienceRegistryTests
 
     /// <summary>Every compatibility guard rejects an all-manual authority-only state write.</summary>
     [Fact]
-    public void AllManualAuthoritySaveRequiresSourceExistingRegistryNonPinAndMatchingRoot()
+    public async Task AllManualAuthoritySaveRequiresSourceExistingRegistryNonPinAndMatchingRoot()
     {
         string selected = SourcePath("selected");
         string other = SourcePath("other");
@@ -223,11 +223,30 @@ public sealed partial class VersionManagementExperienceRegistryTests
             selected, version, version, [admission], null, null, false,
             managedRootIdentity: "managed-root", sourceRegistryState: new(1, FirstRegistryDigest, false));
 
-        Assert.False(VersionManagementExperience.CanPersistAllManualRegistryAuthority(nullSource, selected));
-        Assert.False(VersionManagementExperience.CanPersistAllManualRegistryAuthority(missingRegistry, selected));
-        Assert.False(VersionManagementExperience.CanPersistAllManualRegistryAuthority(manualPin, selected));
-        Assert.False(VersionManagementExperience.CanPersistAllManualRegistryAuthority(mismatch, selected));
-        Assert.True(VersionManagementExperience.CanPersistAllManualRegistryAuthority(compatible, selected));
+        Assert.False(await PersistsAllManualRegistryAuthorityAsync(nullSource, selected));
+        Assert.False(await PersistsAllManualRegistryAuthorityAsync(missingRegistry, selected));
+        Assert.False(await PersistsAllManualRegistryAuthorityAsync(manualPin, selected));
+        Assert.False(await PersistsAllManualRegistryAuthorityAsync(mismatch, selected));
+        Assert.True(await PersistsAllManualRegistryAuthorityAsync(compatible, selected));
+    }
+
+    private static async Task<bool> PersistsAllManualRegistryAuthorityAsync(
+        VersionManagerState state, string selected)
+    {
+        MemoryStateStore store = new(state);
+        UpdateCatalogLoadResult catalog = new(CatalogV2(("1.0.8", "manual-only")),
+            UpdateCatalogLoadIssue.None, new(2, CatalogContentDigest));
+        UpdateSourceRegistryLoadResult registry = RegistryWithPublication(
+            "1.0.8", 2, CatalogContentDigest, 2, SecondRegistryDigest,
+            (selected, UpdateSourceRegistryEntryStatus.Latest));
+        using VersionManagementExperience experience = VersionManagementExperienceTestFactory.Create(
+            ManagedAppVersion.Parse("1.0.6"), "managed-root", store,
+            new PathCatalogSource((selected, catalog)), new CountingRepository(),
+            new SequenceRegistrySource(registry, registry));
+        VersionManagementSnapshot result = await experience.CheckAsync(isAutomatic: true, TestContext.Current.CancellationToken);
+        Assert.Equal(VersionManagerStateLoadIssue.None, result.StateIssue);
+        Assert.Equal(ManagedVersionInventoryReadIssue.None, result.InventoryIssue);
+        return store.SaveCount != 0;
     }
 
     /// <summary>A policy-only correction during Registry readmission rejects the in-flight check.</summary>

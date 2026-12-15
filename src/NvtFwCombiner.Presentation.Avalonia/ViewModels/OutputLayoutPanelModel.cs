@@ -133,6 +133,7 @@ internal sealed class OutputLayoutPanelModel
             // Only a file without its inspection result hides the map; a finished, statusless slot keeps it.
             AwaitingInspection = merge && slots.Any(static slot => slot.HasFile && ((slot.CurrentInspectionProjection is null &&
                 !slot.HasInputInspectionStatus) || FirmwareInspectionProjection.RequiresLayoutWithdrawal(slot))),
+            InputAreas = context.Layout?.InputAreas,
         };
         return new(rangeLabel, Array.AsReadOnly(currentRows), overview is null ? panel.Segments : Array.AsReadOnly(segments.ToArray()),
             panel.CoverageRows, revision, panel, merge ? context.Layout : null);
@@ -297,6 +298,7 @@ internal sealed class OutputLayoutPanelModel
             segment.DisplayParts.Any(IsListed);
     }
 
+    public MemoryLayoutFactSet<MemoryLayoutInputArea>? InputAreas { get; private init; }
     public IReadOnlyList<MemoryCoverageSegmentViewModel> Segments { get; }
     public IReadOnlyList<MemoryCoverageSegmentViewModel> RowSegments { get; }
     public IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageRows { get; }
