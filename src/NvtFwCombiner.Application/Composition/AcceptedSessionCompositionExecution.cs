@@ -99,13 +99,11 @@ internal static partial class AcceptedSessionCompositionExecution
             throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.host-admission-required",
                 "A vendor footer requires an admitted IC composition.")]);
         }
-        if ((request.ResolvedCapability is { } capability && capability.Identity.RouteId != compilationRoute) ||
-            (request.OutputNamingAdmission is { } naming && naming.RouteId != compilationRoute))
-        {
-            throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.route-identity-mismatch",
-                "The admitted compilation, capability and naming must identify the same route.")]);
-        }
-        return request.WithVendorFooter(ResolveVendorFooter(compilationRoute, request.CompiledComposition, intent, compiler));
+        return (request.ResolvedCapability is { } capability && capability.Identity.RouteId != compilationRoute) ||
+            (request.OutputNamingAdmission is { } naming && naming.RouteId != compilationRoute)
+            ? throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.route-identity-mismatch",
+                "The admitted compilation, capability and naming must identify the same route.")])
+            : request.WithVendorFooter(ResolveVendorFooter(compilationRoute, request.CompiledComposition, intent, compiler));
     }
 
     internal static VendorFooterDefinition ResolveVendorFooter(string routeId, CompiledComposition composition,

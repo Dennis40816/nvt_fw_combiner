@@ -75,6 +75,19 @@ public sealed partial class CompositionRunService
 
         (DateTimeOffset startedAtUtc, DateTimeOffset runDateLocal) = CompositionRunTime.Capture(_clock, request.NamingInstant);
         BoundInputs boundInputs = await ReadInputsAsync(request, cancellationToken).ConfigureAwait(false);
+        OutputNameResolution outputName = NameOutput(request, boundInputs, startedAtUtc, runDateLocal);
+        return new CompositionOutputNamePreview(
+            outputName,
+            [.. boundInputs.Issues, .. boundInputs.AdvisoryIssues],
+            boundInputs.IssueCauses);
+    }
+
+    private static OutputNameResolution NameOutput(
+        CompositionRunRequest request,
+        BoundInputs boundInputs,
+        DateTimeOffset startedAtUtc,
+        DateTimeOffset runDateLocal)
+    {
         OutputNameResolution outputName = request.PreparedOutputName ??
             (boundInputs.Issues.Count == 0
             ? CompiledOutputNameResolver.Resolve(
@@ -83,11 +96,7 @@ public sealed partial class CompositionRunService
                 boundInputs.InputSummaries,
                 startedAtUtc, runDateLocal: runDateLocal)
             : OutputNameResolution.Static(request.OutputFileName));
-        outputName = VendorFooterOutputNaming.Apply(outputName, request.VendorFooter);
-        return new CompositionOutputNamePreview(
-            outputName,
-            [.. boundInputs.Issues, .. boundInputs.AdvisoryIssues],
-            boundInputs.IssueCauses);
+        return VendorFooterOutputNaming.Apply(outputName, request.VendorFooter);
     }
 
     /// <summary>Runs a Preview or commits the validated result for Build.</summary>
@@ -145,15 +154,7 @@ public sealed partial class CompositionRunService
 
         progressPublisher.Report(CompositionRunPhase.ReadingInputs);
         BoundInputs boundInputs = await ReadInputsAsync(request, cancellationToken).ConfigureAwait(false);
-        OutputNameResolution outputName = request.PreparedOutputName ??
-            (boundInputs.Issues.Count == 0
-            ? CompiledOutputNameResolver.Resolve(
-                request,
-                boundInputs.InputBytes,
-                boundInputs.InputSummaries,
-                startedAtUtc, runDateLocal: runDateLocal)
-            : OutputNameResolution.Static(request.OutputFileName));
-        outputName = VendorFooterOutputNaming.Apply(outputName, request.VendorFooter);
+        OutputNameResolution outputName = NameOutput(request, boundInputs, startedAtUtc, runDateLocal);
         CompositionIssue[] outputNameBlockingIssues =
         [
             .. outputName.Issues.Where(static issue =>

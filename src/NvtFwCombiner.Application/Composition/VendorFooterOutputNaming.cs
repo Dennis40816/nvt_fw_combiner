@@ -16,14 +16,15 @@ internal static class VendorFooterOutputNaming
 
     internal static OutputNameResolution Apply(OutputNameResolution name, VendorFooterDefinition? footer)
     {
-        if (footer is null) { return name; }
-        return name with
-        {
-            FileName = Apply(name.FileName, footer),
-            Summary = name.Summary is not { } summary ? null : new OutputNamingSummary(
-                summary.RendererKind, summary.Template, Apply(summary.AutomaticFileName, footer),
-                Apply(summary.ActualFileName, footer), summary.IsExplicitOverride,
-                summary.DateSource, summary.ResolvedAtUtc, summary.Tokens, summary.Admission),
-        };
+        return footer is null
+            ? name
+            : name with
+            {
+                FileName = Apply(name.FileName, footer),
+                Summary = name.Summary is not { } summary ? null : new OutputNamingSummary(
+                    summary.RendererKind, summary.Template, Apply(summary.AutomaticFileName, footer),
+                    Apply(summary.ActualFileName, footer), summary.IsExplicitOverride,
+                    summary.DateSource, summary.ResolvedAtUtc, summary.Tokens, summary.Admission),
+            };
     }
 }
