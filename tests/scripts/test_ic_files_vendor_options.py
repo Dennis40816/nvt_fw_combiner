@@ -50,15 +50,15 @@ def tree():
     return checker.Tree(checker.HERE)
 
 
-def test_declared_routes_are_exactly_standard_merge(tree):
+def test_declared_routes_are_every_retained_flashcode(tree):
     assert vendors.validate(tree, checker.require) == 1
     declaration = tree.documents[DECLARATION]
     capability, = declaration["vendor-capabilities"]
     assert declaration["vendors"] == [{"id": "inx", "kind": "panel-maker", "display-name": "INX"}]
     routes = [route for path, document in tree.documents.items()
               if path.startswith("catalog/") for route in document["routes"]]
-    assert set(capability["route-refs"]) == {route["route-id"] for route in routes if route["workflow"] == "standard-merge"}
-    assert len(capability["route-refs"]) == 15
+    assert set(capability["route-refs"]) == {route["route-id"] for route in routes}
+    assert len(capability["route-refs"]) == 93
 
 
 @pytest.mark.parametrize("field,value,message", [
@@ -71,16 +71,6 @@ def test_unknown_references_fail_closed(tree, field, value, message):
     changed = copy.deepcopy(tree)
     changed.documents[DECLARATION]["vendor-capabilities"][0][field] = value
     with pytest.raises(ValueError, match=message):
-        vendors.validate(changed, checker.require)
-
-
-@pytest.mark.parametrize("workflow", ["ab-merge", "ctrlram-replace"])
-def test_unsupported_workflows_fail_closed(tree, workflow):
-    changed = copy.deepcopy(tree)
-    route = next(route for path, document in tree.documents.items() if path.startswith("catalog/")
-                 for route in document["routes"] if route["workflow"] == workflow)
-    changed.documents[DECLARATION]["vendor-capabilities"][0]["route-refs"] = [route["route-id"]]
-    with pytest.raises(ValueError, match="must be Standard Merge"):
         vendors.validate(changed, checker.require)
 
 
@@ -119,7 +109,7 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
     del baseline.documents[DECLARATION]
     frozen = {}
     for path in baseline.documents:
-        raw = subprocess.run(["git", "show", f"{BASE}:profiles/ic-files/{path}"], cwd=ROOT,
+        raw = subprocess.run(["git", "--no-pager", "show", f"{BASE}:profiles/ic-files/{path}"], cwd=ROOT,
                              capture_output=True, check=True).stdout
         frozen[path] = checker.YamlDocument(path, raw)
     checker.expand_sources(frozen)

@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
@@ -51,7 +50,6 @@ internal sealed record IcRuleCompileRequest(
     internal IcRuntimeReferenceInputs? PreparedReference { get; init; }
     internal V2RuntimeReferenceReplaceFirmwareVersionEdit? FirmwareVersionEdit { get; init; }
     internal FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? FirmwareVersionMap { get; init; }
-    internal VendorFooterIntent? FooterIntent { get; init; }
     internal string? RouteId { get; init; }
 }
 

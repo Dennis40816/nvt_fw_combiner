@@ -73,8 +73,9 @@ public sealed class CompositionRunResult
     public ReadOnlyMemory<byte> OutputBytes { get; }
 
     /// <summary>
-    /// In-memory reference/output bytes when Replace execution produced a complete image, including
-    /// an image later rejected by publication gates, or <see langword="null"/> when unavailable.
+    /// In-memory reference/accepted-payload bytes when Replace execution produced a complete image, including
+    /// an image later rejected by publication gates; optional footer bytes are outside the comparison.
+    /// Returns <see langword="null"/> when unavailable.
     /// </summary>
     public CompositionRunInspectionSnapshot? InspectionSnapshot { get; }
 

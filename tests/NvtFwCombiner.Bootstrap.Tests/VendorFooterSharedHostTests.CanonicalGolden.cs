@@ -31,12 +31,9 @@ public sealed partial class VendorFooterSharedHostTests
 
         Assert.Equal(localInstant, executed.Report.StartedAtUtc);
         Assert.Equal(CompositionExecutionStatus.Succeeded, executed.Status);
-        CompositionOperation footer = compiled.CompiledComposition.Plan.OrderedOperations[^1];
-        Assert.Equal(CompositionOperationKind.AppendVendorFooter, footer.Kind);
-        Assert.Equal("output-image", footer.SourceSpaceId);
-        Assert.Equal("output-image", footer.TargetSpaceId);
-        Assert.Equal(new ByteRange(0, 0x40000), footer.SourceRange);
-        Assert.Equal(new ByteRange(0x40000, 16), Assert.Single(footer.DeclaredWriteRanges));
+        Assert.NotNull(compiled.VendorFooter);
+        Assert.DoesNotContain(compiled.CompiledComposition.Plan.OrderedOperations,
+            static operation => operation.Kind == CompositionOperationKind.AppendVendorFooter);
         Assert.Equal(new ByteRange(0x40000, 16), executed.Report.Mutations[^1].TargetRange);
         AssertCompleteFooterBytes(expected, executed.OutputBytes.Span);
         TestContext.Current.TestOutputHelper!.WriteLine(

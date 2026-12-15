@@ -20,12 +20,7 @@ internal static partial class IcRuleCompiler
     {
         return Capture(selection, () =>
         {
-            IcFooterMethod? footerMethod = StepLowering.AdmitVendorFooter(catalog, selection, request);
-            if (footerMethod is not null)
-            {
-                selection = selection with { Facts = selection.Facts.SetItem("setting.vendor-footer", IcFactValue.Boolean(true)) };
-            }
-            return new Compilation(catalog, selection, request, footerMethod).Compile();
+            return new Compilation(catalog, selection, request).Compile();
         });
     }
 
@@ -59,8 +54,7 @@ internal static partial class IcRuleCompiler
         });
     }
 
-    private sealed partial class Compilation(IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request,
-        IcFooterMethod? footerMethod)
+    private sealed partial class Compilation(IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request)
     {
         // Private scratch, confined to one synchronous compile call; published
         // state is copied into Domain's immutable plan in the outer boundary.

@@ -56,8 +56,8 @@
   uses: ["ic/nt51951.yaml", "rules/ab-merge.nt51951.yaml", "rules/ab-replace.nt51950-and-nt51951.yaml", "rules/ctrlram-replace.nt51951.yaml", "rules/general-merge.yaml", "rules/standard-merge.yaml"]
 -
   path: "catalog/vendor-options.yaml"
-  sha256: "489ca2579dd9ef5bcf565071c0570fb4b34164de91ea66513846dde8e29bdd59"
-  uses: ["catalog/routes-nt51917-part1.yaml", "catalog/routes-nt51919-part1.yaml", "catalog/routes-nt51923-part1.yaml", "catalog/routes-nt51925-part2.yaml", "catalog/routes-nt51926-part1.yaml", "catalog/routes-nt51927-part1.yaml", "catalog/routes-nt51928-part1.yaml", "catalog/routes-nt51929-part1.yaml", "catalog/routes-nt51932-part1.yaml", "catalog/routes-nt51950-part1.yaml", "catalog/routes-nt51951-part1.yaml", "tools/integrity-methods.yaml"]
+  sha256: "11e7ff37c24d8350ddbb4f82827d4df22cf69392dd55061b5731b7a244338036"
+  uses: ["catalog/routes-nt51917-part1.yaml", "catalog/routes-nt51919-part1.yaml", "catalog/routes-nt51923-part1.yaml", "catalog/routes-nt51925-part1.yaml", "catalog/routes-nt51925-part2.yaml", "catalog/routes-nt51926-part1.yaml", "catalog/routes-nt51927-part1.yaml", "catalog/routes-nt51928-part1.yaml", "catalog/routes-nt51929-part1.yaml", "catalog/routes-nt51932-part1.yaml", "catalog/routes-nt51950-part1.yaml", "catalog/routes-nt51950-part2.yaml", "catalog/routes-nt51951-part1.yaml", "tools/integrity-methods.yaml"]
 -
   path: "definitions/dpcmi.yaml"
   sha256: "18691367679eb09cd4dbc9a853fd44511f3858b20135f8ea6e3dd2bb17283ed7"
@@ -296,8 +296,8 @@
   uses: []
 -
   path: "rules/standard-merge.yaml"
-  sha256: "8330ff455cd5a440e47d906143f047d8b5ba556a32fdac46c4f8b58136dd68e1"
-  uses: ["tools/integrity-methods.yaml"]
+  sha256: "736e148c86de633b40efb3ae929f6f0e0159c3a7ff56e544aa6a1d2691641b14"
+  uses: []
 -
   path: "tools/integrity-methods.yaml"
   sha256: "d03b60f4ba7db3fa0f126e9cfc81b234473d1f4af00a5e44eb633b60b397410b"

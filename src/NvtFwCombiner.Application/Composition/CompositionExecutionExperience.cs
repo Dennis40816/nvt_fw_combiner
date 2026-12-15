@@ -4,6 +4,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Composition;
 
@@ -276,7 +277,11 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         TopologySelection? abMergeTopologySelection = null,
         AbMergeFormatRunSummary? abMergeFormat = null)
     {
+        VendorFooterDefinition? footer = request.FooterIntent is not { } intent ? null
+            : AcceptedSessionCompositionExecution.ResolveVendorFooter(request.AcceptedSession.SelectedRouteId,
+                composition, intent, _compiler?.Value);
         CompositionOutputBundleIntent? bundleDelivery = CreateBundleDelivery(request);
+        if (footer is not null) { bundleDelivery = bundleDelivery?.WithVendorFooter(footer); }
         if (request.OutputPathUsesAutomaticName &&
             (string.IsNullOrWhiteSpace(request.OutputPath) ||
              request.PreviewOutputFileName is not null))
@@ -316,6 +321,22 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             }
 
             outputFileName = request.PreviewOutputFileName;
+        }
+
+        string executionOutputFileName = bundleDelivery is null
+            ? outputFileName
+            : composition.V2Details.OutputNamingRequirement.FileNameTemplate;
+        if (footer is not null)
+        {
+            outputFileName = VendorFooterOutputNaming.Apply(outputFileName, footer);
+            if (additionalDelivery is { UsesAutomaticFileName: false } additional)
+            {
+                additionalDelivery = additional with
+                {
+                    OutputPath = Path.Combine(Path.GetDirectoryName(additional.OutputPath)!,
+                        VendorFooterOutputNaming.Apply(Path.GetFileName(additional.OutputPath), footer)),
+                };
+            }
         }
 
         if (request.Build && request.AcceptedSession.WorkflowId is
@@ -363,9 +384,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalDelivery,
                 bundleDelivery,
                 intermediate));
-        string executionOutputFileName = bundleDelivery is null
-            ? outputFileName
-            : composition.V2Details.OutputNamingRequirement.FileNameTemplate;
         return await AcceptedSessionCompositionExecution.ExecuteAsync(
                 admitted,
                 CreateRunId(runIdPrefix, request.Build),
@@ -388,8 +406,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 abMergeFormat,
                 intermediate,
                 namingInstant,
-                request.FooterIntent,
-                request.FooterIntent is null ? null : _compiler?.Value)
+                footer)
             .ConfigureAwait(false);
     }
 

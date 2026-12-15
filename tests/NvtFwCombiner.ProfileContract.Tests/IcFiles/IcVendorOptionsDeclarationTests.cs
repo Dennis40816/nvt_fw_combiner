@@ -8,17 +8,17 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Checks vendor declarations through the canonical source reader.</summary>
 public sealed partial class IcVendorOptionsDeclarationTests
 {
-    /// <summary>Only explicitly declared Standard Merge routes offer the footer, without changing any route.</summary>
+    /// <summary>All retained published FlashCode routes offer the optional footer.</summary>
     [Fact]
-    public void AllStandardMergeRoutesAndOnlyThoseRoutesDeclareFooter()
+    public void EveryRetainedFlashCodeRouteDeclaresFooter()
     {
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(Snapshot()));
         IcVendorCapability capability = Assert.Single(catalog.VendorCapabilities);
 
         Assert.Equal("inx", capability.VendorId);
         Assert.Equal(93, catalog.PublishedRoutes.Length);
-        Assert.Equal(15, capability.RouteIds.Length);
-        Assert.Equal(catalog.PublishedRoutes.Where(static route => route.Publication.Axes.WorkflowId == "standard-merge")
+        Assert.Equal(93, capability.RouteIds.Length);
+        Assert.Equal(catalog.PublishedRoutes
             .Select(static route => route.RouteId).Order(StringComparer.Ordinal), capability.RouteIds.Order(StringComparer.Ordinal));
         Assert.Equal(["checksum32", "crc32", "md5", "sha1", "sha256"], capability.Methods.Select(static method => method.Algorithm));
     }
@@ -69,20 +69,6 @@ public sealed partial class IcVendorOptionsDeclarationTests
 
         _ = IcFileAssertions.Failure(IcFileTreeLoader.Load(Change("catalog/vendor-options.yaml", route, "unknown-route")),
             IcFileErrorCode.DanglingReference);
-    }
-
-    /// <summary>Existing AB Merge and Replace routes are not admitted as footer offers.</summary>
-    [Theory]
-    [InlineData("ab-merge")]
-    [InlineData("ctrlram-replace")]
-    public void OtherWorkflowsFailClosed(string workflow)
-    {
-        ArgumentNullException.ThrowIfNull(workflow);
-        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(Snapshot()));
-        string route = catalog.PublishedRoutes.First(route => route.Publication.Axes.WorkflowId == workflow).RouteId;
-
-        _ = IcFileAssertions.Failure(IcFileTreeLoader.Load(Change("catalog/vendor-options.yaml",
-            catalog.VendorCapabilities[0].RouteIds[0], route)), IcFileErrorCode.InvalidField);
     }
 
     private static IcFileSource[] Snapshot()
