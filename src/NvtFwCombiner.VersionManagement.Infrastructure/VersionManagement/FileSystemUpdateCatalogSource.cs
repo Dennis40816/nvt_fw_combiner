@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.Launcher.Repository;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
 
@@ -36,7 +37,7 @@ public sealed class FileSystemUpdateCatalogSource : IUpdateCatalogSource
         try
         {
             string fullRoot = Path.GetFullPath(sourceRoot);
-            if (ManagedPathSafety.HasReparseComponent(fullRoot))
+            if (RepositoryPathSafety.HasReparseComponent(fullRoot))
             {
                 return Failure(UpdateCatalogLoadIssue.UnsafeSource);
             }
@@ -74,7 +75,7 @@ public sealed class FileSystemUpdateCatalogSource : IUpdateCatalogSource
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            if (!ManagedPathSafety.TryNormalizeExactAbsolutePath(
+            if (!RepositoryPathSafety.TryNormalizeExactAbsolutePath(
                     catalogPath,
                     out string fullPath))
             {
@@ -83,7 +84,7 @@ public sealed class FileSystemUpdateCatalogSource : IUpdateCatalogSource
             string? parent = Path.GetDirectoryName(fullPath);
             return string.IsNullOrWhiteSpace(parent)
                 ? Failure(UpdateCatalogLoadIssue.SourceMissing)
-                : ManagedPathSafety.HasReparseComponent(parent)
+                : RepositoryPathSafety.HasReparseComponent(parent)
                     ? Failure(UpdateCatalogLoadIssue.UnsafeSource)
                     : await LoadValidatedPathAsync(
                         fullPath,
@@ -111,7 +112,7 @@ public sealed class FileSystemUpdateCatalogSource : IUpdateCatalogSource
     {
         try
         {
-            if (ManagedPathSafety.HasReparseComponent(catalogPath))
+            if (RepositoryPathSafety.HasReparseComponent(catalogPath))
             {
                 return Failure(UpdateCatalogLoadIssue.UnsafeSource);
             }

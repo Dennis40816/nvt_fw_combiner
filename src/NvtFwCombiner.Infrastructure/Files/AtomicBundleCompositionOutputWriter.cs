@@ -1,3 +1,4 @@
+using Nvt.Core.Files;
 using NvtFwCombiner.Application.Ports;
 
 namespace NvtFwCombiner.Infrastructure.Files;
@@ -71,7 +72,7 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         IEnumerable<ProtectedPathGuard.ProtectedPath>? additionalProtectedPaths = null)
     {
         ArgumentNullException.ThrowIfNull(artifacts);
-        _parentDirectory = FileSystemPathGuard.ResolveExistingRoot(parentDirectory);
+        _parentDirectory = RootedPathGuard.ResolveExistingRoot(parentDirectory);
         AtomicBundlePathRules.EnsureWindowsName(
             folderName,
             "Bundle folder name",

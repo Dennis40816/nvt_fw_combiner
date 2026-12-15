@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
+using Nvt.Core.Launcher.Repository;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Platform.Files;
 
@@ -14,6 +15,7 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 /// <summary>Parent-acquired start lease plus named Windows job for one managed process tree.</summary>
 internal sealed partial class ManagedProcessLifetimeLease : IDisposable
 {
+    internal const string JobNamePrefix = @"Local\NvtFwCombiner.ManagedTree";
     internal const string ContextEnvironment = "NVT_FW_COMBINER_PROCESS_LIFETIME_CONTEXT";
     internal const string HandleEnvironment = "NVT_FW_COMBINER_PROCESS_LIFETIME_HANDLE";
     internal const string JobEnvironment = "NVT_FW_COMBINER_PROCESS_LIFETIME_JOB";
@@ -206,76 +208,6 @@ internal sealed partial class ManagedProcessLifetimeLease : IDisposable
             Marshal.SizeOf<JobExtendedLimitInformation>());
     }
 
-    internal static InheritedManagedProcessLifetimeCapture CaptureInherited(
-        string? statePath,
-        ManagedProcessLifetimeKind kind,
-        bool managedContextAdvertised)
-    {
-        string? context = TakeEnvironment(ContextEnvironment);
-        string? value = TakeEnvironment(HandleEnvironment);
-        string? jobName = TakeEnvironment(JobEnvironment);
-        string? advertisedStatePath = TakeEnvironment(StatePathEnvironment);
-        string? advertisedKind = TakeEnvironment(KindEnvironment);
-        if (context is null && value is null && jobName is null &&
-            advertisedStatePath is null && advertisedKind is null)
-        {
-            return managedContextAdvertised
-                ? InheritedManagedProcessLifetimeCapture.Invalid
-                : InheritedManagedProcessLifetimeCapture.NotInherited;
-        }
-        if (!long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out long rawHandle) ||
-            rawHandle is 0 or -1 ||
-            !OperatingSystem.IsWindows())
-        {
-            return InheritedManagedProcessLifetimeCapture.Invalid;
-        }
-
-#pragma warning disable CA2000 // Ownership transfers to the typed capture or the failure path.
-        var handle = new SafeFileHandle(new IntPtr(rawHandle), ownsHandle: true);
-#pragma warning restore CA2000
-        SafeFileHandle? job = null;
-        FileStream? stream = null;
-        try
-        {
-            _ = SetHandleInformation(handle.DangerousGetHandle(), HandleFlagInherit, flags: 0)
-                ? true
-                : throw new Win32Exception(Marshal.GetLastPInvokeError());
-            string? normalizedStatePath = TryNormalizePath(statePath);
-            if (!string.Equals(context, ContextVersion, StringComparison.Ordinal) ||
-                normalizedStatePath is null ||
-                !string.Equals(TryNormalizePath(advertisedStatePath), normalizedStatePath, PathComparison) ||
-                !string.Equals(advertisedKind, kind.ToString(), StringComparison.Ordinal) ||
-                string.IsNullOrWhiteSpace(jobName) ||
-                !IsExpectedJobName(normalizedStatePath, kind, jobName))
-            {
-                throw new InvalidOperationException("Inherited lifetime metadata is invalid.");
-            }
-            if (!IsExactLeaseHandle(handle, normalizedStatePath + GetSuffix(kind)))
-            {
-                throw new InvalidOperationException("Inherited lifetime lease does not match the managed state path.");
-            }
-            job = OpenJob(jobName, JobObjectAssignProcess | JobObjectQuery);
-            if (job is null || !AssignProcessToJobObject(job.DangerousGetHandle(), GetCurrentProcess()))
-            {
-                throw new Win32Exception(Marshal.GetLastPInvokeError());
-            }
-            stream = new FileStream(handle, FileAccess.ReadWrite);
-            return InheritedManagedProcessLifetimeCapture.Create(stream, job);
-        }
-        catch (Exception exception) when (exception is
-            IOException or UnauthorizedAccessException or ArgumentException or
-            InvalidOperationException or Win32Exception)
-        {
-            stream?.Dispose();
-            job?.Dispose();
-            if (stream is null)
-            {
-                handle.Dispose();
-            }
-            return InheritedManagedProcessLifetimeCapture.Invalid;
-        }
-    }
-
     public void Dispose()
     {
         _stream.Dispose();
@@ -284,7 +216,7 @@ internal sealed partial class ManagedProcessLifetimeLease : IDisposable
 
     private static ManagedProcessLifetimeStatus GetLeaseStatus(string statePath, string suffix)
     {
-        if (!ManagedPathSafety.TryNormalizeExactAbsolutePath(statePath, out string normalizedStatePath))
+        if (!RepositoryPathSafety.TryNormalizeExactAbsolutePath(statePath, out string normalizedStatePath))
         {
             return ManagedProcessLifetimeStatus.Unavailable;
         }
@@ -364,30 +296,12 @@ internal sealed partial class ManagedProcessLifetimeLease : IDisposable
     {
         string identity = FileSystemVersionManagerWriteLease.GetLockPath(statePath) + suffix;
         string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
-        return $"Local\\NvtFwCombiner.ManagedTree.{hash[..32]}";
+        return $"{JobNamePrefix}.{hash[..32]}";
     }
 
     private static string GetBootstrapInvocationJobName(string statePath, string suffix)
     {
         return $"{GetJobName(statePath, suffix)}.Invocation.{Guid.NewGuid():N}";
-    }
-
-    private static bool IsExpectedJobName(
-        string statePath,
-        ManagedProcessLifetimeKind kind,
-        string? jobName)
-    {
-        string expected = GetJobName(statePath, GetSuffix(kind));
-        if (kind != ManagedProcessLifetimeKind.Bootstrap)
-        {
-            return string.Equals(jobName, expected, StringComparison.Ordinal);
-        }
-        const string invocationMarker = ".Invocation.";
-        return jobName is not null &&
-            jobName.StartsWith(expected + invocationMarker, StringComparison.Ordinal) &&
-            jobName.Length == expected.Length + invocationMarker.Length + 32 &&
-            jobName[(expected.Length + invocationMarker.Length)..].All(
-                static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
     }
 
     private static ManagedProcessLifetimeKind GetKind(string suffix)
@@ -412,52 +326,10 @@ internal sealed partial class ManagedProcessLifetimeLease : IDisposable
         };
     }
 
-    private static string? TryNormalizePath(string? path)
-    {
-        try
-        {
-            return string.IsNullOrWhiteSpace(path) ? null : Path.GetFullPath(path);
-        }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
-        {
-            return null;
-        }
-    }
-
-    private static unsafe bool IsExactLeaseHandle(SafeFileHandle handle, string expectedPath)
-    {
-        const int maximumPathLength = 32_768;
-        char* path = stackalloc char[maximumPathLength];
-        uint length = GetFinalPathNameByHandle(handle, path, maximumPathLength, 0);
-        if (length is 0 or >= maximumPathLength)
-        {
-            return false;
-        }
-        const string extendedPrefix = @"\\?\";
-        string actual = new(path, 0, checked((int)length));
-        if (actual.StartsWith(extendedPrefix, StringComparison.Ordinal))
-        {
-            actual = actual[extendedPrefix.Length..];
-        }
-        return string.Equals(Path.GetFullPath(actual), Path.GetFullPath(expectedPath), PathComparison);
-    }
-
-    private static StringComparison PathComparison => OperatingSystem.IsWindows()
-        ? StringComparison.OrdinalIgnoreCase
-        : StringComparison.Ordinal;
-
-    private static string? TakeEnvironment(string key)
-    {
-        string? value = Environment.GetEnvironmentVariable(key);
-        Environment.SetEnvironmentVariable(key, null);
-        return value;
-    }
-
     private const int ErrorFileNotFound = 2;
     private const int JobObjectBasicAccountingInformation = 1;
     private const int JobObjectExtendedLimitInformation = 9;
     private const uint JobObjectLimitKillOnJobClose = 0x00002000;
-    private const uint JobObjectAssignProcess = 0x0001;
     private const uint JobObjectQuery = 0x0004;
 
     [StructLayout(LayoutKind.Sequential)]
@@ -526,10 +398,6 @@ internal sealed partial class ManagedProcessLifetimeLease : IDisposable
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool AssignProcessToJobObject(IntPtr job, IntPtr process);
-
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool QueryInformationJobObject(
         IntPtr job,
         int informationClass,
@@ -548,16 +416,6 @@ internal sealed partial class ManagedProcessLifetimeLease : IDisposable
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool TerminateJobObject(IntPtr job, uint exitCode);
-
-    [LibraryImport("kernel32.dll")]
-    private static partial IntPtr GetCurrentProcess();
-
-    [LibraryImport("kernel32.dll", EntryPoint = "GetFinalPathNameByHandleW", SetLastError = true)]
-    private static unsafe partial uint GetFinalPathNameByHandle(
-        SafeFileHandle file,
-        char* path,
-        uint pathLength,
-        uint flags);
 }
 
 internal enum ManagedProcessLifetimeLeaseAcquisitionOutcome
@@ -567,63 +425,37 @@ internal enum ManagedProcessLifetimeLeaseAcquisitionOutcome
     Unavailable,
 }
 
-/// <summary>Typed inherited lifetime capture held until the managed process exits.</summary>
-internal sealed class InheritedManagedProcessLifetimeCapture : IInheritedManagedProcessLifetimeCapture
-{
-    private readonly IDisposable? _job;
-    private readonly IDisposable? _lease;
-
-    private InheritedManagedProcessLifetimeCapture(
-        InheritedManagedProcessLifetimeOutcome outcome,
-        IDisposable? lease,
-        IDisposable? job)
-    {
-        Outcome = outcome;
-        _lease = lease;
-        _job = job;
-    }
-
-    /// <summary>Gets the exact inherited-context classification.</summary>
-    public InheritedManagedProcessLifetimeOutcome Outcome { get; }
-
-    internal static InheritedManagedProcessLifetimeCapture NotInherited { get; } =
-        new(InheritedManagedProcessLifetimeOutcome.NotInherited, null, null);
-    internal static InheritedManagedProcessLifetimeCapture Invalid { get; } =
-        new(InheritedManagedProcessLifetimeOutcome.InvalidInheritedContext, null, null);
-
-    internal static InheritedManagedProcessLifetimeCapture Create(IDisposable lease, IDisposable job)
-    {
-        return new(InheritedManagedProcessLifetimeOutcome.Captured, lease, job);
-    }
-
-    /// <inheritdoc />
-    public void Dispose()
-    {
-        _lease?.Dispose();
-        _job?.Dispose();
-    }
-}
-
-/// <summary>Consumes inherited managed-tree lifetime context at process entry.</summary>
+/// <summary>Consumes the inherited lifetime under NFC's exact process protocol.</summary>
 public static class InheritedManagedProcessLifetime
 {
+    internal static Nvt.Core.Launcher.Contracts.LauncherProtocolNames ProtocolNames { get; } = new(
+        AnonymousPipeManagedApplicationProcess.ReadyPipeHandleEnvironment,
+        AnonymousPipeManagedApplicationProcess.ExpectedVersionEnvironment,
+        AnonymousPipeManagedLauncherProcess.ReadyPipeHandleEnvironment,
+        AnonymousPipeManagedLauncherProcess.ExpectedReadyEnvironment,
+        AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment,
+        BootstrapStartGate.ContextEnvironment,
+        BootstrapStartGate.HandleEnvironment,
+        ManagedProcessLifetimeLease.ContextEnvironment,
+        ManagedProcessLifetimeLease.HandleEnvironment,
+        ManagedProcessLifetimeLease.JobEnvironment,
+        ManagedProcessLifetimeLease.StatePathEnvironment,
+        ManagedProcessLifetimeLease.KindEnvironment,
+        InheritedManagedBootstrapIdentityContext.EnvironmentName);
+
+    private static readonly Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetime Lifetime =
+        new(ProtocolNames, ManagedProcessLifetimeLease.JobNamePrefix);
+
     /// <summary>Reports whether any lifetime field advertises a managed parent context.</summary>
     public static bool IsContextAdvertised()
     {
-        return Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment) is not null ||
-               Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.HandleEnvironment) is not null ||
-               Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.JobEnvironment) is not null ||
-               Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.StatePathEnvironment) is not null ||
-               Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.KindEnvironment) is not null;
+        return Lifetime.IsContextAdvertised();
     }
 
     /// <summary>Reports whether the Desktop READY channel advertises managed startup.</summary>
     public static bool IsApplicationReadyContextAdvertised()
     {
-        return Environment.GetEnvironmentVariable(
-                   AnonymousPipeManagedApplicationProcess.ReadyPipeHandleEnvironment) is not null ||
-               Environment.GetEnvironmentVariable(
-                   AnonymousPipeManagedApplicationProcess.ExpectedVersionEnvironment) is not null;
+        return Lifetime.IsApplicationReadyContextAdvertised();
     }
 
     /// <summary>Captures and classifies the inherited lifetime context.</summary>
@@ -632,6 +464,18 @@ public static class InheritedManagedProcessLifetime
         ManagedProcessLifetimeKind kind,
         bool managedContextAdvertised)
     {
-        return ManagedProcessLifetimeLease.CaptureInherited(statePath, kind, managedContextAdvertised);
+        return new CaptureResult(Lifetime.Capture(
+            statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)kind, managedContextAdvertised));
+    }
+
+    private sealed class CaptureResult(
+        Nvt.Core.Launcher.Transport.IInheritedManagedProcessLifetimeCapture capture) : IInheritedManagedProcessLifetimeCapture
+    {
+        public InheritedManagedProcessLifetimeOutcome Outcome => (InheritedManagedProcessLifetimeOutcome)capture.Outcome;
+
+        public void Dispose()
+        {
+            capture.Dispose();
+        }
     }
 }

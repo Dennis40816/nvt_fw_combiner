@@ -35,6 +35,7 @@
       LogicalName="NvtFwCombiner.VersionManagement.Infrastructure.Contracts.managed-setup-transaction-v1.schema.json" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="NvtFwCombiner.Application.Tests" />
     <InternalsVisibleTo Include="NvtFwCombiner.Bootstrap" />
     <InternalsVisibleTo Include="NvtFwCombiner.Infrastructure.Tests" />
     <InternalsVisibleTo Include="NvtFwCombiner.ReadyProbe" />

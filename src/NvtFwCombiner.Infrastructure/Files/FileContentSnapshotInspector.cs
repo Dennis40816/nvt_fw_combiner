@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+using Nvt.Core.Files;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Ports;
 
@@ -21,10 +21,7 @@ public sealed class FileContentSnapshotInspector
     public FileContentSnapshotInspector(IEnumerable<string> allowedRoots)
     {
         ArgumentNullException.ThrowIfNull(allowedRoots);
-        _allowedRoots =
-        [
-            .. allowedRoots.Select(FileSystemPathGuard.ResolveExistingRoot),
-        ];
+        _allowedRoots = [.. allowedRoots.Select(RootedPathGuard.ResolveExistingRoot)];
         if (_allowedRoots.Length == 0)
         {
             throw new ArgumentException(
@@ -40,46 +37,29 @@ public sealed class FileContentSnapshotInspector
         CancellationToken cancellationToken,
         SelectedFileContentInspectionMode mode = SelectedFileContentInspectionMode.CaptureBytes)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
-        ValidateMode(mode);
-        cancellationToken.ThrowIfCancellationRequested();
-        string fullPath = Path.GetFullPath(selectedPath);
-        string path = FileSystemPathGuard.ResolveExistingFileUnderRoots(
-            fullPath,
-            _allowedRoots ?? [FileSystemPathGuard.ResolveExistingRoot(Path.GetDirectoryName(fullPath)!)]);
-        await using var stream = new FileStream(
-            path,
-            new FileStreamOptions
-            {
-                Mode = FileMode.Open,
-                Access = FileAccess.Read,
-                // The exact-length read and the hash detect a change, so an identity check does not need a write lock.
-                Share = mode == SelectedFileContentInspectionMode.IdentityOnly
-                    ? FileShare.ReadWrite | FileShare.Delete
-                    : FileShare.Read,
-                Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
-                BufferSize = 64 * 1024,
-            });
-        long observedLength = stream.Length;
-        if (observedLength > maximumBytes)
+        BoundedReadResult result = await TranslateReadAsync(BoundedFileReader.ReadFileAsync(
+            selectedPath, _allowedRoots, maximumBytes, (FileCaptureMode)mode, cancellationToken)).ConfigureAwait(false);
+        return new SelectedFileContentInspection(
+            new FileStamp(result.Length, Convert.ToHexStringLower(result.Sha256!)),
+            Path.GetFileName(selectedPath),
+            acceptedBytes: result.Bytes is null ? (ReadOnlyMemory<byte>?)null : new ReadOnlyMemory<byte>(result.Bytes));
+    }
+
+    private static async ValueTask<BoundedReadResult> TranslateReadAsync(ValueTask<BoundedReadResult> read)
+    {
+        try
+        {
+            return await read.ConfigureAwait(false);
+        }
+        catch (FileSizeLimitExceededException error)
         {
             throw new SelectedFileSizeLimitExceededException(
-                observedLength,
-                maximumBytes);
+                error.ObservedBytes, error.MaximumBytes, error.IsCaptureStorageLimit);
         }
-
-        (byte[]? acceptedBytes, byte[] sha256) = await ReadAndHashExactLengthAsync(
-                stream,
-                observedLength,
-                mode,
-                cancellationToken)
-            .ConfigureAwait(false);
-        return new SelectedFileContentInspection(
-            new FileStamp(
-                observedLength,
-                Convert.ToHexStringLower(sha256)),
-            Path.GetFileName(path),
-            acceptedBytes: acceptedBytes is null ? (ReadOnlyMemory<byte>?)null : new ReadOnlyMemory<byte>(acceptedBytes));
+        catch (FileChangedDuringReadException error)
+        {
+            throw new SelectedFileChangedDuringInspectionException((SelectedFileContentChangeKind)error.ChangeKind);
+        }
     }
 
     /// <summary>
@@ -92,11 +72,7 @@ public sealed class FileContentSnapshotInspector
         CancellationToken cancellationToken)
     {
         (_, byte[] sha256) = await ReadAndHashExactLengthAsync(
-                stream,
-                observedLength,
-                SelectedFileContentInspectionMode.IdentityOnly,
-                cancellationToken)
-            .ConfigureAwait(false);
+            stream, observedLength, SelectedFileContentInspectionMode.IdentityOnly, cancellationToken).ConfigureAwait(false);
         return sha256;
     }
 
@@ -107,79 +83,8 @@ public sealed class FileContentSnapshotInspector
             SelectedFileContentInspectionMode mode,
             CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(stream);
-        ArgumentOutOfRangeException.ThrowIfNegative(observedLength);
-        ValidateMode(mode);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (mode == SelectedFileContentInspectionMode.CaptureBytes && observedLength > Array.MaxLength)
-        {
-            throw new SelectedFileSizeLimitExceededException(
-                observedLength, Array.MaxLength, isCaptureStorageLimit: true);
-        }
-
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        byte[]? acceptedBytes = mode == SelectedFileContentInspectionMode.CaptureBytes
-            ? new byte[checked((int)observedLength)]
-            : null;
-        byte[] buffer = new byte[64 * 1024];
-        long offset = 0;
-        while (offset < observedLength)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            int requested = (int)Math.Min(buffer.Length, checked(observedLength - offset));
-            Memory<byte> destination = acceptedBytes is null
-                ? buffer.AsMemory(0, requested)
-                : acceptedBytes.AsMemory(checked((int)offset), requested);
-            int read = await stream.ReadAsync(
-                    destination,
-                    cancellationToken)
-                .ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (read == 0)
-            {
-                throw new SelectedFileChangedDuringInspectionException(
-                    SelectedFileContentChangeKind.ShortRead);
-            }
-
-            hash.AppendData(destination.Span[..read]);
-            offset = checked(offset + read);
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-        int trailingRead = await stream.ReadAsync(
-                buffer.AsMemory(0, 1),
-                cancellationToken)
-            .ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (trailingRead != 0)
-        {
-            throw new SelectedFileChangedDuringInspectionException(SelectedFileContentChangeKind.Growth);
-        }
-        if (stream.CanSeek)
-        {
-            long finalLength = stream.Length;
-            if (finalLength != observedLength)
-            {
-                throw new SelectedFileChangedDuringInspectionException(
-                    finalLength < observedLength
-                        ? SelectedFileContentChangeKind.Shrinkage
-                        : SelectedFileContentChangeKind.Growth);
-            }
-            if (stream.Position != observedLength)
-            {
-                throw new SelectedFileChangedDuringInspectionException(
-                    SelectedFileContentChangeKind.PositionChanged);
-            }
-        }
-        return (acceptedBytes, hash.GetHashAndReset());
-    }
-
-    private static void ValidateMode(SelectedFileContentInspectionMode mode)
-    {
-        if (mode is not (SelectedFileContentInspectionMode.IdentityOnly or
-            SelectedFileContentInspectionMode.CaptureBytes))
-        {
-            throw new ArgumentOutOfRangeException(nameof(mode));
-        }
+        BoundedReadResult result = await TranslateReadAsync(BoundedFileReader.ReadAndHashAsync(
+            stream, observedLength, (FileCaptureMode)mode, cancellationToken)).ConfigureAwait(false);
+        return (result.Bytes, result.Sha256!);
     }
 }

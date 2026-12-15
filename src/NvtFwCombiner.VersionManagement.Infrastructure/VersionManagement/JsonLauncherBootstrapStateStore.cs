@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.IO;
 using NvtFwCombiner.Application.VersionManagement;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
@@ -87,11 +88,7 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
             {
                 return new(LauncherBootstrapStateSaveIssue.Unavailable);
             }
-            await DurableJsonStateFileWriter.WriteAsync(
-                _path,
-                bytes,
-                "Launcher state has no parent directory.",
-                cancellationToken).ConfigureAwait(false);
+            await AtomicOutput.WriteBytesAsync(_path, bytes, cancellationToken).ConfigureAwait(false);
             return new(LauncherBootstrapStateSaveIssue.None);
         }
         catch (OperationCanceledException)

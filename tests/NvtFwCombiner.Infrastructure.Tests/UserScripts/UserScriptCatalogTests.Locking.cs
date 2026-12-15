@@ -1,9 +1,9 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.IO.Pipes;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.Application.UserScripts;
-using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.UserScripts;
 
 namespace NvtFwCombiner.Infrastructure.Tests.UserScripts;

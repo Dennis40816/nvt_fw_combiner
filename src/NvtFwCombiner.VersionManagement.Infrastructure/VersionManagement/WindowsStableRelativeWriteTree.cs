@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Win32.SafeHandles;
+using Nvt.Core.Files.Windows;
 using NvtFwCombiner.Platform.Files;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
@@ -155,7 +156,7 @@ internal sealed class WindowsStableRelativeWriteRoot : IDisposable
         bool allowWriteShare,
         out SafeFileHandle handle)
     {
-        return WindowsNoFollowPath.CreateRelative(
+        return WindowsFileHandles.CreateRelative(
             parent,
             name,
             WindowsNoFollowPath.NativeMethods.ListDirectory |
@@ -178,7 +179,7 @@ internal sealed class WindowsStableRelativeWriteRoot : IDisposable
         string name,
         out SafeFileHandle handle)
     {
-        return WindowsNoFollowPath.CreateRelative(
+        return WindowsFileHandles.CreateRelative(
             parent,
             name,
             WindowsNoFollowPath.NativeMethods.ListDirectory |
@@ -201,7 +202,7 @@ internal sealed class WindowsStableRelativeWriteRoot : IDisposable
         string name,
         out SafeFileHandle handle)
     {
-        return WindowsNoFollowPath.CreateRelative(
+        return WindowsFileHandles.CreateRelative(
             parent,
             name,
             WindowsNoFollowPath.NativeMethods.ListDirectory |
@@ -507,7 +508,7 @@ internal sealed class WindowsStableRelativeWriteTree : IDisposable
         string name,
         out SafeFileHandle handle)
     {
-        return WindowsNoFollowPath.CreateRelative(
+        return WindowsFileHandles.CreateRelative(
             parent,
             name,
             WindowsNoFollowPath.NativeMethods.WriteData |

@@ -1,3 +1,4 @@
+using Nvt.Core.Files;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain;
 
@@ -16,7 +17,7 @@ public sealed partial class AtomicFileCompositionOutputWriter : ICompositionOutp
     /// <summary>Creates an atomic output writer constrained to one output directory.</summary>
     public AtomicFileCompositionOutputWriter(string outputDirectory, bool overwrite = false)
     {
-        _outputRoot = FileSystemPathGuard.ResolveRoot(outputDirectory);
+        _outputRoot = RootedPathGuard.ResolveRoot(outputDirectory);
         _overwrite = overwrite;
     }
 
@@ -26,7 +27,7 @@ public sealed partial class AtomicFileCompositionOutputWriter : ICompositionOutp
         ReadOnlyMemory<byte> outputBytes,
         CancellationToken cancellationToken)
     {
-        string destinationPath = FileSystemPathGuard.ResolveFileNameUnderRoot(fileName, _outputRoot);
+        string destinationPath = RootedPathGuard.ResolveFileNameUnderRoot(fileName, _outputRoot);
         string tempPath = TemporaryPath();
         try
         {
