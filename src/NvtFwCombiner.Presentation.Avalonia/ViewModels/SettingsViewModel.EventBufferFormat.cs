@@ -65,12 +65,6 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
 
     public string RecognitionValueLabel => _textProvider().EventBufferFormatRecognitionValueLabel;
 
-    public string IdentityHint => _textProvider().EventBufferFormatIdentityHint;
-
-    public string AliasHint => _textProvider().EventBufferFormatAliasHint;
-
-    public string RecognitionValuesHint => _textProvider().EventBufferFormatRecognitionValuesHint;
-
     [RelayCommand(CanExecute = nameof(CanEditRecognitionValues))]
     private void BeginAddRecognitionValue()
     {
@@ -130,9 +124,6 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
         OnPropertyChanged(nameof(AddRecognitionValueLabel));
         OnPropertyChanged(nameof(RemoveRecognitionValueLabel));
         OnPropertyChanged(nameof(RecognitionValueLabel));
-        OnPropertyChanged(nameof(IdentityHint));
-        OnPropertyChanged(nameof(AliasHint));
-        OnPropertyChanged(nameof(RecognitionValuesHint));
         if (!string.IsNullOrEmpty(RecognitionValueValidationMessage))
         {
             RecognitionValueValidationMessage = _textProvider().EventBufferFormatInvalidHexLabel;
