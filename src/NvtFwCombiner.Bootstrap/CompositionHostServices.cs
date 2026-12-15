@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Nvt.Core.Processes;
+using ManagedInstallationLayout = Nvt.Core.Launcher.Integration.ManagedInstallationLayout;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
