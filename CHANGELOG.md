@@ -131,10 +131,10 @@ General Replace has been retired from the application, capability catalog and fi
 - Verification: Existing tests cover library settings, interpreter configuration, missing-interpreter recovery and run-specific consent.
 - Limitations: Library configuration does not mean that the Desktop build screen can execute those scripts; that connection is not included in this entry.
 
-#### 12. Saved Rule inspection and General Merge command changes
+#### 12. Saved Rule inspection and Customized Merge command changes
 
-- Before → After: General Merge Preview and Build (`general-merge preview` and `general-merge build`) no longer accept `--rule` or `--slot`. Use `--size`, optional `--fill` and explicit `--mapping` values. `saved-rule validate` and `saved-rule mappings` no longer accept the 1.2.1 NT51926 General Replace parent. Reports use new composition identifiers and, for AB format information, a new source hash. Adjust report comparisons in your automation.
-- Affected: Saved Rule v2 inspection, General Merge commands and automated comparisons of report identifiers.
+- Before → After: Customized Merge Preview and Build (`customized-merge preview` and `customized-merge build`) no longer accept `--rule` or `--slot`. Use `--size`, optional `--fill` and explicit `--mapping` values. `saved-rule validate` and `saved-rule mappings` no longer accept the 1.2.1 NT51926 General Replace parent. Reports use new composition identifiers and, for AB format information, a new source hash. Adjust report comparisons in your automation.
+- Affected: Saved Rule v2 inspection, Customized Merge commands and automated comparisons of report identifiers.
 - Support status: A saved rule cannot grant support to an unsupported IC or operation.
 - Compatibility: No automatic rule conversion is provided. A recreated rule uses the current built-in data.
 - Verification: Existing tests cover refusal of old references and the current report identifiers.
