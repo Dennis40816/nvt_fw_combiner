@@ -13,6 +13,15 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 /// <summary>Retains NFC trust and persistence ports while supplying Core-typed dependencies.</summary>
 internal static class CoreExperienceDependencies
 {
+    // Core borrows this projection through startup; the NFC caller retains the source lease's lifetime.
+    internal sealed class ExecutableLease(A.IManagedExecutableLaunchLease source) : C.IManagedExecutableLaunchLease
+    {
+        public string ExecutablePath => source.ExecutablePath;
+        public string WorkingDirectory => source.WorkingDirectory;
+        public bool TryValidateForStart() => source.TryValidateForStart();
+        public void Dispose() => source.Dispose();
+    }
+
     internal sealed class StateStore(
         A.IVersionManagerStateStore source, CoreExperienceTranslation translation,
         Func<TimeSpan, CancellationToken, ValueTask<P.VersionManagerWriteLeaseResult>> acquireWriter)

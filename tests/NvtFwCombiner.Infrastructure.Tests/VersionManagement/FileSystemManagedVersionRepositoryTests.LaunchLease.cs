@@ -28,14 +28,14 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         Assert.True(acquired.IsAcquired, acquired.Issue.ToString());
         string unexpected = Path.Combine(managedRoot, "versions", "0.10.6", "late.dll");
         var process = new AnonymousPipeManagedApplicationProcess(
-            workspace.PathFor("state/version-manager.v1.json"),
-            ManagedProcessTermination.Instance,
-            beforeStartValidation: _ => File.WriteAllText(unexpected, "foreign"));
+            workspace.PathFor("state/version-manager.v1.json"));
 
+        using var validatingLease = new ValidationCallbackExecutableLease(
+            acquired.Lease!, () => File.WriteAllText(unexpected, "foreign"));
         ManagedProcessStartResult started = await process.StartUntilReadyAsync(
             managedRoot,
             installed.Admission!.Version,
-            acquired.Lease!,
+            validatingLease,
             TimeSpan.FromSeconds(1),
             TestContext.Current.CancellationToken);
 
