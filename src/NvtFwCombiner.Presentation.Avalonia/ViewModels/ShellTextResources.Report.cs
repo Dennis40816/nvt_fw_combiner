@@ -5,175 +5,100 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ShellTextResources
 {
-    public string RunDateColumn => SelectLanguage("Run date ↓", "執行日期 ↓");
-    public string RunTypeColumn => SelectLanguage("Type", "執行類型");
-    public string RunResultColumn => SelectLanguage("Result", "結果");
-    public string RunIssuesColumn => SelectLanguage("Issues", "問題數");
-    public string RunReportsSelectHint => SelectLanguage("Select a report to view details", "選取報告以檢視詳細內容");
-    public string LoadRunReportLabel => SelectLanguage("Load report", "載入報告");
-    public string BackToRunReportsLabel => SelectLanguage("Run reports", "執行報告");
+    public string RunDateColumn => Get(nameof(RunDateColumn));
+    public string RunTypeColumn => Get(nameof(RunTypeColumn));
+    public string RunResultColumn => Get("ResultLabel");
+    public string RunIssuesColumn => Get(nameof(RunIssuesColumn));
+    public string RunReportsSelectHint => Get(nameof(RunReportsSelectHint));
+    public string LoadRunReportLabel => Get(nameof(LoadRunReportLabel));
+    public string BackToRunReportsLabel => Get("RunReportsLabel");
+
     public string GetRunReportCount(int count)
     {
-        return SelectLanguage(
-            FormattableString.Invariant($"{count} report(s)"),
-            FormattableString.Invariant($"{count} 筆報告"));
+        return FormatInvariant("RunReportCount", count);
     }
-    public string DeleteHistoryTitle => SelectLanguage("Delete this report?", "刪除這筆報告？");
-    public string DeleteHistoryDetail => SelectLanguage("Review this report's date, type, and IC before removing its history entry.", "請核對此報告的日期、類型與 IC，再移除歷史紀錄。");
-    public string DeleteHistoryConfirmLabel => SelectLanguage("Delete", "刪除");
-    public string ClearHistoryTitle => SelectLanguage("Clear all reports?", "清除全部報告？");
-    public string ClearHistoryDetail => SelectLanguage("This removes all history entries. Report files and output files are not deleted.", "只移除全部歷史紀錄。報告檔與輸出檔不會刪除。");
 
-    public string ReportToastTitle { get; private init; } = string.Empty;
-
-    public string ReplaceSelectionTitle { get; private init; } = string.Empty;
-
-    public string CloseSelectionTooltip { get; private init; } = string.Empty;
-
-    public string SelectedReplacementsTitle { get; private init; } = string.Empty;
-
-    public string RequiredBeforeBuildTitle { get; private init; } = string.Empty;
-
-    public string CloseLabel { get; private init; } = string.Empty;
-
-    public string SaveReportLabel { get; private init; } = string.Empty;
-
-    public string BuildCompletedTitle { get; private init; } = string.Empty;
-    public string LatestOutputOpenFolderLabel { get; private init; } = string.Empty;
-
-    public string LatestOutputActionLabel { get; private init; } = string.Empty;
-
-    public string FileRevealFailedTitle { get; private init; } = string.Empty;
-
-    public string FileRevealFailedDetail { get; private init; } = string.Empty;
-
-    public string CloseReportTooltip { get; private init; } = string.Empty;
-
-    public string ReportHistoryTitle { get; private init; } = string.Empty;
-
-    public string BackToReportLabel { get; private init; } = string.Empty;
-
-    public string ClearAllLabel { get; private init; } = string.Empty;
-
-    public string ClearHistoryLabel { get; private init; } = string.Empty;
-
-    public string ClearHistoryTooltip { get; private init; } = string.Empty;
-
-    public string NoReportHistoryLabel { get; private init; } = string.Empty;
-
-    public string RunLabel { get; private init; } = string.Empty;
-
-    public string OutputLabel { get; private init; } = string.Empty;
-
-    public string RunResultReportReadyLabel { get; private init; } = string.Empty;
-
-    public string PrimaryReasonLabel { get; private init; } = string.Empty;
-
-    public string FailedStepLabel { get; private init; } = string.Empty;
-
-    public string OutputImpactLabel { get; private init; } = string.Empty;
-
-    public string NextActionLabel { get; private init; } = string.Empty;
-
-    public string ChangeReviewTitle { get; private init; } = string.Empty;
-
-    public string EvidenceTitle { get; private init; } = string.Empty;
-
-    public string TraceLabel { get; private init; } = string.Empty;
-
-    public string ReportTabInputs { get; private init; } = string.Empty;
-
-    public string ReportTabChanges { get; private init; } = string.Empty;
-
-    public string ReportTabOperations { get; private init; } = string.Empty;
-
-    public string ReportTabPostbuild { get; private init; } = string.Empty;
-
-    public string ReportTabIssues { get; private init; } = string.Empty;
-
-    public string ReportTabRaw { get; private init; } = string.Empty;
-
-    public string RawReportTitle { get; private init; } = string.Empty;
-
-    public string RawReportDetail { get; private init; } = string.Empty;
-
-    public string RunMetadataTitle { get; private init; } = string.Empty;
-
-    public string ReportFileLabel { get; private init; } = string.Empty;
-
-    public string FileLabel { get; private init; } = string.Empty;
-
-    public string SizeLabel { get; private init; } = string.Empty;
-
-    public string StateLabel { get; private init; } = string.Empty;
-
-    public string StatusLabel { get; private init; } = string.Empty;
-
-    public string ArtifactPathLabel { get; private init; } = string.Empty;
-
-    public string InputsAndHashesTitle { get; private init; } = string.Empty;
-
-    public string EmptyInputsMessage { get; private init; } = string.Empty;
-
-    public string EmptyByteChangesMessage { get; private init; } = string.Empty;
-
-    public string HexDiffViewportTitle { get; private init; } = string.Empty;
-
-    public string HexDiffShowOriginalRowsLabel { get; private init; } = string.Empty;
-
-    public string HexDiffOriginalRowLabel { get; private init; } = string.Empty;
-
-    public string HexDiffRangeScrollAutomationName { get; private init; } = string.Empty;
-
-    public string HexDiffRangeNavigatorTitle { get; private init; } = string.Empty;
-
-    public string HexDiffRangeNavigatorDetail { get; private init; } = string.Empty;
-
-    public string HexDiffResizeAutomationName { get; private init; } = string.Empty;
-
-    public string HexDiffWhyLabel { get; private init; } = string.Empty;
-
-    public string BinInspectorRangeScrollAutomationName { get; private init; } = string.Empty;
-
-    public string RangeLabel { get; private init; } = string.Empty;
-
-    public string ResultLabel { get; private init; } = string.Empty;
-
-    public string DetailLabel { get; private init; } = string.Empty;
-
-    public string ChangedRangesTitle { get; private init; } = string.Empty;
-
-    public string EmptyOperationsMessage { get; private init; } = string.Empty;
-
-    public string OperationStepsTitle { get; private init; } = string.Empty;
-
-    public string KindLabel { get; private init; } = string.Empty;
-
-    public string SourceLabel { get; private init; } = string.Empty;
-
-    public string EmptyPostbuildMessage { get; private init; } = string.Empty;
-
-    public string HeaderRefreshTraceTitle { get; private init; } = string.Empty;
-
-    public string EmptyIssuesMessage { get; private init; } = string.Empty;
-
-    public string NoActionRequiredTitle { get; private init; } = string.Empty;
-
-    public string IssuesAndWarningsTitle { get; private init; } = string.Empty;
-
-    public string RangeTableTitle { get; private init; } = string.Empty;
-
-    public string AddressSpaceLabel { get; private init; } = string.Empty;
-
-    public string CopyCommandTooltip { get; private init; } = string.Empty;
-
-    public string CopyRawReportTooltip { get; private init; } = string.Empty;
-
-    public string ReportCopyFailedTitle { get; private init; } = string.Empty;
-
-    public string ReportCopyFailedDetail { get; private init; } = string.Empty;
-
-    public string DeleteReportTooltip { get; private init; } = string.Empty;
+    public string DeleteHistoryTitle => Get(nameof(DeleteHistoryTitle));
+    public string DeleteHistoryDetail => Get(nameof(DeleteHistoryDetail));
+    public string DeleteHistoryConfirmLabel => Get("DeleteLabel");
+    public string ClearHistoryTitle => Get(nameof(ClearHistoryTitle));
+    public string ClearHistoryDetail => Get(nameof(ClearHistoryDetail));
+    public string ReportToastTitle => Get(nameof(ReportToastTitle));
+    public string ReplaceSelectionTitle => Get(nameof(ReplaceSelectionTitle));
+    public string CloseSelectionTooltip => Get(nameof(CloseSelectionTooltip));
+    public string SelectedReplacementsTitle => Get(nameof(SelectedReplacementsTitle));
+    public string RequiredBeforeBuildTitle => Get(nameof(RequiredBeforeBuildTitle));
+    public string CloseLabel => Get(nameof(CloseLabel));
+    public string SaveReportLabel => Get(nameof(SaveReportLabel));
+    public string BuildCompletedTitle => Get(nameof(BuildCompletedTitle));
+    public string LatestOutputOpenFolderLabel => Get(nameof(LatestOutputOpenFolderLabel));
+    public string LatestOutputActionLabel => Get(nameof(LatestOutputActionLabel));
+    public string FileRevealFailedTitle => Get(nameof(FileRevealFailedTitle));
+    public string FileRevealFailedDetail => Get(nameof(FileRevealFailedDetail));
+    public string CloseReportTooltip => Get(nameof(CloseReportTooltip));
+    public string ReportHistoryTitle => Get("RunReportsLabel");
+    public string BackToReportLabel => Get(nameof(BackToReportLabel));
+    public string ClearAllLabel => Get(nameof(ClearAllLabel));
+    public string ClearHistoryLabel => Get(nameof(ClearHistoryLabel));
+    public string ClearHistoryTooltip => Get(nameof(ClearHistoryTooltip));
+    public string NoReportHistoryLabel => Get(nameof(NoReportHistoryLabel));
+    public string RunLabel => Get(nameof(RunLabel));
+    public string OutputLabel => Get(nameof(OutputLabel));
+    public string RunResultReportReadyLabel => Get(nameof(RunResultReportReadyLabel));
+    public string PrimaryReasonLabel => Get(nameof(PrimaryReasonLabel));
+    public string FailedStepLabel => Get(nameof(FailedStepLabel));
+    public string OutputImpactLabel => Get(nameof(OutputImpactLabel));
+    public string NextActionLabel => Get(nameof(NextActionLabel));
+    public string ChangeReviewTitle => Get(nameof(ChangeReviewTitle));
+    public string EvidenceTitle => Get(nameof(EvidenceTitle));
+    public string TraceLabel => Get(nameof(TraceLabel));
+    public string ReportTabInputs => Get(nameof(ReportTabInputs));
+    public string ReportTabChanges => Get(nameof(ReportTabChanges));
+    public string ReportTabOperations => Get(nameof(ReportTabOperations));
+    public string ReportTabPostbuild => Get(nameof(ReportTabPostbuild));
+    public string ReportTabIssues => Get("IssuesLabel");
+    public string ReportTabRaw => Get(nameof(ReportTabRaw));
+    public string RawReportTitle => Get(nameof(RawReportTitle));
+    public string RawReportDetail => Get(nameof(RawReportDetail));
+    public string RunMetadataTitle => Get(nameof(RunMetadataTitle));
+    public string ReportFileLabel => Get(nameof(ReportFileLabel));
+    public string FileLabel => Get(nameof(FileLabel));
+    public string SizeLabel => Get(nameof(SizeLabel));
+    public string StateLabel => Get(nameof(StateLabel));
+    public string StatusLabel => Get(nameof(StatusLabel));
+    public string ArtifactPathLabel => Get(nameof(ArtifactPathLabel));
+    public string InputsAndHashesTitle => Get("InputFilesTitle");
+    public string EmptyInputsMessage => Get(nameof(EmptyInputsMessage));
+    public string EmptyByteChangesMessage => Get(nameof(EmptyByteChangesMessage));
+    public string HexDiffViewportTitle => Get(nameof(HexDiffViewportTitle));
+    public string HexDiffShowOriginalRowsLabel => Get(nameof(HexDiffShowOriginalRowsLabel));
+    public string HexDiffOriginalRowLabel => Get(nameof(HexDiffOriginalRowLabel));
+    public string HexDiffRangeScrollAutomationName => Get(nameof(HexDiffRangeScrollAutomationName));
+    public string HexDiffRangeNavigatorTitle => Get(nameof(HexDiffRangeNavigatorTitle));
+    public string HexDiffRangeNavigatorDetail => Get(nameof(HexDiffRangeNavigatorDetail));
+    public string HexDiffResizeAutomationName => Get(nameof(HexDiffResizeAutomationName));
+    public string HexDiffWhyLabel => Get(nameof(HexDiffWhyLabel));
+    public string BinInspectorRangeScrollAutomationName => Get(nameof(BinInspectorRangeScrollAutomationName));
+    public string RangeLabel => Get(nameof(RangeLabel));
+    public string ResultLabel => Get(nameof(ResultLabel));
+    public string DetailLabel => Get(nameof(DetailLabel));
+    public string ChangedRangesTitle => Get(nameof(ChangedRangesTitle));
+    public string EmptyOperationsMessage => Get(nameof(EmptyOperationsMessage));
+    public string OperationStepsTitle => Get(nameof(OperationStepsTitle));
+    public string KindLabel => Get(nameof(KindLabel));
+    public string SourceLabel => Get(nameof(SourceLabel));
+    public string EmptyPostbuildMessage => Get(nameof(EmptyPostbuildMessage));
+    public string HeaderRefreshTraceTitle => Get(nameof(HeaderRefreshTraceTitle));
+    public string EmptyIssuesMessage => Get(nameof(EmptyIssuesMessage));
+    public string NoActionRequiredTitle => Get(nameof(NoActionRequiredTitle));
+    public string IssuesAndWarningsTitle => Get(nameof(IssuesAndWarningsTitle));
+    public string RangeTableTitle => Get(nameof(RangeTableTitle));
+    public string AddressSpaceLabel => Get(nameof(AddressSpaceLabel));
+    public string CopyCommandTooltip => Get(nameof(CopyCommandTooltip));
+    public string CopyRawReportTooltip => Get(nameof(CopyRawReportTooltip));
+    public string ReportCopyFailedTitle => Get(nameof(ReportCopyFailedTitle));
+    public string ReportCopyFailedDetail => Get(nameof(ReportCopyFailedDetail));
+    public string DeleteReportTooltip => Get(nameof(DeleteReportTooltip));
 }
 
 #pragma warning restore CS1591

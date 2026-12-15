@@ -12,9 +12,7 @@ internal static class PrerequisiteReasonText
     {
         return reason == InputSelectionPrerequisiteReason.CommonFirmwareVersion
             ? Waiting(text, inputLabel, "Common FW Version",
-                text.SelectLanguage(
-                    $"This IC has one map for each Common FW version. Load {inputLabel} so the app can read the Common FW Version in its FWConfig and pick the map.",
-                    $"這顆 IC 依 Common FW 版本使用不同的 map。請先載入 {inputLabel}，程式會讀取其中 FWConfig 的 Common FW Version 來選 map。"))
+                text.Format("PrerequisiteCommonFwVersion", inputLabel))
             : null;
     }
 
@@ -23,14 +21,12 @@ internal static class PrerequisiteReasonText
     {
         return fieldId == FirmwareConfigGeneralParametersFacts.ObservedIcCountFieldId
             ? Waiting(text, inputLabel, "IC Count",
-                text.SelectLanguage(
-                    $"The DP version sits in a different place for one IC and for cascaded ICs. Load {inputLabel} so the app can read the IC Count in its FWConfig.",
-                    $"單顆 IC 與 cascade 的 DP 版本位置不同。請先載入 {inputLabel}，程式會讀取其中 FWConfig 的 IC Count。"))
+                text.Format("PrerequisiteDpVersion", inputLabel))
             : null;
     }
 
     private static (string Label, string Detail) Waiting(ShellTextResources text, string inputLabel, string fact, string detail)
     {
-        return (text.SelectLanguage($"Waiting for {inputLabel}: {fact}", $"等待 {inputLabel}：{fact}"), detail);
+        return (text.Format("PrerequisiteWaiting", inputLabel, fact), detail);
     }
 }

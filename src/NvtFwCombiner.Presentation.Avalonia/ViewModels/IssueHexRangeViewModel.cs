@@ -47,17 +47,13 @@ internal sealed class IssueHexRangeViewModel : HexRangeViewModel
         {
             if (!HasMissingBytes) { return string.Empty; }
             string missing = MergeIssueText.Range(new ByteRange(checked(Range.Start + PresentBytes), MissingBytes));
-            return Text.Language == ShellLanguage.ChineseTraditional
-                ? FormattableString.Invariant($"{missing} 缺少：{MissingBytes:N0} bytes 超出檔案結尾。")
-                : FormattableString.Invariant($"{missing} is missing: {MissingBytes:N0} bytes past the end of the file.");
+            return Text.FormatInvariant("IssueHexMissingBytes", missing, MissingBytes);
         }
     }
 
-    public string Summary => Text.Language == ShellLanguage.ChineseTraditional
-        ? FormattableString.Invariant($"唯讀 · {PresentBytes:N0} / {Range.Length:N0} bytes")
-        : FormattableString.Invariant($"Read-only · {PresentBytes:N0} of {Range.Length:N0} bytes");
+    public string Summary => Text.FormatInvariant("IssueHexSummary", PresentBytes, Range.Length);
 
-    public string EndOfFileLabel => Text.SelectLanguage("End of file", "檔案結尾");
+    public string EndOfFileLabel => Text.Get("IssueHexEndOfFile");
 
     public override string SelectedByteAccessibleLabel
     {
@@ -67,9 +63,7 @@ internal sealed class IssueHexRangeViewModel : HexRangeViewModel
                 ? FormattableString.Invariant($"{FormatAddress(address)}: 0x{Capture.Bytes.Span[(int)address]:X2}") : string.Empty;
             if (!HasMissingBytes) { return selected; }
 
-            string absent = Text.Language == ShellLanguage.ChineseTraditional
-                ? FormattableString.Invariant($"缺少 {MissingBytes:N0} bytes")
-                : FormattableString.Invariant($"{MissingBytes:N0} missing bytes");
+            string absent = Text.FormatInvariant("IssueHexMissingByteCount", MissingBytes);
             string eof = $"{EndOfFileLabel} {FormatAddress(Capture.Bytes.Length)} · {absent}";
             return selected.Length == 0 ? eof : $"{selected} · {eof}";
         }
