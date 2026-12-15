@@ -61,11 +61,11 @@ public sealed partial class MainWindow
         {
             IReadOnlyList<IStorageFile> files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = viewModel.Text.SelectLanguage("Load run report", "載入執行報告"),
+                Title = viewModel.Text.Get("LoadRunReportTitle"),
                 AllowMultiple = false,
                 FileTypeFilter =
                 [
-                    new FilePickerFileType(viewModel.Text.SelectLanguage("Run report JSON", "執行報告 JSON"))
+                    new FilePickerFileType(viewModel.Text.Get("RunReportJsonFileType"))
                 {
                     Patterns = ["*.json"],
                     MimeTypes = ["application/json"],
@@ -126,7 +126,7 @@ public sealed partial class MainWindow
         if (launchOptions.Issues.Count > 0)
         {
             terminalDiagnostic = string.Join(Environment.NewLine, launchOptions.Issues);
-            reports.LoadReportError("Startup arguments", terminalDiagnostic);
+            reports.LoadReportError(viewModel.Text.Get("ReportStartupArguments"), terminalDiagnostic);
         }
 
         if (launchOptions.ReportPath is { } reportPath)
@@ -146,7 +146,7 @@ public sealed partial class MainWindow
             else
             {
                 terminalDiagnostic = UiLaunchOptions.MissingReportMessage;
-                reports.LoadReportError("Startup report", terminalDiagnostic);
+                reports.LoadReportError(viewModel.Text.Get("ReportStartupSource"), terminalDiagnostic);
             }
         }
 
