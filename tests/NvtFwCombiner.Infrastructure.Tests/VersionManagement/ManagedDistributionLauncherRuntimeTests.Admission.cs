@@ -5,6 +5,37 @@ namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
 public sealed partial class ManagedDistributionLauncherRuntimeTests
 {
+    /// <summary>The production-sized installer and exact Core executable boundary remain admitted.</summary>
+    [Theory]
+    [InlineData(90_407_345L, ManagedDistributionPayloadIssue.None)]
+    [InlineData(200_000_000L, ManagedDistributionPayloadIssue.None)]
+    [InlineData(200_000_001L, ManagedDistributionPayloadIssue.Invalid)]
+    public async Task RunningInstallerUsesCoreExecutableCeiling(long length, ManagedDistributionPayloadIssue expected)
+    {
+        await using TemporaryRoot temporary = new();
+        string probe = Path.Combine(AppContext.BaseDirectory, "ready-probe", "NvtFwCombiner.ReadyProbe.exe");
+        string launcher = Path.Combine(temporary.Path, "distribution.exe");
+        File.Copy(probe, launcher);
+        await using (var stream = new FileStream(launcher, FileMode.Open, FileAccess.Write, FileShare.None))
+        {
+            stream.SetLength(length);
+        }
+        byte[] bootstrap = await File.ReadAllBytesAsync(probe, TestContext.Current.CancellationToken);
+        var source = new EmbeddedManagedDistributionPayloadSource(launcher, PayloadDescriptor(bootstrap), bootstrap);
+
+        ManagedDistributionPayloadInspectionResult result = await source.InspectAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, result.Issue);
+        if (expected == ManagedDistributionPayloadIssue.None)
+        {
+            Assert.Equal(length, Assert.IsType<ManagedDistributionPayloadIdentity>(result.Identity).LauncherSize);
+        }
+        else
+        {
+            Assert.Null(result.Identity);
+        }
+    }
+
     /// <summary>A non-seekable descriptor is stopped at the 64 KiB ceiling plus one probe.</summary>
     [Fact]
     public async Task OversizedNonSeekableDescriptorStopsAtMaximumPlusOne()
@@ -346,69 +377,4 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         Assert.Equal(expected, result.Issue);
     }
 
-    /// <summary>Root-admission failures retain their typed user-facing recovery direction.</summary>
-    [Theory]
-    [InlineData(
-        ManagedInstallationRootStatus.InvalidDestination,
-        ManagedFirstInstallationMaterializationIssue.InvalidDestination)]
-    [InlineData(
-        ManagedInstallationRootStatus.PermissionDenied,
-        ManagedFirstInstallationMaterializationIssue.PermissionDenied)]
-    [InlineData(
-        ManagedInstallationRootStatus.Unavailable,
-        ManagedFirstInstallationMaterializationIssue.StateUnavailable)]
-    [InlineData(
-        ManagedInstallationRootStatus.Present,
-        ManagedFirstInstallationMaterializationIssue.RecoveryRequired)]
-    [InlineData(
-        ManagedInstallationRootStatus.Residue,
-        ManagedFirstInstallationMaterializationIssue.RecoveryRequired)]
-    public void MaterializerRetainsRootAdmissionIssue(
-        ManagedInstallationRootStatus status,
-        ManagedFirstInstallationMaterializationIssue expected)
-    {
-        Assert.Equal(
-            expected,
-            FileSystemManagedFirstInstallationRootMaterializer.MapObservedRoot(status));
-    }
-
-    /// <summary>Internal state and payload failures never masquerade as a destination problem.</summary>
-    [Theory]
-    [InlineData("state", ManagedFirstInstallationMaterializationIssue.StateUnavailable)]
-    [InlineData("opaque", ManagedFirstInstallationMaterializationIssue.SourceChanged)]
-    [InlineData("bootstrap-name", ManagedFirstInstallationMaterializationIssue.SourceChanged)]
-    public async Task MaterializerRetainsInternalAdmissionIssue(
-        string failureKind,
-        ManagedFirstInstallationMaterializationIssue expected)
-    {
-        await using TemporaryRoot temporary = new();
-        string root = Path.Combine(temporary.Path, "NvtFwCombiner");
-        FreshInstallationCandidate candidate = Candidate(temporary.Path);
-        ManagedVersionAdmission admission = Admission(candidate);
-        var repository = new MaterializingRepository(admission);
-        var materializer = new FileSystemManagedFirstInstallationRootMaterializer(repository);
-        using IManagedDistributionPayloadCapture payload = failureKind switch
-        {
-            "state" => new TestPayloadCapture(PayloadIdentity()),
-            "opaque" => new OpaquePayloadCapture(PayloadIdentity()),
-            "bootstrap-name" => new TestPayloadCapture(PayloadIdentity("Unexpected.Bootstrap.exe")),
-            _ => throw new InvalidOperationException("Undefined admission failure fixture."),
-        };
-        string statePath = failureKind == "state"
-            ? "relative-state.json"
-            : Path.Combine(temporary.Path, "state", "version-manager.v1.json");
-
-        ManagedFirstInstallationMaterializationResult result = await materializer.MaterializeAsync(
-            root,
-            statePath,
-            payload,
-            candidate,
-            ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(admission),
-            TestContext.Current.CancellationToken);
-
-        Assert.Null(result.Installation);
-        Assert.Equal(expected, result.Issue);
-        Assert.Equal(0, repository.InstallCount);
-        Assert.False(Directory.Exists(root));
-    }
 }

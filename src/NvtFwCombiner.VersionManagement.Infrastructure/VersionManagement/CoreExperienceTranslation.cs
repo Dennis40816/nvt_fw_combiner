@@ -6,6 +6,7 @@ using C = Nvt.Core.Launcher.Contracts;
 using M = Nvt.Core.Launcher.Activation;
 using I = Nvt.Core.Launcher.Integration;
 using S = Nvt.Core.Launcher.Setup;
+using R = Nvt.Core.Launcher.Recovery;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -362,5 +363,91 @@ internal sealed class CoreExperienceTranslation
     internal A.FreshInstallationCandidateResult ToNfc(S.FreshInstallationCandidateResult value)
     {
         return new(value.Candidate is { } candidate ? ToNfc(candidate) : null, (A.FreshInstallationCandidateIssue)value.Issue);
+    }
+
+    internal const int MaximumSetupDescriptorBytes = 64 * 1024;
+
+    internal static R.ManagedSetupMarker ToCore(ManagedSetupTransactionDocument value)
+    {
+        return new(value.TransactionId, value.ManagedRootIdentity, value.StatePathIdentity,
+            new(value.DistributionLauncherExecutable.Size, value.DistributionLauncherExecutable.Sha256,
+                value.PayloadAdmission.DescriptorSize, value.PayloadAdmission.DescriptorSha256,
+                value.PayloadAdmission.BootstrapInstalledFileName, value.PayloadAdmission.BootstrapSize,
+                value.PayloadAdmission.BootstrapSha256),
+            new(value.Candidate.RegistryRevision, value.Candidate.RegistryDigest, value.Candidate.CatalogSchemaVersion,
+                value.Candidate.CatalogLatestVersion, value.Candidate.CatalogDigest, value.Candidate.CatalogPath,
+                value.Candidate.RegistryId, value.Candidate.SourceRoot, value.Candidate.SourceStatus, value.Candidate.Version,
+                value.Candidate.PackagePath, value.Candidate.PackageSize, value.Candidate.PackageSha256,
+                value.Candidate.ReleaseManifestSha256, value.Candidate.EntryIdentity), value.OwnedPaths, value.Phase);
+    }
+
+    internal static ManagedSetupTransactionDocument ToNfc(R.ManagedSetupMarker value)
+    {
+        return new("1.0", "NVT FW Combiner", 1, value.TransactionId, value.ManagedRootIdentity, value.StatePathIdentity,
+            new(value.Payload.LauncherSize, value.Payload.LauncherSha256),
+            new(value.Payload.DescriptorSize, value.Payload.DescriptorSha256, value.Payload.BootstrapFileName,
+                value.Payload.BootstrapSize, value.Payload.BootstrapSha256),
+            new(value.Candidate.RegistryRevision, value.Candidate.RegistryDigest, value.Candidate.CatalogSchemaVersion,
+                value.Candidate.CatalogLatestVersion, value.Candidate.CatalogDigest, value.Candidate.CatalogPath,
+                value.Candidate.RegistryId, value.Candidate.SourceRoot, value.Candidate.SourceStatus, value.Candidate.Version,
+                value.Candidate.PackagePath, value.Candidate.PackageSize, value.Candidate.PackageSha256,
+                value.Candidate.ReleaseManifestSha256, value.Candidate.EntryIdentity), [.. value.OwnedPaths], value.Phase);
+    }
+
+    internal static A.ManagedSetupRecoveryFact ToNfc(R.ManagedSetupRecoveryFact value)
+    {
+        R.ManagedSetupRecoveryTransaction? transaction = value.Transaction;
+        return new((A.ManagedSetupRecoveryFactKind)value.Kind, transaction is null ? null : new(
+            transaction.TransactionId, transaction.ManagedRootIdentity, transaction.StatePathIdentity,
+            (A.ManagedSetupRecoveryPhase)transaction.Phase, transaction.OwnedPaths,
+            new(transaction.Payload.LauncherSize, transaction.Payload.LauncherSha256, transaction.Payload.DescriptorSize,
+                transaction.Payload.DescriptorSha256, transaction.Payload.BootstrapFileName,
+                transaction.Payload.BootstrapSize, transaction.Payload.BootstrapSha256),
+            new(transaction.Candidate.RegistryRevision, transaction.Candidate.RegistryDigest,
+                transaction.Candidate.CatalogSchemaVersion, transaction.Candidate.CatalogLatestVersion,
+                transaction.Candidate.CatalogDigest, transaction.Candidate.CatalogPath, transaction.Candidate.RegistryId,
+                transaction.Candidate.SourceRoot, transaction.Candidate.SourceStatus, transaction.Candidate.Version,
+                transaction.Candidate.PackagePath, transaction.Candidate.PackageSize, transaction.Candidate.PackageSha256,
+                transaction.Candidate.ReleaseManifestSha256, transaction.Candidate.EntryIdentity)));
+    }
+
+    internal static R.ManagedSetupLayout SetupLayout { get; } = new(Product,
+        FileSystemManagedFirstInstallationRootMaterializer.DistributionLauncherFileName,
+        FileSystemManagedFirstInstallationRootMaterializer.SeedFileName, ".nfc-setup-probe-");
+
+    internal static C.ManagedImmutableBootstrapIdentity ToCore(A.ManagedImmutableBootstrapIdentity value)
+    {
+        return C.ManagedImmutableBootstrapIdentity.Create(Product, value.FileName, value.Length, value.Sha256);
+    }
+
+    internal static A.ManagedImmutableBootstrapIdentity ToNfc(C.ManagedImmutableBootstrapIdentity value)
+    {
+        return new(value.FileName, value.Length, value.Sha256);
+    }
+
+    internal static S.ManagedDistributionPayloadIdentity ToCore(A.ManagedDistributionPayloadIdentity value)
+    {
+        return new(MaximumSetupDescriptorBytes, ToCore(value.LauncherVersion), value.SourceCommit,
+            value.LauncherSize, value.LauncherSha256, value.DescriptorSize, value.DescriptorSha256, ToCore(value.Bootstrap));
+    }
+
+    internal static A.ManagedDistributionPayloadIdentity ToNfc(S.ManagedDistributionPayloadIdentity value)
+    {
+        return new(ToNfc(value.LauncherVersion), value.SourceCommit, value.LauncherSize, value.LauncherSha256,
+            value.DescriptorSize, value.DescriptorSha256, ToNfc(value.Bootstrap));
+    }
+
+    internal static A.ManagedFirstInstallationProgress ToNfc(S.ManagedFirstInstallationProgress value)
+    {
+        return new((A.ManagedFirstInstallationProgressStage)value.Stage, value.CompletedWork, value.TotalWork);
+    }
+
+    internal A.ManagedFirstInstallationMaterializationResult ToNfc(S.ManagedFirstInstallationMaterializationResult value)
+    {
+#pragma warning disable CA2000 // The returned result transfers promoted custody to the NFC caller.
+        return new(value.Installation is { } installation
+            ? new CoreExperienceDependencies.PromotedInstallation(installation, this) : null,
+            (A.ManagedFirstInstallationMaterializationIssue)value.Issue);
+#pragma warning restore CA2000
     }
 }

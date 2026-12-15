@@ -48,8 +48,13 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Contains("bytesTransferred?.Invoke(read)", archive, StringComparison.Ordinal);
         AssertContainsAll(
             materializer,
-            "ManagedFirstInstallationProgressStage.FinalizingInstallation",
-            "var seedStore = new JsonVersionManagerStateStore(");
+            "_materializer.MaterializeAsync(",
+            "new CoreExperienceDependencies.SetupProgress(progress)",
+            "CoreExperienceDependencies.CreateSeedStore");
+        string dependencies = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.cs");
+        AssertContainsAll(dependencies, "IProgress<S.ManagedFirstInstallationProgress>",
+            "source.Report(ToNfc(value))", "new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true)");
         AssertContainsAll(
             launcher,
             "new Progress<ManagedFirstInstallationProgress>(PresentOperationProgressSafely)",
