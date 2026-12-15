@@ -36,12 +36,6 @@ internal abstract partial class GeneralMappingRowViewModel : ObservableObject
 
     public virtual bool HasSource => HasFile;
 
-    public virtual bool UsesFileSource => true;
-
-    public virtual bool UsesInlineSource => false;
-
-    public virtual string SourceKindIcon => "BIN";
-
     /// <summary>Accepted identity of the currently selected file bytes.</summary>
     public FileStamp? AcceptedFileStamp { get; private set; }
 
@@ -51,7 +45,7 @@ internal abstract partial class GeneralMappingRowViewModel : ObservableObject
 
     public string FileSelectionAvailabilityMessage { get; private set; } = string.Empty;
 
-    public bool IsFileSelectionPending => UsesFileSource && !CanSelectFile;
+    public bool IsFileSelectionPending => !CanSelectFile;
 
     public bool HasInspectionIssue => InspectionIssue is not null;
 

@@ -43,8 +43,6 @@ internal sealed class DisclosureStatusViewModel
 
     public string AccessibleLabel { get; }
 
-    public bool IsNeutral => Tone == DisclosureStatusTone.Neutral;
-
     public bool IsInfo => Tone == DisclosureStatusTone.Info;
 
     public bool IsWarning => Tone == DisclosureStatusTone.Warning;
