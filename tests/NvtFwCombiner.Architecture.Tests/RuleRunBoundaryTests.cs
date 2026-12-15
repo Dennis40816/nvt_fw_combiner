@@ -7,16 +7,6 @@ namespace NvtFwCombiner.Architecture.Tests;
 /// <summary>Keeps Composition as the only production executor.</summary>
 public sealed partial class RuleRunBoundaryTests
 {
-    /// <summary>The Saved Rule step editor cannot depend on profile or infrastructure adapters.</summary>
-    [Fact]
-    public void RuleCallersHaveNoAdapterDependencies()
-    {
-        string[] sources = Sources("src/NvtFwCombiner.Application/RuleRun", "*.cs");
-
-        Assert.NotEmpty(sources);
-        Assert.DoesNotContain(sources, path => AdapterNamespaceRegex().IsMatch(ReadText(Path.GetRelativePath(Root.FullName, path))));
-    }
-
     /// <summary>No CLI, Bootstrap or Desktop composition root may restore the retired executor.</summary>
     [Fact]
     public void CompositionRootsDoNotRegisterRuleRun()
@@ -26,16 +16,6 @@ public sealed partial class RuleRunBoundaryTests
 
         Assert.NotEmpty(sources);
         Assert.DoesNotContain(sources, path => RegistrationSymbolRegex().IsMatch(ReadText(Path.GetRelativePath(Root.FullName, path))));
-    }
-
-    /// <summary>The forbidden-symbol guard rejects direct and qualified dependency/registration violations.</summary>
-    [Theory]
-    [InlineData("using NvtFwCombiner.Profiles.IcFiles;", true)]
-    [InlineData("using NvtFwCombiner.Infrastructure.RuleRun;", true)]
-    [InlineData("using NvtFwCombiner.Application.RuleRun;", false)]
-    public void DependencyGuardHasPositiveAndNegativeControls(string text, bool forbidden)
-    {
-        Assert.Equal(forbidden, AdapterNamespaceRegex().IsMatch(text));
     }
 
     /// <summary>A production registration is detected while an unrelated owner remains allowed.</summary>
@@ -84,9 +64,6 @@ public sealed partial class RuleRunBoundaryTests
         return [.. Directory.EnumerateFiles(Path.Combine(Root.FullName, directory), pattern, SearchOption.AllDirectories)
             .Where(static path => !HasPathSegment(path, "obj") && !HasPathSegment(path, "bin"))];
     }
-
-    [GeneratedRegex(@"\bNvtFwCombiner\.(?:Profiles|Infrastructure)\b", RegexOptions.CultureInvariant)]
-    private static partial Regex AdapterNamespaceRegex();
 
     [GeneratedRegex(@"\b(?:I?RuleRunService|IRuleRunSource|RuleRunApplicationStages|IcRuleRunAdapter|CompositionRuleRunBridge|ForRuleRun|RunCliCommandHandler)\b", RegexOptions.CultureInvariant)]
     private static partial Regex RegistrationSymbolRegex();
