@@ -45,16 +45,16 @@ public sealed class IcBuiltInFirmwareToolsRefusalTests
 
         BuiltInFirmwareSourceRefusal refusal = Assert.IsType<
             BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Refused>(result).Refusal;
-        // Vendor-footer admission selects every vendor route's plan at catalog load, so the
-        // undeclared setting refuses the whole catalog before tool projection runs.
-        Assert.Equal(BuiltInFirmwareSourceRefusalKind.SelectionRejected, refusal.Kind);
+        // The catalog loads, because no vendor route selects this plan's condition at load time.
+        // Tool projection evaluates the step condition and names the undeclared setting.
+        Assert.Equal(BuiltInFirmwareSourceRefusalKind.ProjectionRejected, refusal.Kind);
         IcFileError error = Assert.IsType<IcFileError>(refusal.IcError);
         Assert.Equal(IcFileErrorCode.MissingFact, error.Code);
         Assert.Equal("rules/standard-merge.yaml", error.SourcePath);
         Assert.Equal("setting.vendor-footers", error.Subject);
         CompositionIssue issue = Assert.Single(result.GetIssues());
         Assert.Equal("capability.route.unavailable", issue.Code);
-        Assert.Equal("SelectionRejected: EmbeddedIcTree.Catalog", issue.Message);
+        Assert.Equal("ProjectionRejected: setting.vendor-footers", issue.Message);
     }
 
     /// <summary>No status or product can be synthesized from an unadmitted embedded tree.</summary>
