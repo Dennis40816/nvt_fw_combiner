@@ -64,7 +64,6 @@
             "standard-merge",
             "ab-merge",
             "general-merge",
-            "general-replace",
             "ctrlram-replace"
           ]
         },

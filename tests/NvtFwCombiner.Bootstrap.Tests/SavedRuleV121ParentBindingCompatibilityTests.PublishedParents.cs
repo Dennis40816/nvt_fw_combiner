@@ -1,53 +1,16 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>Exact parent admission and registration checks.</summary>
 public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
 {
-    /// <summary>Every undeclared identity change retains the existing exact-parent issue.</summary>
-    [Theory]
-    [InlineData("bundleId")]
-    [InlineData("bundleVersion")]
-    [InlineData("bundleContentHash")]
-    [InlineData("profileId")]
-    [InlineData("profileVersion")]
-    [InlineData("profileContentHash")]
-    [InlineData("familyId")]
-    [InlineData("familyVersion")]
-    [InlineData("familyContentHash")]
-    [InlineData("mapId")]
-    public void ChangedCurrentParentIsRefused(string field)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(field);
-        JsonObject rule = ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject();
-        JsonObject parent = Assert.IsType<JsonObject>(rule["parentBinding"]);
-        string value = parent[field]!.GetValue<string>();
-        parent[field] = ChangedIdentityValue(field, value);
-        using JsonDocument document = JsonDocument.Parse(rule.ToJsonString());
-
-        SavedCompositionRuleV2AdmissionResult admission =
-            SavedCompositionRuleV2Admission.ValidateGeneralReplace(
-                document.RootElement,
-                ReplaceRegistration.SavedRuleAdmissionContext);
-
-        Assert.False(admission.IsValid);
-        SavedRuleValidationIssue issue = Assert.Single(admission.Issues);
-        Assert.Equal(SavedRuleIssueCodes.V2ParentNarrowingInvalid, issue.Code);
-        Assert.Equal(
-            "Saved Rule v2 parentBinding does not match the exact trusted General Replace parent.",
-            issue.Message);
-    }
-
-    /// <summary>An earlier identity cannot enter a General Merge registration.</summary>
+    /// <summary>A Parent for another IC cannot enter a General Merge registration.</summary>
     [Fact]
-    public void ReplaceEarlierParentIsRefusedByAnotherProfile()
+    public void AnotherGeneralMergeParentIsRefusedByAnotherProfile()
     {
         JsonObject rule = SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject();
-        rule["parentBinding"] = JsonNode.Parse(Nt51926GeneralReplaceParent);
         GeneralMergeV2CandidateRegistration registration =
             BuiltInV2RegistrationRegistry.GeneralMergeByIc["NT51923"];
         using JsonDocument document = JsonDocument.Parse(rule.ToJsonString());
@@ -60,39 +23,6 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
         Assert.Contains(admission.Issues, static issue =>
             issue.Code == SavedRuleIssueCodes.V2ParentNarrowingInvalid &&
             issue.Message == "Saved Rule v2 parentBinding does not match the exact trusted General Merge parent.");
-    }
-
-    /// <summary>A registration rejects invalid historical profile or family bytes at its first use.</summary>
-    [Theory]
-    [InlineData("profileContentHash")]
-    [InlineData("familyContentHash")]
-    public void RegistrationRejectsEarlierParentWithChangedFirmwareHash(string field)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(field);
-        JsonObject rule = EarlierReplaceRule();
-        JsonObject parent = Assert.IsType<JsonObject>(rule["parentBinding"]);
-        parent[field] = ChangedIdentityValue(field, parent[field]!.GetValue<string>());
-        SavedRuleExecutionIdentity identity = ReadIdentity(rule);
-        SavedRulePublishedParent[] earlier = [new("1.2.1", identity.Parent)];
-        GeneralReplaceV2Registration current = ReplaceRegistration;
-
-        GeneralReplaceV2Registration invalid = new(
-            current.IcId, current.ProfileId, current.ProfileVersion, current.Bundle, earlier);
-
-        SavedRuleParentRegistrationException failure =
-            Assert.Throws<SavedRuleParentRegistrationException>(() => invalid.SavedRuleAdmissionContext);
-
-        Assert.Equal("saved-rule.parent-registration.invalid", failure.Code);
-    }
-
-    /// <summary>Built-in General Replace registrations accept only the current parent.</summary>
-    [Fact]
-    public void GeneralReplaceHasNoEarlierPublishedParent()
-    {
-        foreach (GeneralReplaceV2Registration registration in BuiltInV2RegistrationRegistry.GeneralReplaceByIc.Values)
-        {
-            Assert.Empty(registration.SavedRuleAdmissionContext.ParentTrust.EarlierPublishedParents);
-        }
     }
 
     /// <summary>General Merge keeps exact current identities and has no earlier declarations.</summary>
@@ -108,58 +38,5 @@ public sealed partial class SavedRuleV121ParentBindingCompatibilityTests
 
         Assert.Empty(context.ParentTrust.EarlierPublishedParents);
         Assert.True(context.ParentTrust.Matches(context.ParentBinding));
-    }
-
-    /// <summary>The current General Replace document retains its recorded parent and content hash.</summary>
-    [Fact]
-    public void CurrentParentInspectionPreservesDocumentIdentity()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        JsonObject rule = ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject();
-        string path = workspace.Write("current-rule.json", System.Text.Encoding.UTF8.GetBytes(rule.ToJsonString()));
-
-        SavedRuleV2InspectionResult inspected = SavedRuleV2Inspector.Inspect(path);
-
-        Assert.True(inspected.IsValid, string.Join(Environment.NewLine, inspected.Issues));
-        Assert.Equal(ReadIdentity(rule), inspected.Identity);
-    }
-
-    private static GeneralReplaceV2Registration ReplaceRegistration =>
-        BuiltInV2RegistrationRegistry.GeneralReplaceByIc["NT51926"];
-
-    internal static JsonObject EarlierReplaceRule()
-    {
-        JsonObject rule = ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject();
-        rule["parentBinding"] = JsonNode.Parse(Nt51926GeneralReplaceParent);
-        return rule;
-    }
-
-    private static string ChangedIdentityValue(string field, string value)
-    {
-        return field.EndsWith("ContentHash", StringComparison.Ordinal)
-            ? string.Concat(value[0] == '0' ? "1" : "0", value.AsSpan(1))
-            : value + "-other";
-    }
-
-    private static SavedRuleExecutionIdentity ReadIdentity(JsonObject rule)
-    {
-        using JsonDocument document = JsonDocument.Parse(rule.ToJsonString());
-        JsonElement root = document.RootElement;
-        JsonElement parent = root.GetProperty("parentBinding");
-        return new SavedRuleExecutionIdentity(
-            root.GetProperty("ruleId").GetString()!,
-            root.GetProperty("ruleVersion").GetString()!,
-            SavedCompositionRuleV2ContentHasher.Calculate(root),
-            new SavedRuleParentIdentity(
-                parent.GetProperty("bundleId").GetString()!,
-                parent.GetProperty("bundleVersion").GetString()!,
-                parent.GetProperty("bundleContentHash").GetString()!,
-                parent.GetProperty("profileId").GetString()!,
-                parent.GetProperty("profileVersion").GetString()!,
-                parent.GetProperty("profileContentHash").GetString()!,
-                parent.GetProperty("familyId").GetString()!,
-                parent.GetProperty("familyVersion").GetString()!,
-                parent.GetProperty("familyContentHash").GetString()!,
-                parent.GetProperty("mapId").GetString()!));
     }
 }

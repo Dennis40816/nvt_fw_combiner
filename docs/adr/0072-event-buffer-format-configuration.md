@@ -1,6 +1,6 @@
 # ADR 0072: Admit Event Buffer configuration separately from firmware effects
 
-- Status: Accepted (bounded configuration-admission design; runtime integration pending)
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted (bounded configuration-admission design; runtime integration pending)
 - Date: 2026-09-14
 - Authority: owner-approved Config behavior and implementation request; independent design review by `/root/v116_config_architecture`
 - Risk: R2 configuration boundary; firmware integration retains R3 evidence gates

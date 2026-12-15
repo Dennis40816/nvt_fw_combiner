@@ -5,11 +5,11 @@ namespace NvtFwCombiner.TestSupport;
 /// <summary>Non-confidential JSON fixtures for map-bound runtime reference-replace tests.</summary>
 public static class RuntimeReferenceReplaceTestDocuments
 {
-    /// <summary>Builds one synthetic family with exact-capacity General Replace maps.</summary>
+    /// <summary>Builds one synthetic family with exact-capacity reference Replace maps.</summary>
     public static string FamilyJson(
         IEnumerable<RuntimeReferenceReplaceMapDocument> mapDefinitions,
         string writeConstraint,
-        string modeId = "general-replace")
+        string modeId = "synthetic-replace")
     {
         ArgumentNullException.ThrowIfNull(mapDefinitions);
         ArgumentException.ThrowIfNullOrWhiteSpace(writeConstraint);
@@ -18,7 +18,6 @@ public static class RuntimeReferenceReplaceTestDocuments
             maps.Any(static map => string.IsNullOrWhiteSpace(map.MapId) || map.CapacityBytes <= 0) ||
             maps.Select(static map => map.MapId).Distinct(StringComparer.Ordinal).Count() != maps.Length ||
             writeConstraint is not "explicit-range" and not "forbidden" ||
-            modeId is not "general-replace" and not "ctrlram-replace" ||
             maps.Any(static map => map.TopologyKind is not "none" and not "single" and not "cascade"))
         {
             throw new ArgumentException(
@@ -61,20 +60,19 @@ public static class RuntimeReferenceReplaceTestDocuments
         return family.ToJsonString();
     }
 
-    /// <summary>Builds one synthetic closed General Replace runtime-reference profile.</summary>
+    /// <summary>Builds one synthetic closed reference Replace runtime-reference profile.</summary>
     public static string ProfileJson(
         string familyContentHash,
         string promotionStage,
         IEnumerable<string> mapIds,
-        string experienceId = "general-replace")
+        string experienceId = "synthetic-replace")
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(familyContentHash);
         ArgumentException.ThrowIfNullOrWhiteSpace(promotionStage);
         ArgumentNullException.ThrowIfNull(mapIds);
         string[] maps = [.. mapIds];
         if (maps.Length == 0 || maps.Any(string.IsNullOrWhiteSpace) ||
-            maps.Distinct(StringComparer.Ordinal).Count() != maps.Length ||
-            experienceId is not "general-replace" and not "ctrlram-replace")
+            maps.Distinct(StringComparer.Ordinal).Count() != maps.Length)
         {
             throw new ArgumentException("Runtime reference-replace profiles require unique map ids.", nameof(mapIds));
         }
@@ -170,7 +168,7 @@ public static class RuntimeReferenceReplaceTestDocuments
                 {
                     ["regionId"] = "root",
                     ["access"] = "explicit-range",
-                    ["reason"] = "Synthetic map-bound General Replace target.",
+                    ["reason"] = "Synthetic map-bound reference Replace target.",
                 },
             },
             ["operations"] = new JsonArray(),

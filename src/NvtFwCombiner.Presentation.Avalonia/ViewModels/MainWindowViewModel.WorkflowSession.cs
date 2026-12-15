@@ -38,7 +38,7 @@ internal sealed partial class MainWindowViewModel
     {
         IRelayCommand[] commands = [
             ShowMergeCommand, ShowReplaceCommand,
-            BeginCtrlRamReplaceFromHomeCommand, BeginGeneralReplaceFromHomeCommand,
+            BeginCtrlRamReplaceFromHomeCommand,
             BeginNormalMergeFromHomeCommand, BeginAbMergeFromHomeCommand, BeginGeneralMergeFromHomeCommand];
         foreach (IRelayCommand command in commands)
         {

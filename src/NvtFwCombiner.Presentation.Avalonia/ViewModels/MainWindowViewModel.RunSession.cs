@@ -34,23 +34,6 @@ internal sealed partial class MainWindowViewModel
             context.Ic));
     }
 
-    private async Task ShowDiagnosticPreviewAsync(CompositionRunContext context, CompositionRunReport report)
-    {
-        RecordDebugActivity(
-            SystemActivityCodes.PreviewStarted,
-            SystemActivityCategory.Composition,
-            context.Mode,
-            context.Ic);
-        await RunSession.ShowDiagnosticPreviewAsync(context, report);
-        RecordSystemActivity(new SystemActivityDraft(
-            SystemActivityCodes.PreviewFailed,
-            SystemActivityImportance.Important,
-            SystemActivityCategory.Composition,
-            SystemActivitySeverity.Warning,
-            context.Mode,
-            context.Ic));
-    }
-
     private void ShowActionReadiness(
         CompositionRunContext context,
         CapabilityActionReadinessSnapshot readiness,

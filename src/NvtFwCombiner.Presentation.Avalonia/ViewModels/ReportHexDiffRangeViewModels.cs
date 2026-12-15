@@ -96,6 +96,9 @@ internal sealed class ReportHexDiffSource
     internal int MaterializedCount => _rows.MaterializedCount;
     internal bool Contains(ReportHexDiffRangeViewModel range)
     {
-        return _rows.HasMaterializedReference(range.Descriptor.SourceIndex, range);
+        // Core keeps the created-row check internal; IList.Contains on a one-row view runs it without creating the row.
+        int index = range.Descriptor.SourceIndex;
+        return (uint)index < (uint)_rows.Count &&
+            ((System.Collections.IList)new IndexedReadOnlyList<ReportHexDiffRangeViewModel>(_rows, [index])).Contains(range);
     }
 }

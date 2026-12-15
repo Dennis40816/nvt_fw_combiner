@@ -9,10 +9,9 @@ namespace NvtFwCombiner.Application.Tests.Capabilities;
 /// <summary>IC contexts use the existing proof and canonical publication boundaries.</summary>
 public sealed class IcCompilationPublicationTests
 {
-    /// <summary>Both reference workflows retain exact processor proof without family impersonation.</summary>
+    /// <summary>CtrlRAM retains exact processor proof without family impersonation.</summary>
     [Theory]
     [InlineData(ExperienceIds.CtrlRamReplace)]
-    [InlineData(ExperienceIds.GeneralReplace)]
     public void IcReferenceProofAndPublicationAcceptExactPhysicalFacts(string workflow)
     {
         CompiledComposition composition = IcCompilationContractTestFixture.Runtime(workflow);

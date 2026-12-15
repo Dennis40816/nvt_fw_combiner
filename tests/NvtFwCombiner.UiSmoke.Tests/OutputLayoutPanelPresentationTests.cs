@@ -35,7 +35,7 @@ public sealed class OutputLayoutPanelPresentationTests
     [AvaloniaFact]
     public void OverviewRailRetainsPhysicalRowsAndTheirOriginalLaneFacts()
     {
-        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        var text = ShellTextResources.For(ShellLanguage.English);
         MemoryCoverageSegmentViewModel overview = OutputLayoutPanelTestHost.Slice(0, 1000, "Section overview",
             MemoryWorkflowDisposition.Resolved);
         MemoryCoverageSegmentViewModel physical = OutputLayoutPanelTestHost.Slice(100, 300, "Normal CtrlRAM",
@@ -57,7 +57,7 @@ public sealed class OutputLayoutPanelPresentationTests
         host.Click(host.Row("1"));
         CtrlRamZoomBar zoom = Assert.Single(OutputLayoutPanelTestHost.Body(host.Row("1"))
             .GetVisualDescendants().OfType<CtrlRamZoomBar>());
-        Assert.NotNull(zoom.Data);
+        Assert.Same(lane, zoom.Lane);
         zoom.SelectedIndex = 1;
         host.Layout();
         Assert.True(OutputLayoutPanelTestHost.Body(host.Row("2")).IsVisible);
@@ -73,7 +73,7 @@ public sealed class OutputLayoutPanelPresentationTests
     [AvaloniaFact]
     public void ExplicitLaneRowsDoNotCoalesceIntoAdjacentReferenceContext()
     {
-        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        var text = ShellTextResources.For(ShellLanguage.English);
         MemoryCoverageSegmentViewModel context = OutputLayoutPanelTestHost.Slice(0, 100, "TP",
             MemoryWorkflowDisposition.Kept, artifact: "reference", contentRole: MemoryContentRole.Tp);
         MemoryCoverageSegmentViewModel physical = OutputLayoutPanelTestHost.Slice(100, 200, "Normal CtrlRAM",
@@ -91,8 +91,8 @@ public sealed class OutputLayoutPanelPresentationTests
         CtrlRamZoomBar zoom = Assert.Single(OutputLayoutPanelTestHost.Body(host.Row("2"))
             .GetVisualDescendants().OfType<CtrlRamZoomBar>());
         Assert.Equal(0, zoom.SelectedIndex);
-        Assert.Equal(100, zoom.Data!.Start);
-        Assert.Equal(200, zoom.Data.EndExclusive);
+        Assert.Equal(100, zoom.Lane!.Start);
+        Assert.Equal(200, zoom.Lane.EndExclusive);
     }
 
     /// <summary>Unclassified primary facts remain in a neutral list, and different spaces suppress a false shared scale.</summary>

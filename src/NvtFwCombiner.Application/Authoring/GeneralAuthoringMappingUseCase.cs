@@ -4,7 +4,7 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
 
-/// <summary>Owns parsed General Merge and General Replace mapping drafts.</summary>
+/// <summary>Owns parsed General Merge mapping drafts.</summary>
 public static class GeneralAuthoringMappingUseCase
 {
     /// <summary>Parses one General Merge authoring row through the canonical mapping policy.</summary>
@@ -35,83 +35,15 @@ public static class GeneralAuthoringMappingUseCase
             GeneralMappingFileRangePreset.SourceSlice);
     }
 
-    /// <summary>Parses one General Replace authoring row through the canonical mapping policy.</summary>
-    public static AuthoringMappingState CreateGeneralReplaceAuthoringState(
-        string mappingId,
-        GeneralMappingSourceKind sourceKind,
-        string sourceValue,
-        string targetStart,
-        string length,
-        FileStamp? acceptedFileStamp = null)
-    {
-        GeneralMappingSource source = sourceKind switch
-        {
-            GeneralMappingSourceKind.FileArtifact => GeneralMappingSource.File(sourceValue, acceptedFileStamp),
-            GeneralMappingSourceKind.HexOverwrite => GeneralMappingSource.HexOverwrite(sourceValue, mappingId),
-            GeneralMappingSourceKind.HexFill => GeneralMappingSource.HexFill(sourceValue, mappingId),
-            _ => throw new ArgumentOutOfRangeException(nameof(sourceKind), sourceKind, null),
-        };
-        return AuthoringMappingState.Create(
-            mappingId,
-            ExplicitMappingOperationKind.ReplaceRange,
-            source,
-            "0x0",
-            targetStart,
-            length,
-            CompositionAddressSpaceIds.OutputImage,
-            OverlapPolicy.Reject,
-            alignment: 1,
-            "Replace explicit General range.",
-            fileRangePreset: sourceKind == GeneralMappingSourceKind.FileArtifact
-                ? GeneralMappingFileRangePreset.FromFileStart
-                : null);
-    }
-
     /// <summary>Creates one typed General Merge mapping draft.</summary>
     public static bool TryCreateGeneralMergeAuthoringDraft(
         IReadOnlyList<AuthoringMappingState> states,
         [NotNullWhen(true)] out GeneralMappingDraftState? draft,
         out IReadOnlyList<CompositionIssue> issues)
     {
-        return TryCreateGeneralAuthoringDraft(
-            states, ExplicitMappingOperationKind.CopyRange, out draft, out issues);
-    }
-
-    /// <summary>Creates one typed General Replace mapping draft.</summary>
-    public static bool TryCreateGeneralReplaceAuthoringDraft(
-        IReadOnlyList<AuthoringMappingState> states,
-        [NotNullWhen(true)] out GeneralMappingDraftState? draft,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        return TryCreateGeneralAuthoringDraft(
-            states, ExplicitMappingOperationKind.ReplaceRange, out draft, out issues);
-    }
-
-    /// <summary>Validates parsed General Replace rows into one typed draft.</summary>
-    public static bool TryCreateGeneralReplaceDraft(
-        IEnumerable<GeneralMappingDraftRow> rows,
-        [NotNullWhen(true)] out GeneralMappingDraftState? draft,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        ArgumentNullException.ThrowIfNull(rows);
-        return TryCompleteGeneralMappingDraft(
-            [.. rows],
-            [],
-            CompositionPlanningIssueCodes.GeneralReplacePatchIdDuplicate,
-            out draft,
-            out issues);
-    }
-
-    private static bool TryCreateGeneralAuthoringDraft(
-        IReadOnlyList<AuthoringMappingState> states,
-        ExplicitMappingOperationKind expectedOperationKind,
-        [NotNullWhen(true)] out GeneralMappingDraftState? draft,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        (string issueCode, string issueLabel) =
-            expectedOperationKind == ExplicitMappingOperationKind.CopyRange
-                ? (CompositionPlanningIssueCodes.GeneralMergeRangeInvalid, "General Merge mapping")
-                : (CompositionPlanningIssueCodes.GeneralReplaceRangeInvalid, "General Replace mapping");
+        const ExplicitMappingOperationKind expectedOperationKind = ExplicitMappingOperationKind.CopyRange;
+        const string issueCode = CompositionPlanningIssueCodes.GeneralMergeRangeInvalid;
+        const string issueLabel = "General Merge mapping";
         List<CompositionIssue> issueList =
         [
             .. states.Where(static state => !state.IsValid).Select(state =>

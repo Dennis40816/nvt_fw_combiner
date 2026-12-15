@@ -123,7 +123,7 @@ public sealed class IcMetadataFactAdmissionTests
     public void EmptyMetadataMembershipIsAnExplicitEmptySelection()
     {
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
-        IcLayout layout = catalog.Ics["ic/nt51926.yaml"].Layouts["nt51926-general-replace-full-flash-256k"];
+        IcLayout layout = catalog.Ics["ic/nt51926.yaml"].Layouts["nt51926-standard-merge-256k"] with { MetadataMembership = [] };
 
         IcMetadataProjection projection = IcMetadataProjector.Project(layout);
 
@@ -138,7 +138,8 @@ public sealed class IcMetadataFactAdmissionTests
     [Fact]
     public void DanglingMetadataMembershipFailsLoading()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51926.yaml", "metadata-membership: []",
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51926.yaml",
+            "metadata-membership: [\"nt51926-normal-tp-flash-header\", \"firmware-config-general-parameters\", \"dpcmi\", \"tp-svn\"]",
             "metadata-membership: [\"missing\"]");
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.DanglingReference);

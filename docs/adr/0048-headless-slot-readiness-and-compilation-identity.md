@@ -1,6 +1,6 @@
 # ADR 0048: Separate headless slot readiness from inspection health
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-08-02
 - Accepted: 2026-08-02 by the product and architecture owner through the
   owner-approved discussion and GitHub issue #277

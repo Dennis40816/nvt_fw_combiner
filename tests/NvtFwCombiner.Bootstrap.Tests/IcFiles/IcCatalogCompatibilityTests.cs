@@ -10,7 +10,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Compares every published route as values while keeping missing declarations visibly blocking.</summary>
 public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture fixture) : IClassFixture<IcCatalogBaselineFixture>
 {
-    /// <summary>All 94 exact routes and all 11 ICs retain their current values or an explicit blocking pin.</summary>
+    /// <summary>All 93 exact routes and all 11 ICs retain their current values or an explicit blocking pin.</summary>
     [Fact]
     public void AllRoutesAndIcsHaveFullValueComparisonsAndBlockingPins()
     {
@@ -19,14 +19,14 @@ public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture
 
         IcCatalogCompatibilityReport report = IcCatalogCompatibilityComparison.Compare(fixture.Baseline, projection, joined);
 
-        Assert.Equal(94, fixture.Baseline.Routes.Length);
-        Assert.Equal(94, projection.Routes.Length);
+        Assert.Equal(93, fixture.Baseline.Routes.Length);
+        Assert.Equal(93, projection.Routes.Length);
         Assert.True(joined.Succeeded);
-        Assert.Equal(94, joined.Routes.Length);
+        Assert.Equal(93, joined.Routes.Length);
         Assert.Empty(joined.Issues);
         IcCatalogCompatibilityComparison.AssertIssues(IcCatalogCompatibilityComparison.BaselineIssues,
             report.Pins.Select(static pin => pin.IcValue).OfType<IcCatalogIssue>());
-        Assert.Equal(118, projection.Routes.Sum(static route => route.Selections.Length));
+        Assert.Equal(117, projection.Routes.Sum(static route => route.Selections.Length));
         Assert.Equal(["NT51917", "NT51919", "NT51923", "NT51925", "NT51926", "NT51927", "NT51928", "NT51929", "NT51932", "NT51950", "NT51951"],
             fixture.Baseline.Ics.Select(static ic => ic.IcId));
         Assert.Equal(fixture.Baseline.Ics.Select(static ic => ic.IcId),
@@ -48,7 +48,7 @@ public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture
         Assert.Equal("1.25.0", fixture.Baseline.CatalogVersion);
         Assert.Equal("dbd8a1b8f19b56f1dad4aa472b412bbe1bff4b2f5d0a6494e8f8bef9da3c739d", fixture.Baseline.SourceSha256);
         Assert.Equal("NT51950", fixture.Baseline.Defaults.PreferredIc);
-        Assert.Equal("NT51926", fixture.Baseline.Defaults.FallbackIc);
+        Assert.Equal("NT51951", fixture.Baseline.Defaults.FallbackIc);
         CanonicalCapabilityPolicySnapshot baselinePolicy = CanonicalCapabilityCatalogMigrationTests.RebindV2Policy(
             CanonicalCapabilityCatalogMigrationTests.LoadV2Policy(), new V2BuiltInFirmwareSource());
         Assert.All(fixture.Baseline.Routes, route =>

@@ -1,73 +1,93 @@
 using System.Text.Json.Nodes;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.Infrastructure.Composition.SavedRuleIssueCodes;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class SavedRuleCliCommandTests
 {
-    /// <summary>V2 General Replace validation and mapping inspection require the current exact Parent.</summary>
-    [Fact]
-    public async Task SavedRuleV2GeneralReplaceInspectionUsesExactParent()
-    {
-        using var workspace = TempWorkspace.Create();
-        string rule = await WriteRuleAsync(
-            workspace,
-            ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject());
-
-        CliRunResult validation = await RunCliAsync(
-            ["saved-rule", "validate", rule]);
-        CliRunResult mappings = await RunCliAsync(
-            ["saved-rule", "mappings", rule]);
-
-        Assert.Equal(0, validation.ExitCode);
-        Assert.Equal(string.Empty, validation.Error);
-        Assert.Contains(
-            "Parent: nt51926-ctrlram-replace-candidate / nt51926-general-replace-dp-single-candidate / nt51926-ctrlram-replace / nt51926-general-replace-full-flash-256k",
-            validation.Output,
-            StringComparison.Ordinal);
-        Assert.Equal(0, mappings.ExitCode);
-        Assert.Equal(string.Empty, mappings.Error);
-        Assert.Contains("Mappings: 1", mappings.Output, StringComparison.Ordinal);
-        Assert.Contains(
-            "--mapping 0x3E020+0x2=<source-bin>",
-            mappings.Output,
-            StringComparison.Ordinal);
-    }
-
-    /// <summary>General Replace inspection fails closed before projection when routing or Parent identity is invalid.</summary>
+    /// <summary>The former NT51926 document is refused before Parent or mapping projection.</summary>
     [Theory]
-    [InlineData("mismatched-parent", "not uniquely installed")]
-    [InlineData("mismatched-workflow", "supported compositionKind/sourceExperienceId pair")]
-    [InlineData("missing-parent", "requires one exact parentBinding.profileId")]
-    public async Task SavedRuleV2GeneralReplaceInspectionRejectsInvalidAuthority(
-        string mutation,
-        string expectedMessage)
+    [InlineData("validate")]
+    [InlineData("mappings")]
+    public async Task SavedRuleV2GeneralReplaceDocumentIsRefused(string action)
     {
-        using var workspace = TempWorkspace.Create();
-        JsonObject json = ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject();
-        switch (mutation)
-        {
-            case "mismatched-parent":
-                json["parentBinding"]!["profileId"] = "not-installed";
-                break;
-            case "mismatched-workflow":
-                json["compositionKind"] = "merge";
-                break;
-            case "missing-parent":
-                _ = json["parentBinding"]!.AsObject().Remove("profileId");
-                break;
-            default:
-                throw new InvalidOperationException(
-                    $"Unknown Saved Rule inspection mutation: {mutation}");
-        }
+        using TempWorkspace workspace = TempWorkspace.Create();
+        string rule = await WriteRuleAsync(workspace, FormerGeneralReplaceV2RuleObject());
 
-        string rule = await WriteRuleAsync(workspace, json);
-
-        CliRunResult result = await RunCliAsync(
-            ["saved-rule", "validate", rule]);
+        CliRunResult result = await RunCliAsync(["saved-rule", action, rule]);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.Contains(expectedMessage, result.Error, StringComparison.Ordinal);
+        Assert.Contains(V2ContractInvalid, result.Error, StringComparison.Ordinal);
+        Assert.Contains("supported compositionKind/sourceExperienceId pair", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Parent:", result.Output, StringComparison.Ordinal);
         Assert.DoesNotContain("Mappings:", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("--mapping", result.Output, StringComparison.Ordinal);
+        Assert.Equal(rule, Assert.Single(Directory.EnumerateFiles(workspace.Root)));
+    }
+
+    private static JsonObject FormerGeneralReplaceV2RuleObject()
+    {
+        return JsonNode.Parse(
+            /*lang=json,strict*/ """
+            {
+              "schemaVersion": "2.0",
+              "ruleId": "replace-dp-window",
+              "ruleVersion": "1.0.0",
+              "displayName": "Replace DP window",
+              "compositionKind": "replace",
+              "sourceExperienceId": "general-replace",
+              "parentBinding": {
+                "bundleId": "nt51926-ctrlram-replace-candidate",
+                "bundleVersion": "1.1.13-tp-svn.1",
+                "bundleContentHash": "b23abd0b6d5e6a06c9632e76ee9c772a8c1e56426d71c88799dbca929933feb1",
+                "profileId": "nt51926-general-replace-dp-single-candidate",
+                "profileVersion": "0.1.0",
+                "profileContentHash": "61a14ef72e7e9ea6877ae96610fce1eba1f3f8a16f6657549ce50fc44900a500",
+                "familyId": "nt51926-ctrlram-replace",
+                "familyVersion": "0.7.1",
+                "familyContentHash": "ee315aa3f713ea0a7ea748bae6f3c8ee9aa60cda7cdf38adeef05cf9943ced0f",
+                "mapId": "nt51926-general-replace-full-flash-256k"
+              },
+              "promotion": {
+                "stage": "executable-candidate",
+                "blockers": []
+              },
+              "slotTemplates": [
+                {
+                  "slotTemplateId": "source-bin",
+                  "role": "source",
+                  "cardinality": "one",
+                  "acceptedExtensions": [".bin"]
+                }
+              ],
+              "mappingFragments": [
+                {
+                  "fragmentId": "replace-dp-range",
+                  "operationKind": "replace-range",
+                  "sourceSlot": {
+                    "kind": "rule-slot",
+                    "slotTemplateId": "source-bin"
+                  },
+                  "sourceRange": { "start": 0, "length": 2 },
+                  "targetRegionId": "general-replace-full-flash-dp-code",
+                  "targetOffset": 32,
+                  "overlapPolicy": "reject",
+                  "reason": "Reviewed DP-only Saved Rule mapping."
+                }
+              ],
+              "accessEnvelope": {
+                "allowedRegionIds": ["general-replace-full-flash-dp-code"],
+                "maximumMappingCount": 1,
+                "maximumTotalWriteBytes": 2,
+                "protectedRangePolicy": "parent-profile"
+              },
+              "validationRuleIds": [],
+              "processorStageIds": [],
+              "owner": "firmware-owner",
+              "reviewers": ["architecture-reviewer"],
+              "evidenceRefs": ["general-replace-v2-candidate-parity"]
+            }
+            """)!.AsObject();
     }
 }

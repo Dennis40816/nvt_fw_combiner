@@ -27,7 +27,6 @@ internal static partial class CanonicalDynamicRouteInventory
                  registration.SourceEnvelopeBinding is not null)) ||
                identity.WorkflowId is
                    ExperienceIds.GeneralMerge or
-                   ExperienceIds.GeneralReplace or
                    ExperienceIds.CtrlRamReplace;
     }
 
@@ -78,7 +77,6 @@ internal static partial class CanonicalDynamicRouteInventory
             : identity.WorkflowId switch
             {
                 ExperienceIds.GeneralMerge => ResolveGeneralMerge(identity),
-                ExperienceIds.GeneralReplace => ResolveGeneralReplace(identity),
                 ExperienceIds.CtrlRamReplace => ResolveCtrlRam(identity, ctrlRamDefinitions.Value),
                 _ => throw new InvalidDataException(
                     $"No dynamic capability definition matches route '{identity.RouteId}'."),
@@ -298,50 +296,6 @@ internal static partial class CanonicalDynamicRouteInventory
             [$"family:{registration.FamilyId}"]);
     }
 
-    private static CanonicalDynamicRoute ResolveGeneralReplace(
-        CapabilityRouteIdentity identity)
-    {
-        if (!BuiltInV2RegistrationRegistry.GeneralReplaceByIc.TryGetValue(
-                identity.IcId,
-                out GeneralReplaceV2Registration? registration))
-        {
-            throw new InvalidDataException(
-                $"No General Replace definition matches route '{identity.RouteId}'.");
-        }
-
-        IReadOnlyList<FirmwareImageMap> maps =
-            registration.GetMapVariants(
-                out IcNumberInputMode? inputMode,
-                out IReadOnlyList<CompositionIssue> issues);
-        FirmwareImageMap map = issues.Count == 0
-            ? maps.SingleOrDefault(candidate => StringComparer.Ordinal.Equals(
-                    candidate.MapId,
-                    identity.MapVariant)) ??
-                throw new InvalidDataException(
-                    $"No General Replace map matches route '{identity.RouteId}'.")
-            : throw InvalidDefinition(identity, issues);
-        string? countVariant = HeadlessRouteSelection.TryFormatIcCountVariant(
-            map.Applicability.TopologyRequirement,
-            inputMode);
-        _ = StringComparer.Ordinal.Equals(countVariant, identity.IcCountVariant)
-            ? true
-            : throw new InvalidDataException(
-                $"General Replace route '{identity.RouteId}' has invalid IC Count axes.");
-        CapabilityNumberChoice numberChoice = ProjectGeneralReplaceNumberChoice(
-            map.Applicability.TopologyRequirement,
-            inputMode);
-
-        return Create(
-            identity,
-            registration.ProfileId,
-            registration.ProfileVersion,
-            registration.BundleContentHash,
-            [map.MapId],
-            CapabilityDefinitionFingerprint.RuntimeReferenceReplaceCompilerSemanticId,
-            [],
-            numberChoice);
-    }
-
     private static CanonicalDynamicRoute ResolveCtrlRam(
         CapabilityRouteIdentity identity,
         IEnumerable<CanonicalCtrlRamDefinition> definitions)
@@ -478,7 +432,6 @@ internal static partial class CanonicalDynamicRouteInventory
         IReadOnlyList<string> allowedMapIds,
         string compilerSemanticId,
         IReadOnlyList<string> semanticBindingIds,
-        CapabilityNumberChoice? numberChoice = null,
         CapabilityTopologyChoice? abMergeTopologyChoice = null,
         MemoryLayoutContextMap? memoryLayoutContext = null)
     {
@@ -502,40 +455,8 @@ internal static partial class CanonicalDynamicRouteInventory
                 allowsLogicalOutput: StringComparer.Ordinal.Equals(
                     compilerSemanticId,
                     CapabilityDefinitionFingerprint.LogicalOutputCompilerSemanticId)),
-            numberChoice,
             abMergeTopologyChoice,
             memoryLayoutContext);
-    }
-
-    internal static CapabilityNumberChoice ProjectGeneralReplaceNumberChoice(
-        TopologyRequirement requirement,
-        IcNumberInputMode? inputMode)
-    {
-        ArgumentNullException.ThrowIfNull(requirement);
-        return requirement.Kind switch
-        {
-            TopologyRequirementKind.SingleChip =>
-                new CapabilityNumberChoice(IcNumberSelectionTokens.SingleChip, "1 IC"),
-            TopologyRequirementKind.ExactCount => new CapabilityNumberChoice(
-                requirement.ExactChipCount!.Value.ToString(
-                    System.Globalization.CultureInfo.InvariantCulture),
-                FormattableString.Invariant($"{requirement.ExactChipCount.Value} IC")),
-            TopologyRequirementKind.Cascade
-                when requirement.MaximumChipCount is { } maximum =>
-                new CapabilityNumberChoice(
-                    FormattableString.Invariant(
-                        $"cascade_{requirement.MinimumChipCount}to{maximum}"),
-                    FormattableString.Invariant(
-                        $"{requirement.MinimumChipCount}–{maximum} IC")),
-            TopologyRequirementKind.Cascade =>
-                new CapabilityNumberChoice(IcNumberSelectionTokens.Cascade, "Cascade"),
-            TopologyRequirementKind.None when inputMode == IcNumberInputMode.SingleSelector =>
-                new CapabilityNumberChoice(IcNumberSelectionTokens.SingleChip, "1 IC"),
-            TopologyRequirementKind.None when inputMode == IcNumberInputMode.CascadeSelector =>
-                new CapabilityNumberChoice(IcNumberSelectionTokens.Cascade, "Cascade"),
-            _ => throw new InvalidDataException(
-                "General Replace requires one typed, fixed IC-number choice."),
-        };
     }
 
     private static InvalidDataException InvalidDefinition(

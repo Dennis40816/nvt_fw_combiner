@@ -31,7 +31,7 @@ def first_routes(documents):
 
 def test_all_published_routes_are_owned_by_ic_declarations(sources):
     result = declarations.admit(*sources)
-    assert len([r for r in result["routes"] if "routeId" in r]) == 94
+    assert len([r for r in result["routes"] if "routeId" in r]) == 93
 
 
 @pytest.mark.parametrize("map_id", ["nt51951-standard-merge-512k", "nt51951-standard-merge-1024k"])
@@ -67,7 +67,7 @@ def test_changed_selection_is_rejected(sources):
 def test_missing_route_is_rejected(sources):
     documents = copy.deepcopy(sources[0])
     first_routes(documents).pop()
-    with pytest.raises(ValueError, match="94 exact canonical routes"):
+    with pytest.raises(ValueError, match="93 exact canonical routes"):
         declarations.admit(documents, *sources[1:])
 
 
@@ -77,7 +77,7 @@ def test_extra_route_is_rejected(sources):
     extra = copy.deepcopy(routes[0])
     extra["route-id"] = "undeclared-route"
     routes.append(extra)
-    with pytest.raises(ValueError, match="94 exact canonical routes"):
+    with pytest.raises(ValueError, match="93 exact canonical routes"):
         declarations.admit(documents, *sources[1:])
 
 

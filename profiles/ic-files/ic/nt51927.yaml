@@ -172,18 +172,6 @@ layouts:
         file: "parts/nt51927.facts.yaml"
         fact-sets: ["shared-fields-and-inputs-and-integrity-source", "shared-inputs-reference-base-for-nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace", "shared-regions-and-fields-dpcmi"]
   -
-    copy-from: ["ic/nt51917.yaml", "nt51927-ctrlram-fw132-twochip-full-flash-general-replace"]
-    rename:
-      nt51917: "nt51927"
-  -
-    copy-from: ["ic/nt51917.yaml", "nt51927-ctrlram-fw140-threechip-full-flash-general-replace"]
-    rename:
-      nt51917: "nt51927"
-  -
-    copy-from: ["ic/nt51917.yaml", "nt51927-ctrlram-fw141-single-full-flash-general-replace"]
-    rename:
-      nt51917: "nt51927"
-  -
     copy-from: ["ic/nt51917.yaml", "logical-output"]
 rules:
   -
@@ -248,21 +236,6 @@ rules:
                 start: "0x0"
                 end: "0x460"
     contract: "nt51927-standard-merge-gen-flash"
-  -
-    copy-from: ["ic/nt51917.yaml", "general-replace@nt51927-ctrlram-fw132-twochip-full-flash"]
-    rename:
-      NT51917: "NT51927"
-      nt51917: "nt51927"
-  -
-    copy-from: ["ic/nt51917.yaml", "general-replace@nt51927-ctrlram-fw140-threechip-full-flash"]
-    rename:
-      NT51917: "NT51927"
-      nt51917: "nt51927"
-  -
-    copy-from: ["ic/nt51917.yaml", "general-replace@nt51927-ctrlram-fw141-single-full-flash"]
-    rename:
-      NT51917: "NT51927"
-      nt51917: "nt51927"
   -
     copy-from: ["ic/nt51917.yaml", "general-merge"]
     rename:

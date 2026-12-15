@@ -1,6 +1,6 @@
 # ADR 0020: V2 Runtime Reference-Replace Admission
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-07-15
 - Amended: 2026-07-18 for the NT51926 processor-free DP runtime slice
 - Amended: 2026-07-29 for plan-only diagnostic Preview when required POSTBUILD is unavailable

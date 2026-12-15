@@ -13,9 +13,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.Views;
 /// <summary>An inline CtrlRAM lane with exact geometry; host rows own the selected block details.</summary>
 public sealed class CtrlRamZoomBar : UserControl
 {
-    /// <summary>Defines the immutable lane display snapshot supplied by the presentation adapter.</summary>
-    public static readonly StyledProperty<CtrlRamZoomData?> DataProperty =
-        AvaloniaProperty.Register<CtrlRamZoomBar, CtrlRamZoomData?>(nameof(Data));
+    internal static readonly StyledProperty<MemoryFocusLaneViewModel?> LaneProperty =
+        AvaloniaProperty.Register<CtrlRamZoomBar, MemoryFocusLaneViewModel?>(nameof(Lane));
     /// <summary>Defines the selected physical slice index; -1 clears selection.</summary>
     public static readonly StyledProperty<int> SelectedIndexProperty =
         AvaloniaProperty.Register<CtrlRamZoomBar, int>(nameof(SelectedIndex), -1,
@@ -29,12 +28,13 @@ public sealed class CtrlRamZoomBar : UserControl
         AvaloniaProperty.Register<CtrlRamZoomBar, object?>(nameof(Labels));
 
     // UI thread only. The control holds visual elements and commands, never workflow state.
+    private readonly OutputLayoutPanel _owner;
     private readonly RelayCommand<int> _select;
     private readonly Parts? _parts;
 
-    /// <summary>Creates an inline view with immediate, reduced-motion-safe state changes.</summary>
-    public CtrlRamZoomBar()
+    internal CtrlRamZoomBar(OutputLayoutPanel owner)
     {
+        _owner = owner;
         _select = new RelayCommand<int>(index =>
         {
             if (CanSelect(index)) { SetCurrentValue(SelectedIndexProperty, index); }
@@ -75,8 +75,7 @@ public sealed class CtrlRamZoomBar : UserControl
         Rebuild();
     }
 
-    /// <summary>Gets or sets the published lane snapshot; null collapses the inner content.</summary>
-    public CtrlRamZoomData? Data { get => GetValue(DataProperty); set => SetValue(DataProperty, value); }
+    internal MemoryFocusLaneViewModel? Lane { get => GetValue(LaneProperty); set => SetValue(LaneProperty, value); }
     /// <inheritdoc cref="SelectedIndexProperty" />
     public int SelectedIndex { get => GetValue(SelectedIndexProperty); set => SetValue(SelectedIndexProperty, value); }
     /// <inheritdoc cref="HoveredIndexProperty" />
@@ -90,7 +89,7 @@ public sealed class CtrlRamZoomBar : UserControl
         ArgumentNullException.ThrowIfNull(change);
         base.OnPropertyChanged(change);
         if (_parts is null) { return; }
-        if (change.Property == DataProperty)
+        if (change.Property == LaneProperty)
         {
             SetCurrentValue(HoveredIndexProperty, -1);
             Rebuild();
@@ -118,18 +117,18 @@ public sealed class CtrlRamZoomBar : UserControl
         int focusedIndex = FocusedIndex();
         parts.Rail.Children.Clear();
         parts.Tiny.Children.Clear();
-        parts.Root.IsVisible = Data is { Slices.Count: > 0 };
-        if (Data is { } data)
+        parts.Root.IsVisible = Lane is not null;
+        if (Lane is { } lane)
         {
-            for (int index = 0; index < data.Slices.Count; index++)
+            for (int index = 0; index < lane.Ranges.Count; index++)
             {
-                CtrlRamZoomSlice slice = data.Slices[index];
-                var fills = new Canvas { IsHitTestVisible = false };
-                foreach (CtrlRamZoomFill fill in slice.Fills) { fills.Children.Add(OutputLayoutVisuals.ZoomFill(fill)); }
-                TextBlock label = OutputLayoutVisuals.FillLabel(slice.Label, "layoutPartFillLabel", slice.ForegroundResourceKey);
+                MemoryCoverageSegmentViewModel range = lane.Ranges[index];
+                string title = ShellTextResources.GetMemoryFocusLabel(range.CtrlRamRegionRole);
+                ProportionalStackPanel fills = OutputLayoutVisuals.FillParts(_owner, range);
+                TextBlock label = OutputLayoutVisuals.FillLabel(title, "layoutPartFillLabel", range.FillLabelForegroundResourceKey);
                 var content = new Grid { Children = { fills, label }, ClipToBounds = true };
                 parts.Rail.Children.Add(Target(index, content, "Slice"));
-                parts.Tiny.Children.Add(Target(index, OutputLayoutVisuals.Text(slice.Label, "layoutPartBody"), "Tiny"));
+                parts.Tiny.Children.Add(Target(index, OutputLayoutVisuals.Text(title, "layoutPartBody"), "Tiny"));
             }
         }
         RefreshText();
@@ -150,7 +149,7 @@ public sealed class CtrlRamZoomBar : UserControl
             TabIndex = index + 1,
             Classes = { "layoutPartTarget", $"layoutPart{kind}" },
         };
-        OutputLayoutVisuals.Name(button, Data!.Slices[index].AccessibleName, $"CtrlRamZoom.{kind}.{index}");
+        OutputLayoutVisuals.Name(button, Lane!.Ranges[index].AccessibleDetail, $"CtrlRamZoom.{kind}.{index}");
         button.PointerEntered += (_, _) => SetCurrentValue(HoveredIndexProperty, index);
         button.PointerExited += (_, _) => { if (HoveredIndex == index) { SetCurrentValue(HoveredIndexProperty, -1); } };
         return button;
@@ -158,27 +157,18 @@ public sealed class CtrlRamZoomBar : UserControl
 
     private void LayoutSlices()
     {
-        if (_parts is not { } parts || Data is not { } data) { return; }
+        if (_parts is not { } parts || Lane is not { } lane) { return; }
         int focusedIndex = FocusedIndex();
         double width = parts.Rail.Bounds.Width;
-        long length = data.EndExclusive - data.Start;
-        for (int index = 0; index < data.Slices.Count; index++)
+        long length = lane.EndExclusive - lane.Start;
+        for (int index = 0; index < lane.Ranges.Count; index++)
         {
-            CtrlRamZoomSlice slice = data.Slices[index];
+            MemoryCoverageSegmentViewModel range = lane.Ranges[index];
             var button = (Button)parts.Rail.Children[index];
-            double left = OutputLayoutVisuals.Pixels(width, slice.Start - data.Start, length);
-            double right = OutputLayoutVisuals.Pixels(width, slice.EndExclusive - data.Start, length);
-            Canvas.SetLeft(button, left);
-            button.Width = Math.Max(0, right - left);
+            long start = range.RangeStart!.Value;
+            OutputLayoutVisuals.Place(button, width, length, start - lane.Start, range.RangeEndExclusive!.Value - start);
             button.Height = parts.Rail.Height;
             var content = (Grid)button.Content!;
-            var fills = (Canvas)content.Children[0];
-            foreach (Border block in fills.Children.Cast<Border>())
-            {
-                var fill = (CtrlRamZoomFill)block.DataContext!;
-                OutputLayoutVisuals.Place(block, width, length, fill.Start - slice.Start, fill.EndExclusive - fill.Start);
-                block.Height = parts.Rail.Height;
-            }
             var label = (TextBlock)content.Children[1];
             label.IsVisible = true;
             label.Measure(Size.Infinity);
@@ -194,14 +184,16 @@ public sealed class CtrlRamZoomBar : UserControl
 
     private void RefreshText()
     {
-        if (_parts is not { } parts || Data is not { } data) { return; }
+        if (_parts is not { } parts || Lane is not { } lane) { return; }
         var text = OutputLayoutPanelText.From(Labels);
-        string caption = $"{data.PositionLabel} · {text.Shell.MemoryCtrlRamDetailLabel}";
-        parts.Position.Content = OutputLayoutVisuals.Text($"{caption} · {data.SizeLabel} · {data.AddressSpace}", "layoutPartCaption");
-        OutputLayoutVisuals.Name(parts.Position, $"{caption} · {data.AddressSpace} · {data.RangeLabel}", "CtrlRamZoom.Position");
+        string caption = $"{lane.Title} · {text.Shell.MemoryCtrlRamDetailLabel}";
+        string? space = lane.Ranges[0].AddressSpaceId;
+        string size = OutputLayoutPanelText.KiB(lane.EndExclusive - lane.Start);
+        parts.Position.Content = OutputLayoutVisuals.Text($"{caption} · {size} · {space}", "layoutPartCaption");
+        OutputLayoutVisuals.Name(parts.Position, $"{caption} · {space} · {lane.RangeLabel}", "CtrlRamZoom.Position");
         AutomationProperties.SetHelpText(parts.Position, text.PositionHint);
-        parts.Start.Text = OutputLayoutPanelText.Address(data.Start);
-        parts.End.Text = OutputLayoutPanelText.Address(data.EndExclusive - 1);
+        parts.Start.Text = OutputLayoutPanelText.Address(lane.Start);
+        parts.End.Text = OutputLayoutPanelText.Address(lane.EndExclusive - 1);
     }
 
     private void RefreshTargets()
@@ -217,7 +209,7 @@ public sealed class CtrlRamZoomBar : UserControl
 
     private bool CanSelect(int index)
     {
-        return IsEffectivelyEnabled && Data is { } data && index >= 0 && index < data.Slices.Count;
+        return IsEffectivelyEnabled && Lane is { } lane && index >= 0 && index < lane.Ranges.Count;
     }
 
     private static IEnumerable<Button> Targets(Parts parts)
@@ -242,7 +234,7 @@ public sealed class CtrlRamZoomBar : UserControl
 
     internal bool ClearSelection()
     {
-        if (Data is not { } data || SelectedIndex < 0 || SelectedIndex >= data.Slices.Count) { return false; }
+        if (Lane is not { } lane || SelectedIndex < 0 || SelectedIndex >= lane.Ranges.Count) { return false; }
         SetCurrentValue(SelectedIndexProperty, -1);
         SetCurrentValue(HoveredIndexProperty, -1);
         return true;

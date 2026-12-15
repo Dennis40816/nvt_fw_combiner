@@ -66,6 +66,6 @@ internal static class IcMetadataTestFactory
                     "explicit", null, "map", mark),
             }.ToImmutableDictionary(StringComparer.Ordinal),
             [], [],
-            [], [.. fields], [], [], [], null, [], mark);
+            [], [.. fields], [], [], [], [], mark);
     }
 }

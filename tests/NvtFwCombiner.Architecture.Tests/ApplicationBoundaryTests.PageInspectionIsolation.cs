@@ -8,8 +8,6 @@ public sealed partial class ApplicationBoundaryTests
     {
         string inspection = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/WorkflowSessionPresentationViewModel.FirmwareInspection.cs");
-        string pickerSelection = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/WorkflowSessionPresentationViewModel.PickerSelection.cs");
         string inspectionRefresh = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/WorkflowSessionPresentationViewModel.FirmwareInspectionRefresh.cs");
         string deviceContext = ReadText(
@@ -72,10 +70,6 @@ public sealed partial class ApplicationBoundaryTests
             inspection,
             StringComparison.Ordinal);
         Assert.Contains(
-            "{ IsGeneralReplace: true } => _replace.GeneralReplaceMappings",
-            pickerSelection,
-            StringComparison.Ordinal);
-        Assert.Contains(
             "{ IsStandardMerge: true } or { IsAbMerge: true } => MergeSlots",
             inspectionSlots,
             StringComparison.Ordinal);
@@ -88,10 +82,6 @@ public sealed partial class ApplicationBoundaryTests
             inspectionSlots,
             StringComparison.Ordinal);
         Assert.Contains("{ IsGeneralMerge: true } => []", inspectionSlots, StringComparison.Ordinal);
-        Assert.Contains(
-            "{ IsGeneralReplace: true } => [ReplaceBaseSlot]",
-            inspectionSlots,
-            StringComparison.Ordinal);
         Assert.Contains("_ => []", inspectionSlots, StringComparison.Ordinal);
         Assert.DoesNotContain("Mode:", inspectionSlots, StringComparison.Ordinal);
         Assert.DoesNotContain("AbMergeSlots", inspectionSlots, StringComparison.Ordinal);
@@ -115,11 +105,7 @@ public sealed partial class ApplicationBoundaryTests
             inspectionRefresh,
             StringComparison.Ordinal);
         Assert.Contains(
-            "token is null",
-            inspectionRefresh,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "? !context.IsGeneralReplace",
+            "return token != currentToken;",
             inspectionRefresh,
             StringComparison.Ordinal);
         Assert.Contains(
@@ -132,10 +118,6 @@ public sealed partial class ApplicationBoundaryTests
             StringComparison.OrdinalIgnoreCase);
         Assert.Contains(
             "internal bool IsGeneralMerge => IsMerge && Mode == ExperienceIds.GeneralMerge",
-            inspectionSession,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "internal bool IsGeneralReplace => IsReplace && Mode == ExperienceIds.GeneralReplace",
             inspectionSession,
             StringComparison.Ordinal);
         Assert.DoesNotContain("context.Mode ==", inspection, StringComparison.Ordinal);

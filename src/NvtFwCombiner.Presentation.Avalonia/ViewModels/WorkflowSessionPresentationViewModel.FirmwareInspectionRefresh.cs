@@ -54,11 +54,10 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         return _selectorPublication is { } publication &&
             InspectionSlots(context)
                 .Any(slot => slot.HasFile && RequiresCurrentSelectorReinspection(
-                    context, slot.CurrentInspectionProjection, publication.ResolutionToken));
+                    slot.CurrentInspectionProjection, publication.ResolutionToken));
     }
 
     private static bool RequiresCurrentSelectorReinspection(
-        WorkflowInspectionContext context,
         FirmwareInspectionSnapshot? projection,
         ResolutionToken currentToken)
     {
@@ -69,8 +68,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
         ResolutionToken? token = projection.InputSlotStatus?.ResolutionToken ??
             projection.InputSlotCatalog?.ResolutionToken;
-        return token is null
-            ? !context.IsGeneralReplace
-            : token != currentToken;
+        return token != currentToken;
     }
 }

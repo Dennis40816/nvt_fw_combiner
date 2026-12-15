@@ -15,7 +15,7 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         /// <summary>Each form has complete declared publication facts without changing the static-route census.</summary>
         [Fact]
-        public void DynamicPublicationCensusCoversAllFourForms()
+        public void DynamicPublicationCensusCoversAllThreeForms()
         {
             // Counterparts and number-input modes cover the 52 ordinary CtrlRAM forms.
             Assert.Equal(52, Comparison.Products.Catalog.PublishedRoutes.Count(static route =>
@@ -25,11 +25,10 @@ public sealed partial class IcRuleRouteComparisonTests
                 route.Publication.Axes.WorkflowId == ExperienceIds.CtrlRamReplace && route.Profiles.Length == 2));
             // Logical family and fixed number-input-mode facts close the General publication gates.
             Assert.Equal(10, Comparison.Products.Catalog.PublishedRoutes.Count(static route => route.Publication.Axes.WorkflowId == ExperienceIds.GeneralMerge));
-            _ = Assert.Single(Comparison.Products.Catalog.PublishedRoutes, static route => route.Publication.Axes.WorkflowId == ExperienceIds.GeneralReplace);
         }
     }
 
-    /// <summary>Enumerates all 87 canonical dynamic routes, including every map-bound form.</summary>
+    /// <summary>Enumerates all 86 canonical dynamic routes, including every map-bound form.</summary>
     public static TheoryData<string> CanonicalDynamicPublicationRoutes()
     {
         TheoryData<string> cases = [];
@@ -112,7 +111,6 @@ public sealed partial class IcRuleRouteComparisonTests
                 actual.CompilationContract.DeclaredLogicalFamilyId, differences);
             AddPublicationField("SemanticBindingIds", NormalizePublicationBindings(expectedBindings),
                 NormalizePublicationBindings(actual.CompilationContract.SemanticBindingIds), differences);
-            AddPublicationField("NumberChoice", expected.NumberChoice, actual.NumberChoice, differences);
             AddPublicationField("AbMergeTopologyChoice", expected.AbMergeTopologyChoice, actual.AbMergeTopologyChoice, differences);
             ComparePublicationMemory(expected.MemoryLayoutContext, actual.MemoryLayoutContext, differences);
 

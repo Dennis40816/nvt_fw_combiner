@@ -34,14 +34,9 @@ internal static class SavedRuleV2Inspector
                     SavedRuleSchemaTokens.CompositionKindMerge,
                     ExperienceIds.GeneralMerge)
                     ? InspectGeneralMerge(path, root, icSource)
-                    : MatchesWorkflow(
-                        root,
-                        SavedRuleSchemaTokens.CompositionKindReplace,
-                        ExperienceIds.GeneralReplace)
-                        ? InspectGeneralReplace(path, root)
-                        : Failed(
-                            SavedRuleIssueCodes.V2ContractInvalid,
-                            "Saved Rule v2 requires one supported compositionKind/sourceExperienceId pair.");
+                    : Failed(
+                        SavedRuleIssueCodes.V2ContractInvalid,
+                        "Saved Rule v2 requires one supported compositionKind/sourceExperienceId pair.");
         }
         catch (JsonException) when (text.Contains("schema-version:", StringComparison.Ordinal))
         {
@@ -111,43 +106,6 @@ internal static class SavedRuleV2Inspector
             ? new SavedRuleV2InspectionResult(
                 load.ExecutionIdentity,
                 load.Draft!.Mappings,
-                [])
-            : new SavedRuleV2InspectionResult(null, null, load.Issues);
-    }
-
-    private static SavedRuleV2InspectionResult InspectGeneralReplace(
-        string path,
-        JsonElement root)
-    {
-        if (!TryReadParentProfileId(root, out string? profileId, out SavedRuleValidationIssue? issue))
-        {
-            return new SavedRuleV2InspectionResult(null, null, [issue!]);
-        }
-
-        SavedRuleV2GeneralReplaceAdmissionContext[] matches =
-        [
-            .. BuiltInV2RegistrationRegistry.GeneralReplaceByIc.Values
-                .Where(registration => StringComparer.Ordinal.Equals(
-                    registration.ProfileId,
-                    profileId))
-                .Select(static registration => registration.SavedRuleAdmissionContext)
-                .DistinctBy(static candidate => candidate.ParentBinding),
-        ];
-        if (matches.Length != 1)
-        {
-            return ParentUnavailable(profileId!);
-        }
-
-        SavedRuleV2GeneralReplaceAdmissionContext context = matches[0];
-        SavedRuleV2DraftLoadResult<GeneralMappingDraftState> load =
-            SavedRuleV2GeneralMergeDraftLoader.LoadGeneralReplace(
-                path,
-                CreatePlaceholderBindings(root, context.InputPolicies),
-                context);
-        return load.IsValid
-            ? new SavedRuleV2InspectionResult(
-                load.ExecutionIdentity,
-                load.Draft,
                 [])
             : new SavedRuleV2InspectionResult(null, null, load.Issues);
     }

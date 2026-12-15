@@ -10,9 +10,7 @@ internal sealed partial class ReplacePresentationViewModel
         {
             int selected = GetSelectedReplacementCount();
             int targetCount = GetReplaceTargetCount();
-            string noun = IsGeneralReplaceModeSelected
-                ? (targetCount == 1 ? "mapping" : "mappings")
-                : (targetCount == 1 ? "target" : "targets");
+            string noun = targetCount == 1 ? "target" : "targets";
             return $"{selected} / {targetCount} {noun} selected";
         }
     }
@@ -32,9 +30,7 @@ internal sealed partial class ReplacePresentationViewModel
     {
         get
         {
-            List<ReportLineViewModel> rows = IsGeneralReplaceModeSelected
-                ? CreateGeneralReplaceSelectionRows()
-                : CreateStructuredReplaceSelectionRows();
+            List<ReportLineViewModel> rows = CreateStructuredReplaceSelectionRows();
             return rows.Count > 0
                 ? rows
                 :
@@ -88,16 +84,12 @@ internal sealed partial class ReplacePresentationViewModel
 
     private int GetSelectedReplacementCount()
     {
-        return IsGeneralReplaceModeSelected
-            ? GeneralReplaceMappings.Count(mapping => mapping.HasSource)
-            : ReplaceSlots.Count(IsSelectedReplacementSlot);
+        return ReplaceSlots.Count(IsSelectedReplacementSlot);
     }
 
     private int GetReplaceTargetCount()
     {
-        return IsGeneralReplaceModeSelected
-            ? GeneralReplaceMappings.Count
-            : ReplaceSlots.Count(slot => !ReferenceEquals(slot, ReplaceBaseSlot));
+        return ReplaceSlots.Count(slot => !ReferenceEquals(slot, ReplaceBaseSlot));
     }
 
     private List<ReportLineViewModel> CreateStructuredReplaceSelectionRows()
@@ -120,19 +112,6 @@ internal sealed partial class ReplacePresentationViewModel
             : slot.Description;
     }
 
-    private List<ReportLineViewModel> CreateGeneralReplaceSelectionRows()
-    {
-        return
-        [
-            .. GeneralReplaceMappings
-            .Where(mapping => mapping.HasSource)
-            .Select(mapping => new ReportLineViewModel(
-                $"Range {mapping.Index}",
-                $"{mapping.TargetStartAddress}+{mapping.Length} -> {mapping.DisplayName}",
-                mapping.DisplayDetail)),
-        ];
-    }
-
     private List<ReportLineViewModel> CreateReplaceSelectionMissingRows()
     {
         List<ReportLineViewModel> rows = [];
@@ -142,19 +121,6 @@ internal sealed partial class ReplacePresentationViewModel
                 ReplaceBaseSlot.Title,
                 ReplaceBaseSlot.DisplayName,
                 "Required reference firmware before any Replace build."));
-        }
-
-        if (IsGeneralReplaceModeSelected)
-        {
-            if (!GeneralReplaceMappings.Any(mapping => mapping.HasSource))
-            {
-                rows.Add(new ReportLineViewModel(
-                    "Replacement mapping",
-                    "No mapping row has a source.",
-                    "Add a range and choose a BIN, Hex Overwrite, or Hex Fill source before Build."));
-            }
-
-            return rows;
         }
 
         foreach (FirmwareSlotViewModel slot in ReplaceSlots.Where(slot =>

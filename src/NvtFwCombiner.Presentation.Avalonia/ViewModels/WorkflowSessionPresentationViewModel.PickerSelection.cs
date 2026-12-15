@@ -86,7 +86,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         IEnumerable<GeneralMappingRowViewModel> mappings = context switch
         {
             { IsGeneralMerge: true } => _merge.GeneralMergeMappings,
-            { IsGeneralReplace: true } => _replace.GeneralReplaceMappings,
             _ => [],
         };
 

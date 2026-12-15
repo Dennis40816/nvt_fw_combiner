@@ -85,32 +85,6 @@ public sealed partial class IcPublishedPlanBindingTests
         Assert.Empty(IcContractStructuralComparer.AllDifferences(expected.CompilationIssues, actual.CompilationIssues, "CompilationIssues"));
     }
 
-    /// <summary>A published General Replace route derives reference authority and accepts a legal runtime range.</summary>
-    [Fact]
-    public void RuntimeReferenceRouteBindsItsCompiledRequest()
-    {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
-        IcPublishedRoute route = catalog.PublishedRoutes.First(static row => row.Publication.Axes.WorkflowId == ExperienceIds.GeneralReplace);
-        IcCatalogSelectionDeclaration declaration = route.Publication.Selections[0];
-        IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
-            catalog, route.Publication.Axes.IcId, declaration.BindingId, declaration.Facts)).Value;
-        IcMappingPolicy policy = selected.Plan.UserMappings[0];
-        long target = selected.Layout.Regions[policy.AllowedRegions[0]].Range.Start;
-        IcRuleCompileRequest request = new([new IcResolvedInput("reference-base", "reference-base", selected.Layout.Size.Length!.Value),
-            new IcResolvedInput("source-1", policy.Input, 3)], [new ExplicitMapping("runtime-reference", 1,
-                ExplicitMappingOperationKind.ReplaceRange, "source-1", new ByteRange(1, 2), CompositionAddressSpaceIds.OutputImage,
-                new ByteRange(target, 2), OverlapPolicy.Reject, 1, "Synthetic reference mapping")], []);
-        IcTreeSourceIdentity source = new(new string('a', 64), 1, 1);
-
-        (IcCompiledRulePlan plan, IcPublishedPlanBinding binding) = Assert.IsType<
-            IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>.Success>(IcPublishedPlanBinding.Admit(
-                route, declaration, catalog, source, new IcRuntimePlanAuthority(IcRuntimePlanKind.Reference, source.TreeDigest, route.RouteId), request)).Value;
-
-        Assert.Equal(CompiledComposition.FingerprintRulePlan(plan.Plan), binding.PlanFingerprint);
-        Assert.Equal(IcPublishedPlanRefusalKind.FingerprintMismatch,
-            Assert.IsType<IcPublishedPlanRefusal>(IcPublishedPlanBinding.Admit(route, declaration, plan.Plan).Refusal).Kind);
-    }
-
     /// <summary>A composite publication derives bank authority and preserves the bank compiler's refusal.</summary>
     [Fact]
     public void RuntimeBankRouteRetainsTheBankCompilerError()

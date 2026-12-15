@@ -15,29 +15,12 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Exercises Saved Rule compatibility across the real source switch without weakening parent matching.</summary>
 public sealed partial class SavedRuleSourceSwitchTests(SavedRuleSourceSwitchFixture fixture) : IClassFixture<SavedRuleSourceSwitchFixture>
 {
-    /// <summary>The 1.2.1 General Replace document is refused by both firmware sources.</summary>
-    [Fact]
-    public async Task EarlierReplaceParentIsRefusedAcrossSourceSwitch()
-    {
-        using var workspace = TempWorkspace.Create();
-        JsonObject rule = SavedRuleV121ParentBindingCompatibilityTests.EarlierReplaceRule();
-        string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
-
-        foreach (CompositionHostServices host in new[] { fixture.V2, fixture.Production })
-        {
-            SavedRuleV2InspectionResult inspected = host.SavedRuleAuthoring.InspectSavedRuleV2(path);
-            Assert.False(inspected.IsValid);
-            Assert.Null(inspected.Identity);
-            Assert.Equal(SavedRuleIssueCodes.V2ParentNarrowingInvalid, Assert.Single(inspected.Issues).Code);
-        }
-    }
-
     /// <summary>An altered parent remains refused by the same exact matcher after the source switch.</summary>
     [Fact]
     public async Task IcHostStillRejectsAnUndeclaredParentHash()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
-        JsonObject rule = ReplaceCliCommandTests.ValidGeneralReplaceV2RuleObject();
+        JsonObject rule = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject());
         JsonObject parent = Assert.IsType<JsonObject>(rule["parentBinding"]);
         parent["bundleContentHash"] = new string('0', 64);
         string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
