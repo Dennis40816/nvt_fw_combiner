@@ -2,6 +2,7 @@
 
 using System.Buffers.Binary;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
@@ -26,7 +27,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
         ActiveSessionSnapshot session = prepared.Snapshot!;
-        var readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(session, TestContext.Current.CancellationToken);
+        CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(session, TestContext.Current.CancellationToken);
         CompositionRunResult off = await host.CompositionExecution.ExecuteAsync(new(session, false, actionReadiness: readiness), new(),
             TestContext.Current.CancellationToken);
         Assert.True(off.Succeeded, CompositionExecutionTestSupport.FormatIssues(off.Report.Issues));

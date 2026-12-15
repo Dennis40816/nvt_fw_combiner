@@ -1,6 +1,8 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.TestSupport;
@@ -14,7 +16,7 @@ public sealed partial class VendorFooterSharedHostTests
     public async Task AcceptedCtrlRamReplaceKeepsCompletePayloadAndImmutableReference()
     {
         CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
-        var fixture = CanonicalGoldenTestData.LoadDirectEvidenceCase("ctrlram-replace", "nt51927-3chip-self-20260705");
+        JsonElement fixture = CanonicalGoldenTestData.LoadDirectEvidenceCase("ctrlram-replace", "nt51927-3chip-self-20260705");
         Dictionary<string, string> paths = fixture.GetProperty("artifacts").EnumerateArray().ToDictionary(
             artifact => artifact.GetProperty("slotId").GetString()!, CanonicalGoldenTestData.ArtifactPath);
         Dictionary<string, byte[]> bytes = paths.ToDictionary(static pair => pair.Key, static pair => File.ReadAllBytes(pair.Value));
@@ -22,7 +24,7 @@ public sealed partial class VendorFooterSharedHostTests
             new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51927", "3", paths, bytes);
         Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
         ActiveSessionSnapshot accepted = prepared.AcceptedSession!;
-        var readiness = await host.CtrlRamAuthoring.GetActionReadinessAsync("NT51927", "3", paths, accepted, TestContext.Current.CancellationToken);
+        CapabilityActionReadinessSnapshot? readiness = await host.CtrlRamAuthoring.GetActionReadinessAsync("NT51927", "3", paths, accepted, TestContext.Current.CancellationToken);
         CompositionRunResult off = await host.CompositionExecution.ExecuteAsync(new(accepted, false, actionReadiness: readiness), new(),
             TestContext.Current.CancellationToken);
         CompositionRunResult on = await host.CompositionExecution.ExecuteAsync(
@@ -35,7 +37,7 @@ public sealed partial class VendorFooterSharedHostTests
         Assert.Equal(off.Report.CompilationFingerprint, on.Report.CompilationFingerprint);
         Assert.Equal(off.InspectionSnapshot!.ReferenceBytes.ToArray(), on.InspectionSnapshot!.ReferenceBytes.ToArray());
         Assert.Equal(off.OutputBytes.ToArray(), on.InspectionSnapshot.OutputBytes.ToArray());
-        foreach (var pair in paths) { Assert.Equal(bytes[pair.Key], File.ReadAllBytes(pair.Value)); }
+        foreach (KeyValuePair<string, string> pair in paths) { Assert.Equal(bytes[pair.Key], File.ReadAllBytes(pair.Value)); }
     }
 
     /// <summary>General Merge retains its accepted mapping, initializer and payload when the finishing intent is enabled.</summary>

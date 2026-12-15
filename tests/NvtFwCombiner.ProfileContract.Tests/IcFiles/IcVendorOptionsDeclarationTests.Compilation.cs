@@ -55,5 +55,8 @@ public sealed partial class IcVendorOptionsDeclarationTests
         Assert.Equal(expected, issue?.Code);
     }
 
-    private static IcRuleCatalog LoadFooterCatalog() => IcFileAssertions.Success(IcFileTreeLoader.Load(Snapshot()));
+    private static IcRuleCatalog LoadFooterCatalog()
+    {
+        return IcFileAssertions.Success(IcFileTreeLoader.Load(Snapshot()));
+    }
 }

@@ -357,11 +357,9 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         public (VendorFooterDefinition? Footer, CompositionIssue? Issue) ResolveVendorFooter(
             string routeId, CompiledComposition admitted, VendorFooterIntent intent)
         {
-            if (admitted.V2Details.OutputNamingRequirement.OutputArtifactType == CompiledOutputArtifactType.TpFirmware)
-            {
-                return (null, new CompositionIssue("profile.ic.vendor-footer.output-not-flashcode", "The accepted output is TP firmware, not FlashCode."));
-            }
-            return IcContractProjector.ResolveVendorFooter(SourceOwner._source.Catalog.Require(), routeId, intent);
+            return admitted.V2Details.OutputNamingRequirement.OutputArtifactType == CompiledOutputArtifactType.TpFirmware
+                ? (null, new CompositionIssue("profile.ic.vendor-footer.output-not-flashcode", "The accepted output is TP firmware, not FlashCode."))
+                : IcContractProjector.ResolveVendorFooter(SourceOwner._source.Catalog.Require(), routeId, intent);
         }
 
         public CanonicalMapSelectionPrerequisite? GetMapSelectionPrerequisite(string icId, string workflowId)

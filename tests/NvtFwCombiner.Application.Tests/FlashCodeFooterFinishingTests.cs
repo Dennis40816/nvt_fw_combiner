@@ -43,7 +43,7 @@ public sealed class FlashCodeFooterFinishingTests
         Assert.Equal("customer.bin", off.Report.Output.FileName);
         Assert.DoesNotContain(request.CompiledComposition.Plan.OrderedOperations, static operation => operation.Kind == CompositionOperationKind.AppendVendorFooter);
         Assert.Equal(new ByteRange(expected.Length, 16), on.Report.Mutations[^1].TargetRange);
-        Assert.Equal(inputs["source"], replace ? new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 } : expected);
+        Assert.Equal(inputs["source"], replace ? [1, 2, 3, 4, 5, 6, 7, 8] : expected);
         if (replace)
         {
             Assert.Equal(inputs["source"][..2], on.OutputBytes[..2].ToArray());
@@ -135,14 +135,20 @@ public sealed class FlashCodeFooterFinishingTests
         return (request, inputs, replace ? [1, 2, 9, 8, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8]);
     }
 
-    private static OutputNamingSummary Naming(string name) => new("synthetic", name, name, name, false, "run-date-local", Started,
-        [new OutputNamingTokenSummary("name", "a", true, null, null, "accepted-test-token")]);
+    private static OutputNamingSummary Naming(string name)
+    {
+        return new("synthetic", name, name, name, false, "run-date-local", Started,
+            [new OutputNamingTokenSummary("name", "a", true, null, null, "accepted-test-token")]);
+    }
 
     private sealed class RecordingWriter : ICompositionOutputWriter, ICompositionOutputCommitPreflight
     {
         internal byte[] Bytes { get; private set; } = [];
         internal string? PreflightName { get; private set; }
-        public void EnsureCanCommit(string fileName, OutputNamingSummary? naming) => PreflightName = fileName;
+        public void EnsureCanCommit(string fileName, OutputNamingSummary? naming)
+        {
+            PreflightName = fileName;
+        }
         public ValueTask<CompositionOutputCommitReceipt> CommitAsync(string fileName, ReadOnlyMemory<byte> outputBytes, CancellationToken cancellationToken)
         {
             Bytes = outputBytes.ToArray();

@@ -3,6 +3,7 @@
 using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Application.VendorOptions;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -12,18 +13,19 @@ public sealed partial class VendorFooterSharedHostTests
     [Fact]
     public void ProductionProjectionMarksOnlyDirectlyEvidencedCombinationVerified()
     {
-        foreach (var route in Source.Catalog.Require().PublishedRoutes)
+        foreach (IcPublishedRoute route in Source.Catalog.Require().PublishedRoutes)
         {
-            var axes = route.Publication.Axes;
-            var declarations = Source.ReadVendorOptions(axes.IcId, axes.WorkflowId);
-            Assert.Equal("inx", Assert.Single(declarations.Vendors).Id);
-            VendorCapability capability = Assert.Single(declarations.Capabilities["inx"]);
+            IcCatalogRouteAxes axes = route.Publication.Axes;
+            (IReadOnlyList<VendorChoice> vendors, IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> capabilities) =
+                Source.ReadVendorOptions(axes.IcId, axes.WorkflowId);
+            Assert.Equal("inx", Assert.Single(vendors).Id);
+            VendorCapability capability = Assert.Single(capabilities["inx"]);
             Assert.True(capability.IsAvailable);
             Assert.False(Assert.IsType<VendorToggleSetting>(capability.Settings[0]).Value);
             VendorChoiceSetting methods = Assert.IsType<VendorChoiceSetting>(capability.Settings[1]);
             Assert.Null(methods.Value);
-            VendorOptionsSession session = new(axes.IcId, axes.WorkflowId, declarations.Vendors, declarations.Capabilities)
-            { SelectedVendor = declarations.Vendors[0] };
+            VendorOptionsSession session = new(axes.IcId, axes.WorkflowId, vendors, capabilities)
+            { SelectedVendor = vendors[0] };
             Assert.Equal("checksum32", Assert.IsType<VendorChoiceSetting>(session.Capabilities[0].Settings[1]).Value);
             Assert.Equal(5, methods.Choices.Count);
             foreach (VendorOptionChoice method in methods.Choices)
