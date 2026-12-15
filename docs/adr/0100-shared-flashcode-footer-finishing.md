@@ -45,14 +45,20 @@ them. The feature default remains off and route support is unchanged.
 
 ## Scope and evidence
 
-Remove the footer lowering from the compiler; retain the shared Domain algorithm
-and mutation owner. The Standard Merge rule files keep their `vendor-footer`
-setting and conditional post step. They are inert: nothing sets the setting and
-no step is lowered for it. Removing them would change signed capability
-definition fingerprints, the canonical policy and the Golden manifest, so they
-are removed at the next planned re-pin. Keep the current input readers, CLI
-option, Presentation and production vendor-session wiring outside this slice.
-General Replace remains retired under ADR 0099.
+Remove the footer lowering from the compiler, together with the Standard Merge
+`vendor-footer` setting and post step that fed it. Retain the shared Domain
+algorithm and mutation owner. Turn the catalog feature `NfcInxFooter` on for the
+ICs that declare the footer. Keep the current input readers, CLI option,
+Presentation and production vendor-session wiring outside this slice. General
+Replace remains retired under ADR 0099.
+
+## Capability identity re-pin
+
+Every capability fingerprint of an IC-file route includes the IC tree digest
+(ADR 0046), so any change to an IC file moves all of them. This change therefore
+re-pins the canonical policy, the output baseline recipes, the Golden manifest
+and its nvt-testdata mirror once. Only identity values change; no mapping,
+processor, validation or output byte changes.
 
 A TP-only CtrlRAM work route writes no FlashCode. The footer declaration therefore
 lists no `-tp-work` route, so a request on one resolves to

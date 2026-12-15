@@ -48,11 +48,7 @@ plans:
       fill: "0x0"
       length:
         extent: "output"
-    settings:
-      -
-        id: "vendor-footer"
-        type: "boolean"
-        default: false
+    settings: []
     user-mappings: []
     option-defaults: []
     pre:
@@ -91,14 +87,7 @@ plans:
         to:
           space: "output-image"
           region: "slice-steps-copy-dp-to-output-image"
-    post:
-      -
-        kind: "integrity"
-        when:
-          fact: "setting.vendor-footer"
-          kind: "equals"
-          equals: true
-        run: "vendor-footer-for-nt51951-ab-desay-1024k"
+    post: []
   -
     id: "standard-merge-for-nt51928-standard-merge-256k"
     kind: "standard-merge"
@@ -108,11 +97,7 @@ plans:
       fill: "0x0"
       length:
         extent: "output"
-    settings:
-      -
-        id: "vendor-footer"
-        type: "boolean"
-        default: false
+    settings: []
     user-mappings: []
     option-defaults: []
     pre:
@@ -151,14 +136,7 @@ plans:
         to:
           space: "output-image"
           region: "slice-steps-copy-dp-to-output-image"
-    post:
-      -
-        kind: "integrity"
-        when:
-          fact: "setting.vendor-footer"
-          kind: "equals"
-          equals: true
-        run: "vendor-footer-for-nt51951-ab-desay-1024k"
+    post: []
   -
     id: "standard-merge-for-nt51928-standard-merge-512k"
     kind: "standard-merge"
@@ -168,11 +146,7 @@ plans:
       fill: "0x0"
       length:
         extent: "output"
-    settings:
-      -
-        id: "vendor-footer"
-        type: "boolean"
-        default: false
+    settings: []
     user-mappings: []
     option-defaults: []
     pre:
@@ -231,14 +205,7 @@ plans:
         to:
           space: "output-image"
           region: "slice-steps-copy-ldc-to-output-image"
-    post:
-      -
-        kind: "integrity"
-        when:
-          fact: "setting.vendor-footer"
-          kind: "equals"
-          equals: true
-        run: "vendor-footer-for-nt51951-ab-desay-1024k"
+    post: []
   -
     id: "standard-merge-for-nt51950-standard-merge-256k"
     kind: "standard-merge"
@@ -252,11 +219,7 @@ plans:
       root: "dp-container"
       size-without-source:
         extent: "output"
-    settings:
-      -
-        id: "vendor-footer"
-        type: "boolean"
-        default: false
+    settings: []
     user-mappings: []
     option-defaults: []
     pre:
@@ -289,14 +252,7 @@ plans:
           space: "output-image"
           region: "dp-container"
         from-fields: []
-    post:
-      -
-        kind: "integrity"
-        when:
-          fact: "setting.vendor-footer"
-          kind: "equals"
-          equals: true
-        run: "vendor-footer-for-nt51951-ab-desay-1024k"
+    post: []
   -
     id: "standard-merge-for-nt51951-with-ldc"
     kind: "standard-merge"
@@ -310,11 +266,7 @@ plans:
       root: "dp-container"
       size-without-source:
         extent: "output"
-    settings:
-      -
-        id: "vendor-footer"
-        type: "boolean"
-        default: false
+    settings: []
     user-mappings: []
     option-defaults: []
     pre:
@@ -401,14 +353,7 @@ plans:
         to:
           space: "output-image"
           region: "ldc-2ic-main"
-    post:
-      -
-        kind: "integrity"
-        when:
-          fact: "setting.vendor-footer"
-          kind: "equals"
-          equals: true
-        run: "vendor-footer-for-nt51951-ab-desay-1024k"
+    post: []
   -
     id: "standard-merge-for-nt51951-256k-with-ldc"
     kind: "standard-merge"
@@ -422,11 +367,7 @@ plans:
       root: "dp-container"
       size-without-source:
         extent: "output"
-    settings:
-      -
-        id: "vendor-footer"
-        type: "boolean"
-        default: false
+    settings: []
     user-mappings: []
     option-defaults: []
     pre:
@@ -471,14 +412,7 @@ plans:
           space: "output-image"
           region: "dp-container"
         from-fields: []
-    post:
-      -
-        kind: "integrity"
-        when:
-          fact: "setting.vendor-footer"
-          kind: "equals"
-          equals: true
-        run: "vendor-footer-for-nt51951-ab-desay-1024k"
+    post: []
 contracts:
   -
     id: "nt51917-standard-merge-gen-flash-alias"

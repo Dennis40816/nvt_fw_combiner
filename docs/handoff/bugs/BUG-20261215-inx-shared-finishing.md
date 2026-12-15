@@ -25,12 +25,12 @@ finishes each output with the same captured time, and hashes complete delivered 
 footer lowering was removed. The declaration resolves the feature-owned filename mark and the
 explicit verification combinations. No production session wiring was added.
 
-The first patch also removed the route footer setting and post step from the Standard Merge rules.
-That moved signed capability definition fingerprints, so the product catalog did not
-load (`capability.catalog.source-invalid`, 2026-12-15). The rule files, the preservation proof in
-IcRuleBinder and scripts/ic_files_integrity.py are back to the base content. The declarations are
-inert and are removed at the next planned re-pin. No capability pin, policy, Golden or testdata pin
-changes.
+The Standard Merge footer setting and post step are removed with the lowering, and
+`NfcInxFooter` is on for the ICs that declare the footer. Every capability fingerprint
+of an IC-file route includes the IC tree digest, so any IC file change moves all of them:
+with the previous pins the product catalog did not load (`capability.catalog.source-invalid`,
+2026-12-15). The policy, output baseline recipes, Golden manifest and testdata pin are
+re-pinned in this change. Only identity values change.
 
 Duplication: copies added 1 (`_INX` naming, one shared owner); copies removed 1 (footer lowering).
 Footer algorithms added 0, removed 0.

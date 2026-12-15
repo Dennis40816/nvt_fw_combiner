@@ -1,20 +1,24 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Application.UiPorts;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class IcBuiltInFirmwareSource
 {
-    // Preparation entry point only. The production dialog/session lifetime is wired separately.
     internal (IReadOnlyList<VendorChoice> Vendors, IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> Capabilities)
         ReadVendorOptions(string routeId)
     {
         IcRuleCatalog catalog = Catalog.Require();
-        IcVendorCapability[] declarations = [.. catalog.VendorCapabilities.Where(capability => capability.RouteIds.Contains(routeId))];
         // A route without a declared footer, such as a TP-only work output, offers nothing.
         IcCatalogRouteAxes? axes = catalog.PublishedRoutes.FirstOrDefault(route => route.RouteId == routeId)?.Publication.Axes;
+        bool enabled = axes is not null && Publication.Features.For(axes.IcId, FeatureScope.FlashOutput)
+            .Any(static state => state.Definition.Id == "NfcInxFooter" && state.Enabled);
+        IcVendorCapability[] declarations = enabled
+            ? [.. catalog.VendorCapabilities.Where(capability => capability.RouteIds.Contains(routeId))]
+            : [];
         VendorChoice[] vendors = [.. declarations.DistinctBy(static capability => capability.VendorId).Select(static capability =>
             new VendorChoice(capability.VendorId, capability.VendorKind switch
             {

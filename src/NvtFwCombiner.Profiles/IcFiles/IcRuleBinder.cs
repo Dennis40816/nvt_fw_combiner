@@ -498,20 +498,16 @@ internal static class IcRuleBinder
             }
         }
 
-        ProveOptionalFooter(layout, plan, preservation.Id, invocations);
+        ProveNoPayloadIntegrityWriter(layout, plan, preservation.Id, invocations);
     }
 
-    private static void ProveOptionalFooter(IcLayout layout, IcRulePlan plan, string id,
+    private static void ProveNoPayloadIntegrityWriter(IcLayout layout, IcRulePlan plan, string id,
         IReadOnlyDictionary<string, IcInvocation>? invocations)
     {
-        if (plan.Post is not [IcStep { Kind: IcStepKind.Integrity, Run: { } run } footer] ||
-            footer.When.Conditions is not [WhenCondition<IcFactValue>.EqualTo condition] ||
-            condition.Expected != IcFactValue.Boolean(true) ||
-            plan.Settings is not [IcSetting { Type: "boolean", Default: { } value } setting] ||
-            value != IcFactValue.Boolean(false) || condition.FactId != "setting." + setting.Id ||
-            invocations is null || !invocations.TryGetValue(run, out IcInvocation? invocation) ||
-            invocation is not IcFooterInvocation || !layout.Integrity.Any(item => item.Run == run) ||
-            layout.Integrity.Any(item => item.Run is not null && item.Run != run))
+        if (!plan.Post.IsEmpty || !plan.Settings.IsEmpty ||
+            layout.Integrity.Where(static item => item.Run is not null).Any(item =>
+                invocations is null || !invocations.TryGetValue(item.Run!, out IcInvocation? invocation) ||
+                invocation is not IcFooterInvocation))
         {
             throw ErrorAt(layout, id);
         }
