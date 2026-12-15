@@ -6,22 +6,6 @@ public sealed record SavedRuleValidationIssue(
     string Message,
     string Path);
 
-/// <summary>One typed draft projected for Saved Rule v2 inspection.</summary>
-public sealed record SavedRuleV2DraftLoadResult<TDraft>(
-    TDraft? Draft,
-    SavedRuleParentIdentity? ParentBinding,
-    SavedRuleExecutionIdentity? ExecutionIdentity,
-    IReadOnlyList<SavedRuleValidationIssue> Issues)
-    where TDraft : class
-{
-    /// <summary>True only when the exact Parent and typed draft were resolved.</summary>
-    public bool IsValid =>
-        Draft is not null &&
-        ParentBinding is not null &&
-        ExecutionIdentity is not null &&
-        Issues.Count == 0;
-}
-
 /// <summary>One fully admitted Saved Rule v2 document inspection.</summary>
 public sealed record SavedRuleV2InspectionResult(
     SavedRuleExecutionIdentity? Identity,

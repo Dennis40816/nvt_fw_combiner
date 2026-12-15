@@ -102,14 +102,10 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         return element.GetString()!;
     }
 
-    private static SavedRuleV2DraftLoadResult<GeneralMergeDraftState> Failed(
-        SavedRuleValidationIssue issue)
+    private static SavedRuleV2InspectionResult Failed(
+        IReadOnlyList<SavedRuleValidationIssue> issues)
     {
-        return new SavedRuleV2DraftLoadResult<GeneralMergeDraftState>(
-            null,
-            null,
-            null,
-            [issue]);
+        return new SavedRuleV2InspectionResult(null, null, issues);
     }
 
     private static SavedRuleValidationIssue Issue(

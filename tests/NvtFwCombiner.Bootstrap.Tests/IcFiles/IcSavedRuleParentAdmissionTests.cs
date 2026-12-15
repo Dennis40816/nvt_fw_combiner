@@ -1,9 +1,9 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.TestSupport;
-using System.Text.Json;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -15,7 +15,7 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
     [Fact]
     public async Task CurrentIcParentIsAdmittedAfterSaving()
     {
-        using var workspace = TempWorkspace.Create();
+        using TempWorkspace workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
             SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject(), fixture.Ic);
         string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace, rule);
@@ -29,7 +29,7 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
         Assert.Equal(expected, inspected.Identity!.Parent);
     }
 
-    /// <summary>The v2 loader defaults an omitted fill byte to zero and preserves an explicit byte.</summary>
+    /// <summary>The v2 admission defaults an omitted fill byte to zero and preserves an explicit byte.</summary>
     [Theory]
     [InlineData(true, (byte)0x00)]
     [InlineData(false, (byte)0xA5)]
@@ -44,18 +44,19 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
 
         SavedRuleV2GeneralMergeAdmissionContext context = Assert.IsType<IcBuiltInFirmwareSource>(fixture.Ic)
             .ReadGeneralMergeSavedRuleParents().Require()["NT51950"];
-        SavedRuleV2DraftLoadResult<GeneralMergeDraftState> loaded = SavedRuleV2GeneralMergeDraftLoader.Load(
-            JsonSerializer.SerializeToElement(rule), new Dictionary<string, string>(StringComparer.Ordinal) { ["source-bin"] = "source.bin" }, context);
 
-        Assert.True(loaded.IsValid, string.Join(";", loaded.Issues));
-        Assert.Equal(expected, loaded.Draft!.OutputInitializer.FillByte);
+        SavedCompositionRuleV2AdmissionResult admitted = SavedCompositionRuleV2Admission.ValidateGeneralMerge(
+            JsonSerializer.SerializeToElement(rule), context);
+
+        Assert.True(admitted.IsValid, string.Join(";", admitted.Issues));
+        Assert.Equal(expected, admitted.Initializer!.FillByte);
     }
 
     /// <summary>Earlier preview parents are refused without conversion.</summary>
     [Fact]
     public async Task V2ParentIsRefusedWithExplicitParentCode()
     {
-        using var workspace = TempWorkspace.Create();
+        using TempWorkspace workspace = TempWorkspace.Create();
         string path = await SavedRuleCliCommandTests.WriteRuleAsync(workspace,
             SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject());
         BuiltInSavedRuleAuthoring authoring = new(fixture.Ic);
@@ -82,7 +83,7 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
     public async Task AlteredParentIsRefused(string field)
     {
         ArgumentNullException.ThrowIfNull(field);
-        using var workspace = TempWorkspace.Create();
+        using TempWorkspace workspace = TempWorkspace.Create();
         JsonObject rule = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
             SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject(), fixture.Ic);
         JsonObject parent = Assert.IsType<JsonObject>(rule["parentBinding"]);
