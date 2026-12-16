@@ -1,6 +1,6 @@
-using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.TestSupport;
 using NvtFwCombiner.Application.Diagnostics;
@@ -39,16 +39,13 @@ public sealed class StartupTraceSessionTests
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-startup-trace");
         string outputPath = workspace.PathFor("startup.json");
-        long origin = 1234;
-        var timestamps = new Queue<long>(
-            [origin, origin + Stopwatch.Frequency, origin + (2 * Stopwatch.Frequency)]);
-        var allocations = new Queue<long>([100, 260, 500]);
+        Queue<long> allocations = new([100, 260, 500]);
         DateTimeOffset started = new(2026, 7, 20, 1, 2, 3, TimeSpan.Zero);
-        var utcValues = new Queue<DateTimeOffset>([started, started.AddSeconds(3)]);
-        var trace = StartupTraceSession.Create(
+        ManualTimeProvider clock = new();
+        clock.Advance(started - DateTimeOffset.UnixEpoch);
+        StartupTraceSession trace = StartupTraceSession.Create(
             outputPath,
-            timestamps.Dequeue,
-            utcValues.Dequeue,
+            clock,
             allocations.Dequeue);
         ShellPreloadStageSnapshot[] preloadStages =
         [
@@ -56,13 +53,15 @@ public sealed class StartupTraceSessionTests
             Stage("deferred-views", 2, 2, false, 5, 5),
         ];
 
+        clock.Advance(TimeSpan.FromSeconds(1));
         trace.Mark("options.ready");
+        clock.Advance(TimeSpan.FromSeconds(1));
         bool written = trace.Complete("window.opened", preloadStages);
 
         Assert.True(written);
         using var document = JsonDocument.Parse(File.ReadAllBytes(outputPath));
         JsonElement root = document.RootElement;
-        Assert.Equal(StartupTraceFileSink.SchemaVersion, root.GetProperty("schemaVersion").GetString());
+        Assert.Equal("nfc-startup-trace-v3", root.GetProperty("schemaVersion").GetString());
         JsonElement[] stages = [.. root.GetProperty("stages").EnumerateArray()];
         Assert.Equal(["managed-entry", "options.ready", "window.opened"],
             stages.Select(stage => stage.GetProperty("name").GetString()));
@@ -83,7 +82,7 @@ public sealed class StartupTraceSessionTests
         Assert.Equal(5, lifecycle[1].GetProperty("completedWork").GetInt64());
         Assert.Equal(5, lifecycle[1].GetProperty("totalWork").GetInt64());
         Assert.Equal(started, root.GetProperty("startedUtc").GetDateTimeOffset());
-        Assert.Equal(started.AddSeconds(3), root.GetProperty("completedUtc").GetDateTimeOffset());
+        Assert.Equal(started.AddSeconds(2), root.GetProperty("completedUtc").GetDateTimeOffset());
     }
 
     private static ShellPreloadStageSnapshot Stage(
@@ -119,31 +118,30 @@ public sealed class StartupTraceSessionTests
     [Fact]
     public void BlankOutputPathKeepsTracingDisabled()
     {
-        var trace = StartupTraceSession.Create(
+        ManualTimeProvider clock = new();
+        StartupTraceSession trace = StartupTraceSession.Create(
             "  ",
-            static () => throw new InvalidOperationException("timestamp provider should stay idle"),
-            static () => throw new InvalidOperationException("clock provider should stay idle"),
+            clock,
             static () => throw new InvalidOperationException("allocation provider should stay idle"));
 
         trace.Mark("ignored");
 
         Assert.False(trace.IsEnabled);
         Assert.False(trace.Complete("ignored"));
+        Assert.Equal(0, clock.UtcNowReads);
     }
 
     /// <summary>A normal launch measures managed-entry-to-ready time without enabling trace output.</summary>
     [Fact]
     public void NormalLaunchKeepsOneMonotonicDurationWithoutTraceOutput()
     {
-        long origin = 4321;
-        var timestamps = new Queue<long>(
-            [origin, origin + (3 * Stopwatch.Frequency / 2)]);
+        ManualTimeProvider clock = new();
         StartupTraceSession trace = StartupTraceSession.Create(
             outputPath: null,
-            timestamps.Dequeue,
-            static () => DateTimeOffset.UnixEpoch,
+            clock,
             static () => 0,
             measureWithoutOutput: true);
+        clock.Advance(TimeSpan.FromMilliseconds(1500));
 
         TimeSpan elapsed = Assert.IsType<TimeSpan>(trace.ElapsedSinceManagedEntry);
 
