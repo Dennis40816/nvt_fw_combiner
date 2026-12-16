@@ -43,7 +43,7 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Empty(Directory.EnumerateDirectories(workspace.Root));
     }
 
-    /// <summary>All three A-only ICs may include their declared artifact in the default folder without a parent option.</summary>
+    /// <summary>Perfect-family ICs may include their declared artifact in the default folder without a parent option.</summary>
     [Theory]
     [InlineData("NT51919")]
     [InlineData("NT51929")]

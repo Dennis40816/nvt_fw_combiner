@@ -18,9 +18,11 @@ date under [ADR 0036](0036-output-destination-and-ab-naming-v2.md).
 Primary and A overrides retain the automatic suggestions. TPFW stays locked.
 The perfect-family range remains `[0, tpa-code.endExclusive)`. Under the
 N-106 PR 1 amendment to ADR 0037 (2026-12-16), an explicit named-region opt-in
-instead uses the declared `a-bank` range. No IC is enabled by that compiler
-extension. A comes from the completed primary image; Normal still requires
-the primary FlashCode and TPFW.
+instead uses the declared `a-bank` range. The owner decision of 2026-12-16
+19:33 (Q301, option A) enables this choice for NT51950 1 IC, NT51950 Cascade
+and NT51951. As recorded in the N-106 PR 2 amendment to ADR 0037, these three
+selections use slice-equality tests against the completed primary image and
+have no independent Golden A file. Omitting A leaves the required pair unchanged.
 
 - **Bundle** is the Normal default. Confirmation and the writer allocate
   primary, optional A, required TPFW and accepted sources in that order.

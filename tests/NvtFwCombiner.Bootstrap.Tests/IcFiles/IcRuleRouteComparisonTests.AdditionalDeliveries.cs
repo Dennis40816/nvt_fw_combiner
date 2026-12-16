@@ -7,7 +7,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Distinguishes a declared empty AB delivery set from missing required geometry.</summary>
+/// <summary>Verifies named-bank and four-region AB delivery contracts.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
@@ -27,7 +27,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal("Profile.Ab/AdditionalDeliveries", error.Subject);
         }
 
-        /// <summary>In-memory opt-in compiles the complete declared A bank without enabling any IC file.</summary>
+        /// <summary>An explicit opt-in compiles the complete declared A bank.</summary>
         [Theory]
         [InlineData("NT51950", "nt51950-ab-merge-512k-ab-merge-banks", 0x40000)]
         [InlineData("NT51950", "nt51950-ab-merge-1024k-ab-merge-banks", 0x80000)]

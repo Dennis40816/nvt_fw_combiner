@@ -138,7 +138,7 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-sets: ["initial-code-version-regions", "ldc-primary-1ic", "ldc-primary-2ic", "ldc-backup", "ldc-version-ab"]
-    additional-deliveries: []
+    additional-deliveries: ["ab-a-flashcode"]
     source-envelope:
       kind: "merge"
       input: "dp-ab-input"

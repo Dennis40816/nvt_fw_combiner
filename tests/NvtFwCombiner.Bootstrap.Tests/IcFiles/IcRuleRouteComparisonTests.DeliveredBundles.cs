@@ -13,43 +13,29 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group01
     {
-        /// <summary>Invalid bundle options distinguish a missing compiled delivery from a non-plain folder name.</summary>
-        [Theory]
-        [InlineData(true, "delivery",
-            "error: bundle.additional-delivery-unavailable: Bundle additional delivery 'ab-a-flashcode' is not declared by the exact prepared output. (Parameter 'additionalDeliveryKind')")]
-        [InlineData(false, "release/output",
-            "error: bundle-destination.name.invalid: Bundle folder name must be one plain name without path or control syntax. (Parameter 'folderName')")]
-        public async Task BundleOptionsReportTheExactRejectedIntent(bool includeA, string folder, string expected)
+        /// <summary>Cascade accepts the A file in a bundle and still rejects a nested folder name.</summary>
+        [Fact]
+        public async Task CascadeBundleAcceptsAFlashCodeAndRejectsNestedFolder()
         {
             using TempWorkspace workspace = TempWorkspace.Create("bundle-intent");
-            string tp = workspace.Write("tp.bin", DeliveryTp("NT51950", 3));
-            string[] options = DeliveryArguments("NT51950", "cascade", tp, tp, includeA);
+            string tp = workspace.Write("tp.bin", AbMergeFormatRuntimeTests.CreateTp(0x84, 3));
+            string[] arguments = ["build", "--profile", "NT51950", "--ab-topology", "cascade",
+                "--dp-mode", "dummy", "--acknowledge-non-tp-ff", "--tp-a", tp, "--tp-b", tp,
+                "--bundle-parent", workspace.Root, "--bundle-name"];
             CompositionHostServices host = await Comparison.CtrlRamHostAsync();
 
+            (JsonObject report, _) = await CommitDeliveryAsync(host,
+                [.. arguments, "delivery", "--include-a-flashcode"], workspace.PathFor("report.json"));
+            JsonNode delivery = Assert.Single(report["DeliveryArtifacts"]!.AsArray())!;
+            Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivery["DeliveryKind"]!.GetValue<string>());
+            Assert.True(delivery["Committed"]!.GetValue<bool>());
+
             CliRunResult result = await CliTestHarness.RunAbAsync(host,
-                ["build", .. options, "--bundle-parent", workspace.Root, "--bundle-name", folder],
-                TestContext.Current.CancellationToken);
+                [.. arguments, "release/output"], TestContext.Current.CancellationToken);
 
             Assert.Equal(64, result.ExitCode);
-            Assert.Equal(expected + Environment.NewLine, result.Error);
+            Assert.Contains("bundle-destination.name.invalid", result.Error, StringComparison.Ordinal);
         }
-
-    }
-
-    private static byte[] DeliveryTp(string ic, byte count)
-    {
-        byte[] original = AbMergeFormatRuntimeTests.CreateTp(0x84, count);
-        byte[] tp = new byte[ic == "NT51929" ? 0x40000 : original.Length];
-        original.CopyTo(tp, 0);
-        return tp;
-    }
-
-    private static string[] DeliveryArguments(string ic, string? topology, string a, string b, bool includeA)
-    {
-        string[] selection = topology is null ? [] : ["--ab-topology", topology];
-        string[] additional = includeA ? ["--include-a-flashcode"] : [];
-        return ["--profile", ic, "--dp-mode", "dummy", "--acknowledge-non-tp-ff",
-            "--tp-a", a, "--tp-b", b, .. selection, .. additional];
     }
 
     private static async Task<(JsonObject Report, ResolvedCapability Publication)> BuildWorkflowDeliveryAsync(CompositionHostServices host, TempWorkspace workspace,

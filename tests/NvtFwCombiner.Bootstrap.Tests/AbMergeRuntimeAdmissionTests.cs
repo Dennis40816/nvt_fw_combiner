@@ -417,20 +417,27 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             issue => issue.GetProperty("Code").GetString() == "delivery.ab-a-flashcode.failed");
     }
 
-    /// <summary>Only the contiguous perfect-family A-bank declarations opt into the optional pre-Build A FlashCode delivery.</summary>
+    /// <summary>Each published AB selection offers exactly its compiled A FlashCode range.</summary>
     [Theory]
-    [InlineData("NT51919")]
-    [InlineData("NT51929")]
-    [InlineData("NT51932")]
-    public void PerfectFamilyAbMapsDeclareTheAFlashCodeDeliveryPlan(string icId)
+    [InlineData("NT51919", null, 0x40000)]
+    [InlineData("NT51929", null, 0x40000)]
+    [InlineData("NT51932", null, 0x40000)]
+    [InlineData("NT51950", "single", 0x40000)]
+    [InlineData("NT51950", "cascade", 0x80000)]
+    [InlineData("NT51951", null, 0x80000)]
+    public void PublishedAbMapsDeclareTheAFlashCodeDeliveryPlan(string icId, string? topology, int length)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileAbMergeCapability(
-            icId, requestedTopology: null, selectedInputSlotIds: null,
+            icId, topology is null ? null : RequestedTopology(icId, topology), selectedInputSlotIds: null,
             out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues),
             string.Join(',', issues.Select(static issue => issue.Code)));
         CompiledComposition compiledComposition = Assert.IsType<CompiledComposition>(composition);
+        CompiledAdditionalDelivery delivery = Assert.Single(compiledComposition.V2Details.AdditionalDeliveries);
+        Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivery.Kind);
+        Assert.Equal(new ByteRange(0, length), delivery.SourceRange);
+
         OutputNamingSummary outputNaming = CreateOutputNamingSummary(icId);
         CompositionAdditionalDeliveryPlan? export = CompositionAdditionalDeliveryPlanner.TryCreate(
             compiledComposition,
@@ -438,38 +445,8 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             CompiledAdditionalDelivery.AbAFlashCodeKind);
 
         CompositionAdditionalDeliveryPlan plan = Assert.IsType<CompositionAdditionalDeliveryPlan>(export);
-        Assert.Equal(0, plan.SourceRange.Start);
-        Assert.Equal(DpLength / 2, plan.SourceRange.EndExclusive);
+        Assert.Equal(delivery.SourceRange, plan.SourceRange);
         Assert.Equal($"NT{icId[2..]}_FlashCode_D0605T8100_20260724.bin", plan.SuggestedFileName);
-    }
-
-    /// <summary>NT51950's distinct A-bank and DP layout cannot accidentally inherit the 929-family A FlashCode export.</summary>
-    [Fact]
-    public void Nt51950AbMapDoesNotDeclareTheAFlashCodeDelivery()
-    {
-        AssertNoAFlashCodeDelivery("NT51950", expectedRoutes: 2);
-    }
-
-    /// <summary>NT51951's distinct selector-free AB layout likewise remains outside the perfect-family A-only delivery rule.</summary>
-    [Fact]
-    public void Nt51951AbMapDoesNotDeclareTheAFlashCodeDelivery()
-    {
-        AssertNoAFlashCodeDelivery("NT51951", expectedRoutes: 1);
-    }
-
-    private static void AssertNoAFlashCodeDelivery(string icId, int expectedRoutes)
-    {
-        var host = new IsolatedBootstrapTestHost();
-        ResolvedCapabilityRoute[] routes = [.. host.Catalog.GetCurrentSnapshot().DynamicRoutes
-            .Where(route => route.Identity.IcId == icId && route.Identity.WorkflowId == ExperienceIds.AbMerge)];
-        Assert.Equal(expectedRoutes, routes.Length);
-        Assert.All(routes, route =>
-        {
-            Assert.True(host.Canonical.Compiler.TryCompilePublishedDynamicCapability(route.Identity, null, null,
-                out CompiledComposition? composition, out _, out IReadOnlyList<CompositionIssue> issues, route.AbMergeTopologyChoice?.Selection),
-                string.Join(',', issues.Select(static issue => issue.Code)));
-            Assert.Empty(Assert.IsType<CompiledComposition>(composition).V2Details.AdditionalDeliveries);
-        });
     }
 
     private static OutputNamingSummary CreateOutputNamingSummary(string icId)

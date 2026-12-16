@@ -403,15 +403,19 @@ public sealed partial class OutputConfirmationTests
         CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         ShellTextResources text = ShellTextResources.For(chineseDark ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         var vm = new OutputDeliveryConfirmationViewModel(host.CompositionOutputNaming, () => text);
+        CompositionAdditionalDeliveryPlan delivery = Assert.Single(proposal.OutputPreparation.AdditionalDeliveries);
         vm.Open(new OutputDeliveryRequest(proposal, false,
-            proposal.OutputPreparation.AdditionalDeliveries.SingleOrDefault(), () => true, null, null, null, _ => Task.CompletedTask));
+            delivery, () => true, null, null, null, _ => Task.CompletedTask));
         Assert.Equal(proposal.DefaultBundleEnabled, vm.BundleEnabled);
         Assert.Equal(!additional, vm.BundleEnabled);
+        Assert.True(vm.OffersAdditionalDelivery);
+        Assert.False(vm.AdditionalDeliveryEnabled);
+        Assert.Equal(delivery.SuggestedFileName, vm.AdditionalSuggestedFileName);
         Assert.Equal(proposal.FolderName, vm.BundleFolderName);
         vm.SetBundleEnabled(!vm.BundleEnabled);
         vm.CancelCommand.Execute(null);
         vm.Open(new OutputDeliveryRequest(proposal, false,
-            proposal.OutputPreparation.AdditionalDeliveries.SingleOrDefault(), () => true, null, null, null, _ => Task.CompletedTask));
+            delivery, () => true, null, null, null, _ => Task.CompletedTask));
         Assert.Equal(proposal.DefaultBundleEnabled, vm.BundleEnabled);
         string originalSize = vm.FlashOutputSize;
         vm.SetBundleEnabled(bundle);
@@ -448,9 +452,6 @@ public sealed partial class OutputConfirmationTests
         }
         else if (ic == "NT51950")
         {
-            Assert.Empty(proposal.OutputPreparation.AdditionalDeliveries);
-            Assert.False(vm.OffersAdditionalDelivery);
-            Assert.Empty(vm.AdditionalSuggestedFileName);
             string expectedA = rawA == 0xA3 ? "0xA3 - Auto STLA v1" : rawA == 0xF1 ? "0xF1 - My_vendor" : "0x97 - Auto Desay";
             string expectedB = rawB == 0xA4 ? "0xA4 - Auto INX v7" : rawB == 0xF2 ? "0xF2 - My_vendor" : "0xA6 - Auto Desay Palminfo";
             string eventLabel = chineseDark ? "Event Buffer 格式" : "Event Buffer Format";
@@ -504,7 +505,7 @@ public sealed partial class OutputConfirmationTests
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             CheckBox offer = modal.FindControl<CheckBox>("AdditionalToggle")!;
-            Assert.Equal(ic != "NT51950", offer.IsEffectivelyVisible);
+            Assert.True(offer.IsEffectivelyVisible);
             if (additional)
             {
                 string expectedLabel = bundle
@@ -546,8 +547,11 @@ public sealed partial class OutputConfirmationTests
                 Assert.True(checks.TranslatePoint(default, modal)!.Value.Y >=
                     files.TranslatePoint(default, modal)!.Value.Y + files.Bounds.Height);
             }
-            Assert.True(viewport.Extent.Height <= viewport.Viewport.Height + 1,
-                $"The approved four states must show the complete destination panel: extent={viewport.Extent.Height}, viewport={viewport.Viewport.Height}." +
+            // The A-code-only offer adds one row. With the source checks also open, NT51950 may scroll by that row at most.
+            bool offerOverOpenSources = bundle && !additional && ic == "NT51950";
+            double allowedScroll = offerOverOpenSources ? offer.Bounds.Height + 8 : 0;
+            Assert.True(viewport.Extent.Height <= viewport.Viewport.Height + 1 + allowedScroll,
+                $"The approved four states must show the complete destination panel: extent={viewport.Extent.Height}, viewport={viewport.Viewport.Height}, allowed scroll={allowedScroll}." +
                 Environment.NewLine + string.Join(Environment.NewLine,
                     Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(modal).OfType<TextBlock>()
                         .Where(block => block.IsEffectivelyVisible)
@@ -560,6 +564,16 @@ public sealed partial class OutputConfirmationTests
                 using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
                 Assert.NotNull(frame);
                 frame.SavePng(Path.Combine(outputDirectory, $"output-confirmation-{(bundle ? "bundle" : "loose")}-{(additional ? "extra" : "single")}-{(chineseDark ? "dark-zh" : "light-en")}{(tallerCjkMetrics ? "-taller-cjk" : "")}{(countA > 1 ? "-cascade" : "")}{(ic == "NT51929" ? "-nt51929" : "")}{(customAlias ? $"-{rawA:X2}-{rawB:X2}" : "")}.png"));
+            }
+            if (offerOverOpenSources)
+            {
+                // The source list is closed when the dialog opens: that state must still fit with the offer.
+                vm.SetSourcesExpanded(false);
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                window.UpdateLayout();
+                Assert.True(viewport.Extent.Height <= viewport.Viewport.Height + 1,
+                    $"The offer must fit with the source list closed: extent={viewport.Extent.Height}, viewport={viewport.Viewport.Height}.");
             }
         }
         finally { window.Close(); }

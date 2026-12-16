@@ -121,7 +121,7 @@ layouts:
       -
         file: "parts/nt51950.facts.yaml"
         fact-sets: ["initial-code-version-regions"]
-    additional-deliveries: []
+    additional-deliveries: ["ab-a-flashcode"]
     source-envelope:
       kind: "merge"
       input: "dp-ab-input"
@@ -165,7 +165,7 @@ layouts:
       -
         file: "parts/integrity-locations.facts.yaml"
         fact-sets: ["nt51950-ab-merge-512k-ab-merge-banks-header-locations"]
-    additional-deliveries: []
+    additional-deliveries: ["ab-a-flashcode"]
     source-envelope:
       kind: "merge"
       input: "dp-ab-input"

@@ -1,8 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -522,11 +520,8 @@ public sealed partial class BundleCliCommandTests
             Assert.Equal("additional-delivery", artifacts[1].GetProperty("Role").GetString());
             string name = artifacts[1].GetProperty("DeliveredFileName").GetString()!;
             Assert.Equal(name, delivery.GetProperty("FileName").GetString());
-            Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivery.GetProperty("DeliveryKind").GetString());
-            Assert.Equal(0x40000, delivery.GetProperty("Size").GetInt64());
             Assert.Equal(artifacts[1].GetProperty("Sha256").GetString(), delivery.GetProperty("Sha256").GetString());
-            Assert.True(delivery.GetProperty("Committed").GetBoolean());
-            Assert.Equal(build.Bytes[..0x40000], File.ReadAllBytes(Path.Combine(directory, name)));
+            AssertAFlashCode(delivery, directory, build.Bytes, 0x40000);
         }
     }
 
@@ -545,65 +540,62 @@ public sealed partial class BundleCliCommandTests
             StringComparison.Ordinal);
     }
 
-    /// <summary>The CLI retains exact compiled authority when an AB profile has no A-only delivery.</summary>
+    /// <summary>Opting in adds only the finished A bank and preserves both mandatory Normal outputs.</summary>
     [Theory]
-    [InlineData("NT51950", 0x80000, false)]
-    [InlineData("NT51950", 0x80000, true)]
-    [InlineData("NT51951", 0x100000, false)]
-    [InlineData("NT51951", 0x100000, true)]
-    public async Task AbAdditionalDeliveryRequiresCompiledDeclaration(string icId, int dpLength, bool loose)
+    [InlineData("NT51950", "single", 1, 0x40000, false)]
+    [InlineData("NT51950", "single", 1, 0x40000, true)]
+    [InlineData("NT51950", "cascade", 2, 0x80000, false)]
+    [InlineData("NT51950", "cascade", 2, 0x80000, true)]
+    [InlineData("NT51951", null, 1, 0x80000, false)]
+    [InlineData("NT51951", null, 1, 0x80000, true)]
+    public async Task AbAdditionalDeliveryMatchesFinishedBankAsync(
+        string icId, string? topology, byte count, int length, bool bundle)
     {
         ArgumentNullException.ThrowIfNull(icId);
-        using var workspace = TempWorkspace.Create("nfc-cli-bundle-ab-additional-undeclared");
-        var host = CompositionHostServices.Create(
-            new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
-        Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
-            null, TestContext.Current.CancellationToken)).Succeeded);
-        IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(
-            TestContext.Current.CancellationToken);
-        Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(),
-            TestContext.Current.CancellationToken)).Succeeded);
-        byte[] tp = new byte[0x37000];
-        tp[0x22200] = 0x31;
-        tp[0x22201] = 0xCE;
-        tp[0x2220C] = 0x84;
-        tp[0x36000] = 0x42;
-        tp[0x36001] = 0xBD;
-        tp[0x36017] = 1;
-        tp[0x36FFD] = (byte)'N';
-        tp[0x36FFE] = (byte)'V';
-        tp[0x36FFF] = (byte)'T';
-        string[] topology = icId == "NT51950" ? ["--ab-topology", "single"] : [];
-        string dpPath = workspace.Write("dp-ab.bin", new byte[dpLength]);
-        string tpAPath = workspace.Write("tp-a.bin", tp);
-        string tpBPath = workspace.Write("tp-b.bin", tp);
+        using var baseline = TempWorkspace.Create("ab-pair");
+        using var selected = TempWorkspace.Create("ab-with-a");
+        byte[] dp = new byte[2 * length];
+        dp[0] = 0x31;
+        dp[length] = 0x72;
+        byte[] tp = AbMergeFormatRuntimeTests.CreateTp(0x84, count);
+        string tpA = baseline.Write("inputs/tp-a.bin", tp);
+        tp[0xB000] = 0x5A;
+        string tpB = baseline.Write("inputs/tp-b.bin", tp);
+        string[] selection = topology is null ? [] : ["--ab-topology", topology];
+        string[] arguments = ["ab-merge", "build", "--profile", icId, .. selection,
+            "--dp-ab", baseline.Write("inputs/dp-ab.bin", dp), "--tp-a", tpA, "--tp-b", tpB];
 
-        string[] destination = loose
-            ? ["--loose-files", "--output", workspace.PathFor("out/primary.bin")]
-            : ["--bundle-parent", workspace.Root];
-        CliRunResult result = await CliTestHarness.RunAbAsync(host,
-            [
-                "build",
-                "--profile",
-                icId,
-                .. topology,
-                "--dp-ab",
-                dpPath,
-                "--tp-a",
-                tpAPath,
-                "--tp-b",
-                tpBPath,
-                .. destination, "--include-a-flashcode",
-            ],
-            TestContext.Current.CancellationToken);
+        CliGoldenByteEvidence.BuildEvidence withoutA = await CliGoldenByteEvidence.BuildAsync(
+            baseline, "ab", arguments, automaticName: bundle);
+        CliGoldenByteEvidence.BuildEvidence withA = await CliGoldenByteEvidence.BuildAsync(
+            selected, "ab", [.. arguments, "--include-a-flashcode"], automaticName: bundle);
 
-        Assert.True(result.ExitCode == 64, $"Expected usage rejection, got {result.ExitCode}: {result.Error}");
-        Assert.Contains(
-            "bundle.additional-delivery-unavailable",
-            result.Error,
-            StringComparison.Ordinal);
-        Assert.Empty(Directory.EnumerateDirectories(workspace.Root));
+        string pairDirectory = bundle ? baseline.PathFor("ab") : baseline.Root;
+        string selectedDirectory = bundle ? selected.PathFor("ab") : selected.Root;
+        Assert.Equal(withoutA.Bytes, withA.Bytes);
+        Assert.Equal(ReadTpFirmware(pairDirectory, withoutA.Report), ReadTpFirmware(selectedDirectory, withA.Report));
+        Assert.False(withoutA.Report.TryGetProperty("DeliveryArtifacts", out _));
+        Assert.Equal(bundle ? 5 : 2, Directory.EnumerateFiles(pairDirectory, "*.bin").Count());
+        Assert.Equal(bundle ? 6 : 3, Directory.EnumerateFiles(selectedDirectory, "*.bin").Count());
+        JsonElement delivery = Assert.Single(withA.Report.GetProperty("DeliveryArtifacts").EnumerateArray());
+        Assert.False(File.Exists(Path.Combine(pairDirectory, delivery.GetProperty("FileName").GetString()!)));
+        AssertAFlashCode(delivery, selectedDirectory, withA.Bytes, length);
+
+        static byte[] ReadTpFirmware(string directory, JsonElement report)
+        {
+            JsonElement intermediate = Assert.Single(report.GetProperty("BundleDelivery").GetProperty("Artifacts").EnumerateArray(),
+                static artifact => artifact.GetProperty("Role").GetString() == "intermediate");
+            return File.ReadAllBytes(Path.Combine(directory, intermediate.GetProperty("DeliveredFileName").GetString()!));
+        }
+    }
+
+    private static void AssertAFlashCode(JsonElement delivery, string directory, byte[] primary, int length)
+    {
+        Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivery.GetProperty("DeliveryKind").GetString());
+        Assert.Equal(length, delivery.GetProperty("Size").GetInt64());
+        Assert.True(delivery.GetProperty("Committed").GetBoolean());
+        string name = delivery.GetProperty("FileName").GetString()!;
+        Assert.Equal(primary[..length], File.ReadAllBytes(Path.Combine(directory, name)));
     }
 
     /// <summary>Customized Merge bundle mode keeps the canonical static BIN without producing a loose duplicate.</summary>

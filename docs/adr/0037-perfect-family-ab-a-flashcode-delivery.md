@@ -34,8 +34,8 @@ in this exact contiguous order from offset zero:
 The derived byte range is `[0, tpa-code.endExclusive)`.  It is calculated from
 the compiled map, not from a UI label, filename, PID, version, whole-file hash,
 or numeric constant in delivery code.  The initial eligibility therefore covers
-the existing NT51919/NT51929/NT51932 perfect-family maps.  NT51950 and NT51951
-do not satisfy this four-region contract and remain disabled.
+the existing NT51919/NT51929/NT51932 perfect-family maps. NT51950 and NT51951
+use the named-region contract below.
 
 N-106 PR 1 (2026-12-16) also allows an explicit
 `additional-deliveries: ["ab-a-flashcode"]` declaration to select the same
@@ -43,9 +43,19 @@ map's named `a-bank` region. The compiler uses that region's exact half-open
 range within the output-image capacity and produces the existing
 `CompiledAdditionalDelivery`. A missing named region is refused; its presence
 alone grants no delivery. Without this opt-in, the four-region rule above
-remains unchanged. This compiler extension enables no IC and changes no
-Normal delivery requirement. Each later IC opt-in requires its own approved
+remains unchanged. Each later IC opt-in requires its own approved
 range and independent firmware evidence.
+
+**N-106 PR 2 amendment (2026-12-17).** The owner decision of 2026-12-16
+19:33 (Q301, option A) enables optional A FlashCode for AB Merge on NT51950
+1 IC (output-image `[0, 0x40000)`), NT51950 Cascade and NT51951 (both
+`[0, 0x80000)`). Each range is the declared `a-bank`. Normal still delivers
+AB and TPFW unchanged. Only an explicit selection adds the A file.
+There is no independent Golden A file for these three selections. The evidence
+is a test that each A file equals its slice of the completed AB output.
+Firmware-owner approval of this amendment accepts that evidence in place of the
+independent firmware evidence required above, for these three selections only.
+The requirement stands for future opt-ins.
 
 The desktop keeps the A-only and bundle choices independent.  With bundle mode
 off, choosing the optional A FlashCode opens two native Save dialogs in
@@ -101,8 +111,7 @@ cannot show the all-success completion page.
 - The feature remains unavailable until a compiled profile explicitly exposes
   the required region contract, preventing accidental extension to a distinct
   DP layout.
-- A future A-only behavior for NT51950 or NT51951 needs an explicit opt-in,
-  approved range, independent output evidence, and firmware-owner review.
+- Firmware-owner review still applies to named-region opt-ins.
 
 ## Verification
 
@@ -110,12 +119,12 @@ cannot show the all-success completion page.
   and the current NT51929 run resolves the expected 256 KiB range.
 - Test that the exported bytes exactly equal the successful AB output prefix.
 - Test the typed FlashCode name, selected delivery filename/report provenance,
-  and the absence of a candidate for NT51950/NT51951.
+  and the exact compiled range for each published selection.
 - Test loose desktop destination alias rejection before primary commit, plus a
   post-primary A-only I/O failure that remains visible as partial delivery and
   cannot show a successful completion.
-- Test that CLI loose A-only delivery writes both prepared names, and that an
-  undeclared A-only request is refused.
+- Test CLI bundle and loose builds with and without A. Compare both primary
+  and TPFW bytes and verify that omitting the flag writes no A file.
 - Test synthetic named-region opt-in, missing-region refusal, capacity bounds,
   and preservation of the existing four-region eligibility rule.
 - Test bundle cancellation and injected I/O failure before promotion, with no
