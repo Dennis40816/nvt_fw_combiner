@@ -8,6 +8,30 @@ namespace NvtFwCombiner.Presentation.Avalonia;
 
 internal static partial class UiCompositionRunner
 {
+    internal static IReadOnlyList<MemoryCoverageSegmentViewModel> GetMemoryRegions(
+        MemoryLayoutSnapshot layout, IReadOnlyList<ByteRange> windows, ShellTextResources text, string? parent,
+        string parentTitle, string parentRoleTitle)
+    {
+        IReadOnlyList<MemoryLayoutRegion> nodes = MemoryLayoutProjector.ProjectRegions(layout, windows, parent);
+        return Convert(nodes, parentTitle, parentRoleTitle);
+
+        IReadOnlyList<MemoryCoverageSegmentViewModel> Convert(IReadOnlyList<MemoryLayoutRegion> regions,
+            string title, string roleTitle)
+        {
+            int ordinal = 0;
+            return [.. regions.Select(region =>
+            {
+                List<MemoryCoverageSegmentViewModel> parts = [.. region.Coverage.Select(segment =>
+                    ToMemoryCoverageSegment(layout, segment, text, [], includeRegions: false))];
+                string ownRoleTitle = text.GetMemoryContentTitle(region.ContentRole, parts[0].CtrlRamRegionRole);
+                string regionTitle = ownRoleTitle == roleTitle
+                    ? MemoryCoverageSegmentViewModel.FormatDisplayTitle(title, ++ordinal) : ownRoleTitle;
+                IReadOnlyList<MemoryCoverageSegmentViewModel> children = Convert(region.Children, regionTitle, ownRoleTitle);
+                return MemoryCoverageBarProjection.ContentRun(parts, text, region, children, regionTitle);
+            })];
+        }
+    }
+
     /// <summary>Projects one accepted canonical memory layout into display-only rows.</summary>
     internal static (
         string RangeLabel,
@@ -178,7 +202,7 @@ internal static partial class UiCompositionRunner
         MemoryLayoutSnapshot layout,
         MemoryLayoutSegment segment,
         ShellTextResources text,
-        Dictionary<string, MemoryDisplaySource> sources)
+        Dictionary<string, MemoryDisplaySource> sources, bool includeRegions = true)
     {
         bool initialized = segment.InitializationFillByte.HasValue;
         string sourceLabel = initialized
@@ -191,6 +215,11 @@ internal static partial class UiCompositionRunner
         string? sourceTitle = segment.SourceKind == MemoryArtifactKind.Other &&
             segment.SourceSpaceId is { } sourceSpace && sources.TryGetValue(sourceSpace, out MemoryDisplaySource? source)
                 ? source.FileName : null;
+        string? displayTitle = segment.ContentRole == MemoryContentRole.CtrlRam
+            ? text.FormatMemoryCtrlRamTitle(segment.CtrlRamRegionRole, segment.RegionGroup)
+            : segment.SourceSpaceId is null || segment.ContentRole == MemoryContentRole.Reserved
+            ? text.GetMemoryContentTitle(segment.ContentRole, segment.CtrlRamRegionRole)
+            : sourceTitle;
         (string Label, string Address, string Length) = FormatMemoryRange(segment.Range);
         return new MemoryCoverageSegmentViewModel(
             Label,
@@ -221,12 +250,10 @@ internal static partial class UiCompositionRunner
             contentRole: segment.ContentRole,
             ctrlRamRegionRole: segment.CtrlRamRegionRole,
             processingFacts: text.FormatMemoryLayoutTechnicalFacts(segment.RegionId, layout.BlankFillByte, segment.ContributingOperations),
+            declaredChildren: includeRegions ? GetMemoryRegions(layout, [segment.Range], text, segment.RegionId,
+                displayTitle ?? sourceLabel, text.GetMemoryContentTitle(segment.ContentRole, segment.CtrlRamRegionRole)) : null,
             sourceFieldLabel: initialized ? text.MemoryInitializationLabel : text.MemorySourceLabel,
-            displayTitle: segment.ContentRole == MemoryContentRole.CtrlRam
-                ? text.FormatMemoryCtrlRamTitle(segment.CtrlRamRegionRole, segment.RegionGroup)
-                : segment.SourceSpaceId is null || segment.ContentRole == MemoryContentRole.Reserved
-                ? text.GetMemoryContentTitle(segment.ContentRole, segment.CtrlRamRegionRole)
-                : sourceTitle);
+            displayTitle: displayTitle);
     }
 
     private static MemoryCoverageSegmentViewModel ToMemoryCoverageSegment(

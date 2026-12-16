@@ -74,6 +74,23 @@ public sealed partial class CtrlRamZoomBarTests
         Assert.Equal("0x01001–0x01001", host.Zoom.Lane!.Ranges[1].AddressRangeLabel);
     }
 
+    /// <summary>Tiny labels stay legible on their surface before and after selection in both themes.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TinyLabelsUseSurfaceTextRatherThanFillText(bool dark)
+    {
+        using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane(tiny: true), dark: dark);
+        Button tiny = host.Find<Button>("CtrlRamZoom.Tiny.0");
+        TextBlock label = Assert.IsType<TextBlock>(tiny.Content);
+        Assert.True(tiny.IsEffectivelyVisible);
+        Assert.Equal(label.FindResource(label.ActualThemeVariant, "NfcTextStrongBrush"), label.Foreground);
+        host.Zoom.SelectedIndex = 0;
+        host.Layout();
+        Assert.Equal(label.FindResource(label.ActualThemeVariant, "NfcTextStrongBrush"), label.Foreground);
+        Assert.Equal(1, label.Opacity);
+    }
+
     /// <summary>One-byte writes stay visible in the detail without widening their physical targets.</summary>
     [AvaloniaFact]
     public void OneByteFillsRemainVisibleAndHiddenZoomDropsEmphasis()

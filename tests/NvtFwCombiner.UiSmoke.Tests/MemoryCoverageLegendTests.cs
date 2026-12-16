@@ -35,7 +35,8 @@ public sealed class MemoryCoverageLegendTests
         Assert.NotSame(host.LineFor(host.Model.Rows[1].Members[0]), host.LineFor(host.Model.Rows[2].Members[0]));
         Assert.Equal(raw, host.Model.Rows.SelectMany(static row => row.Members).OrderBy(static part => part.RangeStart));
         host.Open(host.Model.Rows[0].Members[0]);
-        Assert.Equal(3, host.Panel.GetVisualDescendants().OfType<CtrlRamZoomBar>().Count());
+        Assert.Equal(host.Model.Rows[0].Bands, host.Inline.Child!.GetVisualChildren()
+            .OfType<CtrlRamZoomBar>().Select(static bar => bar.Lane));
         IReadOnlyList<OutputLayoutArea> areas = host.Model.DisplayAreas;
         Assert.Equal(host.Model.InputAreas!.Values, areas.Select(static area => area.Input));
         Assert.Equal([("dp-ab-input", 0L, 0x26000L), ("tp-a-input", 0x26000L, 0x2D000L), ("tp-b-input", 0x53000L, 0x2D000L)],

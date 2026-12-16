@@ -33,14 +33,17 @@ internal static class MemoryCoverageBarProjection
         }
     }
 
-    private static MemoryCoverageSegmentViewModel ContentRun(
-        List<MemoryCoverageSegmentViewModel> parts, ShellTextResources text)
+    internal static MemoryCoverageSegmentViewModel ContentRun(
+        List<MemoryCoverageSegmentViewModel> parts, ShellTextResources text,
+        MemoryLayoutRegion? region = null, IReadOnlyList<MemoryCoverageSegmentViewModel>? children = null, string? displayTitle = null)
     {
         MemoryCoverageSegmentViewModel first = parts[0];
         long start = first.RangeStart!.Value;
         long end = parts[^1].RangeEndExclusive!.Value;
-        string address = OutputLayoutPanelText.AddressRange(start, end);
-        string length = OutputLayoutPanelText.Length(end - start);
+        long size = region?.Ranges.Sum(static range => range.Length) ?? (end - start);
+        string address = region is null ? OutputLayoutPanelText.AddressRange(start, end) :
+            string.Join(", ", region.Ranges.Select(static range => OutputLayoutPanelText.AddressRange(range.Start, range.EndExclusive)));
+        string length = OutputLayoutPanelText.Length(size);
         string source = Join(parts.Select(static part => part.SourceLabel));
         bool partial = IsPartialReplacement(parts);
         bool sameRole = parts.All(part => part.ContentRole == first.ContentRole && part.CtrlRamRegionRole == first.CtrlRamRegionRole);
@@ -52,18 +55,27 @@ internal static class MemoryCoverageBarProjection
                 parts.All(static part => part.ObservedChange == MemoryObservedChange.Unchanged) ? MemoryObservedChange.Unchanged : MemoryObservedChange.NotObserved,
             diagnosticSeverity: parts.Max(static part => part.DiagnosticSeverity),
             usesBaseFirmwarePattern: parts.All(static part => part.UsesKeptPattern),
-            regionId: parts.All(part => part.RegionId == first.RegionId) ? first.RegionId : null,
+            regionId: region?.Declaration.RegionId ?? (parts.All(part => part.RegionId == first.RegionId) ? first.RegionId : null),
             sourceSlotId: parts.All(part => part.SourceSlotId == first.SourceSlotId) ? first.SourceSlotId : null,
+            preservationDetails: region is not null && parts.Count == 1
+                ? [.. region.Coverage.SelectMany(static segment => segment.PreservationDetails)] : null,
             text: text, regionGroup: parts.All(part => part.RegionGroup == first.RegionGroup) ? first.RegionGroup : ReplaceRegionGroup.Common,
             rangeStart: start, rangeEndExclusive: end, addressRangeLabel: address, lengthLabel: length,
             compactDetail: Join(parts.Select(static part => part.CompactDetail)),
             changeLabel: partial ? text.GetMemoryCoveragePartialReplaceLabel() : Join(parts.Select(static part => part.ChangeLabel)),
-            contentRole: sameRole ? first.ContentRole : MemoryContentRole.General,
+            logicalCoverageGroupId: region is not null && parts.All(part => part.LogicalCoverageGroupId == first.LogicalCoverageGroupId)
+                ? first.LogicalCoverageGroupId : null,
+            contentRole: region?.ContentRole ?? (sameRole ? first.ContentRole : MemoryContentRole.General),
             ctrlRamRegionRole: sameRole ? first.CtrlRamRegionRole : CtrlRamRegionRole.Other,
             processingFacts: [.. parts.SelectMany(static part => part.ProcessingFacts).Distinct()],
-            displayTitle: parts.All(part => part.DisplayTitle == first.DisplayTitle) ? first.DisplayTitle : source,
+            displayTitle: displayTitle ?? (region is not null ? text.GetMemoryContentTitle(region.ContentRole,
+                sameRole ? first.CtrlRamRegionRole : CtrlRamRegionRole.Other) :
+                parts.All(part => part.DisplayTitle == first.DisplayTitle) ? first.DisplayTitle : source),
             addressSpaceId: first.AddressSpaceId,
-            contentArtifactIdentity: first.ContentArtifactIdentity, displayParts: parts.AsReadOnly());
+            contentArtifactIdentity: first.ContentArtifactIdentity,
+            displayParts: region is null || parts.Count > 1 ? parts.AsReadOnly() : [],
+            totalLength: size, displayRanges: region?.Ranges,
+            isDeclaredRegion: region is not null, declaredChildren: children);
     }
 
     private static string Join(IEnumerable<string> values)

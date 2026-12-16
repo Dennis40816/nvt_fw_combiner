@@ -70,7 +70,11 @@ internal sealed class MemoryCoverageSegmentViewModel
         bool isPrimaryContent = true,
         string? contentArtifactIdentity = null,
         IReadOnlyList<MemoryCoverageSegmentViewModel>? displayParts = null,
-        ReplaceRegionGroup? displayGroup = null)
+        ReplaceRegionGroup? displayGroup = null,
+        long? totalLength = null,
+        IReadOnlyList<ByteRange>? displayRanges = null,
+        bool isDeclaredRegion = false,
+        IReadOnlyList<MemoryCoverageSegmentViewModel>? declaredChildren = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rangeLabel);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceLabel);
@@ -94,11 +98,14 @@ internal sealed class MemoryCoverageSegmentViewModel
         RangeLabel = rangeLabel;
         ContentArtifactIdentity = contentArtifactIdentity;
         DisplayParts = displayParts ?? [];
+        DisplayRanges = displayRanges;
+        IsDeclaredRegion = isDeclaredRegion;
+        DeclaredChildren = declaredChildren ?? [];
         IsPrimaryContent = isPrimaryContent;
         AddressRangeLabel = addressRangeLabel ?? rangeLabel;
         LengthLabel = lengthLabel ?? string.Empty;
         SizeValue = rangeStart is { } sizeStart && rangeEndExclusive is { } sizeEnd
-            ? FormattableString.Invariant($"0x{sizeEnd - sizeStart:X} ({OutputLayoutPanelText.KiB(sizeEnd - sizeStart)})")
+            ? FormattableString.Invariant($"0x{totalLength ?? (sizeEnd - sizeStart):X} ({OutputLayoutPanelText.KiB(totalLength ?? (sizeEnd - sizeStart))})")
             : LengthLabel;
         ProcessingFacts = processingFacts?.ToArray() ?? [];
         SourceLabel = sourceLabel;
@@ -166,8 +173,13 @@ internal sealed class MemoryCoverageSegmentViewModel
     internal void SetDisplayOrdinal(int ordinal)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
-        DisplayTitle = ordinal > 0 ? FormattableString.Invariant($"{_baseDisplayTitle} #{ordinal}") : _baseDisplayTitle;
+        DisplayTitle = FormatDisplayTitle(_baseDisplayTitle, ordinal);
         AccessibleDetail = ordinal > 0 ? $"{DisplayTitle}. {_accessibleBody}" : ComposeAccessibleDetail();
+    }
+
+    internal static string FormatDisplayTitle(string title, int ordinal)
+    {
+        return ordinal > 0 ? FormattableString.Invariant($"{title} #{ordinal}") : title;
     }
 
     /// <summary>True for a primary row whose title is its source label, the only rows a repeated title may number.</summary>
@@ -177,6 +189,11 @@ internal sealed class MemoryCoverageSegmentViewModel
 
     /// <summary>Original physical parts used only to retain partial-fill geometry in a focus cell.</summary>
     public IReadOnlyList<MemoryCoverageSegmentViewModel> DisplayParts { get; }
+    internal IReadOnlyList<ByteRange>? DisplayRanges { get; }
+    internal bool IsDeclaredRegion { get; }
+    internal IReadOnlyList<MemoryCoverageSegmentViewModel> DeclaredChildren { get; }
+    internal IReadOnlyList<MemoryCoverageSegmentViewModel> ExpandableParts =>
+        DeclaredChildren.Count > 0 ? DeclaredChildren : DisplayParts;
     internal IReadOnlyList<MemoryCoverageSegmentViewModel> Parts => DisplayParts.Count == 0 ? [this] : DisplayParts;
 
     /// <summary>Opaque Application-owned loaded BIN identity, valid only within its snapshot.</summary>

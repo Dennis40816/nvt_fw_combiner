@@ -21,6 +21,7 @@ internal sealed class OutputLayoutDetails
     private readonly List<Node> _nodes = [];
     private readonly List<Node> _open = [];
     private readonly List<(CtrlRamZoomBar Bar, Node[] Nodes)> _bars = [];
+    private OutputLayoutPanelRow _row = null!;
 
     internal OutputLayoutDetails(OutputLayoutPanel owner, OutputLayoutPanelText text,
         Action changed, Action<Control, Control> position)
@@ -51,10 +52,10 @@ internal sealed class OutputLayoutDetails
         _nodes.Clear();
         _open.Clear();
         _bars.Clear();
+        _row = row;
         Technical.SetExpanded(expanded);
-        MemoryCoverageSegmentViewModel[] children = row.Area is not null
-            ? [.. row.Bands.SelectMany(static band => band.Ranges)] : [.. row.Primary.DisplayParts];
-        if (children.Length == 0) { ShowFacts(_content, row.Primary); }
+        IReadOnlyList<MemoryCoverageSegmentViewModel> children = row.Children;
+        if (children.Count == 0) { ShowFacts(_content, row.Primary); }
         else
         {
             if (row.Area is null)
@@ -65,6 +66,7 @@ internal sealed class OutputLayoutDetails
                 _content.Children.Add(facts);
             }
             BuildLevel(_content, row.Area is not null ? row.Bands : [new(children, _text.Shell, row.Title)], 0);
+            if (row.Area is null) { ShowFacts(_content, row.Primary); }
         }
         if (path is not null)
         {
@@ -109,9 +111,9 @@ internal sealed class OutputLayoutDetails
                 _nodes.Add(node);
                 nodes.Add(node);
                 target.Children.Add(frame);
-                if (segment.DisplayParts.Count > 0)
+                if (segment.ExpandableParts.Count > 0)
                 {
-                    BuildLevel(body, [new(segment.DisplayParts, _text.Shell, segment.DisplayTitle)], depth + 1);
+                    BuildLevel(body, [new(segment.ExpandableParts, _text.Shell, segment.DisplayTitle)], depth + 1);
                 }
             }
             Node[] members = [.. nodes];
@@ -140,10 +142,12 @@ internal sealed class OutputLayoutDetails
         if (value)
         {
             _open.Add(node);
-            if (node.Segment.DisplayParts.Count == 0) { ShowFacts(node.Body, node.Segment); }
             node.Body.IsVisible = true;
             node.Header.NotifyExpansion(true);
         }
+        Node? current = _open.LastOrDefault();
+        if (current is not null) { ShowFacts(current.Body, current.Segment); }
+        else if (_row.Area is null) { ShowFacts(_content, _row.Primary); }
         Refresh();
         _changed();
         if (position) { _position(node.Header, value ? FirstRow(node.Body) : node.Header); }
@@ -191,7 +195,8 @@ internal sealed class OutputLayoutDetails
             OutputLayoutVisuals.Name(action, _text.ShowWarning, "OutputLayout.ShowIssue");
             _summary.Children.Add(action);
         }
-        AddSummary(_summary, segment, _text.Shell);
+        bool summary = target != _content || _row.Children.Count == 0;
+        if (summary) { AddSummary(_summary, segment, _text.Shell); }
         AddTechnical(_technical, segment, _text.Shell);
         string[] groups = [.. segment.Parts.Append(segment).Select(static part => part.LogicalCoverageGroupId).OfType<string>()];
         foreach (MemoryCoverageSegmentViewModel supporting in _model.CoverageRows.Where(row =>
@@ -200,8 +205,9 @@ internal sealed class OutputLayoutDetails
             AddSummary(_technical, supporting, _text.Shell);
             AddTechnical(_technical, supporting, _text.Shell);
         }
-        target.Children.Add(_summary);
-        target.Children.Add(Technical.Root);
+        if (_summary.Children.Count > 0) { target.Children.Insert(0, _summary); }
+        if (summary) { target.Children.Insert(1, Technical.Root); }
+        else { target.Children.Add(Technical.Root); }
         Technical.Header.Tag = new OutputLayoutPanelPresenter.FocusAnchor(OutputLayoutRowIdentity.For(segment), "technical");
     }
 

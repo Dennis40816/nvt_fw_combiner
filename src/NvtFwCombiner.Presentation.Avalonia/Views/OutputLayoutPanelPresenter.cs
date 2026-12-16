@@ -184,9 +184,16 @@ internal sealed partial class OutputLayoutPanelPresenter
         {
             BuildMap(model!);
             _displayedModel = model;
-            if (_pending is { } previous && _rowEntries.Values.FirstOrDefault(entry => entry.Key == previous.Key) is { } restored)
+            if (_pending is { } previous)
             {
-                Open(restored, previous.Path, previous.Technical);
+                foreach (OutputLayoutRowIdentity key in previous.Path.Reverse().Append(previous.Key))
+                {
+                    Entry? restored = _rowEntries.Values.FirstOrDefault(entry => entry.Key == key ||
+                        FindPath(entry.Row.Children, key) is not null);
+                    if (restored is null) { continue; }
+                    Open(restored, FindPath(restored.Row.Children, key) ?? previous.Path, previous.Technical);
+                    break;
+                }
             }
         }
         else { _bar.Children.Clear(); _displayedModel = model; }
@@ -241,6 +248,18 @@ internal sealed partial class OutputLayoutPanelPresenter
         OutputLayoutVisuals.Name(entry.Header, $"{row.Title}. {row.AddressLabel}. {row.Size}. {states}", $"OutputLayout.Row.{_rowEntries.Count}");
         _rowEntries.Add(row, entry);
         _mapping.Children.Add(entry.Frame);
+    }
+
+    private static IReadOnlyList<OutputLayoutRowIdentity>? FindPath(
+        IReadOnlyList<MemoryCoverageSegmentViewModel> nodes, OutputLayoutRowIdentity key)
+    {
+        foreach (MemoryCoverageSegmentViewModel node in nodes)
+        {
+            OutputLayoutRowIdentity identity = OutputLayoutRowIdentity.For(node);
+            if (identity == key) { return [identity]; }
+            if (FindPath(node.ExpandableParts, key) is { } path) { return [identity, .. path]; }
+        }
+        return null;
     }
 
     private void BuildMap(OutputLayoutPanelModel model)

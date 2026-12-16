@@ -131,7 +131,8 @@ public sealed class OutputLayoutTinyBlockTests
         Assert.Contains("active", OutputLayoutPanelTestHost.MappingFor(host.Panel, segment).Classes);
         Assert.True(OutputLayoutPanelTestHost.LineFor(host.Panel, segment).IsFocused);
         Assert.True(host.Inline.IsEffectivelyVisible);
-        CtrlRamZoomBar zoom = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
+        CtrlRamZoomBar zoom = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>(),
+            bar => bar.Lane!.Ranges.Any(range => range.Parts.Contains(segment)));
         MemoryCoverageSegmentViewModel slice = zoom.Lane!.Ranges[zoom.SelectedIndex];
         Assert.Contains(segment, slice.Parts);
         Assert.Equal(segment.AddressSpaceId, slice.AddressSpaceId);

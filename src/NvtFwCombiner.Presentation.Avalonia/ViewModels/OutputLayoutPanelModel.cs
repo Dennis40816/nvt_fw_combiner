@@ -36,8 +36,10 @@ internal sealed record OutputLayoutRowIdentity(string? Space, long? Start, long?
 {
     internal static OutputLayoutRowIdentity For(MemoryCoverageSegmentViewModel segment)
     {
-        return new(segment.AddressSpaceId, segment.RangeStart, segment.RangeEndExclusive,
-            segment.RegionId, segment.SourceSlotId, segment.LogicalCoverageGroupId);
+        return segment.IsDeclaredRegion
+            ? new(segment.AddressSpaceId, segment.RangeStart, segment.RangeEndExclusive, segment.RegionId, null, null)
+            : new(segment.AddressSpaceId, segment.RangeStart, segment.RangeEndExclusive,
+                segment.RegionId, segment.SourceSlotId, segment.LogicalCoverageGroupId);
     }
 }
 
@@ -52,6 +54,8 @@ internal sealed record OutputLayoutArea(MemoryLayoutInputArea Input, long Length
 internal sealed record OutputLayoutPanelRow(string Title, IReadOnlyList<MemoryCoverageSegmentViewModel> Members,
     IReadOnlyList<MemoryFocusLaneViewModel> Bands, OutputLayoutArea? Area = null)
 {
+    internal IReadOnlyList<MemoryCoverageSegmentViewModel> Children => Area is not null
+        ? [.. Bands.SelectMany(static band => band.Ranges)] : Primary.ExpandableParts;
     internal MemoryCoverageSegmentViewModel Primary => MemoryCoverageBarProjection.Primary(Members);
     internal OutputLayoutGroupKind Group => GroupFor(Primary) ?? OutputLayoutGroupKind.Context;
     internal string AddressLabel => Area is null ? Primary.AddressRangeLabel :
@@ -135,7 +139,7 @@ internal sealed class OutputLayoutPanelModel
             blockedInputListed: MergeIssuePresentationViewModel.ListsBlockedInput(context.Pending, slots), context: context)
         {
             // Only a file without its inspection result hides the map; a finished, statusless slot keeps it.
-            AwaitingInspection = merge && slots.Any(static slot => slot.HasFile && ((slot.CurrentInspectionProjection is null &&
+            AwaitingInspection = slots.Any(static slot => slot.HasFile && ((slot.CurrentInspectionProjection is null &&
                 !slot.HasInputInspectionStatus) || FirmwareInspectionProjection.RequiresLayoutWithdrawal(slot))),
         };
         return new(rangeLabel, Array.AsReadOnly(currentRows), overview is null ? panel.Segments : Array.AsReadOnly(segments.ToArray()),
@@ -298,7 +302,9 @@ internal sealed class OutputLayoutPanelModel
         return segment.HasAttentionDiagnostic || segment.FillRole == MemoryCoverageFillRole.Conflict ||
             Segments.Any(other => other.FillRole == MemoryCoverageFillRole.Conflict &&
                 other.AddressSpaceId == segment.AddressSpaceId && other.RangeStart < segment.RangeEndExclusive &&
-                segment.RangeStart < other.RangeEndExclusive);
+                segment.RangeStart < other.RangeEndExclusive &&
+                (segment.DisplayRanges is null || segment.DisplayRanges.Any(range =>
+                    range.Start < other.RangeEndExclusive && other.RangeStart < range.EndExclusive)));
     }
 
     internal static bool IsListed(MemoryCoverageSegmentViewModel segment)

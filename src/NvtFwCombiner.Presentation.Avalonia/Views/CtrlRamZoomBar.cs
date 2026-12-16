@@ -231,7 +231,7 @@ public sealed class CtrlRamZoomBar : UserControl
                 var segment = (MemoryCoverageSegmentViewModel)target.DataContext!;
                 bool masked = SelectedIndex >= 0 && index != SelectedIndex && _owner.Model?.HasProblem(segment) != true;
                 target.Classes.Set("masked", masked);
-                OutputLayoutVisuals.Resource(label, TextBlock.ForegroundProperty, masked ? "NfcTextStrongBrush" : segment.FillLabelForegroundResourceKey);
+                OutputLayoutVisuals.Resource(label, TextBlock.ForegroundProperty, masked || target.Classes.Contains("layoutPartTiny") ? "NfcTextStrongBrush" : segment.FillLabelForegroundResourceKey);
                 label.Opacity = masked ? 0.72 : 1;
             }
         }
