@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 /// <summary>Observes existing managed lifetime authority without creating a lease or job.</summary>
 public sealed class FileSystemManagedProcessLifetimeProbe : IManagedProcessLifetimeProbe
 {
-    private readonly CoreProbe _probe = new(InheritedManagedProcessLifetime.ProtocolNames, ManagedProcessLifetimeLease.JobNamePrefix);
+    private readonly CoreProbe _probe = new(InheritedManagedProcessLifetime.ProtocolNames, InheritedManagedProcessLifetime.JobNamePrefix);
 
     /// <inheritdoc />
     public async ValueTask<ManagedProcessLifetimeStatus> ObserveAsync(

@@ -132,43 +132,6 @@ public sealed partial class HostInfrastructureBoundaryTests
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedSetupRecoveryProbe.cs");
         string lifetimeProbe = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedProcessLifetimeProbe.cs");
-        string lifetimeLease = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedProcessLifetimeLease.cs");
-        int statusObserverStart = lifetimeLease.IndexOf(
-            "internal static ManagedProcessLifetimeStatus GetStatus(string statePath, string suffix)",
-            StringComparison.Ordinal);
-        int statusObserverEnd = lifetimeLease.IndexOf(
-            "internal bool TerminateTreeAndConfirmEmpty",
-            statusObserverStart,
-            StringComparison.Ordinal);
-        int leaseObserverStart = lifetimeLease.IndexOf(
-            "private static ManagedProcessLifetimeStatus GetLeaseStatus",
-            StringComparison.Ordinal);
-        int leaseObserverEnd = lifetimeLease.IndexOf(
-            "private static ManagedProcessLifetimeStatus GetTreeStatus",
-            leaseObserverStart,
-            StringComparison.Ordinal);
-        int treeObserverStart = leaseObserverEnd;
-        int treeObserverEnd = lifetimeLease.IndexOf(
-            "private static SafeFileHandle? OpenOrCreateJob",
-            treeObserverStart,
-            StringComparison.Ordinal);
-        int openJobStart = lifetimeLease.IndexOf(
-            "private static SafeFileHandle? OpenJob(string jobName, uint access)",
-            StringComparison.Ordinal);
-        int openJobEnd = lifetimeLease.IndexOf(
-            "private static string GetJobName",
-            openJobStart,
-            StringComparison.Ordinal);
-        Assert.True(statusObserverStart >= 0 && statusObserverEnd > statusObserverStart);
-        Assert.True(leaseObserverStart >= 0 && leaseObserverEnd > leaseObserverStart);
-        Assert.True(treeObserverStart >= 0 && treeObserverEnd > treeObserverStart);
-        Assert.True(openJobStart >= 0 && openJobEnd > openJobStart);
-        string observerChain = string.Concat(
-            lifetimeLease[statusObserverStart..statusObserverEnd],
-            lifetimeLease[leaseObserverStart..leaseObserverEnd],
-            lifetimeLease[treeObserverStart..treeObserverEnd],
-            lifetimeLease[openJobStart..openJobEnd]);
         string materializer = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs");
         string infrastructureRoot = Path.Combine(
@@ -216,31 +179,11 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.DoesNotContain("Directory.Delete", probe, StringComparison.Ordinal);
         Assert.DoesNotContain("Process.", probe, StringComparison.Ordinal);
         AssertContainsAll(lifetimeProbe, "Nvt.Core.Launcher.Recovery.FileSystemManagedProcessLifetimeProbe",
-            "InheritedManagedProcessLifetime.ProtocolNames", "ManagedProcessLifetimeLease.JobNamePrefix", "_probe.ObserveAsync(");
+            "InheritedManagedProcessLifetime.ProtocolNames", "InheritedManagedProcessLifetime.JobNamePrefix", "_probe.ObserveAsync(");
         Assert.DoesNotContain("Start", lifetimeProbe, StringComparison.Ordinal);
         Assert.DoesNotContain("TryAcquire", lifetimeProbe, StringComparison.Ordinal);
-        Assert.Contains("GetLeaseStatus(statePath, suffix)", observerChain, StringComparison.Ordinal);
-        Assert.Contains("GetTreeStatus(GetJobName(statePath, suffix))", observerChain, StringComparison.Ordinal);
-        Assert.Contains("WindowsStablePathCustody.TryAcquireFile", observerChain, StringComparison.Ordinal);
-        Assert.Contains("OpenJob(jobName, JobObjectQuery)", observerChain, StringComparison.Ordinal);
-        Assert.Contains("OpenJobObject(access, inheritHandle: false, jobName)", observerChain,
-            StringComparison.Ordinal);
-        Assert.Contains("QueryInformationJobObject(", observerChain, StringComparison.Ordinal);
-        Assert.Contains("JobObjectBasicAccountingInformation", observerChain,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("OpenJob(jobName, JobObjectAssignProcess", observerChain,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("JobObjectAssignProcess", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("AssignProcessToJobObject", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("TerminateJobObject", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("SetInformationJobObject", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("TryAcquire(", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("OpenOrCreateJob", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("CreateJobObject", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("FileMode.OpenOrCreate", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("Directory.Create", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.Create", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("Process.Start", observerChain, StringComparison.Ordinal);
+        AssertDoesNotContainAny(lifetimeProbe, "FileMode.OpenOrCreate", "Directory.Create", "CreateJobObject",
+            "SetInformationJobObject", "TerminateJobObject", "AssignProcessToJobObject");
         Assert.Contains("new CoreExperienceDependencies.SetupMarkerCodec()", materializer, StringComparison.Ordinal);
         Assert.DoesNotContain("ParseMarker", materializer, StringComparison.Ordinal);
         Assert.Contains("MaximumDocumentBytes = 64 * 1024", codec, StringComparison.Ordinal);

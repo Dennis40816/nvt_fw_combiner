@@ -1,3 +1,4 @@
+using ManagedProcessLifetimeLease = Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Reflection.PortableExecutable;
@@ -178,11 +179,10 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                 TestContext.Current.CancellationToken);
         Assert.True(launcherSaved.IsSuccess);
 
-        using ManagedProcessLifetimeLease lifetime = ManagedProcessLifetimeLease.TryAcquire(
-            statePath,
-            ManagedProcessLifetimeKind.Bootstrap) ??
+        using ManagedProcessLifetimeLease lifetime = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)ManagedProcessLifetimeKind.Bootstrap) ??
             throw new InvalidOperationException("Bootstrap lifetime could not be acquired.");
-        using var gate = new BootstrapStartAuthorization();
+        using Nvt.Core.Launcher.Transport.BootstrapStartAuthorization gate = new(
+            InheritedManagedProcessLifetime.ProtocolNames);
         using var admissionPipe = new AnonymousPipeServerStream(
             PipeDirection.In,
             HandleInheritability.None);
@@ -215,7 +215,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
                     admissionPipe.GetClientHandleAsString()),
                 gate.InheritedHandle,
                 new ProcessInheritedHandle(
-                    ManagedProcessLifetimeLease.HandleEnvironment,
+                    InheritedManagedProcessLifetime.HandleEnvironment,
                     lifetime.InheritedHandleValue),
             ]) ??
             throw new InvalidOperationException("Root Bootstrap process did not start.");
