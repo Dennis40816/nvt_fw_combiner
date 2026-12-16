@@ -4,6 +4,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
@@ -19,6 +20,11 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         catalog ?? throw new ArgumentNullException(nameof(catalog));
     private readonly ICompositionCapabilityExperience _projection =
         projection ?? throw new ArgumentNullException(nameof(projection));
+
+    public (VendorFooterReadResult Payload, VendorFooterIntent? Intent) ReadBaseFooter(string icId, ReadOnlySpan<byte> bytes)
+    {
+        return _firmwareSource.ReadCtrlRamBaseFooter(icId, bytes);
+    }
 
     public CtrlRamInspectionDisplay GetDiscoveryDisplay(
         string icId,

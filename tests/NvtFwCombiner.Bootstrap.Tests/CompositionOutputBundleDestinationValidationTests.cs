@@ -2,6 +2,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.TestSupport;
 
@@ -21,6 +22,21 @@ public sealed class CompositionOutputBundleDestinationValidationTests
         _ = Assert.Throws<ArgumentException>(() => new CompositionOutputBundleIntent(baseline.Admission,
             workspace.Root, "bundle", kind, additionalOutputFileNameOverride: "custom-a.bin"));
         Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
+    }
+
+    /// <summary>Adding the footer mark keeps the names the user chose.</summary>
+    [Fact]
+    public void FooterMarkKeepsChosenNames()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        CompositionOutputBundleIntent baseline = CreateIntent(workspace.Root, "bundle", "output.bin", [], "a.bin");
+        var chosen = new CompositionOutputBundleIntent(baseline.Admission, workspace.Root, "bundle", "test-delivery",
+            "custom.bin", "custom-a.bin");
+
+        CompositionOutputBundleIntent marked = chosen.WithVendorFooter(new VendorFooterDefinition(0, "checksum32", "INX"));
+
+        Assert.Equal("custom_INX.bin", marked.OutputFileName);
+        Assert.Equal("custom-a_INX.bin", marked.AdditionalDelivery!.FileName);
     }
 
     /// <summary>Platform preflight validates the effective additional name, not merely its valid automatic suggestion.</summary>

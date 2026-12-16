@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.InputInspection;
 
@@ -110,6 +111,7 @@ public sealed record CompiledInputArtifactInspectionResult(
     }
 
     internal TpInputInspection? Tp { get; init; }
+    internal VendorFooterIntent? ReferenceFooter { get; init; }
     internal TpPairInspection? AcceptedPair { get; init; }
     internal IReadOnlyList<(string RuleId, InputLoadValidationEvaluationResult Result)> InputLoad { get; init; } = [];
     internal IReadOnlyList<CompiledReferenceBankObservation> ReferenceBanks { get; init; } = [];
@@ -160,7 +162,10 @@ public static class CompiledInputArtifactInspectionService
             _ => throw new InvalidOperationException(
                 "Unknown compiled input length requirement for content-read admission."),
         };
-        return Math.Min(MaximumContentReadBytes, declaredMaximum);
+        long ceiling = Math.Min(MaximumContentReadBytes, declaredMaximum);
+        return addressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
+            composition.V2Details.ExperienceId == ExperienceIds.CtrlRamReplace
+                ? Math.Min(MaximumContentReadBytes, checked(ceiling + VendorFooterReader.Length)) : ceiling;
     }
 
     /// <summary>Returns the strictest read ceiling for one logical path across its exact non-AB bindings.</summary>

@@ -83,7 +83,7 @@ def test_builtin_processor_refuses_empty_location_proof(route_checker, standard_
 def test_unconditional_ic_integrity_writer_is_refused(route_checker, standard_route):
     tree, file, binding, link = standard_route
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
-    plan['post'][0].pop('when')
+    plan['post'] = [{'kind': 'integrity', 'run': 'vendor-footer-for-nt51951-ab-desay-1024k'}]
     with pytest.raises(ValueError, match='Standard Merge has an automatic integrity writer'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 

@@ -217,8 +217,11 @@ from IC names, filenames, vendor identities or integrity observations.
 `VendorChoiceSetting(Id, Value, Choices, CanChange, Reason)` carry current
 permissions. `VendorOptionChoice(Value, Label, IsVerified)` carries an exact
 ordinal value, literal label and sample-matching status; verification does not
-claim Golden certification. Choice lists are complete, owned, read-only and in
-declared order.
+claim Golden certification. Production footer projection takes this flag from explicit
+IC/workflow/method combinations in `catalog/vendor-options.yaml`; only NT51929
+Standard Merge/checksum32 has direct byte evidence. Every other combination is
+unverified, including those covered only by synthetic calculations. See ADR 0100.
+Choice lists are complete, owned, read-only and in declared order.
 
 `SetToggle(capabilityId, settingId, value)` and
 `SetChoice(capabilityId, settingId, value)` immediately assign the selected

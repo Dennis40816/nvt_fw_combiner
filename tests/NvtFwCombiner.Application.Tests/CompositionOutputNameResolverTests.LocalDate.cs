@@ -2,6 +2,7 @@ using System.Globalization;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests;
@@ -9,9 +10,9 @@ namespace NvtFwCombiner.Application.Tests;
 /// <summary>Verifies local calendar naming independently of the executing computer's time zone.</summary>
 public sealed partial class CompositionOutputNameResolverTests
 {
-    /// <summary>Footer compilation retains the capability pin and rebinds naming to the same captured local instant.</summary>
+    /// <summary>Footer finishing retains the capability and accepted naming publication with one captured local instant.</summary>
     [Fact]
-    public void FooterCompilationRetainsNamingPublicationAndCapabilityPin()
+    public async Task FooterFinishingRetainsNamingPublicationAndCapabilityPin()
     {
         InspectionFixture fixture = CreateInspectionFixture(includeDpcmi: true);
         ResolvedCapability capability = CreateAdmissionCapability(fixture, CreateRuntimeComposition(fixture),
@@ -23,24 +24,18 @@ public sealed partial class CompositionOutputNameResolverTests
         CompositionRunRequest original = new("footer-naming", composition, [CreateInputBinding()],
             CompiledOutputNamingRequirement.NormalFlashCodeV1Template, outputNamingInspection: inspection,
             outputNamingAdmission: admission, resolvedCapability: capability);
-        CompositionPlan prefix = composition.Plan;
-        CompositionPlan plan = new(ImageInitialization.Blank(prefix.OutputSpaceId, CapacityBytes + 16, 0),
-            [.. prefix.AddressSpaces.Where(static space => space.Mutability == AddressSpaceMutability.Immutable),
-                new AddressSpace(prefix.OutputSpaceId, CapacityBytes + 16, AddressSpaceMutability.Mutable)],
-            [.. prefix.OrderedOperations,
-                CompositionOperation.AppendVendorFooter("footer", 11, prefix.OutputSpaceId, CapacityBytes, 0, "checksum32", "synthetic footer")]);
-
-        CompositionRunRequest enabled = original.WithVendorFooterCompilation(CompiledComposition.CreateV2RuntimeExecutable(plan, composition.V2Details));
+        CompositionRunRequest enabled = original.WithVendorFooter(new VendorFooterDefinition(0, "checksum32", "INX"));
         DateTimeOffset started = new(2026, 7, 28, 23, 59, 59, TimeSpan.FromHours(8));
-        Dictionary<string, byte[]> bytes = new(StringComparer.Ordinal) { [ArtifactBindingId] = fixture.Bytes };
-        OutputNameResolution name = CompiledOutputNameResolver.Resolve(enabled, bytes, [fixture.InputSummary], started.ToUniversalTime(), runDateLocal: started);
-        CompositionExecutionResult execution = CompositionEngine.Execute(enabled.CompiledComposition.Plan, new CompositionExecutionInput(bytes, started));
+        FakeArtifactReader reader = new(new Dictionary<string, byte[]> { ["input-artifact"] = fixture.Bytes });
+        CompositionRunService service = new(reader, new FakeClock([started.ToUniversalTime(), started.AddSeconds(2).ToUniversalTime()],
+            TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei")));
+        CompositionRunResult execution = await service.PreviewOrBuildAsync(enabled, false, TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, execution.Status);
-        Assert.Equal("NT51929_FlashCode_D8205T8004_20260728.bin", name.FileName);
+        Assert.Equal("NT51929_FlashCode_D8205T8004_20260728_INX.bin", execution.Report.Output.FileName);
         Assert.Equal<byte>([0x20, 0x26, 0x07, 0x28, 0x23, 0x59, 0x59, 0], execution.OutputBytes.Slice(CapacityBytes, 8).ToArray());
         Assert.Equal(CapabilityFingerprint, enabled.CompiledComposition.CapabilityFingerprint);
-        Assert.NotEqual(composition.CompilationFingerprint, enabled.CompiledComposition.CompilationFingerprint);
+        Assert.Equal(composition.CompilationFingerprint, enabled.CompiledComposition.CompilationFingerprint);
         Assert.Same(fixture.Snapshot, enabled.OutputNamingInspection!.Snapshot);
         Assert.Equal(enabled.CompiledComposition.CompilationFingerprint, enabled.OutputNamingInspection.CompilationFingerprint);
         Assert.Equal(enabled.CompiledComposition.CompilationFingerprint, enabled.OutputNamingAdmission!.CompilationFingerprint);
