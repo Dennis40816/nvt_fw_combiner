@@ -43,7 +43,7 @@ public sealed record ManagedImmutableBootstrapIdentity
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         if (!string.Equals(fileName, Path.GetFileName(fileName), StringComparison.Ordinal) ||
-            !IsLowerSha256(sha256))
+            !UpdateSourceRegistrySnapshot.IsLowerSha256(sha256))
         {
             throw new ArgumentException("Immutable Bootstrap identity is invalid.", nameof(fileName));
         }
@@ -64,12 +64,6 @@ public sealed record ManagedImmutableBootstrapIdentity
 
     /// <summary>Gets the lowercase executable SHA-256.</summary>
     public string Sha256 { get; }
-
-    private static bool IsLowerSha256(string? value)
-    {
-        return value is { Length: 64 } &&
-            value.All(static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
-    }
 }
 
 /// <summary>Stable issue returned before or during exact immutable Bootstrap process creation.</summary>

@@ -40,10 +40,7 @@ public sealed class InputArtifactSummary(
     {
         return originalFileName is null ||
             (!string.IsNullOrWhiteSpace(originalFileName) &&
-             originalFileName.IndexOfAny(['/', '\\', ':']) < 0 &&
-             originalFileName is not ("." or "..") &&
-             !originalFileName.Any(char.IsControl) &&
-             Path.GetFileName(originalFileName) == originalFileName)
+             !FileNameRules.HasPathOrControlSyntax(originalFileName))
                 ? originalFileName
                 : throw new ArgumentException(
                     "Original file name must be a plain filename without path or control syntax.",
