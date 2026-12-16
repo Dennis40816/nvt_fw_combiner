@@ -30,7 +30,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Support status: Experimental. This change does not certify NT51925 for production use.
 - Compatibility: NT51925 output names end in `_UNVERIFIED`, including when you supply a custom name. For Common FW 2.0.0 CtrlRAM Replace, the chip count comes from the Base BIN.
 - Verification: Tests cover layout selection, chip count, replacement and the filename marker. One Common FW 2.0.0 Standard Merge case compares the entire BIN with a reference output.
-- Limitations: The Common FW 2.0.0 CtrlRAM Replace comparison allows differences in four CRC words. Check the output before production use. AB Merge is unavailable for NT51925. The nine NT51925 combinations have no 1.2.1 comparison because that version cannot build them.
+- Limitations: The Common FW 2.0.0 CtrlRAM Replace comparison allows differences in four CRC words. Check the output before production use. AB Merge is unavailable for NT51925. The nine NT51925 combinations have no 1.2.1 comparison because that version cannot build them (comparison record `RP-1.3.0-02`).
 
 #### 2. Output layouts are easier to inspect
 
@@ -99,7 +99,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 #### 8. The command line offers more build choices and removes General Replace
 
-- Before → After: Use `workflows list` to find CLI workflows, ICs, AB topologies and CtrlRAM slot IDs. General Replace preview and build commands now return an unknown-command error.
+- Before → After: Use `workflows list` to find CLI workflows, then add `--workflow` with one of the listed IDs to see that workflow's ICs, AB topologies and CtrlRAM slot IDs. General Replace preview and build commands now return an unknown-command error.
 - Affected: `ab-merge` preview and build accept `--dp-mode dummy --acknowledge-non-tp-ff` in place of `--dp-ab`. Supply both TP files. Dummy DP starts with `0xFF` outside the TP areas.
 - Support status: The selected IC and Base BIN determine which CtrlRAM banks you can edit.
 - Compatibility: Use `ctrlram-replace` with `--bank a`, `--bank b` or `--bank both` for an AB Base. Omitting the option keeps the default selection.
@@ -147,7 +147,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Support status: A Saved Rule cannot add support for an IC or operation. General Replace rules are rejected.
 - Compatibility: Replace `--rule` and `--slot` with `--size` and one or more `--mapping source-start+target-start+length=path` arguments. Use `--fill` to override the default `0x00`. Update automated comparisons for the new workflow and composition identifiers and the AB format source hash.
 - Verification: Tests cover manual builds, the default filename and opening older reports from history.
-- Limitations: `saved-rule validate` and `saved-rule mappings` only inspect documents. They recognize the old General Merge name but still check the referenced built-in definitions. There is no automatic conversion to command-line mappings.
+- Limitations: `saved-rule validate` and `saved-rule mappings` only inspect documents. They recognize the old General Merge name but still check the referenced built-in definitions. `saved-rule mappings` prints the rule's `--mapping` arguments, and you fill in each file path. NFC does not build from a Saved Rule directly.
 
 #### 13. The package updates its bundled tools and removes unused reference files
 
@@ -216,7 +216,7 @@ Source BINs remain read-only during composition. Importing a script does not aut
 ### Known issues
 
 - NT51925 remains experimental. Common FW 2.0.0 CtrlRAM Replace can differ from the reference output in four CRC words.
-- Available means you can select the operation. Some operations lack an independent reference output. The 1.2.1 comparison also omits ten CtrlRAM Replace cases with AB images and one AB Cascade case across NT51919, NT51929, NT51932, NT51950 and NT51951.
+- Available means you can select the operation. Some operations lack an independent reference output. The 1.2.1 comparison also omits ten CtrlRAM Replace cases with AB images and one AB Cascade case across NT51919, NT51929, NT51932, NT51950 and NT51951 (comparison record `RP-1.3.0-01`).
 - These notes describe merged changes. Final package, installation and firmware validation remain separate.
 
 ### Upgrade and rollback
