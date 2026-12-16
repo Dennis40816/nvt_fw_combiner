@@ -9,7 +9,7 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 /// <summary>Strict atomic JSON adapter for separate launcher state v1.</summary>
 public sealed class JsonVersionManagerStateStore :
     IVersionManagerStateStore,
-    IManagedSetupRecoveryStateStore
+    IManagedSetupRecoveryStateReader
 {
     /// <summary>The launcher-state file name under per-user local application data.</summary>
     public const string StateFileName = "version-manager.v1.json";

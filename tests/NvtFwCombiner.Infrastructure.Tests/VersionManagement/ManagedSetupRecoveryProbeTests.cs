@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Win32.SafeHandles;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Recovery = Nvt.Core.Launcher.Recovery;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -209,12 +210,12 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         string state = Path.Combine(temporary.Path, "state.json");
         SortedDictionary<string, string> before = CaptureTree(temporary.Path);
 
-        ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
+        Recovery.ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
             root,
             state,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(ManagedSetupRecoveryFactKind.Absent, fact.Kind);
+        Assert.Equal(Recovery.ManagedSetupRecoveryFactKind.Absent, fact.Kind);
         Assert.Equal(before, CaptureTree(temporary.Path));
     }
 
@@ -226,12 +227,12 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         string root = Path.Combine(temporary.Path, "missing-parent", "managed");
         string state = Path.Combine(temporary.Path, "state.json");
 
-        ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
+        Recovery.ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
             root,
             state,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(ManagedSetupRecoveryFactKind.Unavailable, fact.Kind);
+        Assert.Equal(Recovery.ManagedSetupRecoveryFactKind.Unavailable, fact.Kind);
         Assert.Null(fact.Transaction);
     }
 
@@ -250,16 +251,16 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             TestContext.Current.CancellationToken);
         SortedDictionary<string, string> before = CaptureTree(temporary.Path);
 
-        ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
+        Recovery.ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
             root,
             state,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(ManagedSetupRecoveryFactKind.Exact, fact.Kind);
-        ManagedSetupRecoveryTransaction transaction = Assert.IsType<ManagedSetupRecoveryTransaction>(
+        Assert.Equal(Recovery.ManagedSetupRecoveryFactKind.Exact, fact.Kind);
+        Recovery.ManagedSetupRecoveryTransaction transaction = Assert.IsType<Recovery.ManagedSetupRecoveryTransaction>(
             fact.Transaction);
         Assert.Equal(marker.TransactionId, transaction.TransactionId);
-        Assert.Equal(ManagedSetupRecoveryPhase.Staging, transaction.Phase);
+        Assert.Equal(Recovery.ManagedSetupRecoveryPhase.Staging, transaction.Phase);
         Assert.Equal(marker.OwnedPaths, transaction.OwnedPaths);
         Assert.Equal(marker.Candidate.EntryIdentity, transaction.Candidate.EntryIdentity);
         Assert.Equal(marker.ManagedRootIdentity, transaction.ManagedRootIdentity);
@@ -298,12 +299,12 @@ public sealed partial class ManagedSetupRecoveryProbeTests
 
     /// <summary>Every and only schema-declared phase projects to the typed phase.</summary>
     [Theory]
-    [InlineData("staging", ManagedSetupRecoveryPhase.Staging)]
-    [InlineData("root-promoted", ManagedSetupRecoveryPhase.RootPromoted)]
-    [InlineData("bootstrap-launch-recorded", ManagedSetupRecoveryPhase.BootstrapLaunchRecorded)]
+    [InlineData("staging", Recovery.ManagedSetupRecoveryPhase.Staging)]
+    [InlineData("root-promoted", Recovery.ManagedSetupRecoveryPhase.RootPromoted)]
+    [InlineData("bootstrap-launch-recorded", Recovery.ManagedSetupRecoveryPhase.BootstrapLaunchRecorded)]
     public async Task ProbeProjectsEveryAcceptedPhase(
         string markerPhase,
-        ManagedSetupRecoveryPhase expected)
+        Recovery.ManagedSetupRecoveryPhase expected)
     {
         using var temporary = new TemporaryDirectory();
         string root = Path.Combine(temporary.Path, "managed");
@@ -318,13 +319,13 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             ManagedSetupTransactionCodec.Serialize(marker),
             TestContext.Current.CancellationToken);
 
-        ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
+        Recovery.ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
             root,
             state,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(ManagedSetupRecoveryFactKind.Exact, fact.Kind);
-        Assert.Equal(expected, Assert.IsType<ManagedSetupRecoveryTransaction>(fact.Transaction).Phase);
+        Assert.Equal(Recovery.ManagedSetupRecoveryFactKind.Exact, fact.Kind);
+        Assert.Equal(expected, Assert.IsType<Recovery.ManagedSetupRecoveryTransaction>(fact.Transaction).Phase);
     }
 
     /// <summary>The materializer's three durable marker phases remain readable by recovery.</summary>
@@ -371,12 +372,12 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             ManagedSetupTransactionCodec.Serialize(marker),
             TestContext.Current.CancellationToken);
 
-        ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
+        Recovery.ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
             root,
             state,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(ManagedSetupRecoveryFactKind.IdentityMismatch, fact.Kind);
+        Assert.Equal(Recovery.ManagedSetupRecoveryFactKind.IdentityMismatch, fact.Kind);
         Assert.Null(fact.Transaction);
     }
 
@@ -403,12 +404,12 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             ManagedSetupTransactionCodec.Serialize(marker),
             TestContext.Current.CancellationToken);
 
-        ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
+        Recovery.ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
             root,
             state,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(ManagedSetupRecoveryFactKind.IdentityMismatch, fact.Kind);
+        Assert.Equal(Recovery.ManagedSetupRecoveryFactKind.IdentityMismatch, fact.Kind);
         Assert.Null(fact.Transaction);
     }
 
@@ -424,23 +425,23 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         await File.WriteAllTextAsync(marker, "{}", TestContext.Current.CancellationToken);
         SortedDictionary<string, string> invalidBefore = CaptureTree(temporary.Path);
 
-        ManagedSetupRecoveryFact invalid = await probe.ObserveAsync(
+        Recovery.ManagedSetupRecoveryFact invalid = await probe.ObserveAsync(
             root,
             state,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(ManagedSetupRecoveryFactKind.Malformed, invalid.Kind);
+        Assert.Equal(Recovery.ManagedSetupRecoveryFactKind.Malformed, invalid.Kind);
         Assert.Equal(invalidBefore, CaptureTree(temporary.Path));
         await File.WriteAllBytesAsync(
             marker,
             new byte[ManagedSetupTransactionCodec.MaximumDocumentBytes + 1],
             TestContext.Current.CancellationToken);
         SortedDictionary<string, string> oversizedBefore = CaptureTree(temporary.Path);
-        ManagedSetupRecoveryFact oversized = await probe.ObserveAsync(
+        Recovery.ManagedSetupRecoveryFact oversized = await probe.ObserveAsync(
             root,
             state,
             TestContext.Current.CancellationToken);
-        Assert.Equal(ManagedSetupRecoveryFactKind.Malformed, oversized.Kind);
+        Assert.Equal(Recovery.ManagedSetupRecoveryFactKind.Malformed, oversized.Kind);
         Assert.Equal(oversizedBefore, CaptureTree(temporary.Path));
     }
 
@@ -463,12 +464,12 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         string marker = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root);
         _ = File.CreateSymbolicLink(marker, target);
 
-        ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
+        Recovery.ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
             root,
             state,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(ManagedSetupRecoveryFactKind.IdentityMismatch, fact.Kind);
+        Assert.Equal(Recovery.ManagedSetupRecoveryFactKind.IdentityMismatch, fact.Kind);
     }
 
     /// <summary>Cancellation stops before any filesystem observation.</summary>

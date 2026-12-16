@@ -54,6 +54,26 @@ internal sealed class CoreExperienceTranslation
             item.ProtocolVersion, item.ExecutableRelativePath, item.Size, item.Sha256));
     }
 
+    internal C.ManagedLauncherIdentity ToCore(A.ManagedLauncherIdentity value)
+    {
+        return Pair(value, item => C.ManagedLauncherIdentity.Create(Product, PackageLimits.MaximumExecutableBytes, ToCore(item.OwnerAppVersion),
+            item.OwnerAdmissionIdentity, item.OwnerReleaseManifestSha256, ToCore(item.LauncherVersion),
+            item.ProtocolVersion, item.ExecutableRelativePath, item.Size, item.Sha256));
+    }
+
+    internal M.LauncherBootstrapStateLoadResult ToCore(A.LauncherBootstrapStateLoadResult value)
+    {
+        A.LauncherBootstrapState? state = value.State;
+        return new(state is null ? null : M.LauncherBootstrapState.Create(state.ManagedRootIdentity,
+            state.Active is { } active ? ToCore(active) : null,
+            state.LastKnownGood is { } previous ? ToCore(previous) : null,
+            state.Pending is { } pending ? M.PendingLauncherActivation.Create(ToCore(pending.Candidate),
+                pending.PreviousActive is { } priorActive ? ToCore(priorActive) : null,
+                pending.PreviousLastKnownGood is { } priorGood ? ToCore(priorGood) : null,
+                (M.LauncherActivationPhase)pending.Phase) : null,
+            state.Failed is { } failed ? ToCore(failed) : null), (M.LauncherBootstrapStateLoadIssue)value.Issue);
+    }
+
     internal A.InstalledLauncherResult ToNfc(C.InstalledLauncherResult value)
     {
         return new(value.Identity is { } identity ? ToNfc(identity) : null, (A.InstalledLauncherIssue)value.Issue);
@@ -392,23 +412,6 @@ internal sealed class CoreExperienceTranslation
                 value.Candidate.RegistryId, value.Candidate.SourceRoot, value.Candidate.SourceStatus, value.Candidate.Version,
                 value.Candidate.PackagePath, value.Candidate.PackageSize, value.Candidate.PackageSha256,
                 value.Candidate.ReleaseManifestSha256, value.Candidate.EntryIdentity), [.. value.OwnedPaths], value.Phase);
-    }
-
-    internal static A.ManagedSetupRecoveryFact ToNfc(R.ManagedSetupRecoveryFact value)
-    {
-        R.ManagedSetupRecoveryTransaction? transaction = value.Transaction;
-        return new((A.ManagedSetupRecoveryFactKind)value.Kind, transaction is null ? null : new(
-            transaction.TransactionId, transaction.ManagedRootIdentity, transaction.StatePathIdentity,
-            (A.ManagedSetupRecoveryPhase)transaction.Phase, transaction.OwnedPaths,
-            new(transaction.Payload.LauncherSize, transaction.Payload.LauncherSha256, transaction.Payload.DescriptorSize,
-                transaction.Payload.DescriptorSha256, transaction.Payload.BootstrapFileName,
-                transaction.Payload.BootstrapSize, transaction.Payload.BootstrapSha256),
-            new(transaction.Candidate.RegistryRevision, transaction.Candidate.RegistryDigest,
-                transaction.Candidate.CatalogSchemaVersion, transaction.Candidate.CatalogLatestVersion,
-                transaction.Candidate.CatalogDigest, transaction.Candidate.CatalogPath, transaction.Candidate.RegistryId,
-                transaction.Candidate.SourceRoot, transaction.Candidate.SourceStatus, transaction.Candidate.Version,
-                transaction.Candidate.PackagePath, transaction.Candidate.PackageSize, transaction.Candidate.PackageSha256,
-                transaction.Candidate.ReleaseManifestSha256, transaction.Candidate.EntryIdentity)));
     }
 
     internal static R.ManagedSetupLayout SetupLayout { get; } = new(Product,
