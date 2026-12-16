@@ -1,0 +1,78 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
+using NvtFwCombiner.Domain.Composition;
+
+namespace NvtFwCombiner.Domain.Firmware.Integrity;
+
+/// <summary>Recognizes declared INX footers in supplied bytes without changing the input.</summary>
+public static class VendorFooterReader
+{
+    /// <summary>A formatted, declared footer does not match the payload calculation.</summary>
+    public const string ValueMismatchIssueCode = "input.vendor-footer.value-mismatch";
+
+    /// <summary>
+    /// Recognizes only declared complete FlashCode lengths plus the footer length and declared method codes.
+    /// A non-footer retains the entire file. A formatted footer with a wrong value refuses admission.
+    /// </summary>
+    public static VendorFooterReadResult Read(
+        ReadOnlySpan<byte> fileBytes,
+        IReadOnlyCollection<long> payloadLengths,
+        IReadOnlyDictionary<byte, string> declaredMethods)
+    {
+        ArgumentNullException.ThrowIfNull(payloadLengths);
+        ArgumentNullException.ThrowIfNull(declaredMethods);
+        var unchanged = new VendorFooterReadResult(fileBytes.Length, null, null);
+        int payloadLength = fileBytes.Length - VendorFooterBuilder.Length;
+        if (payloadLength <= 0 || !payloadLengths.Contains(payloadLength))
+        {
+            return unchanged;
+        }
+
+        ReadOnlySpan<byte> footer = fileBytes[payloadLength..];
+        if (!VendorFooterBuilder.TryReadFormat(footer, out byte methodCode, out VendorFooterTimestamp timestamp) ||
+            !declaredMethods.TryGetValue(methodCode, out string? algorithm))
+        {
+            return unchanged;
+        }
+
+        VendorFooterBuildResult rebuilt = VendorFooterBuilder.Build(fileBytes[..payloadLength], methodCode, algorithm, timestamp);
+        return rebuilt.Error is { } error
+            ? new VendorFooterReadResult(null, null, new CompositionIssue(
+                "input.vendor-footer.calculation-failed", $"The declared INX footer calculation failed: {error}."))
+            : rebuilt.Bytes.SequenceEqual(footer)
+            ? new VendorFooterReadResult(payloadLength, (methodCode, algorithm), null, (timestamp.Year, timestamp.Month, timestamp.Day))
+            : new VendorFooterReadResult(null, null, new CompositionIssue(ValueMismatchIssueCode,
+                "The INX footer format and declared length match, but its value does not match the FlashCode payload."));
+    }
+}
+
+/// <summary>Payload file offsets and a detected method, or a refusal without an admitted payload.</summary>
+public sealed record VendorFooterReadResult
+{
+    internal VendorFooterReadResult(
+        int? payloadLength,
+        (byte Code, string Algorithm)? method,
+        CompositionIssue? issue,
+        (int Year, int Month, int Day)? date = null)
+    {
+        Date = date;
+        PayloadRange = payloadLength is > 0 ? new ByteRange(0, payloadLength.Value) : null;
+        Method = method;
+        Issue = issue;
+    }
+
+    /// <summary>Checked half-open range in the supplied file bytes; absent for an empty file or a refusal.</summary>
+    public ByteRange? PayloadRange { get; }
+
+    /// <summary>The declared code and algorithm for later method preselection; absent when no footer is admitted.</summary>
+    public (byte Code, string Algorithm)? Method { get; }
+
+    /// <summary>The calendar date stored in the recognized footer; absent when no footer is admitted.</summary>
+    public (int Year, int Month, int Day)? Date { get; }
+
+    /// <summary>Refusal code and explanation, or null for an admitted payload (including no footer).</summary>
+    public CompositionIssue? Issue { get; }
+
+    /// <summary>True for a recognized footer or an unchanged file with no footer.</summary>
+    public bool Succeeded => Issue is null;
+}

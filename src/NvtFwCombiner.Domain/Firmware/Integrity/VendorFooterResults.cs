@@ -71,7 +71,7 @@ internal sealed record VendorFooterBuildResult
     internal static VendorFooterBuildResult Success(ReadOnlySpan<byte> bytes, VendorFooterCalculationResult calculation)
     {
         ArgumentNullException.ThrowIfNull(calculation);
-        ArgumentOutOfRangeException.ThrowIfNotEqual(bytes.Length, 16);
+        ArgumentOutOfRangeException.ThrowIfNotEqual(bytes.Length, VendorFooterBuilder.Length);
         DomainInvariant.Reject(!calculation.Succeeded, "A footer requires a successful calculation.", nameof(calculation));
         return new VendorFooterBuildResult(bytes, calculation, null);
     }
