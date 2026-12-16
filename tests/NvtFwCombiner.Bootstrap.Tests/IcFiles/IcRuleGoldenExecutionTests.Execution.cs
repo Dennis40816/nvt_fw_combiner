@@ -49,7 +49,8 @@ public sealed partial class IcRuleGoldenExecutionTests
 
         Assert.True(merged.Succeeded, IssueCodes(merged.Report.Issues));
         Assert.Equal(mergedOutput, merged.CommittedOutputId);
-        AssertGoldenContract(goldenCase, null, ReadPath(mergedOutput));
+        AssertGoldenContract(goldenCase, null,
+            StandardMergeTestSupport.PreviousBlankFill(ic, ReadPath(mergedOutput)));
         output.WriteLine($"manual-two-step | {ic} | {caseId} | complete-output | sha256={merged.OutputSha256}");
     }
 
