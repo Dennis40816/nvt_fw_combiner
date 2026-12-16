@@ -4,40 +4,28 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Domain.Firmware;
 
-internal enum FirmwareNvtEndFlagRuleKind
-{
-    DlmEnd,
-    DiffDlmEnd,
-}
-
-/// <summary>Exact metadata bindings for the two supported end rules; DiffSize includes the full slave stride.</summary>
+/// <summary>
+/// Metadata bindings of the after-last-dlm rule: Backup starts at the first 4 KiB boundary after the last DLM, which is
+/// the main DLM for one IC and the last Diff DLM for several. DiffSize includes the full slave stride.
+/// </summary>
 internal sealed record FirmwareNvtEndFlagRule(
-    FirmwareNvtEndFlagRuleKind Kind, string HeaderStructureId, string DlmStartFieldId, string DlmSizeFieldId,
-    string? DiffStartFieldId = null, string? DiffSizeFieldId = null,
-    string? ChipCountStructureId = null, string? ChipCountFieldId = null)
+    string HeaderStructureId, string DlmStartFieldId, string DlmSizeFieldId,
+    string DiffStartFieldId, string DiffSizeFieldId, string ChipCountStructureId, string ChipCountFieldId)
 {
+    internal const string AfterLastDlm = "after-last-dlm";
+
     internal void Validate(FirmwareImageMap map, Dictionary<string, FirmwareMetadataStructure> structures)
     {
-        ClosedEnum.ThrowIfUndefined(Kind, "Unknown NVT end-flag rule kind.");
         DomainInvariant.Reject(map.TpReadArea is null, "An NVT rule requires a declared TP read area.");
         FirmwareMetadataStructure header = RequireField(HeaderStructureId, DlmStartFieldId);
         _ = RequireField(HeaderStructureId, DlmSizeFieldId);
         RequireAddress(DlmStartFieldId);
-        if (Kind == FirmwareNvtEndFlagRuleKind.DiffDlmEnd)
-        {
-            _ = RequireField(HeaderStructureId, DiffStartFieldId);
-            _ = RequireField(HeaderStructureId, DiffSizeFieldId);
-            FirmwareMetadataStructure count = RequireField(ChipCountStructureId, ChipCountFieldId);
-            DomainInvariant.Reject(count.ArtifactBindingId != header.ArtifactBindingId,
-                "The IC count must be available from the same artifact before locating Backup.");
-            RequireAddress(DiffStartFieldId!);
-        }
-        else
-        {
-            DomainInvariant.Reject(DiffStartFieldId is not null || DiffSizeFieldId is not null ||
-                ChipCountStructureId is not null || ChipCountFieldId is not null,
-                "The DLM end rule cannot bind DiffDLM fields.");
-        }
+        _ = RequireField(HeaderStructureId, DiffStartFieldId);
+        _ = RequireField(HeaderStructureId, DiffSizeFieldId);
+        FirmwareMetadataStructure count = RequireField(ChipCountStructureId, ChipCountFieldId);
+        DomainInvariant.Reject(count.ArtifactBindingId != header.ArtifactBindingId,
+            "The IC count must be available from the same artifact before locating Backup.");
+        RequireAddress(DiffStartFieldId);
         FirmwareMarkerRelativeLocator[] locators = [.. structures.Values.Select(static structure => structure.Locator)
             .OfType<FirmwareMarkerRelativeLocator>().Where(static locator =>
                 locator.MarkerBytes.Bytes.SequenceEqual(FirmwareNvtEndFlag.MarkerBytes))];
@@ -86,19 +74,16 @@ public sealed partial record FirmwareNvtEndFlag
         ulong start = header[rule.DlmStartFieldId].UnsignedIntegerValue!.Value;
         ulong size = header[rule.DlmSizeFieldId].UnsignedIntegerValue!.Value;
         ulong records = 1;
-        if (rule.Kind == FirmwareNvtEndFlagRuleKind.DiffDlmEnd)
+        ulong? count = Read(rule.ChipCountStructureId)?[rule.ChipCountFieldId].UnsignedIntegerValue;
+        if (count is null or 0)
         {
-            ulong? count = Read(rule.ChipCountStructureId!)?[rule.ChipCountFieldId!].UnsignedIntegerValue;
-            if (count is null or 0)
-            {
-                return FirmwareNvtEndFlagResolution.Unresolved;
-            }
-            if (count > 1)
-            {
-                start = header[rule.DiffStartFieldId!].UnsignedIntegerValue!.Value;
-                size = header[rule.DiffSizeFieldId!].UnsignedIntegerValue!.Value;
-                records = count.Value - 1;
-            }
+            return FirmwareNvtEndFlagResolution.Unresolved;
+        }
+        if (count > 1)
+        {
+            start = header[rule.DiffStartFieldId].UnsignedIntegerValue!.Value;
+            size = header[rule.DiffSizeFieldId].UnsignedIntegerValue!.Value;
+            records = count.Value - 1;
         }
         ByteRange touch = map.TpReadArea!.Range;
         // Bound before multiplication: header carriers may be full-width unsigned integers.

@@ -290,13 +290,10 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                     map.Document.TpReadArea is { } tpReadArea
                         ? NormalizeAddressedRange(tpReadArea, $"{map.Path}.tpReadArea") : null,
                     map.Document.NvtEndFlagRule is { } rule
-                        ? new FirmwareNvtEndFlagRule(rule.Kind switch
-                        {
-                            "dlm-end" => FirmwareNvtEndFlagRuleKind.DlmEnd,
-                            "diff-dlm-end" => FirmwareNvtEndFlagRuleKind.DiffDlmEnd,
-                            _ => throw new ArgumentException("Unknown NVT end-flag rule kind."),
-                        }, rule.HeaderStructureId, rule.DlmStartFieldId, rule.DlmSizeFieldId,
-                            rule.DiffStartFieldId, rule.DiffSizeFieldId, rule.ChipCountStructureId, rule.ChipCountFieldId)
+                        ? rule.Kind == FirmwareNvtEndFlagRule.AfterLastDlm
+                            ? new FirmwareNvtEndFlagRule(rule.HeaderStructureId, rule.DlmStartFieldId, rule.DlmSizeFieldId,
+                                rule.DiffStartFieldId, rule.DiffSizeFieldId, rule.ChipCountStructureId, rule.ChipCountFieldId)
+                            : throw new ArgumentException("Unknown NVT end-flag rule kind.")
                         : null));
         }
 
