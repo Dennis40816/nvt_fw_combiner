@@ -546,7 +546,13 @@ public sealed partial class CompositionRunServiceTests
 
     /// <summary>Report construction independently rejects paths and control characters in the original name.</summary>
     [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData(".")]
+    [InlineData("..")]
     [InlineData("inputs/dp.bin")]
+    [InlineData(@"inputs\dp.bin")]
+    [InlineData("C:dp.bin")]
     [InlineData("dp\t1.bin")]
     public void InputSummaryRejectsPathOrControlSyntax(string fileName)
     {
@@ -557,6 +563,18 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal(new ArgumentException(
             "Original file name must be a plain filename without path or control syntax.", error.ParamName).Message,
             error.Message);
+    }
+
+    /// <summary>Report construction retains optional original names without normalizing them.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("input.BIN")]
+    [InlineData("source with spaces.bin")]
+    public void InputSummaryRetainsOptionalOriginalName(string? fileName)
+    {
+        InputArtifactSummary summary = new("dp-input", "dp-artifact", 4, new string('a', 64), fileName);
+
+        Assert.Equal(fileName, summary.OriginalFileName);
     }
 
     /// <summary>Verifies output overrides are validated before a writer can see them.</summary>

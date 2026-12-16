@@ -54,7 +54,7 @@ internal sealed record ManagedLauncherIdentity
         {
             throw new ArgumentException("Launcher owner admission identity is invalid.", nameof(ownerAdmissionIdentity));
         }
-        if (!IsLowerSha256(ownerReleaseManifestSha256))
+        if (!UpdateSourceRegistrySnapshot.IsLowerSha256(ownerReleaseManifestSha256))
         {
             throw new ArgumentException("Launcher owner manifest identity is invalid.", nameof(ownerReleaseManifestSha256));
         }
@@ -67,7 +67,7 @@ internal sealed record ManagedLauncherIdentity
             : throw new ArgumentException("Launcher executable path is unsupported.", nameof(executableRelativePath));
         return size is <= 0 or > MaximumExecutableBytes
             ? throw new ArgumentOutOfRangeException(nameof(size))
-            : !IsLowerSha256(sha256)
+            : !UpdateSourceRegistrySnapshot.IsLowerSha256(sha256)
             ? throw new ArgumentException("Launcher executable identity is invalid.", nameof(sha256))
             : new(
             ownerAppVersion,
@@ -86,12 +86,6 @@ internal sealed record ManagedLauncherIdentity
         return admission.Version == OwnerAppVersion &&
                string.Equals(admission.AdmissionIdentity, OwnerAdmissionIdentity, StringComparison.Ordinal) &&
                string.Equals(admission.ReleaseManifestSha256, OwnerReleaseManifestSha256, StringComparison.Ordinal);
-    }
-
-    private static bool IsLowerSha256(string? value)
-    {
-        return value is { Length: 64 } &&
-               value.All(static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
     }
 }
 

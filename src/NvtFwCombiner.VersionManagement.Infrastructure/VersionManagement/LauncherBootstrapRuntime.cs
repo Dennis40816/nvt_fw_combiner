@@ -52,7 +52,7 @@ internal static class LauncherReadyProtocol
         string[] fields = value[(expectedPrefix.Length + 1)..].Split(':');
         if (fields.Length != 3 ||
             !ManagedAppVersion.TryParse(fields[0], out ManagedAppVersion version) ||
-            !IsLowerSha256(fields[2]))
+            !UpdateSourceRegistrySnapshot.IsLowerSha256(fields[2]))
         {
             return false;
         }
@@ -84,15 +84,9 @@ internal static class LauncherReadyProtocol
                int.TryParse(fields[1], NumberStyles.None, CultureInfo.InvariantCulture, out int protocol) &&
                protocol == ManagedLauncherIdentity.SupportedProtocolVersion &&
                ManagedAppVersion.TryParse(fields[2], out _) &&
-               IsLowerSha256(fields[3]) &&
-               IsLowerSha256(fields[4]) &&
-               IsLowerSha256(fields[5]);
-    }
-
-    private static bool IsLowerSha256(string? value)
-    {
-        return value is { Length: 64 } &&
-               value.All(static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
+               UpdateSourceRegistrySnapshot.IsLowerSha256(fields[3]) &&
+               UpdateSourceRegistrySnapshot.IsLowerSha256(fields[4]) &&
+               UpdateSourceRegistrySnapshot.IsLowerSha256(fields[5]);
     }
 }
 
