@@ -49,7 +49,7 @@ public static partial class CliApplication
 
         if (args.Length == 0 || args.Contains("--help", StringComparer.Ordinal))
         {
-            await WriteUsageAsync(output).ConfigureAwait(false);
+            await WriteUsageAsync(output, args is ["run", "--help"] ? "run" : null).ConfigureAwait(false);
             return args.Length == 0 ? UsageError : Success;
         }
 
@@ -98,6 +98,7 @@ public static partial class CliApplication
                     services, host.LocalFiles, tail, output, error, cancellationToken),
                 ExperienceIds.GeneralMerge => MergeCliCommandHandler.RunAsync(
                     services, tail, output, error, cancellationToken),
+                "run" => SavedRuleCliCommandHandler.BuildAsync(services, tail, output, error, cancellationToken),
                 "saved-rule" => SavedRuleCliCommandHandler.RunAsync(services.SavedRuleAuthoring, tail, output, error, cancellationToken),
                 ExperienceIds.CtrlRamReplace => ReplaceCliCommandHandler.RunAsync(
                     services, host.LocalFiles, tail, output, error, cancellationToken),

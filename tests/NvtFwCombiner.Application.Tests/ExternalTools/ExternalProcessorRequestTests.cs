@@ -6,14 +6,17 @@ namespace NvtFwCombiner.Application.Tests.ExternalTools;
 /// <summary>Tests external processor request invariants.</summary>
 public sealed class ExternalProcessorRequestTests
 {
-    /// <summary>Rejects run ids that could resolve to the staging root or its parent.</summary>
+    /// <summary>Rejects run ids outside the plain ASCII identifier syntax.</summary>
     [Theory]
     [InlineData(".")]
     [InlineData("..")]
     [InlineData("../escape")]
-    public void ConstructorRejectsTraversalLikeRunIds(string runId)
+    [InlineData("run id")]
+    [InlineData("run/id")]
+    [InlineData("run:id")]
+    public void ConstructorRejectsInvalidRunIds(string runId)
     {
-        _ = Assert.Throws<ArgumentException>(() =>
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
         {
             _ = new ExternalProcessorRequest(
                 runId,
@@ -22,6 +25,24 @@ public sealed class ExternalProcessorRequestTests
                 new byte[] { 0x01 },
                 [new ByteRange(0, 1)]);
         });
+
+        Assert.Equal(new ArgumentException("Run id must be a plain identifier.", nameof(runId)).Message, error.Message);
+    }
+
+    /// <summary>Processor run ids keep punctuation and lengths beyond user-script run restrictions.</summary>
+    [Theory]
+    [InlineData("run-1_A.b", 9)]
+    [InlineData("..run", 5)]
+    [InlineData("r", 121)]
+    public void ConstructorRetainsPlainRunIdsAndInputBytes(string prefix, int length)
+    {
+        ArgumentNullException.ThrowIfNull(prefix);
+        string runId = prefix.PadRight(length, 'a');
+        byte[] input = [0x01];
+        ExternalProcessorRequest request = new(runId, "processor", "tool", input, [new ByteRange(0, 1)]);
+
+        Assert.Equal(runId, request.RunId);
+        Assert.Equal(input, request.InputBytes.ToArray());
     }
 
     /// <summary>Retains the compiler-resolved IC Count separately from the selector token.</summary>

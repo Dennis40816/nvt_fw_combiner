@@ -103,6 +103,8 @@ internal sealed class FirmwareCardDisplay(FirmwareSlotViewModel? slot, GeneralMe
     public SourceCardTextResources Text => new(language);
     public bool IsSource => source is not null;
     public bool IsEmptySource => IsSource && !HasFile;
+    public bool IsEmptyOptionalFrame => slot is { UsesOptionalFrame: true, IsOptional: true, HasFile: false };
+    public bool HasEmptyFrame => IsEmptySource || IsEmptyOptionalFrame;
     public int Index => source?.Index ?? 0;
     public string Title => slot?.Title ?? (source is { } mapping ? Text.Source(mapping.Index) : string.Empty);
     public bool HasFile => slot?.HasFile ?? (source?.HasFile == true);
@@ -113,7 +115,8 @@ internal sealed class FirmwareCardDisplay(FirmwareSlotViewModel? slot, GeneralMe
     public string DisplayNameWithSelectionContext => slot?.DisplayNameWithSelectionContext ?? source?.DisplayName ?? string.Empty;
     public string DisplayDetail => slot?.DisplayDetail ?? source?.DisplayDetail ?? string.Empty;
     public string EmptyName => slot?.DisplayName ?? Text.EmptyFile;
-    public bool IsRequirementLabelVisible => slot?.IsRequirementLabelVisible == true;
+    public bool IsRequirementLabelVisible => slot is not { UsesOptionalFrame: true, IsOptional: true } &&
+        slot?.IsRequirementLabelVisible == true;
     public bool HasFirmwareFacts => slot?.HasFirmwareFacts == true;
     /// <summary>An optional slot without a typed state keeps its guidance, with or without a selected file.</summary>
     public bool IsOptionalGuidanceVisible => IsOptional && IsRequirementLabelVisible;

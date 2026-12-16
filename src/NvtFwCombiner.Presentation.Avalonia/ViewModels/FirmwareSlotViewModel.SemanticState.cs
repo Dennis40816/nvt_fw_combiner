@@ -94,7 +94,7 @@ internal sealed partial class FirmwareSlotViewModel
         ? SelectionReadinessAutomationText
         : string.Join(": ", new[] { SemanticStateLabel, SemanticStateDetail }.Where(static value => value.Length > 0));
 
-    public string SemanticStateAutomationText => IssueCard?.AutomationText ?? StateDescription;
+    public string SemanticStateAutomationText => ListedMessage?.Tooltip ?? IssueCard?.AutomationText ?? StateDescription;
 
     public string SemanticStateText => IssueCard?.VisibleText ?? StateDescription;
 
@@ -133,7 +133,11 @@ internal sealed partial class FirmwareSlotViewModel
         ArgumentNullException.ThrowIfNull(text);
 
         _issueText = text;
-        InputGuidanceFacts = text.GetCtrlRamGuidanceFacts(CtrlRamDescriptionFacts);
+        InputGuidanceFacts = LayoutRegion is { } region
+            ? [new(text.Get("CtrlRamMaxSize"), FormattableString.Invariant($"{region.Range.Length:N0}\u00a0B")),
+               new(text.Get("MemoryTargetAddressLabel"), FormattableString.Invariant($"0x{region.Range.Start:X}")),
+               new(text.Get("RangeLabel"), FormattableString.Invariant($"0x{region.Range.Start:X}\u20130x{region.Range.EndExclusive - 1:X}"))]
+            : text.GetCtrlRamGuidanceFacts(CtrlRamDescriptionFacts);
         InputGuidanceNote = text.GetCtrlRamGuidanceNote(CtrlRamDescriptionFacts);
         OnPropertyChanged(nameof(InputGuidanceFacts));
         OnPropertyChanged(nameof(HasInputGuidanceFacts));

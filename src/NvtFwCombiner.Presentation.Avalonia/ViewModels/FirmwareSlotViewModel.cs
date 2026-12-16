@@ -76,6 +76,10 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
 
     public bool HasInputGuidanceFacts => InputGuidanceFacts.Count > 0;
 
+    internal CtrlRamLayoutSlotRegion? LayoutRegion { get; init; }
+
+    internal bool UsesOptionalFrame { get; init; }
+
     public string InputGuidanceNote { get; private set; } = string.Empty;
 
     public bool HasInputGuidanceNote => InputGuidanceNote.Length > 0;
@@ -174,7 +178,7 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
     /// <summary>Application-owned admission for an independent picker transition.</summary>
     public bool? SelectionReadinessCanSelect { get; private set; }
 
-    public bool CanSelectFile => !_isSelectionLinked && (SelectionReadinessCanSelect ?? true);
+    public bool CanSelectFile => LayoutRegion is null && !_isSelectionLinked && (SelectionReadinessCanSelect ?? true);
 
     public string SelectionReadinessLabel { get; private set; } = string.Empty;
 

@@ -16,89 +16,29 @@ version-info:
           offset: "0x1C"
 layouts:
   -
-    id: "nt51927-ctrlram-fw132-twochip-tp-work-212k"
-    size: "0x35000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51927.facts.yaml"
-        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-gap-offset0280", "shared-regions-mp-slave-r", "shared-regions-gap-offset28000", "shared-regions-and-integrity-nt51927-fw132-twochip-combiner", "shared-fields-and-inputs-and-integrity-source", "shared-inputs-reference-base"]
+    copy-from: ["ic/nt51917.yaml", "nt51927-ctrlram-fw132-twochip-tp-work-212k"]
+    rename:
+      nt51917: "nt51927"
   -
-    id: "nt51927-ctrlram-fw132-twochip-full-flash-ctrlram-replace"
-    size: "0x40000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51927.facts.yaml"
-        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-gap-offset0280", "shared-regions-mp-slave-r", "shared-regions-gap-offset28000", "shared-regions-and-integrity-nt51927-fw132-twochip-combiner", "shared-fields-and-inputs-and-integrity-source", "shared-regions-full-flash-unmapped-tail", "shared-inputs-reference-base-for-nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"]
+    copy-from: ["ic/nt51917.yaml", "nt51927-ctrlram-fw132-twochip-full-flash-ctrlram-replace"]
+    rename:
+      nt51917: "nt51927"
   -
-    id: "nt51927-ctrlram-fw140-threechip-tp-work-212k"
-    size: "0x35000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51927.facts.yaml"
-        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-mp-slave-r", "shared-fields-and-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-mp-slave-l", "shared-regions-and-integrity-nt51927-fw140-threechip-combiner"]
+    copy-from: ["ic/nt51917.yaml", "nt51927-ctrlram-fw140-threechip-tp-work-212k"]
+    rename:
+      nt51917: "nt51927"
   -
-    id: "nt51927-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
-    size: "0x40000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51927.facts.yaml"
-        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-mp-slave-r", "shared-fields-and-inputs-and-integrity-source", "shared-regions-full-flash-unmapped-tail", "shared-inputs-reference-base-for-nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace", "shared-regions-mp-slave-l", "shared-regions-and-integrity-nt51927-fw140-threechip-combiner"]
+    copy-from: ["ic/nt51917.yaml", "nt51927-ctrlram-fw140-threechip-full-flash-ctrlram-replace"]
+    rename:
+      nt51917: "nt51927"
   -
-    id: "nt51927-ctrlram-fw141-single-tp-work-212k"
-    size: "0x35000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51927.facts.yaml"
-        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-gap-offset0280", "shared-fields-and-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-gap-offset1e3c0", "shared-regions-and-integrity-nt51927-fw141-single-combiner"]
+    copy-from: ["ic/nt51917.yaml", "nt51927-ctrlram-fw141-single-tp-work-212k"]
+    rename:
+      nt51917: "nt51927"
   -
-    id: "nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"
-    size: "0x40000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51927.facts.yaml"
-        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-gap-offset0280", "shared-fields-and-inputs-and-integrity-source", "shared-regions-full-flash-unmapped-tail", "shared-inputs-reference-base-for-nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace", "shared-regions-gap-offset1e3c0", "shared-regions-and-integrity-nt51927-fw141-single-combiner"]
+    copy-from: ["ic/nt51917.yaml", "nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"]
+    rename:
+      nt51917: "nt51927"
   -
     id: "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash"
     size: "0x40000"

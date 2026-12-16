@@ -380,18 +380,9 @@ fact-sets:
         id: "vendor-footer"
         run: "vendor-footer-for-nt51951-ab-desay-1024k"
   -
-    id: "shared-inputs-reference-base"
-    inputs:
-      -
-        id: "reference-base"
-        kind: "reference-base"
-        required: true
-        sizes: ["0x40000"]
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 1
-          max: 1
+    copy-from: ["parts/nt51917.facts.yaml", "shared-inputs-reference-base-for-nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"]
+    rename:
+      shared-inputs-reference-base-for-nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace: "shared-inputs-reference-base"
   -
     id: "shared-regions-and-fields-flash-image"
     regions:
@@ -1075,30 +1066,10 @@ fact-sets:
                 span: "complete-header"
             uses: ["copy"]
   -
-    id: "shared-fields-common-fw-version-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
-    fields:
-      -
-        id: "nt51932-fwconfig-backup-envelope"
-        definition: "nt51927-fwconfig-backup-envelope"
-        at:
-          kind: "marker"
-          space: "reference-base"
-          search:
-            space: "reference-base"
-            start: "0x0"
-            end: "0x40000"
-          bytes: "004e5654"
-          offset: -4092
-          length: "0x1000"
-          within: "flash-image"
-          match: "unique"
-        required: false
-        definition-id: "nt51932-fwconfig-backup-envelope"
-      -
-        id: "common-fw-version"
-        definition: "field-common-fw-version-from-nt51932-fwconfig-backup-envelope"
-        at: null
-        required: true
+    copy-from: ["parts/nt51929.facts.yaml", "shared-fields-common-fw-version"]
+    rename:
+      shared-fields-common-fw-version: "shared-fields-common-fw-version-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
+      nt51929-fwconfig-envelope: "nt51932-fwconfig-backup-envelope"
   -
     id: "shared-regions-gap-offset280f0"
     regions:

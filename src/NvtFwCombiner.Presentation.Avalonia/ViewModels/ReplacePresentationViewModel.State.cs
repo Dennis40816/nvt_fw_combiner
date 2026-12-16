@@ -71,6 +71,8 @@ internal sealed partial class ReplacePresentationViewModel
 
     public ObservableCollection<FirmwareSlotViewModel> ReplaceSlots { get; } = [];
 
+    public ObservableCollection<FirmwareSlotViewModel> ReplaceLayoutSlots { get; } = [];
+
     public ObservableCollection<FirmwareSlotGroupViewModel> ReplaceSlotGroups { get; } = [];
 
     public ObservableCollection<CtrlRamRegionViewModel> CtrlRamRegions { get; } = [];

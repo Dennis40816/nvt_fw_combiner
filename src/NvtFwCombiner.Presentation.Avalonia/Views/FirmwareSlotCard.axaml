@@ -5,9 +5,15 @@
              xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
              xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
              x:Name="Root" x:DataType="vm:FirmwareSlotViewModel">
+  <UserControl.Styles>
+    <Style Selector="ToggleButton.slotStateAction.compact">
+      <Setter Property="Padding" Value="0" /><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" />
+    </Style>
+  </UserControl.Styles>
   <Border Classes="fileDropZone firmwareSlot compactExperience"
           Classes.hasFile="{Binding Display.HasFile, ElementName=Root}" Classes.optional="{Binding Display.IsOptional, ElementName=Root}"
           Classes.sourceCard="{Binding Display.IsSource, ElementName=Root}" Classes.sourceEmpty="{Binding Display.IsEmptySource, ElementName=Root}"
+          Classes.optionalEmpty="{Binding Display.IsEmptyOptionalFrame, ElementName=Root}"
           HorizontalAlignment="Stretch" Margin="0,0,0,12" Padding="0"
           CornerRadius="{DynamicResource NfcSurfaceCornerRadius}"
           DragDrop.AllowDrop="{Binding Display.CanSelectFile, ElementName=Root}" DragDrop.DragEnter="SlotDragOver_OnDragOver"
@@ -16,8 +22,9 @@
     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
       <Border Grid.RowSpan="2" Grid.ColumnSpan="2" Classes="dropZoneOverlay" />
       <Rectangle Grid.RowSpan="2" Grid.ColumnSpan="2" Margin="1" RadiusX="8" RadiusY="8"
-          IsHitTestVisible="False" IsVisible="{Binding Display.IsEmptySource, ElementName=Root}"
-          Stroke="{DynamicResource NfcBorderBrush}" StrokeThickness="1.5" StrokeDashArray="4,3" />
+          Classes.optionalFrame="{Binding Display.IsEmptyOptionalFrame, ElementName=Root}"
+          IsHitTestVisible="False" IsVisible="{Binding Display.HasEmptyFrame, ElementName=Root}"
+          StrokeThickness="1.5" StrokeDashArray="4,3" />
       <Grid x:Name="SlotLayout" Margin="16,16,16,16" MinHeight="72" ColumnDefinitions="*"
             RowDefinitions="Auto,Auto,Auto,Auto">
         <StackPanel x:Name="SlotIdentity" Grid.Column="0" VerticalAlignment="Center"
@@ -49,6 +56,7 @@
                 <ToggleButton AutomationProperties.LiveSetting="Polite"
                               AutomationProperties.Name="{Binding Display.SemanticStateAutomationText, ElementName=Root}"
                               focus:FocusToolTipBehavior.IsEnabled="True" Classes="slotStateAction"
+                              Classes.compact="{Binding Display.Slot.HasListedMessage, ElementName=Root, FallbackValue=False}"
                               Classes.checking="{Binding Display.IsSemanticStateChecking, ElementName=Root}" Classes.error="{Binding Display.IsSemanticStateError, ElementName=Root}"
                               Classes.notApplicable="{Binding Display.IsSemanticStateNotApplicable, ElementName=Root}"
                               Classes.inspected="{Binding Display.Slot.IsSemanticStateInspected, ElementName=Root, FallbackValue=False}"
@@ -61,6 +69,7 @@
                               VerticalContentAlignment="Center">
                   <ToolTip.Tip>
                     <ToolTip IsHitTestVisible="False" Padding="0" MaxWidth="360" Background="Transparent" BorderThickness="0">
+                      <StackPanel IsVisible="{Binding Display.Slot.HasIssueTooltip, ElementName=Root, FallbackValue=True}">
                       <StackPanel DataContext="{Binding Display.Slot, ElementName=Root}" IsVisible="{Binding !IsIssueListed}">
                         <Border IsVisible="{Binding HasIssueCard}">
                           <views:IssueDetailsCard DataContext="{Binding IssueCard}" />
@@ -70,12 +79,16 @@
                           <TextBlock Text="{Binding Display.SemanticStateAutomationText, ElementName=Root}" MaxWidth="340" TextWrapping="Wrap" />
                         </Border>
                       </StackPanel>
+                        <Border IsVisible="{Binding Display.Slot.HasListedMessage, ElementName=Root, FallbackValue=False}" Padding="12" Background="{DynamicResource NfcSurfaceBrush}" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="2" CornerRadius="{DynamicResource NfcCompactCornerRadius}">
+                          <TextBlock Text="{Binding Display.Slot.ListedMessage.Tooltip, ElementName=Root}" MaxWidth="340" TextWrapping="Wrap" />
+                        </Border>
+                      </StackPanel>
                     </ToolTip>
                   </ToolTip.Tip>
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <Path Width="16" Height="16" Classes="slotStateIcon" IsVisible="{Binding !Display.IsSource, ElementName=Root}"
                           Data="{Binding Display.Slot.SemanticStateIconPathData, ElementName=Root}" Stretch="Uniform" />
-                    <TextBlock VerticalAlignment="Center" Classes="firmwareSlotStatus" Text="{Binding Display.SemanticStateLabel, ElementName=Root}" />
+                    <TextBlock VerticalAlignment="Center" Classes="firmwareSlotStatus" Text="{Binding Display.SemanticStateLabel, ElementName=Root}" IsVisible="{Binding !Display.Slot.HasListedMessage, ElementName=Root, FallbackValue=True}" />
                   </StackPanel>
                 </ToggleButton>
               </WrapPanel>

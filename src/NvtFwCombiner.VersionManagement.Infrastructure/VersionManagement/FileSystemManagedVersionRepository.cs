@@ -382,7 +382,7 @@ public sealed partial class FileSystemManagedVersionRepository :
             return document is not null &&
                    ManagedAppVersion.TryParse(document.Version, out ManagedAppVersion version) &&
                    !string.IsNullOrWhiteSpace(document.AdmissionIdentity) &&
-                   IsLowerSha256(document.ReleaseManifestSha256)
+                   UpdateSourceRegistrySnapshot.IsLowerSha256(document.ReleaseManifestSha256)
                 ? new(version, document.AdmissionIdentity, document.ReleaseManifestSha256)
                 : null;
         }
@@ -463,12 +463,6 @@ public sealed partial class FileSystemManagedVersionRepository :
         string? failureDetail = null)
     {
         return new(null, issue, WasAlreadyInstalled: false) { FailureDetail = failureDetail };
-    }
-
-    private static bool IsLowerSha256(string? value)
-    {
-        return value is { Length: 64 } &&
-               value.All(static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
     }
 
 }

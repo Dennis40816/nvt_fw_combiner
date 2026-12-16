@@ -8,62 +8,13 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 /// <summary>Admits one Saved Rule document through the exact trusted Parent catalog.</summary>
 internal static class SavedRuleV2Inspector
 {
-    internal static SavedRuleV2InspectionResult Inspect(string path, IcBuiltInFirmwareSource? icSource = null)
+    internal static SavedRuleV2InspectionResult Inspect(JsonElement root, IcBuiltInFirmwareSource? icSource)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        string text = string.Empty;
-        try
-        {
-            string fullPath = Path.GetFullPath(path);
-            if (!File.Exists(fullPath))
-            {
-                return Failed(
-                    SavedRuleIssueCodes.FileNotFound,
-                    $"Saved Rule v2 JSON was not found: {fullPath}");
-            }
-
-            text = File.ReadAllText(fullPath);
-            using JsonDocument document = JsonDocument.Parse(text);
-            JsonElement root = document.RootElement;
-            SavedRuleValidationIssue? schemaIssue =
-                SavedRuleSchemaVersionGate.Validate(root);
-            return schemaIssue is not null
-                ? new SavedRuleV2InspectionResult(null, null, [schemaIssue])
-                : MatchesWorkflow(
-                    root,
-                    SavedRuleSchemaTokens.CompositionKindMerge,
-                    ExperienceIds.GeneralMerge)
-                    ? InspectGeneralMerge(root, icSource)
-                    : Failed(
-                        SavedRuleIssueCodes.V2ContractInvalid,
-                        "Saved Rule v2 requires one supported compositionKind/sourceExperienceId pair.");
-        }
-        catch (JsonException) when (text.Contains("schema-version:", StringComparison.Ordinal))
-        {
-            return Failed(
-                SavedRuleIssueCodes.SchemaVersionUnsupported,
-                "IC YAML Saved Rules are retired. Supply a Saved Rule v2 JSON document.");
-        }
-        catch (JsonException exception)
-        {
-            return Failed(
-                SavedRuleIssueCodes.JsonInvalid,
-                $"Saved Rule v2 JSON is invalid: {exception.Message}");
-        }
-        catch (Exception exception) when (
-            exception is FileNotFoundException or DirectoryNotFoundException)
-        {
-            return Failed(
-                SavedRuleIssueCodes.FileNotFound,
-                $"Saved Rule v2 JSON was not found: {exception.Message}");
-        }
-        catch (Exception exception) when (
-            exception is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return Failed(
-                SavedRuleIssueCodes.FileReadFailed,
-                $"Saved Rule v2 JSON could not be read: {exception.Message}");
-        }
+        return MatchesWorkflow(root, SavedRuleSchemaTokens.CompositionKindMerge, ExperienceIds.GeneralMerge)
+            ? InspectGeneralMerge(root, icSource)
+            : Failed(
+                SavedRuleIssueCodes.V2ContractInvalid,
+                "Saved Rule v2 requires one supported compositionKind/sourceExperienceId pair.");
     }
 
     private static SavedRuleV2InspectionResult InspectGeneralMerge(

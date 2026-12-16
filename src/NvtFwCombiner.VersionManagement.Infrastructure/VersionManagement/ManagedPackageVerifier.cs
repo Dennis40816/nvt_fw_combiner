@@ -476,10 +476,10 @@ internal static class ManagedPackageVerifier
             !string.Equals(manifest.SourceTag, $"v{version}", StringComparison.Ordinal) ||
             !string.Equals(manifest.RuntimeIdentifier, "win-x64", StringComparison.Ordinal) ||
             !IsAcceptedLicense(manifest.LicenseSpdx) ||
-            !IsLowerHex(manifest.SourceCommit, 40) ||
-            !IsLowerHex(manifest.ProcessorBundleSha256, 64) ||
-            !IsLowerHex(manifest.EmbeddedProfileCatalogSha256, 64) ||
-            !IsLowerHex(manifest.EmbeddedSchemaBundleSha256, 64) ||
+            !ManagedDistributionPayloadIdentity.IsLowerHex(manifest.SourceCommit, 40) ||
+            !ManagedDistributionPayloadIdentity.IsLowerHex(manifest.ProcessorBundleSha256, 64) ||
+            !ManagedDistributionPayloadIdentity.IsLowerHex(manifest.EmbeddedProfileCatalogSha256, 64) ||
+            !ManagedDistributionPayloadIdentity.IsLowerHex(manifest.EmbeddedSchemaBundleSha256, 64) ||
             manifest.WorkerProtocolVersions is null ||
             manifest.WorkerProtocolVersions.Count == 0 ||
             manifest.Files is null ||
@@ -500,7 +500,7 @@ internal static class ManagedPackageVerifier
             if (!ManagedPathSafety.IsSafeRelativePayloadPath(file.Path) ||
                 file.Path.Equals(FileSystemManagedVersionRepository.AdmissionFileName, StringComparison.OrdinalIgnoreCase) ||
                 file.Size <= 0 ||
-                !IsLowerHex(file.Sha256, 64) ||
+                !ManagedDistributionPayloadIdentity.IsLowerHex(file.Sha256, 64) ||
                 !declared.Add(file.Path))
             {
                 return false;
@@ -539,7 +539,7 @@ internal static class ManagedPackageVerifier
                 ManagedLauncherIdentity.ExecutablePath,
                 StringComparison.Ordinal) ||
             launcher.Size is null or <= 0 or > ManagedLauncherIdentity.MaximumExecutableBytes ||
-            !IsLowerHex(launcher.Sha256, 64))
+            !ManagedDistributionPayloadIdentity.IsLowerHex(launcher.Sha256, 64))
         {
             return false;
         }
@@ -622,7 +622,7 @@ internal static class ManagedPackageVerifier
             }
             string hash = line[..64];
             string path = line[66..];
-            if (!IsLowerHex(hash, 64) ||
+            if (!ManagedDistributionPayloadIdentity.IsLowerHex(hash, 64) ||
                 !ManagedPathSafety.IsSafeRelativePayloadPath(path) ||
                 !actual.TryAdd(path, hash))
             {
@@ -640,13 +640,6 @@ internal static class ManagedPackageVerifier
         int windowsAttributes = entry.ExternalAttributes & 0xFFFF;
         return unixMode == 0xA000 ||
                (windowsAttributes & (int)FileAttributes.ReparsePoint) != 0;
-    }
-
-    private static bool IsLowerHex(string? value, int length)
-    {
-        return value is not null &&
-               value.Length == length &&
-               value.All(static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
     }
 
     private static bool IsSafeFileName(string? value)

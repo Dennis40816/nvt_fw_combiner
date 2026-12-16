@@ -7,7 +7,6 @@ public sealed partial class PresentationBoundaryTests
     public void LocalUiFileStoresShareOneBoundedPlatformAdapter()
     {
         string adapter = ReadText("src/NvtFwCombiner.Infrastructure/Files/LocalFileStore.cs");
-        string codec = ReadText("src/NvtFwCombiner.Presentation.Avalonia/LocalJsonDocument.cs");
         string mainWindow = ReadText("src/NvtFwCombiner.Presentation.Avalonia/MainWindow.axaml.cs");
         string startupFactory = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/MainWindow.StartupFactory.cs");
@@ -24,9 +23,7 @@ public sealed partial class PresentationBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MainWindowViewModel.Context.cs");
         string navigation = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MainWindowViewModel.Navigation.cs");
-        string persistenceCoordinator = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/LatestSnapshotPersistenceCoordinator.cs");
-        string stores = ReadText("src/NvtFwCombiner.Presentation.Avalonia/ReportHistoryFileStore.cs") +
+        string stores = history +
             ReadText("src/NvtFwCombiner.Presentation.Avalonia/ShellPreferenceFileStore.cs");
 
         AssertContainsAll(bootstrap, "LocalFiles = localFiles ?? new LocalFileStore();",
@@ -44,7 +41,8 @@ public sealed partial class PresentationBoundaryTests
             "MaximumPreferencesFileBytes,");
         AssertDoesNotContainAny(stores, "File.", "JsonSerializerOptions");
         AssertDoesNotContainAny(ReadPresentationSources(), "DllImport(", "LibraryImport(");
-        AssertContainsAll(codec, "JsonSerializerOptions", "JsonSerializer.DeserializeAsync");
+        AssertContainsAll(stores, "using static Nvt.Core.Persistence.LocalJsonDocument;",
+            "DeserializeAsync<", "CreateOptions()");
         AssertContainsAll(mainWindow, "_reportHistoryPersistence.Queue", "_shellPreferencePersistence.Queue",
             "e.Cancel = true", "IsEnabled = false", "CloseAttempt = RunCloseAttemptAsync();");
         string lifetime = ReadText(
@@ -70,7 +68,8 @@ public sealed partial class PresentationBoundaryTests
         AssertContainsAll(navigation, "_deferredState.EnsureSettings(RefreshSettingsState)");
         AssertContainsAll(context, "WorkflowSession.EnsureWorkflowLoaded()");
         AssertContainsAll(settings, "if (!_isInitializing)");
-        AssertContainsAll(persistenceCoordinator, "Task.Run", "_latestCancellation?.Cancel()",
-            "RecordFailure(exception)");
+        AssertContainsAll(mainWindow, "using Nvt.Core.Persistence;",
+            "LatestSnapshotPersistenceCoordinator<IReadOnlyList<ReportHistorySnapshot>>",
+            "LatestSnapshotPersistenceCoordinator<ShellPreferenceSnapshot>");
     }
 }

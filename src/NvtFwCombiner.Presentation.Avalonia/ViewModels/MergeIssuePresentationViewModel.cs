@@ -155,6 +155,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
             ? merge.MergeSlots.Concat(merge.AbMergeSlots).Distinct() : Slots)
         {
             slot.IsIssueListed = listed(slot);
+            slot.ListedMessage = Projection.MessageForInput(slot.InspectedSlotId ?? slot.SlotId);
         }
     }
 

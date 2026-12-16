@@ -77,7 +77,9 @@ public sealed class FirmwareSlotFactColumnsTests
                 window.UpdateLayout();
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick();
                 FirmwareSlotCard[] cards = [.. window.GetVisualDescendants().OfType<FirmwareSlotCard>()
-                    .Where(card => card.IsEffectivelyVisible)];
+                    // Display-only Initial Code and LDC cards never take a file, so they have no facts to fit.
+                    .Where(card => card.IsEffectivelyVisible &&
+                        !shell.Replace.ReplaceLayoutSlots.Any(slot => ReferenceEquals(slot, card.DataContext)))];
                 Assert.Equal(replace ? shell.Replace.ReplaceSlots.Count : shell.Merge.MergeSlots.Count, cards.Length);
                 Assert.NotEmpty(cards);
                 Assert.Contains(cards, card => ((FirmwareSlotViewModel)card.DataContext!).PrimaryFirmwareFacts.Count > 0);

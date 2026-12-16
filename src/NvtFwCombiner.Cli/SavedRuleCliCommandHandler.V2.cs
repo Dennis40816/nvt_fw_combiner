@@ -4,17 +4,18 @@ namespace NvtFwCombiner.Cli;
 
 internal static partial class SavedRuleCliCommandHandler
 {
+    private const string V2ConversionNotice = "1.3.0 does not convert Saved Rule 2.0 files, save the rule again as schema 3.0.";
+
     private static async Task<int> RunV2Async(
-        ISavedRuleAuthoring authoring,
+        SavedRuleV2InspectionResult inspection,
         string action,
-        string path,
         TextWriter output,
         TextWriter error)
     {
-        SavedRuleV2InspectionResult inspection = authoring.InspectSavedRuleV2(path);
         if (!inspection.IsValid)
         {
             await PrintIssuesAsync(inspection.Issues, error).ConfigureAwait(false);
+            await error.WriteLineAsync(V2ConversionNotice).ConfigureAwait(false);
             return CompositionFailed;
         }
 

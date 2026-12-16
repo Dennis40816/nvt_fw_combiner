@@ -16,8 +16,11 @@ its single primary and its loose default.
 Application prepares names from one accepted publication and local naming
 date under [ADR 0036](0036-output-destination-and-ab-naming-v2.md).
 Primary and A overrides retain the automatic suggestions. TPFW stays locked.
-The compiled eligibility and range `[0, tpa-code.endExclusive)` remain
-unchanged. A comes from the completed primary image.
+The perfect-family range remains `[0, tpa-code.endExclusive)`. Under the
+N-106 PR 1 amendment to ADR 0037 (2026-12-16), an explicit named-region opt-in
+instead uses the declared `a-bank` range. No IC is enabled by that compiler
+extension. A comes from the completed primary image; Normal still requires
+the primary FlashCode and TPFW.
 
 - **Bundle** is the Normal default. Confirmation and the writer allocate
   primary, optional A, required TPFW and accepted sources in that order.

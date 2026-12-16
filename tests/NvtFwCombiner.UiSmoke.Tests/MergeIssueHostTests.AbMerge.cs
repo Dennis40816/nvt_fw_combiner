@@ -48,7 +48,9 @@ public sealed partial class MergeIssueHostTests
         }
         if (code == "AB_FORMAT_PRIMARY_INVALID")
         {
-            (sourceId == a.SlotId ? bytesA : bytesB)[0x22201] ^= 1;
+            byte[] invalid = sourceId == a.SlotId ? bytesA : bytesB;
+            invalid[0x22200] = 0x02;
+            invalid[0x22201] = 0xFC;
         }
         host.Shell.WorkflowSession.SelectedNumber = topology;
         await host.Shell.WorkflowSession.SetSlotFileAsync(a.SlotId,
@@ -64,7 +66,10 @@ public sealed partial class MergeIssueHostTests
             host.Render();
             // Card Error/readiness and Build blocking stay as loaded, regardless of the internal health projection.
             Assert.Equal(loadedStates, SlotStates(host));
-            string sentence = AbBlockingSentence(code, chinese);
+            bool primary = code == "AB_FORMAT_PRIMARY_INVALID";
+            string name = sourceId == a.SlotId ? "TPA" : "TPB";
+            string sentence = primary ? chinese ? $"{name} 的 FW 版本與反碼對不上" : $"{name} firmware version and its complement do not match"
+                : AbBlockingSentence(code, chinese);
             MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
             Assert.False(host.Shell.Merge.CanBuildMerge);
             Assert.False(host.Window.BuildPart<Button>("Merge", "BuildButton").IsEnabled);
@@ -79,7 +84,7 @@ public sealed partial class MergeIssueHostTests
             Assert.Equal(1, host.Model.ErrorCount);
             Assert.Equal(sentence, item.Sentence);
             Assert.DoesNotContain(code, item.Sentence, StringComparison.Ordinal);
-            if (sourceId is not null)
+            if (sourceId is not null && !primary)
             {
                 string[] inputs = code == "AB_TP_TOPOLOGY_MISMATCH"
                     ? ["DP_AB BIN", a.Title, b.Title] : [(sourceId == a.SlotId ? a : b).Title];
@@ -88,7 +93,12 @@ public sealed partial class MergeIssueHostTests
             CompiledInputArtifactInspectionFinding[] findings = [.. new[] { a, b }
                 .SelectMany(static slot => slot.CurrentInspectionProjection!.AuthoringCompilationFindings)
                 .Where(finding => finding.Identity.IssueCode == code && finding.Identity.SourceRange is not null)];
-            Assert.Equal(findings.Length, item.HexLocations.Count);
+            Assert.Equal(primary ? 0 : findings.Length, item.HexLocations.Count);
+            if (primary)
+            {
+                Assert.Empty(item.LocationChips);
+                Assert.Equal(chinese ? "版本是 02，反碼應為 FD，讀到 FC" : "Version is 02. The complement should be FD but is FC.", item.Message!.ValueSentence);
+            }
             Assert.Equal(code == "firmware-config.chip-count-unreadable", findings.Length == 0);
             list.SelectedKey = item.Key;
             list.BringIntoView();
@@ -104,9 +114,16 @@ public sealed partial class MergeIssueHostTests
                 eyes[index].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 host.Render();
                 IssueHexRangeViewModel dialog = Assert.IsType<IssueHexRangeViewModel>(projection.HexDialog);
-                Assert.Equal(findings[index].Identity.SourceRange, dialog.Range);
+                Assert.Equal(primary ? new ByteRange(0x22200, 16) : findings[index].Identity.SourceRange, dialog.Range);
+                if (primary)
+                {
+                    Assert.Equal([0x22200L, 0x22201L], dialog.Marks.Select(mark => mark.Address));
+                    Assert.Equal([false, true], dialog.Marks.Select(mark => mark.IsError));
+                    Assert.Equal(16, Assert.Single(dialog.ViewportSnapshot.Rows).Cells.Count);
+                    Assert.Equal("FC", item.Message!.EmphasizedValue);
+                }
                 Assert.Equal(dialog.Range.Start, dialog.ViewportSnapshot.SelectedAddress);
-                Assert.Contains(MergeIssueText.Range(dialog.Range), string.Join(" ", item.LocationChips), StringComparison.Ordinal);
+                if (!primary) { Assert.Contains(MergeIssueText.Range(dialog.Range), string.Join(" ", item.LocationChips), StringComparison.Ordinal); }
                 Assert.Same((findings[index].Identity.SlotId == a.SlotId ? a : b)
                     .CurrentInspectionProjection!.Capture, dialog.Capture);
                 projection.CloseHex();
@@ -196,8 +213,6 @@ public sealed partial class MergeIssueHostTests
             ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", true) => "所選拓撲與 TP IC Count 不符，請確認拓撲或 TP 輸入。",
             ("AB_FORMAT_MISMATCH", false) => "TPA and TPB use different Event Buffer Formats. Select TP inputs with matching formats.",
             ("AB_FORMAT_MISMATCH", true) => "TPA 與 TPB 的 Event Buffer Format 不同，請選擇格式相同的 TP 輸入。",
-            ("AB_FORMAT_PRIMARY_INVALID", false) => "The TP primary FWConfig is invalid. Select TP BINs with valid primary FWConfig data.",
-            ("AB_FORMAT_PRIMARY_INVALID", true) => "TP 主要 FWConfig 無效，請選擇具有有效主要 FWConfig 資料的 TP BIN。",
             _ => throw new ArgumentOutOfRangeException(nameof(code)),
         };
     }

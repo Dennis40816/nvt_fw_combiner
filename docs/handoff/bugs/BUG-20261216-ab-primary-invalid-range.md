@@ -16,3 +16,24 @@ AB host passed both primary-input eye cases in English and Traditional Chinese.
 `PrimaryFinding` is reused for the two
 fields of the failed declared relation. Keep the original short-circuit order:
 only the primary that caused refusal receives evidence; no peer is blamed.
+
+Owner-approved presentation update (2026-12-16): one finding now retains the
+decoded version/complement bytes and their absolute addresses. The declared
+source field is `tp-firmware-version`; the related field is its complement,
+as required by `FirmwareConfigGeneralParametersContract`. Admission is unchanged.
+The shared `IssueListItem.Message` supplies the full list and the existing TP
+card's icon tooltip. One eye opens the aligned 16-byte row with two decorations
+and two legend entries. Unresolved primary structures retain the affected slot
+without inventing values or addresses. Generic pair-resolution and artifact
+identity failures keep the previous sentence in the new layout.
+
+Owner search/disposition: reused `AbMergeFormatAdmission` for decoded evidence,
+`IssueList` for issue rendering, `IssueHexRangeViewModel` / `HexViewportControl`
+for read-only bytes, and `ReportCopyAction` for copying. Extended these owners;
+removed the two per-byte finding/eye presentation for this diagnostic. No
+parallel issue control, decoder, or admission path was added.
+
+Separate observation, left unchanged: the baseline and updated synthetic-input
+captures also show `input.inspection.result-unavailable` and peer cards still
+checking while the primary input blocks compilation. This presentation change
+does not add an assertion that requires that unrelated behavior.

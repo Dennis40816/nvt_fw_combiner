@@ -17,6 +17,11 @@ internal sealed partial class MergeIssueProjection : ObservableObject
     private CompositionIssueOccurrenceId? _selectedOccurrence;
     private string? _selectedKey;
     private int _nextKey;
+    private readonly Dictionary<string, IssueMessage> _inputMessages = [];
+    internal IssueMessage? MessageForInput(string slotId)
+    {
+        return _inputMessages.GetValueOrDefault(slotId);
+    }
 
     public CompositionIssueSnapshot? Snapshot { get; private set; }
     public IssueListModel? Model { get; private set; }
@@ -60,8 +65,15 @@ internal sealed partial class MergeIssueProjection : ObservableObject
     internal IssueHexRangeViewModel? HexRange(string fileName, CompositionIssueLocation location,
         FirmwareInspectionSnapshot inspection, ShellTextResources text)
     {
-        return location.SourceRange is { } range && inspection.Capture is { } capture && capture.FileStamp == inspection.FileStamp
-            ? new(fileName, location.AddressSpaceId!, range, capture, text, CloseHex) : null;
+        return location.SourceRange is { } range
+            ? HexRange(fileName, location.AddressSpaceId!, range, inspection, text) : null;
+    }
+
+    private IssueHexRangeViewModel? HexRange(string fileName, string addressSpace, ByteRange range,
+        FirmwareInspectionSnapshot inspection, ShellTextResources text, IReadOnlyList<IssueHexMark>? marks = null)
+    {
+        return inspection.Capture is { } capture && capture.FileStamp == inspection.FileStamp
+            ? new(fileName, addressSpace, range, capture, text, CloseHex, marks) : null;
     }
 
     internal void Publish(CompositionIssueSnapshot? snapshot, ShellTextResources text,
@@ -76,6 +88,7 @@ internal sealed partial class MergeIssueProjection : ObservableObject
         }
         Snapshot = snapshot;
         _rows.Clear();
+        _inputMessages.Clear();
         List<IssueListItem> items = [];
         bool blockedInput = snapshot?.Occurrences.Any(static occurrence => occurrence.Severity == CompositionIssueSeverity.Error &&
             occurrence.Details.OfType<CompositionIssueInputDetail>().Any()) == true;
@@ -140,6 +153,37 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                 .Where(finding => input.Inspection?.AuthoringCompilationFindings.Contains(finding) == true)
                 .Select(finding => HexRange(input.FileName, finding.ToLocation(), input.Inspection!, text)))
                 .OfType<IssueHexRangeViewModel>().Select(HexLocation)];
+            if (issue.Code == "AB_FORMAT_PRIMARY_INVALID")
+            {
+                CompiledInputArtifactInspectionFinding? finding = findings.FirstOrDefault();
+                (string fileName, FirmwareInspectionSnapshot? inspection) = inspected.FirstOrDefault(input => input.Inspection?.AuthoringCompilationFindings.Contains(finding!) == true);
+                string name = finding is null ? "TPA / TPB" : locationName(finding.Identity.SlotId)!.Replace(" BIN", "", StringComparison.Ordinal);
+                string? prefix = null, value = null, suffix = null;
+                IssueListHexLocation? eye = null;
+                string? location = fileName;
+                if (finding?.VersionComplement is { } facts)
+                {
+                    (prefix, value, suffix) = (text.FormatInvariant("AbPrimaryValuePrefix", facts.Version, facts.ExpectedComplement),
+                        facts.Complement.ToString("X2", CultureInfo.InvariantCulture), text.UseOriginalEnglishText ? "." : null);
+                    string rangeLabel = FormattableString.Invariant($"0x{Math.Min(facts.VersionAddress, facts.ComplementAddress):X}–0x{Math.Max(facts.VersionAddress, facts.ComplementAddress):X}");
+                    location = $"{fileName} · {rangeLabel}";
+                    long start = Math.Min(facts.VersionAddress, facts.ComplementAddress) / 16 * 16;
+                    long end = Math.Min(inspection?.Capture?.Bytes.Length ?? long.MaxValue,
+                        ((Math.Max(facts.VersionAddress, facts.ComplementAddress) / 16) + 1) * 16);
+                    IssueHexMark[] marks = [new(facts.VersionAddress, false, text.FormatInvariant("AbPrimaryVersionMark", facts.VersionAddress, facts.Version)),
+                        new(facts.ComplementAddress, true, text.FormatInvariant("AbPrimaryComplementMark", facts.ComplementAddress, facts.Complement, facts.ExpectedComplement))];
+                    if (inspection is not null && HexRange(fileName, finding.Identity.AddressSpaceId,
+                        new(start, end - start), inspection, text, marks) is { } hex)
+                    {
+                        eye = HexLocation(hex) with { Label = location };
+                    }
+                }
+                item.Message = new(finding is null ? item.Sentence : text.FormatInvariant(
+                    finding.VersionComplement is null ? "AbPrimaryUnreadable" : "AbPrimaryMismatch", name), prefix, value, suffix,
+                    location, eye, text.Get("AbPrimaryAction"), issue.Code);
+                item = new(item.Key, item.Severity, item.Message.Headline, [], 1, [issue.Code]) { Message = item.Message };
+                if (finding is not null) { _inputMessages[finding.Identity.SlotId] = item.Message!; }
+            }
             items.Add(item);
         }
         foreach ((string fileName, FirmwareInspectionSnapshot? inspection) in inspected)

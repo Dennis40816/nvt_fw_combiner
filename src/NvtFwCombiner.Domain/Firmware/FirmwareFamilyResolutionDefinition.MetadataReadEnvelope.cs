@@ -24,6 +24,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 map.Regions.Single(region => StringComparer.Ordinal.Equals(
                     region.RegionId,
                     relative.RegionId)).Range.Start + relative.Offset + structure.LengthBytes),
+            FirmwareMarkerRelativeLocator when map.NvtEndFlagRule is not null => map.CapacityBytes,
             FirmwareMarkerRelativeLocator marker => Math.Max(
                 FirmwareNvtEndFlag.FromStructures([structure], map)?.TouchRange?.Range.EndExclusive ?? 0,
                 Math.Max(marker.SearchRange.Range.EndExclusive,

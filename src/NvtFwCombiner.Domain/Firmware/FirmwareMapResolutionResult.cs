@@ -147,7 +147,11 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             ResolvedMetadataStructures = Array.AsReadOnly(resolvedMetadataStructuresSnapshot);
             PredicateOutcomes = Array.AsReadOnly(predicateOutcomesSnapshot);
             FactProvenance = Array.AsReadOnly(factProvenanceSnapshot);
-            NvtEndFlagResolution = definition.ResolveNvtEndFlag(imageMap.MapId);
+            NvtEndFlagResolution = imageMap.NvtEndFlagRule is null
+                ? definition.ResolveNvtEndFlag(imageMap.MapId)
+                : FirmwareNvtEndFlagResolution.Common(resolvedMetadataStructuresSnapshot
+                    .Where(static structure => structure.LocatorOutcome.EndFlag is not null)
+                    .Select(static structure => FirmwareNvtEndFlagResolution.Declared(structure.LocatorOutcome.EndFlag!)));
             CommonFirmwareVersion = commonFirmwareVersion;
             ResolutionFingerprint = CalculateResolutionFingerprint(this);
         }
