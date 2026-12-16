@@ -1,8 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Text.Json;
-using System.Text.Json.Nodes;
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -11,90 +9,11 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Compares the remaining retained workflows through complete public-host deliveries.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Gets both representative ICs for every retained non-AB delivery workflow.</summary>
-    public static TheoryData<string, string, string> RemainingDeliveredBundleRoutes()
-    {
-        TheoryData<string, string, string> routes = [];
-        routes.Add(ExperienceIds.StandardMerge, "NT51950", "51950-dp-256k");
-        routes.Add(ExperienceIds.StandardMerge, "NT51929", "nt51929-gen-flash");
-        routes.Add(ExperienceIds.GeneralMerge, "NT51950", "");
-        routes.Add(ExperienceIds.GeneralMerge, "NT51929", "");
-        routes.Add(ExperienceIds.CtrlRamReplace, "NT51950", "");
-        routes.Add(ExperienceIds.CtrlRamReplace, "NT51929", "");
-        return routes;
-    }
 
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group08
     {
-        /// <summary>Edited folder names retain every V2 file, complete receipt and report after an occupied-folder collision.</summary>
-        [Theory]
-        [MemberData(nameof(RemainingDeliveredBundleRoutes), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public async Task RemainingDeliveredBundlesMatchV2Async(string workflow, string ic, string caseId)
-        {
-            ArgumentNullException.ThrowIfNull(workflow);
-            ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("remaining-delivery-parity");
-            string[] options = RemainingDeliveryArguments(workspace, workflow, ic, caseId);
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
 
-            (JsonObject expected, ResolvedCapability expectedPublication) = await BuildWorkflowDeliveryAsync(v2, workspace, "v2", workflow, options);
-            (JsonObject actual, ResolvedCapability actualPublication) = await BuildWorkflowDeliveryAsync(current, workspace, "ic", workflow, options);
-
-            Comparison.AssertReportProjectionEqual(expected, actual, expectedPublication, actualPublication);
-            DeliveredReportComparison.AssertDeliveredBundlesEqual(expected, actual);
-        }
-
-        /// <summary>Automatic folder and file names, including repeat-delivery suffixes, retain complete V2 bundles.</summary>
-        [Theory]
-        [MemberData(nameof(RemainingDeliveredBundleRoutes), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public async Task RemainingAutomaticDeliveredBundleNamesMatchV2Async(string workflow, string ic, string caseId)
-        {
-            ArgumentNullException.ThrowIfNull(workflow);
-            ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("remaining-automatic-delivery-parity");
-            string[] options = RemainingDeliveryArguments(workspace, workflow, ic, caseId);
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
-
-            (JsonObject expected, ResolvedCapability expectedPublication) = await BuildAutomaticWorkflowDeliveryAsync(v2, workspace, "v2", workflow, options);
-            (JsonObject actual, ResolvedCapability actualPublication) = await BuildAutomaticWorkflowDeliveryAsync(current, workspace, "ic", workflow, options);
-
-            Assert.Equal(Path.GetFileName(expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()),
-                Path.GetFileName(actual["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()));
-            Comparison.AssertReportProjectionEqual(expected, actual, expectedPublication, actualPublication);
-            DeliveredReportComparison.AssertDeliveredBundlesEqual(expected, actual);
-        }
-
-        /// <summary>An existing file cannot become a bundle parent on either source, and refusal writes no artifacts.</summary>
-        [Theory]
-        [MemberData(nameof(RemainingDeliveredBundleRoutes), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public async Task RemainingDeliveredBundleExistingDestinationRefusalsMatchV2Async(string workflow, string ic, string caseId)
-        {
-            ArgumentNullException.ThrowIfNull(workflow);
-            ArgumentNullException.ThrowIfNull(ic);
-            using TempWorkspace workspace = TempWorkspace.Create("remaining-delivery-refusal-parity");
-            string[] options = RemainingDeliveryArguments(workspace, workflow, ic, caseId);
-            string occupied = workspace.Write("occupied.bin", [0x37]);
-            string report = workspace.PathFor("refused.json");
-            string[] entries = [.. Directory.EnumerateFileSystemEntries(workspace.Root, "*", SearchOption.AllDirectories)
-                .Order(StringComparer.Ordinal)];
-            string[] arguments = ["build", .. options, "--bundle-parent", occupied, "--report", report];
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
-
-            CliRunResult expected = await CliTestHarness.RunAsync(v2, workflow, arguments, TestContext.Current.CancellationToken);
-            CliRunResult actual = await CliTestHarness.RunAsync(current, workflow, arguments, TestContext.Current.CancellationToken);
-
-            Assert.Equal(64, expected.ExitCode);
-            Assert.Contains(CompositionOutputBundleValidationIssueCodes.ParentInvalid, expected.Error, StringComparison.Ordinal);
-            Assert.Equal(expected, actual);
-            Assert.Equal<byte>([0x37], File.ReadAllBytes(occupied));
-            Assert.False(File.Exists(report));
-            Assert.Equal(entries, Directory.EnumerateFileSystemEntries(workspace.Root, "*", SearchOption.AllDirectories)
-                .Order(StringComparer.Ordinal));
-        }
     }
 
     private static string[] RemainingDeliveryArguments(TempWorkspace workspace, string workflow, string ic, string caseId)
@@ -130,17 +49,4 @@ public sealed partial class IcRuleRouteComparisonTests
         }
     }
 
-    private static Task<(JsonObject Report, ResolvedCapability Publication)> BuildDeliveryAsync(CompositionHostServices host, TempWorkspace workspace,
-        string side, string ic, string? topology, string a, string b, bool includeA)
-    {
-        return BuildWorkflowDeliveryAsync(host, workspace, side, ExperienceIds.AbMerge,
-            DeliveryArguments(ic, topology, a, b, includeA));
-    }
-
-    private static Task<(JsonObject Report, ResolvedCapability Publication)> BuildAutomaticDeliveryAsync(CompositionHostServices host, TempWorkspace workspace,
-        string side, string ic, string? topology, string tp, bool includeA)
-    {
-        return BuildAutomaticWorkflowDeliveryAsync(host, workspace, side, ExperienceIds.AbMerge,
-            DeliveryArguments(ic, topology, tp, tp, includeA));
-    }
 }

@@ -1,12 +1,15 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections;
+using System.Globalization;
 using System.Reflection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
+// Compares complete public values, including concrete types and every sequence
+// element in order. Collection implementation types do not change a contract.
 internal static partial class IcContractStructuralComparer
 {
     internal static List<PlanDifference> AllDifferences(object? expected, object? actual, string path)
@@ -27,12 +30,6 @@ internal static partial class IcContractStructuralComparer
             return;
         }
         Type type = expected.GetType();
-        if (expected is CompiledComposition leftComposition && actual is CompiledComposition rightComposition)
-        {
-            differences.AddRange(IcRuleRouteComparisonTests.CompositionDifferences(leftComposition, rightComposition)
-                .Select(difference => difference with { Path = path + "." + difference.Path }));
-            return;
-        }
         if (expected is FirmwareMetadataBytes expectedBytes)
         {
             if (actual is not FirmwareMetadataBytes actualBytes || !expectedBytes.Equals(actualBytes))
@@ -43,9 +40,9 @@ internal static partial class IcContractStructuralComparer
         }
         if (expected is string || type.IsPrimitive || type.IsEnum || expected is decimal or DateTime or DateTimeOffset or TimeSpan or Guid)
         {
-            if (FirstDifference(expected, actual, path) is { } scalar)
+            if (type != actual.GetType() || !expected.Equals(actual))
             {
-                differences.Add(scalar);
+                differences.Add(Difference(path, expected, actual));
             }
             return;
         }
@@ -96,5 +93,36 @@ internal static partial class IcContractStructuralComparer
         {
             CollectDifferences(Read(property, expected), Read(property, actual), path + "." + property.Name, differences);
         }
+    }
+
+    // A property that refuses its value must refuse on both sides for the same reason.
+    private static object? Read(PropertyInfo property, object owner)
+    {
+        // Reflection cannot box a span. Read it through its memory owner and keep every byte.
+        if (property.Name == nameof(ReadOnlyMemory<>.Span) &&
+            property.PropertyType == typeof(ReadOnlySpan<byte>) && owner is ReadOnlyMemory<byte> memory)
+        {
+            return memory.Span.ToArray();
+        }
+        try
+        {
+            return property.GetValue(owner);
+        }
+        catch (TargetInvocationException error) when (error.InnerException is InvalidOperationException refusal)
+        {
+            return new RefusedValue(refusal.Message);
+        }
+        catch (TargetInvocationException error) when (error.InnerException is CompilationContextRefusalException refusal)
+        {
+            return new RefusedValue(refusal.Message, refusal.Code, refusal.ParamName);
+        }
+    }
+
+    private sealed record RefusedValue(string Message, string? Code = null, string? ParameterName = null);
+
+    private static PlanDifference Difference(string path, object? expected, object? actual)
+    {
+        return new PlanDifference(path, Convert.ToString(expected, CultureInfo.InvariantCulture),
+            Convert.ToString(actual, CultureInfo.InvariantCulture));
     }
 }

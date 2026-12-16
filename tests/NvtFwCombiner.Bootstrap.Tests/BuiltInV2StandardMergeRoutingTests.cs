@@ -1,10 +1,7 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Bundles;
-using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -100,63 +97,6 @@ public sealed class BuiltInV2StandardMergeRoutingTests
                 $"{issue.Code}: {issue.Message} [{issue.Subject}]")));
     }
 
-    /// <summary>Verifies every registered IC selects one deployed V2 artifact without legacy fallback.</summary>
-    [Theory]
-    [InlineData("NT51917", "nt51917-standard-merge-gen-flash-alias", "nt51927-standard-merge", "e82c360843bc6d6d8cc154e22d680c2145fb086999043e884836ad8bf9b9c656", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51919", "nt51919-standard-merge-gen-flash-alias", "nt51929-standard-merge", "10428e02b26e3b11492abc36e4cd56fa84576eff5f2f02e9738f3c2638cd4eb5", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51923", "nt51923-standard-merge-gen-flash", "nt51923-standard-merge", "4d1b570c9488c2df2e7124bbb48dde7da39669aa2ea68ad3d9e8349039a2d703", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51926", "nt51926-standard-merge-gen-flash", "nt51923-standard-merge", "4d1b570c9488c2df2e7124bbb48dde7da39669aa2ea68ad3d9e8349039a2d703", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51927", "nt51927-standard-merge-gen-flash", "nt51927-standard-merge", "e82c360843bc6d6d8cc154e22d680c2145fb086999043e884836ad8bf9b9c656", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51928", "nt51928-standard-merge-gen-flash", "nt51928-standard-merge", "e7f4fa034e59cefa80f438e8633862cd7975687d9ae4b07fd48555c6150dc386", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51929", "nt51929-standard-merge-gen-flash", "nt51929-standard-merge", "10428e02b26e3b11492abc36e4cd56fa84576eff5f2f02e9738f3c2638cd4eb5", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    [InlineData("NT51932", "nt51932-standard-merge-gen-flash", "nt51929-standard-merge", "10428e02b26e3b11492abc36e4cd56fa84576eff5f2f02e9738f3c2638cd4eb5", "dp-input,tp-input", "DpFirmware,TpFirmware")]
-    public void RegisteredStandardMergeUsesDeployedTrustedV2Artifact(
-        string icId,
-        string profileId,
-        string bundleDirectory,
-        string bundleContentHash,
-        string expectedInputAddressSpaceIds,
-        string expectedArtifactClasses)
-    {
-        ArgumentNullException.ThrowIfNull(expectedInputAddressSpaceIds);
-        ArgumentNullException.ThrowIfNull(expectedArtifactClasses);
-        string deployedManifestPath = Path.Combine(
-            AppContext.BaseDirectory,
-            "profiles",
-            "built-in",
-            bundleDirectory,
-            "profile-bundle.json");
-        Assert.True(File.Exists(deployedManifestPath), $"Deployed bundle manifest is missing: {deployedManifestPath}");
-        bool compiled = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
-            icId,
-            dpInputLength: null, selectedInputSlotIds: null,
-            out CompiledComposition? composition, out _,
-            out IReadOnlyList<CompositionIssue> issues);
-
-        Assert.True(compiled, string.Join(Environment.NewLine, issues.Select(static issue => issue.Message)));
-        Assert.Empty(issues);
-        CompiledComposition artifact = Assert.IsType<CompiledComposition>(composition);
-        Assert.Equal(CompiledCompositionEligibility.V2RuntimeExecutable, artifact.Eligibility);
-        V2CompiledCompositionDetails details = Assert.IsType<V2CompiledCompositionDetails>(artifact.V2Details);
-        AssertTrustedStandardSource(icId, bundleContentHash, artifact, null);
-        Assert.Equal(profileId, artifact.V2Details.ProfileId);
-        Assert.Equal(icId, artifact.V2Details.Provenance.Context.MemberId);
-        Assert.Equal(
-            CompiledOutputNameRendererKind.NormalFlashCodeV1,
-            details.OutputNamingRequirement.RendererKind);
-        Assert.Equal(
-            CompiledOutputNamingRequirement.NormalFlashCodeV1Template,
-            details.OutputNamingRequirement.FileNameTemplate);
-        Assert.Equal(
-            expectedInputAddressSpaceIds.Split(','),
-            artifact.Plan.RequiredInputAddressSpaceIds.Order(StringComparer.Ordinal));
-        Assert.Equal(
-            expectedArtifactClasses.Split(','),
-            details.InputContract.Slots
-                .OrderBy(static slot => slot.SlotId, StringComparer.Ordinal)
-                .Select(static slot => slot.ArtifactClass.ToString()));
-    }
-
     /// <summary>NT51928 selects its LDC-capable map only when the optional LDC slot is selected.</summary>
     [Fact]
     public void Nt51928StandardMergeLdcSelectionResolvesThe512KVariant()
@@ -231,164 +171,6 @@ public sealed class BuiltInV2StandardMergeRoutingTests
         Assert.Equal(expected, File.ReadAllBytes(outputPath));
     }
 
-    /// <summary>Verifies DP Perspective routing selects the trusted map that exactly matches the supplied DP container length.</summary>
-    [Theory]
-    [InlineData("NT51950", "nt51950-standard-merge-dp-perspective", 0x40000)]
-    [InlineData("NT51951", "nt51951-standard-merge-dp-perspective", 0x80000)]
-    public void DpPerspectiveStandardMergeUsesCapacitySelectedTrustedV2Artifact(
-        string icId,
-        string profileId,
-        long dpInputLength)
-    {
-        bool compiled = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
-            icId,
-            dpInputLength, selectedInputSlotIds: null,
-            out CompiledComposition? composition, out _,
-            out IReadOnlyList<CompositionIssue> issues);
-
-        Assert.True(compiled, string.Join(Environment.NewLine, issues.Select(static issue => issue.Message)));
-        Assert.Empty(issues);
-        CompiledComposition artifact = Assert.IsType<CompiledComposition>(composition);
-        Assert.Equal(CompiledCompositionEligibility.V2RuntimeExecutable, artifact.Eligibility);
-        V2CompiledCompositionDetails details = Assert.IsType<V2CompiledCompositionDetails>(artifact.V2Details);
-        AssertTrustedStandardSource(icId,
-            "a7e32c2cf73f78d3a5e02fe20a50001582a40508db8febb70f313bfd9dba603a", artifact, dpInputLength);
-        Assert.Equal(profileId, artifact.V2Details.ProfileId);
-        Assert.Equal(icId, artifact.V2Details.Provenance.Context.MemberId);
-        Assert.Equal(dpInputLength, artifact.Plan.OutputInitialization.Capacity);
-        Assert.Equal(
-            CompiledOutputNameRendererKind.NormalFlashCodeV1,
-            details.OutputNamingRequirement.RendererKind);
-        Assert.Equal(
-            CompiledOutputNamingRequirement.NormalFlashCodeV1Template,
-            details.OutputNamingRequirement.FileNameTemplate);
-    }
-
-    /// <summary>Verifies every production-materialized bundle is sourced from its manifest-pinned entries.</summary>
-    [Fact]
-    public void EveryProductionDeploymentMaterializesManifestPinnedEntries()
-    {
-        string repositoryRoot = RepositoryPaths.FindRepositoryRoot();
-        string builtInRoot = Path.Combine(repositoryRoot, "profiles", "built-in");
-        var testOutput = new DirectoryInfo(AppContext.BaseDirectory);
-        string materializedBuiltInRoot = Path.Combine(
-            repositoryRoot,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "obj",
-            testOutput.Parent!.Name,
-            testOutput.Name,
-            "mp");
-        string deployedBuiltInRoot = Path.Combine(AppContext.BaseDirectory, "profiles", "built-in");
-        string[] bundleDirectories =
-        [
-            .. ProfileBundlePackageTrustIndexLoader.Load(
-                    RepositoryPaths.FromRepositoryRoot(
-                        "profiles",
-                        "built-in",
-                        "package-trust-index.json"))
-                .Bundles
-                .Select(static bundle => bundle.BundleDirectory)
-                .Order(StringComparer.Ordinal),
-        ];
-        string[] expectedBundles =
-        [
-            "nt51917-ctrlram-replace-alias-candidate", "nt51917-nt51927-customized-merge-logical-candidate",
-            "nt51917-nt51927-shared-facts", "nt51919-nt51929-nt51932-ab-merge",
-            "nt51919-nt51929-nt51932-customized-merge-logical-candidate", "nt51919-nt51929-nt51932-shared-facts",
-            "nt51923-ctrlram-replace-candidate", "nt51923-nt51926-customized-merge-logical-candidate",
-            "nt51923-nt51926-shared-facts", "nt51923-standard-merge",
-            "nt51925-ctrlram-replace-candidate", "nt51925-standard-merge-candidate",
-            "nt51926-ctrlram-replace-candidate",
-            "nt51927-ctrlram-replace-candidate", "nt51927-standard-merge", "nt51928-ctrlram-replace-candidate",
-            "nt51928-customized-merge-logical-candidate", "nt51928-standard-merge", "nt51929-ctrlram-replace-candidate",
-            "nt51929-standard-merge", "nt51932-ctrlram-replace-candidate", "nt51950-ab-merge",
-            "nt51950-ctrlram-replace-candidate", "nt51950-nt51951-customized-merge-logical-candidate",
-            "nt51950-nt51951-standard-merge", "nt51951-ctrlram-replace-candidate",
-        ];
-        Assert.Equal(expectedBundles, bundleDirectories);
-        foreach (string root in new[] { builtInRoot, materializedBuiltInRoot, deployedBuiltInRoot })
-        {
-            Assert.Equal(expectedBundles, Directory.EnumerateDirectories(root)
-                .Where(static directory => File.Exists(Path.Combine(directory, "profile-bundle.json")))
-                .Select(static directory => Path.GetFileName(directory)).Order(StringComparer.Ordinal));
-        }
-        foreach (string retired in new[]
-        {
-            "nt51923-dp-replace", "nt51927-dp-replace", "nt51928-dp-replace",
-            "nt51929-dp-replace", "nt51950-nt51951-dp-replace",
-        })
-        {
-            Assert.False(Directory.Exists(Path.Combine(materializedBuiltInRoot, retired)));
-            string deployedRetiredRoot = Path.Combine(deployedBuiltInRoot, retired);
-            if (Directory.Exists(deployedRetiredRoot))
-            {
-                Assert.Empty(Directory.EnumerateFiles(deployedRetiredRoot, "*", SearchOption.AllDirectories));
-            }
-        }
-
-        List<string> deployedFiles = ["package-trust-index.json", "prebuilt-profile-catalog.pack", "ctrlram-postbuild-v2/catalog.json", "ctrlram-postbuild-v2/flash-map.json"];
-        Assert.Equal(File.ReadAllBytes(Path.Combine(materializedBuiltInRoot, "prebuilt-profile-catalog.pack")),
-            File.ReadAllBytes(Path.Combine(deployedBuiltInRoot, "prebuilt-profile-catalog.pack")));
-        foreach (string bundleDirectory in bundleDirectories)
-        {
-            string sourceBundleRoot = Path.Combine(builtInRoot, bundleDirectory);
-            Assert.True(Directory.Exists(sourceBundleRoot), $"Production bundle has no repository source: {bundleDirectory}");
-            string materializedRoot = Path.Combine(materializedBuiltInRoot, bundleDirectory);
-            string deployedRoot = Path.Combine(deployedBuiltInRoot, bundleDirectory);
-            string sourceManifestPath = Path.Combine(sourceBundleRoot, "profile-bundle.json");
-            string materializedManifestPath = Path.Combine(materializedRoot, "profile-bundle.json");
-            string deployedManifestPath = Path.Combine(deployedRoot, "profile-bundle.json");
-            Assert.Equal(File.ReadAllBytes(sourceManifestPath), File.ReadAllBytes(materializedManifestPath));
-            Assert.Equal(File.ReadAllBytes(sourceManifestPath), File.ReadAllBytes(deployedManifestPath));
-
-            using var manifest = JsonDocument.Parse(File.ReadAllText(sourceManifestPath));
-            Assert.False(
-                Directory.Exists(Path.Combine(sourceBundleRoot, "schemas")),
-                $"Source bundle must not be used as a runtime root: {sourceBundleRoot}");
-            JsonElement[] entries = [.. manifest.RootElement.GetProperty("entries").EnumerateArray()];
-            string[] expectedFiles = ["profile-bundle.json", .. entries.Select(static entry => entry.GetProperty("path").GetString()!)];
-            deployedFiles.AddRange(expectedFiles.Select(file => $"{bundleDirectory}/{file}"));
-            foreach (string root in new[] { materializedRoot, deployedRoot })
-            {
-                Assert.Equal(expectedFiles.Order(StringComparer.Ordinal), Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
-                    .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/')).Order(StringComparer.Ordinal));
-            }
-            Assert.Contains(
-                entries,
-                static entry => StringComparer.Ordinal.Equals(entry.GetProperty("kind").GetString(), "schema"));
-
-            foreach (JsonElement entry in entries)
-            {
-                string relativePath = entry.GetProperty("path").GetString()!;
-                string contentHash = entry.GetProperty("contentHash").GetString()!;
-                string sourcePath = BuiltInProfileMaterializationTestSupport.ResolveManifestEntrySource(
-                    bundleDirectory,
-                    entry);
-                string materializedPath = Path.Combine(materializedRoot, relativePath);
-                string deployedPath = Path.Combine(deployedRoot, relativePath);
-
-                Assert.True(File.Exists(sourcePath), $"Materialization source is missing: {sourcePath}");
-                Assert.True(File.Exists(materializedPath), $"Materialized bundle entry is missing: {materializedPath}");
-                Assert.True(File.Exists(deployedPath), $"Deployed bundle entry is missing: {deployedPath}");
-                byte[] sourceBytes = File.ReadAllBytes(sourcePath);
-                Assert.Equal(contentHash, Convert.ToHexString(SHA256.HashData(sourceBytes)).ToLowerInvariant());
-                Assert.Equal(sourceBytes, File.ReadAllBytes(materializedPath));
-                Assert.Equal(sourceBytes, File.ReadAllBytes(deployedPath));
-            }
-
-            _ = V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
-                bundleDirectory,
-                manifest.RootElement.GetProperty("contentHash").GetString()!);
-
-            V2StandardMergeGoldenTestSupport.AssertSourceCatalogIsRejected(
-                bundleDirectory,
-                manifest.RootElement.GetProperty("contentHash").GetString()!);
-        }
-        Assert.Equal(deployedFiles.Order(StringComparer.Ordinal), Directory.EnumerateFiles(deployedBuiltInRoot, "*", SearchOption.AllDirectories)
-            .Select(file => Path.GetRelativePath(deployedBuiltInRoot, file).Replace('\\', '/')).Order(StringComparer.Ordinal));
-    }
-
     /// <summary>Verifies the second bundle reaches the shared engine with original input trace names.</summary>
     [Fact]
     public async Task Nt51929WorkbenchPreviewUsesTrustedV2InputBindings()
@@ -442,53 +224,8 @@ public sealed class BuiltInV2StandardMergeRoutingTests
                 .Order(StringComparer.Ordinal));
     }
 
-    private static void AssertTrustedStandardSource(
-        string icId, string bundleContentHash, CompiledComposition artifact, long? dpInputLength)
-    {
-        BuiltInV2RegistrationRegistry.StandardMergeByIc[icId].TryCompile(dpInputLength,
-            out CompiledComposition? reference, out IReadOnlyList<CompositionIssue> issues);
-        Assert.Empty(issues);
-        Assert.NotNull(reference);
-        Assert.Equal(bundleContentHash, reference.V2Details.Provenance.Bundle.ContentHash);
-        Assert.Equivalent(reference.V2Details.InputContract.Slots, artifact.V2Details.InputContract.Slots, strict: true);
-        Assert.Equivalent(reference.V2Details.InputContract.SpaceBindings, artifact.V2Details.InputContract.SpaceBindings, strict: true);
-        Assert.Equivalent(reference.V2Details.OutputNamingRequirement, artifact.V2Details.OutputNamingRequirement, strict: true);
-        AssertRegionAccessContract(icId, dpInputLength, reference.V2Details.RegionAccessContract,
-            artifact.V2Details.RegionAccessContract);
-        Assert.Equal(reference.V2Details.Provenance.Context.ContractFacts, artifact.V2Details.Provenance.Context.ContractFacts);
-        IcPhysicalMapCompilationContext context = Assert.IsType<IcPhysicalMapCompilationContext>(artifact.V2Details.Provenance.Context);
-        Assert.Equivalent(reference.V2Details.Provenance.PhysicalContext.Geometry, context.Geometry, strict: true);
-        BuiltInIcTreeCapture capture = Assert.IsType<BuiltInIcTreeCapture>(BuiltInIcTreeSource.Instance.Capture().Capture);
-        IcCompilationIdentity identity = Assert.IsType<IcCompilationIdentity>(artifact.V2Details.Provenance.IcIdentity);
-        Assert.Equal(capture.Identity, identity.Tree);
-        Assert.Equal(capture.ReceiptSha256, identity.ReceiptSha256);
-        Assert.Equal(capture.FileHashes[identity.SourcePath], identity.SourceH1);
-        Assert.Equal(capture.UnitHashes[icId], artifact.V2Details.Provenance.DefinitionContentHash);
-        Assert.Equal(context.IcIdentity, identity);
-    }
-
     // The NT51951 512k and 1024k plans paste the optional LDC windows. Their access reason is the one declared
     // difference from the V2 bundle (IcRuleRouteComparisonTests.LdcPasteAccessReason); every other field matches.
-    private static void AssertRegionAccessContract(
-        string icId, long? dpInputLength, CompiledRegionAccessContract reference, CompiledRegionAccessContract actual)
-    {
-        if (icId != "NT51951" || dpInputLength is not (0x80000 or 0x100000))
-        {
-            Assert.Equivalent(reference, actual, strict: true);
-            return;
-        }
-
-        IcFiles.PlanDifference declared = IcFiles.IcRuleRouteComparisonTests.LdcPasteAccessReason;
-        Assert.Equivalent(reference.ResolvedViews, actual.ResolvedViews, strict: true);
-        CompiledRegionAccessRequirement expected = Assert.Single(reference.Requirements);
-        CompiledRegionAccessRequirement requirement = Assert.Single(actual.Requirements);
-        Assert.Equal(declared.Expected, expected.Reason);
-        Assert.Equal(declared.Actual, requirement.Reason);
-        Assert.Equal(expected.RegionId, requirement.RegionId);
-        Assert.Equal(expected.Access, requirement.Access);
-        Assert.Equal(expected.AllowedSubregionIds, requirement.AllowedSubregionIds);
-        Assert.Equivalent(expected.GoverningRegionChain, requirement.GoverningRegionChain, strict: true);
-    }
 
     private static void StampValidSingleIcFirmwareConfig(byte[] tp)
     {

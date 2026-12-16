@@ -5,7 +5,7 @@ using System.Globalization;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -125,23 +125,7 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group04
     {
-        /// <summary>The real route comparison reports DIFF for changed IC facts without changing catalog policy.</summary>
-        [Fact]
-        public void ChangedIcSourceCheckMakesRouteDiff()
-        {
-            const string layout = "nt51950-ctrlram-fw1x-cascade-full-flash-ctrlram-replace";
-            (IcRuleCatalog catalog, IcRuleSelection rule) = Comparison.EnvelopeSelection("NT51950", layout);
-            (IcRuleInventoryRoute route, IcRuleInventorySelection _) = InventorySelection("NT51950", layout);
-            IcRuleRouteComparisonResult baseline = Comparison.CompareCtrlRam(catalog, Comparison.RouteIdentity(route.RouteId), route, rule);
-            Assert.True(baseline.Compared && baseline.Status == "PASS", baseline.Detail);
-            IcSourceCheck check = Assert.Single(rule.Layout.SourceChecks);
-            rule = rule with { Layout = rule.Layout with { SourceChecks = [check with { MinimumLength = check.MinimumLength + 1 }] } };
 
-            IcRuleRouteComparisonResult result = Comparison.CompareCtrlRam(catalog, Comparison.RouteIdentity(route.RouteId), route, rule);
-
-            Assert.Equal("DIFF", result.Status);
-            Assert.Contains("source-checks.minimum-length", result.Detail, StringComparison.Ordinal);
-        }
     }
 
     internal static ImmutableArray<PlanDifference> CompareSourceCheckFacts(

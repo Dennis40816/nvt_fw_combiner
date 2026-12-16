@@ -1,10 +1,8 @@
 // Copyright (c) 2026. All rights reserved.
 
-using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Contracts.Firmware;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.IcFiles;
-using NvtFwCombiner.ProfileContract.Tests.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -14,24 +12,7 @@ public sealed class IcBuiltInFirmwareMetadataFixture
 {
     internal IcBuiltInFirmwareSource Ic { get; } = new(BuiltInIcTreeSource.Instance);
 
-    internal IBuiltInFirmwareSource V2 { get; } = new V2BuiltInFirmwareSource();
-
     internal IcRuleCatalog Catalog { get; } = LoadCatalog();
-
-    internal static (FirmwareMetadataStructureDefinitionReferenceDocument Reference,
-        FirmwareMetadataStructureDefinition Definition)[] ProviderDefinitions()
-    {
-        return [.. BuiltInV2BundleRegistry.TrustIndex.Bundles.SelectMany(bundle =>
-            bundle.MetadataProviderFamilies.SelectMany(identity =>
-            {
-                FirmwareFamilyResolutionDefinition family = BuiltInV2BundleRegistry.All[bundle.BundleDirectory]
-                    .GetDisclosureFamily(identity);
-                return family.MetadataSets.SelectMany(static set => set.Structures)
-                    .Select(static structure => structure.Definition).DistinctBy(static definition => definition.DefinitionId)
-                    .Select(definition => (new FirmwareMetadataStructureDefinitionReferenceDocument(
-                        family.FamilyId, family.FamilyVersion, family.FamilyContentHash, definition.DefinitionId), definition));
-            }))];
-    }
 
     internal BuiltInIcMetadataFieldRequest[] Candidates(string definitionId)
     {
@@ -52,59 +33,6 @@ public sealed class IcBuiltInFirmwareMetadataFixture
 public sealed partial class IcBuiltInFirmwareMetadataTests(IcBuiltInFirmwareMetadataFixture fixture)
     : IClassFixture<IcBuiltInFirmwareMetadataFixture>
 {
-    /// <summary>All thirty provider definition shapes have an independent complete IC field projection.</summary>
-    [Fact]
-    public void EveryProviderDefinitionShapeMatchesAllAvailableIcDeclarations()
-    {
-        (FirmwareMetadataStructureDefinitionReferenceDocument Reference,
-            FirmwareMetadataStructureDefinition Definition)[] expected = IcBuiltInFirmwareMetadataFixture.ProviderDefinitions();
-
-        Assert.Equal(30, expected.Length);
-        Assert.All(expected, CompareDefinitionShape);
-    }
-
-    /// <summary>All thirty exact provider requests remain refused despite equal local shapes.</summary>
-    [Fact]
-    public void ExactProviderOwnershipIsNeverInferredFromAnEqualDefinitionId()
-    {
-        (FirmwareMetadataStructureDefinitionReferenceDocument Reference,
-            FirmwareMetadataStructureDefinition Definition)[] expected = IcBuiltInFirmwareMetadataFixture.ProviderDefinitions();
-
-        Assert.Equal(30, expected.Length);
-        Assert.All(expected, CompareExactProviderRefusal);
-    }
-
-    /// <summary>All fifteen view/member products are complete, including both explicitly empty views.</summary>
-    [Fact]
-    public void EveryFullImagePlanRetainsItsCompleteEnvelopeAndReceiptIdentity()
-    {
-        IReadOnlyList<MetadataPlanDefinition> expected = fixture.V2.CreateFullImageMetadataPlans().Require();
-
-        IReadOnlyList<MetadataPlanDefinition> actual = fixture.Ic.CreateFullImageMetadataPlans().Require();
-
-        Assert.Equal(15, actual.Count);
-        Assert.Equal(2, actual.Count(static plan => plan.Entries.Count == 0));
-        Assert.Null(IcContractStructuralComparer.FirstDifference(
-            expected.Select(IcMetadataEnvelopeProductTests.ReceiptPlan).ToArray(), actual, "FullImagePlans"));
-    }
-
-    /// <summary>The complete declared configuration family retains the independently projected format policy.</summary>
-    [Fact]
-    public void ConfigurationFamilyRetainsTheCompleteDeclaredEnvelope()
-    {
-        FirmwareFamilyResolutionDefinition expected = fixture.V2.LoadConfigurationFamily().Require();
-        BuiltInIcMetadataFieldRequest[] requests = [.. fixture.Catalog.Ics.SelectMany(pair => pair.Value.Layouts.Values
-            .SelectMany(layout => layout.Fields.Where(static field => field.Id == "nt51950-partial-family-ab-event-buffer")
-                .Select(field => new BuiltInIcMetadataFieldRequest(pair.Key, layout.Id, field.Id))))];
-
-        Assert.NotEmpty(requests);
-        Assert.All(requests, request => Assert.Null(IcContractStructuralComparer.FirstDifference(
-            expected.AbFormatPolicy, fixture.Ic.ReadFormatPolicy(request).Require(), "FormatPolicy")));
-        FirmwareFamilyResolutionDefinition actual = fixture.Ic.LoadConfigurationFamily().Require();
-        Assert.Null(IcContractStructuralComparer.FirstDifference(
-            IcMetadataEnvelopeProductTests.FamilySnapshot(IcMetadataEnvelopeProductTests.ReceiptFamily(expected)),
-            IcMetadataEnvelopeProductTests.FamilySnapshot(actual), "ConfigurationFamily"));
-    }
 
     /// <summary>Unknown source, layout and membership fail with the exact requested fact.</summary>
     [Theory]
@@ -192,45 +120,4 @@ public sealed partial class IcBuiltInFirmwareMetadataTests(IcBuiltInFirmwareMeta
         Assert.Equal(["Metadata.ProviderDefinitionOwnership"], Assert.Single(refusal.MetadataItems).MissingFacts);
     }
 
-    /// <summary>A changed shape fails the same complete typed comparison used by the positive inventory.</summary>
-    [Fact]
-    public void DefinitionComparisonDetectsChangedIdentity()
-    {
-        FirmwareMetadataStructureDefinition original = IcBuiltInFirmwareMetadataFixture.ProviderDefinitions()[0].Definition;
-        FirmwareMetadataStructureDefinition changed = new("changed", original.LengthBytes, original.Fields,
-            original.Assertions, original.Relations, original.TypedDefinition);
-
-        Assert.NotNull(IcMetadataStructuralComparer.FirstDifference(ComparisonStructure(original), ComparisonStructure(changed)));
-    }
-
-    private void CompareDefinitionShape((FirmwareMetadataStructureDefinitionReferenceDocument Reference,
-        FirmwareMetadataStructureDefinition Definition) item)
-    {
-        BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>[] projected =
-            [.. fixture.Candidates(item.Definition.DefinitionId).Select(fixture.Ic.ReadMetadataDefinition)];
-        BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Available[] available =
-            [.. projected.OfType<BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Available>()];
-        Assert.NotEmpty(available);
-        Assert.All(available, actual => Assert.Null(IcMetadataStructuralComparer.FirstDifference(
-            ComparisonStructure(item.Definition), ComparisonStructure(actual.Value))));
-    }
-
-    private void CompareExactProviderRefusal((FirmwareMetadataStructureDefinitionReferenceDocument Reference,
-        FirmwareMetadataStructureDefinition Definition) item)
-    {
-        FirmwareMetadataStructureDefinition expected = fixture.V2.ResolveMetadataDefinition(item.Reference).Require();
-        Assert.Null(IcMetadataStructuralComparer.FirstDifference(ComparisonStructure(item.Definition), ComparisonStructure(expected)));
-        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Refused>(
-            fixture.Ic.ResolveMetadataDefinition(item.Reference)).Refusal;
-        Assert.Equal(BuiltInFirmwareSourceRefusalKind.MissingFact, refusal.Kind);
-        Assert.Equal("Metadata.ExactProviderDefinition", refusal.Fact);
-        Assert.Equal($"{item.Reference.FamilyId}@{item.Reference.FamilyVersion}/{item.Reference.FamilyContentHash}/{item.Reference.StructureId}",
-            Assert.Single(refusal.MetadataItems).Item);
-    }
-
-    private static FirmwareMetadataStructure ComparisonStructure(FirmwareMetadataStructureDefinition definition)
-    {
-        return new FirmwareMetadataStructure("comparison", "comparison", definition,
-            new FirmwareRegionRelativeLocator("comparison", 0, "comparison"));
-    }
 }

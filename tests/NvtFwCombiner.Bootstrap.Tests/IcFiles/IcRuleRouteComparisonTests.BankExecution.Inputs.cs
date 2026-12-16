@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -34,11 +33,4 @@ public sealed partial class IcRuleRouteComparisonTests
         }
     }
 
-    private static Dictionary<string, byte[]> BankComparisonSources(V2RuntimeReferenceBankReplacePlan product)
-    {
-        return product.Banks[0].LocalComposition.V2Details.InputContract.SpaceBindings
-            .Where(static binding => binding.SlotId == "ctrlram-source")
-            .ToDictionary(static binding => binding.AddressSpaceId, binding => new byte[product.Banks[0].LocalComposition.Plan.AddressSpaces
-                .Single(space => space.AddressSpaceId == binding.AddressSpaceId).Length], StringComparer.Ordinal);
-    }
 }

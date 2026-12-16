@@ -13,10 +13,10 @@ public sealed partial class RetirementBoundaryTests
     [InlineData("ProjectReferenceAdmissionAccess", "IcFiles/IcContractProjector.RuntimeAdmission.cs")]
     [InlineData("ProjectPostbuildAdmissionProcessor", "IcFiles/IcContractProjector.RuntimeAdmission.cs")]
     [InlineData("SourceEnvelopeViewIssues", "IcFiles/IcContractProjector.SourceEnvelope.cs")]
-    [InlineData("ValidateRuntimeReferenceReplaceSourceRange", "V2/V2RuntimeReferenceAdmission.cs")]
+    [InlineData("ValidateRuntimeReferenceReplaceSourceRange", "Composition/RuntimeReferenceMappingAdmission.cs")]
     [InlineData("AbNativeCountMismatch", "Composition/BankReferenceAdmission.cs")]
     [InlineData("ReadAbNativeCounts", "Composition/BankReferenceAdmission.cs")]
-    [InlineData("ValidateV2LocalBankPlan", "V2/V2BankReferenceAdmission.cs")]
+    [InlineData("ValidateLocalBankPlan", "Composition/BankReferenceAdmission.cs")]
     public void MovedAdmissionDefinitionsCannotReturnToCompilers(string method, string owner)
     {
         ArgumentNullException.ThrowIfNull(method);
@@ -36,7 +36,6 @@ public sealed partial class RetirementBoundaryTests
     /// <summary>Projection and result declarations cannot inflate compiler aggregates again.</summary>
     [Theory]
     [InlineData("IcFiles", "IcRuleCompiler", "IcContractProjector")]
-    [InlineData("V2", "V2CompositionPlanCompiler", "V2CompositionPlanCompileResult")]
     public void MovedTypeDeclarationsCannotReturnToCompilerFiles(string folder, string compiler, string type)
     {
         ArgumentNullException.ThrowIfNull(folder);

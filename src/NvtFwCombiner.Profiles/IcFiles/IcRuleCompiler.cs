@@ -6,7 +6,6 @@ using System.Numerics;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.Composition;
-using NvtFwCombiner.Profiles.V2;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
@@ -52,7 +51,7 @@ internal static partial class IcRuleCompiler
 
     private static IcBindingException CompilationError(IcRuleSelection selection, IEnumerable<CompositionIssue> issues)
     {
-        IReadOnlyList<CompositionIssue> ordered = V2CompositionPlanCompileResult.Failed(issues).Issues;
+        CompositionIssue[] ordered = CompositionOperationAdmission.OrderIssues(issues);
         return new IcBindingException(new IcFileError(IcFileErrorCode.InvalidCompilation, selection.Plan.Mark, ordered[0].Code)
         {
             CompilationIssues = [.. ordered],

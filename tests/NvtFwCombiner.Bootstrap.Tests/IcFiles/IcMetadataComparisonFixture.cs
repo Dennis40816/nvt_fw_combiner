@@ -1,10 +1,9 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using System.Collections.Immutable;
+using NvtFwCombiner.Domain.Composition;
 using System.Text.Json;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
@@ -17,17 +16,8 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Shares one immutable source snapshot across the layout comparison cases.</summary>
 public sealed partial class IcMetadataComparisonFixture
 {
-    /// <summary>Loads each catalog and product family once without executing firmware.</summary>
-    public IcMetadataComparisonFixture()
-    {
-        Catalog = IcRuleRouteComparisonFixture.LoadCatalog();
-        Families = IcMetadataComparisonInventory.Rows().Select(static row => row.Family).Distinct(StringComparer.Ordinal)
-            .ToImmutableDictionary(static path => path, IcMetadataProjectionComparisonTests.LoadFamily, StringComparer.Ordinal);
-    }
 
-    internal IcRuleCatalog Catalog { get; }
-
-    internal ImmutableDictionary<string, FirmwareFamilyResolutionDefinition> Families { get; }
+    internal IcRuleCatalog Catalog { get; } = IcRuleRouteComparisonFixture.LoadCatalog();
 
     internal IcMetadataProjection Project(string file, string layoutId)
     {
@@ -174,12 +164,4 @@ public sealed partial class IcMetadataComparisonFixture
         return new(count, "consumer-comparison", TopologySelectionSource.Requested, "consumer-comparison");
     }
 
-    internal FirmwareFamilyResolutionDefinition FormatFamily(FirmwareAbFormatPolicy? policy)
-    {
-        FirmwareFamilyResolutionDefinition product = Families["nt51950-ab-merge/families/nt51950-ab-merge.json"];
-        // Only the policy is substituted: maps, metadata, relationships and source identity
-        // are the product owners. This is a policy consumer test, not IC map publication.
-        return new(product.FamilyId, product.FamilyVersion, product.FamilyContentHash,
-            product.ImageMaps, product.MetadataSets, product.CapabilityBindings, product.FamilyRelationships, policy);
-    }
 }

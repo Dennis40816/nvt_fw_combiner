@@ -30,7 +30,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData(true)]
     public void CountAdmissionIgnoresTrailingBackup(bool backupOnlyInTail)
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
+        FirmwareFamilyResolutionDefinition family = Family();
         byte[] original = Tp(0x84, 2);
         byte[] tailed = new byte[original.Length + 0x1000];
         original.CopyTo(tailed, 0);
@@ -82,7 +82,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     public void PrimaryDiscoverySelectsFormatWithoutCompiledSnapshot(
         string ic, int count, byte countA, byte countB, byte rawA, byte rawB, string expectedFormat, string expectedMap)
     {
-        FirmwareFamilyResolutionDefinition family = Family(ic, count);
+        FirmwareFamilyResolutionDefinition family = Family();
         byte[] a = Tp(rawA, countA);
         byte[] b = Tp(rawB, countB);
 
@@ -117,7 +117,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [InlineData("mismatch", "AB_FORMAT_MISMATCH")]
     public void PrimaryDiscoveryFailsClosed(string mutation, string code)
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
+        FirmwareFamilyResolutionDefinition family = Family();
         byte[] a = Tp(0x97);
         if (mutation == "complement")
         {
@@ -154,7 +154,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     [Fact]
     public void PrimaryDiscoveryUsesCurrentCapturedBytesWithoutRetainingPreviousDecision()
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51951", 0);
+        FirmwareFamilyResolutionDefinition family = Family();
         byte[] a = Tp(0x97);
         byte[] b = Tp(0xA6);
         FirmwareBinInspectionArtifact[] captured = Artifacts(a, b);

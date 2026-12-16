@@ -6,7 +6,6 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Application.FlashMaps;
-using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -467,6 +466,27 @@ public sealed class AbCtrlRamAuthoringTests
         Assert.Equal("input.bank-reference.identity-mismatch", inspection.IssueCode);
     }
 
+    /// <summary>Bank-local placeholder findings identify the correct full Reference range.</summary>
+    [Fact]
+    public void BReferenceDiagnosticUsesOuterCoordinates()
+    {
+        (_, Dictionary<string, byte[]> bytes) = Inputs();
+        byte[] reference = bytes[CompositionSlotIds.ReplaceBase];
+        reference[0x3000] = 1;
+        reference[0x3001] = 2;
+        reference[0x43000] = reference[0x43001] = 0xFF;
+        // Synthetic obligation tests transport only, without changing admitted profile semantics.
+        CompiledComposition composition = AbCtrlRamRuntimeWiringTests.PrepareBankCapability(reference, AbCtrlRamBankSelection.Both,
+            extraValidation: CompiledValidationRequirements.RejectUniformInputRanges("uniform", CompiledValidationSeverity.Error,
+                "test.uniform", "reference-base", [new ByteRange(0x3000, 2)])).CompiledComposition;
+        CompiledInputArtifactInspectionResult result = CompiledInputArtifactInspectionService.Inspect(composition, "reference-base", reference);
+        Assert.True(result.BlocksBuild);
+        Assert.Equal("test.uniform", result.IssueCode);
+        Assert.Equal(new ByteRange(0x43000, 2), result.DiagnosticEvidence!.SourceRange);
+        Assert.Equal((byte)0xFF, result.DiagnosticEvidence.RepeatedByte);
+        Assert.Contains("b-bank", result.AdmissionIssue!.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>Adopting an asynchronously inspected batch retains its complete compiled AB draft.</summary>
     [Fact]
     public void BatchAdoptionRetainsCompiledDraft()
@@ -493,27 +513,6 @@ public sealed class AbCtrlRamAuthoringTests
         Assert.Equal(draft, result.Snapshot!.DraftState);
     }
 
-    /// <summary>Bank-local placeholder findings identify the correct full Reference range.</summary>
-    [Fact]
-    public void BReferenceDiagnosticUsesOuterCoordinates()
-    {
-        (_, Dictionary<string, byte[]> bytes) = Inputs();
-        byte[] reference = bytes[CompositionSlotIds.ReplaceBase];
-        reference[0x3000] = 1;
-        reference[0x3001] = 2;
-        reference[0x43000] = reference[0x43001] = 0xFF;
-        // Synthetic obligation tests transport only, without changing admitted profile semantics.
-        CompiledComposition composition = AbCtrlRamRuntimeWiringTests.Compile(reference, true, true,
-            extraTestValidation: CompiledValidationRequirements.RejectUniformInputRanges("uniform", CompiledValidationSeverity.Error,
-                "test.uniform", "reference-base", [new ByteRange(0x3000, 2)]));
-        CompiledInputArtifactInspectionResult result = CompiledInputArtifactInspectionService.Inspect(composition, "reference-base", reference);
-        Assert.True(result.BlocksBuild);
-        Assert.Equal("test.uniform", result.IssueCode);
-        Assert.Equal(new ByteRange(0x43000, 2), result.DiagnosticEvidence!.SourceRange);
-        Assert.Equal((byte)0xFF, result.DiagnosticEvidence.RepeatedByte);
-        Assert.Contains("b-bank", result.AdmissionIssue!.Message, StringComparison.Ordinal);
-    }
-
     /// <summary>Editing only a disabled bank is explicitly rejected without replacing accepted state.</summary>
     [Fact]
     public void UnselectedBankVersionTransitionIsExplicitlyRejected()
@@ -528,35 +527,6 @@ public sealed class AbCtrlRamAuthoringTests
         Assert.False(result.Succeeded);
         Assert.Equal("authoring.ctrlram.unselected-bank-version", Assert.Single(result.Issues).Code);
         Assert.Same(before, state.CurrentSnapshot);
-    }
-
-    /// <summary>A uniform warning must not populate the blocking TP admission channel.</summary>
-    [Fact]
-    public void PositiveCountTpUniformWarningRemainsNonBlocking()
-    {
-        (_, Dictionary<string, byte[]> inputs) = Inputs();
-        byte[] bytes = inputs[CompositionSlotIds.ReplaceBase][..0x40000];
-        bytes[0x3000] = bytes[0x3001] = 0xFF;
-        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(bytes, out FirmwareConfigMetadata metadata));
-        Assert.True(metadata.ChipNumber > 0);
-        TrustedProfileBundleCatalog catalog = V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
-            "nt51919-nt51929-nt51932-ab-merge", "69b6086976d6fe01b2320df4e41199734f72335578d36934d9bacf10387b59e1");
-        CompiledComposition original = catalog.Compile("nt51929-ab-merge", "0.4.0", "NT51929", ExperienceIds.AbMerge,
-            0x80000, null, [], selectedInputSlotIds: ["tp-a-input"]).CompiledComposition!;
-        V2CompiledCompositionDetails details = original.V2Details;
-        V2CompilationProvenance p = details.Provenance;
-        CompiledInputSpaceBinding binding = details.InputContract.SpaceBindings.Single(static binding => binding.SlotId == "tp-a-input");
-        var provenance = new V2CompilationProvenance(p.Bundle, p.ProfileEntry, p.Context, p.Promotion, p.ProfileEvidenceRefs,
-            [CompiledValidationRequirements.RejectUniformInputRanges("warning", CompiledValidationSeverity.Warning,
-                "test.uniform-warning", binding.AddressSpaceId, [new ByteRange(0x3000, 2)])], p.RequiredCapabilities);
-        var compiled = CompiledComposition.CreateV2(original.Plan,
-            new V2CompiledCompositionDetails(details.ProfileId, details.ProfileVersion, details.ExperienceId, details.CompositionKind,
-                provenance, details.InputContract, details.RegionAccessContract, details.OutputNamingRequirement, details.IcNumberInputMode));
-        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.Inspect(compiled, binding.AddressSpaceId, bytes);
-        Assert.Equal("test.uniform-warning", inspection.IssueCode);
-        Assert.Equal(CompiledInputArtifactInspectionSeverity.Warning, inspection.Severity);
-        Assert.False(inspection.BlocksBuild);
-        Assert.Null(inspection.AdmissionIssue);
     }
 
     private static async Task AssertMatchesLocalControlsAsync(string member, string number,

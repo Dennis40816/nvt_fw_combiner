@@ -23,29 +23,19 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
     internal static GeneralMergeAuthoringPlanResult PlanGeneralMergeDraft(
         ICanonicalCapabilityQuery catalog,
         string icId,
-        GeneralMergeV2CandidateRegistration? registration,
         GeneralMergeDraftState draft,
         IReadOnlyDictionary<string, long> observedFileLengths,
         ResolvedCapability? retainedCapability,
-        IBuiltInFirmwareSource firmwareSource)
+        IcBuiltInFirmwareSource firmwareSource)
     {
         GeneralMappingDraftState mappingDraft = draft.Mappings;
-        SavedRuleV2GeneralMergeAdmissionContext parent;
-        if (firmwareSource is IcBuiltInFirmwareSource ic)
+        BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext> result = firmwareSource.ReadGeneralMergeParent(icId);
+        if (result is BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Refused refused)
         {
-            BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext> result = ic.ReadGeneralMergeParent(icId);
-            if (result is BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Refused refused)
-            {
-                return new(null, null, refused.Refusal.Fact == "GeneralMerge.RoutePublication"
-                    ? [GeneralMergeMemberNotAdmitted(icId)] : result.GetIssues());
-            }
-            parent = result.Require();
+            return new(null, null, refused.Refusal.Fact == "GeneralMerge.RoutePublication"
+                ? [GeneralMergeMemberNotAdmitted(icId)] : result.GetIssues());
         }
-        else
-        {
-            ArgumentNullException.ThrowIfNull(registration);
-            parent = registration.Bundle.GetGeneralMergeSavedRuleAdmissionContext(registration.ProfileId);
-        }
+        SavedRuleV2GeneralMergeAdmissionContext parent = result.Require();
         GeneralTrustedParentResourcePolicy trustedParent =
             GeneralAuthoringAdmissionUseCase.CreateTrustedParentPolicy(
                 parent.ParentBinding.ProfileId,
@@ -106,11 +96,6 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
         {
             return compile is not BuiltInFirmwareSourceResult<CompiledComposition>.Available available
                 ? new(null, admission, NormalizeGeneralMergeV2Issues(compile.GetIssues()))
-                : registration is not null && !IsExpectedGeneralMergeV2Candidate(available.Value, registration)
-                ? new(null, admission, [new CompositionIssue(
-                    GeneralMergeV2CandidateCompilationUnexpected,
-                    "The selected Customized Merge V2 artifact does not match the candidate admission contract.",
-                    registration.ProfileId)])
                 : new(
                     new GeneralMergeAuthoringPlan(
                         mappingDraft,
@@ -125,20 +110,6 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
         {
             return new(null, admission, [new CompositionIssue(exception.Code, exception.Message, identity.RouteId)]);
         }
-    }
-
-    private static bool IsExpectedGeneralMergeV2Candidate(
-        CompiledComposition composition,
-        GeneralMergeV2CandidateRegistration registration)
-    {
-        return composition.Eligibility == CompiledCompositionEligibility.V2PlanCompiled &&
-               StringComparer.Ordinal.Equals(composition.V2Details.ProfileId, registration.ProfileId) &&
-               StringComparer.Ordinal.Equals(composition.V2Details.ProfileVersion, registration.ProfileVersion) &&
-               composition.V2Details.Provenance.Context is LogicalOutputV2CompilationContext context &&
-               composition.V2Details.Provenance.Promotion.Stage ==
-                   CompiledProfilePromotionStage.ExecutableCandidate &&
-               StringComparer.Ordinal.Equals(context.FamilyId, registration.FamilyId) &&
-               StringComparer.Ordinal.Equals(context.MemberId, registration.IcId);
     }
 
     private static CompositionIssue[] NormalizeGeneralMergeV2Issues(

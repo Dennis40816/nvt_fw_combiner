@@ -96,36 +96,6 @@ public sealed partial class NvtEndFlagTpInputTests
         Assert.Equal(IssueCodes(missingResult.Issues), IssueCodes(movedResult.Issues));
     }
 
-    /// <summary>
-    /// The retired DP Replace Reference locator resolves only the declared end flag: beside an extra marker it
-    /// resolves at 0x36000 with one match; with only a misplaced marker it has no match.
-    /// </summary>
-    [Theory]
-    [InlineData("51950-dp-256k", "NT51950", "nt51950-standard-merge-256k")]
-    [InlineData("51951-dp-512k", "NT51951", "nt51951-standard-merge-512k")]
-    public void RetiredDpReplaceReferenceLocatorReadsOnlyTheDeclaredEndFlag(string caseId, string icId, string mapId)
-    {
-        (_, _, byte[] reference) = ReadStandardCase(caseId);
-        FirmwareFamilyResolutionDefinition family = BuiltInV2BundleRegistry.All["nt51950-nt51951-standard-merge"]
-            .GetFirmwareFamily($"nt{icId[2..]}-standard-merge-dp-perspective", "0.8.0");
-        byte[] withExtraMarker = [.. reference];
-        Marker.CopyTo(withExtraMarker.AsSpan(CopiedTpMarker));
-
-        FirmwareMetadataStructureResolution resolved = ResolveDpReplaceReference(family, icId, mapId, withExtraMarker);
-
-        FirmwareResolvedMetadataStructure structure = Assert.IsType<FirmwareResolvedMetadataStructure>(resolved.Resolved);
-        Assert.Equal(BackupStart, structure.LocatorOutcome.ResolvedRange.Range.Start);
-        Assert.Equal(1, structure.LocatorOutcome.MarkerMatchCount);
-
-        byte[] misplacedOnly = [.. withExtraMarker];
-        misplacedOnly[EndFlagStart + 1] ^= 0xFF;
-        FirmwareMetadataStructureResolution rejected = ResolveDpReplaceReference(family, icId, mapId, misplacedOnly);
-
-        Assert.Null(rejected.Resolved);
-        Assert.Equal(FirmwareMetadataStructureResolutionFailure.MarkerCardinalityMismatch, rejected.Failure);
-        Assert.Equal(0, rejected.ObservedMarkerMatchCount);
-    }
-
     /// <summary>DP Replace stays retired for both members after the declared locator change.</summary>
     [Theory]
     [InlineData("NT51950")]
@@ -215,20 +185,6 @@ public sealed partial class NvtEndFlagTpInputTests
                 .Where(static token => token.TokenId != "date")
                 .Select(static token => (token.TokenId, token.Value, token.IsKnown)),
         ];
-    }
-
-    private static FirmwareMetadataStructureResolution ResolveDpReplaceReference(
-        FirmwareFamilyResolutionDefinition family, string icId, string mapId, byte[] reference)
-    {
-        return family.ResolveMetadataStructure(
-            mapId,
-            "firmware-config-dp-replace",
-            new FirmwareMapResolutionInputs(
-                icId,
-                ExperienceIds.DpReplace,
-                reference.LongLength,
-                requestedTopology: null,
-                [new FirmwareArtifactPayload("reference-base", reference)]));
     }
 
     private static string[] IssueCodes(IEnumerable<CompositionIssue> issues)

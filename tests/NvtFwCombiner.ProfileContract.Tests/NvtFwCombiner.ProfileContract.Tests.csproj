@@ -19,8 +19,6 @@
              Link="TrustedV2BundleTestDocuments.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\RuntimeReferenceReplaceTestDocuments.cs"
              Link="RuntimeReferenceReplaceTestDocuments.cs" />
-    <Compile Include="..\Shared\TrustedProfileBundleCatalogTestExtensions.cs"
-             Link="TrustedProfileBundleCatalogTestExtensions.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

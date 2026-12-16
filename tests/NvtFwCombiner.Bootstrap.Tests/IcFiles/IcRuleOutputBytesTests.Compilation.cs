@@ -9,7 +9,7 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -22,7 +22,7 @@ public sealed partial class IcRuleOutputBytesTests
         {
             return true;
         }
-        long capacity = product.Composition.V2Details.Provenance.ResolvedMap.CapacityBytes;
+        long capacity = product.Composition.V2Details.Provenance.PhysicalContext.CapacityBytes;
         if (catalog.Ics[seed.File].Layouts[seed.Layout].Size.Length != capacity)
         {
             return false;
@@ -45,13 +45,13 @@ public sealed partial class IcRuleOutputBytesTests
             facts[space] = IcFactValue.String("present");
             facts[space + ".length"] = IcFactValue.Integer(bytes.LongLength);
         }
-        if (product.Composition.V2Details.Provenance.Context is MapBoundV2CompilationContext physical &&
-            physical.ResolvedMap.TopologySelection is { } topology)
+        if (product.Composition.V2Details.Provenance.Context is IPhysicalCompilationContext physical &&
+            physical.TopologySelection is { } topology)
         {
             facts["ic-count"] = IcFactValue.Integer(topology.ChipCount);
         }
-        if (product.Composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext bankContext &&
-            bankContext.Banks[0].LocalComposition.V2Details.Provenance.ResolvedMap.TopologySelection is { } localTopology)
+        if (product.Composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } bankContext } &&
+            bankContext.Banks[0].LocalComposition.V2Details.Provenance.PhysicalContext.TopologySelection is { } localTopology)
         {
             facts["ic-count"] = IcFactValue.Integer(localTopology.ChipCount);
         }
@@ -83,7 +83,7 @@ public sealed partial class IcRuleOutputBytesTests
         }
         IcRuleSelection rule = ((IcFileResult<IcRuleSelection>.Success)selected).Value;
         Assert.Equal(seed.File, rule.Ic.SourcePath);
-        IcFileResult<IcCompiledRulePlan> result = product.Composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext bank
+        IcFileResult<IcCompiledRulePlan> result = product.Composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } bank }
             ? CompileBankCandidate(catalog, rule, product, bank, route.IcId)
             : IcRuleCompiler.Compile(catalog, rule, CompileRequest(catalog, rule, product.Composition, product.Bytes, route.IcId));
         return result is IcFileResult<IcCompiledRulePlan>.Success success ? success.Value
@@ -160,9 +160,9 @@ public sealed partial class IcRuleOutputBytesTests
     }
 
     private static IcFileResult<IcCompiledRulePlan> CompileBankCandidate(IcRuleCatalog catalog, IcRuleSelection rule,
-        PreparedProduct product, RuntimeReferenceBankReplaceV2CompilationContext bank, string icId)
+        PreparedProduct product, IReferenceBankCompilationContext bank, string icId)
     {
-        int count = bank.Banks[0].LocalComposition.V2Details.Provenance.ResolvedMap.TopologySelection?.ChipCount
+        int count = bank.Banks[0].LocalComposition.V2Details.Provenance.PhysicalContext.TopologySelection?.ChipCount
             ?? throw new InvalidDataException("Bank-local product has no declared topology.");
         TopologySelection topology = new(count, count == 1 ? "single" : "cascade", TopologySelectionSource.Requested, "baseline-recipe");
         ImmutableArray<IcResolvedInput> inputs = [.. product.Composition.V2Details.InputContract.SpaceBindings

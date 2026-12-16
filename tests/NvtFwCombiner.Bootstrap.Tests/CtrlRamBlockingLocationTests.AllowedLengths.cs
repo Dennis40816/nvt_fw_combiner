@@ -104,9 +104,14 @@ public sealed partial class CtrlRamBlockingLocationTests
 
     private sealed class ReferenceLengthRefusalSource(BuiltInFirmwareSourceRefusal refusal) : IBuiltInFirmwareSource
     {
-        private readonly V2BuiltInFirmwareSource _source = new();
+        private readonly IBuiltInFirmwareSource _source = CompositionHostServices.CreateBuiltInFirmwareSource();
 
         public BuiltInProfileAdmission? Current => _source.Current;
+
+        public bool HasCtrlRamBranch(LegacyCombinerPostbuildCommandPlan plan)
+        {
+            return _source.HasCtrlRamBranch(plan);
+        }
 
         public BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute> ReadCtrlRamRoute(
             LegacyCombinerPostbuildCommandPlan plan, long referenceLength)
@@ -170,11 +175,6 @@ public sealed partial class CtrlRamBlockingLocationTests
         public BuiltInFirmwareSourceResult<TpFlashMapProfile> ReadTpFlashMap(string icId, string? commonFwVersion)
         {
             return _source.ReadTpFlashMap(icId, commonFwVersion);
-        }
-
-        public BuiltInFirmwareSourceResult<CtrlRamV2Route> ReadCtrlRamRoute(CtrlRamV2RouteKey key)
-        {
-            return _source.ReadCtrlRamRoute(key);
         }
 
         public BuiltInFirmwareSourceResult<ExternalCombinerInvocationProfile> ReadExternalInvocation(string processorId)

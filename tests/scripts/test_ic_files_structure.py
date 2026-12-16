@@ -1054,7 +1054,6 @@ def test_invalid_imported_file_fails_without_writes(
 def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> None:
-    # A short clone root keeps the longest copied profile path below the Windows limit.
     clone = tmp_path_factory.mktemp("ic")
     for name in (
         "check_ic_files.py",
@@ -1074,14 +1073,12 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         "ic_files_structure_refs.json",
         "ic_files_routes.json",
         "ic_files_ab_invocations.json",
+        "ic_files_v2_frozen.json",
     ):
         destination = clone / "scripts" / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(REPOSITORY / "scripts" / name, destination)
     shutil.copytree(IC_FILES, clone / "profiles/ic-files")
-    refs = json.loads(
-        (clone / "scripts/ic_files_structure_refs.json").read_text(encoding="utf-8")
-    )
     for relative in (
         "docs/contracts/canonical-capability-policy-v1.json",
         *(path.relative_to(REPOSITORY).as_posix()
@@ -1090,9 +1087,7 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         "profiles/built-in/ctrlram-postbuild-v2/catalog.json",
         # The checker reads the V2 bank identity literals from this owner.
         "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs",
-        *refs["generalMergeProfiles"].values(),
-        *(path.relative_to(REPOSITORY).as_posix()
-          for path in (REPOSITORY / "profiles/built-in").rglob("*.json")),
+        "profiles/built-in/ctrlram-postbuild-v2/flash-map.json",
     ):
         destination = clone / relative
         destination.parent.mkdir(parents=True, exist_ok=True)

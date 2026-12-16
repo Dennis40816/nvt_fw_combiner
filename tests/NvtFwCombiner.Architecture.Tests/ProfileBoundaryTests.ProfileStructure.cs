@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text.Json;
 
 namespace NvtFwCombiner.Architecture.Tests;
 
@@ -165,59 +163,6 @@ public sealed partial class ProfileBoundaryTests
         Assert.DoesNotContain("CompositionProfileSlotCardinality", bootstrap, StringComparison.Ordinal);
     }
 
-    /// <summary>Validation-only profile fields cannot survive as a fourth stored semantic form.</summary>
-    [Fact]
-    public void NormalizedProfilesDiscardValidationOnlyPolicyState()
-    {
-        string header = ReadText(
-            "src/NvtFwCombiner.Domain/Composition/CompositionProfileHeader.cs");
-        string processor = ReadText(
-            "src/NvtFwCombiner.Domain/Composition/CompositionProfileProcessor.cs");
-
-        Assert.DoesNotContain("CompositionProfileTopologyAuthoring", header, StringComparison.Ordinal);
-        Assert.DoesNotContain("Audience { get; }", header, StringComparison.Ordinal);
-        Assert.DoesNotContain("DisplayNameKey { get; }", header, StringComparison.Ordinal);
-        Assert.DoesNotContain("CompositionProfileProcessorFailurePolicy", processor, StringComparison.Ordinal);
-        Assert.DoesNotContain("CompositionProfileProcessorAuthority", processor, StringComparison.Ordinal);
-        Assert.DoesNotContain("internal abstract CompositionProfileProcessorPurpose", processor, StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "internal abstract CompositionProfileIntegrityDisposition",
-            processor,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("ContractVersion { get; }", processor, StringComparison.Ordinal);
-        Assert.DoesNotContain("CalculationSetId { get; }", processor, StringComparison.Ordinal);
-        Assert.DoesNotContain("EvidenceRef { get; }", processor, StringComparison.Ordinal);
-    }
-
-    /// <summary>Output naming is constructed once as the Domain-owned canonical requirement.</summary>
-    [Fact]
-    public void NormalizedOutputNamingUsesDomainCanonicalDefinition()
-    {
-        string definition = ReadText(
-            "src/NvtFwCombiner.Domain/Composition/CompositionProfileDefinition.cs");
-        string processor = ReadText(
-            "src/NvtFwCombiner.Domain/Composition/CompositionProfileProcessor.cs");
-        string lowering = ReadText(
-            "src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.ContractLowering.cs");
-
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Profiles",
-            "V2",
-            "CompositionProfileDefinition.OutputNaming.cs")));
-        Assert.DoesNotContain(
-            "internal sealed class CompositionProfileOutput",
-            processor,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "internal sealed record CompositionProfileOutputTokenRequirement",
-            processor,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("LowerOutputNaming", lowering, StringComparison.Ordinal);
-        Assert.Contains("CompiledOutputNamingRequirement Output", definition, StringComparison.Ordinal);
-    }
-
     /// <summary>Zero-caller Domain compatibility policy and resolution helpers cannot return.</summary>
     [Fact]
     public void DeadDomainProfileCompatibilitySurfaceStaysDeleted()
@@ -236,7 +181,6 @@ public sealed partial class ProfileBoundaryTests
     [Fact]
     public void LegacyTypedProfileModelsStayDeleted()
     {
-        string v2Registration = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs");
 
         Assert.False(File.Exists(Path.Combine(
             Root.FullName,
@@ -265,10 +209,9 @@ public sealed partial class ProfileBoundaryTests
             "src",
             "NvtFwCombiner.Profiles",
             "BuiltInReplaceProfiles.DpPerspective.cs")));
-        Assert.Contains("BuiltInV2Registration", v2Registration, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies production Standard Merge facts live only in V2 bundles and registrations.</summary>
+    /// <summary>Retired C# Standard Merge declarations cannot return beside the IC source.</summary>
     [Fact]
     public void StandardMergeRetiresLegacyCSharpProfiles()
     {
@@ -293,13 +236,11 @@ public sealed partial class ProfileBoundaryTests
             "src",
             "NvtFwCombiner.Profiles",
             "SyntheticCompositionProfiles.cs")));
-        string registration = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs");
         Assert.False(File.Exists(Path.Combine(
             Root.FullName,
             "tests",
             "NvtFwCombiner.TestSupport",
             "SyntheticStandardMergeProfile.cs")));
-        Assert.Contains("BuiltInV2Registration", registration, StringComparison.Ordinal);
     }
 
     /// <summary>Guards AB display and naming against reintroducing IC- or metadata-specific C# layout routing.</summary>
@@ -341,27 +282,6 @@ public sealed partial class ProfileBoundaryTests
         Assert.Contains("AbMergeTopologyAdmission.AssessAcceptedPair(", topologyValidation, StringComparison.Ordinal);
         Assert.Contains("AbMergeTopologyAdmission.AssessCommonAcceptedPair(", formatAdmission, StringComparison.Ordinal);
 
-        foreach (string profilePath in new[]
-                 {
-                     "profiles/built-in/nt51919-nt51929-nt51932-ab-merge/profiles/nt51919-ab-merge.json",
-                     "profiles/built-in/nt51919-nt51929-nt51932-ab-merge/profiles/nt51929-ab-merge.json",
-                     "profiles/built-in/nt51919-nt51929-nt51932-ab-merge/profiles/nt51932-ab-merge.json",
-                     "profiles/built-in/nt51950-ab-merge/profiles/nt51950-ab-merge.json",
-                     "profiles/built-in/nt51950-ab-merge/profiles/nt51951-ab-merge.json",
-                 })
-        {
-            using var profile = JsonDocument.Parse(ReadText(profilePath));
-            string[] requiredRegions =
-            [
-                .. profile.RootElement.GetProperty("mapBinding").GetProperty("requiredRegionIds")
-                    .EnumerateArray()
-                    .Select(static item => item.GetString() ?? throw new InvalidOperationException(
-                        "AB profile mapBinding.requiredRegionIds cannot contain null.")),
-            ];
-
-            Assert.Contains("a-cmi-dp-version", requiredRegions, StringComparer.Ordinal);
-            Assert.Contains("b-cmi-dp-version", requiredRegions, StringComparer.Ordinal);
-        }
     }
 
     /// <summary>Locks ADR 0035 to the canonical 950/951 relocation and import ownership.</summary>
@@ -396,161 +316,11 @@ public sealed partial class ProfileBoundaryTests
         Assert.DoesNotContain("all three TPB relocations", adr, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies package admission is one explicit, hash-closed data index.</summary>
-    [Fact]
-    public void BuiltInBundleMaterializationUsesPackageTrustIndex()
-    {
-        string project = string.Concat(
-            ReadText("src/NvtFwCombiner.Bootstrap/NvtFwCombiner.Bootstrap.csproj"),
-            ReadText("eng/profile-bundle-materializer/NvtFwCombiner.ProfileBundleMaterializer.targets"));
-        string builtInRoot = Path.Combine(Root.FullName, "profiles", "built-in");
-        using var index = JsonDocument.Parse(
-            ReadText("profiles/built-in/package-trust-index.json"));
-        JsonElement[] bundles = [.. index.RootElement.GetProperty("bundles").EnumerateArray()];
-        string[] indexedDirectories =
-        [
-            .. bundles
-                .Select(static bundle => bundle.GetProperty("bundleDirectory").GetString()!)
-                .Order(StringComparer.Ordinal),
-        ];
-        string[] sourceDirectories =
-        [
-            .. Directory.EnumerateDirectories(builtInRoot)
-                .Where(static directory => File.Exists(Path.Combine(directory, "profile-bundle.json")))
-                .Select(Path.GetFileName)
-                .Order(StringComparer.Ordinal)!,
-        ];
-
-        Assert.Equal("1.5", index.RootElement.GetProperty("schemaVersion").GetString());
-        Assert.Equal(sourceDirectories, indexedDirectories);
-        Assert.All(bundles, bundle =>
-        {
-            string directory = bundle.GetProperty("bundleDirectory").GetString()!;
-            string contentHash = bundle.GetProperty("contentHash").GetString()!;
-            JsonElement materialization = bundle.GetProperty("materialization");
-            using var manifest = JsonDocument.Parse(
-                ReadText($"profiles/built-in/{directory}/profile-bundle.json"));
-
-            Assert.DoesNotContain('/', directory);
-            Assert.DoesNotContain('\\', directory);
-            Assert.DoesNotContain("..", directory, StringComparison.Ordinal);
-            Assert.Equal(64, contentHash.Length);
-            Assert.All(contentHash, static character =>
-                Assert.True(character is (>= '0' and <= '9') or (>= 'a' and <= 'f')));
-            Assert.Equal(
-                bundle.GetProperty("bundleSchemaVersion").GetString(),
-                manifest.RootElement.GetProperty("schemaVersion").GetString());
-            Assert.Equal(
-                bundle.GetProperty("bundleVersion").GetString(),
-                manifest.RootElement.GetProperty("bundleVersion").GetString());
-            Assert.True(File.Exists(Path.Combine(
-                Root.FullName,
-                "docs",
-                "contracts",
-                materialization.GetProperty("compositionProfileSchemaFile").GetString()!)));
-            Assert.True(File.Exists(Path.Combine(
-                Root.FullName,
-                "docs",
-                "contracts",
-                materialization.GetProperty("firmwareFamilySchemaFile").GetString()!)));
-        });
-
-        Assert.Contains("LoadProfileBundleTrustIndex", project, StringComparison.Ordinal);
-        Assert.Contains("package-trust-index.json", project, StringComparison.Ordinal);
-        Assert.Contains(
-            "$(BuiltInProfileSourceRoot)\\%(BuiltInProfileBundle.Identity)\\**\\*",
-            project,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "Exclude=\"$(BuiltInProfileSourceRoot)\\%(BuiltInProfileBundle.Identity)\\schemas\\**\\*\"",
-            project,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("<BuiltInProfileBundle Include=", project, StringComparison.Ordinal);
-        Assert.DoesNotContain("**\\profile-bundle.json", project, StringComparison.Ordinal);
-        Assert.DoesNotContain("ProfileSchemaSourceRoot", project, StringComparison.Ordinal);
-    }
-
-    /// <summary>Verifies each approved canonical family reuse is explicit and hash-closed.</summary>
-    [Fact]
-    public void CandidateBundlesMaterializeOnlyApprovedCanonicalFirmwareFamilies()
-    {
-        using var index = JsonDocument.Parse(
-            ReadText("profiles/built-in/package-trust-index.json"));
-        JsonElement[] bundles = [.. index.RootElement.GetProperty("bundles").EnumerateArray()];
-        (string Bundle, string Source, string Destination)[] expected =
-        [
-            ("nt51917-nt51927-customized-merge-logical-candidate", "nt51927-standard-merge/families/nt51927-nt51928.json", "families/nt51927-nt51928.json"),
-            ("nt51928-customized-merge-logical-candidate", "nt51927-standard-merge/families/nt51927-nt51928.json", "families/nt51927-nt51928.json"),
-            ("nt51923-nt51926-customized-merge-logical-candidate", "nt51923-standard-merge/families/nt51923-nt51926.json", "families/nt51923-nt51926.json"),
-            ("nt51950-nt51951-customized-merge-logical-candidate", "nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json", "families/nt51950-nt51951-dp-perspective.json"),
-            ("nt51917-ctrlram-replace-alias-candidate", "nt51927-ctrlram-replace-candidate/families/nt51927-ctrlram-replace.json", "families/nt51927-ctrlram-replace.json"),
-        ];
-        JsonElement[] canonicalEntries =
-        [
-            .. bundles.Where(static bundle =>
-                bundle.GetProperty("materialization")
-                    .TryGetProperty("canonicalFirmwareFamily", out _)),
-        ];
-
-        Assert.Equal(expected.Length, canonicalEntries.Length);
-        foreach ((string bundleId, string source, string destination) in expected)
-        {
-            JsonElement bundle = Assert.Single(
-                bundles,
-                candidate => StringComparer.Ordinal.Equals(
-                    candidate.GetProperty("bundleDirectory").GetString(),
-                    bundleId));
-            JsonElement canonical = bundle
-                .GetProperty("materialization")
-                .GetProperty("canonicalFirmwareFamily");
-            Assert.Equal(source, canonical.GetProperty("source").GetString());
-            Assert.Equal(destination, canonical.GetProperty("destination").GetString());
-
-            string sourcePath = Path.Combine(
-                Root.FullName,
-                "profiles",
-                "built-in",
-                source.Replace('/', Path.DirectorySeparatorChar));
-            string destinationPath = Path.Combine(
-                Root.FullName,
-                "profiles",
-                "built-in",
-                bundleId,
-                destination.Replace('/', Path.DirectorySeparatorChar));
-            Assert.True(File.Exists(sourcePath));
-            Assert.False(File.Exists(destinationPath));
-
-            using var manifest = JsonDocument.Parse(
-                ReadText($"profiles/built-in/{bundleId}/profile-bundle.json"));
-            JsonElement familyEntry = Assert.Single(
-                manifest.RootElement.GetProperty("entries").EnumerateArray(),
-                entry => StringComparer.Ordinal.Equals(
-                    entry.GetProperty("path").GetString(),
-                    destination));
-            Assert.Equal(
-                familyEntry.GetProperty("contentHash").GetString(),
-                Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(sourcePath))).ToLowerInvariant());
-        }
-
-        string project = ReadText(
-            "eng/profile-bundle-materializer/NvtFwCombiner.ProfileBundleMaterializer.targets");
-        Assert.Contains("Built-in profile canonical firmware-family metadata must declare both source and destination", project, StringComparison.Ordinal);
-        Assert.Contains("Built-in profile canonical firmware-family source escapes the approved source root", project, StringComparison.Ordinal);
-        Assert.Contains("Built-in profile canonical firmware-family destination escapes the bundle families root", project, StringComparison.Ordinal);
-        Assert.Contains("Built-in profile canonical firmware-family source is missing", project, StringComparison.Ordinal);
-        Assert.Contains("Built-in profile canonical firmware-family destination collides", project, StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "CanonicalFirmwareFamily",
-            ReadText("src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundleLoader.cs"),
-            StringComparison.Ordinal);
-    }
-
-    /// <summary>Verifies retired DP Perspective C# facts cannot become a second oracle beside trusted V2 plans.</summary>
+    /// <summary>Verifies retired DP Perspective C# facts cannot become a second oracle beside IC declarations.</summary>
     [Fact]
     public void DpPerspectiveFactsStayOwnedByTrustedV2Profiles()
     {
-        string registration = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/CanonicalFullImageMetadataInventory.cs");
+        string registration = ReadInfrastructureCompositionSources();
         string display = string.Concat(
             ReadText("src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutProjector.cs"),
             ReadText("src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutProjector.Banks.cs"));
@@ -561,8 +331,6 @@ public sealed partial class ProfileBoundaryTests
             "NvtFwCombiner.Profiles",
             "DpPerspectiveCatalog.cs")));
         Assert.DoesNotContain("BuiltInReplaceProfiles", registration, StringComparison.Ordinal);
-        Assert.Contains("bundle.MetadataProviderFamilies.SelectMany(owner.CreateFullImageMetadataPlans)",
-            registration, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(Root.FullName,
             "src/NvtFwCombiner.Application/Authoring/DpReplaceAuthoringExperience.cs")));
         Assert.Contains("plan.OrderedOperations", display, StringComparison.Ordinal);
@@ -595,16 +363,9 @@ public sealed partial class ProfileBoundaryTests
             "docs/contracts/firmware-family-v1.1-tp-header.schema.json");
         string productionFamilyJson = string.Join(
             Environment.NewLine,
-            Directory.EnumerateFiles(
-                    Path.Combine(Root.FullName, "profiles", "built-in"),
-                    "*.json",
-                    SearchOption.AllDirectories)
-                .Where(static path =>
-                    path.Contains(
-                        $"{Path.DirectorySeparatorChar}families{Path.DirectorySeparatorChar}",
-                        StringComparison.Ordinal))
+            Directory.EnumerateFiles(Path.Combine(Root.FullName, "profiles", "ic-files"), "*.yaml", SearchOption.AllDirectories)
                 .Order(StringComparer.Ordinal)
-                .Select(File.ReadAllText));
+                .Select(File.ReadAllText)).Replace("\\\"", "\"", StringComparison.Ordinal);
 
         Assert.Contains(
             "FirmwarePerfectFamilyRelationshipDocument",
@@ -638,14 +399,9 @@ public sealed partial class ProfileBoundaryTests
             "FirmwareTpSharedFamilyRelationshipDocument",
             contract + normalizer,
             StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "\"relationshipKind\": \"initial-code-shared-family\"",
-            relationshipSchema + tpHeaderSchema + productionFamilyJson,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "\"relationshipKind\": \"tp-shared-family\"",
-            relationshipSchema + tpHeaderSchema + productionFamilyJson,
-            StringComparison.Ordinal);
+        Assert.DoesNotMatch(
+            "\"relationshipKind\"\\s*:\\s*\"(?:initial-code-shared-family|tp-shared-family)\"",
+            relationshipSchema + tpHeaderSchema + productionFamilyJson);
         Assert.DoesNotContain(
             "\"sharedRegionIds\"",
             relationshipSchema + tpHeaderSchema + productionFamilyJson,

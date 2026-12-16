@@ -181,7 +181,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.True(prepared.Succeeded);
         CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         Assert.Null(proposal.Confirmation!.Format);
-        Assert.Equal(prepared.Snapshot!.ExactCapability!.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId,
+        Assert.Equal(prepared.Snapshot!.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId,
             proposal.Confirmation.FlashMap!.MapId);
         Assert.Equal("Common", proposal.Confirmation.FlashMap.DisplayName);
         Assert.Equal(0x80000, proposal.Confirmation.OutputLengthBytes);
@@ -1222,7 +1222,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.NotNull(prepared.Snapshot?.ExactCapability);
         CompiledComposition composition = prepared.Snapshot.ExactCapability.CompiledComposition;
         Assert.Equal(expectedProfile, composition.V2Details.ProfileId);
-        Assert.Equal(expectedMap, composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+        Assert.Equal(expectedMap, composition.V2Details.Provenance.PhysicalContext.MapId);
         (AbMergeFormatSelection? selection, IReadOnlyList<CompositionIssue> issues) =
             await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).AssessAcceptedFormatAsync(prepared.Snapshot,
                 TestContext.Current.CancellationToken);

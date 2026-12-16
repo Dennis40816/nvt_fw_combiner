@@ -1,9 +1,8 @@
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Golden migration evidence for canonical V2 Standard Merge families.</summary>
+/// <summary>Owner-approved Golden evidence for IC Standard Merge families.</summary>
 public sealed class CanonicalV2StandardMergeGoldenTests
 {
     /// <summary>Two direct NT51929 cases cannot be selected without an explicit case id.</summary>
@@ -27,43 +26,31 @@ public sealed class CanonicalV2StandardMergeGoldenTests
         Assert.Equal("51929", goldenCase.GetProperty("ic").GetString());
     }
 
-    /// <summary>Verifies every family member declares the V2 copy plan and produces owner-approved reference bytes.</summary>
+    /// <summary>Verifies every family member declares the IC copy plan and produces owner-approved reference bytes.</summary>
     [Theory]
-    [InlineData("nt51929-standard-merge", "10428e02b26e3b11492abc36e4cd56fa84576eff5f2f02e9738f3c2638cd4eb5", "NT51919", "nt51919-standard-merge-gen-flash-alias", "51929", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x6000, true, false, "nt51929-gen-flash")]
-    [InlineData("nt51929-standard-merge", "10428e02b26e3b11492abc36e4cd56fa84576eff5f2f02e9738f3c2638cd4eb5", "NT51929", "nt51929-standard-merge-gen-flash", "51929", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x6000, false, false, "nt51929-gen-flash")]
-    [InlineData("nt51929-standard-merge", "10428e02b26e3b11492abc36e4cd56fa84576eff5f2f02e9738f3c2638cd4eb5", "NT51932", "nt51932-standard-merge-gen-flash", "51932", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x6000, false, false, "nt51932-gen-flash")]
-    [InlineData("nt51923-standard-merge", "4d1b570c9488c2df2e7124bbb48dde7da39669aa2ea68ad3d9e8349039a2d703", "NT51923", "nt51923-standard-merge-gen-flash", "51923", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x40000, false, false, "nt51923-gen-flash")]
-    [InlineData("nt51923-standard-merge", "4d1b570c9488c2df2e7124bbb48dde7da39669aa2ea68ad3d9e8349039a2d703", "NT51926", "nt51926-standard-merge-gen-flash", "51926", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x40000, false, false, "nt51926-gen-flash")]
-    [InlineData("nt51927-standard-merge", "e82c360843bc6d6d8cc154e22d680c2145fb086999043e884836ad8bf9b9c656", "NT51917", "nt51917-standard-merge-gen-flash-alias", "51927", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x40000, false, false, "nt51927-gen-flash")]
-    [InlineData("nt51927-standard-merge", "e82c360843bc6d6d8cc154e22d680c2145fb086999043e884836ad8bf9b9c656", "NT51927", "nt51927-standard-merge-gen-flash", "51927", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x40000, false, false, "nt51927-gen-flash")]
-    [InlineData("nt51928-standard-merge", "e7f4fa034e59cefa80f438e8633862cd7975687d9ae4b07fd48555c6150dc386", "NT51928", "nt51928-standard-merge-gen-flash", "51927", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x40000, false, false, "nt51927-gen-flash")]
-    [InlineData("nt51928-standard-merge", "e7f4fa034e59cefa80f438e8633862cd7975687d9ae4b07fd48555c6150dc386", "NT51928", "nt51928-standard-merge-gen-flash", "51928", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x40000, false, true, "nt51928-gen-flash")]
+    [InlineData("NT51919", "nt51919-standard-merge-gen-flash-alias", "51929", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x6000, false, "nt51929-gen-flash")]
+    [InlineData("NT51929", "nt51929-standard-merge-gen-flash", "51929", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x6000, false, "nt51929-gen-flash")]
+    [InlineData("NT51932", "nt51932-standard-merge-gen-flash", "51932", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x6000, false, "nt51932-gen-flash")]
+    [InlineData("NT51923", "nt51923-standard-merge-gen-flash", "51923", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x40000, false, "nt51923-gen-flash")]
+    [InlineData("NT51926", "nt51926-standard-merge-gen-flash", "51926", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x40000, false, "nt51926-gen-flash")]
+    [InlineData("NT51917", "nt51917-standard-merge-gen-flash-alias", "51927", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x40000, false, "nt51927-gen-flash")]
+    [InlineData("NT51927", "nt51927-standard-merge-gen-flash", "51927", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x40000, false, "nt51927-gen-flash")]
+    [InlineData("NT51928", "nt51928-standard-merge-gen-flash", "51927", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x40000, false, "nt51927-gen-flash")]
+    [InlineData("NT51928", "nt51928-standard-merge-gen-flash", "51928", "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin", 0x40000, true, "nt51928-gen-flash")]
     public async Task TrustedV2BundleMatchesDeclaredPlanAndOwnerApprovedGoldenBytes(
-        string bundleDirectory,
-        string bundleContentHash,
         string icId,
         string profileId,
         string referenceIc,
         string expectedOutputFileName,
         int expectedDpSourceLength,
-        bool expectsRegionSetAlias,
         bool expectsLdc, string caseId)
     {
-        CompiledComposition v2 = V2StandardMergeGoldenTestSupport.CompileV2(
-            V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(bundleDirectory, bundleContentHash),
-            profileId,
-            icId switch
-            {
-                "NT51917" or "NT51919" or "NT51929" or "NT51932" => "0.7.0",
-                "NT51927" => "0.8.1",
-                "NT51928" => "0.9.1",
-                _ => "0.6.0",
-            },
-            icId,
-            requestedMapCapacity: icId == "NT51928" ? expectsLdc ? 0x80000 : 0x40000 : null,
-            selectedInputSlotIds: expectsLdc
-                ? [CompositionAddressSpaceIds.LdcInput]
-                : null);
+        long? capacity = icId == "NT51928" ? expectsLdc ? 0x80000 : 0x40000 : null;
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(icId, capacity,
+            expectsLdc ? [CompositionAddressSpaceIds.LdcInput] : null,
+            out CompiledComposition? compiled, out _, out IReadOnlyList<CompositionIssue> issues));
+        Assert.Empty(issues);
+        CompiledComposition v2 = Assert.IsType<CompiledComposition>(compiled);
 
         Assert.Equal(profileId, v2.V2Details.ProfileId);
         Assert.Equal(icId, v2.V2Details.Provenance.Context.MemberId);
@@ -73,7 +60,10 @@ public sealed class CanonicalV2StandardMergeGoldenTests
         {
             AssertNt51928LdcInputContract(v2);
         }
-        AssertRegionSetProvenance(v2, expectsRegionSetAlias);
+        IcPhysicalMapCompilationContext physical = Assert.IsType<IcPhysicalMapCompilationContext>(v2.V2Details.Provenance.Context);
+        Assert.Equal(icId, physical.MemberId);
+        Assert.Equal(v2.Plan.OutputInitialization.Capacity, physical.Geometry.CapacityBytes);
+        Assert.NotEmpty(physical.Geometry.Regions);
 
         System.Text.Json.JsonElement goldenCase = V2StandardMergeGoldenTestSupport.ReadGoldenCase(referenceIc, caseId);
         Dictionary<string, byte[]> inputs = V2StandardMergeGoldenTestSupport.ReadInputs(goldenCase.GetProperty("inputs"));
@@ -85,55 +75,6 @@ public sealed class CanonicalV2StandardMergeGoldenTests
             result,
             v2,
             expectedOutput);
-    }
-
-    private static void AssertRegionSetProvenance(CompiledComposition composition, bool expectsAlias)
-    {
-        V2CompiledCompositionDetails details = Assert.IsType<V2CompiledCompositionDetails>(composition.V2Details);
-        FirmwareFactProvenance[] regionSetProvenance =
-        [
-            .. details.Provenance.ResolvedMap.FactProvenance.Where(static candidate =>
-                candidate.EffectiveKey.FactKind == FirmwareFactKind.RegionSet),
-        ];
-        Assert.NotEmpty(regionSetProvenance);
-        if (expectsAlias)
-        {
-            FirmwareFactProvenance provenance = Assert.Single(
-                regionSetProvenance,
-                static candidate => candidate.AliasChain.Count != 0);
-            Assert.All(
-                regionSetProvenance.Where(static candidate =>
-                    candidate.AliasChain.Count == 0),
-                AssertDirectProvenance);
-            (string EffectiveMapId, string EffectiveFactId, string SourceMemberId, string SourceMapId, string SourceFactId, string AliasId) = composition.V2Details.Provenance.Context.MemberId switch
-            {
-                "NT51919" => (
-                    "nt51919-standard-merge-256k",
-                    "nt51919-standard-merge-flash",
-                    "NT51929",
-                    "nt51929-standard-merge-256k",
-                    "nt51929-nt51932-standard-merge-flash",
-                    "nt51919-standard-merge-region-set-alias"),
-                _ => throw new Xunit.Sdk.XunitException($"Unexpected region-set alias for {composition.V2Details.Provenance.Context.MemberId}."),
-            };
-
-            Assert.Equal(composition.V2Details.Provenance.Context.MemberId, provenance.EffectiveKey.MemberId);
-            Assert.Equal(EffectiveMapId, provenance.EffectiveKey.MapId);
-            Assert.Equal(EffectiveFactId, provenance.EffectiveKey.FactId);
-            Assert.Equal(SourceMemberId, provenance.DirectSourceKey.MemberId);
-            Assert.Equal(SourceMapId, provenance.DirectSourceKey.MapId);
-            Assert.Equal(SourceFactId, provenance.DirectSourceKey.FactId);
-            Assert.Equal(AliasId, Assert.Single(provenance.AliasChain).AliasId);
-            return;
-        }
-
-        Assert.All(regionSetProvenance, AssertDirectProvenance);
-    }
-
-    private static void AssertDirectProvenance(FirmwareFactProvenance provenance)
-    {
-        Assert.Empty(provenance.AliasChain);
-        Assert.Equal(provenance.EffectiveKey, provenance.DirectSourceKey);
     }
 
     private static void AssertNormalDpInputContract(

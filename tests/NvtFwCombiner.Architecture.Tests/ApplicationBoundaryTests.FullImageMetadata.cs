@@ -6,7 +6,7 @@ public sealed partial class ApplicationBoundaryTests
     [Fact]
     public void FullImageMetadataReusesCanonicalOwnersWithoutDpExecution()
     {
-        string inventory = ReadText("src/NvtFwCombiner.Infrastructure/Composition/CanonicalFullImageMetadataInventory.cs");
+        string inventory = ReadText("src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Metadata.cs");
         string authority = ReadText("src/NvtFwCombiner.Application/Composition/FirmwareMetadataPlanAuthority.cs");
         string source = ReadText("src/NvtFwCombiner.Application/Capabilities/CanonicalCapabilityCatalogSource.cs");
         string resolver = ReadText("src/NvtFwCombiner.Domain/Firmware/FirmwareFamilyResolutionDefinition.MetadataResolution.cs");

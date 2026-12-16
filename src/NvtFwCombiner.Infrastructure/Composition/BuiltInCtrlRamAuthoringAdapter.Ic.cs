@@ -2,20 +2,14 @@
 
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
-using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class BuiltInCtrlRamAuthoringAdapter
 {
-    internal static MetadataPlanDefinition CreateCtrlRamReportMetadataPlan(CtrlRamV2Route route)
-    {
-        return route.ReportMetadataPlan;
-    }
-
     private static V2RuntimeReferenceReplaceCompileRequest CreateCompileRequest(
         CtrlRamReplaceRunContext context, TopologySelection topology, FirmwareArtifactPayload referencePayload,
         V2RuntimeReferenceReplaceSourceEnvelope? sourceEnvelope = null)

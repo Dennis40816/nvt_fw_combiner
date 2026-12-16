@@ -4,19 +4,16 @@ using System.Text.Json.Nodes;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Exercises the selected inspection source in a fresh host with an unloadable V2 registry.</summary>
+/// <summary>Exercises the selected IC inspection source in a fresh executable host.</summary>
 public sealed class IcBaseInspectionSourceIsolationTests
 {
-    /// <summary>Every Base end-flag query succeeds independently of the removed V2 trust index.</summary>
+    /// <summary>Every Base end-flag query retains its exact declared resolution in a fresh host.</summary>
     [Fact]
-    public async Task BaseEndFlagInspectionSurvivesUnavailableV2Registry()
+    public async Task BaseEndFlagInspectionRetainsAllDeclaredResolutionsInFreshHost()
     {
         using CatalogProbeCopy copy = new();
-        File.Delete(copy.IndexPath);
-
         JsonNode result = await copy.RunAsync("ic-base-inspection");
 
-        Assert.True(result["v2Refused"]!.GetValue<bool>());
         JsonObject expected = JsonNode.Parse("""
             {
               "NT51917": {"succeeded":true,"legacy":false,"space":"flash","start":217084,"length":4},

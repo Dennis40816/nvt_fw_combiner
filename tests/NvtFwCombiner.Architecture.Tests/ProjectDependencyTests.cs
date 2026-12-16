@@ -52,7 +52,6 @@ public sealed partial class ProjectDependencyTests
             [
                 "NvtFwCombiner.Application",
                 "NvtFwCombiner.Infrastructure",
-                "NvtFwCombiner.PrebuiltProfileCatalogGenerator",
                 "NvtFwCombiner.VersionManagement.Application",
                 "NvtFwCombiner.VersionManagement.Infrastructure",
             ],

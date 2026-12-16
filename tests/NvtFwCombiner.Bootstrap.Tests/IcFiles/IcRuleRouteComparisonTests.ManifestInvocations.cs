@@ -24,59 +24,9 @@ public sealed partial class IcRuleRouteComparisonTests
         return rows;
     }
 
-    /// <summary>Gets each partial-family Replace route with A, B and Both selected.</summary>
-    public static TheoryData<string, string, string> PartialAbReplaceRows()
-    {
-        TheoryData<string, string, string> rows = [];
-        string[] banks = ["a", "b", "both"];
-        foreach (IcRuleInventoryRoute route in ManifestRoutes().Where(static route =>
-            route.Workflow.Contains("AB Replace", StringComparison.Ordinal)))
-        {
-            string binding = Assert.Single(route.Selections.Select(static row => row.Binding).Distinct(StringComparer.Ordinal));
-            foreach (string bank in banks)
-            {
-                rows.Add(route.RouteId, binding, bank);
-            }
-        }
-
-        Assert.Equal(12, rows.Count);
-        return rows;
-    }
-
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group05
     {
-        /// <summary>Compares initializations, spaces, ordered operations, scalars, processor contracts and naming.</summary>
-        [Theory]
-        [MemberData(nameof(PartialAbMergeRows), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public void PartialAbMergeEqualsProductPlan(string routeId, string binding, bool includeLdc)
-        {
-            IcRuleCatalog catalog = Comparison.Products.Catalog;
-            (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = ManifestRow(routeId, binding, includeLdc);
-            IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
-                IcRuleSelector.Select(catalog, route.IcId, binding, inventory.Facts)).Value;
-
-            IcRuleRouteComparisonResult result = Comparison.CompareAbMerge(catalog, Comparison.RouteIdentity(routeId), rule);
-
-            Assert.True(result.Compared && result.Status == "PASS", result.Detail);
-        }
-
-        /// <summary>Compares the full captured-reference plan for every bank selection without executing a tool.</summary>
-        [Theory]
-        [MemberData(nameof(PartialAbReplaceRows), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public void PartialAbReplaceEqualsProductPlan(string routeId, string binding, string banks)
-        {
-            IcRuleCatalog catalog = Comparison.Products.Catalog;
-            (IcRuleInventoryRoute route, IcRuleInventorySelection inventory) = ManifestRow(routeId, binding);
-            IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
-                catalog, route.IcId, binding, inventory.Facts.SetItem("setting.banks", IcFactValue.String(banks)))).Value;
-
-            IcRuleRouteComparisonResult result = Comparison.CompareBankReplace(catalog, Comparison.RouteIdentity(routeId), rule);
-
-            // No direct AB Replace Golden exists for these four routes. Complete
-            // plan equality and synthetic preservation tests do not certify bytes.
-            Assert.True(result.Compared && result.Status == "PASS", result.Detail);
-        }
 
         /// <summary>An unknown command has no closed-catalog resolution and yields the exact typed reason.</summary>
         [Fact]

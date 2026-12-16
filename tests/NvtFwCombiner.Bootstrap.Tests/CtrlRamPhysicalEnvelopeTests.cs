@@ -56,7 +56,7 @@ public sealed class CtrlRamPhysicalEnvelopeTests
             .GetDiscoveryDisplayFromAcceptedBase(ic, "cascade", bytes["replace-base"]);
         CtrlRamRegion diff = Assert.Single(display.Regions, region => region.Role == CtrlRamRegionRole.DiffDlm);
         CompiledComposition composition = session.ExactCapability!.CompiledComposition;
-        FirmwareRegion canonical = composition.V2Details.Provenance.ResolvedMap.ImageMap.Regions.Single(region => region.RegionId == "diff-ctrlram");
+        FirmwareRegion canonical = composition.V2Details.Provenance.PhysicalContext.Geometry.Regions.Single(region => region.RegionId == "diff-ctrlram");
         Assert.Equal(canonical.Range.Start, diff.Start);
         Assert.Equal(canonical.Range.Length, diff.Length);
         MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(session.ExactCapability, session, composition, display.Regions);

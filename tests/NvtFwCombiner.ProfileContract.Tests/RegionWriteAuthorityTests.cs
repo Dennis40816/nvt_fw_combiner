@@ -22,9 +22,7 @@ public sealed class RegionWriteAuthorityTests
         CompiledRegionAccessRequirement childRule = new(hidden.RegionId, RegionAccessKind.Hidden,
             "Protected prefix", [], [parent, hidden]);
         FirmwareRegion[] regions = [parent, hidden, writable];
-        ResolvedRegionAccessRule[] rules = [new(parent, rootRule), new(hidden, childRule)];
         LoweredRegionAccess access = new(new CompiledRegionAccessContract([rootRule, childRule], []),
-            rules.ToDictionary(static rule => rule.Region.RegionId, StringComparer.Ordinal),
             regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal));
         List<CompositionIssue> issues = [];
 

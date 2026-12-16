@@ -1,8 +1,4 @@
-using System.Globalization;
-using System.Text;
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Infrastructure.ExternalTools;
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -48,74 +44,11 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     // routes, full-image plans, disclosure, selector and certification are unchanged.
     // PrebuiltProfileCatalogEquivalenceTests.AssertPinned pins the same published digest.
     // A change here is a published catalog change and needs its own review.
-    private const string PinnedSha256 = CanonicalCapabilityCatalogMigrationTests.V2PublicationSha256;
-    private const int PinnedLength = CanonicalCapabilityCatalogMigrationTests.V2PublicationLength;
+
     private const int SequentialReloads = 5;
     private const int ConcurrentLoads = 4;
 
-    private static readonly (string Name, int Length, string Sha256)[] PinnedSections =
-        CanonicalCapabilityCatalogMigrationTests.V2PublicationSections;
-
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(1);
-
-    /// <summary>The production source publishes exactly the pinned catalog snapshot.</summary>
-    [Fact]
-    public void ProductionSourcePublishesThePinnedSnapshot()
-    {
-        CanonicalCapabilityCatalog catalog = new(
-            CanonicalCapabilityCatalogMigrationTests.CreateV2CatalogSource());
-
-        CanonicalCapabilityCatalogSnapshot snapshot =
-            ReloadSucceeded(catalog, TestContext.Current.CancellationToken);
-
-        AssertPinned(CanonicalCatalogSnapshotDigest.Create(snapshot), "production source");
-    }
-
-    /// <summary>Sequential and concurrent reloads of one catalog republish the same snapshot content.</summary>
-    [Fact]
-    public async Task SequentialAndConcurrentReloadsRepublishThePinnedSnapshot()
-    {
-        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-        List<CanonicalCapabilityCatalogSnapshot> published = await LoadRepeatedSnapshotsAsync(
-            CanonicalCapabilityCatalogMigrationTests.CreateV2CatalogSource, cancellationToken);
-
-        Assert.Equal(
-            published.Count,
-            published.Select(static snapshot => snapshot.ResolutionToken).Distinct().Count());
-        for (int index = 0; index < published.Count; index++)
-        {
-            AssertPinned(
-                CanonicalCatalogSnapshotDigest.Create(published[index]),
-                FormattableString.Invariant($"reload {index + 1} of {published.Count}"));
-        }
-    }
-
-    /// <summary>Independent catalogs loading at the same time in one process publish the same content.</summary>
-    [Fact]
-    public async Task IndependentCatalogsLoadedInParallelPublishThePinnedSnapshot()
-    {
-        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-        CanonicalCapabilityCatalogSnapshot[] snapshots = await LoadIndependentSnapshotsAsync(
-            CanonicalCapabilityCatalogMigrationTests.CreateV2CatalogSource, cancellationToken);
-
-        for (int index = 0; index < snapshots.Length; index++)
-        {
-            AssertPinned(
-                CanonicalCatalogSnapshotDigest.Create(snapshots[index]),
-                FormattableString.Invariant($"parallel catalog {index + 1} of {snapshots.Length}"));
-        }
-    }
-
-    /// <summary>A fresh product host graph loads through its startup loader to the same content.</summary>
-    [Fact]
-    public async Task FreshHostGraphPublishesThePinnedSnapshot()
-    {
-        CompositionHostServices host = await CanonicalCapabilityCatalogMigrationTests.CreateV2HostAsync(
-            new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
-            IsolatedLocalState.CreateDirectory(), TestContext.Current.CancellationToken);
-        CanonicalCapabilityCatalogSnapshot snapshot = await LoadFreshHostSnapshotAsync(host);
-        AssertPinned(CanonicalCatalogSnapshotDigest.Create(snapshot), "fresh host graph");
-    }
 
     private static async Task<List<CanonicalCapabilityCatalogSnapshot>> LoadRepeatedSnapshotsAsync(
         Func<ICanonicalCapabilityCatalogSource> createSource, CancellationToken cancellationToken)
@@ -195,48 +128,6 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
                 TaskScheduler.Default)),
         ];
         return await Task.WhenAll(tasks);
-    }
-
-    private static void AssertPinned(CanonicalCatalogSnapshotDigest digest, string context)
-    {
-        if (StringComparer.Ordinal.Equals(digest.Sha256, PinnedSha256))
-        {
-            return;
-        }
-
-        StringBuilder message = new();
-        _ = message
-            .AppendLine(CultureInfo.InvariantCulture, $"The published catalog snapshot changed ({context}).")
-            .AppendLine(CultureInfo.InvariantCulture, $"pinned sha256 {PinnedSha256}, length {PinnedLength}")
-            .AppendLine(CultureInfo.InvariantCulture, $"actual sha256 {digest.Sha256}, length {digest.Text.Length}");
-        int offset = 0;
-        foreach (CanonicalCatalogDigestSection actual in digest.Sections)
-        {
-            (string Name, int Length, string Sha256)[] pinned =
-            [
-                .. PinnedSections.Where(section => StringComparer.Ordinal.Equals(section.Name, actual.Name)),
-            ];
-            bool changed = pinned.Length != 1 ||
-                pinned[0].Length != actual.Length ||
-                !StringComparer.Ordinal.Equals(pinned[0].Sha256, actual.Sha256);
-            string expected = pinned.Length == 1
-                ? FormattableString.Invariant($"length {pinned[0].Length}, sha256 {pinned[0].Sha256}")
-                : "not pinned";
-            string marker = changed ? " CHANGED" : string.Empty;
-            _ = message.AppendLine(
-                CultureInfo.InvariantCulture,
-                $"section {actual.Name}: length {actual.Length}, sha256 {actual.Sha256} (pinned {expected}){marker}");
-            int end = offset + actual.Length;
-            if (changed)
-            {
-                TestContext.Current.TestOutputHelper?.WriteLine(digest.Text[offset..end]);
-            }
-
-            offset = end;
-        }
-
-        _ = message.AppendLine("The canonical text of each changed section is in the test output.");
-        Assert.Fail(message.ToString());
     }
 
     private static string DescribeIssues(IReadOnlyList<CapabilityCatalogIssue> issues)

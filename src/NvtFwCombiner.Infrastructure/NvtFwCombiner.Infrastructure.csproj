@@ -19,12 +19,6 @@
       Include="..\..\docs\contracts\event-buffer-format-configuration-v1.schema.json"
       LogicalName="NvtFwCombiner.Infrastructure.Contracts.Schemas.event-buffer-format-configuration-v1.schema.json" />
     <EmbeddedResource
-      Include="..\..\docs\contracts\profile-bundle-v1.schema.json"
-      LogicalName="NvtFwCombiner.Infrastructure.Bundles.Schemas.profile-bundle-v1.schema.json" />
-    <EmbeddedResource
-      Include="..\..\docs\contracts\profile-bundle-package-trust-index-v1.schema.json"
-      LogicalName="NvtFwCombiner.Infrastructure.Bundles.Schemas.profile-bundle-package-trust-index-v1.schema.json" />
-    <EmbeddedResource
       Include="..\..\docs\contracts\saved-composition-rule-v2.schema.json"
       LogicalName="NvtFwCombiner.Infrastructure.Contracts.Schemas.saved-composition-rule-v2.schema.json" />
     <Content
@@ -45,7 +39,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="NvtFwCombiner.Infrastructure.Tests" />
-    <InternalsVisibleTo Include="NvtFwCombiner.PrebuiltProfileCatalogGenerator" />
     <InternalsVisibleTo Include="NvtFwCombiner.Bootstrap" />
     <InternalsVisibleTo Include="NvtFwCombiner.Bootstrap.Tests" />
     <InternalsVisibleTo Include="NvtFwCombiner.CatalogProbe" />
@@ -53,6 +46,5 @@
     <InternalsVisibleTo Include="NvtFwCombiner.TestSupport" />
     <InternalsVisibleTo Include="NvtFwCombiner.UiSmoke.Tests" />
   </ItemGroup>
-  <Import Project="..\..\eng\prebuilt-profile-catalog\NvtFwCombiner.ProfileAdmissionIdentity.targets" />
   <Import Project="..\..\eng\ic-tree\NvtFwCombiner.BuiltInIcTree.targets" />
 </Project>

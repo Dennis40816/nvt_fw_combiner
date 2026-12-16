@@ -1,80 +1,91 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests.MemoryLayout;
 
-/// <summary>Reuses the trusted built-in registrations and compiler without private firmware or execution.</summary>
+/// <summary>Uses the published IC compiler and metadata owners for memory-layout fixtures.</summary>
 internal static class BuiltInCompositionTestProfiles
 {
-    /// <summary>Compiles the requested existing Standard Merge fixture and its canonical metadata plan.</summary>
     internal static (CompiledComposition Composition, MetadataPlanDefinition MetadataPlan) StandardMerge(string icId = "NT51923")
     {
-        BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.StandardMergeByIc[icId];
-        registration.TryCompile(262144, out CompiledComposition? composition, out IReadOnlyList<CompositionIssue> issues);
-        CompiledComposition accepted = RequireComposition(composition, issues);
-        return (accepted, registration.CreateMetadataPlan(accepted));
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(icId, 262144, null,
+            out CompiledComposition? composition, out ResolvedCapability? capability, out IReadOnlyList<CompositionIssue> issues));
+        Assert.Empty(issues);
+        CompiledComposition accepted = Assert.IsType<CompiledComposition>(composition);
+        CompiledComposition projection = accepted.Eligibility == CompiledCompositionEligibility.V2RuntimeExecutable
+            ? CompiledComposition.CreateV2RuntimeExecutable(accepted.Plan, accepted.V2Details)
+            : CompiledComposition.CreateV2(accepted.Plan, accepted.V2Details);
+        return (projection, Assert.IsType<ResolvedCapability>(capability).MetadataPlan.Definition);
     }
 
-    /// <summary>Compiles an exact existing AB layout registration without reading firmware files.</summary>
     internal static (CompiledComposition Composition, MetadataPlanDefinition MetadataPlan) AbMerge(
         string icId, string mapVariantSetId, long capacity, int topologyCount = 0, bool dummy = false)
     {
-        BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.FindAbMergeRegistration(icId, mapVariantSetId)
-            ?? throw new InvalidOperationException("The requested built-in AB fixture is missing.");
-        TopologySelection? topology = topologyCount == 0 ? null : new(topologyCount,
-            topologyCount == 1 ? "single" : "cascade", TopologySelectionSource.Requested, "number-selector");
-        string[] selected = dummy ? ["tp-a-input", "tp-b-input"] : ["dp-ab-input", "tp-a-input", "tp-b-input"];
-        registration.TryCompile(capacity, topology, selected,
-            out CompiledComposition? composition, out IReadOnlyList<CompositionIssue> issues);
-        CompiledComposition accepted = RequireComposition(composition, issues);
-        return (accepted, registration.CreateMetadataPlan(accepted));
+        CanonicalCompiledRoute compiled = BootstrapTestHost.CompileAbDeclaration(icId, topologyCount, capacity, dummy);
+        Assert.Contains(BootstrapTestHost.Canonical.Catalog.GetCurrentSnapshot().DynamicRoutes,
+            route => route.Identity.IcId == icId && route.Identity.MapVariant == mapVariantSetId);
+        Assert.Equal(capacity, compiled.Composition.Plan.OutputInitialization.Capacity);
+        return (compiled.Composition, compiled.MetadataPlan);
     }
 
-    /// <summary>Compiles the existing NT51923 single-chip CtrlRAM profile with one synthetic mapping.</summary>
     internal static (CompiledComposition Composition, MetadataPlanDefinition MetadataPlan) CtrlRamReplace()
     {
-        CtrlRamV2Route route = CtrlRamV2RouteRegistry.All.SingleOrDefault(static route =>
-            route.Key.IcId == "NT51923" && route.Key.Branch ==
-                NvtFwCombiner.Application.ExternalTools.LegacyCombinerPostbuildBranch.SingleChip)
-            ?? throw new InvalidOperationException("The built-in NT51923 single-chip fixture is missing.");
-        BuiltInV2Bundle bundle = BuiltInV2BundleRegistry.All[route.BundleId];
-        IReadOnlyList<FirmwareImageMap> maps = bundle.GetMapVariants(route.ProfileId, route.ProfileVersion,
-            route.Key.IcId, ExperienceIds.CtrlRamReplace, out IReadOnlyList<CompositionIssue> issues);
-        FirmwareImageMap map = maps.SingleOrDefault(static map => map.CapacityBytes == 0x3C000)
-            ?? throw new InvalidOperationException(string.Join(", ", issues.Select(static issue => issue.Message)));
-        FirmwareRegion target = map.Regions.First(static region => region.RegionId == "normal-ctrlram");
+        LegacyCombinerPostbuildProfile profile = Assert.Single(BuiltInPostbuildProfileCatalog.GetProfiles("NT51923"));
+        LegacyCombinerPostbuildPlanSelector selector = Assert.Single(profile.PlanSelectors,
+            static candidate => candidate.Branch == LegacyCombinerPostbuildBranch.SingleChip);
+        FirmwareFamilyResolutionDefinition family = BootstrapTestHost.ReadMetadataFamily("nt51923-ctrlram-replace");
+        FirmwareImageMap map = Assert.Single(family.ImageMaps,
+            static candidate => candidate.MapId == "nt51923-ctrlram-fw141-single-tp-work-240k");
+        FirmwareRegion target = Assert.Single(map.Regions, static region => region.RegionId == "normal-ctrlram");
         byte[] reference = new byte[checked((int)map.CapacityBytes)];
-        // Same synthetic count and NVT envelope used by the existing plan-closure fixture.
-        reference[23] = 1;
-        reference[0x0FFD] = 0x4E;
-        reference[0x0FFE] = 0x56;
-        reference[0x0FFF] = 0x54;
-        V2CompositionPlanCompileResult result = bundle.CompileRuntimeReferenceReplace(
-            route.ProfileId, route.ProfileVersion, route.Key.IcId, ExperienceIds.CtrlRamReplace,
-            new TopologySelection(1, "single", TopologySelectionSource.Requested, "number-selector"),
-            [new FirmwareArtifactPayload("reference-base", reference)],
-            new V2RuntimeReferenceReplaceCompileRequest(
-                [
-                    new V2ExplicitMappingInputBinding("reference-base", "reference-base", map.CapacityBytes),
-                    new V2ExplicitMappingInputBinding("ctrlram-source-1", "ctrlram-source", 1),
-                ],
+        FirmwareNvtEndFlag endFlag = Assert.IsType<FirmwareNvtEndFlag>(family.ResolveNvtEndFlag(map.MapId).EndFlag);
+        int marker = checked((int)endFlag.Position.Range.Start);
+        int backup = checked(marker + (int)FirmwareNvtEndFlag.BackupStartOffsetFromMarker);
+        reference[backup + FirmwareConfigLayout.FirmwareVersionOffset] = 0x80;
+        reference[backup + FirmwareConfigLayout.FirmwareVersionBarOffset] = 0x7F;
+        reference[backup + FirmwareConfigLayout.ChipNumberOffset] = 1;
+        reference[backup + FirmwareConfigLayout.CommonFwMajorVersionOffset] = 1;
+        reference[backup + FirmwareConfigLayout.CommonFwMinorVersionOffset] = 4;
+        reference[backup + FirmwareConfigLayout.CommonFwAdditionalVersionOffset] = 1;
+        FirmwareNvtEndFlag.MarkerBytes.CopyTo(reference.AsSpan(marker));
+        LegacyCombinerPostbuildCommandPlan command = profile.ResolvePlan(selector, 1);
+        BuiltInCtrlRamRoute route = CompositionHostServices.CreateBuiltInFirmwareSource().ReadCtrlRamRoute(
+            command, reference.Length).Require();
+        CompiledComposition compiled = route.Compile(new TopologySelection(1, "single", TopologySelectionSource.Requested, "number-selector"),
+            new FirmwareArtifactPayload("reference-base", reference), new V2RuntimeReferenceReplaceCompileRequest(
+                [new V2ExplicitMappingInputBinding("reference-base", "reference-base", map.CapacityBytes),
+                    new V2ExplicitMappingInputBinding("ctrlram-source-1", "ctrlram-source", 1)],
                 [new ExplicitMapping("replace-ctrlram-byte", 1, ExplicitMappingOperationKind.ReplaceRange,
                     "ctrlram-source-1", new ByteRange(0, 1), CompositionAddressSpaceIds.OutputImage,
                     new ByteRange(target.Range.Start, 1), OverlapPolicy.Reject, 1,
-                    "Synthetic memory-layout fixture mapping")]));
-        CompiledComposition accepted = RequireComposition(result.CompiledComposition, result.Issues);
-        return (accepted, bundle.CreateMetadataPlan(route.ProfileId, route.ProfileVersion, accepted));
+                    "Synthetic memory-layout fixture mapping")], processorProtocolPlan: command.ProtocolPlan)).Require();
+        return (compiled, route.ReportMetadataPlan);
     }
 
-    private static CompiledComposition RequireComposition(CompiledComposition? composition,
-        IReadOnlyList<CompositionIssue> issues)
+    internal static FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap ReadFixtureMetadataMap(CompiledComposition composition)
     {
-        return composition is not null && issues.Count == 0
-            ? composition
-            : throw new InvalidOperationException(string.Join(", ", issues.Select(static issue => issue.Message)));
+        if (composition.V2Details.Provenance.RetainedResolvedMap is { } retained)
+        {
+            return retained;
+        }
+        IPhysicalCompilationContext physical = composition.V2Details.Provenance.PhysicalContext;
+        FirmwareImageMap metadataMap = Assert.IsType<FirmwareImageMap>(
+            Assert.IsType<IcPhysicalMapCompilationContext>(physical).MetadataMap);
+        IcBuiltInFirmwareSource source = Assert.IsType<IcBuiltInFirmwareSource>(BootstrapTestHost.Services.FirmwareAdmissionStatus);
+        FirmwareFamilyResolutionDefinition family = Assert.Single(source.ReadMetadataFamilies().Require(),
+            item => item.Family.ImageMaps.Any(map => ReferenceEquals(map, metadataMap))).Family;
+        FirmwareMapResolutionResult result = family.ResolveLayoutTemplateWithinForProfile(
+            new FirmwareMapResolutionInputs(physical.MemberId, physical.ModeId, physical.CapacityBytes,
+                physical.TopologySelection, []), physical.MapId,
+            new HashSet<string>(StringComparer.Ordinal) { physical.MapId }, new HashSet<string>(StringComparer.Ordinal));
+        return Assert.IsType<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>(result.ResolvedMap);
     }
 }

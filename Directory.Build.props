@@ -56,7 +56,6 @@
       '$(MSBuildProjectName)' == 'NvtFwCombiner.Launcher' or
       '$(MSBuildProjectName)' == 'NvtFwCombiner.LauncherBootstrap' or
       '$(MSBuildProjectName)' == 'NvtFwCombiner.Platform' or
-      '$(MSBuildProjectName)' == 'NvtFwCombiner.PrebuiltProfileCatalogGenerator' or
       '$(MSBuildProjectName)' == 'NvtFwCombiner.Presentation.Avalonia' or
       '$(MSBuildProjectName)' == 'NvtFwCombiner.Profiles' or
       '$(MSBuildProjectName)' == 'NvtFwCombiner.ReadyProbe' or

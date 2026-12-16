@@ -3,7 +3,7 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -44,13 +44,13 @@ internal static partial class IcContractProjector
                 metadataMap: physical.ResolvedMap!.ImageMap,
                 capturedArtifacts: physical.CapturedArtifacts, resolvedMap: physical.ResolvedMap);
             V2CompiledCompositionDetails local = banks[0].LocalComposition.V2Details;
-            V2CompilationProvenance provenance = new(identity, context, V2CompositionPlanCompiler.CreateBankReferencePromotion(),
+            V2CompilationProvenance provenance = new(identity, context, BankReferenceAdmission.CreateBankReferencePromotion(),
                 layoutProfile.EvidenceRefs, banks.SelectMany(bank => bank.LocalComposition.V2Details.Provenance.ValidationRequirements
                     .Select(validation => new CompiledBankScopedValidation(bank, validation))), []);
             CompiledInputContract inputs = new(local.InputContract.Slots.Select(slot =>
                 slot.ArtifactClass == CompiledInputArtifactClass.ReferenceImage
                     ? slot.ResolveCompositeReferenceCapacity(reference.LengthBytes) : slot), local.InputContract.SpaceBindings);
-            return new IcFileResult<CompiledComposition>.Success(V2CompositionPlanCompiler.MaterializeComposition(plan,
+            return new IcFileResult<CompiledComposition>.Success(CompositionOperationAdmission.MaterializeComposition(plan,
                 new V2CompiledCompositionDetails(profileId, profileVersion, ExperienceIds.CtrlRamReplace,
                     CompositionKind.Replace, provenance, inputs, layout.V2Details.RegionAccessContract, local.OutputNamingRequirement,
                     local.IcNumberInputMode, ab: layout.V2Details.Ab)));

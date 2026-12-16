@@ -1,12 +1,10 @@
-// Copyright (c) 2026 Dennis Liu. All rights reserved.
+// Copyright (c) 2026. All rights reserved.
 
-using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Requires equality and typed negative coverage for the remaining non-finalizer routes.</summary>
+/// <summary>Retains typed current IC required-input and relocation refusals.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
     /// <summary>Gets the exact route selections owned by this correction.</summary>
@@ -17,40 +15,9 @@ public sealed partial class IcRuleRouteComparisonTests
         { "NT51932", "nt51932-ab-merge-512k-ab-merge-ic-count1" },
     };
 
-    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    /// <summary>Runs required-input safety cases through the shared fixture.</summary>
     public sealed partial class Group04
     {
-        /// <summary>Every corrected route must compare its complete product and IC plan contracts.</summary>
-        [Theory]
-        [MemberData(nameof(CorrectedFourCases), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public void CorrectedFourRouteMatchesProductPlan(string icId, string layoutId)
-        {
-            (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection(icId, layoutId);
-            IcRuleCatalog catalog = Comparison.Products.Catalog;
-
-            IcRuleRouteComparisonResult comparison = Comparison.CompareSelection(catalog, Comparison.RouteIdentity(route.RouteId), route, seed);
-
-            Assert.True(comparison.Compared, comparison.Detail);
-            Assert.True(comparison.Status == "PASS", comparison.Detail);
-        }
-
-        /// <summary>A changed output naming fact produces DIFF on each of the same compiler paths.</summary>
-        [Theory]
-        [MemberData(nameof(CorrectedFourCases), MemberType = typeof(IcRuleRouteComparisonTests))]
-        public void CorrectedFourRouteDetectsChangedFact(string icId, string layoutId)
-        {
-            (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection(icId, layoutId);
-            IcRuleCatalog catalog = Comparison.Products.Catalog;
-            IcRuleSelection rule = SelectInventoryRule(catalog, route, seed);
-            rule = rule with { Naming = rule.Naming with { Template = rule.Naming.Template + ".changed" } };
-
-            IcRuleRouteComparisonResult comparison = Comparison.CompareCorrectedRule(catalog, route, rule);
-
-            Assert.True(comparison.Compared, comparison.Detail);
-            Assert.Equal("DIFF", comparison.Status);
-            Assert.Contains("naming", comparison.Detail, StringComparison.Ordinal);
-        }
-
         /// <summary>Removing a required input fact fails closed with the typed MissingFact result on every route.</summary>
         [Theory]
         [MemberData(nameof(CorrectedFourCases), MemberType = typeof(IcRuleRouteComparisonTests))]
@@ -59,7 +26,7 @@ public sealed partial class IcRuleRouteComparisonTests
             (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection(icId, layoutId);
             IcRuleCatalog catalog = Comparison.Products.Catalog;
             IcRuleSelection rule = SelectInventoryRule(catalog, route, seed);
-            IcRuleCompileRequest request = Comparison.CorrectedFourRequest(route, rule);
+            IcRuleCompileRequest request = AbEnvelopeRequest(catalog, rule, checked((int)rule.Layout.Size.Length!.Value));
             string slot = rule.Plan.UsesInputs.First(slot => rule.Layout.Inputs[slot].Required);
             request = request with { Inputs = [.. request.Inputs.Where(input => input.SlotId != slot)] };
 
@@ -68,33 +35,6 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Equal(IcFileErrorCode.MissingFact, error.Code);
             Assert.Equal(slot, error.Subject);
-        }
-
-        /// <summary>AB bank transforms retain the declared addend authority rather than matching only its number.</summary>
-        [Theory]
-        [InlineData("NT51919")]
-        [InlineData("NT51929")]
-        [InlineData("NT51932")]
-        public void AbMergeDetectsChangedAddendAuthority(string icId)
-        {
-            ArgumentNullException.ThrowIfNull(icId);
-            (IcRuleInventoryRoute route, IcRuleInventorySelection seed) =
-                InventorySelection(icId, icId.ToLowerInvariant() + "-ab-merge-512k-ab-merge-ic-count1");
-            IcRuleCatalog catalog = Comparison.Products.Catalog;
-            IcRuleSelection rule = SelectInventoryRule(catalog, route, seed);
-            IcStep transform = rule.Plan.Steps.First(static step => step.Kind == IcStepKind.Transform);
-            rule = rule with
-            {
-                Plan = rule.Plan with
-                {
-                    Steps = rule.Plan.Steps.Replace(transform, transform with { AddendSource = ScalarTransformAddendSource.Fixed }),
-                },
-            };
-
-            IcRuleRouteComparisonResult comparison = Comparison.CompareCorrectedRule(catalog, route, rule);
-
-            Assert.Equal("DIFF", comparison.Status);
-            Assert.Contains("scalarTransform.addendSource.kind", comparison.Detail, StringComparison.Ordinal);
         }
 
         /// <summary>AB bank transforms cannot lose the source fact and silently become a fixed addend.</summary>
@@ -109,7 +49,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 InventorySelection(icId, icId.ToLowerInvariant() + "-ab-merge-512k-ab-merge-ic-count1");
             IcRuleCatalog catalog = Comparison.Products.Catalog;
             IcRuleSelection rule = SelectInventoryRule(catalog, route, seed);
-            IcRuleCompileRequest request = Comparison.CorrectedFourRequest(route, rule);
+            IcRuleCompileRequest request = AbEnvelopeRequest(catalog, rule, checked((int)rule.Layout.Size.Length!.Value));
             IcStep transform = rule.Plan.Steps.First(static step => step.Kind == IcStepKind.Transform);
             rule = rule with { Plan = rule.Plan with { Steps = rule.Plan.Steps.Replace(transform, transform with { AddendSource = null }) } };
 
@@ -132,7 +72,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 InventorySelection(icId, icId.ToLowerInvariant() + "-ab-merge-512k-ab-merge-ic-count1");
             IcRuleCatalog catalog = Comparison.Products.Catalog;
             IcRuleSelection rule = SelectInventoryRule(catalog, route, seed);
-            IcRuleCompileRequest request = Comparison.CorrectedFourRequest(route, rule);
+            IcRuleCompileRequest request = AbEnvelopeRequest(catalog, rule, checked((int)rule.Layout.Size.Length!.Value));
             IcResolvedInput dp = request.Inputs.First(static input => input.SlotId == "dp-ab-input");
             request = request with { Inputs = request.Inputs.Replace(dp, dp with { Length = dp.Length + 1 }) };
 
@@ -143,26 +83,9 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(dp.BindingId, error.Subject);
         }
     }
-
     private static IcRuleSelection SelectInventoryRule(IcRuleCatalog catalog, IcRuleInventoryRoute route, IcRuleInventorySelection seed)
     {
         return Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, route.IcId, seed.Binding, seed.Facts)).Value;
     }
-
-    private IcRuleRouteComparisonResult CompareCorrectedRule(IcRuleCatalog catalog, IcRuleInventoryRoute route, IcRuleSelection rule)
-    {
-        CapabilityRouteIdentity identity = RouteIdentity(route.RouteId);
-        return CompareAbMerge(catalog, identity, rule);
-    }
-
-    private IcRuleCompileRequest CorrectedFourRequest(IcRuleInventoryRoute route, IcRuleSelection rule)
-    {
-        CapabilityRouteIdentity identity = RouteIdentity(route.RouteId);
-        CompiledComposition existing = CompileSelectedAb(identity, rule);
-        return new IcRuleCompileRequest([.. existing.Plan.AddressSpaces
-            .Where(static space => space.Mutability == AddressSpaceMutability.Immutable)
-            .Select(static space => new IcResolvedInput(space.AddressSpaceId, space.AddressSpaceId, space.Length))], [], []);
-    }
-
 }

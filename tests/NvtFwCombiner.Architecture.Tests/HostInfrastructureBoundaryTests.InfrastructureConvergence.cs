@@ -46,66 +46,12 @@ public sealed partial class HostInfrastructureBoundaryTests
     {
         string validator = ReadText(
             "src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundleSchemaValidator.cs");
-        string manifestSchema = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundleManifestSchema.cs");
-        string trustIndexSchema = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundlePackageTrustIndexSchema.cs");
         string savedRuleSchema = ReadText(
             "src/NvtFwCombiner.Infrastructure/Contracts/SavedCompositionRuleV2Schema.cs");
 
         Assert.Contains("internal static JsonSchema LoadEmbeddedSchema(", validator, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static JsonSchema LoadSchema()", manifestSchema, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static JsonSchema LoadSchema()", trustIndexSchema, StringComparison.Ordinal);
         Assert.DoesNotContain("private static JsonSchema LoadSchema()", savedRuleSchema, StringComparison.Ordinal);
-        Assert.Contains("ProfileBundleSchemaValidator.LoadEmbeddedSchema(", manifestSchema, StringComparison.Ordinal);
-        Assert.Contains("ProfileBundleSchemaValidator.LoadEmbeddedSchema(", trustIndexSchema, StringComparison.Ordinal);
         Assert.Contains("ProfileBundleSchemaValidator.LoadEmbeddedSchema(", savedRuleSchema, StringComparison.Ordinal);
     }
 
-    /// <summary>Bundle snapshots keep only state consumed after construction.</summary>
-    [Fact]
-    public void InfrastructureConvergenceRemovesConstructionOnlyBundleState()
-    {
-        string manifest = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundleManifest.cs");
-        string trustIndex = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundlePackageTrustIndex.cs");
-        string projection = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Bundles/TrustedProfileBundleDocumentProjection.cs");
-        string entrySnapshots = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundleEntrySnapshotCollection.cs");
-        string loader = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundleLoader.cs");
-
-        Assert.DoesNotContain("private readonly ProfileBundleEntry[] _entries;", manifest, StringComparison.Ordinal);
-        Assert.DoesNotContain("private readonly ProfileBundlePackageTrustEntry[] _bundles;", trustIndex, StringComparison.Ordinal);
-        Assert.DoesNotContain("private readonly TrustedFirmwareFamilyDocumentEntry[] _families;", projection, StringComparison.Ordinal);
-        Assert.DoesNotContain("private readonly TrustedCompositionProfileDocumentEntry[] _profiles;", projection, StringComparison.Ordinal);
-        Assert.DoesNotContain("internal int TotalEntryBytes", entrySnapshots, StringComparison.Ordinal);
-        Assert.DoesNotContain("Entries = entrySnapshots.Entries;", loader, StringComparison.Ordinal);
-        Assert.DoesNotContain("internal IReadOnlyList<ProfileBundleEntrySnapshot> Entries", loader, StringComparison.Ordinal);
-    }
-
-    /// <summary>Trusted document wrappers retain their types without handwritten forwarding constructors.</summary>
-    [Fact]
-    public void InfrastructureConvergenceCompactsTrustedDocumentWrappers()
-    {
-        string projection = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Bundles/TrustedProfileBundleDocumentProjection.cs");
-
-        Assert.Contains(
-            "internal sealed class TrustedProfileBundleDocumentIdentity(ProfileBundleEntry entry)",
-            projection,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "internal sealed class TrustedFirmwareFamilyDocumentEntry(",
-            projection,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "internal sealed class TrustedCompositionProfileDocumentEntry(",
-            projection,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("internal TrustedFirmwareFamilyDocumentEntry(", projection, StringComparison.Ordinal);
-        Assert.DoesNotContain("internal TrustedCompositionProfileDocumentEntry(", projection, StringComparison.Ordinal);
-    }
 }

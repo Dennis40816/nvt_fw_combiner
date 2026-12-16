@@ -5,7 +5,7 @@ using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
-internal static partial class CanonicalCapabilityDisclosureInventory
+internal static class CanonicalCapabilityDisclosureInventory
 {
     internal static CapabilityFamilySummary CreateFamilySummary(
         string icId, IReadOnlyList<FirmwareFamilyResolutionDefinition> families)
@@ -75,4 +75,23 @@ internal static partial class CanonicalCapabilityDisclosureInventory
                             .Order(StringComparer.Ordinal)));
     }
 
+    private static bool SameBinding(FamilyBinding left, FamilyBinding right)
+    {
+        FirmwareFamilyRelationship first = left.Relationship;
+        FirmwareFamilyRelationship second = right.Relationship;
+        return left.FamilyVersion == right.FamilyVersion && left.FamilyHash == right.FamilyHash &&
+            first.GetType() == second.GetType() && first.Reason == second.Reason &&
+            first.MemberIds.Order(StringComparer.Ordinal).SequenceEqual(second.MemberIds.Order(StringComparer.Ordinal)) &&
+            first.EvidenceRefs.Order(StringComparer.Ordinal).SequenceEqual(second.EvidenceRefs.Order(StringComparer.Ordinal)) &&
+            (first is not SharedFactRelationship shared ||
+                (second is SharedFactRelationship other &&
+                    shared.Role == other.Role &&
+                    shared.ApplicableMaps.Select(static map => map.MapId)
+                        .SequenceEqual(other.ApplicableMaps.Select(static map => map.MapId)) &&
+                    shared.SharedFactReferences.Select(static fact => (fact.Kind, fact.FactId))
+                        .SequenceEqual(other.SharedFactReferences.Select(static fact => (fact.Kind, fact.FactId)))));
+    }
+
+    private sealed record FamilyBinding(string FamilyId, string FamilyVersion, string FamilyHash,
+        FirmwareFamilyRelationship Relationship);
 }

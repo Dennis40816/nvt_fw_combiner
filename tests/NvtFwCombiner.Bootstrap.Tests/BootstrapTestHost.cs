@@ -1,4 +1,6 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
@@ -15,6 +17,26 @@ internal static class BootstrapTestHost
     internal static CanonicalTestContext Canonical { get; } = new(Services);
 
     internal static CanonicalTestContext ProductCanonical { get; } = new(ProductServices);
+
+    internal static NvtFwCombiner.Domain.Firmware.FirmwareFamilyResolutionDefinition ReadMetadataFamily(string familyId)
+    {
+        IcBuiltInFirmwareSource source = Assert.IsType<IcBuiltInFirmwareSource>(Services.FirmwareAdmissionStatus);
+        return Assert.Single(source.ReadMetadataFamilies().Require(), item => item.Family.FamilyId == familyId).Family;
+    }
+
+    internal static CanonicalCompiledRoute CompileAbDeclaration(string icId, int count, long capacity, bool dummy)
+    {
+        string? token = count == 0 ? null : count == 1 ? "single" : "cascade";
+        ResolvedCapabilityRoute route = Assert.Single(Canonical.Catalog.GetCurrentSnapshot().DynamicRoutes,
+            candidate => candidate.Identity.IcId == icId && candidate.Identity.WorkflowId == ExperienceIds.AbMerge &&
+                candidate.AbMergeTopologyChoice?.Token == token);
+        TopologySelection? topology = count == 0 ? null : new(count, "test", TopologySelectionSource.Requested, "test");
+        IcBuiltInFirmwareSource source = Assert.IsType<IcBuiltInFirmwareSource>(Services.FirmwareAdmissionStatus);
+        IcBuiltInFirmwareRouteCompilation compiler = new(source);
+        return compiler.CompileMapBoundPublication(route.Identity, capacity, [],
+            dummy ? ["tp-a-input", "tp-b-input"] : ["dp-ab-input", "tp-a-input", "tp-b-input"],
+            null, topology, declarationOnly: true).Require();
+    }
 
     internal static CompositionHostServices CreateServices()
     {

@@ -1,6 +1,5 @@
 // Copyright (c) 2026. All rights reserved.
 
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
@@ -32,22 +31,6 @@ public sealed partial class IcRuleRouteComparisonTests
 
             _ = Comparison.CompareIndependentLdcPlan(rule, request);
         }
-    }
-
-    internal IcRuleRouteComparisonResult CompareIndependentLdcTemplate(IcRuleSelection rule)
-    {
-        IcRuleCompileRequest request = new([new IcResolvedInput("dp-input", "dp-input", rule.Layout.Size.Length!.Value),
-            new IcResolvedInput("tp-input", "tp-input", 0x37000),
-            new IcResolvedInput("ldc-input", "ldc-input", rule.Layout.Id == LdcStandard256Layout ? 0x5D000 : 0x5E000)], [], []);
-        IcCompiledRulePlan compiled = CompareIndependentLdcPlan(rule, request);
-        CapabilityRouteIdentity identity = new("NT51951", ExperienceIds.StandardMerge, "selector-free", rule.Layout.Id);
-        CompiledComposition namingBaseline = CompileSelectedStandard(identity, rule with { Facts = rule.Facts.Remove("ldc-input") });
-        return new IcRuleRouteComparisonResult("PASS", true, "Complete synthetic output and atomic overlaps match the independent rule oracle.")
-        {
-            V2PlanFingerprint = CompiledComposition.FingerprintRulePlan(compiled.Plan),
-            Plan = compiled.Plan,
-            Projection = CompareContractProjection(namingBaseline, rule, compiled, request.Inputs),
-        };
     }
 
     // The pin generator uses the same independent evidence, never a plan-derived expected image.
@@ -105,20 +88,6 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Equal(CompositionExecutionStatus.Succeeded, outsideWindow.Status);
         Assert.Equal(expected, outsideWindow.OutputBytes.ToArray());
 
-    }
-
-    private CanonicalCompiledRoute CompileIndependentPublishedLdc(CapabilityRouteIdentity identity, IcRuleSelection selection)
-    {
-        IcBuiltInFirmwareRouteCompilation compiler = new(products.DynamicSource);
-        CanonicalCompiledRoute actual = compiler.CompileMapBoundPublication(identity, selection.Layout.Size.Length!.Value,
-            [], ["dp-input", "tp-input", "ldc-input"], selection.Layout.Id, null, declarationOnly: true).Require();
-        (IcRuleSelection _, IcRuleCompileRequest request) = LdcCase(selection.Layout.Id, true);
-        AssertIndependentLdcOutput(actual.Composition.Plan, request, selection.Layout.Id == LdcStandard256Layout);
-        Assert.Equal(["dp-input", "ldc-input", "tp-input"], actual.Composition.V2Details.InputContract.Slots
-            .Select(static slot => slot.SlotId).Order(StringComparer.Ordinal));
-        products.DynamicSource.ReadDynamicRoute(identity).Require().CompilationContract.ValidateCompilation(
-            identity, actual.Composition, actual.MetadataPlan, null);
-        return actual;
     }
 
     // The 256k route keeps the 1.2.1 whole-file LDC overlay; this is the trunk oracle unchanged.

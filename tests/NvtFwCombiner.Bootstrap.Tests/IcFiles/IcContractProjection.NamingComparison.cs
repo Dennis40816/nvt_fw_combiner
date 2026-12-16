@@ -164,12 +164,5 @@ internal static class IcNamingContractComparison
 /// <summary>Compares every naming fact and the complete lowered Domain requirement.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    private static void CompareNamingProjection(CompiledOutputNamingRequirement expected, IcRuleSelection selection,
-        IcFileResult<CompiledOutputNamingRequirement> projected, List<PlanDifference> differences, IcProjectionIdentityMap identities)
-    {
-        differences.AddRange(IcNamingContractComparison.Compare(expected, selection, identities));
-        // Successful projections also compare all public Domain properties,
-        // including its exclusively selected RendererKind.
-        CompareProjected("OutputNamingRequirement", expected, projected, differences);
-    }
+
 }

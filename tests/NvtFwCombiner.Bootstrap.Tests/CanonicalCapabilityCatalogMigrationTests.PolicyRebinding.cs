@@ -3,9 +3,7 @@ using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Infrastructure;
 using NvtFwCombiner.Infrastructure.Capabilities;
-using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
-using FirmwareSources = NvtFwCombiner.Infrastructure.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -272,30 +270,6 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
             Publication = Rebind(route.Publication, current),
             Evidence = Rebind(route.Evidence, current),
         };
-    }
-
-    internal static ICanonicalCapabilityCatalogSource CreateV2CatalogSource()
-    {
-        FirmwareSources.V2BuiltInFirmwareSource source = new();
-        return CompositionHostServices.CreateCanonicalCapabilityCatalogSource(source,
-            loadPolicy: () => RebindV2Policy(LoadV2Policy(), source));
-    }
-
-    internal static async Task<CompositionHostServices> CreateV2HostAsync(
-        ExternalProcessorEnvironmentLoader environment, string localStateDirectory, CancellationToken cancellationToken)
-    {
-        FirmwareSources.V2BuiltInFirmwareSource source = new();
-        CompositionHostServices host = CompositionHostServices.Create(environment,
-            () => RebindV2Policy(LoadV2Policy(), source), localStateDirectory,
-            builtInFirmwareSource: source);
-        return (await host.ExternalEnvironmentLoader.LoadToCompletionAsync(null, cancellationToken)).Succeeded
-            ? host : throw new InvalidOperationException("The V2 baseline external environment did not load.");
-    }
-
-    internal static CanonicalCapabilityPolicySnapshot RebindV2Policy(
-        CanonicalCapabilityPolicySnapshot policy, FirmwareSources.V2BuiltInFirmwareSource source)
-    {
-        return BuiltInFirmwareComparisonTestSupport.RebindV2Policy(policy, source);
     }
 
     internal static PinnedCapabilityDecision<TValue> Rebind<TValue>(

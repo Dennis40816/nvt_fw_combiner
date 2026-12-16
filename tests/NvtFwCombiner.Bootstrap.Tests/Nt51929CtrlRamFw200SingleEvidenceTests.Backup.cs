@@ -1,4 +1,3 @@
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
@@ -8,21 +7,6 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
 {
-    /// <summary>The shared family remains bound to its reviewed single and cascade route policies.</summary>
-    [Theory]
-    [InlineData("NT51919", "1-ic", "nt51929-ctrlram-fw200-single-full-flash")]
-    [InlineData("NT51919", "2-8-ic", "nt51929-ctrlram-fw1x-cascade-full-flash")]
-    [InlineData("NT51929", "1-ic", "nt51929-ctrlram-fw200-single-full-flash")]
-    [InlineData("NT51929", "2-8-ic", "nt51929-ctrlram-fw1x-cascade-full-flash")]
-    public void SharedBackupFamilyRetainsExactRoutePins(string icId, string count, string mapId)
-    {
-        var identity = new CapabilityRouteIdentity(icId, ExperienceIds.CtrlRamReplace, count, mapId);
-        CanonicalDynamicRoute actual = CanonicalDynamicRouteInventory.Resolve(identity);
-        CanonicalCapabilityPolicyRoute expected = Assert.Single(CanonicalCapabilityCatalogMigrationTests.LoadV2Policy().Routes,
-            route => route.Identity == identity);
-        TestContext.Current.TestOutputHelper!.WriteLine($"{identity.RouteId}: {actual.CapabilityFingerprint}");
-        Assert.Equal(expected.CapabilityFingerprint, actual.CapabilityFingerprint);
-    }
 
     /// <summary>Real NF replacement also reaches its source-defined 4 KiB Backup copy without touching other bytes.</summary>
     [Theory]

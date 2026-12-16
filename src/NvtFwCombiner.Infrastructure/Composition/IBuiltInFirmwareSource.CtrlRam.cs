@@ -6,17 +6,13 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal partial interface IBuiltInFirmwareSource
 {
-    bool HasCtrlRamBranch(LegacyCombinerPostbuildCommandPlan plan)
-    {
-        return ReadCtrlRamRoute(new CtrlRamV2RouteKey(plan.Profile.IcId, plan.Profile.ProcessorId, plan.Branch))
-            is BuiltInFirmwareSourceResult<CtrlRamV2Route>.Available;
-    }
+    bool HasCtrlRamBranch(LegacyCombinerPostbuildCommandPlan plan);
 
     BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute> ReadCtrlRamRoute(
         LegacyCombinerPostbuildCommandPlan plan, long referenceLength);

@@ -1,4 +1,3 @@
-using System.Text.Json;
 
 namespace NvtFwCombiner.Architecture.Tests;
 
@@ -34,17 +33,14 @@ public sealed partial class RepositoryBoundaryTests
     {
         string application = ReadProjectCode("Application");
         string infrastructure = ReadProjectCode("Infrastructure");
-        string inventory = ReadTypeBody(infrastructure, "CanonicalCapabilityDisclosureInventory");
+        string inventory = ReadTypeBody(infrastructure, "IcBuiltInFirmwareSource");
         string catalog = ReadTypeBody(application, "CanonicalCapabilityExperience");
         AssertContainsAll(catalog, "ICanonicalCapabilityQuery", "CapabilitySelectorPublication");
-        AssertContainsAll(inventory, "IcNumberChoicePolicy", "GetNumberSelectionChoices", "BuiltInPostbuildProfileCatalog");
+        AssertContainsAll(inventory, "IcNumberChoicePolicy", "ReadDisclosureFamilies", "BuiltInPostbuildProfileCatalog");
         AssertDoesNotContainAny(catalog + inventory, "IcSupportCatalog", "BuiltInTpFlashMapCatalog.IcIds",
             "LegacyCombinerPostbuildCatalog", "GetNumberChoices", "BuiltInStandardMergeProfiles");
         Assert.Contains("RequiredInputAddressSpaceIds",
             ReadTypeBody(application, "CapabilityProfileSummary"), StringComparison.Ordinal);
-        string bundle = ReadTypeBody(infrastructure, "BuiltInV2Bundle");
-        AssertContainsAll(bundle, "ProfileBundleLoader", "TrustedProfileBundleCatalog");
-        AssertDoesNotContainAny(bundle, "TrustedV2CompositionCompiler", "CompositionProfileCompiler");
         string display = ReadTypeBody(infrastructure, "BuiltInCtrlRamAuthoringAdapter");
         AssertContainsAll(display, "MemoryLayoutProjector", "ProjectCtrlRamDiscovery", "BuiltInTpFlashMapCatalog");
         Assert.DoesNotMatch(@"\bnew\s+(?:CtrlRamRegion|ReplaceInputSlot)\b", display);
@@ -373,52 +369,6 @@ public sealed partial class RepositoryBoundaryTests
         Assert.DoesNotContain("\"general-output\"", mapping, StringComparison.Ordinal);
         Assert.DoesNotContain("\"general-output\"", authoring, StringComparison.Ordinal);
         Assert.DoesNotContain("\"general-output\"", savedRuleV2, StringComparison.Ordinal);
-    }
-
-    /// <summary>Verifies every routed V2 workflow shares one immutable directory/hash bundle registry.</summary>
-    [Fact]
-    public void BuiltInV2BundlePinsHaveOneOwner()
-    {
-        string bundle = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2Bundle.cs");
-        string trustIndexText = ReadText("profiles/built-in/package-trust-index.json");
-        using var trustIndex = JsonDocument.Parse(trustIndexText);
-        string registrations = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs");
-        string generalMerge = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralMerge.V2.cs");
-
-        static bool IsSha256Literal(string value)
-        {
-            return value.Length == 64 && value.All(static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
-        }
-
-        JsonElement[] entries =
-        [
-            .. trustIndex.RootElement.GetProperty("bundles").EnumerateArray(),
-        ];
-        Assert.Equal(26, entries.Length);
-        Assert.All(entries, entry =>
-            Assert.True(IsSha256Literal(entry.GetProperty("contentHash").GetString()!)));
-        Assert.Equal(
-            27,
-            entries.Sum(static entry => entry.GetProperty("runtimeRegistrations")
-                .EnumerateArray()
-                .Count(static registration => registration.GetProperty("workflowId").GetString() != "ctrlram-replace")));
-        _ = Assert.Single(entries, static entry => entry.GetProperty("bundleDirectory").GetString() ==
-            "nt51919-nt51929-nt51932-ab-merge");
-        JsonElement abBundle = Assert.Single(entries, static entry => entry.GetProperty("bundleDirectory").GetString() ==
-            "nt51950-ab-merge");
-        using JsonDocument abManifest = JsonDocument.Parse(ReadText("profiles/built-in/nt51950-ab-merge/profile-bundle.json"));
-        Assert.Equal("1.1.15-dp-regions.2", abBundle.GetProperty("bundleVersion").GetString());
-        Assert.Equal(abManifest.RootElement.GetProperty("bundleVersion").GetString(), abBundle.GetProperty("bundleVersion").GetString());
-        Assert.Equal(abManifest.RootElement.GetProperty("contentHash").GetString(), abBundle.GetProperty("contentHash").GetString());
-        Assert.Equal(
-            1,
-            CountOccurrences(
-                bundle + registrations + generalMerge,
-                "new BuiltInV2Bundle("));
-        Assert.DoesNotContain(bundle.Split('"'), IsSha256Literal);
-        Assert.DoesNotContain(registrations.Split('"'), IsSha256Literal);
-        Assert.DoesNotContain(generalMerge.Split('"'), IsSha256Literal);
     }
 
     /// <summary>Verifies the raw Hex Editor stays independent from firmware composition policy and UI file I/O.</summary>

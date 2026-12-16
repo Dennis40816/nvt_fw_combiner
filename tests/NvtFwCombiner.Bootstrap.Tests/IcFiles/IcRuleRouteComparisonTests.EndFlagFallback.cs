@@ -1,10 +1,9 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -25,13 +24,12 @@ public sealed partial class IcRuleRouteComparisonTests
             IcRuleCatalog catalog = Comparison.Products.Catalog;
             IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
                 catalog, "NT51950", seed.Binding, seed.Facts.SetItem("setting.banks", IcFactValue.String("both")))).Value;
-            CapabilityRouteIdentity identity = Comparison.RouteIdentity(route.RouteId);
-            (V2RuntimeReferenceBankReplacePlan _, IcBankReplaceCompileRequest request, ImmutableArray<PlanDifference> _) =
-                Comparison.PrepareCanonicalBankComparison(catalog, identity, selection, 0, false, out string blocker)
-                    ?? throw new InvalidDataException(blocker);
-            _ = Assert.IsType<IcFileResult<int>.Success>(
-                IcRuleCompiler.InspectBankReplaceReference(catalog, selection, request.Reference, out _));
-            byte[] moved = request.Reference.Bytes.ToArray();
+            CapabilityRouteIdentity identity = new("NT51950", ExperienceIds.CtrlRamReplace, "1-ic", "nt51950-ab-merge-512k");
+            byte[] reference = CanonicalFormalRouteRuntimeFixtureCatalog.ReadCtrlRamCanonicalBase(identity,
+                checked((int)IcRuleSelector.ParseInteger(selection.Facts["ic-count"]))).Bytes;
+            _ = Assert.IsType<IcFileResult<int>.Success>(IcRuleCompiler.InspectBankReplaceReference(
+                catalog, selection, new FirmwareArtifactPayload("reference-base", reference), out _));
+            byte[] moved = [.. reference];
             moved.AsSpan(bankStart + 0x36000, 0x1000).CopyTo(moved.AsSpan(bankStart + 0x34000));
             moved.AsSpan(bankStart + 0x36FFC, 4).Clear();
             moved[bankStart + 0x34000] = 0x27;

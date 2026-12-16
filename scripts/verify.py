@@ -645,12 +645,9 @@ CI_BOOTSTRAP_PARTS: dict[str, tuple[str, ...]] = {
         )
         for index in range(1, 9)
     },
-    **{
-        f"bootstrap-edgecounts{index:02}": (
-            f"{CI_BOOTSTRAP_COMPARISON}+EdgeCounts{index:02}.",
-        )
-        for index in range(1, 7)
-    },
+    # The native-count theory ran V2 comparisons that item 53 deletes, so the
+    # EdgeCounts types hold no tests. These parts take only the moved classes below.
+    **{f"bootstrap-edgecounts{index:02}": () for index in range(1, 7)},
 }
 # Merge measured comparison pairs; three released slots admit two extra UI
 # parts and the slow non-comparison catalog/CLI group without adding a job.
@@ -666,8 +663,6 @@ CI_BOOTSTRAP_PARTS["bootstrap-catalog-cli"] = tuple(
     f"NvtFwCombiner.Bootstrap.Tests.{type_name}."
     for type_name in (
         "IcFiles.IcRuleToolCommandComparisonTests",
-        "PrebuiltProfileCatalogEquivalenceTests",
-        "PrebuiltProfileCatalogRejectionTests",
         "AbMergeFormatRuntimeTests",
         "ReplaceCliCommandTests",
         "SavedRuleCliCommandTests",
@@ -684,6 +679,7 @@ for part, type_name in (
     ("bootstrap-edgecounts06", "AcceptedSessionFileIdentityTests"),
     ("bootstrap-edgecounts01", "HeadlessInputSlotInspectionContractTests"),
     ("bootstrap-edgecounts03", "IcFiles.IcRuleGoldenExecutionTests"),
+    ("bootstrap-ec02-05", "Nt51950Nt51951DiffDlmMaskCascade2GoldenTests"),
 ):
     CI_BOOTSTRAP_PARTS[part] += (f"NvtFwCombiner.Bootstrap.Tests.{type_name}.",)
 BOOTSTRAP_TEST_PROJECT = "NvtFwCombiner.Bootstrap.Tests"
@@ -1529,7 +1525,6 @@ def verify_confidential_reference_paths() -> None:
             "confidential reference files must be held privately: "
             + ", ".join(blocked)
         )
-
 
 
 def verify_confidential_reference_manifest() -> None:
@@ -3192,8 +3187,7 @@ def solution_package_lock_paths(
             relative.is_absolute()
             or relative.as_posix() != relative_text
             or not relative.parts
-            or (relative.parts[0] not in {"src", "tests"} and relative_text !=
-                "eng/prebuilt-profile-catalog/NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj")
+            or relative.parts[0] not in {"src", "tests"}
             or any(part in {"", ".", ".."} for part in relative_text.split("/"))
             or relative.suffix.casefold() != ".csproj"
         ):
@@ -3214,9 +3208,9 @@ def solution_package_lock_paths(
         if lock in paths:
             raise RuntimeError(f"duplicate solution package lock: {lock}")
         paths.append(lock)
-    if len(projects) != 27 or len(paths) != 27:
+    if len(projects) != 26 or len(paths) != 26:
         raise RuntimeError(
-            "solution package-lock inventory must contain exactly 27 projects and locks"
+            "solution package-lock inventory must contain exactly 26 projects and locks"
         )
     return tuple(paths)
 

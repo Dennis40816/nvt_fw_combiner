@@ -219,12 +219,6 @@
           "Nvt.Core": "[0.9.13, 0.9.13]"
         }
       },
-      "nvtfwcombiner.prebuiltprofilecataloggenerator": {
-        "type": "Project",
-        "dependencies": {
-          "NvtFwCombiner.Infrastructure": "[1.0.0, )"
-        }
-      },
       "nvtfwcombiner.profiles": {
         "type": "Project",
         "dependencies": {

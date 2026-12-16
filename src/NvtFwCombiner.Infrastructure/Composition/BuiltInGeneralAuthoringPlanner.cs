@@ -25,13 +25,9 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentNullException.ThrowIfNull(draft);
-        string parentId = _firmwareSource is IcBuiltInFirmwareSource ic
-            ? ic.ReadGeneralMergeParent(icId) is BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Available parent
-                ? parent.Value.ParentBinding.ProfileId : $"{icId}:{ExperienceIds.GeneralMerge}-unavailable"
-            : BuiltInV2RegistrationRegistry.GeneralMergeByIc.TryGetValue(
-                icId,
-                out GeneralMergeV2CandidateRegistration? registration)
-            ? registration.ProfileId
+        string parentId = (_firmwareSource as IcBuiltInFirmwareSource)?.ReadGeneralMergeParent(icId) is
+            BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Available parent
+            ? parent.Value.ParentBinding.ProfileId
             : $"{icId}:{ExperienceIds.GeneralMerge}-unavailable";
         return GeneralAuthoringAdmissionUseCase.Resolve(
             draft.Mappings,
@@ -73,18 +69,15 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
         IReadOnlyDictionary<string, long> observedFileLengths,
         ResolvedCapability? retainedCapability)
     {
-        GeneralMergeV2CandidateRegistration? registration = null;
-        return _firmwareSource is not IcBuiltInFirmwareSource &&
-            !BuiltInV2RegistrationRegistry.GeneralMergeByIc.TryGetValue(icId, out registration)
+        return _firmwareSource is not IcBuiltInFirmwareSource ic
             ? new GeneralMergeAuthoringPlanResult(null, null, [GeneralMergeMemberNotAdmitted(icId)])
             : PlanGeneralMergeDraft(
                 _catalog,
                 icId,
-                registration,
                 draft,
                 observedFileLengths,
                 retainedCapability,
-                _firmwareSource);
+                ic);
     }
 
     private static string FormatIssues(IEnumerable<CompositionIssue> issues)

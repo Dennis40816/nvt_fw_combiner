@@ -173,28 +173,6 @@ function Get-LowerSha256 {
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
-function Get-ProfileBundleEntryArrayHash {
-    param([Parameter(Mandatory = $true)][object[]]$Entries)
-
-    $CanonicalEntries = @(
-        $Entries |
-            Sort-Object entryId, kind, path, schemaId, contentHash |
-            ForEach-Object {
-                [ordered]@{
-                    contentHash = [string]$_.contentHash
-                    entryId = [string]$_.entryId
-                    kind = [string]$_.kind
-                    path = [string]$_.path
-                    schemaId = [string]$_.schemaId
-                }
-            }
-    )
-    $Canonical = ConvertTo-Json -InputObject $CanonicalEntries -Compress -Depth 4
-    $Bytes = [Text.Encoding]::UTF8.GetBytes($Canonical)
-    return [Convert]::ToHexString(
-        [Security.Cryptography.SHA256]::HashData($Bytes)).ToLowerInvariant()
-}
-
 function Get-TreeDigest {
     param([Parameter(Mandatory = $true)][string[]]$Paths)
     $Lines = foreach ($Path in ($Paths | Sort-Object)) {
@@ -268,9 +246,6 @@ $ApprovedRuntimeCatalogPackagePaths = @(
     'profiles/built-in/ctrlram-postbuild-v2/flash-map.json'
 ) | Sort-Object
 $ApprovedRuntimeCatalogDirectories = @('ctrlram-postbuild-v2')
-$PackageTrustIndexPackagePath = 'profiles/built-in/package-trust-index.json'
-$PrebuiltCatalogPackagePath = 'profiles/built-in/prebuilt-profile-catalog.pack'
-$MaximumPrebuiltCatalogBytes = 4194304
 # Temporary ceiling. Owner decision 2026-12-09 14:22 (quoted in the pull request):
 # allow composite ReadyToRun up to 100 MB, and return to 80 MB after all
 # refactoring is done. Restore to 80000000 here and in
@@ -370,202 +345,26 @@ function Get-ExternalToolManifestEntries {
     )
 }
 
-function Get-BuiltInProfileBundleDirectories {
-    $TrustIndexPath = Join-Path $RepoRoot $PackageTrustIndexPackagePath
-    if (-not (Test-Path -LiteralPath $TrustIndexPath -PathType Leaf)) {
-        throw 'Repository does not contain the built-in profile package trust index.'
-    }
-    $TrustIndex = Get-Content -LiteralPath $TrustIndexPath -Raw | ConvertFrom-Json -Depth 32
-    $BundleDirectories = @(
-        @($TrustIndex.bundles) |
-            ForEach-Object { [string]$_.bundleDirectory } |
-            Sort-Object
-    )
-    if ($BundleDirectories.Count -eq 0) {
-        throw 'Package trust index does not declare any built-in profile bundles.'
-    }
-
-    $UniqueDirectories = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    foreach ($BundleDirectory in $BundleDirectories) {
-        if ([string]::IsNullOrWhiteSpace($BundleDirectory) -or
-            $BundleDirectory.Contains('/') -or
-            $BundleDirectory.Contains('\') -or
-            $BundleDirectory -in @('.', '..')) {
-            throw "Package trust index declares an unsafe built-in profile bundle directory '$BundleDirectory'."
-        }
-        if (-not $UniqueDirectories.Add($BundleDirectory)) {
-            throw "Package trust index repeats built-in profile bundle directory '$BundleDirectory'."
-        }
-    }
-
-    return $BundleDirectories
-}
-
-function Assert-SafeBuiltInProfileManifestPath {
-    param([Parameter(Mandatory = $true)][string]$RelativePath)
-
-    $Segments = @($RelativePath.Split('/'))
-    if ([string]::IsNullOrWhiteSpace($RelativePath) -or
-        [IO.Path]::IsPathRooted($RelativePath) -or
-        $RelativePath.Contains('\') -or
-        $RelativePath.Contains(':') -or
-        $Segments.Count -eq 0 -or
-        @($Segments | Where-Object { [string]::IsNullOrWhiteSpace($_) -or $_ -in @('.', '..') }).Count -ne 0) {
-        throw "Built-in profile bundle manifest contains an unsafe path '$RelativePath'."
-    }
-}
-
 function Get-BuiltInProfilePackagePaths {
     param([Parameter(Mandatory = $true)][string]$PublishedRoot)
 
-    $BundleDirectories = @(Get-BuiltInProfileBundleDirectories)
     $BuiltInRoot = Join-Path $PublishedRoot 'profiles/built-in'
     if (-not (Test-Path -LiteralPath $BuiltInRoot -PathType Container)) {
-        throw "Published application has no materialized built-in profile root at $BuiltInRoot"
+        throw "Published application has no built-in runtime catalog root at $BuiltInRoot"
     }
-
-    $PublishedBundleDirectories = @(
-        Get-ChildItem -LiteralPath $BuiltInRoot -Directory |
-            ForEach-Object Name |
+    $PublishedDirectories = @(Get-ChildItem -LiteralPath $BuiltInRoot -Directory | ForEach-Object Name | Sort-Object)
+    if (Compare-Object -ReferenceObject $ApprovedRuntimeCatalogDirectories -DifferenceObject $PublishedDirectories) {
+        throw 'Published built-in profile directories differ from the runtime-catalog allowlist.'
+    }
+    $ActualRuntimeCatalogPaths = @(
+        Get-ChildItem -LiteralPath $BuiltInRoot -File -Recurse |
+            ForEach-Object { [IO.Path]::GetRelativePath($PublishedRoot, $_.FullName).Replace('\', '/') } |
             Sort-Object
     )
-    $ApprovedBuiltInDirectories = @($BundleDirectories + $ApprovedRuntimeCatalogDirectories | Sort-Object)
-    if (Compare-Object -ReferenceObject $ApprovedBuiltInDirectories -DifferenceObject $PublishedBundleDirectories) {
-        throw 'Published built-in profile directories differ from the bundle and runtime-catalog allowlists.'
-    }
-
-    $PackagePaths = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    $PublishedTrustIndexPath = Join-Path $PublishedRoot $PackageTrustIndexPackagePath
-    $SourceTrustIndexPath = Join-Path $RepoRoot $PackageTrustIndexPackagePath
-    if (-not (Test-Path -LiteralPath $PublishedTrustIndexPath -PathType Leaf) -or
-        (Get-LowerSha256 -Path $PublishedTrustIndexPath) -ne
-            (Get-LowerSha256 -Path $SourceTrustIndexPath)) {
-        throw 'Published package trust index is missing or differs from reviewed source material.'
-    }
-    $PublishedTrustIndex = Get-Content -LiteralPath $PublishedTrustIndexPath -Raw |
-        ConvertFrom-Json -Depth 32
-    if ([string]$PublishedTrustIndex.schemaVersion -ne '1.5' -or
-        [string]$PublishedTrustIndex.trustAnchorBindingId -ne 'built-in-profile-bundle-v2') {
-        throw 'Published package trust index has an unsupported schema or trust anchor.'
-    }
-    [void]$PackagePaths.Add($PackageTrustIndexPackagePath)
-    $PublishedPackPath = Join-Path $PublishedRoot $PrebuiltCatalogPackagePath
-    if (-not (Test-Path -LiteralPath $PublishedPackPath -PathType Leaf)) {
-        throw 'Prebuilt catalog is missing from published output.'
-    }
-    if ((Get-Item -LiteralPath $PublishedPackPath).Length -gt $MaximumPrebuiltCatalogBytes) {
-        throw 'Prebuilt catalog exceeds the 4 MiB file bound.'
-    }
-    [void]$PackagePaths.Add($PrebuiltCatalogPackagePath)
-    $RootFiles = @(Get-ChildItem -LiteralPath $BuiltInRoot -File | ForEach-Object Name | Sort-Object)
-    if (Compare-Object @('package-trust-index.json', 'prebuilt-profile-catalog.pack') $RootFiles) {
-        throw 'Published built-in profile root contains a missing or extra file.'
-    }
-    foreach ($BundleDirectory in $BundleDirectories) {
-        $BundleRoot = Join-Path $BuiltInRoot $BundleDirectory
-        $ManifestPath = Join-Path $BundleRoot 'profile-bundle.json'
-        if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) {
-            throw "Published built-in profile bundle manifest is missing: $BundleDirectory/profile-bundle.json"
-        }
-
-        $Manifest = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
-        $Entries = @($Manifest.entries)
-        if ($Entries.Count -eq 0) {
-            throw "Published built-in profile bundle '$BundleDirectory' has no manifest entries."
-        }
-        $TrustEntries = @($PublishedTrustIndex.bundles | Where-Object {
-            [string]$_.bundleDirectory -eq $BundleDirectory
-        })
-        if ($TrustEntries.Count -ne 1) {
-            throw "Published package trust index does not uniquely bind '$BundleDirectory'."
-        }
-        $TrustEntry = $TrustEntries[0]
-        if ([string]$Manifest.schemaVersion -ne [string]$TrustEntry.bundleSchemaVersion -or
-            [string]$Manifest.bundleVersion -ne [string]$TrustEntry.bundleVersion -or
-            [string]$Manifest.contentHash -ne [string]$TrustEntry.contentHash -or
-            [string]$Manifest.trustAnchorBindingId -ne [string]$PublishedTrustIndex.trustAnchorBindingId -or
-            [string]$Manifest.hashAlgorithm -ne 'sha256-rfc8785-entry-array-v1' -or
-            (Get-ProfileBundleEntryArrayHash -Entries $Entries) -ne [string]$Manifest.contentHash) {
-            throw "Published built-in profile bundle '$BundleDirectory' differs from its trust-index identity."
-        }
-
-        $DeclaredBundlePaths = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-        [void]$DeclaredBundlePaths.Add('profile-bundle.json')
-        [void]$PackagePaths.Add("profiles/built-in/$BundleDirectory/profile-bundle.json")
-        foreach ($Entry in $Entries) {
-            if ($null -eq $Entry -or $Entry.PSObject.Properties.Name -notcontains 'path') {
-                throw "Published built-in profile bundle '$BundleDirectory' has an entry without a path."
-            }
-
-            $EntryPath = [string]$Entry.path
-            Assert-SafeBuiltInProfileManifestPath -RelativePath $EntryPath
-            if (-not $DeclaredBundlePaths.Add($EntryPath)) {
-                throw "Published built-in profile bundle '$BundleDirectory' repeats path '$EntryPath'."
-            }
-
-            $PublishedPath = Join-Path $BundleRoot $EntryPath.Replace('/', [IO.Path]::DirectorySeparatorChar)
-            if (-not (Test-Path -LiteralPath $PublishedPath -PathType Leaf)) {
-                throw "Published built-in profile bundle file is missing: $BundleDirectory/$EntryPath"
-            }
-            if ([string]$Entry.contentHash -notmatch '^[0-9a-f]{64}$' -or
-                (Get-LowerSha256 -Path $PublishedPath) -ne [string]$Entry.contentHash) {
-                throw "Published built-in profile bundle file hash differs: $BundleDirectory/$EntryPath"
-            }
-            [void]$PackagePaths.Add("profiles/built-in/$BundleDirectory/$EntryPath")
-        }
-
-        $ActualBundlePaths = @(
-            Get-ChildItem -LiteralPath $BundleRoot -File -Recurse |
-                ForEach-Object { [IO.Path]::GetRelativePath($BundleRoot, $_.FullName).Replace('\', '/') } |
-                Sort-Object
-        )
-        $ExpectedBundlePaths = @($DeclaredBundlePaths | Sort-Object)
-        if (Compare-Object -ReferenceObject $ExpectedBundlePaths -DifferenceObject $ActualBundlePaths) {
-            throw "Published built-in profile bundle '$BundleDirectory' differs from its manifest-pinned allowlist."
-        }
-    }
-
-    $ActualRuntimeCatalogPaths = @(
-        foreach ($RuntimeCatalogDirectory in $ApprovedRuntimeCatalogDirectories) {
-            $RuntimeCatalogRoot = Join-Path $BuiltInRoot $RuntimeCatalogDirectory
-            Get-ChildItem -LiteralPath $RuntimeCatalogRoot -File -Recurse |
-                ForEach-Object { [IO.Path]::GetRelativePath($PublishedRoot, $_.FullName).Replace('\', '/') }
-        }
-    ) | Sort-Object
     if (Compare-Object -ReferenceObject $ApprovedRuntimeCatalogPackagePaths -DifferenceObject $ActualRuntimeCatalogPaths) {
         throw 'Published runtime catalog files differ from the approved allowlist.'
     }
-    foreach ($RuntimeCatalogPath in $ApprovedRuntimeCatalogPackagePaths) {
-        [void]$PackagePaths.Add($RuntimeCatalogPath)
-    }
-
-    return @($PackagePaths | Sort-Object)
-}
-
-function Assert-MatchingPrebuiltCatalog {
-    param(
-        [Parameter(Mandatory = $true)][string]$PublishedRoot,
-        [Parameter(Mandatory = $true)][string]$RegeneratedPack
-    )
-
-    $PublishedPack = Join-Path $PublishedRoot 'profiles/built-in/prebuilt-profile-catalog.pack'
-    if (-not (Test-Path -LiteralPath $PublishedPack -PathType Leaf) -or
-        -not (Test-Path -LiteralPath $RegeneratedPack -PathType Leaf)) {
-        throw 'Prebuilt catalog is missing from published output or regeneration.'
-    }
-    $PublishedLength = (Get-Item -LiteralPath $PublishedPack).Length
-    $RegeneratedLength = (Get-Item -LiteralPath $RegeneratedPack).Length
-    if ($PublishedLength -lt 13 -or $PublishedLength -gt 4194304 -or
-        $RegeneratedLength -ne $PublishedLength) {
-        throw 'Prebuilt catalog exceeds the 4 MiB file bound or its regenerated length differs.'
-    }
-    $PublishedBytes = [IO.File]::ReadAllBytes($PublishedPack)
-    $RegeneratedBytes = [IO.File]::ReadAllBytes($RegeneratedPack)
-    for ($Index = 0; $Index -lt $PublishedBytes.Length; $Index++) {
-        if ($PublishedBytes[$Index] -ne $RegeneratedBytes[$Index]) {
-            throw 'Prebuilt catalog differs from regeneration of published JSON.'
-        }
-    }
+    return $ApprovedRuntimeCatalogPackagePaths
 }
 
 function Copy-BuiltInProfilePackageFiles {
@@ -649,57 +448,13 @@ function Get-BuiltInProfileManifestEntries {
 function New-BuiltInProfilePolicyDryRunFixture {
     param([Parameter(Mandatory = $true)][string]$PublishedRoot)
 
-    $TrustIndex = Get-Content -LiteralPath (Join-Path $RepoRoot $PackageTrustIndexPackagePath) -Raw |
-        ConvertFrom-Json -Depth 32
-    Copy-PackageFileFromRoot `
-        -SourceRoot $RepoRoot `
-        -RelativePath $PackageTrustIndexPackagePath `
-        -DestinationRoot $PublishedRoot
-
-    foreach ($BundleDirectory in (Get-BuiltInProfileBundleDirectories)) {
-        $TrustEntry = @($TrustIndex.bundles | Where-Object {
-            [string]$_.bundleDirectory -eq $BundleDirectory
-        })[0]
-        $SourceManifestPath = Join-Path $RepoRoot "profiles/built-in/$BundleDirectory/profile-bundle.json"
-        $FixtureBundleRoot = Join-Path $PublishedRoot "profiles/built-in/$BundleDirectory"
-        New-Item -ItemType Directory -Force -Path $FixtureBundleRoot | Out-Null
-        Copy-Item -LiteralPath $SourceManifestPath -Destination (Join-Path $FixtureBundleRoot 'profile-bundle.json')
-
-        $Manifest = Get-Content -LiteralPath $SourceManifestPath -Raw | ConvertFrom-Json
-        foreach ($Entry in @($Manifest.entries)) {
-            $EntryPath = [string]$Entry.path
-            Assert-SafeBuiltInProfileManifestPath -RelativePath $EntryPath
-            $FixturePath = Join-Path $FixtureBundleRoot $EntryPath.Replace('/', [IO.Path]::DirectorySeparatorChar)
-            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $FixturePath) | Out-Null
-            $SourcePath = Join-Path $RepoRoot "profiles/built-in/$BundleDirectory/$EntryPath"
-            if (-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) {
-                if ($EntryPath -eq 'schemas/composition-profile-v2.schema.json') {
-                    $SourcePath = Join-Path $RepoRoot "docs/contracts/$($TrustEntry.materialization.compositionProfileSchemaFile)"
-                }
-                elseif ($EntryPath -eq 'schemas/firmware-family-v1.schema.json') {
-                    $SourcePath = Join-Path $RepoRoot "docs/contracts/$($TrustEntry.materialization.firmwareFamilySchemaFile)"
-                }
-                elseif ($null -ne $TrustEntry.materialization.canonicalFirmwareFamily -and
-                    $EntryPath -eq [string]$TrustEntry.materialization.canonicalFirmwareFamily.destination) {
-                    $SourcePath = Join-Path $RepoRoot "profiles/built-in/$($TrustEntry.materialization.canonicalFirmwareFamily.source)"
-                }
-            }
-            if (-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) {
-                throw "Dry-run fixture cannot materialize '$BundleDirectory/$EntryPath'."
-            }
-            Copy-Item -LiteralPath $SourcePath -Destination $FixturePath
-        }
-    }
-
     foreach ($RuntimeCatalogPath in $ApprovedRuntimeCatalogPackagePaths) {
         Copy-PackageFileFromRoot `
             -SourceRoot $RepoRoot `
             -RelativePath $RuntimeCatalogPath `
             -DestinationRoot $PublishedRoot
     }
-    # The policy dry-run does not build. This stub exercises only file selection and byte comparison.
-    $FixturePack = Join-Path $PublishedRoot $PrebuiltCatalogPackagePath
-    [IO.File]::WriteAllBytes($FixturePack, [Text.Encoding]::ASCII.GetBytes('NFCPBCATfixture'))
+
 }
 
 function Invoke-ExternalToolPolicyDryRun {
@@ -771,44 +526,6 @@ function Invoke-ExternalToolPolicyDryRun {
             @($DryRunProfileEntries | Where-Object { $_.role -ne 'builtInProfile' }).Count -ne 0) {
             throw 'Built-in profile policy dry-run did not produce role-pinned manifest entries.'
         }
-        $DryRunPack = Join-Path $DryRunPublishedRoot $PrebuiltCatalogPackagePath
-        $DryRunRegeneratedPack = Join-Path $DryRunRoot 'regenerated.pack'
-        $OriginalPackBytes = [IO.File]::ReadAllBytes($DryRunPack)
-        [IO.File]::WriteAllBytes($DryRunRegeneratedPack, $OriginalPackBytes)
-        Assert-MatchingPrebuiltCatalog -PublishedRoot $DryRunPublishedRoot -RegeneratedPack $DryRunRegeneratedPack
-        foreach ($Mutation in @('missing', 'damaged', 'oversized', 'stale', 'extra')) {
-            try {
-                switch ($Mutation) {
-                    'missing' { Remove-Item -LiteralPath $DryRunPack }
-                    'damaged' { [IO.File]::WriteAllText($DryRunPack, 'NFCPBCATdamage') }
-                    'oversized' { [IO.File]::WriteAllBytes($DryRunPack, [byte[]]::new($MaximumPrebuiltCatalogBytes + 1)) }
-                    'stale' { [IO.File]::WriteAllText($DryRunRegeneratedPack, 'NFCPBCATstale!!') }
-                    'extra' { [IO.File]::WriteAllText((Join-Path $DryRunPublishedRoot 'profiles/built-in/extra.pack'), 'unapproved') }
-                }
-                $Rejected = $false
-                try {
-                    if ($Mutation -in @('missing', 'oversized', 'extra')) {
-                        Get-BuiltInProfilePackagePaths -PublishedRoot $DryRunPublishedRoot | Out-Null
-                    }
-                    else {
-                        Assert-MatchingPrebuiltCatalog -PublishedRoot $DryRunPublishedRoot -RegeneratedPack $DryRunRegeneratedPack
-                    }
-                }
-                catch {
-                    if ($_.Exception.Message -notmatch 'Prebuilt catalog|Published built-in profile root contains a missing or extra file') {
-                        throw
-                    }
-                    $Rejected = $true
-                }
-                if (-not $Rejected) { throw "Prebuilt catalog $Mutation policy probe was admitted." }
-            }
-            finally {
-                [IO.File]::WriteAllBytes($DryRunPack, $OriginalPackBytes)
-                [IO.File]::WriteAllBytes($DryRunRegeneratedPack, $OriginalPackBytes)
-                $ExtraPack = Join-Path $DryRunPublishedRoot 'profiles/built-in/extra.pack'
-                if (Test-Path -LiteralPath $ExtraPack) { Remove-Item -LiteralPath $ExtraPack }
-            }
-        }
         $DryRunRuntimeCatalogPaths = @(
             $DryRunProfileEntries |
                 Where-Object { $_.path -in $ApprovedRuntimeCatalogPackagePaths } |
@@ -863,47 +580,6 @@ function Invoke-ExternalToolPolicyDryRun {
                 $ApprovedCanonicalCapabilityPolicyPackageContract.sha256) {
             throw 'Persisted release manifest does not pin the approved canonical capability policy.'
         }
-
-        $FirstBundleDirectory = @(Get-BuiltInProfileBundleDirectories)[0]
-        $UnexpectedProfilePath = Join-Path $DryRunPublishedRoot "profiles/built-in/$FirstBundleDirectory/unexpected.json"
-        '{}' | Set-Content -LiteralPath $UnexpectedProfilePath -Encoding ascii
-        $UnexpectedProfileRejected = $false
-        try {
-            Get-BuiltInProfilePackagePaths -PublishedRoot $DryRunPublishedRoot | Out-Null
-        }
-        catch {
-            if ($_.Exception.Message -notlike '*differs from its manifest-pinned allowlist*') {
-                throw
-            }
-            $UnexpectedProfileRejected = $true
-        }
-        if (-not $UnexpectedProfileRejected) {
-            throw 'Unexpected built-in profile file was not rejected by the package allowlist.'
-        }
-        Remove-Item -LiteralPath $UnexpectedProfilePath -Force
-
-        $FirstManifestPath = Join-Path $DryRunPublishedRoot "profiles/built-in/$FirstBundleDirectory/profile-bundle.json"
-        $FirstManifest = Get-Content -LiteralPath $FirstManifestPath -Raw | ConvertFrom-Json
-        $FirstEntryPath = Join-Path `
-            (Split-Path -Parent $FirstManifestPath) `
-            ([string]$FirstManifest.entries[0].path).Replace('/', [IO.Path]::DirectorySeparatorChar)
-        $FirstEntryBytes = [IO.File]::ReadAllBytes($FirstEntryPath)
-        $FirstEntryBytes[0] = $FirstEntryBytes[0] -bxor 1
-        [IO.File]::WriteAllBytes($FirstEntryPath, $FirstEntryBytes)
-        $ProfileHashDriftRejected = $false
-        try {
-            Get-BuiltInProfilePackagePaths -PublishedRoot $DryRunPublishedRoot | Out-Null
-        }
-        catch {
-            if ($_.Exception.Message -notlike '*bundle file hash differs*') {
-                throw
-            }
-            $ProfileHashDriftRejected = $true
-        }
-        if (-not $ProfileHashDriftRejected) {
-            throw 'Built-in profile entry hash drift was not rejected.'
-        }
-        New-BuiltInProfilePolicyDryRunFixture -PublishedRoot $DryRunPublishedRoot
 
         $UnexpectedRuntimeCatalogPath = Join-Path $DryRunPublishedRoot 'profiles/built-in/ctrlram-postbuild-v2/unexpected.json'
         '{}' | Set-Content -LiteralPath $UnexpectedRuntimeCatalogPath -Encoding ascii
@@ -1179,8 +855,7 @@ function Invoke-ExternalToolPolicyDryRun {
         )
         Write-Host 'Package relative-path budget passed: at most 140 UTF-16 code units.'
         Write-Host 'External-tool package policy dry-run passed: probe excluded from staging and manifest.'
-        Write-Host 'Built-in profile package policy dry-run passed: manifest-pinned materialized files included, entry hashes closed, and unexpected file rejected.'
-        Write-Host 'Prebuilt catalog package policy dry-run passed: missing, damaged, oversized, stale, and extra pack rejected.'
+        Write-Host 'Built-in runtime catalog package policy dry-run passed: exact approved inventory included and unexpected file rejected.'
         Write-Host 'Runtime catalog package policy dry-run passed: approved files included and unexpected file rejected.'
         Write-Host 'Retired support publication policy package dry-run passed: no parallel publicationPolicy payload entered staging or manifest.'
         Write-Host 'Canonical golden package policy dry-run passed: 25 direct Goldens, three owner-certified input-only evidence cases, twelve self-contained aliases, 177 declarations, 167 public artifact paths, and seven excluded provenance references selected.'
@@ -1645,14 +1320,6 @@ if ($IncludeManagedLauncher) {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $LauncherExe) | Out-Null
     Copy-Item -LiteralPath $PublishedLauncher -Destination $LauncherExe
 }
-$GeneratorProject = Join-Path $RepoRoot 'eng/prebuilt-profile-catalog/NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj'
-$RegeneratedPack = Join-Path $WorkRoot 'regenerated-profile-catalog.pack'
-& $DotNet run --project $GeneratorProject -c Release --no-restore -- `
-    (Join-Path $AppPublish 'profiles/built-in') `
-    (Join-Path $AppPublish $PackageTrustIndexPackagePath) `
-    $RegeneratedPack
-if ($LASTEXITCODE -ne 0) { throw 'Prebuilt catalog regeneration from published profiles failed.' }
-Assert-MatchingPrebuiltCatalog -PublishedRoot $AppPublish -RegeneratedPack $RegeneratedPack
 $BuiltInProfilePackagePaths = @(Copy-BuiltInProfilePackageFiles `
     -PublishedRoot $AppPublish `
     -DestinationRoot $PackageRoot)
@@ -1754,7 +1421,7 @@ Contents:
 - NvtFwCombiner.exe: self-contained Windows x64 desktop application
 - launcher/NvtFwCombiner.Launcher.exe: release-coupled managed launcher (stable packages only)
 - external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe: constrained external checksum/header worker
-- profiles/built-in/: exact trust index, manifest-pinned bundles, and regenerated pre-built catalog; profile stage and support publication remain independently authoritative
+- profiles/built-in/: exact reviewed runtime catalogs; the embedded IC receipt binds firmware declarations
 - external-tools/: generated CRC Worker and approved legacy Combiner runtime packages
 - reference/: owner-approved flash-map, postbuild, flash-header, and golden fixture evidence
 - RELEASE-MANIFEST.json: source and file integrity metadata

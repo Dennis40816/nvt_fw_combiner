@@ -2,9 +2,7 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.IcFiles;
-using NvtFwCombiner.Profiles;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -73,20 +71,6 @@ public sealed partial class IcStaticRoutePublicationTests
         Assert.Equal(IcFileErrorCode.InvalidField, error.Code);
         Assert.NotNull(error.Subject);
         Assert.EndsWith(subject, error.Subject, StringComparison.Ordinal);
-    }
-
-    /// <summary>Missing A-bank geometry cannot be substituted with a guessed delivery range.</summary>
-    [Fact]
-    public void MissingABankRegionCannotProduceAdditionalDelivery()
-    {
-        CapabilityRouteIdentity identity = new("NT51929", ExperienceIds.AbMerge, "selector-free", "nt51929-ab-merge-512k");
-        IPhysicalCompilationContext context = Assert.IsType<IPhysicalCompilationContext>(
-            CanonicalCompiledRouteInventory.Resolve(identity).Composition.V2Details.Provenance.Context, exactMatch: false);
-        FirmwareRegion[] incomplete = [.. context.Geometry.Regions.Where(static region => region.RegionId != "tpa-code")];
-
-        CompiledAdditionalDelivery[] deliveries = AbAdditionalDeliveryCompiler.Create(incomplete, context.CapacityBytes);
-
-        Assert.Empty(deliveries);
     }
 
     private static string ChangeFact(string text, string prefix, string value)

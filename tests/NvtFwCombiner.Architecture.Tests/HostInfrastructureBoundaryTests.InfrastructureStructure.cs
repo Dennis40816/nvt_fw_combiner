@@ -32,37 +32,6 @@ public sealed partial class HostInfrastructureBoundaryTests
         RegexOptions.Singleline | RegexOptions.IgnorePatternWhitespace | RegexOptions.CultureInvariant)]
     private static partial Regex InlineSnapshotProjectionRegex();
 
-    /// <summary>Locks the one private bundle snapshot fast path without weakening general caller isolation.</summary>
-    [Fact]
-    public void ProfileBundleJsonParsingKeepsExplicitBufferOwnership()
-    {
-        string reader = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Bundles/StrictJsonDocumentReader.cs");
-        string bundleSnapshot = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundleFileSnapshot.cs");
-        string infrastructureRoot = Path.Combine(Root.FullName, "src", "NvtFwCombiner.Infrastructure");
-        string[] snapshotCallers = [.. Directory.EnumerateFiles(
-                    Path.Combine(Root.FullName, "src", "NvtFwCombiner.Infrastructure"),
-                    "*.cs",
-                    SearchOption.AllDirectories)
-                .Where(path => File.ReadAllText(path).Contains(
-                    "StrictJsonDocumentReader.ParseOwnedSnapshot(", StringComparison.Ordinal))];
-
-        Assert.Contains("byte[] snapshot = utf8Json.ToArray();", reader, StringComparison.Ordinal);
-        Assert.Contains("The caller must keep the memory unchanged", reader, StringComparison.Ordinal);
-        Assert.Contains(
-            "StrictJsonDocumentReader.ParseOwnedSnapshot(",
-            bundleSnapshot,
-            StringComparison.Ordinal);
-        string[] expectedCallers = ["Bundles/ProfileBundleFileSnapshot.cs", "Bundles/ProfileBundlePackageTrustIndex.cs",
-            "Configuration/EventBufferFormatConfigurationStorage.cs",
-            "Configuration/ToolchainRuntimeConfigurationStorage.cs", "IcFiles/BuiltInIcTreeSource.cs"];
-        Assert.Equal(expectedCallers.Order(StringComparer.Ordinal), snapshotCallers
-            .Select(path => Path.GetRelativePath(infrastructureRoot, path).Replace('\\', '/')).Order(StringComparer.Ordinal));
-        Assert.All(snapshotCallers, path => Assert.Equal(1,
-            CountOccurrences(File.ReadAllText(path), "StrictJsonDocumentReader.ParseOwnedSnapshot(")));
-    }
-
     /// <summary>Protocol adapters share host custody, constrained resolution and bounded immutable-artifact verification.</summary>
     [Fact]
     public void ExternalCombinerProcessorsShareConstrainedToolResolution()

@@ -51,71 +51,6 @@ internal static class RegionWriteAuthority
         return false;
     }
 
-    internal static bool TryAuthorizeProcessorWrite(
-        string operationId,
-        string targetViewId,
-        ResolvedView target,
-        LoweredRegionAccess regionAccess,
-        List<CompositionIssue> issues)
-    {
-        if (target.IsSourceOnly)
-        {
-            issues.Add(new CompositionIssue(
-                InvalidView,
-                $"Operation '{operationId}' cannot use source-only view '{targetViewId}' as a processor target.",
-                operationId));
-            return false;
-        }
-
-        ResolvedRegionAccessRule[] applicableRules =
-        [
-            .. regionAccess.Rules.Values.Where(rule => rule.Region.Range.Contains(target.Range)),
-        ];
-        if (target.GoverningRegionChain.Count == 0 ||
-            applicableRules.Length == 0)
-        {
-            AddAccessDenied(
-                issues,
-                operationId,
-                $"processor target view '{targetViewId}' has no declared physical profile region");
-            return false;
-        }
-
-        bool isAuthorableTpCtrlRam = target.GoverningRegionChain[^1] is
-        {
-            Owner: FirmwareRegionOwner.Tp,
-            Kind: FirmwareRegionKind.CtrlRam,
-        };
-        RegionAccessKind mostSpecificAccess = applicableRules
-            .OrderBy(static rule => rule.Region.Range.Length)
-            .ThenBy(static rule => rule.Region.RegionId, StringComparer.Ordinal)
-            .First()
-            .Requirement.Access;
-        if (!isAuthorableTpCtrlRam &&
-            mostSpecificAccess is not (RegionAccessKind.Hidden or RegionAccessKind.ReadOnly))
-        {
-            AddAccessDenied(
-                issues,
-                operationId,
-                $"processor target view '{targetViewId}' must be hidden or read-only outside TP CtrlRAM");
-            return false;
-        }
-
-        foreach (FirmwareRegion region in target.GoverningRegionChain)
-        {
-            if (!CompiledRegionAccessContract.AllowsPhysicalTarget(region, target.Range, regionAccess.RegionsById))
-            {
-                AddAccessDenied(
-                    issues,
-                    operationId,
-                    $"physical write constraint '{region.WriteConstraint}' for processor region '{region.RegionId}' does not authorize its target range");
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     internal static void AddAccessDenied(
         List<CompositionIssue> issues,
         string operationId,
@@ -126,6 +61,12 @@ internal static class RegionWriteAuthority
             $"Operation '{operationId}' {detail}.",
             operationId));
     }
+
+    internal static CompositionIssue? ViewRangeIssue(string viewId, AddressSpace space, ByteRange range)
+    {
+        return space.Contains(range) ? null : new CompositionIssue(RegionWriteAuthority.InvalidView,
+            $"View '{viewId}' escapes address space '{space.AddressSpaceId}'.", viewId);
+    }
 }
 
 internal sealed record ResolvedView(
@@ -134,11 +75,6 @@ internal sealed record ResolvedView(
     IReadOnlyList<FirmwareRegion> GoverningRegionChain,
     bool IsSourceOnly);
 
-internal sealed record ResolvedRegionAccessRule(
-    FirmwareRegion Region,
-    CompiledRegionAccessRequirement Requirement);
-
 internal sealed record LoweredRegionAccess(
     CompiledRegionAccessContract Contract,
-    IReadOnlyDictionary<string, ResolvedRegionAccessRule> Rules,
     IReadOnlyDictionary<string, FirmwareRegion> RegionsById);

@@ -20,7 +20,6 @@ public sealed partial class RetirementBoundaryTests
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCommonFwSelector.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareSourceTpRegions.cs",
-                "src/NvtFwCombiner.Infrastructure/Composition/V2BuiltInFirmwareSource.Tools.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Tools.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Context.cs",
             ]);
@@ -31,12 +30,9 @@ public sealed partial class RetirementBoundaryTests
             "src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog",
             [
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCommonFwSelector.cs",
-                "src/NvtFwCombiner.Infrastructure/Composition/CanonicalCapabilityDisclosureInventory.cs",
-                "src/NvtFwCombiner.Infrastructure/Composition/CanonicalDynamicRouteInventory.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Context.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareInspection.Metadata.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareInspection.cs",
-                "src/NvtFwCombiner.Infrastructure/Composition/V2BuiltInFirmwareSource.Tools.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.Bank.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Tools.cs",
             ]);
@@ -47,8 +43,7 @@ public sealed partial class RetirementBoundaryTests
     [Fact]
     public void RetiredInfrastructurePlanningHelpersStayAbsent()
     {
-        string registrationRegistry = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs");
+        string registrationRegistry = ReadInfrastructureCompositionSources();
         Assert.False(File.Exists(Path.Combine(
             Root.FullName,
             "src",
@@ -108,7 +103,6 @@ public sealed partial class RetirementBoundaryTests
             "NvtFwCombiner.Profiles",
             "LegacyProfileValidationRequirements.cs")));
     }
-
 
     private static void AssertProductionCallers(
         string authorityName,

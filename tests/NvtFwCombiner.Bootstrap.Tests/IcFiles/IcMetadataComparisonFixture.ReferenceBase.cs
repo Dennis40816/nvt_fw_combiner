@@ -1,8 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -49,14 +47,4 @@ public sealed partial class IcMetadataComparisonFixture
             candidate, selection.Binding.Id, selection.Layout.Id, selection.Plan.Id, selection.Facts));
     }
 
-    internal static (BankReplaceRouteBinding Route, TrustedMapBoundProfileDeclaration Local) ReferenceBaseLocal(string routeId)
-    {
-        BankReplaceRouteBinding route = Assert.IsType<BankReplaceRouteBinding>(
-            CanonicalDynamicRouteInventory.FindBankReplaceBinding(routeId));
-        BankReferenceDefinitionSource local = route.Definition.Local;
-        TrustedMapBoundProfileDeclaration declaration = BuiltInV2BundleRegistry.All[route.Local.Route.BundleId]
-            .GetMapBoundDeclaration(local.ProfileId, local.ProfileVersion, local.MemberId,
-                ExperienceIds.CtrlRamReplace, local.MapId);
-        return (route, declaration);
-    }
 }

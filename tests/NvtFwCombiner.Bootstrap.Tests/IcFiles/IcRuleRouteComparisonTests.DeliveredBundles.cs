@@ -24,7 +24,7 @@ public sealed partial class IcRuleRouteComparisonTests
             using TempWorkspace workspace = TempWorkspace.Create("bundle-intent");
             string tp = workspace.Write("tp.bin", DeliveryTp("NT51950", 3));
             string[] options = DeliveryArguments("NT51950", "cascade", tp, tp, includeA);
-            CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
+            CompositionHostServices host = await Comparison.CtrlRamHostAsync();
 
             CliRunResult result = await CliTestHarness.RunAbAsync(host,
                 ["build", .. options, "--bundle-parent", workspace.Root, "--bundle-name", folder],
@@ -34,83 +34,6 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(expected + Environment.NewLine, result.Error);
         }
 
-        /// <summary>Compares every delivered file and receipt, including collision resolution and shared TP copies.</summary>
-        [Theory]
-        [InlineData("NT51929", null, 1, true, true)]
-        [InlineData("NT51929", null, 1, false, true)]
-        [InlineData("NT51950", "cascade", 3, true, false)]
-        [InlineData("NT51951", null, 2, true, false)]
-        public async Task DeliveredBundlesMatchV2Async(string ic, string? topology, byte count, bool sameTp, bool includeA)
-        {
-            ArgumentNullException.ThrowIfNull(ic);
-            using var workspace = TempWorkspace.Create("bundle-source-parity");
-            byte[] tp = DeliveryTp(ic, count);
-            string a = workspace.Write("a/tp.bin", tp);
-            string b = sameTp ? a : workspace.Write("b/tp.bin", tp);
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
-
-            (JsonObject expected, ResolvedCapability _) = await BuildDeliveryAsync(v2, workspace, "v2", ic, topology, a, b, includeA);
-            (JsonObject actual, ResolvedCapability _) = await BuildDeliveryAsync(current, workspace, "ic", ic, topology, a, b, includeA);
-
-            DeliveredReportComparison.AssertDeliveredBundlesEqual(expected, actual);
-            Assert.Equal(tp, File.ReadAllBytes(a));
-            Assert.Equal(tp, File.ReadAllBytes(b));
-            Assert.Equal(sameTp ? 1 : 2, expected["BundleDelivery"]!["Artifacts"]!.AsArray()
-                .Count(static artifact => artifact!["Role"]!.GetValue<string>() == "source"));
-            Assert.Equal(includeA ? 1 : 0, expected["BundleDelivery"]!["Artifacts"]!.AsArray()
-                .Count(static artifact => artifact!["Role"]!.GetValue<string>() == "additional-delivery"));
-            Assert.All(expected["BundleDelivery"]!["Artifacts"]!.AsArray()
-                .Where(static artifact => artifact!["Role"]!.GetValue<string>() == "source"), artifact =>
-                Assert.Equal(tp, File.ReadAllBytes(Path.Combine(
-                    expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>(),
-                    artifact!["DeliveredFileName"]!.GetValue<string>()))));
-        }
-
-        /// <summary>Unsupported A FlashCode retains the full V2 refusal and creates no delivery on either host.</summary>
-        [Theory]
-        [InlineData("NT51950", "cascade", 3)]
-        [InlineData("NT51951", null, 2)]
-        public async Task UnavailableAFlashCodeRefusalMatchesV2Async(string ic, string? topology, byte count)
-        {
-            ArgumentNullException.ThrowIfNull(ic);
-            using var workspace = TempWorkspace.Create("bundle-refusal-parity");
-            string tp = workspace.Write("tp.bin", DeliveryTp(ic, count));
-            string[] options = DeliveryArguments(ic, topology, tp, tp, true);
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
-
-            CliRunResult expected = await CliTestHarness.RunAbAsync(v2,
-                ["build", .. options, "--bundle-parent", workspace.Root], TestContext.Current.CancellationToken);
-            CliRunResult actual = await CliTestHarness.RunAbAsync(current,
-                ["build", .. options, "--bundle-parent", workspace.Root], TestContext.Current.CancellationToken);
-
-            Assert.Equal(64, expected.ExitCode);
-            Assert.Contains("bundle.additional-delivery-unavailable", expected.Error, StringComparison.Ordinal);
-            Assert.Equal(expected, actual);
-            Assert.Empty(Directory.EnumerateDirectories(workspace.Root));
-        }
-
-        /// <summary>Automatic folder names and a second delivery's collision suffix retain all V2 artifacts.</summary>
-        [Theory]
-        [InlineData("NT51929", null, 1, true)]
-        [InlineData("NT51950", "cascade", 3, false)]
-        [InlineData("NT51951", null, 2, false)]
-        public async Task AutomaticDeliveredBundleNamesMatchV2Async(string ic, string? topology, byte count, bool includeA)
-        {
-            ArgumentNullException.ThrowIfNull(ic);
-            using var workspace = TempWorkspace.Create("automatic-bundle-source-parity");
-            string tp = workspace.Write("tp.bin", DeliveryTp(ic, count));
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            CompositionHostServices current = await Comparison.CtrlRamHostAsync(true);
-
-            (JsonObject expected, ResolvedCapability _) = await BuildAutomaticDeliveryAsync(v2, workspace, "v2", ic, topology, tp, includeA);
-            (JsonObject actual, ResolvedCapability _) = await BuildAutomaticDeliveryAsync(current, workspace, "ic", ic, topology, tp, includeA);
-
-            Assert.Equal(Path.GetFileName(expected["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()),
-                Path.GetFileName(actual["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>()));
-            DeliveredReportComparison.AssertDeliveredBundlesEqual(expected, actual);
-        }
     }
 
     private static byte[] DeliveryTp(string ic, byte count)

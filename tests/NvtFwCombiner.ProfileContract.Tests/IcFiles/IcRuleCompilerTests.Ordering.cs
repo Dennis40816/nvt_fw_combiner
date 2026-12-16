@@ -2,7 +2,7 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
@@ -57,7 +57,7 @@ public sealed partial class IcRuleCompilerTests
 
         IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(catalog, selection, request), IcFileErrorCode.InvalidCompilation);
 
-        Assert.Equal(V2CompositionPlanCompiler.RuntimeReferenceProcessorOrderInvalid, error.Subject);
+        Assert.Equal(RuntimeReferenceMappingAdmission.RuntimeReferenceProcessorOrderInvalid, error.Subject);
     }
 
     /// <summary>A primitive appended after sparse mappings remains before the undeclared final processor.</summary>
@@ -136,7 +136,7 @@ public sealed partial class IcRuleCompilerTests
             Request(selection, [mapping])), IcFileErrorCode.InvalidCompilation);
 
         CompositionIssue issue = Assert.Single(error.CompilationIssues);
-        Assert.Equal(V2CompositionPlanCompiler.RuntimeReferenceProcessorOrderInvalid, error.Subject);
+        Assert.Equal(RuntimeReferenceMappingAdmission.RuntimeReferenceProcessorOrderInvalid, error.Subject);
         Assert.Equal(error.Subject, issue.Code);
         Assert.Equal("Every runtime reference Replace mapping must run before the profile-owned Legacy Combiner refresh stage.", issue.Message);
         Assert.Equal(processor.Id, issue.OperationId);

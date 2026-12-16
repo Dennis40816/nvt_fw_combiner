@@ -8,8 +8,8 @@ using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Projects the existing route comparison plans into the committed composition-step report.</summary>
-public sealed class SupportMatrixChecksReportTests(ITestOutputHelper output, IcRuleComparisonProducts products)
+/// <summary>Projects the compiled IC plans of every route selection into the committed composition-step report.</summary>
+public sealed partial class SupportMatrixChecksReportTests(ITestOutputHelper output, IcRuleComparisonProducts products)
 {
     private static readonly string[] Columns =
         ["IC", "Mode", "Route", "Map", "When", "Order", "Step", "Input", "From", "Target", "To", "Rule", "Conflict", "Source", "Test"];
@@ -98,7 +98,6 @@ public sealed class SupportMatrixChecksReportTests(ITestOutputHelper output, IcR
 
     private TableB CaptureTableB()
     {
-        using IcRuleRouteComparisonTests comparison = new(output, products);
         List<(string Identity, int RowCount)> visited = [];
         List<StepRow> rows = [];
         foreach (IcRuleInventoryRoute route in IcRuleRouteComparisonFixture.LoadRoutes()
@@ -122,7 +121,7 @@ public sealed class SupportMatrixChecksReportTests(ITestOutputHelper output, IcR
                     IcRulePlan rule = products.Catalog.Rules[binding.RuleId].Plans[selection.Plan];
                     fields[13] = "profiles/ic-files/" + rule.Mark.SourcePath;
                     steps = rule.AllSteps;
-                    result = comparison.CompareSelection(products.Catalog, identity, route, selection, bindPublishedTemplate: true);
+                    result = new("PASS", true, "IC plan compiled") { Plan = CompilePlan(identity, route, selection) };
                 }
                 catch (Exception error) when (error is InvalidDataException or InvalidOperationException or
                     ArgumentException or KeyNotFoundException or OverflowException or IcBindingException)

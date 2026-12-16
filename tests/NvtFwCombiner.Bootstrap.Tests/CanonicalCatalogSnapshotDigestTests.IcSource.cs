@@ -28,22 +28,6 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),
     ];
 
-    /// <summary>Prints every provisional IC pin and complete V2/IC publication for review.</summary>
-    [Fact]
-    public void IcProductionSourcePublishesTheProvisionalSnapshot()
-    {
-        CanonicalCapabilityCatalog v2 = new(CanonicalCapabilityCatalogMigrationTests.CreateV2CatalogSource());
-        var baseline = CanonicalCatalogSnapshotDigest.Create(
-            ReloadSucceeded(v2, TestContext.Current.CancellationToken));
-        AssertPinned(baseline, "isolated V2 baseline before IC comparison");
-        CanonicalCapabilityCatalog catalog = new(CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
-        var digest = CanonicalCatalogSnapshotDigest.Create(
-            ReloadSucceeded(catalog, TestContext.Current.CancellationToken));
-        TestContext.Current.TestOutputHelper?.WriteLine("BEGIN V2 PUBLICATION\n" + baseline.Text + "END V2 PUBLICATION");
-        TestContext.Current.TestOutputHelper?.WriteLine("BEGIN IC PUBLICATION\n" + digest.Text + "END IC PUBLICATION");
-        AssertIcPinned(digest, "production source");
-    }
-
     /// <summary>IC reloads publish distinct tokens with identical complete snapshot content.</summary>
     [Fact]
     public async Task IcSequentialAndConcurrentReloadsRepublishTheProvisionalSnapshot()

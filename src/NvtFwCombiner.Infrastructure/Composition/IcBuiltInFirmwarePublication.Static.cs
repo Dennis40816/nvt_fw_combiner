@@ -8,7 +8,7 @@ using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
@@ -68,7 +68,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         V2CompiledCompositionDetails details = new(profile.ProfileId, profile.ProfileVersion, identity.WorkflowId,
             CompositionKind.Merge, provenance, inputs.Value, IcContractProjector.RetainCanonicalRegions(access.Value, context.Geometry), naming.Value,
             additionalDeliveries: deliveries, ab: profile.Ab);
-        CompiledComposition composition = V2CompositionPlanCompiler.MaterializeComposition(
+        CompiledComposition composition = CompositionOperationAdmission.MaterializeComposition(
             compiled.Plan, details, profile.Promotion.Stage == "supported");
         string fingerprint = ComputeMapBoundFingerprint(identity, composition);
         return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Available(new(

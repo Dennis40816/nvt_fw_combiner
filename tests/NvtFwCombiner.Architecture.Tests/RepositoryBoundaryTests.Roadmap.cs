@@ -152,10 +152,10 @@ public sealed partial class RepositoryBoundaryTests
         Assert.Equal(standardMergeIcIds.Length, standardMergeIcIds.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(["NT51919", "NT51929", "NT51932", "NT51950", "NT51951"], abMergeIcIds);
         Assert.Contains("## Update rule", reference, StringComparison.Ordinal);
-        Assert.Contains("BuiltInV2RegistrationRegistry.cs", reference, StringComparison.Ordinal);
-        Assert.Contains("BuiltInV2Bundle.cs", reference, StringComparison.Ordinal);
-        Assert.Contains("package-trust-index.json", reference, StringComparison.Ordinal);
-        Assert.Contains("runtime admission for Standard Merge", reference, StringComparison.Ordinal);
+        Assert.Contains("IcBuiltInFirmwareSource.cs", reference, StringComparison.Ordinal);
+        Assert.Contains("IcRuleCompiler.cs", reference, StringComparison.Ordinal);
+        Assert.Contains("0088-embedded-ic-file-receipt.md", reference, StringComparison.Ordinal);
+        Assert.Contains("admitted declarations own physical facts", reference, StringComparison.Ordinal);
         Assert.Contains("IcWorkflowFlowchartReferenceCoversBuiltInIcLists", reference, StringComparison.Ordinal);
         Assert.Contains("NT51928 NB is not covered", reference, StringComparison.Ordinal);
         Assert.Contains("0x37000-0x37FFF (len 0x1000)", reference, StringComparison.Ordinal);

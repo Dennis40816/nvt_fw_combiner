@@ -509,11 +509,31 @@ class CliExecutor:
         self._number_choices: dict[str, tuple[str, ...] | str] = {}
         # Project the declared profile policy into CLI options; the compiler
         # and CLI still validate the policy and render the actual filename.
-        self._automatic_name_maps = set()
-        for path in (REPO / "profiles/built-in").glob("*/profiles/*.json"):
-            profile = json.loads(path.read_bytes())
-            if profile.get("output", {}).get("allowOverride") is False:
-                self._automatic_name_maps.update(profile["mapBinding"]["mapIds"])
+        try:
+            from scripts.check_ic_files import load_documents
+        except ModuleNotFoundError as error:
+            if error.name != "scripts":
+                raise
+            from check_ic_files import load_documents
+        documents = load_documents(REPO / "profiles/ic-files")
+        rules = {document["rule"]: document for path, document in documents.items() if path.startswith("rules/")}
+        self._automatic_name_routes = set()
+        for path, document in documents.items():
+            if not path.startswith("catalog/"):
+                continue
+            for route in document["routes"]:
+                locked = set()
+                for selection in route["selections"]:
+                    binding = next(item for item in documents[selection["file"]]["rules"]
+                                   if item["id"] == selection["binding"])
+                    link = next(item for item in binding["plan-bindings"]
+                                if item["layout"] == selection["layout"] and item["plan"] == selection["plan"])
+                    naming = next(item for item in rules[selection["rule"]]["naming"] if item["id"] == link["naming-ref"])
+                    locked.add(naming["locked"])
+                if len(locked) != 1:
+                    raise ValueError("Route naming override policy is ambiguous: " + route["route-id"])
+                if True in locked:
+                    self._automatic_name_routes.add(route["route-id"])
 
     def number_choices(self, profile: str) -> tuple[str, ...]:
         if profile not in self._number_choices:
@@ -582,7 +602,7 @@ class CliExecutor:
         output_dir = work / "outputs"
         output_dir.mkdir(parents=True)
         report_path = work / "report.json"
-        automatic_name = route.get("mapVariant") in self._automatic_name_maps
+        automatic_name = route["routeId"] in self._automatic_name_routes
         output_options = [] if automatic_name else ["--output", str(output_dir / "output.bin")]
         command = ["dotnet", str(self.cli), *arguments, *output_options, "--report", str(report_path)]
         environment = dict(os.environ, TEMP=str(self.temp), TMP=str(self.temp), TMPDIR=str(self.temp))

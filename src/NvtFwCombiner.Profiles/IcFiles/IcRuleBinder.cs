@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Text.Json;
 using NvtFwCombiner.Contracts.Profiles;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;

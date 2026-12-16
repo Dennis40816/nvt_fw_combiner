@@ -2,7 +2,7 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -31,13 +31,13 @@ internal static partial class IcContractProjector
             }
 
             AddressSpace space = view.Space == outputSpace.AddressSpaceId ? outputSpace : inputSpace;
-            if (V2CompositionPlanCompiler.ViewRangeIssue(identities.Identity(view.Id), space,
+            if (RegionWriteAuthority.ViewRangeIssue(identities.Identity(view.Id), space,
                     IcRuleRanges.Resolve(selection.Layout, view.Range).Range) is { } issue)
             {
                 issues.Add(issue);
             }
         }
 
-        return issues.Count == 0 ? [] : [.. V2CompositionPlanCompileResult.Failed(issues).Issues];
+        return issues.Count == 0 ? [] : [.. CompositionOperationAdmission.OrderIssues(issues)];
     }
 }

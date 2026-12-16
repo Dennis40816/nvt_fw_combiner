@@ -2,7 +2,6 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
-using System.Collections.Immutable;
 using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
@@ -14,20 +13,6 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
 {
     /// <summary>Every canonical route is independently compared with its current product.</summary>
     public static TheoryData<string> Routes => CreateRoutes();
-
-    /// <summary>Every profile version, promotion blocker and evidence reference equals the V2 product.</summary>
-    [Theory]
-    [MemberData(nameof(Routes))]
-    public void PublishedProfileProvenanceEqualsV2Product(string routeId)
-    {
-        IcCatalogProductRoute expected = Assert.Single(fixture.Baseline.Routes, route => route.Identity.RouteId == routeId);
-        IcPublishedRoute actual = Assert.Single(fixture.Catalog.PublishedRoutes, route => route.RouteId == routeId);
-
-        Assert.Equal(expected.Profiles.Select(static profile => profile.ProfileId),
-            actual.Profiles.Select(static profile => profile.ProfileId));
-        Assert.All(expected.Profiles, profile => AssertProfile(profile,
-            Assert.Single(actual.Profiles, declaration => declaration.ProfileId == profile.ProfileId)));
-    }
 
     /// <summary>The tree covers exactly the published routes and preserves every alternative selection.</summary>
     [Fact]
@@ -63,38 +48,6 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
                     row.Identity, facts.Declaration, facts.Declaration.Facts, out _).Require());
             });
         });
-    }
-
-    /// <summary>Incomplete runtime products cannot count as equal, even when their association is complete.</summary>
-    [Fact]
-    public void RuntimeProductsPinEveryRemainingRefusalWithoutClaimingParity()
-    {
-        ImmutableArray<BuiltInFirmwareSourceRefusal> refusals = IcRuntimeSourceTests.ObserveRefusals(new IcBuiltInFirmwareSource(BuiltInIcTreeSource.Instance), fixture.Policy);
-
-        // All seven static and 86 dynamic products now have declared runtime publications.
-        Assert.Empty(refusals);
-        Assert.Equal(93, fixture.Policy.Routes.Count - refusals.Length);
-        Assert.DoesNotContain(refusals, static refusal => refusal.CatalogIssue?.Code == IcCatalogIssueCode.UnknownIntegrity);
-        Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.MissingFact));
-        Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.CompilationRejected));
-        Assert.All(refusals, static refusal => Assert.Null(refusal.CatalogIssue));
-    }
-
-    /// <summary>Removing the production integrity gate diagnostically still does not establish parity.</summary>
-    [Fact]
-    public void DiagnosticIntegrityAllowanceCannotCountAsAnEqualRuntimeProduct()
-    {
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, diagnosticPolicy: DiagnosticPolicy());
-
-        ImmutableArray<BuiltInFirmwareSourceRefusal> refusals = IcRuntimeSourceTests.ObserveRefusals(source, fixture.Policy);
-
-        Assert.Empty(refusals);
-        Assert.All(refusals, static refusal => Assert.Equal(BuiltInFirmwareSourceRefusalKind.MissingFact, refusal.Kind));
-        Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.MissingFact));
-        Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.CompilationRejected));
-        Assert.Equal(93, fixture.Policy.Routes.Count - refusals.Length);
-        Assert.DoesNotContain(refusals, static refusal => refusal.CatalogIssue?.Code == IcCatalogIssueCode.UnknownIntegrity);
-        Assert.All(refusals, static refusal => Assert.Null(refusal.CatalogIssue));
     }
 
     /// <summary>Declared preservation admits DP/TP facts but neither policy can publish missing metadata.</summary>
@@ -136,27 +89,6 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
                     row.Publication.SourceReference),
             })],
         };
-    }
-
-    private static void AssertProfile(IcCatalogProductProfile expected, IcPublishedProfile actual)
-    {
-        Assert.Equal(expected.ProfileVersion, actual.ProfileVersion);
-        Assert.Equal(expected.EvidenceRefs, actual.EvidenceRefs);
-        Assert.Equal(expected.Promotion.Stage.ToString(), Token(actual.Promotion.Stage), ignoreCase: true);
-        Assert.Equal(expected.Promotion.Blockers.Count, actual.Promotion.Blockers.Length);
-        Assert.All(expected.Promotion.Blockers, blocker =>
-        {
-            IcPublishedBlocker declaration = Assert.Single(actual.Promotion.Blockers,
-                item => item.BlockerId == blocker.BlockerId);
-            Assert.Equal(blocker.Kind.ToString(), Token(declaration.Kind), ignoreCase: true);
-            Assert.Equal(blocker.Reason, declaration.Reason);
-            Assert.Equal(blocker.EvidenceRefs, declaration.EvidenceRefs);
-        });
-    }
-
-    private static string Token(string value)
-    {
-        return value.Replace("-", string.Empty, StringComparison.Ordinal);
     }
 
     private static TheoryData<string> CreateRoutes()

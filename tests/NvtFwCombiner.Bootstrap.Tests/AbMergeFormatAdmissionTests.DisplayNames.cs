@@ -17,7 +17,7 @@ public sealed partial class AbMergeFormatAdmissionTests
     public void ObservedByteNamesDoNotReplaceConfiguredFormatAuthority(
         byte rawA, byte rawB, string? nameA, string? nameB, bool customRecognition)
     {
-        FirmwareFamilyResolutionDefinition family = Family("NT51950", 1);
+        FirmwareFamilyResolutionDefinition family = Family();
         byte[] a = Tp(rawA, count: 1);
         byte[] b = Tp(rawB, count: 1);
         EventBufferFormatConfigurationState configuration = Configuration(family,

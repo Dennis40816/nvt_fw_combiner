@@ -288,7 +288,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal(ExperienceIds.CtrlRamReplace, ctrlRamTpWork.Identity.WorkflowId);
         Assert.Equal(
             "nt51950-ctrlram-fw200-single-tp-work",
-            ctrlRamTpWork.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+            ctrlRamTpWork.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
         Assert.Equal(
             0x37000,
             ctrlRamTpWork.CompiledComposition.Plan.OutputInitialization.Capacity);

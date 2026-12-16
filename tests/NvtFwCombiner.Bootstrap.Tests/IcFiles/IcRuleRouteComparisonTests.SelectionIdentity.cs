@@ -1,8 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Immutable;
-using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -84,31 +82,5 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.False(matches);
         }
 
-        /// <summary>A bank layout using map-origin regions still forwards the partition owner's complete rejection.</summary>
-        [Fact]
-        public void IncompleteBankPartitionRemainsAProjectionFailure()
-        {
-            (CapabilityRouteIdentity identity, IcRuleSelection seed) = Comparison.BankProofSelection("NT51950", "1-ic");
-            IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
-                Comparison.Products.Catalog, identity.IcId, seed.Binding.Id, seed.Facts.SetItem("setting.banks", IcFactValue.String("a")))).Value;
-            IcRuleRouteComparisonResult baseline = Comparison.CompareBankReplace(Comparison.Products.Catalog, identity, selection);
-            IcNamingConsumerCase consumer = Assert.IsType<IcNamingConsumerCase>(
-                Assert.IsType<IcContractProjectionComparisonResult>(baseline.Projection).NamingConsumer);
-            IcLayout layout = selection.Layout with { Regions = selection.Layout.Regions.Remove("a-dp-before-tp") };
-            layout = layout with
-            {
-                RegionIssues = RegionChecks.Check(layout.Id, layout.Size.Length ?? throw new InvalidDataException("No layout capacity."),
-                    [.. layout.Regions.Values.Where(static region => region.Origin == "map")
-                        .Select(static region => new ResolvedRegion(region.Id, region.Range, region.Parent, region.Mark))]),
-            };
-
-            IcContractProjection projected = IcContractProjector.Project(selection with { Layout = layout }, consumer.Compiled);
-
-            Assert.Empty(selection.Layout.PhysicalRegions);
-            Assert.Empty(selection.Layout.RegionIssues);
-            Assert.NotEmpty(layout.RegionIssues);
-            Assert.Equal(layout.RegionIssues[0],
-                Assert.IsType<IcFileResult<FirmwareMapGeometry?>.Failure>(projected.MemoryGeometry).Error);
-        }
     }
 }

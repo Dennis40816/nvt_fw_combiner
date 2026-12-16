@@ -12,9 +12,9 @@ public sealed partial class ProfileBoundaryTests
         string[] productionOwners =
         [
             "src/NvtFwCombiner.Domain/Composition/ExperienceIds.cs",
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2Bundle.cs",
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs",
-            "src/NvtFwCombiner.Infrastructure/Composition/CtrlRamV2RouteRegistry.cs",
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs",
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.cs",
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Runtime.Compiler.cs",
             "src/NvtFwCombiner.Bootstrap/NvtFwCombiner.Bootstrap.csproj",
             "src/NvtFwCombiner.Application/ExternalTools/PostbuildWriteSections.cs",
             "src/NvtFwCombiner.Application/Composition/CompositionRunService.ReportMetadata.cs",
@@ -52,8 +52,8 @@ public sealed partial class ProfileBoundaryTests
                 Path.GetRelativePath(builtInRoot, path)
                     .StartsWith($"nt{retiredId}-", StringComparison.Ordinal)));
 
-        Assert.True(Directory.Exists(Path.Combine(builtInRoot, "nt51923-ctrlram-replace-candidate")));
-        Assert.True(Directory.Exists(Path.Combine(builtInRoot, "nt51926-ctrlram-replace-candidate")));
+        Assert.True(File.Exists(Path.Combine(Root.FullName, "profiles", "ic-files", "ic", "nt51923.yaml")));
+        Assert.True(File.Exists(Path.Combine(Root.FullName, "profiles", "ic-files", "ic", "nt51926.yaml")));
 
         string packagePolicy = ReadText("scripts/package.ps1");
         Assert.Contains("$RetiredIcTokens", packagePolicy, StringComparison.Ordinal);

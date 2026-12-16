@@ -34,10 +34,10 @@ public sealed class AbMergePrimaryFirmwareConfigTests
         FirmwareMetadataStructure b = primaries[1].StructureDefinition;
         Assert.NotSame(a, b);
         Assert.Same(a.Definition, b.Definition);
-        BuiltInV2Registration provider = BuiltInV2RegistrationRegistry.StandardMergeByIc["NT51927"];
-        provider.TryCompile(null, out CompiledComposition? compiled, out IReadOnlyList<CompositionIssue> issues);
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51927", (long?)null, null,
+            out _, out ResolvedCapability? provider, out IReadOnlyList<CompositionIssue> issues));
         Assert.Empty(issues);
-        FirmwareMetadataStructure canonical = Assert.Single(provider.CreateMetadataPlan(compiled!).Entries,
+        FirmwareMetadataStructure canonical = Assert.Single(provider.MetadataPlan.Definition.Entries,
             entry => entry.StructureDefinition.Definition.DefinitionId == "firmware-config-general-parameters").StructureDefinition;
         Assert.Same(canonical.Definition, a.Definition);
         Assert.Equal(36, a.Fields.Count);
@@ -139,15 +139,8 @@ public sealed class AbMergePrimaryFirmwareConfigTests
 
     private static MetadataPlanDefinition CreatePlan(string icId, int count)
     {
-        string mapVariant = icId == "NT51950"
-            ? count == 1 ? "nt51950-ab-merge-maps" : "nt51950-ab-cascade-maps"
-            : "nt51951-ab-merge-1024k";
-        BuiltInV2Registration registration = BuiltInV2RegistrationRegistry.FindAbMergeRegistration(icId, mapVariant)!;
-        registration.TryCompile(null,
-            count == 0 ? null : new TopologySelection(count, "test", TopologySelectionSource.Requested, "test"),
-            out CompiledComposition? compiled, out IReadOnlyList<CompositionIssue> issues);
-        Assert.Empty(issues);
-        return registration.CreateMetadataPlan(Assert.IsType<CompiledComposition>(compiled));
+        return BootstrapTestHost.CompileAbDeclaration(icId, count,
+            icId == "NT51950" && count == 1 ? 0x80000 : 0x100000, dummy: false).MetadataPlan;
     }
 
     private static bool IsPrimary(MetadataPlanEntry entry)

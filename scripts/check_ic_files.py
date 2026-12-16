@@ -377,8 +377,8 @@ def alias_declarations(value, kind="document"):
 def product_view_ids():
     return frozenset(
         node["viewId"]
-        for path in (ROOT / "profiles/built-in").rglob("*.json")
-        for _, node, _ in walk(read(path))
+        for document in builtin_documents()
+        for _, node, _ in walk(document)
         if isinstance(node, dict) and isinstance(node.get("viewId"), str)
     )
 
@@ -1616,9 +1616,9 @@ def general_merge_checks(tree):
         file = tree.ics[route["icId"]]
         recipe = recipes[route["routeId"]]
         facts = {"ic-count": 1, "setting.requested-output-length": hx(recipe["size"])}
-        profile = read(
-            ROOT / reference_inventory()["generalMergeProfiles"][route["icId"]]
-        )
+        profile = metadata_checks.frozen_values(ROOT)["documents"][
+            reference_inventory()["generalMergeProfiles"][route["icId"]].removeprefix("profiles/built-in/")
+        ]
         layout, _, _, _, _ = tree.select(file, "customized-merge", facts)
         stages = profile["processorStages"]
         for item in layout["integrity"]:
@@ -1699,14 +1699,13 @@ def general_merge_checks(tree):
 
 @functools.lru_cache(maxsize=1)
 def dynamic_registrations():
-    return [registration for bundle in read(ROOT / "profiles/built-in/package-trust-index.json")["bundles"]
+    return [registration for bundle in metadata_checks.frozen_values(ROOT)["bundles"]
             for registration in bundle.get("runtimeRegistrations", [])]
 
 
 @functools.lru_cache(maxsize=1)
 def builtin_documents():
-    documents = [read_contract(path.read_text(encoding="utf-8-sig"))
-                 for path in sorted((ROOT / "profiles/built-in").rglob("*.json"))]
+    documents = list(metadata_checks.frozen_values(ROOT)["documents"].values())
     for document in documents:
         if "imageMaps" in document:
             check_family_evidence(document)
@@ -1865,7 +1864,7 @@ class IntegrityCheckerApi:
     check_stage_contract = staticmethod(check_stage_contract)
 
 def registered_profile_ics():
-    index = read(ROOT / "profiles/built-in/package-trust-index.json")
+    index = metadata_checks.frozen_values(ROOT)
     registered = {}
     for bundle in index["bundles"]:
         for item in bundle["runtimeRegistrations"]:

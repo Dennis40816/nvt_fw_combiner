@@ -36,9 +36,8 @@ def _probe_payload(probe_root: Path) -> dict[str, bytes]:
         "docs/contracts/canonical-capability-policy-v1.json": (
             b'{"schemaVersion":1,"routes":[]}\n'
         ),
-        "profiles/built-in/package-trust-index.json": (
-            b'{"schemaVersion":1,"profiles":[]}\n'
-        ),
+        "profiles/built-in/ctrlram-postbuild-v2/catalog.json": b'{"profiles":[]}\n',
+        "profiles/built-in/ctrlram-postbuild-v2/flash-map.json": b'{"profiles":[]}\n',
         "THIRD-PARTY-NOTICES.txt": b"Synthetic local version-management lab only.\n",
         "LICENSE.txt": b"MIT\n",
         "README.txt": b"Synthetic local version-management lab payload.\n",

@@ -10,23 +10,22 @@ from pathlib import Path
 
 if __package__:
     from . import ic_files_static_trace as static_trace
+    from .ic_files_metadata_envelopes import frozen_values
 else:
     import ic_files_static_trace as static_trace
+    from ic_files_metadata_envelopes import frozen_values
 
 
 def validate_documents(documents, repository):
     """Compare numeric context and discriminator views with retained V2 facts."""
     owners = repository / "profiles/built-in"
-    trust = json.loads((owners / "package-trust-index.json").read_text(encoding="utf-8"))
-    registrations = [row for bundle in trust["bundles"]
+    frozen = frozen_values(repository)
+    registrations = [row for bundle in frozen["bundles"]
                      for row in bundle.get("runtimeRegistrations", [])]
-    profiles = {profile["profileId"]: profile for bundle in trust["bundles"]
-                for path in (owners / bundle["bundleDirectory"] / "profiles").glob("*.json")
-                for profile in [json.loads(path.read_text(encoding="utf-8"))]}
+    profiles = {profile["profileId"]: profile for profile in frozen["documents"].values()
+                if "profileId" in profile}
     families = {(family["familyId"], family["familyVersion"]): family
-                for bundle in trust["bundles"]
-                for path in (owners / bundle["bundleDirectory"] / "families").glob("*.json")
-                for family in [json.loads(path.read_text(encoding="utf-8"))]}
+                for family in frozen["documents"].values() if "familyId" in family}
     postbuild = json.loads((owners / "ctrlram-postbuild-v2/catalog.json").read_text(encoding="utf-8"))
     processors = {row["processorId"]: row for row in postbuild["profiles"]}
     rows = [row for path, document in documents.items() if path.startswith("catalog/")

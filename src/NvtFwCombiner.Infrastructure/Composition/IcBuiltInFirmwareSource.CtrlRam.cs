@@ -6,7 +6,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
@@ -56,7 +56,7 @@ internal sealed partial class IcBuiltInFirmwareSource
                     selectedIdentity, selectedDeclaration, [reference], request, topology)));
     }
 
-    private BuiltInFirmwareSourceResult<List<(CapabilityRouteIdentity Identity, IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection)>> ReadCtrlRamCandidates(
+    internal BuiltInFirmwareSourceResult<List<(CapabilityRouteIdentity Identity, IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection)>> ReadCtrlRamCandidates(
         LegacyCombinerPostbuildCommandPlan plan)
     {
         if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)

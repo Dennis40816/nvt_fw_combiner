@@ -525,7 +525,7 @@ public sealed class TpSvnInputInspectionTests
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
         Assert.Equal(mapId,
-            prepared.Snapshot!.ExactCapability!.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+            prepared.Snapshot!.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(
             prepared.Snapshot, TestContext.Current.CancellationToken);
         string output = workspace.PathFor("output.bin");

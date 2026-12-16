@@ -1,7 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
+using System.Text.Json;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 
@@ -13,6 +13,7 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs comparison cases through the existing shared helper owner.</summary>
     public sealed partial class Group06
     {
+
         /// <summary>Read-only metadata with no LDC selection keeps the contract's existing default.</summary>
         [Theory]
         [InlineData("nt51951-standard-merge-256k", 0x40000)]
@@ -30,7 +31,10 @@ public sealed partial class IcRuleRouteComparisonTests
             CanonicalCompiledRoute explicitDefault = compiler.CompileMapBoundPublication(identity, capacity, [],
                 ["dp-input", "tp-input"], layout, null, declarationOnly: true).Require();
 
-            Assert.Empty(IcContractStructuralComparer.AllDifferences(explicitDefault, compiled, "Publication"));
+            Assert.Equal(CompiledComposition.FingerprintRulePlan(explicitDefault.Composition.Plan),
+                CompiledComposition.FingerprintRulePlan(compiled.Composition.Plan));
+            Assert.Equivalent(IcStaticRoutePublicationTests.MetadataValues(explicitDefault.MetadataPlan),
+                IcStaticRoutePublicationTests.MetadataValues(compiled.MetadataPlan), strict: true);
             Assert.Equal(explicitDefault.CapabilityFingerprint, compiled.CapabilityFingerprint);
             Assert.Equal(explicitDefault.Composition.CompilationFingerprint, compiled.Composition.CompilationFingerprint);
             Assert.DoesNotContain(compiled.Composition.V2Details.InputContract.Slots, static slot => slot.Role == "ldc");

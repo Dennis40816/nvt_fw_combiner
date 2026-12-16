@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.ExternalTools;
@@ -7,11 +6,8 @@ using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Contracts.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Infrastructure.ExternalTools;
-using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -276,95 +272,6 @@ public sealed class AbCtrlRamRuntimeWiringTests
         Assert.Equal(0x100000, built.Report.SourceEnvelope?.ActualOutputLength);
         Assert.Equal(0x80000, built.Report.SourceEnvelope?.LayoutTemplateCapacity);
     }
-    /// <summary>The shared runner executes selected banks and publishes once after an approved preview.</summary>
-    [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public async Task CandidateRouteRunsPreviewAndBuildWithRealCombiner(bool a, bool b)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            Assert.Skip("Real Combiner evidence requires Windows.");
-        }
-
-        byte[] original = Reference();
-        original[0x61000] ^= 0x34;
-        original[0x5F200] = 0x29;
-        original[0x5F201] = 0xD6;
-        CompiledComposition compiled = Compile(original, a, b, editVersions: true);
-        ResolvedCapability capability = Resolve(compiled);
-        var writer = new Writer();
-        using var workspace = TempWorkspace.Create("ab-runtime-wiring");
-        var processor = new CountingProcessor(RealProcessor(workspace));
-        CompositionRunService service = Service(original, processor, writer);
-        CompositionRunRequest request = Request(capability);
-        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
-        AssertSucceeded(preview);
-        Assert.Equal(0, writer.Count);
-        int banks = (a ? 1 : 0) + (b ? 1 : 0);
-        Assert.Equal(banks, processor.Calls);
-        CompositionRunResult build = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
-        AssertSucceeded(build);
-        Assert.Equal(1, writer.Count);
-        Assert.Equal(banks * 2, processor.Calls);
-        Assert.Equal(preview.OutputBytes.ToArray(), build.OutputBytes.ToArray());
-        Assert.Equal(build.OutputBytes.ToArray(), writer.Bytes);
-        Assert.Equal(a ? 0xA5 : original[0x1FC00], build.OutputBytes.Span[0x1FC00]);
-        Assert.Equal(b ? 0xA5 : original[0x5FC00], build.OutputBytes.Span[0x5FC00]);
-        if (!a)
-        {
-            Assert.Equal(original[..0x40000], build.OutputBytes[..0x40000].ToArray());
-        }
-
-        if (!b)
-        {
-            Assert.Equal(original[0x40000..], build.OutputBytes[0x40000..].ToArray());
-        }
-
-        // The existing core parity test compares entire outputs to independent local tool controls.
-        // This boundary additionally proves that the real runner uses the captured plan and one publisher.
-        Assert.Equal(original.AsSpan(0x7164, 12).ToArray(), build.OutputBytes.Slice(0x7164, 12).ToArray());
-        Assert.Equal(original.AsSpan(0x47164, 12).ToArray(), build.OutputBytes.Slice(0x47164, 12).ToArray());
-        foreach (int start in new[] { a ? 0 : -1, b ? 0x40000 : -1 }.Where(static start => start >= 0))
-        {
-            Assert.True(FirmwareConfigMetadataReader.TryReadBackup(build.OutputBytes.Span.Slice(start, 0x40000), out FirmwareConfigMetadata metadata));
-            Assert.Equal(start == 0 ? 0x21 : 0x29, metadata.FirmwareVersion);
-            Assert.Equal(start == 0 ? 0x32 : 0x41, metadata.FirmwareSubVersion);
-        }
-        Assert.Equal(CapabilityPublicationStatus.Candidate, capability.Publication.Value);
-        Assert.Equal(CapabilityEvidenceStatus.ContractOnly, capability.Evidence.Value);
-    }
-
-    /// <summary>A Reference changed after compilation fails before the native tool and publication.</summary>
-    [Fact]
-    public async Task ChangedReferenceIsRejectedBeforeTool()
-    {
-        byte[] original = Reference();
-        ResolvedCapability capability = Resolve(Compile(original, true, true));
-        original[0x61000] ^= 1;
-        var processor = new CountingProcessor(null);
-        var writer = new Writer();
-        CompositionRunResult result = await Service(original, processor, writer).PreviewOrBuildAsync(Request(capability), build: false, TestContext.Current.CancellationToken);
-        Assert.NotEqual(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.Contains(result.Report.Issues, static issue => issue.Code == "input.bank-reference.identity-mismatch");
-        Assert.Equal(0, processor.Calls);
-        Assert.Equal(0, writer.Count);
-    }
-
-    /// <summary>A failed local tool cannot publish a partly updated AB image.</summary>
-    [Fact]
-    public async Task ToolFailureNeverPublishes()
-    {
-        byte[] original = Reference();
-        var processor = new CountingProcessor(null);
-        var writer = new Writer();
-        CompositionRunResult result = await Service(original, processor, writer).PreviewOrBuildAsync(Request(Resolve(Compile(original, true, true))), build: false, TestContext.Current.CancellationToken);
-        Assert.NotEqual(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.Contains(result.Report.Issues, static issue => issue.Code == "test.tool.failure");
-        Assert.Equal(1, processor.Calls);
-        Assert.Equal(0, writer.Count);
-    }
 
     /// <summary>Even after A succeeds, a B tool or version postcondition failure discards the whole Build.</summary>
     [Theory]
@@ -377,12 +284,11 @@ public sealed class AbCtrlRamRuntimeWiringTests
             Assert.Skip("Real Combiner evidence requires Windows.");
         }
 
-        byte[] original = Reference();
-        using var workspace = TempWorkspace.Create("ab-runtime-failure");
-        var processor = new CountingProcessor(RealProcessor(workspace)) { FailOnCall = 4, CorruptBackup = corruptBackup };
-        var writer = new Writer();
+        byte[] original = AbCtrlRamAuthoringTests.Inputs().Bytes[CompositionSlotIds.ReplaceBase];
+        CountingProcessor processor = new(ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor) { FailOnCall = 4, CorruptBackup = corruptBackup };
+        Writer writer = new();
         CompositionRunService service = Service(original, processor, writer);
-        CompositionRunRequest request = Request(Resolve(Compile(original, true, true, editVersions: true)));
+        CompositionRunRequest request = Request(PrepareBankCapability(original, AbCtrlRamBankSelection.Both, editVersions: true));
         CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
         AssertSucceeded(preview);
         CompositionRunResult build = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
@@ -393,42 +299,6 @@ public sealed class AbCtrlRamRuntimeWiringTests
         Assert.Empty(writer.Bytes);
     }
 
-    /// <summary>Selections change run identity but never redefine the admitted composite capability.</summary>
-    [Fact]
-    public void SelectionAndReferenceAreBoundSeparatelyFromDefinition()
-    {
-        byte[] reference = Reference();
-        CompiledComposition a = Compile(reference, true, false);
-        CompiledComposition b = Compile(reference, false, true);
-        CompiledComposition both = Compile(reference, true, true);
-        reference[0x61000] ^= 1;
-        CompiledComposition changed = Compile(reference, true, true);
-        Assert.Equal(4, new[] { a, b, both, changed }.Select(static item => item.CompilationFingerprint).Distinct().Count());
-        _ = Assert.Single(new[] { a, b, both, changed }.Select(static item => Resolve(item).CapabilityFingerprint).Distinct());
-        RuntimeReferenceCompilationProof proof = Proof(a);
-        _ = Assert.Throws<ArgumentException>(() => proof.ValidateAndGetSemanticBindings(b));
-        _ = Assert.Throws<ArgumentException>(() => proof.BindCapabilityCompilation(a, b));
-        _ = Assert.Throws<ArgumentException>(() => RuntimeReferenceCompilationProof.CreateBankReplace(both,
-            new Dictionary<string, LegacyCombinerPostbuildCommandPlan> { ["a-bank"] = ToolPlan() }));
-        _ = Assert.Throws<ArgumentException>(() => RequestWithoutCapability(a));
-    }
-
-    /// <summary>Proof must retain all parent obligations and the exact checked outer plan.</summary>
-    [Fact]
-    public void MissingValidationOrSubstitutedPlanCannotReceiveProof()
-    {
-        CompiledComposition original = Compile(Reference(), true, true, editVersions: true);
-        CompiledComposition stripped = WithValidations(original, []);
-        _ = Assert.Throws<ArgumentException>(() => Proof(stripped));
-        var changedPlan = new CompositionPlan(original.Plan.Initializations, original.Plan.OutputSpaceId,
-            original.Plan.AddressSpaces, original.Plan.OrderedOperations.Where(static operation => operation.OperationId != "b-bank/publish"));
-        _ = Assert.Throws<ArgumentException>(() => Proof(CompiledComposition.CreateV2(changedPlan, original.V2Details)));
-        _ = Assert.Throws<ArgumentException>(() => Resolve(original, CapabilityPublicationStatus.Supported));
-        _ = Assert.Throws<ArgumentException>(() => new CompositionRunRequest("injected-bank", Resolve(original).CompiledComposition,
-            [.. Bindings(), new InputArtifactBinding("ab-replace/b-bank/reference", "forged", "forged", "forged.bin", CompiledInputArtifactClass.ReferenceImage)],
-            "ab.bin", icNumberSelection: Selection(), outputFileNameIsOverride: true, resolvedCapability: Resolve(original)));
-    }
-
     /// <summary>Existing input/final validators receive their bank's Reference and restored local view.</summary>
     [Theory]
     [InlineData("uniform")]
@@ -436,7 +306,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
     [InlineData("expected-address")]
     public async Task ParentValidationIsForwardedAtOriginalStage(string rule)
     {
-        byte[] reference = Reference();
+        byte[] reference = AbCtrlRamAuthoringTests.Inputs().Bytes[CompositionSlotIds.ReplaceBase];
         reference[0x3000] = 1;
         reference[0x3001] = 2;
         reference[0x43000] = reference[0x43001] = 0;
@@ -451,10 +321,10 @@ public sealed class AbCtrlRamRuntimeWiringTests
             _ => CompiledValidationRequirements.FirmwareConfigBackupExpectedAddress("expected", "test.expected", 0x2D000),
         };
         // Synthetic validation obligations test forwarding; they do not add a production/profile admission.
-        CompiledComposition compiled = Compile(reference, false, true, extraTestValidation: validation);
-        var processor = new CountingProcessor(new PassthroughProcessor());
-        var writer = new Writer();
-        CompositionRunResult result = await Service(reference, processor, writer).PreviewOrBuildAsync(Request(Resolve(compiled)), build: false, TestContext.Current.CancellationToken);
+        ResolvedCapability capability = PrepareBankCapability(reference, AbCtrlRamBankSelection.B, extraValidation: validation);
+        CountingProcessor processor = new(new PassthroughProcessor());
+        Writer writer = new();
+        CompositionRunResult result = await Service(reference, processor, writer).PreviewOrBuildAsync(Request(capability), build: false, TestContext.Current.CancellationToken);
         if (rule == "uniform")
         {
             Assert.NotEqual(CompositionExecutionStatus.Succeeded, result.Status);
@@ -474,118 +344,103 @@ public sealed class AbCtrlRamRuntimeWiringTests
         Assert.Equal(0, writer.Count);
     }
 
-    internal static CompiledComposition Compile(byte[] reference, bool a, bool b, bool editVersions = false,
-        CompiledValidationRequirement? extraTestValidation = null)
+    internal static ResolvedCapability PrepareBankCapability(byte[] reference, AbCtrlRamBankSelection banks,
+        bool editVersions = false, CompiledValidationRequirement? extraValidation = null)
     {
-        TrustedProfileBundleCatalog ab = V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
-            "nt51919-nt51929-nt51932-ab-merge", "69b6086976d6fe01b2320df4e41199734f72335578d36934d9bacf10387b59e1");
-        CompiledComposition layout = ab.Compile("nt51929-ab-merge", "0.4.0", "NT51929", ExperienceIds.AbMerge,
-            0x80000, null, [], selectedInputSlotIds: ["dp-ab-input"]).CompiledComposition!;
-        TrustedProfileBundleCatalog local = V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
-            "nt51929-ctrlram-replace-candidate", "bdec5096348bf27252da214b4d5367d36978d0e2c0a5ff3d7d37ca20151c30d4");
-        BankReferenceReplaceDefinition definition = ab.CreateBankReplaceDefinition(local, "NT51929",
-            "nt51929-ab-merge", "0.4.0", "nt51929-ab-merge-512k",
-            "nt51929-ctrlram-replace-fw200-single", "0.3.0", "nt51929-ctrlram-fw200-single-full-flash");
-        LegacyCombinerPostbuildCommandPlan plan = ToolPlan();
-        ByteRange[] staged = [.. LegacyCombinerPostbuildPlanCompiler.GetStagedFileBlocks(plan).Select(static block => block.FirmwareRange)];
-        var request = new V2RuntimeReferenceReplaceCompileRequest(
-            [new("reference-base", "reference-base", 0x40000), new("source", "ctrlram-source", 1)],
-            [new ExplicitMapping("replace-nf", 100, ExplicitMappingOperationKind.ReplaceRange, "source", new ByteRange(0, 1),
-                CompositionAddressSpaceIds.OutputImage, new ByteRange(0x1FC00, 1), OverlapPolicy.Reject, alignment: 1, reason: "Replace NF byte.")],
-            postbuildWriteRangeSections: LegacyCombinerPostbuildPlanCompiler.GetAllowedWriteRangeSectionsForStagedSources(plan, 0x40000, staged, staged),
-            processorProtocolPlan: plan.ProtocolPlan);
-        var banks = new List<V2RuntimeReferenceBankReplaceRequest>();
-        if (a)
+        (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
+        bytes[CompositionSlotIds.ReplaceBase] = reference;
+        AbCtrlRamDraftState draft = new(banks, editVersions ? new(0x21, 0x32) : null,
+            editVersions ? new(0x29, 0x41) : null);
+        CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51929", "single", paths, bytes, draft);
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
+        ResolvedCapability capability = prepared.AcceptedSession!.ExactCapability!;
+        if (!editVersions && extraValidation is null)
         {
-            banks.Add(new("a-bank", WithVersion(0x21, 0x32)));
+            return capability;
         }
 
-        if (b)
+        // Synthetic obligations retain the IC-compiled plan and every local immutable Reference.
+        CompiledComposition original = capability.CompiledComposition;
+        IcPhysicalMapCompilationContext physical = Assert.IsType<IcPhysicalMapCompilationContext>(original.V2Details.Provenance.Context);
+        IcReferenceBankCompilationContext bankContext = Assert.IsType<IcReferenceBankCompilationContext>(physical.BankReference);
+        CompiledReferenceBank[] selected = [.. bankContext.Banks.Select(bank =>
         {
-            banks.Add(new("b-bank", WithVersion(0x29, 0x41)));
-        }
-
-        V2RuntimeReferenceBankReplacePlan prepared = V2CompositionPlanCompiler.PrepareAbRuntimeReferenceReplace(
-            layout, new FirmwareArtifactPayload("reference-base", reference), definition, 1, local, banks);
-        if (extraTestValidation is not null)
-        {
-            prepared = new V2RuntimeReferenceBankReplacePlan(prepared.AbLayout, prepared.Reference,
-                prepared.Definition, prepared.Plan,
-                prepared.Banks.Select(bank => bank with { LocalComposition = WithValidations(bank.LocalComposition, [extraTestValidation]) }));
-        }
-
-        return V2CompositionPlanCompiler.CompileAbRuntimeReferenceReplace(prepared);
-
-        V2RuntimeReferenceReplaceCompileRequest WithVersion(byte version, byte subVersion)
-        {
-            return new V2RuntimeReferenceReplaceCompileRequest(request.Bindings, request.Mappings,
-                editVersions ? new V2RuntimeReferenceReplaceFirmwareVersionEdit(new ByteRange(0x1F200, 2), new ByteRange(0x1F200 + FirmwareConfigLayout.FirmwareSubVersionOffset, 1),
-                    version, subVersion, "test.version-invalid", "test.version-mismatch") : null,
-                postbuildWriteRangeSections: request.PostbuildWriteRangeSections, processorProtocolPlan: request.ProcessorProtocolPlan);
-        }
+            CompiledValidationRequirement[] validations = extraValidation is not null ? [extraValidation] :
+            [
+                .. bank.LocalComposition.V2Details.Provenance.ValidationRequirements.Select(static validation =>
+                    validation is CompiledFirmwareConfigBackupVersionValidation version
+                        ? CompiledValidationRequirements.FirmwareConfigBackupVersion(version.RuleId,
+                            "test.version-invalid", "test.version-mismatch", version.FirmwareVersion, version.FirmwareSubVersion)
+                        : validation),
+            ];
+            CompiledComposition local = WithValidations(bank.LocalComposition,
+                bank.LocalComposition.V2Details.Provenance.Context, validations);
+            return new CompiledReferenceBank(bank.BankId, bank.WorkspaceId, bank.OutputRange, bank.Reference, local);
+        })];
+        IcCompilationIdentity identity = Assert.IsType<IcCompilationIdentity>(physical.IcIdentity);
+        IcReferenceBankCompilationContext context = new(identity, bankContext.LayoutComposition, bankContext.Reference,
+            original.Plan, selected, bankContext.LocalBankRange, bankContext.FinalizationKind);
+        IcPhysicalMapCompilationContext outer = new(identity, physical.ModeId, physical.MapId, physical.Geometry,
+            physical.Banks, physical.TopologySelection, physical.SourceEnvelope,
+            bankReference: context, topologyRequirement: physical.TopologyRequirement,
+            nvtEndFlagResolution: physical.NvtEndFlagResolution, resolvedMetadataStructures: physical.ResolvedMetadataStructures,
+            displayName: physical.DisplayName, metadataMap: physical.MetadataMap, capturedArtifacts: physical.CapturedArtifacts,
+            resolvedMap: physical.ResolvedMap);
+        CompiledComposition compiled = WithValidations(original, outer, selected.SelectMany(bank =>
+            bank.LocalComposition.V2Details.Provenance.ValidationRequirements.Select(validation =>
+                new CompiledBankScopedValidation(bank, validation))));
+        RuntimeReferenceCompilationProof proof = Proof(compiled);
+        return BootstrapTestHost.Canonical.Catalog.ResolveDynamicRoute(capability.Identity.RouteId).Route!
+            .BindCompilation(compiled, capability.MetadataPlan.Definition, proof);
     }
 
-    private static CompiledComposition WithValidations(CompiledComposition original, IEnumerable<CompiledValidationRequirement> validations)
+    private static CompiledComposition WithValidations(CompiledComposition original, V2CompilationContext context,
+        IEnumerable<CompiledValidationRequirement> validations)
     {
-        V2CompiledCompositionDetails d = original.V2Details;
-        V2CompilationProvenance p = d.Provenance;
-        var provenance = new V2CompilationProvenance(p.Bundle, p.ProfileEntry, p.Context, p.Promotion, p.ProfileEvidenceRefs,
-            validations, p.RequiredCapabilities);
-        return CompiledComposition.CreateV2(original.Plan, new V2CompiledCompositionDetails(d.ProfileId, d.ProfileVersion,
-            d.ExperienceId, d.CompositionKind, provenance, d.InputContract, d.RegionAccessContract, d.OutputNamingRequirement, d.IcNumberInputMode));
-    }
-
-    internal static RuntimeReferenceCompilationProof Proof(CompiledComposition composition)
-    {
-        var context = (RuntimeReferenceBankReplaceV2CompilationContext)composition.V2Details.Provenance.Context;
-        return RuntimeReferenceCompilationProof.CreateBankReplace(composition, context.Banks.ToDictionary(static bank => bank.BankId, static _ => ToolPlan()));
-    }
-
-    private static ResolvedCapability Resolve(CompiledComposition composition, CapabilityPublicationStatus publication = CapabilityPublicationStatus.Candidate)
-    {
-        var context = (RuntimeReferenceBankReplaceV2CompilationContext)composition.V2Details.Provenance.Context;
-        RuntimeReferenceCompilationProof proof = Proof(composition);
-        var identity = new CapabilityRouteIdentity("NT51929", ExperienceIds.CtrlRamReplace, "single", context.ResolvedMap.ImageMap.MapId);
-        var contract = new CanonicalCapabilityCompilationContract(context.Definition.DefinitionId, context.Definition.Version,
-            context.Definition.ContentHash, [identity.MapVariant], BankReferenceReplaceDefinition.CompilerSemanticId, proof.ValidateAndGetSemanticBindings(composition));
-        string fingerprint = CapabilityDefinitionFingerprint.Compute(identity, contract.ProfileId, contract.ProfileVersion,
-            contract.TrustedDefinitionSha256, contract.AllowedMapVariantIds, contract.CompilerSemanticId, contract.SemanticBindingIds);
-        var definition = new CanonicalDynamicCapabilityDefinition(identity, fingerprint, contract,
-            Decision(CapabilityAuthoringAvailability.Available), Decision(publication), Decision(CapabilityEvidenceStatus.ContractOnly));
-        var catalog = new CanonicalCapabilityCatalog(new Source(definition));
-        CapabilityCatalogReloadResult load = catalog.Reload(TestContext.Current.CancellationToken);
-        Assert.True(load.Succeeded, string.Join("; ", load.Issues.Select(static issue => issue.Message)));
-        return catalog.ResolveDynamicRoute(identity.RouteId).Route!.BindCompilation(composition, runtimeReferenceProof: proof);
-
-        PinnedCapabilityDecision<T> Decision<T>(T value) where T : struct, Enum
-        {
-            return new PinnedCapabilityDecision<T>("test-" + typeof(T).Name, identity.RouteId, fingerprint, value, "runtime-wiring-test");
-        }
+        V2CompiledCompositionDetails details = original.V2Details;
+        V2CompilationProvenance source = details.Provenance;
+        V2CompilationProvenance provenance = new(Assert.IsType<IcCompilationIdentity>(source.IcIdentity), context,
+            source.Promotion, source.ProfileEvidenceRefs, validations, source.RequiredCapabilities);
+        V2CompiledCompositionDetails replacement = new(details.ProfileId, details.ProfileVersion, details.ExperienceId,
+            details.CompositionKind, provenance, details.InputContract, details.RegionAccessContract,
+            details.OutputNamingRequirement, details.IcNumberInputMode, details.AdditionalDeliveries, details.Ab);
+        return original.Eligibility == CompiledCompositionEligibility.V2RuntimeExecutable
+            ? CompiledComposition.CreateV2RuntimeExecutable(original.Plan, replacement)
+            : CompiledComposition.CreateV2(original.Plan, replacement);
     }
 
     private static CompositionRunRequest Request(ResolvedCapability capability)
     {
-        return new CompositionRunRequest("ab-runtime", capability.CompiledComposition, Bindings(), "ab-replaced.bin",
+        CompiledComposition composition = capability.CompiledComposition;
+        InputArtifactBinding[] bindings = [.. composition.V2Details.InputContract.SpaceBindings
+            .Where(binding => !CompositionRunService.IsPrivateBankReference(composition, binding.AddressSpaceId))
+            .Select(binding => new InputArtifactBinding(binding.AddressSpaceId, binding.AddressSpaceId,
+                binding.AddressSpaceId, binding.AddressSpaceId + ".bin",
+                composition.V2Details.InputContract.Slots.Single(slot => slot.SlotId == binding.SlotId).ArtifactClass))];
+        return new CompositionRunRequest("ab-runtime", composition, bindings, "ab-replaced.bin",
             icNumberSelection: Selection(), outputFileNameIsOverride: true, resolvedCapability: capability);
-    }
-
-    private static CompositionRunRequest RequestWithoutCapability(CompiledComposition composition)
-    {
-        return new CompositionRunRequest("ab-runtime", composition, Bindings(), "ab-replaced.bin", icNumberSelection: Selection(), outputFileNameIsOverride: true);
-    }
-
-    private static InputArtifactBinding[] Bindings()
-    {
-        return [
-            new("reference-base", "reference-base", "reference", "reference.bin", CompiledInputArtifactClass.ReferenceImage),
-            new("source", "source", "source", "source.bin", CompiledInputArtifactClass.CtrlRamReplacement),
-        ];
     }
 
     private static CompositionRunService Service(byte[] reference, IExternalProcessor processor, Writer writer)
     {
-        return new CompositionRunService(new FakeArtifactReader(new Dictionary<string, byte[]> { ["reference"] = reference, ["source"] = [0xA5] }),
-            new FakeClock(Enumerable.Repeat(new DateTimeOffset(2026, 9, 22, 0, 0, 0, TimeSpan.Zero), 20)), writer, processor);
+        return new CompositionRunService(new FakeArtifactReader(new Dictionary<string, byte[]>
+        {
+            ["reference-base"] = reference,
+            ["replace-ctrlram-nf"] = [0xA5],
+        }), new FakeClock(Enumerable.Repeat(new DateTimeOffset(2026, 9, 22, 0, 0, 0, TimeSpan.Zero), 20)), writer, processor);
+    }
+
+    private static void AssertSucceeded(CompositionRunResult result)
+    {
+        Assert.True(result.Status == CompositionExecutionStatus.Succeeded,
+            string.Join("; ", result.Report.Issues.Select(static issue => issue.Code + ": " + issue.Message)));
+    }
+
+    internal static RuntimeReferenceCompilationProof Proof(CompiledComposition composition)
+    {
+        IReferenceBankCompilationContext context = composition.V2Details.Provenance.PhysicalContext.BankReference!;
+        return RuntimeReferenceCompilationProof.CreateBankReplace(composition, context.Banks.ToDictionary(static bank => bank.BankId, static _ => ToolPlan()));
     }
 
     private static LegacyCombinerPostbuildCommandPlan ToolPlan()
@@ -597,43 +452,6 @@ public sealed class AbCtrlRamRuntimeWiringTests
     private static IcNumberSelection Selection()
     {
         return new(IcNumberInputMode.SingleSelector, ["single"]);
-    }
-    private static byte[] Reference()
-    {
-        return File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("ab-merge", "NT51929", "expected-output", "t05-d06"));
-    }
-
-    private static StagedExternalProcessorHost RealProcessor(TempWorkspace workspace)
-    {
-        string root = Path.Combine(RepositoryPaths.FindRepositoryRoot(), "external-tools");
-        using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "legacy-combiner", "1.14.0", "manifest.json")));
-        JsonElement m = json.RootElement;
-        string S(string name)
-        {
-            return m.GetProperty(name).GetString()!;
-        }
-        var manifest = new ExternalCombinerToolManifest(S("schemaVersion"), S("toolBindingId"), S("toolId"), S("toolVersion"),
-            S("displayName"), S("platform"), S("executableName"), S("sha256"), S("adapterId"), S("inputMode"),
-            [.. m.GetProperty("argumentTemplate").EnumerateArray().Select(static item => item.GetString()!)],
-            S("workingDirectoryPolicy"), m.GetProperty("timeoutSeconds").GetInt32(),
-            [.. m.GetProperty("allowedExtraOutputFiles").EnumerateArray().Select(static item => item.GetString()!)]);
-        return new StagedExternalProcessorHost(new ExternalCombinerToolRegistry([manifest]), root,
-            workspace.PathFor("staging"), new SystemExternalProcessRunner(),
-            new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
-            runtimeDeployment: null);
-    }
-
-    private static void AssertSucceeded(CompositionRunResult result)
-    {
-        Assert.True(result.Status == CompositionExecutionStatus.Succeeded, string.Join("; ", result.Report.Issues.Select(static issue => issue.Code + ": " + issue.Message)));
-    }
-
-    private sealed class Source(CanonicalDynamicCapabilityDefinition definition) : ICanonicalCapabilityCatalogSource
-    {
-        public CapabilityCatalogLoadResult Load(CancellationToken cancellationToken)
-        {
-            return CapabilityCatalogLoadResult.Success(new CanonicalCapabilityCatalogCandidate("test", "1", new string('b', 64), [], [definition]));
-        }
     }
 
     private sealed class CountingProcessor(IExternalProcessor? inner) : IExternalProcessor

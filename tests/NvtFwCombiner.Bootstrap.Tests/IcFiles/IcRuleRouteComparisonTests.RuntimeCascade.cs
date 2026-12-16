@@ -14,26 +14,6 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group03
     {
-        /// <summary>A live runtime stage still exposes an explicitly changed overlap policy.</summary>
-        [Theory]
-        [InlineData("nt51926-ctrlram-fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade")]
-        [InlineData("nt51926-ctrlram-fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade")]
-        public void RuntimeCascadeDetectsChangedStageOverlap(string layoutId)
-        {
-            (IcRuleInventoryRoute route, IcRuleInventorySelection seed) = InventorySelection("NT51926", layoutId);
-            IcRuleSelection rule = SelectInventoryRule(Comparison.Products.Catalog, route, seed);
-            IcRuleRouteComparisonResult baseline = Comparison.CompareCtrlRam(Comparison.Products.Catalog, Comparison.RouteIdentity(route.RouteId), route, rule);
-            Assert.True(baseline.Compared && baseline.Status == "PASS", baseline.Detail);
-            IcStep stage = Assert.Single(rule.Plan.Steps);
-            Assert.Equal(IcStepKind.Integrity, stage.Kind);
-            rule = rule with { Plan = rule.Plan with { Steps = [stage with { Overlap = OverlapPolicy.Reject }] } };
-
-            IcRuleRouteComparisonResult comparison = Comparison.CompareCtrlRam(Comparison.Products.Catalog, Comparison.RouteIdentity(route.RouteId), route, rule);
-
-            Assert.True(comparison.Compared, comparison.Detail);
-            Assert.Equal("DIFF", comparison.Status);
-            Assert.Contains("overlapPolicy", comparison.Detail, StringComparison.Ordinal);
-        }
 
         /// <summary>A fixed replacement without mappings must check processor overlap with another stage.</summary>
         [Fact]

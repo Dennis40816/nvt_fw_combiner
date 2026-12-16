@@ -138,7 +138,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
         }
     }
 
-    /// <summary>Verifies profile JSON vocabulary remains Contracts-owned instead of masquerading as address-space ids.</summary>
+    /// <summary>Input artifact wire vocabulary remains Contracts-owned.</summary>
     [Fact]
     public void CompositionProfileWireTokensStayContractOwned()
     {
@@ -147,14 +147,9 @@ public sealed partial class CanonicalCatalogBoundaryTests
         string profileSources = ReadProfileSources();
 
         Assert.Contains(
-            "public const string OutputImageSpaceKind = \"output-image\"",
-            profileWireTokens,
-            StringComparison.Ordinal);
-        Assert.Contains(
             "public const string CtrlRamReplacementArtifactClass = \"ctrlram-replacement\"",
             profileWireTokens,
             StringComparison.Ordinal);
-        Assert.Contains("CompositionProfileWireTokens.OutputImageSpaceKind", profileSources, StringComparison.Ordinal);
         Assert.Contains(
             "CompositionProfileWireTokens.CtrlRamReplacementArtifactClass",
             profileSources,

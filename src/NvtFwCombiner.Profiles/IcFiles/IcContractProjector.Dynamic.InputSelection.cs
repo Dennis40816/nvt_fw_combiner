@@ -1,7 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
@@ -43,7 +43,7 @@ internal static partial class IcContractProjector
             (selection.Plan.Traits.IsAb
                 ? [.. contract.Groups.SelectMany(static group => group.Definition.MemberSlotIds)
                     .Where(id => !IsAuxiliaryGroupMember(contract, id))] : null);
-        if (requested is not null && V2CompositionPlanCompiler.UnknownInputSelectionIssues(
+        if (requested is not null && CompositionOperationAdmission.UnknownInputSelectionIssues(
             contract.Inputs.Select(static input => input.SlotId).ToHashSet(StringComparer.Ordinal), requested).Length > 0)
         {
             code = "profile.v2.plan.input-selection-invalid";
@@ -57,7 +57,7 @@ internal static partial class IcContractProjector
                 code = "profile.v2.plan.input-selection-not-applicable";
                 return false;
             }
-            string[] selected = V2CompositionPlanCompiler.SelectApplicableInputSlots(group.Applicable,
+            string[] selected = CompositionOperationAdmission.SelectApplicableInputSlots(group.Applicable,
                 group.Definition.MinimumSelected, requested);
             if (selected.Length < group.Definition.MinimumSelected || selected.Length > Math.Min(group.Definition.MaximumSelected, group.Applicable.Length))
             {

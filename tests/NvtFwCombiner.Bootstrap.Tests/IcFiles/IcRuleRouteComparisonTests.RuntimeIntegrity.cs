@@ -19,7 +19,7 @@ public sealed partial class IcRuleRouteComparisonTests
             CapabilityRouteIdentity identity = Comparison.PinnedReferenceIdentity();
             IcBuiltInFirmwareSource source = Comparison.RuntimePinnedSource(identity,
                 Comparison.Products.DynamicSource.ReadDynamicRoute(identity).Require().CapabilityFingerprint);
-            (IcPublishedRoute route, IcRuleSelection _, IcRuleCompileRequest request) = Comparison.PinnedReferenceRequest(source, identity);
+            (IcPublishedRoute route, IcRuleSelection _, IcRuleCompileRequest request) = PinnedReferenceRequest(source, identity);
             IcRuleCatalog catalog = source.Catalog.Require();
             IcCatalogSelectionDeclaration declaration = route.Publication.Selections[0];
             IcFacts ic = catalog.Ics[declaration.SourcePath];

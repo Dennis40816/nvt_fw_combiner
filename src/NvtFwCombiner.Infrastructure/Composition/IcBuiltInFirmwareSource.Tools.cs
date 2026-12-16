@@ -44,13 +44,6 @@ internal sealed partial class IcBuiltInFirmwareSource
                 BuiltInFirmwareSourceRefusalKind.SelectionRejected, issue ?? $"TpFlashMap[{icId}]"));
     }
 
-    public BuiltInFirmwareSourceResult<CtrlRamV2Route> ReadCtrlRamRoute(CtrlRamV2RouteKey key)
-    {
-        ArgumentNullException.ThrowIfNull(key);
-        return Missing<CtrlRamV2Route>($"CtrlRamRoute[{key.IcId}/{key.PostbuildProcessorId}/{key.Branch}]." +
-            "BundleId/ProfileId/ProfileVersion/ReportMetadataMapId/ReportMetadataPlan/MemoryLayoutContext/BranchAssociation");
-    }
-
     public BuiltInFirmwareSourceResult<ExternalCombinerInvocationProfile> ReadExternalInvocation(string processorId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(processorId);

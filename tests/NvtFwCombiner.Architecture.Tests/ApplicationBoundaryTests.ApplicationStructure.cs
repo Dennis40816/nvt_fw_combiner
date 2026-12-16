@@ -194,7 +194,7 @@ public sealed partial class ApplicationBoundaryTests
         string writePlan = ReadText(
             "src/NvtFwCombiner.Application/FlashMaps/FirmwareConfigVersionWritePlan.cs");
         string runtimeEdit = ReadText(
-            "src/NvtFwCombiner.Profiles/V2/V2RuntimeReferenceReplaceCompileRequest.cs");
+            "src/NvtFwCombiner.Profiles/Composition/V2RuntimeReferenceReplaceCompileRequest.cs");
 
         Assert.Contains("long StructureStart", metadata, StringComparison.Ordinal);
         Assert.DoesNotContain("long FirmwareConfigStart", metadata, StringComparison.Ordinal);

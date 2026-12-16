@@ -46,31 +46,6 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         }
     }
 
-    /// <summary>Format variants retain exact route pins without claiming independent Golden support.</summary>
-    [Theory]
-    [InlineData("NT51950", "2-plus-ic", "nt51950-ab-cascade-maps", "nt51950-ab-merge-1024k")]
-    public void FormatVariantsRetainExactCandidatePublication(string icId, string count, string mapSet, string mapId)
-    {
-        CapabilityRouteIdentity identity = new(icId, ExperienceIds.AbMerge, count, mapSet);
-        CanonicalDynamicRoute resolved = CanonicalDynamicRouteInventory.Resolve(identity);
-        TestContext.Current.TestOutputHelper!.WriteLine($"{identity.RouteId}: {resolved.CapabilityFingerprint}");
-        Assert.Equal([mapId], resolved.CompilationContract.AllowedMapVariantIds);
-        CanonicalCapabilityPolicyRoute policy = Assert.Single(LoadV2Policy().Routes,
-            candidate => candidate.Identity == identity);
-        Assert.Equal(resolved.CapabilityFingerprint, policy.CapabilityFingerprint);
-        BuiltInFirmwareCatalogBindings icBindings = CompositionHostServices.CreateBuiltInFirmwareSource()
-            .CreateCatalogBindings().Require();
-        CanonicalDynamicRoute icRoute = icBindings.CreateDynamicRouteResolver()(identity);
-        CanonicalCapabilityPolicyRoute icPolicy = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
-            candidate => candidate.Identity == identity);
-        Assert.Equal(icRoute.CapabilityFingerprint, icPolicy.CapabilityFingerprint);
-        Assert.Equal(CapabilityAuthoringAvailability.Available, policy.Authoring.Value);
-        Assert.Equal(CapabilityPublicationStatus.Candidate, policy.Publication.Value);
-        Assert.Equal(CapabilityEvidenceStatus.ContractOnly, policy.Evidence.Value);
-        Assert.Equal(count == "selector-free" ? null : count == "1-ic" ? "single" : "cascade",
-            resolved.AbMergeTopologyChoice?.Token);
-    }
-
     /// <summary>Trusted-source failures become typed catalog issues with or without static wrapping.</summary>
     [Theory]
     [InlineData(false, false, true, CapabilityCatalogIssueCodes.SourceInvalid)]
@@ -194,100 +169,6 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         Assert.Equal(
             [MetadataReferencePurpose.Copy],
             copyReference.Purposes);
-    }
-
-    /// <summary>One reviewed NT51928 capability binds both admitted maps to distinct exact compilations.</summary>
-    [Fact]
-    public void Nt51928DualCapacityKeepsDefinitionIdentityAndChangesCompilationIdentity()
-    {
-        var catalog = new CanonicalCapabilityCatalog(
-            CreateV2CatalogSource());
-        CapabilityCatalogReloadResult reload = catalog.Reload(
-            TestContext.Current.CancellationToken);
-        Assert.True(reload.Succeeded);
-        ResolvedCapabilityRoute route = reload.Snapshot!.DynamicRoutes.Single(
-            candidate =>
-                candidate.Identity.IcId == "NT51928" &&
-                candidate.Identity.WorkflowId == ExperienceIds.StandardMerge);
-        BuiltInV2Registration registration =
-            BuiltInV2RegistrationRegistry.StandardMergeByIc["NT51928"];
-
-        registration.TryCompile(
-            0x40000,
-            requestedTopology: null,
-            [],
-            out CompiledComposition? compact,
-            out IReadOnlyList<CompositionIssue> compactIssues);
-        registration.TryCompile(
-            0x80000,
-            requestedTopology: null,
-            registration.InputSelectionGroupMemberSlotIds,
-            out CompiledComposition? extended,
-            out IReadOnlyList<CompositionIssue> extendedIssues);
-        ResolvedCapability compactCapability = route.BindCompilation(compact!, registration.CreateMetadataPlan(compact!));
-        ResolvedCapability extendedCapability = route.BindCompilation(extended!, registration.CreateMetadataPlan(extended!));
-
-        Assert.Empty(compactIssues);
-        Assert.Empty(extendedIssues);
-        Assert.Equal(
-            registration.SelectionGroupMapVariantSetId,
-            route.Identity.MapVariant);
-        Assert.Equal(
-            ["nt51928-standard-merge-256k", "nt51928-standard-merge-512k"],
-            route.CompilationContract.AllowedMapVariantIds);
-        Assert.Equal(CapabilityEvidenceStatus.ContractOnly, route.Evidence.Value);
-        Assert.Equal(
-            route.CapabilityFingerprint,
-            compactCapability.CompiledComposition.CapabilityFingerprint);
-        Assert.Equal(
-            route.CapabilityFingerprint,
-            extendedCapability.CompiledComposition.CapabilityFingerprint);
-        Assert.NotEqual(
-            compactCapability.CompiledComposition.CompilationFingerprint,
-            extendedCapability.CompiledComposition.CompilationFingerprint);
-    }
-
-    /// <summary>A dynamic route rejects a compilation minted from a different trusted bundle definition.</summary>
-    [Fact]
-    public void DynamicRouteRejectsDifferentTrustedBundleDefinition()
-    {
-        var catalog = new CanonicalCapabilityCatalog(
-            CreateV2CatalogSource());
-        CapabilityCatalogReloadResult reload = catalog.Reload(
-            TestContext.Current.CancellationToken);
-        Assert.True(reload.Succeeded);
-        ResolvedCapabilityRoute route = reload.Snapshot!.DynamicRoutes.Single(
-            candidate =>
-                candidate.Identity.IcId == "NT51928" &&
-                candidate.Identity.WorkflowId == ExperienceIds.StandardMerge);
-        BuiltInV2Registration registration =
-            BuiltInV2RegistrationRegistry.StandardMergeByIc["NT51928"];
-        registration.TryCompile(
-            0x40000,
-            requestedTopology: null,
-            [],
-            out CompiledComposition? compiled,
-            out IReadOnlyList<CompositionIssue> issues);
-        CompiledComposition drifted = WithBundleContentHash(
-            compiled!,
-            new string('e', 64));
-
-        Assert.Empty(issues);
-        MetadataPlanDefinition metadataPlan = registration.CreateMetadataPlan(compiled!);
-        _ = route.BindCompilation(compiled!, metadataPlan);
-        ArgumentException failure = Assert.Throws<ArgumentException>(() =>
-            route.BindCompilation(drifted, metadataPlan));
-        Assert.Equal("composition", failure.ParamName);
-        Assert.Contains("trusted definition does not match", failure.Message, StringComparison.Ordinal);
-
-        CanonicalCapabilityCatalog icCatalog = new(CompositionHostServices.CreateCanonicalCapabilityCatalogSource());
-        CapabilityCatalogReloadResult icReload = icCatalog.Reload(TestContext.Current.CancellationToken);
-        Assert.True(icReload.Succeeded);
-        ResolvedCapabilityRoute icRoute = Assert.Single(icReload.Snapshot!.DynamicRoutes,
-            candidate => candidate.Identity == route.Identity);
-        CompilationContextRefusalException sourceFailure = Assert.Throws<CompilationContextRefusalException>(() =>
-            icRoute.BindCompilation(compiled!, metadataPlan));
-        Assert.Equal(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode, sourceFailure.Code);
     }
 
     /// <summary>A reload cannot rebind an old compiled object to a different publication token.</summary>

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using NvtFwCombiner.Domain.Composition;
 using System.Text.Json;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.FlashMaps;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
 
@@ -107,37 +107,6 @@ public sealed partial class FixedLayoutEndFlagMigrationTests(IcRuleComparisonPro
 
         Assert.NotEmpty(locators);
         Assert.All(locators, locator => Assert.Equal(new FirmwareAddressedRange("flash", new ByteRange(start, 4)), locator.SearchRange));
-    }
-
-    /// <summary>Retained V2 keeps its successful compatibility read while IC uses its explicit declaration.</summary>
-    [Theory]
-    [InlineData("NT51917")]
-    [InlineData("NT51923")]
-    [InlineData("NT51926")]
-    [InlineData("NT51927")]
-    [InlineData("NT51928")]
-    public void RetainedV2WithoutADeclarationKeepsCompatibilityWhileIcIsDeclared(string ic)
-    {
-        ArgumentNullException.ThrowIfNull(ic);
-        FirmwareNvtEndFlagResolution retained = new V2BuiltInFirmwareSource().ReadCtrlRamBaseNvtEndFlag(ic).Require();
-        FirmwareNvtEndFlagResolution current = products.DynamicSource.ReadCtrlRamBaseNvtEndFlag(ic).Require();
-
-        Assert.True(retained.UsesLegacyCompatibilityRead);
-        Assert.True(current.Succeeded);
-        Assert.False(current.UsesLegacyCompatibilityRead);
-        FirmwareNvtEndFlag flag = Assert.IsType<FirmwareNvtEndFlag>(current.EndFlag);
-        byte[] image = new byte[0x80000];
-        int position = checked((int)flag.Position.Range.Start);
-        FirmwareNvtEndFlag.MarkerBytes.CopyTo(image.AsSpan(position));
-        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, out FirmwareConfigMetadata baseline));
-        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, retained, out FirmwareConfigMetadata actual, out _));
-        Assert.Equal(baseline, actual);
-
-        FirmwareNvtEndFlag.MarkerBytes.CopyTo(image.AsSpan(0x1FFC));
-        FirmwareNvtEndFlag.MarkerBytes.CopyTo(image.AsSpan(0x70000));
-        Assert.False(FirmwareConfigMetadataReader.TryReadBackup(image, retained, out _, out int count));
-        Assert.Equal(3, count);
-        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, current, out _, out _));
     }
 
     /// <summary>Reports proposed fingerprints through their existing owner without changing any publication pin.</summary>

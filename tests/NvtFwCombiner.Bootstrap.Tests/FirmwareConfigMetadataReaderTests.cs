@@ -211,7 +211,7 @@ public sealed class FirmwareConfigMetadataReaderTests
     {
         byte[] image = File.ReadAllBytes(
             CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: caseId));
-        FirmwareNvtEndFlagResolution endFlag = DpPerspectiveEndFlag(ic, mapId);
+        FirmwareNvtEndFlagResolution endFlag = DpPerspectiveEndFlag(mapId);
 
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, endFlag, out FirmwareConfigMetadata declared,
             out int markerCount));
@@ -244,7 +244,7 @@ public sealed class FirmwareConfigMetadataReaderTests
             out int markerCount));
         Assert.Equal(0, markerCount);
         Assert.False(FirmwareConfigMetadataReader.TryReadBackup(image.AsSpan(0, 0x36FFF),
-            DpPerspectiveEndFlag("51950", "nt51950-standard-merge-256k"), out _, out markerCount));
+            DpPerspectiveEndFlag("nt51950-standard-merge-256k"), out _, out markerCount));
         Assert.Equal(0, markerCount);
     }
 
@@ -326,11 +326,10 @@ public sealed class FirmwareConfigMetadataReaderTests
         return metadata;
     }
 
-    private static FirmwareNvtEndFlagResolution DpPerspectiveEndFlag(string ic, string mapId)
+    private static FirmwareNvtEndFlagResolution DpPerspectiveEndFlag(string mapId)
     {
-        return BuiltInV2BundleRegistry.All["nt51950-nt51951-standard-merge"]
-            .GetFirmwareFamily($"nt{ic}-standard-merge-dp-perspective", "0.8.0")
-            .ResolveNvtEndFlag(mapId);
+        FirmwareFamilyResolutionDefinition family = BootstrapTestHost.ReadMetadataFamily("nt51950-nt51951-dp-perspective");
+        return family.ResolveNvtEndFlag(mapId);
     }
 
     private static void WriteEndFlag(byte[] image, int start)

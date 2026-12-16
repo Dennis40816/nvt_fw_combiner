@@ -32,10 +32,10 @@ This document is an index for the current Merge and Replace flows by IC. It is n
 
 Update this document in the same change when any of these sources change:
 
-- `profiles/built-in/package-trust-index.json`; this owns hash-pinned bundle materialization and runtime admission for Standard Merge, AB Merge, Customized Merge, and CtrlRAM Replace.
-- `src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs`; this generically projects non-CtrlRAM registrations from the package trust index without IC route literals.
-- `src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2Bundle.cs`; production profiles are manifest-pinned V2 bundles admitted by the package trust index. Synthetic compiler fixtures remain test-only under `tests/NvtFwCombiner.TestSupport/`.
-- `src/NvtFwCombiner.Infrastructure/Composition/CtrlRamV2RouteRegistry.cs`; this generically projects each admitted runtime postbuild profile and typed Number plan from the same trust index.
+- `profiles/ic-files/`; admitted declarations own physical facts, rule bindings and exact route selections for Standard Merge, AB Merge, Customized Merge and CtrlRAM Replace.
+- `src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs`; typed IC products enter the existing Application services without a V2 registry or bundle fallback.
+- `src/NvtFwCombiner.Profiles/IcFiles/IcRuleCompiler.cs`; one IC frontend lowers to the shared composition engine. Shared `Profiles/Composition` admission and lowering remain.
+- The embedded receipt and release inventory under [ADR 0088](../adr/0088-embedded-ic-file-receipt.md); the 1.3.0 retirement removes the displaced materializer, trust index and prebuilt pack under [ADR 0093](../adr/0093-source-size-shared-evaluation-and-retirement.md).
 - `profiles/built-in/ctrlram-postbuild-v2/catalog.json`; Infrastructure validates its pinned hash and projects typed runtime profiles.
 - [`../adr/0031-ctrlram-profile-intervals-and-build-plan-authority.md`](../adr/0031-ctrlram-profile-intervals-and-build-plan-authority.md)
 - `docs/architecture/nt51950-nt51951-dp-length-policy.md`
@@ -45,9 +45,9 @@ Update this document in the same change when any of these sources change:
 - `docs/architecture/adding-ic-merge-replace-workflow.md`
 
 The architecture test `IcWorkflowFlowchartReferenceCoversBuiltInIcLists` checks
-that this document lists every admitted IC from the package trust index and the
-CtrlRAM postbuild catalog. The test is a sync guard only; profile/family data,
-the package trust index, and owner evidence remain the behavior authorities.
+that this document lists every admitted IC from the IC publications and the
+CtrlRAM postbuild catalog. The test is a sync guard only; IC declarations,
+reviewed publication policy and owner evidence remain the behavior authorities.
 
 ## Notation
 

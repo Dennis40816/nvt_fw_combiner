@@ -8,7 +8,7 @@ using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -158,10 +158,9 @@ public sealed partial class IcRuleGoldenExecutionTests
             int count = goldenCase.GetProperty("icCount").GetInt32();
             LegacyCombinerPostbuildProfile profile = Assert.Single(BuiltInPostbuildProfileCatalog.GetProfiles(
                 route.Capability.Identity.IcId), profile => profile.ProcessorId == invocation.ProcessorId);
-            CanonicalCtrlRamDefinition definition = Assert.Single(CtrlRamV2RouteRegistry.All
-                .SelectMany(CanonicalDynamicRouteInventory.CreateCtrlRamDefinitions),
-                definition => definition.Identity.RouteId == route.Capability.Identity.RouteId);
-            LegacyCombinerPostbuildCommandPlan command = profile.ResolvePlan(definition.Selector, count);
+            LegacyCombinerPostbuildPlanSelector selector = Assert.Single(profile.PlanSelectors,
+                candidate => candidate.MatchesReportedChipCount(count));
+            LegacyCombinerPostbuildCommandPlan command = profile.ResolvePlan(selector, count);
             Assert.Empty(IcRuleRouteComparisonTests.CompareToolCommandFacts(selection.Layout,
                 declaration, command.Commands, profile.ProcessorId));
             V2RuntimeReferenceReplacePostbuildPolicy? placement =

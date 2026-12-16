@@ -542,13 +542,12 @@ class ReviewedSourcePinsTests(unittest.TestCase):
             self.provider.plan(self.before),
         )
 
-    def test_three_source_changes_update_all_four_consumers_without_other_rewrites(
+    def test_two_source_changes_update_all_four_consumers_without_other_rewrites(
         self,
     ):
         changed = dict(self.before)
         sources = (
             "docs/contracts/canonical-capability-policy-v1.json",
-            "profiles/built-in/package-trust-index.json",
             self.allowlist,
         )
         for source in sources:
@@ -578,8 +577,7 @@ class ReviewedSourcePinsTests(unittest.TestCase):
         self.assertEqual(
             (
                 "docs/contracts/canonical-capability-policy-v1.json",
-                "profiles/built-in/package-trust-index.json",
-                self.allowlist,
+                    self.allowlist,
                 *self.provider.outputs,
             ),
             self.provider.inputs,

@@ -14,30 +14,6 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group05
     {
-        /// <summary>Optional LDC declarations preserve complete Standard classification parity with V2.</summary>
-        [Theory]
-        [InlineData(0x40000)]
-        [InlineData(0x80000)]
-        [InlineData(0x100000)]
-        public async Task OptionalLdcStandardClassificationMatchesV2(int capacity)
-        {
-            CompositionHostServices ic = await Comparison.CtrlRamHostAsync(true);
-            CompositionHostServices v2 = await Comparison.CtrlRamHostAsync(false);
-            byte[] candidate = CtrlRamHostInputs("nt51951-fw200-single-auto-prj-695-20260718", capacity)[CompositionSlotIds.ReplaceBase];
-            FirmwareArtifactClassificationResolver actualResolver = new(ic.Catalog, ic.Compiler);
-            FirmwareArtifactClassificationResolver expectedResolver = new(v2.Catalog, v2.Compiler);
-
-            CompiledFirmwareArtifactClassification expected = Assert.IsType<CompiledFirmwareArtifactClassification>(
-                expectedResolver.Resolve("NT51951", null, candidate));
-            CompiledFirmwareArtifactClassification actual = Assert.IsType<CompiledFirmwareArtifactClassification>(
-                actualResolver.Resolve("NT51951", null, candidate));
-
-            Assert.Equal(CompiledFirmwareArtifactKind.FlashCode, expected.Kind);
-            Assert.Equal(expected.Kind, actual.Kind);
-            Assert.Equal(expected.Signals, actual.Signals);
-            Assert.Equal(["ldc-input"], ic.Compiler.GetPublishedDynamicSelectionGroupMemberSlotIds(
-                "NT51951", ExperienceIds.StandardMerge, "selector-free"));
-        }
 
         /// <summary>AB authoring projects the published optional LDC slot.</summary>
         [Fact]
@@ -50,31 +26,11 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Contains(definition.InputBindings, static binding => binding.SlotId == "ldc-input");
         }
 
-        /// <summary>Standard offers LDC while AB retains its unoffered declaration.</summary>
-        [Theory]
-        [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-256k")]
-        [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-512k")]
-        [InlineData(ExperienceIds.StandardMerge, "nt51951-standard-merge-1024k")]
-        [InlineData(ExperienceIds.AbMerge, "nt51951-ab-merge-1024k")]
-        public void LdcPublicationOffersOnlyAcceptedStandardSelections(string workflow, string map)
-        {
-            ArgumentNullException.ThrowIfNull(workflow);
-            ArgumentNullException.ThrowIfNull(map);
-            CapabilityRouteIdentity identity = new("NT51951", workflow, "selector-free", map);
-            CanonicalDynamicRoute actual = Comparison.Products.DynamicSource.ReadDynamicRoute(identity).Require();
-            CanonicalDynamicRoute expected = Comparison.Products.LoadDynamicPublication(identity);
-
-            Assert.Contains("ldc-input", actual.CompilationContract.SemanticBindingIds);
-            Comparison.AssertInspectionCompilationContracts(identity, expected.CompilationContract, actual.CompilationContract);
-            Assert.Equal(Comparison.Products.Policy.Routes.First(route => route.Identity == identity).CapabilityFingerprint,
-                actual.CapabilityFingerprint);
-        }
-
         /// <summary>A real offered member is attempted and its typed refusal still prevents classification.</summary>
         [Fact]
         public async Task RefusedOfferedSelectionPreventsClassification()
         {
-            CompositionHostServices host = await Comparison.CtrlRamHostAsync(true);
+            CompositionHostServices host = await Comparison.CtrlRamHostAsync();
             RefusedOfferedSelectionAdapter adapter = new(new IcBuiltInFirmwareRouteCompilation(Comparison.Products.DynamicSource).CreateAdapter());
             CanonicalCapabilityCompilerAdapter compiler = new(host.Catalog, adapter);
             ResolvedCapabilityRoute route = Assert.Single(host.Catalog.GetCurrentSnapshot().DynamicRoutes,

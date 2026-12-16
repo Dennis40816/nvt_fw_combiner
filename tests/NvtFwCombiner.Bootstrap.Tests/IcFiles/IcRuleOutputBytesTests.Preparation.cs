@@ -6,8 +6,6 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Infrastructure.ExternalTools;
-using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -19,19 +17,13 @@ public sealed partial class IcRuleOutputBytesTests
         Dictionary<string, string> Paths, ActiveSessionSnapshot? Session, string? Number,
         TopologySelection? Topology, string? Format);
 
-    private Task<CompositionHostServices> BaselineHostAsync()
+    private Task<CompositionHostServices> CurrentHostAsync()
     {
-        return products.GetOrCompile("output-bytes-v2-host", "v2", async () =>
-        {
-            CompositionHostServices host = await CanonicalCapabilityCatalogMigrationTests.CreateV2HostAsync(
-                new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
-                IsolatedLocalState.CreateDirectory("output-bytes-v2"), TestContext.Current.CancellationToken);
-            Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
-            return host;
-        });
+        return products.GetOrCompile("output-bytes-ic-host", "ic", () =>
+            BuiltInFirmwareComparisonTestSupport.CreateHostAsync(TestContext.Current.CancellationToken));
     }
 
-    private async Task<(PreparedProduct Baseline, PreparedProduct Candidate)> PrepareProductsAsync(
+    private async Task<PreparedProduct> PrepareProductAsync(
         IcRuleInventoryRoute route, JsonElement recipe, PreparedInputs inputs)
     {
         CanonicalCapabilityPolicyRoute policy = Assert.Single(products.Policy.Routes, row => row.Identity.RouteId == route.RouteId);
@@ -39,16 +31,9 @@ public sealed partial class IcRuleOutputBytesTests
         CapabilityRouteIdentity identity = policy.Identity;
         Dictionary<string, string> paths = inputs.MirrorCase.HasValue
             ? inputs.Paths : BindPaths(route, recipe, inputs, identity.WorkflowId);
-        if (identity.WorkflowId == ExperienceIds.GeneralMerge)
-        {
-            PreparedProduct general = PrepareGeneralProduct(identity, recipe, inputs);
-            return (general, general);
-        }
-        CanonicalCapabilityPolicySnapshot baselinePolicy = products.GetOrCompile("output-bytes-v2-policy", "v2",
-            CanonicalCapabilityCatalogMigrationTests.LoadV2Policy);
-        CanonicalCapabilityPolicyRoute baseline = Assert.Single(baselinePolicy.Routes, row => row.Identity == identity);
-        return (await PrepareSessionAsync(await BaselineHostAsync(), baseline, route, recipe, paths, inputs.MirrorCase),
-            await PrepareSessionAsync(BootstrapTestHost.ProductServices, policy, route, recipe, paths, inputs.MirrorCase));
+        return identity.WorkflowId == ExperienceIds.GeneralMerge
+            ? PrepareGeneralProduct(identity, recipe, inputs)
+            : await PrepareSessionAsync(await CurrentHostAsync(), policy, route, recipe, paths, inputs.MirrorCase);
     }
 
     private static async Task<PreparedProduct> PrepareSessionAsync(CompositionHostServices host,
@@ -167,15 +152,13 @@ public sealed partial class IcRuleOutputBytesTests
             bytes.Add(source, inputs.Bytes[name]);
             boundPaths.Add(source, inputs.Paths[name]);
         }
-        GeneralMergeV2CandidateRegistration registration = BuiltInV2RegistrationRegistry.GeneralMergeByIc[identity.IcId];
-        V2LogicalOutputCompileRequest request = new(new GeneralMergeOutputInitializer(recipe.GetProperty("size").GetInt64(),
+        BuiltInGeneralMergeContractRequest request = new(identity.IcId, new GeneralMergeOutputInitializer(recipe.GetProperty("size").GetInt64(),
             recipe.GetProperty("fill").GetByte()),
-            [.. bytes.Select(static pair => new V2ExplicitMappingInputBinding(pair.Key, "source", pair.Value.LongLength))], mappings);
-        V2CompositionPlanCompileResult result = products.GetOrCompile("output-bytes-general", new { identity.IcId, Recipe = recipe.GetRawText() },
-            () => registration.Bundle.CompileLogicalOutput(registration.ProfileId, registration.ProfileVersion, identity.IcId, request));
-        RequireNoIssues(result.Issues, NotRunReason.HostPreparationFailed);
-        CompiledComposition composition = result.CompiledComposition ??
-            throw new OutputBytesUnavailableException(NotRunReason.HostPreparationFailed, "General compiler returned no composition.");
+            [.. bytes.Select(static pair => new AddressSpace(pair.Key, pair.Value.LongLength, AddressSpaceMutability.Immutable))], [.. mappings]);
+        BuiltInFirmwareSourceResult<CompiledComposition> result = products.GetOrCompile("output-bytes-general", new { identity.IcId, Recipe = recipe.GetRawText() },
+            () => products.DynamicSource.CompileLogicalOutput(request));
+        RequireNoIssues(result.GetIssues(), NotRunReason.HostPreparationFailed);
+        CompiledComposition composition = result.Require();
         return new PreparedProduct(composition, bytes, boundPaths, null, null, null, null);
     }
 

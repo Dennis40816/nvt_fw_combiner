@@ -12,8 +12,6 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// </summary>
 public sealed class CanonicalSourceProjectionByteShapeTests
 {
-    private const string Nt51929BundleDirectory = "nt51929-standard-merge";
-    private const string Nt51929BundleHash = "10428e02b26e3b11492abc36e4cd56fa84576eff5f2f02e9738f3c2638cd4eb5";
 
     /// <summary>
     /// Owner-approved NT51929 bytes prove both DP and TP slots produce the same full image
@@ -23,13 +21,10 @@ public sealed class CanonicalSourceProjectionByteShapeTests
     public async Task Nt51929DpAndTpAcceptStandaloneOrSameIcFlashCodeAsync()
     {
         GoldenEvidence golden = ReadGoldenEvidence("51929", "nt51929-gen-flash");
-        CompiledComposition composition = V2StandardMergeGoldenTestSupport.CompileV2(
-            V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
-                Nt51929BundleDirectory,
-                Nt51929BundleHash),
-            "nt51929-standard-merge-gen-flash",
-            "0.7.0",
-            "NT51929");
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51929", (long?)null, null,
+            out CompiledComposition? compiled, out _, out IReadOnlyList<CompositionIssue> issues));
+        Assert.Empty(issues);
+        CompiledComposition composition = Assert.IsType<CompiledComposition>(compiled);
 
         Assert.Equal(
             CompiledFirmwareArtifactKind.FlashCode,

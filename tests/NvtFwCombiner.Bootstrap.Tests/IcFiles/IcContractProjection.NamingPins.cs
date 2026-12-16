@@ -61,22 +61,6 @@ public sealed partial class IcRuleRouteComparisonTests
         ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k|nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k|nt51951-standard-merge-512k|standard-merge-for-nt51951-with-ldc|with=ldc-input"] = "standard",
     };
 
-    private static string[] NamingProjectionPins(string key, string[] original)
-    {
-        if (!NamingSelections.TryGetValue(key, out string? kind))
-        {
-            return original;
-        }
-        Assert.Contains("OutputNamingRequirement.TokenRequirements", original);
-        string[] remaining = [.. original.Where(static path => path != "OutputNamingRequirement.TokenRequirements")];
-        string[] added = kind switch
-        {
-            "standard" or "bank" => [],
-            _ => ["OutputNamingRequirement.TokenRequirements[ic].SourceKind"],
-        };
-        return [.. remaining.Concat(added).Order(StringComparer.Ordinal)];
-    }
-
     internal static bool MatchesExpectedDifferences(string key, ImmutableArray<PlanDifference> actual)
     {
         PlanDifference[] expected = [.. ExpectedNamingDifferences(key), .. ExpectedLdcDifferences(key)];
