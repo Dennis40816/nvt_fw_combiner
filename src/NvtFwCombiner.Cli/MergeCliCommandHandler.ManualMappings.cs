@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Cli;
 
 internal static partial class MergeCliCommandHandler
 {
-    private static bool TryCreateGeneralMergeDraft(
+    internal static bool TryCreateGeneralMergeDraft(
         ParsedCliOptions options,
         TextWriter error,
         [NotNullWhen(true)] out GeneralMergeDraftState? draft)
@@ -81,34 +81,18 @@ internal static partial class MergeCliCommandHandler
         }
 
         string[] parts = rangeText.Split('+', StringSplitOptions.TrimEntries);
-        if (parts.Length != 3 ||
-            !AuthoringByteRangeCodec.TryParseStartAndLength(
-                parts[0],
-                parts[2],
-                out ByteRange sourceRange,
-                out _) ||
-            !AuthoringByteRangeCodec.TryParseStartAndLength(
-                parts[1],
-                parts[2],
-                out ByteRange targetRange,
-                out _))
+        if (parts.Length == 3)
+        {
+            mapping = GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
+                GeneralMergeIds.MappingId(index), Path.GetFullPath(path), parts[0], parts[1], parts[2]).Mapping;
+        }
+
+        if (mapping is null)
         {
             error.WriteLine("error: --mapping must use non-negative source start, non-negative target start, and positive length");
             return false;
         }
 
-        mapping = new GeneralMappingDraftRow(
-            GeneralMergeIds.MappingId(index),
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File(Path.GetFullPath(path)),
-            sourceRange,
-            CompositionAddressSpaceIds.OutputImage,
-            targetRange,
-            OverlapPolicy.Reject,
-            alignment: 1,
-            GeneralAuthoringMappingUseCase.DefaultMappingReason,
-            GeneralMergeIds.OutputRegionId,
-            fileRangePreset: GeneralMappingFileRangePreset.SourceSlice);
         return true;
     }
 }
