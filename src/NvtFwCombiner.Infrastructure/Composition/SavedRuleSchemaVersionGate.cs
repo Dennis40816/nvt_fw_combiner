@@ -3,27 +3,32 @@ using NvtFwCombiner.Application.Authoring;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
-/// <summary>Shallow v2 admission shared by inspection and execution loaders.</summary>
 internal static class SavedRuleSchemaVersionGate
 {
-    internal static SavedRuleValidationIssue? Validate(JsonElement root)
+    internal static SavedRuleInspection Inspect(JsonElement root, IcBuiltInFirmwareSource? source)
     {
-        string? schemaVersion = root.ValueKind == JsonValueKind.Object &&
+        string? version = root.ValueKind == JsonValueKind.Object &&
             root.TryGetProperty("schemaVersion", out JsonElement value) &&
-            value.ValueKind == JsonValueKind.String
-                ? value.GetString()
-                : null;
-        if (StringComparer.Ordinal.Equals(schemaVersion, "2.0"))
+            value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        if (version == "2.0")
         {
-            return null;
+            SavedRuleV2InspectionResult result = SavedRuleV2Inspector.Inspect(root, source);
+            return new(result, null, result.Issues);
         }
 
-        string message = StringComparer.Ordinal.Equals(schemaVersion, "1.0")
+        if (version == "3.0")
+        {
+            return SavedRuleV3Codec.Read(root, source);
+        }
+
+        bool newer = Version.TryParse(version, out Version? parsed)
+            ? parsed > new Version(3, 0)
+            : int.TryParse(version, System.Globalization.CultureInfo.InvariantCulture, out int major) && major > 3;
+        string message = version == "1.0"
             ? "Saved Rule v1 is retired; migrate the document to Saved Rule v2 before validation or execution."
-            : "Saved Rule schemaVersion must be '2.0'.";
-        return new SavedRuleValidationIssue(
-            SavedRuleIssueCodes.SchemaVersionUnsupported,
-            message,
-            "$.schemaVersion");
+            : newer
+                ? "This Saved Rule needs a newer NFC."
+                : "Saved Rule schemaVersion must be '2.0' or '3.0'.";
+        return new(null, null, [new(SavedRuleIssueCodes.SchemaVersionUnsupported, message, "$.schemaVersion")]);
     }
 }

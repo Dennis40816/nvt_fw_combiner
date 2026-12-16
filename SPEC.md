@@ -47,7 +47,8 @@ This amendment does not promote support or declare a release.
 
 The 1.3.0 IC switch requires older Customized Merge rules to be recreated.
 Under the 2026-12-12 owner decision, `saved-rule validate` and `saved-rule mappings`
-require the current exact parent.
+require the current exact parent for 2.0 files. [Saved Rule 3.0](docs/contracts/saved-composition-rule-v3.md)
+checks the IC against the current Customized Merge catalog on each use.
 Customized Merge Preview and Build accept manual mappings only.
 
 
@@ -930,7 +931,7 @@ recognize the former ID.
 Customized Merge is an advanced authoring surface, not a separate executor. User rows compile to
 checked `copy-range` operations; fixed profile stages may add the other closed primitives. Dragging a
 range in UI is equivalent to editing typed mapping data. Customized Merge Preview and Build accept
-manual mappings only. `saved-rule validate` and `saved-rule mappings` inspect v2 documents without
+manual mappings only. `saved-rule validate` and `saved-rule mappings` inspect v2 and v3 documents without
 compiling or executing their fragments.
 
 One immutable Customized Merge initializer owns the exact positive output capacity and blank fill byte
