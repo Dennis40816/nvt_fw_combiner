@@ -74,6 +74,7 @@ internal sealed partial class ReplacePresentationViewModel
         InvalidateCtrlRamInputSelectionState();
         ClearCtrlRamInspectionDisplay();
         ReplaceSlots.Clear();
+        ReplaceLayoutSlots.Clear();
         ReplaceRegionGroupBuilder.UpdateSlotGroups(ReplaceSlotGroups, [], Text);
         PublishFullContext();
     }
@@ -154,6 +155,7 @@ internal sealed partial class ReplacePresentationViewModel
         ArgumentNullException.ThrowIfNull(display);
 
         CtrlRamRegions.ReplaceRows(UiCompositionRunner.GetCtrlRamRegions(display.Regions));
+        RefreshLayoutSlots(display);
         RefreshReplaceModeState(
             preserveSlotFiles: true,
             ctrlRamInputSlots: UiCompositionRunner.GetCtrlRamReplaceInputSlots(display.InputSlots));
@@ -310,12 +312,14 @@ internal sealed partial class ReplacePresentationViewModel
                 SelectedIc,
                 SelectedNumber);
             CtrlRamRegions.ReplaceRows(UiCompositionRunner.GetCtrlRamRegions(display.Regions));
+            RefreshLayoutSlots(display);
             ctrlRamInputSlots = UiCompositionRunner.GetCtrlRamReplaceInputSlots(display.InputSlots);
         }
         else if (!IsCtrlRamReplaceModeSelected)
         {
             _memoryDisplayContext = new();
             CtrlRamRegions.Clear();
+            ReplaceLayoutSlots.Clear();
         }
 
         Dictionary<string, string?> preservedSlotFiles = preserveSlotFiles
@@ -359,6 +363,22 @@ internal sealed partial class ReplacePresentationViewModel
         }
 
         return _compositionServices.CtrlRamAuthoring.GetDiscoveryDisplay(icId, number);
+    }
+
+    private void RefreshLayoutSlots(CtrlRamInspectionDisplay display)
+    {
+        ReplaceLayoutSlots.Clear();
+        (CtrlRamLayoutSlotRegion? Region, string Key)[] regions =
+            [(display.InitialCodeRegion, "ReplaceInitialCodeTitle"), (display.LdcRegion, "ReplaceLdcTitle")];
+        foreach ((CtrlRamLayoutSlotRegion? region, string key) in regions)
+        {
+            if (region is not null)
+            {
+                ReplaceLayoutSlots.Add(new FirmwareSlotViewModel(region.RegionId, key,
+                    Text.Get("ReplaceLayoutSlotUnavailable"), FirmwareSlotKind.Dp, isOptional: true)
+                { LayoutRegion = region, UsesOptionalFrame = true });
+            }
+        }
     }
 
     private static void RestorePreservedSlotFile(

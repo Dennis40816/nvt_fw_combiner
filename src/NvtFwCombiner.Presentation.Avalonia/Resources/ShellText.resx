@@ -3913,4 +3913,8 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="WorkflowUnavailable" xml:space="preserve">
     <value>Not available</value>
   </data>
+  <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
+  <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
+  <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
+  <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve"><value>File selection is unavailable for this slot.</value></data>
 </root>

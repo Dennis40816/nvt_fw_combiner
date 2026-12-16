@@ -142,7 +142,13 @@ public sealed class CtrlRamSelectorLayoutTests
                     _ = Assert.Single(text.TextLayout.TextLines);
                 }
             }
-            Assert.InRange(BoundsInWindow(groups[0], window).Top - baseBounds.Bottom, 12, 12.5);
+            // The display-only cards sit under the base card; the CtrlRAM heading introduces the groups.
+            TextBlock ctrlRamHeading = inputPanel.GetVisualDescendants().OfType<TextBlock>().Single(block =>
+                block.Classes.Contains("fieldLabel") && block.Text == shell.Text.ReplaceCtrlRamGroupTitle);
+            Rect groupTitleBounds = BoundsInWindow(ctrlRamHeading, window);
+            Assert.True(groupTitleBounds.Top > baseBounds.Bottom);
+            Assert.InRange(Math.Abs(groupTitleBounds.Left - baseBounds.Left), 0, 0.5);
+            Assert.InRange(BoundsInWindow(groups[0], window).Top - groupTitleBounds.Bottom, 12, 12.5);
             Assert.InRange(BoundsInWindow(groups[1], window).Top - BoundsInWindow(groups[0], window).Bottom, 12, 12.5);
             // This reference matrix is 100% headless rendering, not native Windows 125% evidence.
             Assert.Equal(1.0, window.RenderScaling);
@@ -180,7 +186,11 @@ public sealed class CtrlRamSelectorLayoutTests
                     TestContext.Current.TestOutputHelper!.WriteLine($"Input column: base={baseBounds}; group={bounds}; child={inputBounds}");
                     Assert.InRange(Math.Abs(inputBounds.Left - baseBounds.Left), 0, 0.5);
                     Assert.InRange(Math.Abs(inputBounds.Right - baseBounds.Right), 0, 0.5);
-                    Assert.True(outline.BorderThickness.Left > 0 && outline.BorderThickness.Top > 0 &&
+                    // An empty optional slot is framed by dashes instead of a border.
+                    bool dashed = card.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Rectangle>()
+                        .Any(frame => frame.Classes.Contains("optionalFrame") && frame.IsVisible);
+                    Assert.True(dashed ? outline.BorderThickness == default :
+                        outline.BorderThickness.Left > 0 && outline.BorderThickness.Top > 0 &&
                         outline.BorderThickness.Right > 0 && outline.BorderThickness.Bottom > 0);
                     Border[] intermediate = [.. card.GetVisualAncestors().TakeWhile(v => v != group).OfType<Border>()];
                     Assert.All(intermediate, b => Assert.True(b.BorderThickness == default,
