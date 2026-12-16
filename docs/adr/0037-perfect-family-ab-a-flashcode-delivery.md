@@ -35,8 +35,17 @@ The derived byte range is `[0, tpa-code.endExclusive)`.  It is calculated from
 the compiled map, not from a UI label, filename, PID, version, whole-file hash,
 or numeric constant in delivery code.  The initial eligibility therefore covers
 the existing NT51919/NT51929/NT51932 perfect-family maps.  NT51950 and NT51951
-do not satisfy this region contract and show no A-only option; their distinct
-layouts remain outside this feature.
+do not satisfy this four-region contract and remain disabled.
+
+N-106 PR 1 (2026-12-16) also allows an explicit
+`additional-deliveries: ["ab-a-flashcode"]` declaration to select the same
+map's named `a-bank` region. The compiler uses that region's exact half-open
+range within the output-image capacity and produces the existing
+`CompiledAdditionalDelivery`. A missing named region is refused; its presence
+alone grants no delivery. Without this opt-in, the four-region rule above
+remains unchanged. This compiler extension enables no IC and changes no
+Normal delivery requirement. Each later IC opt-in requires its own approved
+range and independent firmware evidence.
 
 The desktop keeps the A-only and bundle choices independent.  With bundle mode
 off, choosing the optional A FlashCode opens two native Save dialogs in
@@ -87,13 +96,13 @@ cannot show the all-success completion page.
 
 ## Consequences
 
-- The A-only file is byte-identical to the declared prefix of the one AB image
+- The A-only file is byte-identical to the declared range of the one AB image
   produced by the Build.
 - The feature remains unavailable until a compiled profile explicitly exposes
   the required region contract, preventing accidental extension to a distinct
   DP layout.
-- A future A-only behavior for NT51950 or NT51951 needs its own approved map,
-  delivery contract, and firmware-owner review; it cannot reuse this rule.
+- A future A-only behavior for NT51950 or NT51951 needs an explicit opt-in,
+  approved range, independent output evidence, and firmware-owner review.
 
 ## Verification
 
@@ -107,5 +116,7 @@ cannot show the all-success completion page.
   cannot show a successful completion.
 - Test that CLI loose A-only delivery writes both prepared names, and that an
   undeclared A-only request is refused.
+- Test synthetic named-region opt-in, missing-region refusal, capacity bounds,
+  and preservation of the existing four-region eligibility rule.
 - Test bundle cancellation and injected I/O failure before promotion, with no
   visible partial folder and all selected sources preserved.
