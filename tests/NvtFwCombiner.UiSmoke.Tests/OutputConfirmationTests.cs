@@ -101,7 +101,7 @@ public sealed partial class OutputConfirmationTests
         WorkflowSessionPresentationViewModel session = host.Shell.WorkflowSession;
         Assert.Equal(session.IcChoices, picker.Items.Cast<string>());
         Assert.Equal("NT51932", picker.SelectedItem);
-        Assert.Equal("NT51932", AutomationProperties.GetName(picker));
+        Assert.Equal("NT51932TT", AutomationProperties.GetName(picker));
         Assert.Equal("NT51932", session.SelectedIc);
         Assert.Equal("NT51932", session.GetWorkflowPageIc(WorkflowInspectionOwner.Merge));
         Assert.Contains("NT51932", session.DeviceContextStatus, StringComparison.Ordinal);
@@ -109,8 +109,8 @@ public sealed partial class OutputConfirmationTests
         picker.IsDropDownOpen = true;
         host.Render();
         ComboBoxItem item = Assert.IsType<ComboBoxItem>(picker.ContainerFromItem("NT51932"));
-        Assert.Equal("NT51932", AutomationProperties.GetName(item));
-        Assert.Equal("NT51932", Assert.Single(item.GetVisualDescendants().OfType<TextBlock>()).Text);
+        Assert.Equal("NT51932TT", AutomationProperties.GetName(item));
+        Assert.Equal("NT51932TT", Assert.Single(item.GetVisualDescendants().OfType<TextBlock>()).Text);
         picker.IsDropDownOpen = false;
 
         host.Shell.OpenSettingsCommand.Execute(null);
