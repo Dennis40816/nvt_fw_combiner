@@ -1873,6 +1873,9 @@ Trailing {2} will be ignored.</value>
   <data name="MemoryWrittenFrom" xml:space="preserve">
     <value>Output range will be written from {0}.</value>
   </data>
+  <data name="StandardLdcDpTooShort" xml:space="preserve">
+    <value>The DP file is too short to hold the LDC data for {0}, which ends at {1}.</value>
+  </data>
   <data name="MergeCompilationRefused" xml:space="preserve">
     <value>Merge cannot compile these inputs. Review the diagnostic code in Merge Issues.</value>
   </data>

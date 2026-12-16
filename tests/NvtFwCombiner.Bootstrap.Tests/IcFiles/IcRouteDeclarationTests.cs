@@ -18,9 +18,9 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
     [Fact]
     public void DeclarationMembershipEqualsCanonicalPolicy()
     {
-        Assert.Equal(93, fixture.Catalog.PublishedRoutes.Length);
-        Assert.Equal(117, fixture.Catalog.PublishedRoutes.Sum(static route => route.Publication.Selections.Length));
-        Assert.Equal(8, fixture.Catalog.PublishedRoutes.Count(static route => route.Publication.Selections.Length == 2));
+        Assert.Equal(92, fixture.Catalog.PublishedRoutes.Length);
+        Assert.Equal(115, fixture.Catalog.PublishedRoutes.Sum(static route => route.Publication.Selections.Length));
+        Assert.Equal(7, fixture.Catalog.PublishedRoutes.Count(static route => route.Publication.Selections.Length == 2));
         Assert.Equal(fixture.Policy.Routes.Select(static row => row.Identity.RouteId).Order(StringComparer.Ordinal),
             fixture.Catalog.PublishedRoutes.Select(static row => row.RouteId).Order(StringComparer.Ordinal));
     }

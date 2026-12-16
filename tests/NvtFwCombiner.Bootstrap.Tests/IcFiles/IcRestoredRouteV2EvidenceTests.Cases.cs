@@ -44,13 +44,6 @@ public sealed partial class IcRestoredRouteV2EvidenceTests
         "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k|nt51951-ab-merge@nt51951-ab-merge-1024k|nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks|without=dp-ab-input",
     ];
 
-    // 256k keeps the 1.2.1 whole-file LDC overlay under its own plan id; 512k/1024k paste map windows.
-    internal static string ReviewedLdcPlan(string routeId)
-    {
-        return routeId == "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k"
-            ? "standard-merge-for-nt51951-256k-with-ldc" : "standard-merge-for-nt51951-with-ldc";
-    }
-
     internal static IcRuleInventoryRoute ApplyReviewedSelections(IcRuleInventoryRoute route)
     {
         foreach (string key in ReviewedSelectionKeys)
@@ -110,20 +103,15 @@ public sealed partial class IcRestoredRouteV2EvidenceTests
         }
 
         if (route.RouteId is not (
-            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k" or
             "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k" or
             "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k"))
         {
             return route;
         }
         // The accepted size-independent rule adds one optional source to each frozen Standard selection.
-        // 512k and 1024k also read the TP IC count that chooses the paste windows; 256k does not.
-        IcRuleInventorySelection standard = Assert.Single(route.Selections) with { Plan = ReviewedLdcPlan(route.RouteId) };
-        ImmutableDictionary<string, IcFactValue> ldcFacts = standard.Facts.Add("ldc-input", IcFactValue.String("selected"));
-        if (ReviewedLdcPlan(route.RouteId) == "standard-merge-for-nt51951-with-ldc")
-        {
-            ldcFacts = ldcFacts.Add("tp-ic-count", IcFactValue.Integer(1));
-        }
+        IcRuleInventorySelection standard = Assert.Single(route.Selections) with { Plan = "standard-merge-for-nt51951-with-ldc" };
+        ImmutableDictionary<string, IcFactValue> ldcFacts = standard.Facts.Add("ldc-input", IcFactValue.String("selected"))
+            .Add("tp-ic-count", IcFactValue.Integer(1));
 
         return route with
         {

@@ -636,7 +636,6 @@
     "nt51951-single-header-crc",
     "nt51951-single-merge-crc",
     "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k",
-    "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k",
     "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k",
     "observed-ic-count",
     "outermost-ic-master-enable",

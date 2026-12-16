@@ -16,8 +16,8 @@ public sealed partial class IcVendorOptionsDeclarationTests
         IcVendorCapability capability = Assert.Single(catalog.VendorCapabilities);
 
         Assert.Equal("inx", capability.VendorId);
-        Assert.Equal(93, catalog.PublishedRoutes.Length);
-        Assert.Equal(15, capability.RouteIds.Length);
+        Assert.Equal(92, catalog.PublishedRoutes.Length);
+        Assert.Equal(14, capability.RouteIds.Length);
         Assert.Equal(catalog.PublishedRoutes.Where(static route => route.Publication.Axes.WorkflowId == "standard-merge")
             .Select(static route => route.RouteId).Order(StringComparer.Ordinal), capability.RouteIds.Order(StringComparer.Ordinal));
         Assert.Equal(["checksum32", "crc32", "md5", "sha1", "sha256"], capability.Methods.Select(static method => method.Algorithm));
@@ -31,7 +31,7 @@ public sealed partial class IcVendorOptionsDeclarationTests
             Snapshot().Where(static source => source.Path != "catalog/vendor-options.yaml")));
 
         Assert.Empty(catalog.VendorCapabilities);
-        Assert.Equal(93, catalog.PublishedRoutes.Length);
+        Assert.Equal(92, catalog.PublishedRoutes.Length);
     }
 
     /// <summary>Unknown references and unsupported workflows fail with a typed source issue.</summary>

@@ -152,7 +152,7 @@ public sealed partial class IcVendorOptionsDeclarationTests
     public void ShortDpCannotBorrowFooterCoverage()
     {
         IcRuleCatalog catalog = LoadFooterCatalog();
-        string routeId = catalog.VendorCapabilities[0].RouteIds.First(static id => id.EndsWith("nt51951-standard-merge-256k", StringComparison.Ordinal));
+        string routeId = catalog.VendorCapabilities[0].RouteIds.First(static id => id.EndsWith("nt51951-standard-merge-512k", StringComparison.Ordinal));
         (IcRuleSelection selection, IcRuleCompileRequest request) = FooterRequest(catalog, routeId);
         request = request with
         {

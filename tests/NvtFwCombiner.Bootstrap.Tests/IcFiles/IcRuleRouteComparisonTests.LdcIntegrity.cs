@@ -12,7 +12,7 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs comparison cases through the existing shared helper owner.</summary>
     public sealed partial class Group06
     {
-        /// <summary>Standard display coverage belongs to bounded copies after one overlay, with no new scalar or processor writes.</summary>
+        /// <summary>Standard display coverage belongs to DP, TP and bounded LDC copies, with no new scalar or processor writes.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout, true)]
         [InlineData(LdcStandard1024Layout, true)]
@@ -22,11 +22,11 @@ public sealed partial class IcRuleRouteComparisonTests
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true, includeDp);
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
             CompositionOperation overlay = compiled.Plan.OrderedOperations[0];
-            Assert.Equal(CompositionOperationKind.ExclusiveMerge, overlay.Kind);
+            Assert.Equal(CompositionOperationKind.CopyRange, overlay.Kind);
             Assert.Equal([new ByteRange(0, compiled.Plan.OutputInitialization.Capacity)], overlay.DeclaredWriteRanges);
             Assert.Equal([new ByteRange(0x41000, 0x1000), new ByteRange(0x43000, 0x1B000)],
-                compiled.Plan.OrderedOperations.Skip(1).Select(static operation => operation.TargetRange));
-            Assert.All(compiled.Plan.OrderedOperations.Skip(1), static operation =>
+                compiled.Plan.OrderedOperations.Skip(2).Select(static operation => operation.TargetRange));
+            Assert.All(compiled.Plan.OrderedOperations.Skip(2), static operation =>
             {
                 Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind);
                 Assert.Equal("ldc-input", operation.SourceSpaceId);
@@ -76,8 +76,6 @@ public sealed partial class IcRuleRouteComparisonTests
 
         /// <summary>Optional LDC keeps the same zero-or-one group shape as NT51928 with no invented metadata field.</summary>
         [Theory]
-        [InlineData(LdcStandard256Layout, false)]
-        [InlineData(LdcStandard256Layout, true)]
         [InlineData(LdcStandard512Layout, false)]
         [InlineData(LdcStandard512Layout, true)]
         [InlineData(LdcStandard1024Layout, false)]
@@ -102,36 +100,6 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(expectedSelection, group.SelectedSlotIds);
             Assert.Empty(group.NotApplicableReasons);
             Assert.Equal(includeLdc, compiled.Plan.AddressSpaces.Any(static space => space.AddressSpaceId == "ldc-input"));
-        }
-
-        /// <summary>A source-only LDC view is excluded from physical authority but still rejects input-bound violations.</summary>
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void LdcSourceOnlyViewRetainsInputBounds(bool outsideInput)
-        {
-            (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(LdcStandard256Layout, true);
-            IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
-            CompiledRegionAccessContract access = Assert.IsType<IcFileResult<CompiledRegionAccessContract>.Success>(
-                IcContractProjector.Project(rule, compiled, request.Inputs).RegionAccessContract).Value;
-            Assert.DoesNotContain(access.ResolvedViews, static view => view.ViewId == "ldc-source");
-            IcRegion source = rule.Layout.Regions["ldc-code"];
-            IcRuleSelection changed = rule with
-            {
-                Layout = rule.Layout with
-                {
-                    Regions = rule.Layout.Regions.SetItem(source.Id, source with
-                    {
-                        Range = new ByteRange(outsideInput ? 0x41000 : 0x5D000, 0x1C001),
-                    }),
-                },
-            };
-
-            IcFileError error = Assert.IsType<IcFileResult<CompiledRegionAccessContract>.Failure>(
-                IcContractProjector.Project(changed, compiled, request.Inputs).RegionAccessContract).Error;
-
-            Assert.Equal(IcFileErrorCode.RegionOutsideLayout, error.Code);
-            Assert.Equal("ldc-source", error.Subject);
         }
 
         /// <summary>Each published template admits exactly its declared optional contributor selection.</summary>

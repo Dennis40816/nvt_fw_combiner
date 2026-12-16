@@ -54,16 +54,16 @@ deletion remain separate gates; the outer release inventory stays.
 [ADR 0046](0046-capability-and-compilation-fingerprint-boundary.md#ic-runtime-plan-specialization)
 records the current IC runtime specialization, request limits, refusals and pins.
 
-[ADR 0089](0089-exclusive-merge-step.md) records the accepted exclusive merge
-operation contract of 2026-11-30. No route adopts it in this change; NT51951 is
-the only planned 1.3.0 adopter, with per-route Golden gates.
+[ADR 0089](0089-exclusive-merge-step.md) records the exclusive merge mechanism.
+The owner cancelled broad Standard Merge adoption on 2026-12-15 at 16:02;
+NT51951 256k with LDC remains the sole default exclusive route pending the owner's paste decision.
 
 [ADR 0090](0090-nt51951-separate-ldc-slot.md) adopts a separate optional
 NT51951 LDC slot for 1.3.0 and a scoped amendment to ADR 0031. The owner
 adopted its selected-LDC preservation proof as provenance only on 2026-12-09;
 a selected LDC is disclosed as unverified. The 2026-12-10 amendment pastes
 only the flash-map primary LDC windows, chosen by the TP IC count, in the
-512k and 1024k Standard routes; 256k keeps the 1.2.1 whole-file LDC overlay.
+512k and 1024k Standard routes; 256k keeps the whole-file exclusive step to avoid erasing DP bytes with LDC `0xFF`.
 ADR 0085 remains unallocated.
 
 [ADR 0015](0015-canonical-firmware-map-and-compiled-composition.md) reinstates

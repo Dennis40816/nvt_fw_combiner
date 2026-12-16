@@ -33,7 +33,8 @@ public sealed partial class IcIntegrityPreservationTests
         ArgumentNullException.ThrowIfNull(change);
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
         IcFacts facts = catalog.Ics["ic/" + ic + ".yaml"];
-        IcRuleBinding binding = facts.Bindings[ic + "-standard-merge-dp-perspective@" + ic + "-standard-merge-256k"];
+        string capacity = ic == "nt51951" ? "512k" : "256k";
+        IcRuleBinding binding = facts.Bindings[ic + "-standard-merge-dp-perspective@" + ic + "-standard-merge-" + capacity];
         IcPlanBinding link = Assert.Single(binding.Plans);
         IcLayout layout = facts.Layouts[link.LayoutId];
         IcRule rule = catalog.Rules[binding.RuleId];
@@ -46,7 +47,7 @@ public sealed partial class IcIntegrityPreservationTests
             "missing-seed" => plan with { Steps = [.. plan.Steps.Skip(1)] },
             "mutable-source" => plan with
             {
-                Steps = [seed with { OverlaySources = seed.OverlaySources.SetItem(0, seed.To!) }],
+                Steps = [seed with { From = seed.To }],
             },
             "scalar-write" => plan with
             {

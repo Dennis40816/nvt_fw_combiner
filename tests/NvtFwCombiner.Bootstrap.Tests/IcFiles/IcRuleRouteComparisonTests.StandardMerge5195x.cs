@@ -22,7 +22,7 @@ public sealed partial class IcRuleRouteComparisonTests
         public void StandardMerge5195xEnvelopeRejectsMissingOrWrongTemplatePin(string ic, bool missing)
         {
             ArgumentNullException.ThrowIfNull(ic);
-            string layout = ic.ToLowerInvariant() + "-standard-merge-256k";
+            string layout = ic.ToLowerInvariant() + "-standard-merge-" + (ic == "NT51951" ? "512k" : "256k");
             (IcRuleCatalog catalog, IcRuleSelection selection) = Comparison.EnvelopeSelection(ic, layout);
             CapabilityRouteIdentity identity = new(ic, ExperienceIds.StandardMerge, "selector-free", layout);
             IcPublishedRoute row = Assert.Single(catalog.PublishedRoutes, row => row.RouteId == identity.RouteId);

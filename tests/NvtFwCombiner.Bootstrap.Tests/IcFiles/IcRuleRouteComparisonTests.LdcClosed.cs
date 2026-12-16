@@ -12,6 +12,27 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group08
     {
+        /// <summary>Every Standard publication keeps the DP copy and TP replace trace.</summary>
+        [Theory]
+        [InlineData("NT51950", "nt51950-standard-merge-256k", 0x40000)]
+        [InlineData("NT51950", "nt51950-standard-merge-512k", 0x80000)]
+        [InlineData("NT51950", "nt51950-standard-merge-1024k", 0x100000)]
+        [InlineData("NT51951", "nt51951-standard-merge-512k", 0x80000)]
+        [InlineData("NT51951", "nt51951-standard-merge-1024k", 0x100000)]
+        public void StandardPublicationRetainsReplaceTrace(string icId, string layout, int length)
+        {
+            CapabilityRouteIdentity identity = new(icId, ExperienceIds.StandardMerge, "selector-free", layout);
+            IcBuiltInFirmwareRouteCompilation compiler = new(Comparison.Products.DynamicSource);
+
+            CanonicalCompiledRoute published = compiler.CompileMapBoundPublication(identity, length, [],
+                ["dp-input", "tp-input"], layout, null, declarationOnly: true).Require();
+
+            (string Id, int Sequence, string Reason)[] expected =
+                [("copy-dp-container", 100, $"Copy the selected {icId} full DP Perspective container into the output image."),
+                 ("overlay-tp", 200, "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay.")];
+            Assert.Equal(expected, published.Composition.Plan.OrderedOperations.Select(static operation =>
+                (operation.OperationId, operation.Sequence, operation.Reason)));
+        }
 
         /// <summary>No-LDC publication retains DP/TP admission and exactly the approved overlay plan differences.</summary>
         [Theory]

@@ -1,5 +1,5 @@
 # Copyright (c) 2026. All rights reserved.
-"""Prove all six Standard Merge DP/TP bindings without CRC/header writes."""
+"""Prove all five Standard Merge DP/TP bindings without CRC/header writes."""
 from __future__ import annotations
 
 import copy
@@ -9,8 +9,9 @@ import pytest
 from test_ic_files_integrity import route_checker as route_checker
 
 
-@pytest.fixture(params=[(ic, size) for ic in ['nt51950', 'nt51951']
-                       for size in ['256k', '512k', '1024k']])
+@pytest.fixture(params=[(ic, size) for ic, sizes in [('nt51950', ['256k', '512k', '1024k']),
+                                                ('nt51951', ['512k', '1024k'])]
+                       for size in sizes])
 def standard_route(route_checker, request):
     tree = route_checker.Tree(route_checker.HERE)
     ic, size = request.param
@@ -49,7 +50,8 @@ def test_missing_dp_seed_refuses_blank_output_bytes(route_checker, standard_rout
 def test_mutable_source_refuses_preservation(route_checker, standard_route):
     tree, file, binding, link = standard_route
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
-    plan['steps'][0]['from'][0]['space'] = 'output-image'
+    source = plan['steps'][0]['from']
+    (source[0] if isinstance(source, list) else source)['space'] = 'output-image'
     with pytest.raises(ValueError, match='IC header has an unproved writer'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 

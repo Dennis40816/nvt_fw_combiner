@@ -79,14 +79,12 @@ public sealed class Nt51950Nt51951V2StandardMergeGoldenTests
 
     /// <summary>
     /// Uses synthetic inputs and a complete independently constructed output oracle;
-    /// this is not direct owner Golden evidence. The DP keeps 0xFF in the TP window so the
-    /// exclusive merge (ADR 0089) has one contributor per address.
+    /// this is not direct owner Golden evidence. The DP keeps 0xFF in the replaced TP window.
     /// </summary>
     [Theory]
     [InlineData("NT51950", 0x40000, "10047d065c9f0ad0d7450787cce779768d686132a21c199feda13d021bba3ce6")]
     [InlineData("NT51950", 0x80000, "32d6f68d4796d4253d0ca6f3fab398deda0abf8b2853de0117888635f14c6670")]
     [InlineData("NT51950", 0x100000, "7426263628547e127463f6e408dc869281cac90131dcb5d26ca4889158c9b24f")]
-    [InlineData("NT51951", 0x40000, "10047d065c9f0ad0d7450787cce779768d686132a21c199feda13d021bba3ce6")]
     [InlineData("NT51951", 0x80000, "32d6f68d4796d4253d0ca6f3fab398deda0abf8b2853de0117888635f14c6670")]
     [InlineData("NT51951", 0x100000, "7426263628547e127463f6e408dc869281cac90131dcb5d26ca4889158c9b24f")]
     public async Task SyntheticInputsMatchIndependentlyConstructedDpPerspectiveOutputAcrossCapacities(

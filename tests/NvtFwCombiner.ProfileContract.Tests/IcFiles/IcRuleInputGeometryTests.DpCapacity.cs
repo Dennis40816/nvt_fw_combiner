@@ -13,7 +13,6 @@ public sealed partial class IcRuleInputGeometryTests
     [InlineData("NT51950", "256k", 0x40000)]
     [InlineData("NT51950", "512k", 0x80000)]
     [InlineData("NT51950", "1024k", 0x100000)]
-    [InlineData("NT51951", "256k", 0x40000)]
     [InlineData("NT51951", "512k", 0x80000)]
     [InlineData("NT51951", "1024k", 0x100000)]
     public void StandardMergeDpCapacityRetainsExactInputContract(string icId, string suffix, int capacity)
@@ -34,7 +33,10 @@ public sealed partial class IcRuleInputGeometryTests
         Assert.Null(dp.InputPaddingByte);
     }
 
-    /// <summary>DP capacity minus or plus one byte is refused by the canonical IC-rule compiler.</summary>
+    /// <summary>
+    /// DP capacity minus or plus one byte is refused by the canonical IC-rule compiler, except on NT51951's 512k
+    /// template layout (Q291), which compiles it with the nonstandard-size warning.
+    /// </summary>
     [Theory]
     [InlineData("NT51950", "512k", 0x80000, -1)]
     [InlineData("NT51950", "512k", 0x80000, 1)]
@@ -49,8 +51,17 @@ public sealed partial class IcRuleInputGeometryTests
         ArgumentNullException.ThrowIfNull(icId);
         (IcRuleCatalog catalog, IcRuleSelection selection) = SelectDpCapacity(icId, suffix);
 
-        IcFileError error = IcFileAssertions.Failure(IcRuleCompiler.Compile(
-            catalog, selection, DpCapacityRequest(checked(capacity + delta))), IcFileErrorCode.InvalidField);
+        IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(
+            catalog, selection, DpCapacityRequest(checked(capacity + delta)));
+        if (icId == "NT51951" && suffix == "512k")
+        {
+            SourceEnvelopeExtent envelope = Assert.IsType<SourceEnvelopeExtent>(IcFileAssertions.Success(result).SourceEnvelope);
+            Assert.Equal(capacity + delta, envelope.ActualOutputLength);
+            Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", envelope.UnexpectedLengthIssueCode);
+            return;
+        }
+
+        IcFileError error = IcFileAssertions.Failure(result, IcFileErrorCode.InvalidField);
 
         Assert.Equal("dp-input", error.Subject);
         Assert.Equal(selection.Plan.Mark, error.Mark);
@@ -65,15 +76,16 @@ public sealed partial class IcRuleInputGeometryTests
     public void StandardMergeTemplateDeclaresNonstandardDpLength(string icId, int delta)
     {
         ArgumentNullException.ThrowIfNull(icId);
-        (IcRuleCatalog catalog, IcRuleSelection selection) = SelectDpCapacity(icId, "256k");
+        int capacity = icId == "NT51951" ? 0x80000 : 0x40000;
+        (IcRuleCatalog catalog, IcRuleSelection selection) = SelectDpCapacity(icId, icId == "NT51951" ? "512k" : "256k");
 
         IcCompiledRulePlan plan = IcFileAssertions.Success(IcRuleCompiler.Compile(
-            catalog, selection, DpCapacityRequest(checked(0x40000 + delta))));
+            catalog, selection, DpCapacityRequest(checked(capacity + delta))));
 
         SourceEnvelopeExtent envelope = Assert.IsType<SourceEnvelopeExtent>(plan.SourceEnvelope);
-        Assert.Equal(0x40000 + delta, envelope.ActualOutputLength);
-        Assert.Equal(0x40000, envelope.LayoutTemplateCapacity);
-        Assert.Equal([0x40000L, 0x80000L, 0x100000L], envelope.ExpectedOuterLengths);
+        Assert.Equal(capacity + delta, envelope.ActualOutputLength);
+        Assert.Equal(capacity, envelope.LayoutTemplateCapacity);
+        Assert.Equal<long>(icId == "NT51951" ? [0x80000L, 0x100000L] : [0x40000L, 0x80000L, 0x100000L], envelope.ExpectedOuterLengths);
         Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", envelope.UnexpectedLengthIssueCode);
     }
 

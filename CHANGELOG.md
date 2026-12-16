@@ -23,6 +23,8 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 ### Product changes
 
+- Fixed: NT51950 and NT51951 Standard Merge use absolute DP and replace TP/primary LDC steps without conflict failures or warnings. NT51951 256k with LDC alone retains the exclusive step, also when LDC is omitted, until the owner decides its paste rule: a whole-file LDC replace would erase DP bytes with `0xFF`. Output has the same length as DP, which must be at least as long as TP by effective length (excluding a flash-code tail such as an INX footer; raw lengths until input-side detection exists). A longer TP is refused with both lengths. Only selected whole-file 256k LDC may extend output.
+
 #### 1. NT51925 can be used for experimental builds
 
 - Before → After: 1.2.1 could not build NT51925 images. Standard Merge and CtrlRAM Replace now accept NT51925, including Common FW 1.x and 2.0.0 or later, with the layout selected from the firmware version and chip count. Common FW 1.x Cascade also allows replacing the S0 CtrlRAM. This lets you try NT51925 without treating its output as fully verified.

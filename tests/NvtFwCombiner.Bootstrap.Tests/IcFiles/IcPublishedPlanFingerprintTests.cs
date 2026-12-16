@@ -47,7 +47,9 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     }
 
     // The baseline keeps the original 94 routes and 118 plans for good. A plan leaves the in-use list
-    // only through an entry in "retired" that names the approval. Never edit or delete an original row.
+    // only through an entry in "retired" that names the approval. Never delete an original row.
+    // The owner decision of 2026-12-15 permits regenerating the NT51950/NT51951 Standard Merge
+    // fingerprints for absolute DP and replace TP/LDC. The NT51951 256k route was removed by owner decision Q291.
     private static FrozenBaseline LoadBaseline()
     {
         using var document = JsonDocument.Parse(File.ReadAllBytes(RepositoryPaths.FromRepositoryRoot(
