@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 using System.Text.Json.Serialization;
 using System.Text.Json;
 using NvtFwCombiner.Application.VersionManagement;
-using NvtFwCombiner.Platform.Files;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -32,11 +31,11 @@ public sealed partial class FileSystemManagedVersionRepository :
     private static readonly VersionManagementJsonContext AdmissionJsonContext = new(AdmissionJsonOptions);
     private readonly Func<string, bool> _directoryExists;
     private readonly Func<string, IEnumerable<string>> _enumerateDirectories;
-    private readonly Action<WindowsStableCustodyStage>? _custodyHook;
-    private readonly Action? _beforeLeaseCreation;
     private readonly Action<string>? _beforePackagePromotion;
     private readonly Action<string>? _afterPackageDirectoryCreated;
     private readonly long _maximumExpandedBytes;
+    private readonly CoreExperienceTranslation _translation = new();
+    private readonly Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository _launchRepository;
 
     /// <inheritdoc />
     public async ValueTask<ManagedExecutableLaunchLeaseResult> AcquireApplicationLaunchLeaseAsync(
@@ -44,83 +43,9 @@ public sealed partial class FileSystemManagedVersionRepository :
         ManagedVersionAdmission admission,
         CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(managedRoot);
         ArgumentNullException.ThrowIfNull(admission);
-        WindowsStablePathCustody? custody = null;
-        try
-        {
-            if (!Path.IsPathFullyQualified(managedRoot))
-            {
-                return new(null, ManagedExecutableLaunchIssue.UnsafePath);
-            }
-            string versionsRoot = Path.Combine(Path.GetFullPath(managedRoot), VersionsDirectoryName);
-            string versionRoot = ManagedPathSafety.GetExactVersionDirectory(versionsRoot, admission.Version);
-            WindowsStableCustodyResult acquired = WindowsStablePathCustody.TryAcquireImmutableTree(
-                versionRoot,
-                _custodyHook,
-                WindowsStableTreeLimits.ForInstalledVersion(_maximumExpandedBytes),
-                cancellationToken);
-            if (!acquired.IsAcquired)
-            {
-                return new(null, MapCustodyIssue(acquired.Issue));
-            }
-            custody = acquired.Custody!;
-            ManagedVersionDamageReason? damage = await ManagedPackageVerifier.VerifyInstalledAsync(
-                versionRoot,
-                admission,
-                _maximumExpandedBytes,
-                cancellationToken).ConfigureAwait(false);
-            if (damage is not null)
-            {
-                return new(null, ManagedExecutableLaunchIssue.Tampered);
-            }
-            byte[]? manifestBytes = await ReadBoundedFileAsync(
-                custody,
-                "RELEASE-MANIFEST.json",
-                MaximumManifestBytes,
-                cancellationToken).ConfigureAwait(false);
-            if (manifestBytes is null ||
-                !string.Equals(
-                    Convert.ToHexStringLower(SHA256.HashData(manifestBytes)),
-                    admission.ReleaseManifestSha256,
-                    StringComparison.Ordinal))
-            {
-                return new(null, ManagedExecutableLaunchIssue.Tampered);
-            }
-            ReleaseManifestDocument? manifest = JsonSerializer.Deserialize(
-                manifestBytes,
-                AdmissionJsonContext.ReleaseManifestDocument);
-            ReleaseManifestFileDocument[] applications =
-            [.. manifest?.Files?.Where(file =>
-                string.Equals(file.Path, "NvtFwCombiner.exe", StringComparison.Ordinal) &&
-                string.Equals(file.Role, "application", StringComparison.Ordinal)) ?? []];
-            if (applications is not [var application])
-            {
-                return new(null, ManagedExecutableLaunchIssue.Tampered);
-            }
-            _beforeLeaseCreation?.Invoke();
-            WindowsStablePathCustody ownedCustody = custody;
-            custody = null;
-            return await StableManagedExecutableLaunchLease.TryCreateFromVerifiedTreeAsync(
-                ownedCustody,
-                application.Path,
-                application.Size,
-                application.Sha256,
-                cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception) when (exception is
-            IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
-        {
-            return new(null, ManagedExecutableLaunchIssue.Unavailable);
-        }
-        finally
-        {
-            custody?.Dispose();
-        }
+        return CoreExperienceTranslation.ToNfc(await _launchRepository.AcquireApplicationLaunchLeaseAsync(
+            managedRoot, _translation.ToCore(admission), cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>Creates the production repository with the owner-approved 512 MiB expanded-byte ceiling.</summary>
@@ -138,8 +63,6 @@ public sealed partial class FileSystemManagedVersionRepository :
         long maximumExpandedBytes,
         Func<string, IEnumerable<string>> enumerateDirectories,
         Func<string, bool>? directoryExists = null,
-        Action<WindowsStableCustodyStage>? custodyHook = null,
-        Action? beforeLeaseCreation = null,
         Action<string>? beforePackagePromotion = null,
         Action<string>? afterPackageDirectoryCreated = null)
     {
@@ -147,11 +70,12 @@ public sealed partial class FileSystemManagedVersionRepository :
         _enumerateDirectories = enumerateDirectories ??
             throw new ArgumentNullException(nameof(enumerateDirectories));
         _directoryExists = directoryExists ?? Directory.Exists;
-        _custodyHook = custodyHook;
-        _beforeLeaseCreation = beforeLeaseCreation;
         _beforePackagePromotion = beforePackagePromotion;
         _afterPackageDirectoryCreated = afterPackageDirectoryCreated;
         _maximumExpandedBytes = maximumExpandedBytes;
+        Nvt.Core.Launcher.Contracts.PackageVerificationLimits limits = CoreExperienceTranslation.PackageLimits with { MaximumExpandedBytes = maximumExpandedBytes };
+        _launchRepository = new(CoreExperienceTranslation.Product, new CoreExperienceDependencies.PackagePolicy(),
+            limits, new CoreExperienceDependencies.AdmissionCodec(_translation));
     }
 
     /// <inheritdoc />
@@ -390,36 +314,6 @@ public sealed partial class FileSystemManagedVersionRepository :
         {
             return null;
         }
-    }
-
-    private static async ValueTask<byte[]?> ReadBoundedFileAsync(
-        WindowsStablePathCustody custody,
-        string relativePath,
-        int maximumBytes,
-        CancellationToken cancellationToken)
-    {
-        using FileStream stream = custody.OpenReadOnlyFile(relativePath);
-        if (stream.Length < 0 || stream.Length > maximumBytes)
-        {
-            return null;
-        }
-        byte[] bytes = new byte[checked((int)stream.Length)];
-        await stream.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
-        return bytes;
-    }
-
-    private static ManagedExecutableLaunchIssue MapCustodyIssue(WindowsStableCustodyIssue issue)
-    {
-        return issue switch
-        {
-            WindowsStableCustodyIssue.InvalidPath or WindowsStableCustodyIssue.ReparsePoint or
-            WindowsStableCustodyIssue.Changed => ManagedExecutableLaunchIssue.UnsafePath,
-            WindowsStableCustodyIssue.AccessDenied or WindowsStableCustodyIssue.Contended or
-            WindowsStableCustodyIssue.Unavailable => ManagedExecutableLaunchIssue.Unavailable,
-            WindowsStableCustodyIssue.None => throw new InvalidOperationException(
-                "Successful custody did not return its owner."),
-            _ => throw new InvalidOperationException("Stable custody returned an undefined issue."),
-        };
     }
 
     private static FileStream OpenStablePackage(string path, long admittedLength)

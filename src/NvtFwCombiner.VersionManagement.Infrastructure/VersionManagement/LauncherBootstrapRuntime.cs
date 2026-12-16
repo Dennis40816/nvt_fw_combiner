@@ -180,7 +180,7 @@ public static class LauncherBootstrapRuntime
         var gate = BootstrapStartGate.Capture();
         var admission = BootstrapAdmissionSignal.Capture();
         ManagedImmutableBootstrapIdentity? identity =
-            InheritedManagedBootstrapIdentityContext.CaptureAndClear();
+            InheritedManagedProcessLifetime.CaptureBootstrapIdentity();
         bool legacy = lifetime.Outcome == InheritedManagedProcessLifetimeOutcome.NotInherited &&
             gate.Outcome == BootstrapStartGateInheritanceOutcome.NotInherited &&
             admission.Outcome == BootstrapAdmissionInheritanceOutcome.NotInherited;
