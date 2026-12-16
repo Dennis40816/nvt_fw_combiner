@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Buffers.Binary;
 using System.Text.Json;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
@@ -38,9 +39,28 @@ public sealed partial class VendorFooterSharedHostTests
         Assert.Equal(new ByteRange(0, 0x40000), footer.SourceRange);
         Assert.Equal(new ByteRange(0x40000, 16), Assert.Single(footer.DeclaredWriteRanges));
         Assert.Equal(new ByteRange(0x40000, 16), executed.Report.Mutations[^1].TargetRange);
-        AssertCompleteFooterBytes(expected, executed.OutputBytes.Span);
+        // Item 45 changed the blank fill from 00 to FF, and the footer's checksum32 covers the blank range.
+        // Check the produced checksum against the produced image, then compare all owner bytes under the old fill.
+        byte[] actual = executed.OutputBytes.ToArray();
+        Assert.Equal(Checksum32(actual.AsSpan(0, 0x40000)), actual.AsSpan(0x40008, 4).ToArray());
+        byte[] previous = StandardMergeTestSupport.PreviousBlankFill("NT51929", actual);
+        Checksum32(previous.AsSpan(0, 0x40000)).CopyTo(previous.AsSpan(0x40008));
+        AssertCompleteFooterBytes(expected, previous);
         TestContext.Current.TestOutputHelper!.WriteLine(
             $"{goldenCase.GetProperty("caseId").GetString()} | {routeId} | complete 262160 bytes including footer | PASS");
+    }
+
+    private static byte[] Checksum32(ReadOnlySpan<byte> covered)
+    {
+        uint sum = 0;
+        foreach (byte value in covered)
+        {
+            sum = unchecked(sum + value);
+        }
+
+        byte[] bytes = new byte[sizeof(uint)];
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes, unchecked(0U - sum));
+        return bytes;
     }
 
     /// <summary>The complete comparison rejects a one-byte change in the footer tail of a 262160-byte image.</summary>

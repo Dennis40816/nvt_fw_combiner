@@ -98,11 +98,11 @@ public sealed class CtrlRamMemoryLayoutTests
         host.Capture($"nt51927-inline-{role}-{selected}");
     }
 
-    /// <summary>The TP overview stays passive while hovering an endpoint reveals its physical details.</summary>
+    /// <summary>An endpoint click highlights its own mapping without automatically selecting another lane member.</summary>
     [AvaloniaFact]
-    public async Task HoveringAnEndpointHighlightsItsMapping()
+    public async Task ClickingAnEndpointHighlightsItsMapping()
     {
-        using var workspace = TempWorkspace.Create("ctrlram-layout-tp-hover");
+        using var workspace = TempWorkspace.Create("ctrlram-layout-tp-click");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace,
             width: 1180, height: 1040);
         await host.LoadThreeChipAsync();
@@ -113,13 +113,18 @@ public sealed class CtrlRamMemoryLayoutTests
         host.Render();
         host.Window.MouseMove(host.Bounds(line).Center, Avalonia.Input.RawInputModifiers.None);
         host.Render();
-        // Without a kept selection the details open on the largest part, so its mapping is the highlighted one.
-        MemoryCoverageSegmentViewModel largest = ((OutputLayoutPanelRow)line.DataContext!).Bands
-            .SelectMany(static band => band.Ranges)
-            .MaxBy(static range => (range.RangeEndExclusive - range.RangeStart) ?? 0)!;
-        Assert.Contains("active", OutputLayoutPanelTestHost.MappingFor(host.Panel, largest).Classes);
+        Assert.False(host.Inline.IsVisible);
+        host.Window.MouseDown(host.Bounds(line).Center, Avalonia.Input.MouseButton.Left);
+        host.Window.MouseUp(host.Bounds(line).Center, Avalonia.Input.MouseButton.Left);
+        host.Render();
+        Assert.Contains("active", OutputLayoutPanelTestHost.MappingFor(host.Panel, first).Classes);
+        Assert.Contains("active", line.Classes);
         Assert.True(host.Inline.IsVisible);
-        _ = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
+        string?[] facts = [.. host.Inline.GetVisualDescendants().OfType<TextBlock>()
+            .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text)];
+        Assert.Contains(first.AddressRangeLabel, facts);
+        Assert.Contains(first.SizeValue, facts);
+        Assert.Contains(first.SourceLabel, facts);
     }
 
     /// <summary>Eight inputs project twelve targets into three independent physical lanes.</summary>

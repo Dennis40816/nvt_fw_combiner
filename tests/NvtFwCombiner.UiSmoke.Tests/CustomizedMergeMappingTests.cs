@@ -1,5 +1,7 @@
 using System.Globalization;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
@@ -56,7 +58,23 @@ public sealed class CustomizedMergeMappingTests
         {
             Border mapping = OutputLayoutPanelTestHost.MappingFor(host.Panel, row.Members[0]);
             Assert.False(mapping.Focusable);
-            Assert.Empty(mapping.GetVisualDescendants().OfType<Button>());
+            Button disclosure = Assert.Single(mapping.GetVisualDescendants().OfType<Button>());
+            Assert.True(disclosure.Focusable);
+            IExpandCollapseProvider provider = ControlAutomationPeer.CreatePeerForElement(disclosure).GetProvider<IExpandCollapseProvider>()!;
+            Assert.Equal(ExpandCollapseState.Collapsed, provider.ExpandCollapseState);
+            provider.Expand();
+            host.Render();
+            Assert.Equal(ExpandCollapseState.Expanded, provider.ExpandCollapseState);
+            Assert.True(host.Inline.IsEffectivelyVisible);
+            string?[] facts = [.. host.Inline.GetVisualDescendants().OfType<TextBlock>()
+                .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text)];
+            Assert.Contains(row.Members[0].AddressRangeLabel, facts);
+            Assert.Contains(row.Members[0].SizeValue, facts);
+            Assert.Contains(row.Members[0].SourceLabel, facts);
+            provider.Collapse();
+            host.Render();
+            Assert.Equal(ExpandCollapseState.Collapsed, provider.ExpandCollapseState);
+            Assert.False(host.Inline.IsVisible);
         });
         AssertTinyWrites(host, 3);
         string[] brushKeys = ["NfcMemoryDpFillBrush", "NfcMemoryTpFillBrush", "NfcMemoryLdcFillBrush"];
@@ -193,8 +211,11 @@ public sealed class CustomizedMergeMappingTests
             Assert.Equal(bar.Bounds.Width * segment.RangeStart!.Value / 0x40000, Canvas.GetLeft(block), precision: 6);
             Assert.InRange(Canvas.GetLeft(block) + block.Width, 0, bar.Bounds.Width);
             host.Open(segment);
-            Assert.Contains(host.Panel.GetVisualDescendants().OfType<CtrlRamZoomBar>(),
-                zoom => zoom.IsEffectivelyVisible && zoom.Lane!.Ranges.Contains(segment));
+            string?[] facts = [.. host.Inline.GetVisualDescendants().OfType<TextBlock>()
+                .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text)];
+            Assert.Contains(segment.AddressRangeLabel, facts);
+            Assert.Contains(segment.SizeValue, facts);
+            Assert.Contains(segment.SourceLabel, facts);
         }
     }
 

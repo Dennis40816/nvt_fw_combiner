@@ -710,7 +710,7 @@ routes:
           reference-base.length: 262144
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "f46d18fc383bc34c45c2b8a8a3631eeb4c8450f397f1804f7d8438220b43947a"
+        v2-plan-fingerprint: "54eb2ce415d2d889bc80a2f4c582e2e740e2fb980e7657b8fc683f8997edf5aa"
   -
     route-id: "route-7-nt51929-15-ctrlram-replace-6-2-8-ic-21-nt51929-ab-merge-512k"
     ic: "NT51929"

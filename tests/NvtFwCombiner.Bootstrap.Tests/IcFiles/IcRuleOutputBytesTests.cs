@@ -16,6 +16,19 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
     // IcRuleCompiler for rule semantics; the comparison fixture for host facts;
     // CompositionRunService.PreviewOrBuildAsync for execution and the real staged host.
     // Extend only test orchestration and diagnostics; reject a second byte executor.
+    // Item 45 admits exactly the declared FF gaps; every other byte still matches the frozen capture.
+    private static readonly HashSet<string> FillChangedRoutes =
+    [
+        "route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k",
+        "route-7-nt51919-14-standard-merge-13-selector-free-27-nt51919-standard-merge-256k",
+        "route-7-nt51923-14-standard-merge-13-selector-free-27-nt51923-standard-merge-256k",
+        "route-7-nt51926-14-standard-merge-13-selector-free-27-nt51926-standard-merge-256k",
+        "route-7-nt51927-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k",
+        "route-7-nt51928-14-standard-merge-13-selector-free-31-nt51928-dual-capacity-256k-512k",
+        "route-7-nt51929-14-standard-merge-13-selector-free-27-nt51929-standard-merge-256k",
+        "route-7-nt51932-14-standard-merge-13-selector-free-27-nt51932-standard-merge-256k",
+    ];
+
     // These two routes must run whenever the private cases are configured.
     private static readonly ImmutableArray<NotRunPin> RepositoryOnlyPins =
     [
@@ -122,7 +135,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
     {
         return ExpectsRefusal(routeId) ? "EXPECTED-REFUSAL"
             : RepositoryOnlyPins.Any(pin => pin.RouteId == routeId) ? "OWNER-EQUAL"
-            : "BYTES-EQUAL";
+            : FillChangedRoutes.Contains(routeId) ? "APPROVED-FILL-DIFFERENCE" : "BYTES-EQUAL";
     }
 
     private async Task<ByteResult> MeasureRouteAsync(
@@ -184,9 +197,12 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
                 bool hasBaseline = Text(capture, "status") == "ok";
                 JsonElement expected = hasBaseline ? Assert.Single(capture.GetProperty("outputs").EnumerateArray()) : default;
                 ByteResult result;
-                if (hasBaseline && MatchesCapture(expected, actual))
+                byte[] comparison = FillChangedRoutes.Contains(route.RouteId)
+                    ? StandardMergeTestSupport.PreviousBlankFill(route.IcId, actual) : actual;
+                if (hasBaseline && MatchesCapture(expected, comparison))
                 {
-                    result = new ByteResult("BYTES-EQUAL", null, $"length={actual.Length}; sha256={Hash(actual)}");
+                    result = new ByteResult(FillChangedRoutes.Contains(route.RouteId) ? "APPROVED-FILL-DIFFERENCE" : "BYTES-EQUAL",
+                        null, $"length={actual.Length}; sha256={Hash(actual)}; frozen.sha256={Hash(comparison)}");
                 }
                 else
                 {
@@ -215,6 +231,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             measured.FirstOrDefault(static result => result.Status == "NOT-RUN") ??
             (measured.Count == 0 ? new ByteResult("NOT-RUN", NotRunReason.NoRecipeSelection, "No inventory selection admits these recipe inputs.")
                 : new ByteResult(measured.All(static result => result.Status == "EXPECTED-REFUSAL") ? "EXPECTED-REFUSAL"
+                    : measured.All(static result => result.Status == "APPROVED-FILL-DIFFERENCE") ? "APPROVED-FILL-DIFFERENCE"
                     : measured.All(static result => result.Status == "BYTES-EQUAL") ? "BYTES-EQUAL"
                     : measured.All(static result => result.Status == "OWNER-EQUAL") ? "OWNER-EQUAL" : "MIXED",
                     null, $"selections={measured.Count}; inventory={route.Selections.Length}; input-kind={Text(recipe, "kind")}"));
