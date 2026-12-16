@@ -3,7 +3,6 @@ using NvtFwCombiner.Application.Authoring;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.MemoryLayout;
-using NvtFwCombiner.Application.FlashMaps;
 using System.Collections.ObjectModel;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -77,7 +76,7 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
 
     public bool HasInputGuidanceFacts => InputGuidanceFacts.Count > 0;
 
-    internal TpFlashMapRegion? LayoutRegion { get; init; }
+    internal CtrlRamLayoutSlotRegion? LayoutRegion { get; init; }
 
     internal bool UsesOptionalFrame { get; init; }
 

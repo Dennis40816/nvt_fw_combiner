@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.MemoryLayout;
-using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -369,9 +368,9 @@ internal sealed partial class ReplacePresentationViewModel
     private void RefreshLayoutSlots(CtrlRamInspectionDisplay display)
     {
         ReplaceLayoutSlots.Clear();
-        (TpFlashMapRegion? Region, string Key)[] regions =
+        (CtrlRamLayoutSlotRegion? Region, string Key)[] regions =
             [(display.InitialCodeRegion, "ReplaceInitialCodeTitle"), (display.LdcRegion, "ReplaceLdcTitle")];
-        foreach ((TpFlashMapRegion? region, string key) in regions)
+        foreach ((CtrlRamLayoutSlotRegion? region, string key) in regions)
         {
             if (region is not null)
             {
