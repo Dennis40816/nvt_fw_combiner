@@ -40,7 +40,7 @@ public static class VendorFooterReader
             ? new VendorFooterReadResult(null, null, new CompositionIssue(
                 "input.vendor-footer.calculation-failed", $"The declared INX footer calculation failed: {error}."))
             : rebuilt.Bytes.SequenceEqual(footer)
-            ? new VendorFooterReadResult(payloadLength, (methodCode, algorithm), null)
+            ? new VendorFooterReadResult(payloadLength, (methodCode, algorithm), null, (timestamp.Year, timestamp.Month, timestamp.Day))
             : new VendorFooterReadResult(null, null, new CompositionIssue(ValueMismatchIssueCode,
                 "The INX footer format and declared length match, but its value does not match the FlashCode payload."));
     }
@@ -49,8 +49,13 @@ public static class VendorFooterReader
 /// <summary>Payload file offsets and a detected method, or a refusal without an admitted payload.</summary>
 public sealed record VendorFooterReadResult
 {
-    internal VendorFooterReadResult(int? payloadLength, (byte Code, string Algorithm)? method, CompositionIssue? issue)
+    internal VendorFooterReadResult(
+        int? payloadLength,
+        (byte Code, string Algorithm)? method,
+        CompositionIssue? issue,
+        (int Year, int Month, int Day)? date = null)
     {
+        Date = date;
         PayloadRange = payloadLength is > 0 ? new ByteRange(0, payloadLength.Value) : null;
         Method = method;
         Issue = issue;
@@ -61,6 +66,9 @@ public sealed record VendorFooterReadResult
 
     /// <summary>The declared code and algorithm for later method preselection; absent when no footer is admitted.</summary>
     public (byte Code, string Algorithm)? Method { get; }
+
+    /// <summary>The calendar date stored in the recognized footer; absent when no footer is admitted.</summary>
+    public (int Year, int Month, int Day)? Date { get; }
 
     /// <summary>Refusal code and explanation, or null for an admitted payload (including no footer).</summary>
     public CompositionIssue? Issue { get; }

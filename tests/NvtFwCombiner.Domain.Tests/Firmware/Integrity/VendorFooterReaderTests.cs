@@ -34,6 +34,7 @@ public sealed class VendorFooterReaderTests
         Assert.Null(result.Issue);
         Assert.Equal(new ByteRange(0, 3), result.PayloadRange);
         Assert.Equal((code, algorithm), result.Method);
+        Assert.Equal((2026, 10, 1), result.Date);
         Assert.Equal(Convert.FromHexString("616263"), bytes.AsSpan(0, checked((int)result.PayloadRange!.Value.Length)).ToArray());
         Assert.Equal(Convert.FromHexString(fileHex), bytes);
     }
