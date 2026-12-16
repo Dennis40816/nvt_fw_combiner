@@ -288,7 +288,16 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                         aliasApplicabilities),
                     map.Document.EvidenceRefs,
                     map.Document.TpReadArea is { } tpReadArea
-                        ? NormalizeAddressedRange(tpReadArea, $"{map.Path}.tpReadArea") : null));
+                        ? NormalizeAddressedRange(tpReadArea, $"{map.Path}.tpReadArea") : null,
+                    map.Document.NvtEndFlagRule is { } rule
+                        ? new FirmwareNvtEndFlagRule(rule.Kind switch
+                        {
+                            "dlm-end" => FirmwareNvtEndFlagRuleKind.DlmEnd,
+                            "diff-dlm-end" => FirmwareNvtEndFlagRuleKind.DiffDlmEnd,
+                            _ => throw new ArgumentException("Unknown NVT end-flag rule kind."),
+                        }, rule.HeaderStructureId, rule.DlmStartFieldId, rule.DlmSizeFieldId,
+                            rule.DiffStartFieldId, rule.DiffSizeFieldId, rule.ChipCountStructureId, rule.ChipCountFieldId)
+                        : null));
         }
 
         return result;

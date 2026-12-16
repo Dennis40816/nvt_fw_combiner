@@ -59,6 +59,6 @@ internal static partial class IcContractProjector
         FirmwareMapFactBinding<FirmwareMetadataSet> binding = new(
             FirmwareFactApplicability.FromMap(map.Applicability), new FirmwareFactProvenance(key, set, []));
         return new FirmwareImageMap(map.MapId, map.AddressSpaceId, map.Applicability, map.CoveragePolicy,
-            map.RegionSetBindings, [.. map.MetadataSetBindings, binding], map.EvidenceRefs, map.TpReadArea);
+            map.RegionSetBindings, [.. map.MetadataSetBindings, binding], map.EvidenceRefs, map.TpReadArea, map.NvtEndFlagRule);
     }
 }
