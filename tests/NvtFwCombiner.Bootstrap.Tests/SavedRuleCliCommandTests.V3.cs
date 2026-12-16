@@ -174,6 +174,27 @@ public sealed partial class SavedRuleCliCommandTests
         Assert.Contains(detail, result.Error, StringComparison.Ordinal);
     }
 
+    /// <summary>A UTF-16 file with a byte order mark still opens as 2.0 and is refused as 3.0.</summary>
+    [Fact]
+    public async Task OnlyV3RequiresUtf8()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        string v2 = workspace.PathFor("v2.json");
+        string v3 = workspace.PathFor("v3.json");
+        await File.WriteAllTextAsync(v2, WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject()).ToJsonString(),
+            Encoding.Unicode, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(v3, ExampleV3, Encoding.Unicode, TestContext.Current.CancellationToken);
+
+        CliRunResult accepted = await RunCliAsync(["saved-rule", "validate", v2]);
+        CliRunResult refused = await RunCliAsync(["saved-rule", "validate", v3]);
+
+        Assert.Equal(0, accepted.ExitCode);
+        Assert.Empty(accepted.Error);
+        Assert.Equal(1, refused.ExitCode);
+        Assert.Contains("saved-rule.json.invalid", refused.Error, StringComparison.Ordinal);
+        Assert.Empty(refused.Output);
+    }
+
     /// <summary>Required arrays, minimum file length and exact script hashes are checked before binding.</summary>
     [Theory]
     [InlineData("empty", "$.copies", "saved-rule.copies.empty")]

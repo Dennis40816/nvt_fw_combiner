@@ -32,9 +32,21 @@ internal sealed class BuiltInSavedRuleAuthoring(IBuiltInFirmwareSource firmwareS
             }
 
             byte[] bytes = File.ReadAllBytes(fullPath);
-            text = new UTF8Encoding(false, true).GetString(bytes).TrimStart('\uFEFF');
+            using (StreamReader reader = new(new MemoryStream(bytes, writable: false)))
+            {
+                text = reader.ReadToEnd();
+            }
+
             using JsonDocument document = JsonDocument.Parse(text);
-            return SavedRuleSchemaVersionGate.Inspect(document.RootElement, firmwareSource as IcBuiltInFirmwareSource);
+            SavedRuleInspection inspection =
+                SavedRuleSchemaVersionGate.Inspect(document.RootElement, firmwareSource as IcBuiltInFirmwareSource);
+            if (inspection.V3 is not null)
+            {
+                // A 3.0 file is UTF-8 only. A 2.0 file keeps its byte order mark detection.
+                _ = new UTF8Encoding(false, true).GetString(bytes);
+            }
+
+            return inspection;
         }
         catch (JsonException) when (text.Contains("schema-version:", StringComparison.Ordinal))
         {
