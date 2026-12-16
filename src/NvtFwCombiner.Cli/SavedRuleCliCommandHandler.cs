@@ -1,5 +1,6 @@
 using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Cli;
 
@@ -36,7 +37,38 @@ internal static partial class SavedRuleCliCommandHandler
             return UsageError;
         }
 
-        return await RunV2Async(authoring, action, args[1], output, error).ConfigureAwait(false);
+        SavedRuleInspection inspection = authoring.InspectSavedRule(args[1]);
+        if (inspection.V2 is { } v2)
+        {
+            return await RunV2Async(v2, action, output, error).ConfigureAwait(false);
+        }
+
+        if (inspection.V3 is not { } rule)
+        {
+            await PrintIssuesAsync(inspection.Issues, error).ConfigureAwait(false);
+            return CompositionFailed;
+        }
+
+        GeneralMergeOutputInitializer initializer = rule.Layout.OutputInitializer;
+        await output.WriteLineAsync($"Name: {rule.Name}").ConfigureAwait(false);
+        await output.WriteLineAsync($"IC: {rule.Ic}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Mode: {ExperienceIds.GeneralMerge}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Output size: {AuthoringByteRangeCodec.FormatHex(initializer.Capacity, 5)}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Fill: {AuthoringByteRangeCodec.FormatHex(initializer.FillByte, 2)}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Slots: {string.Join(", ", rule.Slots)}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Copies: {rule.Layout.Mappings.Rows.Count}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Scripts: {rule.Scripts.Length}").ConfigureAwait(false);
+        if (!rule.Scripts.IsEmpty)
+        {
+            await output.WriteLineAsync("Script entries are preserved. NFC does not run them yet.").ConfigureAwait(false);
+        }
+
+        if (action == "mappings")
+        {
+            await PrintMappingsAsync(rule.Layout.Mappings, output).ConfigureAwait(false);
+        }
+
+        return Success;
     }
 
     private static async Task PrintMappingsAsync(
