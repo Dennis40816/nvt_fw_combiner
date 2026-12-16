@@ -42,7 +42,7 @@ internal sealed partial record BuiltInCtrlRamRoute
         ImmutableArray<long> allowed = [.. capacities.Distinct().Order()];
         string accepted = string.Join(" / ", allowed.Select(static length => $"0x{length:X}"));
         CompositionIssue issue = new(CompositionIssueCodes.InputAddressSpaceLengthMismatch,
-            $"Base firmware BIN length 0x{referenceLength:X} is unsupported for {plan.Profile.IcId} / {plan.Selector.Token} CtrlRAM Replace; accepted exact reference lengths are {accepted}.",
+            $"Base firmware BIN length 0x{referenceLength:X} is unsupported for {plan.Profile.IcId} / {plan.Selector.Token} DP/CtrlRAM Replace; accepted exact reference lengths are {accepted}.",
             CompositionSlotIds.ReplaceBase);
         bool completeSet = !referenceEnvelope && !allowed.IsEmpty && allowed.Length == capacities.Length &&
             !allowed.Contains(referenceLength);

@@ -42,7 +42,7 @@
                         ContentTemplate="{StaticResource WorkflowPreviewHeaderTemplate}" />
         <StackPanel Grid.Row="1" Margin="0,18,0,0" Spacing="{DynamicResource NfcSpace8}">
           <Button Classes="command" Command="{Binding BeginCtrlRamReplaceFromHomeCommand}"
-                  Content="CtrlRAM Replace" ContentTemplate="{StaticResource WorkflowEntryCardTemplate}" />
+                  Content="DP/CtrlRAM Replace" ContentTemplate="{StaticResource WorkflowEntryCardTemplate}" />
         </StackPanel>
       </Grid>
     </Border>

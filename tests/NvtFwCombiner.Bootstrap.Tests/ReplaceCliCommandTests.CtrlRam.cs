@@ -56,7 +56,7 @@ public sealed partial class ReplaceCliCommandTests
 
             Assert.Equal(64, whitespace.ExitCode);
             Assert.Contains(
-                "real IC CtrlRAM Replace expects --ctrlram <slot-id=path>",
+                "real IC DP/CtrlRAM Replace expects --ctrlram <slot-id=path>",
                 whitespace.Error,
                 StringComparison.Ordinal);
             Assert.DoesNotContain("input.artifact.read-failed", whitespace.Error, StringComparison.Ordinal);

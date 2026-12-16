@@ -57,13 +57,13 @@ internal sealed partial class UiLaunchOptions
         {
             issues.Add("Merge input options require the corresponding Merge workflow and cannot be combined with CtrlRAM inputs.");
         }
-        RequireInputOptions(parsed, "CtrlRAM", "--workflow", "--ic", "--ic-num", "--base");
+        RequireInputOptions(parsed, "DP/CtrlRAM Replace", "--workflow", "--ic", "--ic-num", "--base");
         if (options.GetValueOrDefault("--workflow") != ExperienceIds.CtrlRamReplace)
         {
             issues.Add("Input startup supports only --workflow ctrlram-replace.");
         }
-        if (inputs.Count == 0) { issues.Add("CtrlRAM startup requires at least one --ctrlram <slot-id>=<path>."); }
-        return CreateInputRequest(parsed, "CtrlRAM", ShellPage.Replace,
+        if (inputs.Count == 0) { issues.Add("DP/CtrlRAM Replace startup requires at least one --ctrlram <slot-id>=<path>."); }
+        return CreateInputRequest(parsed, "DP/CtrlRAM Replace", ShellPage.Replace,
             () => new CtrlRamLaunchRequest(options["--ic"], options["--ic-num"],
                 Path.GetFullPath(options["--base"]),
                 [.. inputs.Select(input => input with { Path = Path.GetFullPath(input.Path) })]));
