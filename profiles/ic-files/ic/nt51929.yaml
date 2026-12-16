@@ -322,19 +322,9 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-sets: ["shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-dpcmi", "shared-fields-type-ab-tp-flash-header"]
   -
-    id: "nt51932-standard-merge-256k"
-    size: "0x40000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51929.facts.yaml"
-        fact-sets: ["shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-dpcmi", "shared-fields-type-ab-tp-flash-header"]
+    copy-from: ["ic/nt51929.yaml", "nt51929-standard-merge-256k"]
+    rename:
+      nt51929-standard-merge-256k: "nt51932-standard-merge-256k"
   -
     id: "nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
     size: "0x40000"
@@ -568,61 +558,10 @@ layouts:
         fact-sets: ["shared-regions-a-bank", "shared-inputs-and-integrity-source", "shared-fields-and-inputs-tp-a-svn"]
     physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
   -
-    id: "nt51919-ab-merge-512k-ab-replace-ic-count1"
-    size: "0x80000"
-    banks:
-      -
-        id: "a-bank"
-        start: "0x0"
-        tp-code-region: "tpa-code"
-      -
-        id: "b-bank"
-        start: "0x40000"
-        tp-code-region: "tpb-code"
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    bank-processing:
-      -
-        bank: "a-bank"
-        rule: "nt51919-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash"
-        address-rebases: []
-      -
-        bank: "b-bank"
-        rule: "nt51919-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash"
-        address-rebases:
-          -
-            stored-at:
-              space: "output-image"
-              start: "0x47164"
-              end: "0x47168"
-            image-base: "0x40000"
-            local-base: "0x0"
-            restore: true
-          -
-            stored-at:
-              space: "output-image"
-              start: "0x47168"
-              end: "0x4716C"
-            image-base: "0x40000"
-            local-base: "0x0"
-            restore: true
-          -
-            stored-at:
-              space: "output-image"
-              start: "0x4716C"
-              end: "0x47170"
-            image-base: "0x40000"
-            local-base: "0x0"
-            restore: true
-    include:
-      -
-        file: "parts/nt51929.facts.yaml"
-        fact-sets: ["shared-regions-a-bank", "shared-inputs-and-integrity-source", "shared-fields-and-inputs-tp-a-svn"]
-    physical-map: "nt51919-ab-merge-512k-ab-merge-ic-count1"
+    copy-from: ["ic/nt51929.yaml", "nt51929-ab-merge-512k-ab-replace-ic-count1"]
+    rename:
+      nt51929-ab-merge: "nt51919-ab-merge"
+      nt51929-ctrlram-replace: "nt51919-ctrlram-replace"
   -
     id: "nt51919-ab-merge-512k-ab-replace-ic-count2"
     size: "0x80000"
@@ -684,117 +623,15 @@ layouts:
     rename:
       nt51919: "nt51929"
   -
-    id: "nt51932-ab-merge-512k-ab-replace-ic-count1"
-    size: "0x80000"
-    banks:
-      -
-        id: "a-bank"
-        start: "0x0"
-        tp-code-region: "tpa-code"
-      -
-        id: "b-bank"
-        start: "0x40000"
-        tp-code-region: "tpb-code"
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    bank-processing:
-      -
-        bank: "a-bank"
-        rule: "nt51932-ctrlram-replace-fw1x-single@nt51932-ctrlram-fw1x-single-full-flash"
-        address-rebases: []
-      -
-        bank: "b-bank"
-        rule: "nt51932-ctrlram-replace-fw1x-single@nt51932-ctrlram-fw1x-single-full-flash"
-        address-rebases:
-          -
-            stored-at:
-              space: "output-image"
-              start: "0x47164"
-              end: "0x47168"
-            image-base: "0x40000"
-            local-base: "0x0"
-            restore: true
-          -
-            stored-at:
-              space: "output-image"
-              start: "0x47168"
-              end: "0x4716C"
-            image-base: "0x40000"
-            local-base: "0x0"
-            restore: true
-          -
-            stored-at:
-              space: "output-image"
-              start: "0x4716C"
-              end: "0x47170"
-            image-base: "0x40000"
-            local-base: "0x0"
-            restore: true
-    include:
-      -
-        file: "parts/nt51929.facts.yaml"
-        fact-sets: ["shared-regions-a-bank", "shared-inputs-and-integrity-source", "shared-fields-and-inputs-tp-a-svn"]
-    physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
+    copy-from: ["ic/nt51929.yaml", "nt51929-ab-merge-512k-ab-replace-ic-count1"]
+    rename:
+      nt51929-ab-merge-512k-ab-replace-ic-count1: "nt51932-ab-merge-512k-ab-replace-ic-count1"
+      "nt51929-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash": "nt51932-ctrlram-replace-fw1x-single@nt51932-ctrlram-fw1x-single-full-flash"
   -
-    id: "nt51932-ab-merge-512k-ab-replace-ic-count2"
-    size: "0x80000"
-    banks:
-      -
-        id: "a-bank"
-        start: "0x0"
-        tp-code-region: "tpa-code"
-      -
-        id: "b-bank"
-        start: "0x40000"
-        tp-code-region: "tpb-code"
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    bank-processing:
-      -
-        bank: "a-bank"
-        rule: "nt51932-ctrlram-replace-fw200-cascade@nt51932-ctrlram-fw200-cascade-full-flash"
-        address-rebases: []
-      -
-        bank: "b-bank"
-        rule: "nt51932-ctrlram-replace-fw200-cascade@nt51932-ctrlram-fw200-cascade-full-flash"
-        address-rebases:
-          -
-            stored-at:
-              space: "output-image"
-              start: "0x47164"
-              end: "0x47168"
-            image-base: "0x40000"
-            local-base: "0x0"
-            restore: true
-          -
-            stored-at:
-              space: "output-image"
-              start: "0x47168"
-              end: "0x4716C"
-            image-base: "0x40000"
-            local-base: "0x0"
-            restore: true
-          -
-            stored-at:
-              space: "output-image"
-              start: "0x4716C"
-              end: "0x47170"
-            image-base: "0x40000"
-            local-base: "0x0"
-            restore: true
-    include:
-      -
-        file: "parts/nt51929.facts.yaml"
-        fact-sets: ["shared-regions-a-bank", "shared-inputs-and-integrity-source", "shared-fields-and-inputs-tp-a-svn"]
-    physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
+    copy-from: ["ic/nt51929.yaml", "nt51929-ab-merge-512k-ab-replace-ic-count1"]
+    rename:
+      nt51929-ab-merge-512k-ab-replace-ic-count1: "nt51932-ab-merge-512k-ab-replace-ic-count2"
+      "nt51929-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash": "nt51932-ctrlram-replace-fw200-cascade@nt51932-ctrlram-fw200-cascade-full-flash"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3"
     size: "0x40000"
