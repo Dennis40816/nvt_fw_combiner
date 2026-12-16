@@ -134,7 +134,8 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                 input.Inspection?.AuthoringCompilationFindings ?? []).Where(finding => ReferenceEquals(finding.Issue, issue))];
             IssueListItem item = MergeIssueText.Format(FindingKey((issue.Code, issue.OperationId, issue.Severity, issue.Message)),
                 issue, text, locationName, affectedInputs?.Invoke(issue), inputRefusal: compilationIssues is null && unlisted.Contains(issue),
-                locations: findings.Select(static finding => finding.ToLocation()));
+                // A finding carries the refusal's operation id, which can name the other TP; the slot names its file.
+                locations: findings.Select(static finding => finding.ToLocation(finding.Identity.SlotId)));
             item.HexLocations = [.. inspected.SelectMany(input => findings
                 .Where(finding => input.Inspection?.AuthoringCompilationFindings.Contains(finding) == true)
                 .Select(finding => HexRange(input.FileName, finding.ToLocation(), input.Inspection!, text)))

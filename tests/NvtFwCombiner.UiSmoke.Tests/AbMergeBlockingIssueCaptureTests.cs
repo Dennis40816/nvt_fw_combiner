@@ -75,7 +75,8 @@ public sealed class AbMergeBlockingIssueCaptureTests
             .Single(static control => control.Name == "MergeIssues" && control.IsEffectivelyVisible);
         IssueListItem issue = Assert.Single(list.Model!.Issues);
         Assert.Equal("AB_TP_TOPOLOGY_MISMATCH", Assert.Single(issue.DetailLines));
-        Assert.Equal(["DP_AB BIN", "TPA BIN", "TPB BIN"], issue.LocationChips);
+        string chipCount = $"{host.Shell.Text.Get("MemorySourceLabel")} [0x36017, 0x36018)";
+        Assert.Equal(["DP_AB BIN", "TPA BIN", "TPB BIN", $"TPA BIN · {chipCount}", $"TPB BIN · {chipCount}"], issue.LocationChips);
         Assert.Equal(1, list.Model.ErrorCount);
         Assert.Equal(1, host.Model.ErrorCount);
         string blocked = chinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue";
