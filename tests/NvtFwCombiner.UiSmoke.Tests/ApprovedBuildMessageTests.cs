@@ -115,8 +115,8 @@ public sealed class ApprovedBuildMessageTests
 
     /// <summary>Replace readiness uses the approved blocked sentence and preserves the ready branch.</summary>
     [Theory]
-    [InlineData(false, "ctrlram-replace", "CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.")]
-    [InlineData(true, "ctrlram-replace", "CtrlRAM Replace 尚未就緒，請檢查基底 BIN、CtrlRAM 輸入及 Build 狀態。")]
+    [InlineData(false, "ctrlram-replace", "DP/CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.")]
+    [InlineData(true, "ctrlram-replace", "DP/CtrlRAM Replace 尚未就緒，請檢查基底 BIN、CtrlRAM 輸入及 Build 狀態。")]
     public void ReplaceReadinessSentencePreservesReadyBranch(bool chinese, string mode, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;

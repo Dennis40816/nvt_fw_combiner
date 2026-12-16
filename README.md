@@ -19,7 +19,7 @@ All workflows compile to one checked `CompositionEngine`:
   previews a 32-byte copy into a 256-byte blank image. Use `build` in place of `preview` to write the image.
 
 The three Merge workflows are **Standard Merge**, **AB Merge**, and **Customized Merge**.
-**CtrlRAM Replace** permits only named physical TP CtrlRAM regions and approved groups of those regions.
+**DP/CtrlRAM Replace** permits only named physical TP CtrlRAM regions and approved groups of those regions.
 
 The canonical specification is [`SPEC.md`](SPEC.md). The access matrix is documented in [`docs/architecture/experience-and-access-policy.md`](docs/architecture/experience-and-access-policy.md).
 
@@ -72,7 +72,7 @@ verifier derives `RUNNER_TEMP/NvtFwCombiner-TestArea` itself.
 
 ## Open CtrlRAM inputs in the desktop UI
 
-The `1.1.4` development UI can open CtrlRAM Replace and inspect explicitly
+The `1.1.4` development UI can open DP/CtrlRAM Replace and inspect explicitly
 selected files from a command prompt. This loads the existing screen only:
 it does **not** execute Preview, Build, CRC processing, or write an output BIN.
 The IC and IC Number must be available in the current catalog. For example:

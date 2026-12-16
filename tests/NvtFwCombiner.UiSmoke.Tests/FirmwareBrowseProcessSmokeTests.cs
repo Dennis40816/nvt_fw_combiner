@@ -21,7 +21,7 @@ public sealed partial class FirmwareBrowseProcessSmokeTests
 {
     private const string ExpectedDiagnostic =
         "input.address-space.length-mismatch [replace-base]: Base firmware BIN length " +
-        "0x37001 is unsupported for NT51950 / single CtrlRAM Replace; accepted exact " +
+        "0x37001 is unsupported for NT51950 / single DP/CtrlRAM Replace; accepted exact " +
         "reference lengths are 0x37000 / 0x40000.";
 
     /// <summary>Firmware Browse guides users to BIN without exposing All Files as a bypass.</summary>

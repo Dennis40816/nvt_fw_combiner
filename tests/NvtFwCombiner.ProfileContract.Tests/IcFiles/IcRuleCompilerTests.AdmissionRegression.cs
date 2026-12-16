@@ -110,7 +110,7 @@ public sealed partial class IcRuleCompilerTests
         CompositionIssue issue = Assert.Single(error.CompilationIssues);
         Assert.Equal("profile.v2.runtime-reference-replace.ctrlram-target-invalid", error.Subject);
         Assert.Equal(error.Subject, issue.Code);
-        Assert.Equal("CtrlRAM Replace mappings must target one canonical TP-owned CtrlRAM region.", issue.Message);
+        Assert.Equal("DP/CtrlRAM Replace mappings must target one canonical TP-owned CtrlRAM region.", issue.Message);
         Assert.Equal(mappingId, issue.OperationId);
         Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
     }

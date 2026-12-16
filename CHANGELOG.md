@@ -34,6 +34,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 #### 2. Output layouts are easier to inspect
 
+- Changed: CtrlRAM Replace is now named DP/CtrlRAM Replace in Desktop, CLI messages and reports. This rename adds no Initial Code or LDC merge operation and leaves the layout unchanged.
 - Before → After: The output layout replaces the coverage bar and popup. It shows the main input areas and where each one lands in the output. Select an area to see its details below the row. The first time you open the detail view, it selects the largest part. You can zoom in on CtrlRAM and switch banks.
 - The NT51923 multi-chip flash map now shows two 3,072-byte DIFF CtrlRAM regions. Both use the same DiffDLM file.
 - The CtrlRAM Replace Golden notice now has an opaque background so you can read it over the page.

@@ -65,7 +65,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "Standard Merge" && row.Value == "11 ICs");
         Assert.DoesNotContain(viewModel.Settings.OverviewRows, row => row.Title == "DP Replace");
         SettingSummaryViewModel capability = Assert.Single(viewModel.Settings.CapabilityRows);
-        Assert.Equal("CtrlRAM Replace available ICs", capability.Title);
+        Assert.Equal("DP/CtrlRAM Replace available ICs", capability.Title);
         Assert.Equal("11 ICs", capability.Value);
         Assert.Equal("Available", capability.Status);
         Assert.DoesNotContain(
@@ -96,7 +96,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal("尚未選擇 BIN", viewModel.Replace.ReplaceBaseSlot.DisplayName);
         Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "IC 目錄" && row.Status == "目錄");
         Assert.Contains(viewModel.Settings.CapabilityRows, row =>
-            row.Title == "CtrlRAM Replace 可用的 IC" &&
+            row.Title == "DP/CtrlRAM Replace 可用的 IC" &&
             row.Value == "11 個 IC" &&
             row.Status == "可用" &&
             row.Description.Contains("支援矩陣", StringComparison.Ordinal));
@@ -140,7 +140,7 @@ public sealed partial class ShellNavigationSystemTests
             row => row.Title == "DP Replace");
         Assert.Contains(
             viewModel.Settings.CapabilityRows,
-            row => row.Title == "CtrlRAM Replace available ICs" && row.Value == "11 ICs");
+            row => row.Title == "DP/CtrlRAM Replace available ICs" && row.Value == "11 ICs");
 
         SupportMatrixRowViewModel[] availableRows =
         [

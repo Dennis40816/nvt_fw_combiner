@@ -18,7 +18,7 @@ public static class WorkflowModeDisplayConverters
             ExperienceIds.AbMerge => "AB Code",
             ExperienceIds.GeneralMerge => "Customized",
             ExperienceIds.DpReplace => "DP",
-            ExperienceIds.CtrlRamReplace => "CtrlRAM",
+            ExperienceIds.CtrlRamReplace => "DP/CtrlRAM",
             _ => workflowId ?? string.Empty,
         };
     }

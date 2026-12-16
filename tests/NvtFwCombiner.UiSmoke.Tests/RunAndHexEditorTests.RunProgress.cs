@@ -1066,7 +1066,7 @@ public sealed partial class RunAndHexEditorTests
             _ = releaseWorker.TrySetResult();
         }
 
-        Assert.Equal("CtrlRAM · NT51926 / cascade", activeContextLabel);
+        Assert.Equal("DP/CtrlRAM · NT51926 / cascade", activeContextLabel);
         Assert.StartsWith("NT51926 / cascade:", activeDeviceStatus, StringComparison.Ordinal);
         Assert.True(selectionWasReadOnly);
         string[] activeContextBindings =
