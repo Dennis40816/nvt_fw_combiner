@@ -47,9 +47,11 @@
     <Setter Property="Template">
       <ControlTemplate>
         <Grid>
+          <Border Name="PartSurface" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource NfcCompactCornerRadius}" />
+          <Border Name="PartMask" Background="{DynamicResource NfcMemoryPanelSurfaceBrush}" Opacity="0.58" IsVisible="False" IsHitTestVisible="False" />
           <ContentPresenter Name="PartContent" Content="{TemplateBinding Content}"
                             Padding="{TemplateBinding Padding}"
-                            ContentTemplate="{TemplateBinding ContentTemplate}" Background="{TemplateBinding Background}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" Background="Transparent"
                             TextElement.Foreground="{TemplateBinding Foreground}"
                             HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                             VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
@@ -89,5 +91,14 @@
   </Style>
   <Style Selector="Button.layoutPartTarget:disabled, RadioButton.layoutPartBank:disabled">
     <Setter Property="Opacity" Value="0.5" />
+  </Style>
+  <Style Selector="Button.layoutPartTarget.masked /template/ Border#PartMask">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="Button.layoutPartTarget.masked:pointerover /template/ Border#PartMask">
+    <Setter Property="Opacity" Value="0.25" />
+  </Style>
+  <Style Selector="Button.layoutPartTarget.selected /template/ Border#PartSurface">
+    <Setter Property="BoxShadow" Value="{DynamicResource NfcWorkflowCardHoverShadow}" />
   </Style>
 </Styles>

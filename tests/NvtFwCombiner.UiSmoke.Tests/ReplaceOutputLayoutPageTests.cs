@@ -224,7 +224,7 @@ public sealed class ReplaceOutputLayoutPageTests
 
     /// <summary>Inline zoom selects lane members while their host rows retain all details across language publication.</summary>
     [AvaloniaFact]
-    public async Task ExpandedZoomUsesTheTypedLaneAndOriginalDetailedFacts()
+    public async Task ExpandedRowUsesTheTypedLaneAndOriginalDetailedFacts()
     {
         using var workspace = TempWorkspace.Create("replace-layout-zoom");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
@@ -232,28 +232,22 @@ public sealed class ReplaceOutputLayoutPageTests
         MemoryFocusLaneViewModel lane = host.Model.FocusLanes[0];
         MemoryCoverageSegmentViewModel member = lane.Ranges[0];
         host.Open(member);
-        CtrlRamZoomBar zoom = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
-        Assert.Same(lane, zoom.Lane);
-        Assert.Equal(lane.Start, zoom.Lane!.Start);
-        Assert.Equal(lane.EndExclusive, zoom.Lane.EndExclusive);
-        Button target = Assert.Single(zoom.GetVisualDescendants().OfType<Button>(),
-            static button => AutomationProperties.GetAutomationId(button) == "CtrlRamZoom.Slice.0");
-        target.Command!.Execute(0);
-        host.Render();
-        Assert.Equal(0, zoom.SelectedIndex);
-        MemoryCoverageSegmentViewModel selected = lane.Ranges[0];
         Control details = host.Inline;
         Assert.True(details.IsVisible);
-        Assert.Contains(details.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == selected.SourceLabel);
-        Assert.DoesNotContain(zoom.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == selected.Detail);
+        host.AssertDetails(member);
+        host.Open(member);
+        Assert.Equal(member.RangeStart, lane.Start);
+        Assert.Contains(lane.Ranges, item => OutputLayoutRowIdentity.For(item) == OutputLayoutRowIdentity.For(member));
+        Button old = host.Panel.GetVisualDescendants().OfType<Button>().First(button =>
+            button.Classes.Contains("outputLayoutMappingButton") && button.DataContext is OutputLayoutPanelRow row && row.Members.Contains(member));
+        Assert.True(old.Focus());
         host.Shell.SelectedLanguage = "Traditional Chinese";
         host.Render();
-        Assert.DoesNotContain(host.Panel.GetVisualDescendants(), control => ReferenceEquals(control, zoom));
-        CtrlRamZoomBar current = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
-        Assert.Same(host.Model.FocusLanes[0], current.Lane);
-        Assert.Equal(0, current.SelectedIndex);
+        Assert.DoesNotContain(host.Panel.GetVisualDescendants(), control => ReferenceEquals(control, old));
+        Button current = host.Panel.GetVisualDescendants().OfType<Button>().First(button =>
+            button.Classes.Contains("outputLayoutMappingButton") && button.DataContext is OutputLayoutPanelRow row &&
+            row.Members.Any(item => OutputLayoutRowIdentity.For(item) == OutputLayoutRowIdentity.For(member)));
+        Assert.True(current.IsFocused);
         Assert.Equal(lane.Ranges.Select(OutputLayoutRowIdentity.For), host.Model.FocusLanes[0].Ranges.Select(OutputLayoutRowIdentity.For));
     }
 

@@ -3913,4 +3913,10 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="WorkflowUnavailable" xml:space="preserve">
     <value>Not available</value>
   </data>
+  <data name="OutputLayoutFromLabel" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="OutputLayoutBytesLabel" xml:space="preserve">
+    <value>Bytes</value>
+  </data>
 </root>

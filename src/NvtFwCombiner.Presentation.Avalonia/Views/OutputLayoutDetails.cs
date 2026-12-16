@@ -1,130 +1,186 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
-/// <summary>Renders the existing segment's details without interpreting their text or firmware meaning.</summary>
+/// <summary>Renders only the children and facts already published to the panel.</summary>
 internal sealed class OutputLayoutDetails
 {
-    private readonly List<CtrlRamZoomBar> _bars = [];
-    private readonly StackPanel _summary = OutputLayoutVisuals.Stack("NfcSpace4");
-    private readonly StackPanel _technical = OutputLayoutVisuals.Stack();
     private readonly OutputLayoutPanel _owner;
     private readonly OutputLayoutPanelModel _model;
-    private OutputLayoutRowIdentity _key = null!;
-    private readonly TextBlock _title = OutputLayoutVisuals.Text(null, "bodyEmphasisText");
-    private readonly StackPanel _content = OutputLayoutVisuals.Stack();
     private readonly OutputLayoutPanelText _text;
-    private readonly Action<MemoryCoverageSegmentViewModel> _highlight;
-    private MemoryCoverageSegmentViewModel? _current;
+    private readonly Action _changed;
+    private readonly Action<Control, Control> _position;
+    private readonly StackPanel _content = OutputLayoutVisuals.Stack();
+    private readonly StackPanel _summary = OutputLayoutVisuals.Stack("NfcSpace4");
+    private readonly StackPanel _technical = OutputLayoutVisuals.Stack();
+    private readonly List<Node> _nodes = [];
+    private readonly List<Node> _open = [];
+    private readonly List<(CtrlRamZoomBar Bar, Node[] Nodes)> _bars = [];
 
     internal OutputLayoutDetails(OutputLayoutPanel owner, OutputLayoutPanelText text,
-        Action<MemoryCoverageSegmentViewModel> highlight)
+        Action changed, Action<Control, Control> position)
     {
         _owner = owner;
         _model = owner.Model!;
         _text = text;
-        _highlight = highlight;
-        _content.Children.Add(_title);
-        _content.Children.Add(_summary);
+        _summary.Classes.Add("outputLayoutFacts");
+        _changed = changed;
+        _position = position;
         Technical = new(OutputLayoutVisuals.Text(text.Shell.MemoryProcessingDetailsLabel, "bodyEmphasisText"),
             _technical, text.Shell.MemoryProcessingDetailsLabel, "OutputLayout.Technical");
         Technical.Header.Classes.Add("outputLayoutTechnical");
-        _content.Children.Add(new Border { Classes = { "outputLayoutDivider" } });
-        _content.Children.Add(Technical.Root);
-        Root = OutputLayoutVisuals.Inset(_content, "NfcSpace8");
-    }
-
-    internal void Show(OutputLayoutRowIdentity key, string title, IReadOnlyList<MemoryFocusLaneViewModel> bands,
-        OutputLayoutRowIdentity? selected, bool expanded)
-    {
-        _key = key;
-        Technical.Header.Tag = new OutputLayoutPanelPresenter.FocusAnchor(key, "technical");
-        Technical.SetExpanded(expanded);
-        long length = bands.Sum(static band => band.EndExclusive - band.Start);
-        _title.Text = $"{title} · {OutputLayoutPanelText.KiB(length)}";
-        _current = null;
-        while (_bars.Count > bands.Count)
-        {
-            _ = _content.Children.Remove(_bars[^1]);
-            _bars.RemoveAt(_bars.Count - 1);
-        }
-        for (int i = 0; i < bands.Count; i++)
-        {
-            if (i == _bars.Count)
-            {
-                var added = new CtrlRamZoomBar(_owner) { Labels = _text.Shell };
-                _bars.Add(added);
-                _content.Children.Insert(i + 1, added);
-            }
-            CtrlRamZoomBar bar = _bars[i];
-            bar.PropertyChanged -= OnChildChanged;
-            bar.SelectedIndex = -1;
-            bar.Lane = bands[i];
-            bar.PropertyChanged += OnChildChanged;
-        }
-        (CtrlRamZoomBar Bar, long Length, int Index) largest = (_bars[0], -1, 0);
-        foreach (CtrlRamZoomBar bar in _bars)
-        {
-            for (int index = 0; index < bar.Lane!.Ranges.Count; index++)
-            {
-                MemoryCoverageSegmentViewModel range = bar.Lane.Ranges[index];
-                if (OutputLayoutRowIdentity.For(range) == selected)
-                {
-                    bar.SelectedIndex = index;
-                    return;
-                }
-                long size = (range.RangeEndExclusive - range.RangeStart) ?? 0;
-                if (size > largest.Length) { largest = (bar, size, index); }
-            }
-        }
-        // Without a kept selection the largest part opens, so a small header does not stand for the whole area.
-        largest.Bar.SelectedIndex = largest.Index;
+        Technical.Root.Classes.Add("outputLayoutTechnicalBody");
+        Root = _content;
     }
 
     internal Control Root { get; }
     internal OutputLayoutDisclosure Technical { get; }
-    internal OutputLayoutRowIdentity? Selected { get; private set; }
+    internal IReadOnlyList<OutputLayoutRowIdentity> Path => _open.Select(static node => OutputLayoutRowIdentity.For(node.Segment)).ToArray();
+    internal bool HasOpenChild => _open.Count > 0;
+    internal Control FirstContent => _nodes.FirstOrDefault()?.Header ?? _content.Children[0];
 
-    internal MemoryCoverageSegmentViewModel Current => _current!;
-
-    internal void ClearHover()
+    internal void Show(OutputLayoutPanelRow row, IReadOnlyList<OutputLayoutRowIdentity>? path, bool expanded)
     {
-        foreach (CtrlRamZoomBar bar in _bars) { bar.HoveredIndex = -1; }
+        _content.Children.Clear();
+        _content.Classes.Remove("outputLayoutChildren");
+        _nodes.Clear();
+        _open.Clear();
+        _bars.Clear();
+        Technical.SetExpanded(expanded);
+        MemoryCoverageSegmentViewModel[] children = row.Area is not null
+            ? row.Bands.SelectMany(static band => band.Ranges).ToArray() : row.Primary.DisplayParts.ToArray();
+        if (children.Length == 0) { ShowFacts(_content, row.Primary); }
+        else
+        {
+            MemoryFocusLaneViewModel[] bands = row.Area is not null ? row.Bands.ToArray()
+                : [new(children, _text.Shell, row.Title)];
+            BuildLevel(_content, bands, 0);
+        }
+        if (path is not null)
+        {
+            foreach (OutputLayoutRowIdentity key in path)
+            {
+                Node? node = _nodes.FirstOrDefault(item => item.Depth == _open.Count && OutputLayoutRowIdentity.For(item.Segment) == key);
+                if (node is null) { break; }
+                SetOpen(node, true, position: false);
+            }
+        }
+        Refresh();
     }
 
-    private void OnChildChanged(object? sender, global::Avalonia.AvaloniaPropertyChangedEventArgs change)
+    private void BuildLevel(StackPanel target, IReadOnlyList<MemoryFocusLaneViewModel> bands, int depth)
     {
-        if (sender is not CtrlRamZoomBar bar) { return; }
-        if (change.Property == CtrlRamZoomBar.SelectedIndexProperty && bar.SelectedIndex >= 0)
+        target.Classes.Add("outputLayoutChildren");
+        foreach (MemoryFocusLaneViewModel band in bands)
         {
-            foreach (CtrlRamZoomBar other in _bars)
+            var bar = new CtrlRamZoomBar(_owner) { Labels = _text.Shell, Lane = band };
+            target.Children.Add(bar);
+            var nodes = new List<Node>();
+            foreach (MemoryCoverageSegmentViewModel segment in band.Ranges)
             {
-                if (other != bar) { other.SelectedIndex = -1; }
+                if (segment.ContentRole == MemoryContentRole.Unmapped) { continue; }
+                var body = OutputLayoutVisuals.Stack();
+                Node? node = null;
+                var header = new OutputLayoutDisclosureButton(() => _open.Contains(node!), value => SetOpen(node!, value))
+                {
+                    Classes = { "hexChangedBlockRow", "outputLayoutMappingButton" },
+                    DataContext = segment,
+                    Content = OutputLayoutVisuals.Row(_owner, segment.DisplayTitle, segment.AddressRangeLabel, segment.SizeValue, segment),
+                    Tag = new OutputLayoutPanelPresenter.FocusAnchor(OutputLayoutRowIdentity.For(segment), "row"),
+                    Command = new RelayCommand(() => SetOpen(node!, !_open.Contains(node!))),
+                };
+                OutputLayoutVisuals.Name(header, segment.AccessibleDetail, $"OutputLayout.Child.{_nodes.Count}");
+                StackPanel stack = OutputLayoutVisuals.Stack("NfcSpace2");
+                stack.Children.Add(header);
+                body.IsVisible = false;
+                stack.Children.Add(body);
+                Border frame = OutputLayoutVisuals.RowFrame(stack, segment);
+                node = new(segment, depth, header, body, frame);
+                _nodes.Add(node);
+                nodes.Add(node);
+                target.Children.Add(frame);
+                if (segment.DisplayParts.Count > 0)
+                {
+                    BuildLevel(body, [new(segment.DisplayParts, _text.Shell, segment.DisplayTitle)], depth + 1);
+                }
             }
-            Selected = OutputLayoutRowIdentity.For(bar.Lane!.Ranges[bar.SelectedIndex]);
+            Node[] members = nodes.ToArray();
+            _bars.Add((bar, members));
+            bar.PropertyChanged += (_, change) =>
+            {
+                if (change.Property != CtrlRamZoomBar.SelectedIndexProperty) { return; }
+                MemoryCoverageSegmentViewModel? selected = bar.SelectedIndex >= 0 ? band.Ranges[bar.SelectedIndex] : null;
+                Node? node = members.FirstOrDefault(item => ReferenceEquals(item.Segment, selected));
+                if (node is not null) { SetOpen(node, true); }
+                else if (_open.FirstOrDefault(item => members.Contains(item)) is { } active) { SetOpen(active, false); }
+            };
         }
-        else if (change.Property != CtrlRamZoomBar.HoveredIndexProperty) { return; }
-        CtrlRamZoomBar? hovered = _bars.FirstOrDefault(static item => item.HoveredIndex >= 0);
-        CtrlRamZoomBar? active = hovered ?? _bars.FirstOrDefault(static item => item.SelectedIndex >= 0);
-        if (active is null) { return; }
-        MemoryCoverageSegmentViewModel segment = active.Lane!.Ranges[hovered?.HoveredIndex ?? active.SelectedIndex];
-        if (ReferenceEquals(segment, _current)) { return; }
-        _current = segment;
-        _highlight(segment);
+    }
+
+    private void SetOpen(Node node, bool value, bool position = true)
+    {
+        if (value == _open.Contains(node)) { return; }
+        while (_open.Count > node.Depth)
+        {
+            Node old = _open[^1];
+            _open.RemoveAt(_open.Count - 1);
+            old.Body.IsVisible = false;
+            old.Header.NotifyExpansion(false);
+        }
+        if (value)
+        {
+            _open.Add(node);
+            if (node.Segment.DisplayParts.Count == 0) { ShowFacts(node.Body, node.Segment); }
+            node.Body.IsVisible = true;
+            node.Header.NotifyExpansion(true);
+        }
+        Refresh();
+        _changed();
+        if (position) { _position(node.Header, value ? FirstRow(node.Body) : node.Header); }
+    }
+
+    private static Control FirstRow(StackPanel body)
+    {
+        return body.GetLogicalDescendants().OfType<OutputLayoutDisclosureButton>()
+            .FirstOrDefault(static header => header.Classes.Contains("outputLayoutMappingButton")) ?? body.Children[0];
+    }
+
+    private void Refresh()
+    {
+        foreach (Node node in _nodes)
+        {
+            bool active = _open.Contains(node);
+            node.Frame.Classes.Set("active", active);
+            node.Frame.Classes.Set("inner", active && node == _open.LastOrDefault());
+            bool sibling = _open.Any(item => item.Depth == node.Depth && item != node);
+            OutputLayoutVisuals.Mask(node.Frame, sibling && !_model.HasProblem(node.Segment));
+        }
+        foreach ((CtrlRamZoomBar bar, Node[] nodes) in _bars)
+        {
+            Node? active = nodes.FirstOrDefault(_open.Contains);
+            int index = active is null ? -1 : bar.Lane!.Ranges.ToList().IndexOf(active.Segment);
+            if (bar.SelectedIndex != index) { bar.SelectedIndex = index; }
+        }
+    }
+
+    private void ShowFacts(StackPanel target, MemoryCoverageSegmentViewModel segment)
+    {
+        if (_summary.Parent is StackPanel previous) { previous.Children.Remove(_summary); }
+        if (Technical.Root.Parent is StackPanel old) { old.Children.Remove(Technical.Root); }
         _summary.Children.Clear();
         _technical.Children.Clear();
         if (_model.CanRequestIssue && segment.DiagnosticSeverity == MemoryDiagnosticSeverity.Warning)
         {
             var action = new Button
             {
-                Classes = { "semanticAction", "command" },
-                Content = _text.ShowWarning,
+                Classes = { "semanticAction", "command" }, Content = _text.ShowWarning,
                 Command = new RelayCommand(() => _owner.RequestIssue(segment)),
-                Tag = new OutputLayoutPanelPresenter.FocusAnchor(_key, "issue"),
+                Tag = new OutputLayoutPanelPresenter.FocusAnchor(OutputLayoutRowIdentity.For(segment), "issue"),
             };
             OutputLayoutVisuals.Name(action, _text.ShowWarning, "OutputLayout.ShowIssue");
             _summary.Children.Add(action);
@@ -138,7 +194,13 @@ internal sealed class OutputLayoutDetails
             AddSummary(_technical, supporting, _text.Shell);
             AddTechnical(_technical, supporting, _text.Shell);
         }
+        target.Children.Add(_summary);
+        target.Children.Add(Technical.Root);
+        Technical.Header.Tag = new OutputLayoutPanelPresenter.FocusAnchor(OutputLayoutRowIdentity.For(segment), "technical");
     }
+
+    private sealed record Node(MemoryCoverageSegmentViewModel Segment, int Depth,
+        OutputLayoutDisclosureButton Header, StackPanel Body, Border Frame);
 
     internal static void AddContext(StackPanel target, OutputLayoutPanelModel model, ShellTextResources text)
     {
@@ -152,10 +214,11 @@ internal sealed class OutputLayoutDetails
 
     private static void AddSummary(StackPanel target, MemoryCoverageSegmentViewModel segment, ShellTextResources text)
     {
-        target.Children.Add(OutputLayoutVisuals.Text(segment.DisplayTitle, "bodyEmphasisText"));
+        if (!target.Classes.Contains("outputLayoutFacts")) { target.Children.Add(OutputLayoutVisuals.Text(segment.DisplayTitle, "bodyEmphasisText")); }
         target.Children.Add(OutputLayoutVisuals.Fact(text.MemoryTargetAddressLabel, segment.AddressRangeLabel));
-        target.Children.Add(OutputLayoutVisuals.Fact(text.SizeLabel, segment.SizeValue));
-        target.Children.Add(OutputLayoutVisuals.Fact(segment.SourceFieldLabel, segment.SourceLabel));
+        target.Children.Add(OutputLayoutVisuals.Fact(target.Classes.Contains("outputLayoutFacts") ? text.OutputLayoutBytesLabel : text.SizeLabel, segment.SizeValue));
+        target.Children.Add(OutputLayoutVisuals.Fact(target.Classes.Contains("outputLayoutFacts") && segment.SourceFieldLabel == text.MemorySourceLabel
+            ? text.OutputLayoutFromLabel : segment.SourceFieldLabel, segment.SourceLabel));
         if (segment.HasChangeState) { target.Children.Add(OutputLayoutVisuals.Text(segment.ChangeLabel, "captionText")); }
         target.Children.Add(OutputLayoutVisuals.Text(segment.PreservationSummary, "captionText"));
     }

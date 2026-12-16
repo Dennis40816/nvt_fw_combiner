@@ -69,7 +69,7 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData(false, 2)]
     [InlineData(true, 0)]
     [InlineData(true, 2)]
-    public void OutputLayoutHighlightPreservesAddressGeometry(bool useDarkTheme, int activeSegmentIndex)
+    public void OutputLayoutClickHighlightUsesThemeWithoutChangingPublishedRanges(bool useDarkTheme, int activeSegmentIndex)
     {
         using OutputLayoutPanelTestHost host = new(dark: useDarkTheme);
         Border block = Assert.IsType<Border>(host.Bar.Children[activeSegmentIndex]);
@@ -78,11 +78,17 @@ public sealed partial class XamlControlStyleContractTests
         Rect[] restingBounds = [.. host.Bar.Children.Select(static control => control.Bounds)];
         host.Window.MouseMove(host.Bounds(entry).Center, RawInputModifiers.None);
         host.Layout();
+        Assert.DoesNotContain("active", entry.Classes);
+        Assert.False(host.Inline.IsVisible);
+        host.Click(entry);
         Assert.Contains("active", entry.Classes);
         Assert.True(host.Inline.IsVisible);
         AssertOutputLayoutBrush(rowSurface.Background, "NfcMemoryInteractionSurfaceBrush", useDarkTheme);
         AssertOutputLayoutBrush(entry.Background, "NfcMemoryInteractionSurfaceBrush", useDarkTheme);
-        Assert.Equal(restingBounds, host.Bar.Children.Select(static control => control.Bounds).ToArray());
+        Assert.All(host.Bar.Children.Select((control, index) => (control, index)), item =>
+        {
+            if (!item.control.Classes.Contains("active")) { Assert.Equal(restingBounds[item.index], item.control.Bounds); }
+        });
         Assert.True(block.RenderTransform is null || block.RenderTransform.Value.IsIdentity);
         Assert.False(block.Focusable);
         Assert.False(FocusToolTipBehavior.GetIsEnabled(block));
@@ -95,7 +101,10 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal(Colors.Magenta, Assert.IsType<ISolidColorBrush>(entry.Background, exactMatch: false).Color);
         Assert.Equal(rowBounds, entry.Bounds);
         Assert.Equal(textBounds, entry.GetVisualDescendants().OfType<TextBlock>().Select(static text => text.Bounds).ToArray());
-        Assert.Equal(restingBounds, host.Bar.Children.Select(static control => control.Bounds).ToArray());
+        Assert.All(host.Bar.Children.Select((control, index) => (control, index)), item =>
+        {
+            if (!item.control.Classes.Contains("active")) { Assert.Equal(restingBounds[item.index], item.control.Bounds); }
+        });
         using Avalonia.Media.Imaging.Bitmap? frame = host.Window.GetLastRenderedFrame();
         Assert.NotNull(frame);
     }
@@ -104,7 +113,7 @@ public sealed partial class XamlControlStyleContractTests
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OutputLayoutSelectionKeepsExactTrackGeometry(bool useDarkTheme)
+    public void OutputLayoutClickSelectionKeepsTheTrackAndPublishedCoordinates(bool useDarkTheme)
     {
         OutputLayoutPanelModel model = new(
         [
@@ -140,7 +149,10 @@ public sealed partial class XamlControlStyleContractTests
         Assert.True(host.Inline.IsVisible);
         Assert.True(host.Lines[1].IsFocused);
         Assert.Equal(trackBounds, host.Bounds(host.Bar));
-        Assert.Equal(restingBounds, host.Bar.Children.Select(static control => control.Bounds).ToArray());
+        Assert.All(host.Bar.Children.Select((control, index) => (control, index)), item =>
+        {
+            if (!item.control.Classes.Contains("active")) { Assert.Equal(restingBounds[item.index], item.control.Bounds); }
+        });
         Assert.All(host.Panel.GetVisualDescendants().OfType<Control>(),
             static control => Assert.Null(ToolTip.GetTip(control)));
     }

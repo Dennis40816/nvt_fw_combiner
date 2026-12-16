@@ -31,10 +31,11 @@
         <StackPanel Name="LayoutNotice" AutomationProperties.LiveSetting="Polite" Spacing="{DynamicResource NfcSpace8}" />
         <ContentControl Name="LayoutBank" />
         <StackPanel Name="LayoutMap" Background="Transparent">
-          <Border CornerRadius="{DynamicResource NfcCompactCornerRadius}" ClipToBounds="True">
+          <Border CornerRadius="{DynamicResource NfcCompactCornerRadius}" ClipToBounds="False">
             <Grid>
-              <Canvas Name="LayoutBar" Height="34" ClipToBounds="True" />
-              <Canvas Name="LayoutIssueHighlights" IsHitTestVisible="False" ClipToBounds="True" />
+              <Canvas Name="LayoutBar" Height="34" ClipToBounds="False" />
+              <Canvas Name="LayoutRowTargets" Height="34" ClipToBounds="False" />
+              <Canvas Name="LayoutIssueHighlights" IsHitTestVisible="False" ClipToBounds="False" />
             </Grid>
           </Border>
           <Grid Name="LayoutAddresses" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
@@ -42,7 +43,7 @@
             <TextBlock Name="LayoutEnd" Grid.Column="1" Classes="technicalValue" />
           </Grid>
           <Canvas Name="LayoutLines" Background="Transparent" />
-          <Border Name="LayoutInline" ClipToBounds="True" Opacity="0" Classes="outputLayoutDetail" IsVisible="False" />
+          <Border Name="LayoutInline" ClipToBounds="False" Opacity="0" Classes="outputLayoutDetail" IsVisible="False" />
         </StackPanel>
         <TextBlock Name="LayoutScaleUnavailable" Classes="captionText" TextWrapping="Wrap" />
         <TextBlock Name="LayoutMappingTitle" Classes="bodyEmphasisText" />

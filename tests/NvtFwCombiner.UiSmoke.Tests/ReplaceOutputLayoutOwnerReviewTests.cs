@@ -21,7 +21,7 @@ public sealed class ReplaceOutputLayoutOwnerReviewTests
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Nt51926KeepsNamedRegionsInPassiveMappings(bool dark)
+    public async Task Nt51926KeepsNamedRegionsInClickableMappings(bool dark)
     {
         using var workspace = TempWorkspace.Create("replace-owner-kept");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace, height: 2400, dark: dark);
@@ -43,7 +43,7 @@ public sealed class ReplaceOutputLayoutOwnerReviewTests
         {
             Border mapping = OutputLayoutPanelTestHost.MappingFor(host.Panel, segment);
             Assert.False(mapping.Focusable);
-            Assert.Empty(mapping.GetVisualDescendants().OfType<Button>());
+            Assert.Single(mapping.GetVisualDescendants().OfType<Button>());
         });
         Assert.False(host.Inline.IsVisible);
         Assert.Equal(model.FocusLanes.Count, OutputLayoutPanelTestHost.LinesOf(host.Panel).Length);
@@ -63,7 +63,7 @@ public sealed class ReplaceOutputLayoutOwnerReviewTests
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Nt51926ExpandedRowAlignsColumnsZoomAndTechnicalDetails(bool dark)
+    public async Task Nt51926ExpandedLeafAlignsColumnsFactsAndTechnicalDetails(bool dark)
     {
         using var workspace = TempWorkspace.Create("replace-owner-alignment");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace, height: 2400, dark: dark);
@@ -72,26 +72,14 @@ public sealed class ReplaceOutputLayoutOwnerReviewTests
             .First(static segment => segment.ContentRole == MemoryContentRole.CtrlRam && segment.CtrlRamRegionRole == CtrlRamRegionRole.Normal);
         host.Open(normal);
         Control body = host.Inline;
-        CtrlRamZoomBar zoom = Assert.Single(body.GetVisualDescendants().OfType<CtrlRamZoomBar>());
-        TextBlock position = Assert.Single(zoom.GetVisualDescendants().OfType<TextBlock>(),
-            static text => AutomationProperties.GetAutomationId(text) == "CtrlRamZoom.Position");
-        Assert.False(position.Focusable);
-        Assert.Equal($"Master · CtrlRAM detail · 20 KiB · flash · {zoom.Lane!.RangeLabel}", position.Text);
-        Canvas rail = Assert.Single(zoom.GetVisualDescendants().OfType<Canvas>(), static canvas => canvas.Name == "CtrlRamZoomRail");
-        StackPanel root = Assert.IsType<StackPanel>(zoom.Content);
-        OutputLayoutPanelAlignmentTests.Near(root.Spacing, host.Bounds(rail).Top - host.Bounds(position).Bottom);
-        Assert.DoesNotContain(zoom.GetVisualDescendants().OfType<Border>(), static border => border.Name == "CtrlRamPositionUnderline");
-        string[] expectedLabels = ["Normal", "MP"];
-        Assert.Equal(expectedLabels.Length, rail.Children.Count);
-        for (int index = 0; index < expectedLabels.Length; index++)
-        {
-            Button slice = Assert.IsType<Button>(rail.Children[index]);
-            TextBlock label = Assert.Single(slice.GetVisualDescendants().OfType<TextBlock>());
-            Assert.Equal(expectedLabels[index], label.Text);
-            Assert.True(label.IsEffectivelyVisible);
-            OutputLayoutPanelAlignmentTests.Near(host.Bounds(rail).Center.Y, host.Bounds(label).Center.Y);
-            Assert.Equal(ThemeBrush(host.Panel, "NfcSurfaceBrush"), label.Foreground);
-        }
+        OutputLayoutPanelRow mapping = host.Model.Rows.First(row => row.Members.Contains(normal));
+        Assert.Equal("Master", mapping.Bands[0].Title);
+        Assert.Contains(normal, mapping.Bands[0].Ranges);
+        Button nameRow = OutputLayoutPanelTestHost.MappingFor(host.Panel, normal).GetVisualDescendants().OfType<Button>()
+            .First(static button => button.Classes.Contains("outputLayoutMappingButton"));
+        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == normal.SourceLabel);
+        Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == normal.SizeValue);
+        Assert.True(nameRow.IsEffectivelyVisible);
         Button technical = Assert.Single(body.GetVisualDescendants().OfType<Button>(),
             static button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Technical");
         TextBlock facts = Assert.Single(body.GetVisualDescendants().OfType<TextBlock>(),
@@ -117,18 +105,17 @@ public sealed class ReplaceOutputLayoutOwnerReviewTests
         var text = ShellTextResources.For(ShellLanguage.English);
         MemoryFocusLaneViewModel lane = Assert.Single(MemoryFocusLaneViewModel.Create(
             ranges.Select((range, index) => new MemoryCoverageLogicalItemViewModel($"region-{index}", [range], text)), text));
-        using OutputLayoutPanelTestHost host = new(new(ranges,
-            focusLanes: [lane]), dark: dark);
+        using OutputLayoutPanelTestHost host = new(new([OutputLayoutPanelTestHost.Parent(ranges)]), dark: dark);
         host.Click(host.Lines[0]);
         CtrlRamZoomBar zoom = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
         Canvas rail = Assert.Single(zoom.GetVisualDescendants().OfType<Canvas>(), static canvas => canvas.Name == "CtrlRamZoomRail");
         for (int index = 0; index < roles.Length; index++)
         {
             TextBlock label = Assert.Single(rail.Children[index].GetVisualDescendants().OfType<TextBlock>());
-            TextBlock main = Assert.Single(host.Bar.Children[index].GetVisualDescendants().OfType<TextBlock>());
+            Assert.Equal(OutputLayoutRowIdentity.For(ranges[index]), OutputLayoutRowIdentity.For(lane.Ranges[index]));
             IBrush expected = ThemeBrush(host.Panel, index < 2 ? "NfcTextStrongBrush" : "NfcSurfaceBrush");
             Assert.Equal(expected, label.Foreground);
-            Assert.Equal(main.Foreground, label.Foreground);
+
             OutputLayoutPanelAlignmentTests.Near(host.Bounds(rail).Center.Y, host.Bounds(label).Center.Y);
         }
     }

@@ -60,6 +60,8 @@ internal sealed partial class ShellTextResources
     public string MemoryProcessingDetailsLabel => Get(nameof(MemoryProcessingDetailsLabel));
     public string MemoryTargetAddressLabel => Get(nameof(MemoryTargetAddressLabel));
     public string MemoryAddressSpaceLabel => Get(nameof(MemoryAddressSpaceLabel));
+    public string OutputLayoutFromLabel => Get(nameof(OutputLayoutFromLabel));
+    public string OutputLayoutBytesLabel => Get(nameof(OutputLayoutBytesLabel));
     public string MemorySourceLabel => Get(nameof(MemorySourceLabel));
     public string MemoryContributingSourceSeparator => Get(nameof(MemoryContributingSourceSeparator));
     public string MemoryInitializationLabel => Get(nameof(MemoryInitializationLabel));

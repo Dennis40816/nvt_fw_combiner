@@ -6,7 +6,6 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
-using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -51,7 +50,7 @@ public sealed class ReplaceOutputLayoutDetailTests
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ZoomSelectionBelongsToTheActiveLaneAndEscapeReturnsToItsLine(bool bankB)
+    public async Task RowSelectionKeepsItsPublishedFactsAndEscapeReturnsToItsDisclosure(bool bankB)
     {
         using var workspace = TempWorkspace.Create("replace-layout-zoom-indices");
         await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
@@ -63,18 +62,17 @@ public sealed class ReplaceOutputLayoutDetailTests
         {
             MemoryCoverageSegmentViewModel member = lane.Ranges[index];
             host.Open(member);
-            Button row = host.LineFor(member);
+            Button row = OutputLayoutPanelTestHost.MappingFor(host.Panel, member).GetVisualDescendants().OfType<Button>()
+                .First(static button => button.Classes.Contains("outputLayoutMappingButton"));
             Control body = host.Inline;
-            CtrlRamZoomBar zoom = Assert.Single(body.GetVisualDescendants().OfType<CtrlRamZoomBar>());
-            Assert.Equal(index, zoom.SelectedIndex);
-            Assert.Same(lane, zoom.Lane);
-            Button target = Assert.Single(zoom.GetVisualDescendants().OfType<Button>(),
-                button => button.IsEffectivelyVisible && button.Focusable && Equals(button.CommandParameter, index));
-            Assert.True(target.Focus());
+            Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == member.SourceLabel);
+            Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == member.SizeValue);
+            Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == member.AddressRangeLabel);
+            Assert.Contains(member, lane.Ranges);
+            Assert.True(row.Focus());
             host.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             host.Window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             host.Render();
-            Assert.Same(zoom, Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>()));
             Assert.DoesNotContain("active", OutputLayoutPanelTestHost.MappingFor(host.Panel, member).Classes);
             Assert.False(body.IsVisible);
             Assert.True(row.IsFocused);

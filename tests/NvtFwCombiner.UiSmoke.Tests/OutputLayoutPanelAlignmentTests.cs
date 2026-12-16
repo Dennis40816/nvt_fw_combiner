@@ -7,27 +7,27 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Checks the passive mapping columns at narrow widths.</summary>
+/// <summary>Checks the clickable mapping columns at narrow widths.</summary>
 public sealed class OutputLayoutPanelAlignmentTests
 {
-    /// <summary>Passive mappings align their swatches and titles independently of the state and label length.</summary>
+    /// <summary>Clickable mappings align their swatches and titles independently of the state and label length.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void MappingColumnsRemainAlignedInBothThemes(bool dark)
     {
         using OutputLayoutPanelTestHost host = new(ColumnsModel(), width: 480, dark: dark);
-        Grid first = Assert.IsType<Grid>(host.Mapping(0).Child);
+        Grid first = Assert.IsType<Grid>(host.Find<Button>("OutputLayout.Row.0").Content);
         for (int i = 0; i < 12; i++)
         {
             Border mapping = host.Mapping(i);
-            Grid grid = Assert.IsType<Grid>(mapping.Child);
-            Near(10, host.Bounds(grid.Children[0]).Width);
+            Grid grid = Assert.IsType<Grid>(host.Find<Button>($"OutputLayout.Row.{i}").Content);
+            Near(3, host.Bounds(grid.Children[0]).Width);
             Near(host.Bounds(first.Children[0]).Left, host.Bounds(grid.Children[0]).Left);
             Near(host.Bounds(first.Children[1]).Left, host.Bounds(grid.Children[1]).Left);
             Assert.True(host.Bounds(grid.Children[1]).Right <= host.Bounds(grid.Children[2]).Left);
-            Assert.False(mapping.IsHitTestVisible);
-            Assert.Empty(mapping.GetVisualDescendants().OfType<Button>());
+            Assert.True(mapping.IsHitTestVisible);
+            Assert.Single(mapping.GetVisualDescendants().OfType<Button>());
         }
     }
 

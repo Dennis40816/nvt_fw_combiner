@@ -58,6 +58,16 @@ internal sealed record OutputLayoutPanelRow(string Title, IReadOnlyList<MemoryCo
         string.Join(", ", Bands.Select(static band => band.RangeLabel));
     internal string Size => Area is null ? Primary.SizeValue : OutputLayoutPanelText.KiB(Area.Length);
 
+    internal bool Contains(MemoryCoverageSegmentViewModel segment)
+    {
+        return Members.Any(member => Matches(member, OutputLayoutRowIdentity.For(segment)));
+
+        static bool Matches(MemoryCoverageSegmentViewModel member, OutputLayoutRowIdentity identity)
+        {
+            return OutputLayoutRowIdentity.For(member) == identity || member.DisplayParts.Any(part => Matches(part, identity));
+        }
+    }
+
     internal static OutputLayoutGroupKind? GroupFor(MemoryCoverageSegmentViewModel segment)
     {
         return segment.IsSelectedForWrite || segment.FillRole == MemoryCoverageFillRole.Conflict ? OutputLayoutGroupKind.Write :
@@ -283,15 +293,23 @@ internal sealed class OutputLayoutPanelModel
         return null;
     }
 
+    internal bool HasProblem(MemoryCoverageSegmentViewModel segment)
+    {
+        return segment.HasAttentionDiagnostic || segment.FillRole == MemoryCoverageFillRole.Conflict ||
+            Segments.Any(other => other.FillRole == MemoryCoverageFillRole.Conflict &&
+                other.AddressSpaceId == segment.AddressSpaceId && other.RangeStart < segment.RangeEndExclusive &&
+                segment.RangeStart < other.RangeEndExclusive);
+    }
+
     internal static bool IsListed(MemoryCoverageSegmentViewModel segment)
     {
         // Reference-colored context has no region heading; named content roles retain theirs.
         // Inspect original parts too, so a display run cannot hide a named region or an exception.
-        return segment.Disposition != MemoryWorkflowDisposition.Kept ||
+        return segment.ContentRole != MemoryContentRole.Unmapped && (segment.Disposition != MemoryWorkflowDisposition.Kept ||
             segment.HasAttentionDiagnostic || OutputLayoutPanelText.HasBadge(segment) ||
             segment.ContentRole is MemoryContentRole.CtrlRam or MemoryContentRole.Reserved or MemoryContentRole.CustomerInformation ||
             (segment.RegionId is not null && segment.FillRole != MemoryCoverageFillRole.Kept) ||
-            segment.DisplayParts.Any(IsListed);
+            segment.DisplayParts.Any(IsListed));
     }
 
     public MemoryLayoutFactSet<MemoryLayoutInputArea>? InputAreas { get; }

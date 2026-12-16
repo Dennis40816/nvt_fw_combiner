@@ -3913,4 +3913,10 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="WorkflowUnavailable" xml:space="preserve">
     <value>尚未開放</value>
   </data>
+  <data name="OutputLayoutFromLabel" xml:space="preserve">
+    <value>來源</value>
+  </data>
+  <data name="OutputLayoutBytesLabel" xml:space="preserve">
+    <value>位元組</value>
+  </data>
 </root>

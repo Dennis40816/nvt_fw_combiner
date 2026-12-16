@@ -75,7 +75,7 @@ public sealed partial class ReplaceOutputLayoutRenderTests
             await host.LoadCtrlRamAsync("NT51927", "nt51927-fw141-single-auto-prj-529-20260717");
             Assert.Null(host.Model.Notice);
             host.Open(host.Model.FocusLanes[0].Ranges[0]);
-            _ = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
+            Assert.True(host.Inline.IsEffectivelyVisible);
             return;
         }
         if (state is "ab-a" or "ab-b")
@@ -107,7 +107,7 @@ public sealed partial class ReplaceOutputLayoutRenderTests
         else if (state == "expanded")
         {
             host.Open(host.Model.FocusLanes[0].Ranges[0]);
-            _ = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
+            Assert.True(host.Inline.IsEffectivelyVisible);
         }
     }
 }

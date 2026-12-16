@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using Path = Avalonia.Controls.Shapes.Path;
 
@@ -82,13 +83,69 @@ internal static class OutputLayoutVisuals
         return label;
     }
 
+    internal static Grid Row(OutputLayoutPanel owner, string title, string address, string size,
+        MemoryCoverageSegmentViewModel segment)
+    {
+        Grid grid = Grid("3,*,Auto,16");
+        grid.Classes.Add("outputLayoutRowContent");
+        Border marker = Swatch(owner, segment);
+        marker.Classes.Add("outputLayoutMarker");
+        marker.Width = 3;
+        marker.ClearValue(Layoutable.HeightProperty);
+        Resource(marker, Border.CornerRadiusProperty, "NfcPillCornerRadius");
+        grid.Children.Add(marker);
+        StackPanel labels = Stack("NfcSpace2");
+        labels.Children.Add(Text(title, "bodyEmphasisText"));
+        labels.Children.Add(Text(address, "technicalValue"));
+        global::Avalonia.Controls.Grid.SetColumn(labels, 1);
+        grid.Children.Add(labels);
+        StackPanel status = Stack("NfcSpace2");
+        TextBlock badge = Text(OutputLayoutPanelText.From(owner.Labels ?? owner.Model?.Text).Badge(segment), "outputLayoutBadge");
+        badge.Classes.Set("warning", segment.DiagnosticSeverity == MemoryDiagnosticSeverity.Warning);
+        badge.Classes.Set("error", segment.DiagnosticSeverity == MemoryDiagnosticSeverity.Error);
+        status.Children.Add(badge);
+        status.Children.Add(Text(size, "captionText"));
+        global::Avalonia.Controls.Grid.SetColumn(status, 2);
+        grid.Children.Add(status);
+        Path chevron = Chevron();
+        global::Avalonia.Controls.Grid.SetColumn(chevron, 3);
+        grid.Children.Add(chevron);
+        return grid;
+    }
+
+    internal static Border RowFrame(Control content, object context)
+    {
+        var mask = new Border { Classes = { "outputLayoutMask" }, IsHitTestVisible = false, IsVisible = false };
+        return new Border
+        {
+            Classes = { "outputLayoutRow" }, DataContext = context,
+            Child = new Panel { Children = { content, mask } },
+        };
+    }
+
+    internal static void Mask(Border frame, bool masked)
+    {
+        if (frame.Child is not Panel panel) { return; }
+        Border? mask = panel.Children.OfType<Border>().FirstOrDefault(static child => child.Classes.Contains("outputLayoutMask"));
+        if (mask is not null) { mask.IsVisible = masked; }
+        if (panel.Children.LastOrDefault() is TextBlock label)
+        {
+            Resource(label, TextBlock.ForegroundProperty, masked ? "NfcTextStrongBrush" :
+                ((MemoryCoverageSegmentViewModel)frame.DataContext!).FillLabelForegroundResourceKey);
+            label.Opacity = masked ? 0.72 : 1;
+        }
+    }
+
     internal static Border Block(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
     {
         // Supporting regions keep their place on the scale but stay blank.
-        var block = new Border { DataContext = segment, Height = 34, IsHitTestVisible = false };
+        var block = new Border { DataContext = segment, Height = 34, IsHitTestVisible = segment.ContentRole != MemoryContentRole.Unmapped };
         if (!segment.IsPrimaryContent) { return block; }
-        var content = new Panel { Children = { Fill(owner, segment) } };
-        if (OutputLayoutPanelRow.GroupFor(segment) != OutputLayoutGroupKind.NotWritten)
+        Control paint = Fill(owner, segment);
+        paint.Height = double.NaN;
+        var content = new Panel { Children = { paint } };
+        content.Children.Add(new Border { Classes = { "outputLayoutMask" }, IsHitTestVisible = false, IsVisible = false });
+        if (segment.ContentRole != MemoryContentRole.Unmapped && OutputLayoutPanelRow.GroupFor(segment) != OutputLayoutGroupKind.NotWritten)
         {
             TextBlock label = FillLabel(segment.DisplayTitle, "bodyEmphasisText", segment.FillLabelForegroundResourceKey);
             label.TextWrapping = TextWrapping.NoWrap;
@@ -97,20 +154,21 @@ internal static class OutputLayoutVisuals
         }
         block.Classes.Add("outputLayoutBlock");
         block.Child = content;
-        block.ClipToBounds = true;
+        block.ClipToBounds = false;
         return block;
     }
 
     internal static Control Fill(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
     {
+        if (segment.ContentRole == MemoryContentRole.Unmapped)
+        {
+            var hatch = new Border { DataContext = segment, IsHitTestVisible = false };
+            Resource(hatch, Border.BackgroundProperty, "KeptDiagonalStripeBrush");
+            return new Panel { IsHitTestVisible = false, Children = { new Border { Classes = { "memoryCoverageFill" }, IsHitTestVisible = false }, hatch } };
+        }
         if (OutputLayoutPanelRow.GroupFor(segment) == OutputLayoutGroupKind.NotWritten)
         {
-            return new Border
-            {
-                Classes = { "memoryCoverageFill" },
-                DataContext = segment,
-                IsHitTestVisible = false,
-            };
+            return new Border { Classes = { "memoryCoverageFill" }, DataContext = segment, IsHitTestVisible = false };
         }
 
         var template = (IDataTemplate)owner.FindResource("MemoryCoverageSegmentBarTemplate")!;

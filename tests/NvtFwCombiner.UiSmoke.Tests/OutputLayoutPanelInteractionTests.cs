@@ -18,182 +18,117 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Pointer, keyboard and publication replacement operate on the actual standalone control.</summary>
 public sealed class OutputLayoutPanelInteractionTests
 {
-    /// <summary>Hover creates one inline and replaces only its content on a switch.</summary>
+    /// <summary>Hover never changes expansion; row clicks share one retained host and toggle it.</summary>
     [AvaloniaFact]
-    public void HoverOpensOneHostAndKeepsTheSameChildAcrossTheSeam()
+    public void ClickOpensOneHostAndHoverLeavesItsPathUnchanged()
     {
         using var host = new OutputLayoutPanelTestHost();
         Assert.Null(host.Inline.Child);
-        Assert.True(host.Lines[1].Focus(NavigationMethod.Tab));
         host.Window.MouseMove(host.Bounds(host.Lines[0]).Center, RawInputModifiers.None);
         host.Layout();
+        Assert.False(host.Inline.IsVisible);
+        host.Click(host.Lines[0]);
         Control? first = host.Inline.Child;
         Assert.NotNull(first);
-        CtrlRamZoomBar previous = Assert.Single(first.GetVisualDescendants().OfType<CtrlRamZoomBar>());
-        Assert.True(host.Lines[1].IsFocused);
         Assert.Contains("active", host.Mapping(0).Classes);
-        host.Window.MouseMove(host.Bounds(host.Lines[0]).Center + new Vector(1, 0), RawInputModifiers.None);
-        host.Layout();
-        Assert.Same(first, host.Inline.Child);
-        host.Window.MouseMove(host.Bounds(host.Inline).Center, RawInputModifiers.None);
-        host.Layout();
-        Assert.Same(first, host.Inline.Child);
+        Assert.True(host.Lines[0].IsFocused);
         host.Window.MouseMove(host.Bounds(host.Lines[1]).Center, RawInputModifiers.None);
         host.Layout();
         Assert.Same(first, host.Inline.Child);
-        Assert.Same(((OutputLayoutPanelRow)host.Lines[1].DataContext!).Bands[0], previous.Lane);
-        Assert.Equal(0, previous.SelectedIndex);
-        Assert.Equal(-1, previous.HoveredIndex);
-        Assert.Same(previous, Assert.Single(host.Panel.GetVisualDescendants().OfType<CtrlRamZoomBar>()));
+        Assert.Contains("active", host.Mapping(0).Classes);
+        host.Click(host.Lines[1]);
+        Assert.Same(first, host.Inline.Child);
         Assert.DoesNotContain("active", host.Mapping(0).Classes);
         Assert.Contains("active", host.Mapping(2).Classes);
+        Assert.Contains(host.Inline.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "TP BIN");
+        host.Click(host.Lines[1]);
+        Assert.False(host.Inline.IsVisible);
         Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Popup>(), p => p.IsOpen);
     }
 
-    /// <summary>The same drawing and targets survive reversal, collapse and reopening.</summary>
+    /// <summary>Click expansion retains the existing clock-driven animation and reduced-motion override.</summary>
     [AvaloniaFact]
-    public void InlineMotionFollowsTheClockAndReversesFromCurrentProgress()
+    public void ClickExpansionFollowsTheClockAndReducedMotionFinishesImmediately()
     {
         var clock = new ManualTimeProvider();
         using var host = new OutputLayoutPanelTestHost(clock: clock);
         host.Panel.ReducedMotion = false;
-        var block = (Border)host.Bar.Children[0];
-        Rect original = host.Bounds(block);
-        Point entry = host.Bounds(host.Lines[0]).Center;
-        host.Window.MouseMove(entry, RawInputModifiers.None);
-        host.Layout();
+        host.Click(host.Lines[0]);
         Control root = Assert.IsType<Control>(host.Inline.Child, exactMatch: false);
         TranslateTransform slide = Assert.IsType<TranslateTransform>(root.RenderTransform);
-        Button target = host.Find<Button>("CtrlRamZoom.Slice.0");
         Assert.Equal((0d, 0d, -8d), (host.Inline.Bounds.Height, host.Inline.Opacity, slide.Y));
-        Advance(60);
-        double halfway = host.Inline.Bounds.Height;
+        clock.Advance(TimeSpan.FromMilliseconds(60));
+        host.Layout();
         Assert.Equal(0.875, host.Inline.Opacity, 3);
         Assert.Equal(-1, slide.Y, 3);
-        Advance(60);
+        double halfway = host.Inline.Bounds.Height;
+        clock.Advance(TimeSpan.FromMilliseconds(60));
+        host.Layout();
         Assert.InRange(halfway, 1, host.Inline.Bounds.Height - 1);
         Assert.Equal((1d, 0d), (host.Inline.Opacity, slide.Y));
-        Assert.Equal(original, host.Bounds(block));
         ContentPresenter background = Assert.Single(host.Lines[0].GetVisualDescendants().OfType<ContentPresenter>(),
             static item => item.Name == "PART_ContentPresenter");
-        BrushTransition lineFade = Assert.IsType<BrushTransition>(Assert.Single(background.Transitions!));
-        BrushTransition mappingFade = Assert.IsType<BrushTransition>(Assert.Single(host.Mapping(0).Transitions!));
-        Assert.Same(ContentPresenter.BackgroundProperty, lineFade.Property);
-        Assert.Same(Border.BackgroundProperty, mappingFade.Property);
-        Assert.Equal(TimeSpan.FromMilliseconds(120), lineFade.Duration);
-        Assert.Equal(TimeSpan.FromMilliseconds(120), mappingFade.Duration);
+        BrushTransition fade = Assert.IsType<BrushTransition>(Assert.Single(background.Transitions!));
+        Assert.Same(ContentPresenter.BackgroundProperty, fade.Property);
+        Assert.Equal(TimeSpan.FromMilliseconds(120), fade.Duration);
         host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
-        Advance(45);
-        double partial = host.Inline.Opacity;
-        Assert.InRange(partial, 0.01, 0.99);
-        host.Window.MouseMove(original.Center, RawInputModifiers.None);
-        Assert.Equal(partial, host.Inline.Opacity);
-        Advance(60);
-        Assert.InRange(host.Inline.Opacity, partial + 0.01, 0.999);
-        Advance(60);
-        Assert.Equal(1, host.Inline.Opacity);
-        host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
-        Advance(105);
-        Assert.False(host.Inline.IsVisible);
-        host.Window.MouseMove(entry, RawInputModifiers.None);
-        Advance(120);
-        Assert.Same(root, host.Inline.Child);
-        Assert.Same(target, host.Find<Button>("CtrlRamZoom.Slice.0"));
-        host.Panel.ReducedMotion = true;
-        host.Layout();
-        Assert.Null(host.Mapping(0).Transitions);
-        Assert.Null(background.Transitions);
-        Assert.Equal((1d, 0d), (host.Inline.Opacity, slide.Y));
-
-        void Advance(int milliseconds)
-        {
-            clock.Advance(TimeSpan.FromMilliseconds(milliseconds));
-            host.Layout();
-        }
-    }
-
-    /// <summary>Pausing between physical bands expires the previous lane without delaying a full exit.</summary>
-    [AvaloniaFact]
-    public void CrossingTheBandGapKeepsTheHostForAtMostOneGracePeriod()
-    {
-        var clock = new ManualTimeProvider();
-        using var host = new OutputLayoutPanelTestHost(clock: clock);
-        Canvas rail = host.Panel.FindControl<Canvas>("LayoutLines")!;
-        Border[] hits = [.. rail.Children.OfType<Border>().Where(static hit => hit.Child is Border)];
-        Point gap = new((host.Bounds(hits[0]).Right + host.Bounds(hits[1]).Left) / 2, host.Bounds(hits[0]).Center.Y);
-        host.Window.MouseMove(host.Bounds(hits[0]).Center, RawInputModifiers.None);
-        host.Layout();
-        host.Window.MouseMove(gap, RawInputModifiers.None);
-        clock.Advance(TimeSpan.FromMilliseconds(90));
+        clock.Advance(TimeSpan.FromMilliseconds(120));
         host.Layout();
         Assert.True(host.Inline.IsVisible);
-        host.Window.MouseMove(host.Bounds(hits[1]).Center, RawInputModifiers.None);
-        clock.Advance(TimeSpan.FromMilliseconds(30));
+        host.Key(Key.Escape, PhysicalKey.Escape);
+        clock.Advance(TimeSpan.FromMilliseconds(45));
         host.Layout();
-        Assert.Contains("active", host.Mapping(2).Classes);
-        host.Window.MouseMove(gap, RawInputModifiers.None);
-        clock.Advance(TimeSpan.FromMilliseconds(110));
+        Assert.InRange(host.Inline.Opacity, 0.01, 0.99);
+        host.Panel.ReducedMotion = true;
         host.Layout();
         Assert.False(host.Inline.IsVisible);
+        Assert.Null(host.Mapping(0).Transitions);
+        Assert.Null(background.Transitions);
     }
 
-    /// <summary>Escape, focus that returns to the details and an exit after a seam pause all follow the motion.</summary>
+    /// <summary>Neither the physical band gap nor another band can replace a clicked selection.</summary>
     [AvaloniaFact]
-    public void KeyboardAndSeamExitsFollowTheMotion()
+    public void HoverAcrossBandsAndGapKeepsTheClickedPath()
     {
-        var clock = new ManualTimeProvider();
-        using var host = new OutputLayoutPanelTestHost(clock: clock);
-        host.Panel.ReducedMotion = false;
+        using var host = new OutputLayoutPanelTestHost();
+        Canvas rail = host.Panel.FindControl<Canvas>("LayoutLines")!;
+        Border[] hits = [.. rail.Children.OfType<Border>().Where(static hit => hit.Child is Border)];
+        host.Click(hits[0]);
+        Point gap = new((host.Bounds(hits[0]).Right + host.Bounds(hits[1]).Left) / 2, host.Bounds(hits[0]).Center.Y);
+        host.Window.MouseMove(gap, RawInputModifiers.None);
+        host.Window.MouseMove(host.Bounds(hits[1]).Center, RawInputModifiers.None);
+        host.Layout();
+        Assert.True(host.Inline.IsVisible);
+        Assert.Contains("active", host.Mapping(0).Classes);
+        Assert.DoesNotContain("active", host.Mapping(2).Classes);
+        host.Click(hits[1]);
+        Assert.Contains("active", host.Mapping(2).Classes);
+    }
+
+    /// <summary>Only explicit Escape closes keyboard details; Tab and pointer exit keep them open.</summary>
+    [AvaloniaFact]
+    public void EscapeClosesButTabAndPointerExitKeepTheClickedPath()
+    {
+        using var host = new OutputLayoutPanelTestHost();
         Assert.True(host.Lines[0].Focus(NavigationMethod.Tab));
         host.Key(Key.Enter, PhysicalKey.Enter);
-        Advance(120);
-        Assert.True(host.Technical.Focus(NavigationMethod.Tab));
-        host.Key(Key.Escape, PhysicalKey.Escape);
-        Assert.True(host.Lines[0].IsFocused);
-        Advance(45);
-        Assert.InRange(host.Inline.Opacity, 0.01, 0.99);
-        Advance(60);
-        Assert.False(host.Inline.IsVisible);
-
-        host.Key(Key.Enter, PhysicalKey.Enter);
-        Advance(120);
         Assert.True(host.Technical.Focus(NavigationMethod.Tab));
         host.Key(Key.Tab, PhysicalKey.Tab);
         Assert.False(host.Inline.IsKeyboardFocusWithin);
-        Advance(45);
-        Assert.True(host.Technical.Focus(NavigationMethod.Tab));
-        Advance(120);
+        host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
+        host.Layout();
         Assert.True(host.Inline.IsVisible);
-        Assert.Equal(1, host.Inline.Opacity);
-
         Assert.True(host.Lines[0].Focus(NavigationMethod.Tab));
         host.Key(Key.Escape, PhysicalKey.Escape);
-        Advance(105);
-        Canvas rail = host.Panel.FindControl<Canvas>("LayoutLines")!;
-        Border[] hits = [.. rail.Children.OfType<Border>().Where(static hit => hit.Child is Border)];
-        host.Window.MouseMove(host.Bounds(hits[0]).Center, RawInputModifiers.None);
-        Advance(60);
-        host.Window.MouseMove(new((host.Bounds(hits[0]).Right + host.Bounds(hits[1]).Left) / 2, host.Bounds(hits[0]).Center.Y),
-            RawInputModifiers.None);
-        host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
-        double exit = host.Inline.Opacity;
-        Advance(45);
-        Assert.InRange(host.Inline.Opacity, 0.01, exit - 0.01);
-        Advance(60);
         Assert.False(host.Inline.IsVisible);
-
-        void Advance(int milliseconds)
-        {
-            clock.Advance(TimeSpan.FromMilliseconds(milliseconds));
-            host.Layout();
-        }
+        Assert.True(host.Lines[0].IsFocused);
     }
 
-    /// <summary>Both themes fade from the exact interaction surface hue.</summary>
+    /// <summary>Both themes retain the shared surface hue when the row is selected by click.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public void HoverStartsAtZeroAlphaWithTheActiveSurfaceHue(bool dark)
+    public void ClickStartsAtZeroAlphaWithTheActiveSurfaceHue(bool dark)
     {
         using var host = new OutputLayoutPanelTestHost(dark: dark);
         Color start = ((ISolidColorBrush)host.Lines[0].Background!).Color;
@@ -206,45 +141,31 @@ public sealed class OutputLayoutPanelInteractionTests
         Assert.Equal(end, ((ISolidColorBrush)host.Lines[0].Background!).Color);
     }
 
-    /// <summary>A mouse click never locks the inline. Re-entering the host cancels a pending close.</summary>
+    /// <summary>A clicked row stays open after pointer and focus exit, and closes on its next click.</summary>
     [AvaloniaFact]
-    public async Task LeavingTheMapClosesOnlyMouseDetails()
+    public void LeavingTheMapKeepsClickedDetailsOpen()
     {
         using var host = new OutputLayoutPanelTestHost();
         host.Click(host.Lines[0]);
         host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
-        host.Window.MouseMove(host.Bounds(host.Inline).Center, RawInputModifiers.None);
-        await Task.Delay(160, TestContext.Current.CancellationToken);
         host.Layout();
         Assert.True(host.Inline.IsVisible);
-        host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
-        await Task.Delay(160, TestContext.Current.CancellationToken);
-        host.Layout();
-        Assert.False(host.Inline.IsVisible);
         Assert.NotNull(host.Inline.Child);
-        Assert.DoesNotContain("active", host.Mapping(0).Classes);
-        Assert.True(host.Lines[0].Focus(NavigationMethod.Tab));
-        host.Key(Key.Enter, PhysicalKey.Enter);
+        Assert.Contains("active", host.Mapping(0).Classes);
         Assert.True(host.Technical.Focus(NavigationMethod.Tab));
-        host.Window.MouseMove(host.Bounds(host.Inline).Center, RawInputModifiers.None);
-        host.Window.MouseMove(new Point(1, 1), RawInputModifiers.None);
-        await Task.Delay(160, TestContext.Current.CancellationToken);
-        Assert.True(host.Inline.IsVisible);
-        Assert.True(host.Technical.IsFocused);
         host.Key(Key.Tab, PhysicalKey.Tab);
-        Assert.True(host.Panel.FindControl<Expander>("LayoutContext")!.IsKeyboardFocusWithin);
-        await Task.Delay(160, TestContext.Current.CancellationToken);
-        host.Layout();
+        Assert.True(host.Inline.IsVisible);
+        host.Click(host.Lines[0]);
         Assert.False(host.Inline.IsVisible);
         Assert.DoesNotContain("active", host.Mapping(0).Classes);
     }
 
     /// <summary>A stationary pointer over NF cannot override a keyboard selection of VN.</summary>
     [AvaloniaFact]
-    public void KeyboardSelectionReplacesHoverInDetailsAndMapping()
+    public void KeyboardSelectionIgnoresHoverWhenChoosingDetailsAndMapping()
     {
         MemoryFocusLaneViewModel lane = OutputLayoutPartsTestHost.Lane();
-        using var host = new OutputLayoutPanelTestHost(new(lane.Ranges, focusLanes: [lane]));
+        using var host = new OutputLayoutPanelTestHost(new([OutputLayoutPanelTestHost.Parent(lane.Ranges.ToArray())]));
         host.Click(Assert.Single(host.Lines));
         Button nf = host.Find<Button>("CtrlRamZoom.Slice.0");
         host.Window.MouseMove(host.Bounds(nf).Center, RawInputModifiers.None);
@@ -252,9 +173,9 @@ public sealed class OutputLayoutPanelInteractionTests
         Assert.True(nf.Focus(NavigationMethod.Tab));
         host.Key(Key.End, PhysicalKey.End);
         host.Key(Key.Enter, PhysicalKey.Enter);
-        Assert.DoesNotContain("highlighted", nf.Classes);
-        Assert.DoesNotContain("active", host.Mapping(0).Classes);
-        Assert.Contains("active", host.Mapping(2).Classes);
+        Assert.Contains("highlighted", nf.Classes);
+        Assert.Contains("active", host.Mapping(0).Classes);
+        Assert.Equal(2, Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>()).SelectedIndex);
         Assert.Contains(host.Inline.GetVisualDescendants().OfType<TextBlock>(),
             text => text.Text == lane.Ranges[2].AddressRangeLabel);
     }
@@ -272,6 +193,9 @@ public sealed class OutputLayoutPanelInteractionTests
         Control? content = host.Inline.Child;
         host.Key(key, physical);
         Assert.Same(content, host.Inline.Child);
+        Assert.False(host.Inline.IsVisible);
+        Assert.True(host.Lines[0].IsFocused);
+        host.Key(key, physical);
         Assert.True(host.Technical.Focus(NavigationMethod.Tab));
         host.Key(Key.Escape, PhysicalKey.Escape);
         Assert.False(host.Inline.IsVisible);
@@ -313,7 +237,7 @@ public sealed class OutputLayoutPanelInteractionTests
 
     /// <summary>Tab and Shift+Tab skip blocks and mapping, visiting each reachable target once.</summary>
     [AvaloniaFact]
-    public void TabTraversesOnlyEntriesChildrenAndTechnicalDetails()
+    public void TabTraversesEntriesRowsAndTechnicalDetails()
     {
         using var host = new OutputLayoutPanelTestHost();
         Assert.True(host.Lines[0].Focus(NavigationMethod.Tab));
@@ -321,14 +245,14 @@ public sealed class OutputLayoutPanelInteractionTests
         host.Key(Key.Tab, PhysicalKey.Tab);
         Assert.True(host.Lines[1].IsFocused);
         host.Key(Key.Tab, PhysicalKey.Tab);
-        Button slice = host.Find<Button>("CtrlRamZoom.Slice.0");
-        Assert.True(slice.IsFocused);
+        Button row = host.Find<Button>("OutputLayout.Row.0");
+        Assert.True(row.IsFocused);
         host.Key(Key.Tab, PhysicalKey.Tab);
         Assert.True(host.Technical.IsFocused);
         host.Window.KeyPress(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
         host.Window.KeyRelease(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
         host.Layout();
-        Assert.True(slice.IsFocused);
+        Assert.True(row.IsFocused);
     }
 
     /// <summary>Identity survives localized titles and changed observations, retaining both disclosures and actual focus.</summary>

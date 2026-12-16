@@ -39,7 +39,7 @@ public sealed class OutputLayoutPanelGeometryTests
     [InlineData(240, true)]
     [InlineData(388, true)]
     [InlineData(620, true)]
-    public void SmallWritesRetainExactProportionalBounds(int width, bool dark)
+    public void SmallWritesRetainPhysicalScaleWhileSelectedPaintFitsItsName(int width, bool dark)
     {
         MemoryCoverageSegmentViewModel[] slices = MemoryCoverageBarProjectionTests.Example();
         OutputLayoutPanelModel model = new(slices);
@@ -72,8 +72,16 @@ public sealed class OutputLayoutPanelGeometryTests
         host.Click(line);
         Assert.True(host.Inline.IsVisible);
         Assert.True(line.IsFocused);
-        Assert.Equal(resting, bar.Children.Select(static child => child.Bounds).ToArray());
-        _ = Assert.Single(host.Inline.GetVisualDescendants().OfType<Presentation.Avalonia.Views.CtrlRamZoomBar>());
+        for (int index = 0; index < bar.Children.Count; index++)
+        {
+            if (bar.Children[index].Classes.Contains("active"))
+            {
+                Assert.True(bar.Children[index].Bounds.Width >= resting[index].Width);
+                Assert.Equal(42, bar.Children[index].Bounds.Height);
+            }
+            else { Assert.Equal(resting[index], bar.Children[index].Bounds); }
+        }
+        Assert.Contains(host.Inline.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == ((OutputLayoutPanelRow)line.DataContext!).Primary.SourceLabel);
 
     }
 }

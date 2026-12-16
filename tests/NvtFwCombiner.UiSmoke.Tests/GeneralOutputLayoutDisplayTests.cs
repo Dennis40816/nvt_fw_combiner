@@ -35,8 +35,17 @@ public sealed class GeneralOutputLayoutDisplayTests
             Assert.Empty(block.GetVisualDescendants().OfType<TextBlock>());
             Assert.InRange(Math.Abs(block.Bounds.Width - (bar.Bounds.Width *
                 (segment.RangeEndExclusive!.Value - segment.RangeStart!.Value) / 0x40000)), 0, 1);
-            AssertNeutral(Assert.Single(OutputLayoutPanelTestHost.MappingFor(host.Panel, segment).GetVisualDescendants().OfType<Border>(),
-                static border => border.Classes.Contains("memoryCoverageFill")));
+            if (segment.ContentRole == MemoryContentRole.Unmapped)
+            {
+                Assert.DoesNotContain(host.Model.Rows, row => row.Members.Contains(segment));
+                Assert.False(block.IsHitTestVisible);
+                Assert.Contains(block.GetVisualDescendants().OfType<Border>(), border => border.Background is DrawingBrush);
+            }
+            else
+            {
+                AssertNeutral(Assert.Single(OutputLayoutPanelTestHost.MappingFor(host.Panel, segment).GetVisualDescendants().OfType<Border>(),
+                    static border => border.Classes.Contains("memoryCoverageFill")));
+            }
         }
 
         MemoryCoverageSegmentViewModel written = Assert.Single(host.Model.Segments,
@@ -106,8 +115,17 @@ public sealed class GeneralOutputLayoutDisplayTests
             static border => border.Classes.Contains("memoryCoverageFill")));
         Assert.Empty(host.Bar.GetVisualDescendants().OfType<TextBlock>());
         Assert.Empty(host.Lines);
-        AssertNeutral(Assert.Single(host.Mapping(0).GetVisualDescendants().OfType<Border>(),
-            static border => border.Classes.Contains("memoryCoverageFill")));
+        if (role == MemoryContentRole.Unmapped)
+        {
+            Assert.Empty(host.Panel.Model!.Rows);
+            Assert.False(host.Bar.Children[0].IsHitTestVisible);
+            Assert.Contains(host.Bar.GetVisualDescendants().OfType<Border>(), border => border.Background is DrawingBrush);
+        }
+        else
+        {
+            AssertNeutral(Assert.Single(host.Mapping(0).GetVisualDescendants().OfType<Border>(),
+                static border => border.Classes.Contains("memoryCoverageFill")));
+        }
     }
 
     /// <summary>Compares the actual themed brush and excludes the data-fill class.</summary>

@@ -133,6 +133,26 @@ public sealed partial class CtrlRamZoomBarTests
         Assert.Equal(0, host.Zoom.SelectedIndex);
     }
 
+    /// <summary>Undefined byte ranges have no keyboard stop and do not strand arrow navigation.</summary>
+    [AvaloniaFact]
+    public void KeyboardSkipsPublishedUnmappedGaps()
+    {
+        var text = ShellTextResources.For(ShellLanguage.English);
+        MemoryCoverageSegmentViewModel first = OutputLayoutPanelTestHost.Slice(0, 100, "First");
+        MemoryCoverageSegmentViewModel gap = OutputLayoutPanelTestHost.Slice(100, 200, "Gap", MemoryWorkflowDisposition.Blank,
+            contentRole: MemoryContentRole.Unmapped);
+        MemoryCoverageSegmentViewModel last = OutputLayoutPanelTestHost.Slice(200, 300, "Last");
+        using var host = new OutputLayoutPartsTestHost(new([first, gap, last], text, "Input"));
+        Button firstTarget = host.Find<Button>("CtrlRamZoom.Slice.0");
+        Button gapTarget = host.Find<Button>("CtrlRamZoom.Slice.1");
+        Assert.True(firstTarget.Focus());
+        host.Press(Key.Right, PhysicalKey.ArrowRight);
+        Assert.True(host.Find<Button>("CtrlRamZoom.Slice.2").IsFocused);
+        Assert.False(gapTarget.Focusable);
+        Assert.False(gapTarget.IsEffectivelyEnabled);
+        Assert.False(host.Find<Button>("CtrlRamZoom.Tiny.1").IsEffectivelyVisible);
+    }
+
     /// <summary>Real keyboard navigation reaches every range and leaves Escape to the host.</summary>
     [AvaloniaFact]
     public void KeyboardMovesAcrossSlicesAndSelects()
@@ -243,7 +263,7 @@ public sealed partial class CtrlRamZoomBarTests
 
     /// <summary>Resizing updates the same address geometry and preserves selection without a lift or animation.</summary>
     [AvaloniaFact]
-    public void ResizeAndEmphasisKeepTheSelectedSliceProportionalAndStationary()
+    public void ResizeAndHoverKeepTheSelectedNameLiftedAndRangesUnchanged()
     {
         using var host = new OutputLayoutPartsTestHost(OutputLayoutPartsTestHost.Lane());
         host.Zoom.SelectedIndex = 1;
@@ -256,7 +276,9 @@ public sealed partial class CtrlRamZoomBarTests
         Assert.Equal(resting, host.Bounds(selected));
         Assert.Equal(1, host.Zoom.SelectedIndex);
         Assert.Equal(host.Rail.Bounds.Width * 0.5, selected.Bounds.Width, precision: 3);
-        Assert.True(selected.RenderTransform?.Value.IsIdentity ?? true, "A selected slice must not be lifted or scaled.");
+        Assert.Equal(42, selected.Bounds.Height);
+        Assert.Equal(-4, Canvas.GetTop(selected));
+        Assert.True(selected.RenderTransform?.Value.IsIdentity ?? true, "Text keeps its original scale inside the lifted paint.");
         Assert.NotNull(selected.Transitions);
         Assert.Empty(selected.Transitions);
     }

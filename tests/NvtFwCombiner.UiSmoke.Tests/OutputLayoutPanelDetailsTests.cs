@@ -106,9 +106,16 @@ public sealed class OutputLayoutPanelDetailsTests
             rangeStart: 0, rangeEndExclusive: 1000, addressSpaceId: "flash", processingFacts: [new("TP field", "flash [0x100,0x110)")]);
         using OutputLayoutPanelTestHost host = new(new([logical], contextRows: [section]));
         host.Click(host.Lines[0]);
-        host.Click(host.Technical);
-        string?[] visible = [.. OutputLayoutPanelTestHost.Body(host.Technical).GetVisualDescendants().OfType<TextBlock>()
-            .Where(static block => block.IsEffectivelyVisible).Select(static block => block.Text)];
+        var allFacts = new List<string?>();
+        for (int index = 0; index < 2; index++)
+        {
+            host.Click(host.Find<Button>($"OutputLayout.Child.{index}"));
+            host.Click(host.Technical);
+            allFacts.AddRange(OutputLayoutPanelTestHost.Body(host.Technical).GetVisualDescendants().OfType<TextBlock>()
+                .Where(static block => block.IsEffectivelyVisible).Select(static block => block.Text));
+            host.Click(host.Technical);
+        }
+        string?[] visible = allFacts.ToArray();
         Assert.Contains("Write operation", visible);
         Assert.Contains("replace-nf (Sequence 2)", visible);
         Assert.Contains("Preserve operation", visible);

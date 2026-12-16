@@ -52,23 +52,21 @@ public sealed class OutputLayoutPanelPresentationTests
         Assert.Equal(2, model.Rows.Count);
         Assert.Equal("Normal CtrlRAM", model.Rows[0].Members[0].DisplayTitle);
         host.Click(host.Lines[0]);
-        CtrlRamZoomBar zoom = Assert.Single(host.Inline
-            .GetVisualDescendants().OfType<CtrlRamZoomBar>());
-        Assert.Same(lane, zoom.Lane);
-        zoom.SelectedIndex = 1;
-        host.Layout();
+        Assert.Contains("active", host.Mapping(0).Classes);
+        Button secondRow = host.Find<Button>("OutputLayout.Row.1");
+        host.Click(secondRow);
         Assert.True(host.Inline.IsVisible);
         Assert.Contains("active", host.Mapping(1).Classes);
         Assert.DoesNotContain("active", host.Mapping(0).Classes);
         Assert.Contains("VN CtrlRAM", AutomationProperties.GetName(host.Mapping(1)), StringComparison.Ordinal);
-        Assert.True(host.Find<Button>("CtrlRamZoom.Slice.1").Focus(NavigationMethod.Tab));
+        Assert.Contains(host.Inline.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == second.SourceLabel);
         host.Panel.Labels = ShellTextResources.For(ShellLanguage.ChineseTraditional);
         host.Layout();
-        Assert.True(host.Find<Button>("CtrlRamZoom.Slice.1").IsFocused);
-        Assert.Equal(1, Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>()).SelectedIndex);
+        Assert.True(host.Find<Button>("OutputLayout.Row.1").IsFocused);
         Assert.Contains("active", host.Mapping(1).Classes);
+        Assert.Same(lane, model.Rows[1].Bands[0]);
         host.Key(Key.Escape, PhysicalKey.Escape);
-        Assert.True(host.Lines[0].IsFocused);
+        Assert.True(host.Find<Button>("OutputLayout.Row.1").IsFocused);
     }
 
     /// <summary>Adjacent preserved bytes from one artifact keep the explicit lane boundary and its zoom target.</summary>
@@ -89,11 +87,10 @@ public sealed class OutputLayoutPanelPresentationTests
         Assert.Same(context, model.Rows[0].Members[0]);
         Assert.Same(physical, model.Rows[1].Members[0]);
         host.Click(Assert.Single(host.Lines));
-        CtrlRamZoomBar zoom = Assert.Single(host.Inline
-            .GetVisualDescendants().OfType<CtrlRamZoomBar>());
-        Assert.Equal(0, zoom.SelectedIndex);
-        Assert.Equal(100, zoom.Lane!.Start);
-        Assert.Equal(200, zoom.Lane.EndExclusive);
+        Assert.Contains(host.Inline.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == physical.AddressRangeLabel);
+        Assert.Same(lane, model.Rows[1].Bands[0]);
+        Assert.Equal(100, lane.Start);
+        Assert.Equal(200, lane.EndExclusive);
     }
 
     /// <summary>Unclassified primary facts remain in a neutral list, and different spaces suppress a false shared scale.</summary>
