@@ -1,6 +1,6 @@
 # BUG-20261212-visual-baseline-timing: two PNGs differed between captures of one build
 
-Status: fixing
+Status: fixed (merged into `1.3.0` by #1030)
 Severity: P2
 Found: 2026-12-12, Codex (GPT-6), work item 04 follow-up at feature/1.3.0/04b-visual-determinism@448af3468.
 Where: ShellScreenInventoryTests.cs:233,280-286 and ReleaseExampleScreenshots.cs:233-242 at the base commit.
@@ -32,4 +32,4 @@ the same tree and day gave 36 identical PNGs. The other 11 differ by at most 12 
 11 pixels at the edge of the round button at the bottom right, and the 2 dark Preferences screens in
 1 pixel. In that old run the three gen-flash screens matched the new code, so it does not show the
 flake itself. The flake evidence is the 6 repeat runs above.
-The hosted `visual / baseline` run is pending. Status stays `fixing` until it passes.
+The hosted `visual / baseline` run passed on the merged head of #1030, `cf13a8271`.
