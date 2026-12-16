@@ -176,6 +176,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                     InputSlotStatus = status,
                     InputSlotCatalog = abMergeInputBatch.Catalog,
                     AuthoringCompilationIssues = abMergeInputBatch.Issues,
+                    AuthoringCompilationFindings = abMergeInputBatch.Issues.Count > 0 ? status.InspectionFindings : [],
                 };
             }
 

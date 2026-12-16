@@ -125,18 +125,28 @@ internal sealed partial class MergeIssueProjection : ObservableObject
         CompositionIssue[] unlisted = [.. inspected.SelectMany(static input =>
             input.Inspection?.AuthoringCompilationIssues ?? []).Where(issue => !inspected.Any(input =>
                 input.Inspection?.AuthoringCompilationFindings.Any(finding => ReferenceEquals(finding.Issue, issue)) == true))];
-        foreach (CompositionIssue issue in (compilationIssues ?? []).Concat(unlisted).DistinctBy(static issue =>
-            (issue.Code, issue.OperationId, issue.Severity, issue.Message)))
+        CompositionIssue[] refusals = [.. (compilationIssues ?? []).Concat(unlisted).DistinctBy(static issue =>
+            (issue.Code, issue.OperationId, issue.Severity, issue.Message))];
+        foreach (CompositionIssue issue in refusals)
         {
             if (issue.Severity is not (CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning)) { continue; }
-            items.Add(MergeIssueText.Format(FindingKey((issue.Code, issue.OperationId, issue.Severity, issue.Message)),
-                issue, text, locationName, affectedInputs?.Invoke(issue), inputRefusal: unlisted.Contains(issue)));
+            CompiledInputArtifactInspectionFinding[] findings = [.. inspected.SelectMany(static input =>
+                input.Inspection?.AuthoringCompilationFindings ?? []).Where(finding => ReferenceEquals(finding.Issue, issue))];
+            IssueListItem item = MergeIssueText.Format(FindingKey((issue.Code, issue.OperationId, issue.Severity, issue.Message)),
+                issue, text, locationName, affectedInputs?.Invoke(issue), inputRefusal: compilationIssues is null && unlisted.Contains(issue),
+                locations: findings.Select(static finding => finding.ToLocation()));
+            item.HexLocations = [.. inspected.SelectMany(input => findings
+                .Where(finding => input.Inspection?.AuthoringCompilationFindings.Contains(finding) == true)
+                .Select(finding => HexRange(input.FileName, finding.ToLocation(), input.Inspection!, text)))
+                .OfType<IssueHexRangeViewModel>().Select(HexLocation)];
+            items.Add(item);
         }
         foreach ((string fileName, FirmwareInspectionSnapshot? inspection) in inspected)
         {
             foreach (CompiledInputArtifactInspectionFinding finding in inspection?.AuthoringCompilationFindings ?? [])
             {
-                if (finding.Severity is not (CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning)) { continue; }
+                if (finding.Severity is not (CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning) ||
+                    refusals.Contains(finding.Issue)) { continue; }
                 IssueListItem item = MergeIssueText.Format(FindingKey(finding.Identity), finding, text, locationName);
                 if (HexRange(fileName, finding.ToLocation(), inspection!, text) is { } range)
                 {

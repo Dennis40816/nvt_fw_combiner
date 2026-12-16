@@ -137,7 +137,23 @@ public sealed partial class AbMergeFormatAdmissionTests
             _ => artifacts,
         };
         EventBufferFormatConfigurationState? state = mutation == "config" ? null : Configuration(family);
-        AssertBlocked(AssessFormat(family, "NT51951", state, null, artifacts), code);
+        AbMergeFormatAdmissionResult result = AssessFormat(family, "NT51951", state, null, artifacts);
+        AssertBlocked(result, code);
+        if (mutation == "complement")
+        {
+            Assert.Equal([new ByteRange(0x22200, 1), new ByteRange(0x22201, 1)],
+                result.Findings.Select(static finding => finding.ToLocation().SourceRange!.Value));
+            Assert.All(result.Findings, finding =>
+            {
+                Assert.Same(result.Issues[0], finding.Issue);
+                Assert.Equal("tp-a-input", finding.ToLocation().AddressSpaceId);
+                Assert.Equal("tp-a-input", finding.ToLocation().SlotId);
+            });
+        }
+        else if (code == "AB_FORMAT_PRIMARY_INVALID")
+        {
+            Assert.Empty(result.Findings);
+        }
         if (mutation == "complement")
         {
             Assert.True(family.TryResolveAbPrimaryFirmwareConfig("NT51951",

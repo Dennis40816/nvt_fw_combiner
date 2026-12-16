@@ -17,4 +17,18 @@ internal static partial class AbMergeFormatAdmission
         return CompiledInputArtifactInspectionFinding.FromIssue(issue, source, source,
             new InputDiagnosticEvidence(source, null, null, range, null));
     }
+
+    private static AbMergeFormatAdmissionResult InvalidPrimary(
+        FirmwareMetadataStructureResolution primary, FirmwareAbPrimaryBindings bindings)
+    {
+        AbMergeFormatAdmissionResult blocked = InvalidPrimary();
+        FirmwareDecodedMetadataRelation? relation = primary.Resolved?.DecodedStructure.Relations
+            .SingleOrDefault(candidate => candidate.RelationId == bindings.RelationId);
+        return relation is { IsSatisfied: false, Kind: FirmwareMetadataFieldRelationKind.BitwiseComplement }
+            ? new(null, blocked.Issues,
+                [PrimaryFinding(blocked.Issues[0], primary, relation.SourceFieldId),
+                    PrimaryFinding(blocked.Issues[0], primary, relation.RelatedFieldId)])
+            : blocked;
+    }
+
 }

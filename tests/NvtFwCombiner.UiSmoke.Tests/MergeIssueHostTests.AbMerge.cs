@@ -2,6 +2,8 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
+using NvtFwCombiner.Application.InputInspection;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -12,7 +14,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class MergeIssueHostTests
 {
-    /// <summary>AB pre-compilation errors appear once, localize on the page, and recover without source navigation.</summary>
+    /// <summary>AB pre-compilation errors localize once, open producer-declared source ranges, and recover after correction.</summary>
     [AvaloniaTheory]
     [InlineData(0, 1, 0x97, 0x97, "single", "firmware-config.chip-count-required", "tp-a-input")]
     [InlineData(1, 0, 0x97, 0x97, "single", "firmware-config.chip-count-required", "tp-b-input")]
@@ -21,11 +23,13 @@ public sealed partial class MergeIssueHostTests
     [InlineData(2, 3, 0x97, 0x97, "cascade", "AB_TP_TOPOLOGY_MISMATCH", "tp-b-input")]
     [InlineData(2, 2, 0x97, 0x97, "single", "AB_TP_TOPOLOGY_SELECTION_MISMATCH", null)]
     [InlineData(1, 1, 0x97, 0x84, "single", "AB_FORMAT_MISMATCH", null)]
+    [InlineData(1, 1, 0x97, 0x97, "single", "AB_FORMAT_PRIMARY_INVALID", "tp-a-input")]
+    [InlineData(1, 1, 0x97, 0x97, "single", "AB_FORMAT_PRIMARY_INVALID", "tp-b-input")]
     public async Task AbMergeBlockingIssuesAreLocalizedAndWithdrawAfterCorrection(
         byte countA, byte countB, byte formatA, byte formatB, string topology, string code, string? sourceId)
     {
         ArgumentNullException.ThrowIfNull(code);
-        using var workspace = TempWorkspace.CreateShort();
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadAbAsync("NT51950", "nt51950-ab-osd-d03t02-20260924");
         FirmwareSlotViewModel a = host.Shell.Merge.MergeSlots.Single(slot => slot.SlotId == "tp-a-input");
@@ -41,6 +45,10 @@ public sealed partial class MergeIssueHostTests
         if (code == "firmware-config.chip-count-unreadable")
         {
             (sourceId == a.SlotId ? bytesA : bytesB)[0x36FFC] = 0xFF;
+        }
+        if (code == "AB_FORMAT_PRIMARY_INVALID")
+        {
+            (sourceId == a.SlotId ? bytesA : bytesB)[0x22201] ^= 1;
         }
         host.Shell.WorkflowSession.SelectedNumber = topology;
         await host.Shell.WorkflowSession.SetSlotFileAsync(a.SlotId,
@@ -73,25 +81,44 @@ public sealed partial class MergeIssueHostTests
             Assert.DoesNotContain(code, item.Sentence, StringComparison.Ordinal);
             if (sourceId is not null)
             {
-                Assert.Equal(code == "AB_TP_TOPOLOGY_MISMATCH"
-                    ? ["DP_AB BIN", a.Title, b.Title] : [(sourceId == a.SlotId ? a : b).Title], item.LocationChips);
+                string[] inputs = code == "AB_TP_TOPOLOGY_MISMATCH"
+                    ? ["DP_AB BIN", a.Title, b.Title] : [(sourceId == a.SlotId ? a : b).Title];
+                Assert.Equal(inputs, item.LocationChips.Take(inputs.Length));
             }
-            Assert.Empty(item.HexLocations);
+            CompiledInputArtifactInspectionFinding[] findings = [.. new[] { a, b }
+                .SelectMany(static slot => slot.CurrentInspectionProjection!.AuthoringCompilationFindings)
+                .Where(finding => finding.Identity.IssueCode == code && finding.Identity.SourceRange is not null)];
+            Assert.Equal(findings.Length, item.HexLocations.Count);
+            Assert.Equal(code == "firmware-config.chip-count-unreadable", findings.Length == 0);
             list.SelectedKey = item.Key;
             list.BringIntoView();
             host.Render();
             Button row = SelectedRow(list);
             Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), text =>
                 text.IsEffectivelyVisible && text.Text == sentence);
-            Assert.DoesNotContain(row.GetVisualDescendants().OfType<Button>(), button =>
-                button.IsEffectivelyVisible && AutomationProperties.GetAutomationId(button) == "IssueList.ViewInHex");
+            Button[] eyes = [.. row.GetVisualDescendants().OfType<Button>().Where(button =>
+                button.IsEffectivelyVisible && AutomationProperties.GetAutomationId(button) == "IssueList.ViewInHex")];
+            Assert.Equal(findings.Length, eyes.Length);
+            for (int index = 0; index < eyes.Length; index++)
+            {
+                eyes[index].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                host.Render();
+                IssueHexRangeViewModel dialog = Assert.IsType<IssueHexRangeViewModel>(projection.HexDialog);
+                Assert.Equal(findings[index].Identity.SourceRange, dialog.Range);
+                Assert.Equal(dialog.Range.Start, dialog.ViewportSnapshot.SelectedAddress);
+                Assert.Contains(MergeIssueText.Range(dialog.Range), string.Join(" ", item.LocationChips), StringComparison.Ordinal);
+                Assert.Same((findings[index].Identity.SlotId == a.SlotId ? a : b)
+                    .CurrentInspectionProjection!.Capture, dialog.Capture);
+                projection.CloseHex();
+                host.Render();
+            }
             Assert.False(projection.IsHexDialogOpen);
             foreach (FirmwareSlotViewModel slot in host.Shell.Merge.MergeSlots)
             {
                 Assert.DoesNotContain(code, slot.InputInspectionStatus, StringComparison.Ordinal);
                 Assert.DoesNotContain(code, slot.SemanticStateText, StringComparison.Ordinal);
                 bool belongs = slot.SlotId != "dp-ab-input" &&
-                    (code.StartsWith("AB_", StringComparison.Ordinal) || slot.SlotId == sourceId);
+                    ((code.StartsWith("AB_", StringComparison.Ordinal) && code != "AB_FORMAT_PRIMARY_INVALID") || slot.SlotId == sourceId);
                 if (belongs)
                 {
                     await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, slot, sentence, host.Render);
@@ -128,7 +155,7 @@ public sealed partial class MergeIssueHostTests
     [InlineData("clear")]
     public async Task AbMergeContextChangesWithdrawBlockingIssues(string change)
     {
-        using var workspace = TempWorkspace.CreateShort();
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadAbAsync("NT51950", "nt51950-ab-osd-d03t02-20260924");
         FirmwareSlotViewModel a = host.Shell.Merge.MergeSlots.Single(slot => slot.SlotId == "tp-a-input");
@@ -169,6 +196,8 @@ public sealed partial class MergeIssueHostTests
             ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", true) => "所選拓撲與 TP IC Count 不符，請確認拓撲或 TP 輸入。",
             ("AB_FORMAT_MISMATCH", false) => "TPA and TPB use different Event Buffer Formats. Select TP inputs with matching formats.",
             ("AB_FORMAT_MISMATCH", true) => "TPA 與 TPB 的 Event Buffer Format 不同，請選擇格式相同的 TP 輸入。",
+            ("AB_FORMAT_PRIMARY_INVALID", false) => "The TP primary FWConfig is invalid. Select TP BINs with valid primary FWConfig data.",
+            ("AB_FORMAT_PRIMARY_INVALID", true) => "TP 主要 FWConfig 無效，請選擇具有有效主要 FWConfig 資料的 TP BIN。",
             _ => throw new ArgumentOutOfRangeException(nameof(code)),
         };
     }
