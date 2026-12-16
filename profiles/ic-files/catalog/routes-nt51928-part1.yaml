@@ -694,7 +694,7 @@ routes:
           reference-base.length: 262144
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "4e92a4ee286b6dbd3aa000bacfd199e750cd2576a92b08b2ec7577ac20eb3eae"
+        v2-plan-fingerprint: "5c5d21b6b8c41093e2242bc0f791b3975d1282a8f030a82f6583c47ffebf743b"
       -
         file: "ic/nt51928.yaml"
         binding: "nt51928-standard-merge-gen-flash@nt51928-standard-merge-512k"
@@ -707,4 +707,4 @@ routes:
           tp-input: "present"
           dp-input: "present"
           ldc-input: "present"
-        v2-plan-fingerprint: "b27dcd24b75355beaba75405e0e36ba6de40d829ddbace9b7daebb0e9543ec63"
+        v2-plan-fingerprint: "cb530b383b7bc0056093970c310bbbf217eb8b4ffb82a8b215d536bf25353761"

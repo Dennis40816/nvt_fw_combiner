@@ -53,7 +53,7 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(expectedProfileId, ReadProfileId(CompositionRunReportJson.Serialize(result)));
-        Assert.Equal(OwnerExpectedSha256, Hash(File.ReadAllBytes(outputPath)));
+        Assert.Equal(OwnerExpectedSha256, Hash(StandardMergeTestSupport.PreviousBlankFill("NT51929", File.ReadAllBytes(outputPath))));
         Assert.Equal(OwnerExpectedSha256, Hash(evidence.Expected.Bytes));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(evidence.Expected.Bytes, out FirmwareConfigMetadata metadata));
         Assert.Equal("2.0.0", metadata.CommonFwVersion);

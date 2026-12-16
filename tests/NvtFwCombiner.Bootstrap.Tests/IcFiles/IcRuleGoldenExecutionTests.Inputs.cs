@@ -197,6 +197,8 @@ public sealed partial class IcRuleGoldenExecutionTests
                 [CompositionAddressSpaceIds.TpInput] = ArtifactPath(goldenCase, fullBase.GetProperty("tpArtifactId").GetString()!),
             }, true, TestContext.Current.CancellationToken, reference);
         Assert.True(result.Succeeded, IssueCodes(result.Report.Issues));
+        File.WriteAllBytes(reference, StandardMergeTestSupport.PreviousBlankFill(
+            goldenCase.GetProperty("ic").GetString()!, File.ReadAllBytes(reference)));
         return reference;
     }
 

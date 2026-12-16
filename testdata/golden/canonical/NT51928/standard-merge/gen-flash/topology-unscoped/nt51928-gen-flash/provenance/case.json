@@ -13,7 +13,7 @@
     ]
   },
   "sourceClassification": "private-owner-approved-golden",
-  "ownerApproval": "Repository owner requested gen_flash_bin_v2 test BIN files be tracked as golden fixtures on 2026-06-30.",
+  "ownerApproval": "Repository owner requested gen_flash_bin_v2 test BIN files be tracked as golden fixtures on 2026-06-30. The owner approved this item 45 derived expected output for 1.3.0 on 2026-12-16.",
   "profileId": "nt51928-standard-merge-gen-flash",
   "artifacts": [
     {
@@ -57,12 +57,31 @@
       "role": "expected",
       "path": "NT51928/standard-merge/gen-flash/topology-unscoped/nt51928-gen-flash/expected/nt51928-expected-output.bin",
       "size": 524288,
-      "sha256": "5064b3134031adbd7ae292c9038d728da116d5a013a2463ae809694a07f87e0e",
+      "sha256": "628f0be52f14fe610afaaa50cb1780d59f523e11a4f63c2d84ee170d3a790928",
       "legacyPaths": [
         "testdata/golden/standard-merge-gen-flash/expected/51928/flash.bin"
       ],
-      "sourcePath": "testdata/reference/FlashCodeGenerator/gen_flash_bin_v2/test/Expected/NT51928_FlashCode_D82T84L00_20251028.bin",
-      "sourceBlobSha": "ca14e9d304a9815de55de41ea75579b8099d4df7"
+      "derivation": {
+        "decision": "Item 45, owner-approved for 1.3.0: Standard Merge blank fill changes from 0x00 to 0xFF for all ICs.",
+        "method": "Derived independently from the previous golden: assert every byte in the declared output-image ranges is 0x00, set exactly those bytes to 0xFF, and preserve every other byte. This is not a new capture from an external tool.",
+        "previousGolden": {
+          "sha256": "5064b3134031adbd7ae292c9038d728da116d5a013a2463ae809694a07f87e0e",
+          "size": 524288,
+          "sourcePath": "testdata/reference/FlashCodeGenerator/gen_flash_bin_v2/test/Expected/NT51928_FlashCode_D82T84L00_20251028.bin",
+          "sourceBlobSha": "ca14e9d304a9815de55de41ea75579b8099d4df7"
+        },
+        "addressSpace": "output-image",
+        "ranges": [
+          {
+            "start": "0x35000",
+            "endExclusive": "0x3C000"
+          },
+          {
+            "start": "0x62000",
+            "endExclusive": "0x80000"
+          }
+        ]
+      }
     }
   ]
 }

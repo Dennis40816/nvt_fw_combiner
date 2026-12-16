@@ -38,7 +38,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
         Assert.Equal("selector-free", route.Identity.IcCountVariant);
         Assert.Equal("nt51929-standard-merge-256k", route.Identity.MapVariant);
         Assert.Equal(
-            "9d0348ba766f1e2d7182a6847f03e98b6b0eeacc54d597421d5c4b7a633b8288",
+            "b13a1f280dccfb9b4cfa68f0803f87fcb68003b21dce0d689e233aa82ac30220",
             route.CapabilityFingerprint);
         Assert.Equal(CapabilityAuthoringAvailability.Available, route.Authoring.Value);
         Assert.Equal(CapabilityPublicationStatus.Supported, route.Publication.Value);

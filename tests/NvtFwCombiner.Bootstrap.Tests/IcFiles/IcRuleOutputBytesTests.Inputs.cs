@@ -31,6 +31,11 @@ public sealed partial class IcRuleOutputBytesTests
                 continue;
             }
             byte[] payload = ReadFile(RepositoryPaths.FromTestData(path.Split('/')[1..]));
+            if (kind == "derived" && path.Contains("/standard-merge/", StringComparison.Ordinal) &&
+                path.Contains("/expected/", StringComparison.Ordinal))
+            {
+                payload = StandardMergeTestSupport.PreviousBlankFill(route.IcId, payload);
+            }
             RequireIdentity(input, payload, name);
             bytes.Add(name, payload);
         }
@@ -62,7 +67,7 @@ public sealed partial class IcRuleOutputBytesTests
             CompositionRunResult result = await StandardMergeTestSupport.RunAsync(BootstrapTestHost.Services,
                 route.IcId, basePaths, false, TestContext.Current.CancellationToken);
             RequireRunSucceeded(result);
-            byte[] reference = result.OutputBytes.ToArray();
+            byte[] reference = StandardMergeTestSupport.PreviousBlankFill(route.IcId, result.OutputBytes.Span);
             RequireIdentity(Assert.Single(baseBuild.GetProperty("outputs").EnumerateArray()), reference, "base_build");
             bytes.Add("reference-base", reference);
             paths.Add("reference-base", workspace.Write("reference-base.bin", reference));

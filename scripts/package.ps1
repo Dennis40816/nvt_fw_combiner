@@ -124,7 +124,7 @@ $WorkerBuild = Join-Path $WorkRoot 'worker-build'
 $WorkerDist = Join-Path $WorkRoot 'worker-dist'
 $IdleBuildWorkerStopper = Join-Path $PSScriptRoot 'stop-idle-build-workers.ps1'
 $CanonicalGoldenReleaseAllowlistPath = Join-Path $RepoRoot 'testdata/golden/release-canonical-v1.json'
-$ApprovedCanonicalGoldenReleaseAllowlistSha256 = 'a033065c62a750556f4951cb3878013e9b7f1b214296df1eef0bc47a0a3d863f'
+$ApprovedCanonicalGoldenReleaseAllowlistSha256 = '2d7f45643052ba809606a6f3bd0c1413e57b08f2927eb23ec97f69dc3826268e'
 
 try {
 if (-not $PolicyDryRunSentinel) {
@@ -257,7 +257,7 @@ $MaximumPackageBytes = 134217728
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'
     role = 'capabilityPolicy'
-    sha256 = 'ac30fd7d3b6c7fcef1bfb424c5252bab5403e0bbd0ae08a4e632b3b925dfe7f8'
+    sha256 = 'fd082345c9735b8f9e2e08fa69611b28ca639ff7b198a16780f08bc41b2cd2c9'
 }
 
 $ApprovedCanonicalCapabilityPolicyPackagePath =

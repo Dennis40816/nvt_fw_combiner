@@ -8,11 +8,11 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class SavedRuleCliCommandTests
 {
-    /// <summary>Both inspection commands retain the original document hash.</summary>
+    /// <summary>Item 45 changes the exact IC parent; pre-rename rules must be saved again without rewriting them.</summary>
     [Theory]
     [InlineData("validate")]
     [InlineData("mappings")]
-    public async Task CustomizedMergeReadsThePreRenameIcRuleAndKeepsItsContentHash(string action)
+    public async Task PreRenameIcRuleRequiresResavingAfterStandardFillChanges(string action)
     {
         using var workspace = TempWorkspace.Create();
         JsonObject json = ValidGeneralMergeV2RuleObject();
@@ -32,14 +32,11 @@ public sealed partial class SavedRuleCliCommandTests
             ["mapId"] = "logical-output",
         };
         string rule = await WriteRuleAsync(workspace, json);
-        string hash = SavedCompositionRuleV2ContentHasher.Calculate(JsonSerializer.SerializeToElement(json));
 
         CliRunResult result = await RunCliAsync(["saved-rule", action, rule]);
 
-        Assert.Equal(0, result.ExitCode);
-        Assert.Contains($"Content SHA256: {hash}", result.Output, StringComparison.Ordinal);
-        Assert.Contains("nt51950-customized-merge-logical-candidate", result.Output, StringComparison.Ordinal);
-        Assert.DoesNotContain("general-merge", result.Output, StringComparison.Ordinal);
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains($"{V2ParentNarrowingInvalid} at $.parentBinding:", result.Error, StringComparison.Ordinal);
         Assert.Equal(json.ToJsonString(), await File.ReadAllTextAsync(rule, TestContext.Current.CancellationToken));
     }
 
