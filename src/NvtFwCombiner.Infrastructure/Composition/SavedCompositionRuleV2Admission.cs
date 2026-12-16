@@ -111,7 +111,7 @@ internal static partial class SavedCompositionRuleV2Admission
         const string previous = "69eb8d333849c343893e3af687e9e411fc539d283bab03e4237b6255d29ac81b";
         if (profileId != currentId && bundleHash == previous && profileHash == previous && familyHash == previous)
         {
-            bundleHash = profileHash = familyHash = "90f11d9868b3812e286a28f6fcf63c48fc8cb98abc9bde688ba1fd2127a4daa0";
+            bundleHash = profileHash = familyHash = "d880bbbbad3dd4f2202ef2b38d3c605fe475efb08aad51b5eddd1fdb1624db3b";
         }
 
         return new SavedRuleV2ParentBinding(

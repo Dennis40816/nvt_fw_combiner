@@ -255,6 +255,12 @@ internal static partial class IcRuleCompiler
         {
             IcAddressedRange target = step.To is { } to ? Range(to) : throw selection.Error(IcFileErrorCode.UnsupportedStepKind, step.Kind.ToString());
             IcAddressedRange? source = step.From is { } from ? Range(from) : null;
+            if (step.Kind == IcStepKind.Copy && source is { } copied &&
+                step.To is IcEndpoint.Region { Offset: 0, Length: null } root && root.RegionId == selection.Plan.Initial.Root &&
+                step.From is IcEndpoint.Region { Offset: 0, Length: null } seed && seed.RegionId == root.RegionId)
+            {
+                target = target with { Range = new ByteRange(target.Range.Start, copied.Range.Length) };
+            }
             CompositionOperationKind kind = step.Kind switch
             {
                 IcStepKind.Copy => CompositionOperationKind.CopyRange,
@@ -289,7 +295,7 @@ internal static partial class IcRuleCompiler
                     ? addressed.Space : throw selection.Error(IcFileErrorCode.DanglingReference, addressed.Space);
             IcAddressedRange resolved = endpoint is IcEndpoint.Region { Offset: 0, Length: null } reference && reference.RegionId == selection.Plan.Initial.Root &&
                 (selection.Plan.Initial.SizeWithoutSource is not null || selection.Plan.Initial.Length is { LongestInputLength: true })
-                ? new IcAddressedRange(space, new ByteRange(addressed.Range.Start, Spaces[CompositionAddressSpaceIds.OutputImage].Length))
+                ? new IcAddressedRange(space, new ByteRange(addressed.Range.Start, Spaces[space].Length))
                 : addressed with { Space = space };
             return Envelope is not null && !Spaces[space].Contains(resolved.Range)
                 ? throw selection.Error(IcFileErrorCode.InvalidCompilation, "profile.v2.plan.invalid-view")

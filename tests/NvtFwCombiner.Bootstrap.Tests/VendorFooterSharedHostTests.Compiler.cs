@@ -89,7 +89,8 @@ public sealed partial class VendorFooterSharedHostTests
         uint checksum = BinaryPrimitives.ReadUInt32LittleEndian(baseline.OutputBytes.Span.Slice(0x80008, 4));
         Assert.Equal(unchecked(checksum + 1), BinaryPrimitives.ReadUInt32LittleEndian(changed.OutputBytes.Span.Slice(0x80008, 4)));
         Assert.Equal(CompositionOperationKind.AppendVendorFooter, plan.OrderedOperations[^1].Kind);
-        Assert.Equal(CompositionOperationKind.ExclusiveMerge, baseline.Report.Mutations[0].Kind);
+        Assert.Equal(CompositionOperationKind.CopyRange, baseline.Report.Mutations[0].Kind);
+        Assert.Contains(baseline.Report.Mutations, mutation => mutation.OperationId == ldc.OperationId);
     }
 
     /// <summary>The host commits the complete image with the captured Taiwan instant.</summary>
@@ -106,12 +107,12 @@ public sealed partial class VendorFooterSharedHostTests
         Assert.True(File.Exists(workspace.PathFor("output/synthetic-footer.bin")));
     }
 
-    /// <summary>A rejected overlay cannot publish output.</summary>
+    /// <summary>A rejected exclusive overlay cannot publish output (only the NT51951 256k plan still rejects DP/TP conflicts).</summary>
     [Fact]
     public async Task FooterExecutionFailurePublishesNothing()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
-        FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", true, conflict: true);
+        FooterFixture fixture = CreateFooterFixture(workspace, 0x40000, "nt51951-standard-merge-256k", true, conflict: true);
         CompositionRunResult result = await BuildAsync(fixture, workspace, Bind(fixture));
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
@@ -210,11 +211,15 @@ public sealed partial class VendorFooterSharedHostTests
         IcCompiledRulePlan baseline = Require(IcRuleCompiler.Compile(catalog, selection, compilation));
         Dictionary<string, byte[]> bytes = goldenInputs ?? compilation.Inputs.ToDictionary(static input => input.BindingId,
             static input => Enumerable.Repeat((byte)0xFF, checked((int)input.Length)).ToArray(), StringComparer.Ordinal);
+        // The 256k plan keeps one exclusive step; every other plan copies the DP, then the TP window (owner decision 2026-12-15).
         CompositionOperation overlay = baseline.Plan.OrderedOperations[0];
-        foreach (ExclusiveMergeSlot slot in overlay.ExclusiveMergeSlots.Where(_ => goldenInputs is null))
+        (string Space, long Start)[] windows = overlay.Kind == CompositionOperationKind.ExclusiveMerge
+            ? [.. overlay.ExclusiveMergeSlots.Select(static slot => (slot.SourceSpaceId, slot.SourceWindow.Start))]
+            : [.. baseline.Plan.OrderedOperations.Where(static operation => operation.OperationId is "copy-dp-container" or "overlay-tp")
+                .Select(static operation => (operation.SourceSpaceId!, operation.SourceRange!.Value.Start))];
+        foreach ((string space, long start) in windows.Where(_ => goldenInputs is null))
         {
-            long position = slot.SourceWindow.Start;
-            bytes[slot.SourceSpaceId][checked((int)position)] = slot.SlotId == "dp-input" ? (byte)0x11 : (byte)0x22;
+            bytes[space][checked((int)start)] = space == "dp-input" ? (byte)0x11 : (byte)0x22;
         }
         if (conflict)
         {
