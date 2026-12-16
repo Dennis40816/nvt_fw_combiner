@@ -230,18 +230,7 @@ fact-sets:
   -
     copy-from: ["parts/nt51917.facts.yaml", "shared-regions-mp-slave-r"]
   -
-    id: "shared-regions-gap-offset28000"
-    regions:
-      -
-        id: "gap-offset28000"
-        space: "flash"
-        start: "0x28000"
-        end: "0x32DC0"
-        kind: "unmapped"
-        owner: "unknown"
-        parent: "flash-image"
-        access: "hidden"
-        origin: "map"
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-gap-offset28000"]
   -
     copy-from: ["parts/nt51917.facts.yaml", "shared-regions-and-integrity-nt51917-fw132-twochip-combiner"]
     rename:
@@ -263,18 +252,7 @@ fact-sets:
           min: 0
           max: 1
   -
-    id: "shared-inputs-reference-base"
-    inputs:
-      -
-        id: "reference-base"
-        kind: "reference-base"
-        required: true
-        sizes: ["0x35000"]
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 1
-          max: 1
+    copy-from: ["parts/nt51917.facts.yaml", "shared-inputs-reference-base"]
   -
     id: "shared-regions-preserved-non-tp-tail"
     regions:
@@ -308,18 +286,7 @@ fact-sets:
       nt51917: "nt51928"
       nt51927: "nt51928"
   -
-    id: "shared-regions-gap-offset1e3c0"
-    regions:
-      -
-        id: "gap-offset1e3c0"
-        space: "flash"
-        start: "0x1E3C0"
-        end: "0x32DC0"
-        kind: "unmapped"
-        owner: "unknown"
-        parent: "flash-image"
-        access: "hidden"
-        origin: "map"
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-gap-offset1e3c0"]
   -
     copy-from: ["parts/nt51917.facts.yaml", "shared-regions-and-integrity-nt51917-fw141-single-combiner"]
     rename:
