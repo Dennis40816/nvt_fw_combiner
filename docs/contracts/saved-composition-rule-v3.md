@@ -48,6 +48,24 @@ two-space indentation, LF, one final newline and UTF-8 without a BOM. Keep
 non-ASCII names unescaped. Write uppercase hex digits after `0x`, two for
 fill and at least five for every other byte value.
 
+## CLI build
+
+```text
+nvt_fw_combiner run nt51929-tp-dp.json --slot tp=TP.bin --slot dp=DP.bin --output out.bin
+```
+
+Bind each distinct slot exactly once with `--slot name=path`. The first
+`=` separates the name from the path. Relative paths start in the current
+working directory. The rule supplies the IC, size, fill and ordered copies.
+`run` builds immediately and has no preview. It refuses 2.0 files and
+lists any scripts in a 3.0 rule before refusing to read the BINs.
+
+The build uses the same default filename, checks and delivery options as
+`customized-merge build`. Choose `--output <path>` or `--bundle-parent
+<existing-directory>` with optional `--bundle-name <plain-folder-name>`.
+Either form accepts `--report <path>`. Output and report paths must preserve
+the rule file and all bound BINs.
+
 ## Compatibility
 
 Inspection also supports [2.0](saved-composition-rule-v2.md) with its own

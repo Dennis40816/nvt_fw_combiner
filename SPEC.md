@@ -49,7 +49,8 @@ The 1.3.0 IC switch requires older Customized Merge rules to be recreated.
 Under the 2026-12-12 owner decision, `saved-rule validate` and `saved-rule mappings`
 require the current exact parent for 2.0 files. [Saved Rule 3.0](docs/contracts/saved-composition-rule-v3.md)
 checks the IC against the current Customized Merge catalog on each use.
-Customized Merge Preview and Build accept manual mappings only.
+The CLI builds a script-free 3.0 rule with `run <rule.json>` and one
+`--slot name=path` per distinct slot through the same Customized Merge session.
 
 
 The owner-approved `1.1.10` scope retires the dedicated `dp-replace`
@@ -930,14 +931,15 @@ recognize the former ID.
 
 Customized Merge is an advanced authoring surface, not a separate executor. User rows compile to
 checked `copy-range` operations; fixed profile stages may add the other closed primitives. Dragging a
-range in UI is equivalent to editing typed mapping data. Customized Merge Preview and Build accept
-manual mappings only. `saved-rule validate` and `saved-rule mappings` inspect v2 and v3 documents without
-compiling or executing their fragments.
+range in UI is equivalent to editing typed mapping data. `customized-merge preview` and
+`customized-merge build` accept manual mappings only. `saved-rule validate` and `saved-rule mappings`
+inspect v2 and v3 documents without executing them. `run` binds v3 slots to files and builds
+the resulting draft. It refuses rules with scripts before reading any BIN.
 
 One immutable Customized Merge initializer owns the exact positive output capacity and blank fill byte
 for an authoring revision. Fill accepts the complete `0x00..0xFF` byte domain and defaults to
 `0x00` only when omitted. UI, CLI, profile compilation, Preview/Build identity, reports, and Saved
-Rule v2 consume that same value.
+Rules v2 and v3 consume that same value.
 
 ### 10.6 Replace experiences
 

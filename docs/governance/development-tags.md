@@ -427,7 +427,7 @@ v1.0.0          stable
 ## `v0.7.3` release gate
 
 > The rule and slot options below belong to the v0.7.3 gate.
-> [In 1.3.0](../architecture/saved-rule-promotion.md#current-implementation-status), General Merge Preview and Build take manual mappings only.
+> [In 1.3.0](../architecture/saved-rule-promotion.md#current-implementation-status), use `customized-merge` for manual mappings and `run` for Saved Rule 3.0 builds.
 
 `v0.7.3` can be merged after the saved-rule validation branch passes review gates:
 
