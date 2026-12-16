@@ -136,12 +136,14 @@ public sealed partial class FirmwareFamilyResolutionDefinition
     /// </summary>
     public FirmwareNvtEndFlagResolution ResolveNvtEndFlag(string mapId)
     {
-        return FirmwareNvtEndFlag.FromStructures(GetStructuresForMap(mapId),
-            _imageMaps.First(map => map.MapId == mapId)) is { } endFlag
-            ? FirmwareNvtEndFlagResolution.Declared(endFlag)
-            : FirmwareNvtEndFlagMigration.LegacyCompatibilityFamilyIds.Contains(FamilyId)
-                ? FirmwareNvtEndFlagResolution.LegacyCompatibility
-                : FirmwareNvtEndFlagResolution.Unresolved;
+        return _imageMaps.First(map => map.MapId == mapId).NvtEndFlagRule is not null
+            ? FirmwareNvtEndFlagResolution.Unresolved
+            : FirmwareNvtEndFlag.FromStructures(GetStructuresForMap(mapId),
+                _imageMaps.First(map => map.MapId == mapId)) is { } endFlag
+                ? FirmwareNvtEndFlagResolution.Declared(endFlag)
+                : FirmwareNvtEndFlagMigration.LegacyCompatibilityFamilyIds.Contains(FamilyId)
+                    ? FirmwareNvtEndFlagResolution.LegacyCompatibility
+                    : FirmwareNvtEndFlagResolution.Unresolved;
     }
 
     /// <summary>Resolves a structure only through metadata sets selected by the candidate map.</summary>

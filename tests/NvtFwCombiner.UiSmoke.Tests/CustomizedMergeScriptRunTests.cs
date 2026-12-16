@@ -1,5 +1,8 @@
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.VisualTree;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using NvtFwCombiner.Application.UserScripts;
@@ -208,8 +211,73 @@ public sealed class CustomizedMergeScriptRunTests
         Assert.Equal<byte>([1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("source.bin")));
     }
 
+    /// <summary>Consent stays visible outside the settings viewport while twelve script details scroll independently.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConsentRemainsVisibleWithTwelveScriptsAndResetsDetailsOnOpen(bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("script-consent-layout");
+        (MainWindowViewModel shell, _) = await CreateAsync(workspace, scriptCount: 12);
+        shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
+            width: 980, height: 640, chinese: chinese);
+        ContentControl container = host.Window.FindControl<ContentControl>("OutputDeliveryConfirmationModalHost")!;
+        container.Content = shell.OutputDelivery;
+        container.IsVisible = true;
+        host.Render();
+        OutputDeliveryConfirmationModal modal = Assert.Single(container.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());
+        ScrollViewer viewport = modal.FindControl<ScrollViewer>("BuildSettingsViewport")!;
+        Control section = modal.FindControl<Control>("ScriptConsentSection")!;
+        CheckBox consent = modal.FindControl<CheckBox>("ScriptConsentToggle")!;
+        Button confirm = modal.FindControl<Button>("ConfirmButton")!;
+        ScrollViewer details = modal.FindControl<ScrollViewer>("ScriptConsentDetails")!;
+        ToggleButton disclosure = modal.FindControl<ToggleButton>("ScriptDetailsDisclosure")!;
+        Assert.DoesNotContain(viewport, section.GetVisualAncestors());
+        Assert.False(disclosure.IsChecked);
+        Assert.False(details.IsEffectivelyVisible);
+        Assert.Equal(12, shell.OutputDelivery.ScriptIdentities.Count);
+        Assert.Equal(chinese ? "允許這次執行 12 支全域腳本（可存取檔案與網路）"
+            : "Allow 12 global script(s) to run for this Build (they can access files and the network)", consent.Content);
+        Assert.False(confirm.IsEnabled);
+
+        disclosure.IsChecked = true;
+        host.Render();
+        Rect surface = host.Bounds(modal.FindControl<Border>("BuildSettingsSurface")!);
+        Assert.True(details.IsEffectivelyVisible);
+        Assert.True(details.Extent.Height > details.Viewport.Height);
+        Assert.True(viewport.Extent.Height > viewport.Viewport.Height);
+        Assert.InRange(details.Bounds.Height, 1, 160);
+        Assert.True(surface.Contains(host.Bounds(consent)));
+        Assert.True(new Rect(host.Window.Bounds.Size).Contains(host.Bounds(consent)));
+        Assert.True(host.Bounds(consent).Bottom <= host.Bounds(confirm).Top);
+        TextBlock label = Assert.Single(consent.GetVisualDescendants().OfType<TextBlock>(), text => Equals(text.Text, consent.Content));
+        Assert.True(host.Bounds(disclosure).Left >= host.Bounds(label).Right);
+        Assert.True(surface.Contains(host.Bounds(label)));
+        Vector settingsOffset = viewport.Offset;
+        details.Offset = new Vector(0, details.Extent.Height);
+        host.Render();
+        Assert.Equal(settingsOffset, viewport.Offset);
+        Vector detailsOffset = details.Offset;
+        viewport.Offset = new Vector(0, viewport.Extent.Height);
+        host.Render();
+        Assert.Equal(detailsOffset, details.Offset);
+        Assert.True(surface.Contains(host.Bounds(consent)));
+        consent.IsChecked = true;
+        Assert.True(confirm.IsEnabled);
+        shell.OutputDelivery.CancelCommand.Execute(null);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        host.Render();
+        Assert.False(disclosure.IsChecked);
+        Assert.False(details.IsEffectivelyVisible);
+        Assert.False(consent.IsChecked);
+        Assert.False(confirm.IsEnabled);
+        shell.OutputDelivery.CancelCommand.Execute(null);
+    }
+
     private static async Task<(MainWindowViewModel Shell, CompositionHostServices Host)> CreateAsync(
-        TempWorkspace workspace, bool configure = true, bool resize = false)
+        TempWorkspace workspace, bool configure = true, bool resize = false, int scriptCount = 1)
     {
         CompositionHostServices host = CompositionHostServices.Create(workspace.PathFor("state"));
         if (configure)
@@ -227,13 +295,19 @@ public sealed class CustomizedMergeScriptRunTests
                 [IO.File]::WriteAllBytes('work.bin', $work)
                 [IO.File]::WriteAllText('{{marker}}', 'ran')
                 """;
-            string path = workspace.Write("example.ps1", Encoding.UTF8.GetBytes(script));
-            UserScriptLibraryResult imported = await host.UserScriptCatalog.ImportAsync(
-                "example.ps1", path, TestContext.Current.CancellationToken);
-            Assert.Null(imported.Failure);
+            List<UserScriptGlobalEntry> entries = [];
+            for (int index = 0; index < scriptCount; index++)
+            {
+                string name = index == 0 ? "example.ps1" : $"example-{index + 1}.ps1";
+                string path = workspace.Write(name, Encoding.UTF8.GetBytes(script));
+                UserScriptLibraryResult imported = await host.UserScriptCatalog.ImportAsync(
+                    name, path, TestContext.Current.CancellationToken);
+                Assert.Null(imported.Failure);
+                entries.Add(new(imported.Identity!));
+            }
             UserScriptCatalogSnapshot snapshot = await SnapshotAsync(host);
             _ = Assert.IsType<UserScriptCatalogResult.Ready>(await host.UserScriptCatalog.SaveGlobalsAsync(
-                new([new(imported.Identity!)], snapshot.Revision), TestContext.Current.CancellationToken));
+                new([.. entries], snapshot.Revision), TestContext.Current.CancellationToken));
         }
         MainWindowViewModel shell = await PresentationTestHost.CreateViewModelAsync(host, TestContext.Current.CancellationToken);
         shell.ShowMergeCommand.Execute(null);

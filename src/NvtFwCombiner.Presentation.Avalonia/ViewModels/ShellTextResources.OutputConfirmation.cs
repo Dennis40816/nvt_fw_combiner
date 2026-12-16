@@ -7,9 +7,11 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ShellTextResources
 {
-    public string ScriptConsentTitle => Get(nameof(ScriptConsentTitle));
     public string ScriptConsentWarning => Get(nameof(ScriptConsentWarning));
-    public string ScriptConsentAccept => Get(nameof(ScriptConsentAccept));
+    internal string FormatScriptConsentSummary(int count)
+    {
+        return Format("ScriptConsentSummary", count);
+    }
 
     internal string FormatScriptOutputLengthWarning(long mappingLength, long outputLength)
     {

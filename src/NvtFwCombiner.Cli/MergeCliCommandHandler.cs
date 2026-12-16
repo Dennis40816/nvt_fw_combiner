@@ -39,12 +39,18 @@ internal static partial class MergeCliCommandHandler
             return UsageError;
         }
 
-        if (!TryCreateGeneralMergeDraft(options, error, out GeneralMergeDraftState? draft))
-        {
-            return UsageError;
-        }
+        return !TryCreateGeneralMergeDraft(options, error, out GeneralMergeDraftState? draft)
+            ? UsageError
+            : await ExecuteDraftAsync(services, scriptPreparation, icId, draft, options, args[0] == "build", rulePath: null,
+                output, error, cancellationToken).ConfigureAwait(false);
+    }
 
-        bool build = args[0] == "build";
+    internal static async Task<int> ExecuteDraftAsync(
+        CliCompositionServices services, IUserScriptRunPreparation scriptPreparation, string icId,
+        GeneralMergeDraftState draft,
+        ParsedCliOptions options, bool build, string? rulePath,
+        TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    {
         UserScriptRunPreparationRequest? scripts = null;
         if (build)
         {
@@ -79,6 +85,10 @@ internal static partial class MergeCliCommandHandler
                 Path.GetFullPath(mapping.Source.Reference),
                 $"input mapping '{mapping.MappingId}'")),
         ];
+        if (rulePath is not null)
+        {
+            protectedPaths.Add(new(ProtectedPathGuard.CombineFullPath(".", rulePath), "input Saved Rule"));
+        }
 
         bool outputIdentityVerified = build && !CliBundleOptions.IsEnabled(options.Values) &&
             CliCompositionRunSupport.EnsureOutputDoesNotAlias(

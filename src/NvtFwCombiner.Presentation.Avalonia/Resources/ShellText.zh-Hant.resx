@@ -3913,12 +3913,15 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="WorkflowUnavailable" xml:space="preserve">
     <value>尚未開放</value>
   </data>
-  <data name="ScriptConsentTitle" xml:space="preserve"><value>本次 Build 的全域 Scripts</value></data>
   <data name="ScriptConsentWarning" xml:space="preserve"><value>這些 scripts 會在 Customized Merge 映射完成後執行，可存取其他檔案、網路及程序。請只同意可信任的程式。本次同意僅適用於這一次 Build。</value></data>
-  <data name="ScriptConsentAccept" xml:space="preserve"><value>我同意本次 Build 執行上述確切版本的 scripts</value></data>
+  <data name="ScriptConsentSummary" xml:space="preserve"><value>允許這次執行 {0} 支全域腳本（可存取檔案與網路）</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>指令碼變更了輸出長度</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>未發布輸出。請重新 Build 並確認長度變更，才能發布指令碼輸出。</value></data>
   <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>全域指令碼將輸出長度從 {0} 位元組（映射輸出）變更為 {1} 位元組。確認後發布此輸出，或取消且不發布任何輸出。</value></data>
   <data name="ScriptRunRefused" xml:space="preserve"><value>全域指令碼未完成</value></data>
   <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>未發布輸出。請檢查指令碼與直譯器設定，再重新 Build 並同意目前版本。</value></data>
+  <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
+  <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
+  <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
+  <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve"><value>此欄位尚無法選取檔案。</value></data>
 </root>

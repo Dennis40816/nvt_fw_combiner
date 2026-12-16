@@ -15,7 +15,7 @@
   </UserControl.Styles>
   <Border x:Name="BuildSettingsSurface" Classes="modalSurface" Width="760" MaxHeight="720" Margin="16" Padding="0"
           HorizontalAlignment="Center" VerticalAlignment="Center">
-    <Grid RowDefinitions="Auto,*,Auto">
+    <Grid RowDefinitions="Auto,*,Auto,Auto">
       <Border Padding="22,18,14,16" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
           <StackPanel Spacing="3">
@@ -38,20 +38,6 @@
                      IsVisible="{Binding IsScriptLengthConfirmation}" Text="{Binding ScriptOutputLengthWarning}"
                      TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
           <StackPanel IsVisible="{Binding !IsScriptLengthConfirmation}">
-          <StackPanel x:Name="ScriptConsentSection" IsVisible="{Binding HasScripts}" Spacing="{DynamicResource NfcSpace8}" Margin="0,12,0,4">
-            <TextBlock Classes="fieldLabel" Text="{Binding Text.ScriptConsentTitle}" />
-            <TextBlock Text="{Binding Text.ScriptConsentWarning}" TextWrapping="Wrap" />
-            <ItemsControl ItemsSource="{Binding ScriptIdentities}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <SelectableTextBlock Text="{Binding}" TextWrapping="Wrap" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <CheckBox x:Name="ScriptConsentToggle" Content="{Binding Text.ScriptConsentAccept}"
-                      AutomationProperties.Name="{Binding Text.ScriptConsentAccept}"
-                      IsChecked="{Binding ScriptsConsented, Mode=TwoWay}" />
-          </StackPanel>
           <Border x:Name="OutputSettingSection" Padding="0,12,0,4">
             <Grid ColumnDefinitions="*,34" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="3">
                 <TextBlock Classes="fieldLabel" FontWeight="SemiBold" Text="{Binding Text.OutputDeliveryOutputLabel}" />
@@ -412,7 +398,44 @@
         </StackPanel>
       </ScrollViewer>
 
-      <Border Grid.Row="2" Padding="22,14" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,1,0,0">
+      <Panel Grid.Row="2" IsVisible="{Binding !IsScriptLengthConfirmation}">
+      <Grid x:Name="ScriptConsentSection" IsVisible="{Binding HasScripts}" Margin="22,8"
+            RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
+        <CheckBox x:Name="ScriptConsentToggle" Content="{Binding ScriptConsentSummary}"
+                  AutomationProperties.Name="{Binding ScriptConsentSummary}"
+                  IsChecked="{Binding ScriptsConsented, Mode=TwoWay}" />
+        <ToggleButton x:Name="ScriptDetailsDisclosure" Grid.Column="1" Classes="inlineDisclosure buildSettingsDisclosure"
+                      Padding="4,2" MinHeight="24" VerticalAlignment="Center"
+                      AutomationProperties.Name="{Binding Text.DetailLabel}"
+                      IsChecked="{Binding AreScriptDetailsExpanded, Mode=TwoWay}">
+          <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
+            <TextBlock Classes="detailText" Text="{Binding Text.DetailLabel}" VerticalAlignment="Center" />
+            <Path Width="10" Height="6" Data="M1 1L5 5L9 1" Fill="Transparent"
+                  IsVisible="{Binding !AreScriptDetailsExpanded}" VerticalAlignment="Center"
+                  Stroke="{DynamicResource NfcTextMutedBrush}" StrokeThickness="1.5" Stretch="Uniform" />
+            <Path Width="10" Height="6" Data="M1 5L5 1L9 5" Fill="Transparent"
+                  IsVisible="{Binding AreScriptDetailsExpanded}" VerticalAlignment="Center"
+                  Stroke="{DynamicResource NfcTextMutedBrush}" StrokeThickness="1.5" Stretch="Uniform" />
+          </StackPanel>
+        </ToggleButton>
+        <ScrollViewer x:Name="ScriptConsentDetails" Grid.Row="1" Grid.ColumnSpan="2" MaxHeight="160" Margin="0,4,0,0"
+                      IsVisible="{Binding AreScriptDetailsExpanded}" Classes="contentScrollSurface"
+                      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="{DynamicResource NfcSpace8}">
+            <TextBlock Text="{Binding Text.ScriptConsentWarning}" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding ScriptIdentities}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <SelectableTextBlock Text="{Binding}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+      </Panel>
+
+      <Border Grid.Row="3" Padding="22,14" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,1,0,0">
         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
           <TextBlock Grid.ColumnSpan="2" Margin="0,0,0,8" Classes="warningText"
                      AutomationProperties.LiveSetting="Assertive" IsVisible="{Binding HasValidationMessage}"

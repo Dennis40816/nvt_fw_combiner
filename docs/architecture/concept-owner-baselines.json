@@ -4,21 +4,11 @@
     "sha256-digest": {
       "description": "Inline SHA-256 digest shape checks, including case variants and length-parameterized hex checks",
       "pattern": "\\bLength\\s*(?:[!=]=\\s*(?:64\\b|length\\b|SHA256\\.HashSizeInBytes\\s*\\*\\s*2\\b)|is\\s+(?:not\\s+)?64\\b|:\\s*64\\b)[^;]*?\\.(?:All|Any|IndexOfAnyExcept)\\s*\\(|\\.(?:All|Any)\\([^;]*?'f'[^;]*?\\bLength\\s*(?:[!=]=|is(?:\\s+not)?)\\s*64\\b|\\bIsValidSha256\\([^;\\r\\n]+\\)\\s*&&\\s*string\\.Equals\\([^;]*?\\.ToLowerInvariant\\(\\)|\\bIsValidSha256\\([^;]*?\\bIsAsciiLetterUpper\\b|\\[[^\\]\\r\\n]*(?:a-f|0-9)[^\\]\\r\\n]*\\]\\{64\\}",
-      "owner": "CanonicalSha256 in NvtFwCombiner.Domain (extend-owner). Keep caller-specific null handling and failures; case variants are not interchangeable. Counts may only shrink.",
+      "owner": "CanonicalSha256 in Domain; ManagedDistributionPayloadIdentity.IsLowerHex in the separate VersionManagement context, with UpdateSourceRegistrySnapshot.IsLowerSha256 as its fixed-width entry. Keep caller-specific null handling and failures; case variants are not interchangeable. Counts may only shrink.",
       "files": {
         "src/NvtFwCombiner.Domain/ImmutableStringSnapshot.cs": 1,
         "src/NvtFwCombiner.Infrastructure/Bundles/PrebuiltProfileCatalogCodec.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/LauncherBootstrapContracts.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedFirstInstallationContracts.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedLauncherEntry.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/UpdateCatalogValidator.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/UpdateSourceRegistry.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionActivationPolicy.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonVersionManagerStateStore.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/LauncherBootstrapRuntime.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedPackageVerifier.cs": 1
+        "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedFirstInstallationContracts.cs": 1
       }
     },
     "sha256": {

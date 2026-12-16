@@ -135,8 +135,8 @@ public static class UpdateCatalogValidator
                 issues.Add(new(UpdateCatalogIssueCode.InvalidPackageSize, versionText));
             }
 
-            bool packageHashValid = IsLowerSha256(entry.PackageSha256);
-            bool manifestHashValid = IsLowerSha256(entry.ReleaseManifestSha256);
+            bool packageHashValid = UpdateSourceRegistrySnapshot.IsLowerSha256(entry.PackageSha256);
+            bool manifestHashValid = UpdateSourceRegistrySnapshot.IsLowerSha256(entry.ReleaseManifestSha256);
             if (!packageHashValid || !manifestHashValid)
             {
                 issues.Add(new(UpdateCatalogIssueCode.InvalidSha256, versionText));
@@ -236,11 +236,5 @@ public static class UpdateCatalogValidator
 
         path = new(value);
         return true;
-    }
-
-    private static bool IsLowerSha256(string? value)
-    {
-        return value is { Length: 64 } &&
-               value.All(static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
     }
 }

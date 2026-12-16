@@ -316,9 +316,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         {
             if (request.Build ||
                 string.IsNullOrWhiteSpace(request.PreviewOutputFileName) ||
-                Path.GetFileName(request.PreviewOutputFileName) !=
-                    request.PreviewOutputFileName ||
-                request.PreviewOutputFileName.IndexOfAny(['/', '\\', ':']) >= 0)
+                FileNameRules.ContainsPathCharacter(request.PreviewOutputFileName))
             {
                 throw new ArgumentException(
                     "A preview output name must be one plain filename and is not valid for Build.",

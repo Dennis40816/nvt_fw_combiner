@@ -42,6 +42,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
 
     private void NotifyScriptLengthConfirmation()
     {
+        AreScriptDetailsExpanded = false;
         OnPropertyChanged(nameof(IsScriptLengthConfirmation));
         OnPropertyChanged(nameof(ScriptOutputLengthWarning));
         OnPropertyChanged(nameof(CanConfirm));

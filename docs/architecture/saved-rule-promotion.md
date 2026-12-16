@@ -2,7 +2,7 @@
 
 This design describes how a reviewed general mapping could become a reusable
 rule. The [current implementation](#current-implementation-status) supports
-document inspection only.
+document inspection and CLI builds from Saved Rule 3.0.
 
 ## Terms
 
@@ -170,8 +170,16 @@ The rule is available only when its compatibility envelope matches the current I
 
 ## Current implementation status
 
-The CLI supports two read-only operations on
-[Saved Rule v2](../contracts/saved-composition-rule-v2.md) documents.
+The CLI supports two read-only operations on Saved Rule documents.
+
+For a [Saved Rule 3.0](../contracts/saved-composition-rule-v3.md) document,
+`saved-rule validate` checks the format, the IC and the copies.
+`saved-rule mappings` also prints one CLI mapping fragment per copy.
+A 3.0 document has no parent binding. For rules with an empty `scripts` array,
+`run <rule.json>` binds each slot with `--slot name=path` and submits the
+resulting draft to the same Customized Merge build.
+
+For a [Saved Rule v2](../contracts/saved-composition-rule-v2.md) document:
 
 - `saved-rule validate <rule.json>` checks the complete schema, exact current
   parent, promotion, slot policy, validation and processor references, initializer
@@ -181,9 +189,9 @@ The CLI supports two read-only operations on
   normalized rows and CLI mapping fragments. It reads no firmware bytes.
 
 Both commands reject v1 with `saved-rule.schema-version.unsupported`.
-They reject a rule for the retired Replace experience with
-`saved-rule.v2.contract-invalid`. The parent must match the current
-bundle, profile, family and map exactly.
+They reject a v2 rule for the retired Replace experience with
+`saved-rule.v2.contract-invalid`. The parent of a v2 rule must match the
+current bundle, profile, family and map exactly.
 
 For Customized Merge Preview or Build, provide `--size`, optional `--fill` and
 one or more `--mapping` arguments. Replace each source placeholder in the

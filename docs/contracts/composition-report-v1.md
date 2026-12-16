@@ -67,7 +67,8 @@ was written. Other workflows retain their present behavior.
 
 ### Saved Rule executing parent (historical reports)
 
-Customized Merge Preview and Build use manual mappings in 1.3.0.
+In 1.3.0, `run` reports bound Saved Rule 3.0 copies exactly like manual
+Customized Merge mappings.
 `GeneralAdmission.SavedRuleId` and `GeneralAdmission.SavedRule` remain null,
 and `GeneralAdmission.ExecutingParent` is omitted. In historical reports,
 `SavedRule.Parent` identifies the recorded parent and an optional

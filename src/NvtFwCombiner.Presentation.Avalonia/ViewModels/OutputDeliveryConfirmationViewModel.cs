@@ -114,6 +114,11 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     public bool IsBundleDestinationValid { get; private set; }
 
     public bool HasScripts => _request?.Scripts is not null;
+    public string ScriptConsentSummary => Text.FormatScriptConsentSummary(_request?.Scripts?.Confirmations.Length ?? 0);
+
+    [ObservableProperty]
+    public partial bool AreScriptDetailsExpanded { get; set; }
+
     public IReadOnlyList<string> ScriptIdentities => _request?.Scripts is { } scripts
         ? [.. scripts.Confirmations.Select(static item => $"{item.Subject} · SHA-256: {item.Sha256}")] : [];
 
@@ -165,8 +170,10 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             previousDelivery.SourceRange == nextDelivery.SourceRange && !AdditionalOutputFileNameUsesAutomaticName;
         _request = request;
         ScriptsConsented = false;
+        AreScriptDetailsExpanded = false;
         OnPropertyChanged(nameof(HasScripts));
         OnPropertyChanged(nameof(ScriptIdentities));
+        OnPropertyChanged(nameof(ScriptConsentSummary));
         VendorOptions.Open();
         AreSourcesExpanded = false;
         IsBundleDestinationEditing = false;
@@ -319,6 +326,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         VendorOptions.Refresh();
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(ScriptOutputLengthWarning));
+        OnPropertyChanged(nameof(ScriptConsentSummary));
         OnPropertyChanged(nameof(SourcesSummary));
         NotifySummary();
         _ = RefreshValidation();

@@ -24,7 +24,8 @@ public sealed class FirmwareImageMap
         IEnumerable<FirmwareMapFactBinding<FirmwareRegionSet>> regionSetBindings,
         IEnumerable<FirmwareMapFactBinding<FirmwareMetadataSet>> metadataSetBindings,
         IEnumerable<string> evidenceRefs,
-        FirmwareAddressedRange? tpReadArea = null)
+        FirmwareAddressedRange? tpReadArea = null,
+        FirmwareNvtEndFlagRule? nvtEndFlagRule = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(mapId);
         ArgumentException.ThrowIfNullOrWhiteSpace(addressSpaceId);
@@ -55,6 +56,7 @@ public sealed class FirmwareImageMap
             (tpReadArea.AddressSpaceId != addressSpaceId || tpReadArea.Range.EndExclusive > Geometry.CapacityBytes),
             "The TP read area must lie inside the map's named address space.", nameof(tpReadArea));
         TpReadArea = tpReadArea;
+        NvtEndFlagRule = nvtEndFlagRule;
         string[] evidenceRefsSnapshot = ImmutableStringSnapshot.Create(
             evidenceRefs,
             nameof(evidenceRefs),
@@ -70,6 +72,7 @@ public sealed class FirmwareImageMap
         MetadataSetBindings = Array.AsReadOnly(_metadataSetBindings);
         RegionSets = Array.AsReadOnly(regionSetsSnapshot);
         EvidenceRefs = Array.AsReadOnly(evidenceRefsSnapshot);
+        nvtEndFlagRule?.Validate(this, structuresById);
     }
 
     /// <summary>Physical geometry independent of family, bundle and profile identity.</summary>
@@ -77,6 +80,8 @@ public sealed class FirmwareImageMap
 
     /// <summary>Artifact-local TP search authority, independent of physical write constraints.</summary>
     internal FirmwareAddressedRange? TpReadArea { get; }
+
+    internal FirmwareNvtEndFlagRule? NvtEndFlagRule { get; }
 
     /// <summary>Stable canonical image-map identifier.</summary>
     public string MapId { get; }

@@ -154,7 +154,7 @@ public sealed class JsonVersionManagerStateStore :
             if (admission is null ||
                 !ManagedAppVersion.TryParse(admission.Version, out ManagedAppVersion version) ||
                 string.IsNullOrWhiteSpace(admission.AdmissionIdentity) ||
-                !IsLowerSha256(admission.ReleaseManifestSha256))
+                !UpdateSourceRegistrySnapshot.IsLowerSha256(admission.ReleaseManifestSha256))
             {
                 return null;
             }
@@ -194,7 +194,7 @@ public sealed class JsonVersionManagerStateStore :
                 mutationDocument.Admission is not { } admissionDocument ||
                 !ManagedAppVersion.TryParse(admissionDocument.Version, out ManagedAppVersion mutationVersion) ||
                 string.IsNullOrWhiteSpace(admissionDocument.AdmissionIdentity) ||
-                !IsLowerSha256(admissionDocument.ReleaseManifestSha256))
+                !UpdateSourceRegistrySnapshot.IsLowerSha256(admissionDocument.ReleaseManifestSha256))
             {
                 return null;
             }
@@ -354,12 +354,6 @@ public sealed class JsonVersionManagerStateStore :
         }
         version = null;
         return false;
-    }
-
-    private static bool IsLowerSha256(string? value)
-    {
-        return value is { Length: 64 } &&
-               value.All(static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
     }
 
     private static VersionManagerStateLoadResult Failure(VersionManagerStateLoadIssue issue)

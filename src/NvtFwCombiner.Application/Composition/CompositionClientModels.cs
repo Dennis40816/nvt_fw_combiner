@@ -276,7 +276,17 @@ public sealed record CtrlRamInspectionDisplay(
     string NumberToken,
     IReadOnlyList<CtrlRamRegion> Regions,
     IReadOnlyList<ReplaceInputSlot> InputSlots,
-    string? Issue = null);
+    string? Issue = null)
+{
+    /// <summary>Declared Initial Code geometry for an unavailable, display-only input card.</summary>
+    public CtrlRamLayoutSlotRegion? InitialCodeRegion { get; init; }
+
+    /// <summary>Declared LDC geometry, including regions unavailable at the selected topology.</summary>
+    public CtrlRamLayoutSlotRegion? LdcRegion { get; init; }
+}
+
+/// <summary>One declared flash-map region shown as a display-only input card.</summary>
+public sealed record CtrlRamLayoutSlotRegion(string RegionId, ByteRange Range);
 
 /// <summary>One named firmware projection requested from a shared distinct-path read batch.</summary>
 public sealed record FirmwareInspectionSnapshotInput(

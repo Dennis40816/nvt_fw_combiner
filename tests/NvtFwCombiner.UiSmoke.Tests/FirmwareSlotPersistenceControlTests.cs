@@ -116,7 +116,7 @@ public sealed class FirmwareSlotPersistenceControlTests
             Assert.True(shell.Replace.IsCtrlRamReplaceModeSelected);
             FirmwareSlotCard[] cards = [.. window.GetVisualDescendants().OfType<FirmwareSlotCard>()
                 .Where(card => card.IsEffectivelyVisible)];
-            Assert.Equal(shell.Replace.ReplaceSlots.Count, cards.Length);
+            Assert.Equal(shell.Replace.ReplaceSlots.Count + shell.Replace.ReplaceLayoutSlots.Count, cards.Length);
             Assert.NotEmpty(cards);
             Assert.All(cards, card => AssertInputColumn(card, window));
         }
