@@ -11,7 +11,7 @@ public sealed partial class ProjectDependencyTests
         "Json.More.Net 2.2.0",
         "JsonPointer.Net 6.0.1",
         "JsonSchema.Net 8.0.5",
-        "Nvt.Core 0.9.15",
+        "Nvt.Core 0.9.16",
     ];
 
     private static readonly string[] AvaloniaPackages =
@@ -97,7 +97,7 @@ public sealed partial class ProjectDependencyTests
             "Bootstrap" or "LauncherBootstrap" => BootstrapPackages,
             "DistributionLauncher" => [.. BootstrapPackages, .. AvaloniaPackages],
             "Desktop" => [.. BootstrapPackages, .. AvaloniaPackages,
-                "CommunityToolkit.Mvvm 8.4.2", "Nvt.Core.Avalonia 0.9.15"],
+                "CommunityToolkit.Mvvm 8.4.2", "Nvt.Core.Avalonia 0.9.16"],
             _ => throw new ArgumentOutOfRangeException(nameof(host)),
         };
         string projectDirectory = Path.Combine(FindRepositoryRoot().FullName, "src", $"NvtFwCombiner.{host}");

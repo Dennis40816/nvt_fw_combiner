@@ -4,9 +4,9 @@
     "net10.0": {
       "Nvt.Core": {
         "type": "Direct",
-        "requested": "[0.9.15, 0.9.15]",
-        "resolved": "0.9.15",
-        "contentHash": "BQCxaX1jdBzO9RX+XPLxIV2qnT3Kd3XDi+SdTG7LvYqL3r+LZYJpjDLlGYxGEwWJsHILwNVaEswksBT90rBvBQ=="
+        "requested": "[0.9.16, 0.9.16]",
+        "resolved": "0.9.16",
+        "contentHash": "TzZH7WelGoITFey83rf6PtL9vXZUvw3IjEUQn6sQYe/4jNKioQIeeskX8q7OfsnJjdqrdGruC4tYv8mwMTtlCg=="
       }
     },
     "net10.0/win-x64": {}
