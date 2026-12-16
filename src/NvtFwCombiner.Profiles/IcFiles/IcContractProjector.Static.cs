@@ -34,10 +34,18 @@ internal static partial class IcContractProjector
                 : new IcFileResult<IcPhysicalMapCompilationContext>.Success(new IcPhysicalMapCompilationContext(
                     identity, selection.Plan.Kind, facts.ImageMap.MapId, geometry, [], facts.TopologySelection,
                     topologyRequirement: facts.ImageMap.Applicability.TopologyRequirement,
-                    nvtEndFlagResolution: facts.NvtEndFlagResolution, resolvedMetadataStructures: facts.ResolvedMetadataStructures,
+                    nvtEndFlagResolution: ProjectNvtEndFlagResolution(facts), resolvedMetadataStructures: facts.ResolvedMetadataStructures,
                     displayName: facts.DisplayName, metadataMap: ExtendDeclaredMetadataMap(
                         selection, facts.ImageMap, identity.MemberId, metadataStructureIds)));
         });
+    }
+
+    private static FirmwareNvtEndFlagResolution? ProjectNvtEndFlagResolution(
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? facts)
+    {
+        // A validated rule stays on MetadataMap; its position needs captured bytes.
+        return facts is { ImageMap.NvtEndFlagRule: not null, ArtifactIdentities.Count: 0 }
+            ? null : facts?.NvtEndFlagResolution;
     }
 
     private static FirmwareImageMap ExtendDeclaredMetadataMap(IcRuleSelection selection,

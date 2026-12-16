@@ -68,18 +68,19 @@ internal sealed partial class BuiltInFirmwareInspection
     {
         metadata = default;
         return projection.IsKnownIcId(icId) &&
-            FirmwareConfigMetadataReader.TryReadBackup(image, ResolveCtrlRamBaseNvtEndFlag(firmwareSource, icId),
+            FirmwareConfigMetadataReader.TryReadBackup(image, ResolveCtrlRamBaseNvtEndFlag(firmwareSource, icId, image),
                 out metadata, out _);
     }
 
     /// <summary>
-    /// NVT-END-FLAG-1113-01: a Base is read before a map is selected, so its declaration is the one every CtrlRAM
-    /// Replace map of the IC resolves to (NT51950/NT51951: flash [0x36FFC,0x37000)); an IC without CtrlRAM maps, or
+    /// NVT-END-FLAG-1113-01: before selecting an execution map, resolve every CtrlRAM Replace map of the IC
+    /// against the Base bytes and require agreement (NT51950/NT51951: flash [0x36FFC,0x37000)); an IC without maps, or
     /// whose maps disagree or fail to resolve, is unresolved and its Base FWConfig is unreadable.
     /// </summary>
-    internal static FirmwareNvtEndFlagResolution ResolveCtrlRamBaseNvtEndFlag(IBuiltInFirmwareSource firmwareSource, string icId)
+    internal static FirmwareNvtEndFlagResolution ResolveCtrlRamBaseNvtEndFlag(
+        IBuiltInFirmwareSource firmwareSource, string icId, ReadOnlySpan<byte> baseBytes)
     {
-        return firmwareSource.ReadCtrlRamBaseNvtEndFlag(icId).Require();
+        return firmwareSource.ReadCtrlRamBaseNvtEndFlag(icId, baseBytes).Require();
     }
 
     internal static LegacyCombinerPostbuildProfile? ResolveDeclaredPostbuildProfileForDisplay(

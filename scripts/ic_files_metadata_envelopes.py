@@ -30,8 +30,62 @@ _END_FLAG_READ_REVISIONS = {
     ("nt51951-ctrlram-replace", "0.6.2"): (0x37000, 0xA000),
 }
 
+_COUNT_DERIVED_READ_REVISIONS = {
+    ("nt51929-nt51932", "1.2.2"),
+    ("nt51929-ctrlram-replace", "0.5.1"),
+    ("nt51932-ctrlram-replace", "0.4.1"),
+}
+
+
+def _count_derived_read_revision(retained: dict) -> dict:
+    """Bind the existing after-last-dlm owner; no firmware arithmetic lives here."""
+    expected = copy.deepcopy(retained)
+    standard = retained["familyId"] == "nt51929-nt51932"
+    artifact = "tp-input" if standard else "reference-base"
+    region = "tp-code" if standard else "flash-image"
+    header = "type-ab-tp-flash-header"
+    if standard:
+        definition = next(s for m in expected["metadataSets"] for s in m["structures"]
+                          if s["structureId"] == header)
+        for field in definition["tpFlashHeader"]["fieldSemantics"]:
+            if field["fieldId"] in ("dlm-start-address-in-bin", "dlm-diff-start-address-in-bin"):
+                field["storedAddress"]["addressSpaceId"] = "flash"
+    structures = [{
+        "structureId": "nvt-source-count", "artifactBindingId": artifact, "length": 24,
+        "locator": {"kind": "absolute-range", "range": {
+            "addressSpaceId": "flash", "start": 0x1F200, "length": 24},
+            "allowedResultRegionId": region},
+        "fields": [{"fieldId": "chip-count", "offset": 23, "widthBytes": 1,
+                    "encoding": "unsigned-integer", "byteOrder": "little"}], "assertions": [],
+    }]
+    if not standard:
+        structures.append({
+            "structureId": header, "artifactBindingId": artifact,
+            "locator": {"kind": "absolute-range", "range": {
+                "addressSpaceId": "flash", "start": 0x7100, "length": 256},
+                "allowedResultRegionId": region},
+            "definitionReference": {"familyId": "nt51929-nt51932", "familyVersion": "1.2.2",
+                "familyContentHash": "19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c",
+                "structureId": header},
+        })
+    expected["metadataSets"].append({"metadataSetId": "nvt-end-flag-inputs",
+        "structures": structures, "evidenceRefs": retained["evidenceRefs"]})
+    rule = {"kind": "after-last-dlm", "headerStructureId": header,
+        "dlmStartFieldId": "dlm-start-address-in-bin", "dlmSizeFieldId": "dlm-size",
+        "diffStartFieldId": "dlm-diff-start-address-in-bin", "diffSizeFieldId": "dlm-diff-size",
+        "chipCountStructureId": "nvt-source-count", "chipCountFieldId": "chip-count"}
+    for image_map in expected["imageMaps"]:
+        if standard and "nt51929-nt51932-type-ab-tp-flash-header" not in image_map["metadataSetIds"]:
+            image_map["metadataSetIds"].insert(0, "nt51929-nt51932-type-ab-tp-flash-header")
+        image_map["metadataSetIds"].append("nvt-end-flag-inputs")
+        image_map["tpReadArea"] = {"addressSpaceId": "flash", "start": 0x7000, "length": 0x39000}
+        image_map["nvtEndFlagRule"] = copy.deepcopy(rule)
+    return expected
+
 
 def _expected_read_revision(retained: dict) -> dict:
+    if (retained["familyId"], retained["familyVersion"]) in _COUNT_DERIVED_READ_REVISIONS:
+        return _count_derived_read_revision(retained)
     revision = _END_FLAG_READ_REVISIONS.get((retained["familyId"], retained["familyVersion"]))
     if revision is None:
         return retained

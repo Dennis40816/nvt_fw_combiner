@@ -49,14 +49,13 @@ public sealed class FirmwareNvtEndFlagRuleTests
 
     /// <summary>Hand-calculated ends pin 4K alignment and full slave stride, including the single-IC DLM route.</summary>
     [Theory]
-    [InlineData("dlm-end", 0x2000, 0x1000, 1, 0x3000)]
-    [InlineData("dlm-end", 0x2000, 0x1001, 1, 0x4000)]
-    [InlineData("diff-dlm-end", 0x2000, 0x1000, 1, 0x3000)]
-    [InlineData("diff-dlm-end", 0x2000, 0x1000, 2, 0x6000)]
-    [InlineData("diff-dlm-end", 0x2000, 0x1000, 3, 0x7000)]
-    public void HeaderRuleSharesTheResolvedPosition(string kind, uint dlmStart, uint dlmSize, byte count, int expectedBackup)
+    [InlineData(0x2000, 0x1000, 1, 0x3000)]
+    [InlineData(0x2000, 0x1001, 1, 0x4000)]
+    [InlineData(0x2000, 0x1000, 2, 0x6000)]
+    [InlineData(0x2000, 0x1000, 3, 0x7000)]
+    public void HeaderRuleSharesTheResolvedPosition(uint dlmStart, uint dlmSize, byte count, int expectedBackup)
     {
-        FirmwareFamilyResolutionDefinition family = Family(kind);
+        FirmwareFamilyResolutionDefinition family = Family();
         byte[] image = Image(dlmStart, dlmSize, count);
         WriteBackup(image, expectedBackup);
         FirmwareMapResolutionInputs inputs = Inputs(image);
@@ -107,7 +106,7 @@ public sealed class FirmwareNvtEndFlagRuleTests
     [Fact]
     public void BanksResolveIndependently()
     {
-        FirmwareFamilyResolutionDefinition family = Family("dlm-end");
+        FirmwareFamilyResolutionDefinition family = Family();
         byte[] a = Image(0x2000, 0x1000, 1);
         byte[] b = Image(0x2000, 0x2000, 1);
         WriteBackup(a, 0x3000);
@@ -142,7 +141,7 @@ public sealed class FirmwareNvtEndFlagRuleTests
     [Fact]
     public void BackupReadersShareOneResolvedEndFlag()
     {
-        FirmwareFamilyDocument document = IcMetadataEnvelopeAdmission.ReadFamily(Json("dlm-end"), new SourceMark(1, 1));
+        FirmwareFamilyDocument document = IcMetadataEnvelopeAdmission.ReadFamily(Json(), new SourceMark(1, 1));
         FirmwareMetadataSetDocument set = Assert.Single(document.MetadataSets);
         FirmwareMetadataStructureDocument backup = set.Structures[1];
         document = document with { MetadataSets = [set with { Structures = [.. set.Structures, backup with { StructureId = "backup-copy" }] }] };
@@ -159,8 +158,8 @@ public sealed class FirmwareNvtEndFlagRuleTests
 
     /// <summary>Invalid declarations fail normalization, including a count that would depend on unlocated Backup.</summary>
     [Theory]
-    [InlineData("diff-dlm-end", "\"chipCountStructureId\":\"header\"", "\"chipCountStructureId\":\"backup\"")]
-    [InlineData("diff-dlm-end", "\"diffSizeFieldId\":\"diff-size\"", "\"diffSizeFieldId\":\"missing\"")]
+    [InlineData("after-last-dlm", "\"chipCountStructureId\":\"header\"", "\"chipCountStructureId\":\"backup\"")]
+    [InlineData("after-last-dlm", "\"diffSizeFieldId\":\"diff-size\"", "\"diffSizeFieldId\":\"missing\"")]
     [InlineData("unknown", "\"dlmStartFieldId\":\"dlm-start\"", "\"dlmStartFieldId\":\"dlm-start\"")]
     public void InvalidDeclarationIsRejected(string kind, string before, string after)
     {
@@ -170,18 +169,16 @@ public sealed class FirmwareNvtEndFlagRuleTests
         _ = Assert.Throws<FirmwareFamilyNormalizationException>(() => FirmwareFamilyResolutionNormalizer.Normalize(document, Hash));
     }
 
-    private static FirmwareFamilyResolutionDefinition Family(string kind = "diff-dlm-end")
+    private static FirmwareFamilyResolutionDefinition Family()
     {
         return FirmwareFamilyResolutionNormalizer.Normalize(
-            IcMetadataEnvelopeAdmission.ReadFamily(Json(kind), new SourceMark(1, 1)), Hash);
+            IcMetadataEnvelopeAdmission.ReadFamily(Json(), new SourceMark(1, 1)), Hash);
     }
 
-    private static string Json(string kind)
+    private static string Json(string kind = "after-last-dlm")
     {
-        string diff = kind == "dlm-end" ? "" : """
-            ,"diffStartFieldId":"diff-start","diffSizeFieldId":"diff-size","chipCountStructureId":"header","chipCountFieldId":"count"
-            """;
-        string rule = "{\"kind\":\"" + kind + "\",\"headerStructureId\":\"header\",\"dlmStartFieldId\":\"dlm-start\",\"dlmSizeFieldId\":\"dlm-size\"" + diff + "}";
+        string rule = "{\"kind\":\"" + kind + "\",\"headerStructureId\":\"header\",\"dlmStartFieldId\":\"dlm-start\",\"dlmSizeFieldId\":\"dlm-size\"" +
+            ",\"diffStartFieldId\":\"diff-start\",\"diffSizeFieldId\":\"diff-size\",\"chipCountStructureId\":\"header\",\"chipCountFieldId\":\"count\"}";
         return Document.Replace("RULE", rule, StringComparison.Ordinal);
     }
 

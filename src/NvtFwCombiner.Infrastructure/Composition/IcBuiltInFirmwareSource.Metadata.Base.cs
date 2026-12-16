@@ -9,7 +9,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class IcBuiltInFirmwareSource
 {
-    public BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> ReadCtrlRamBaseNvtEndFlag(string icId)
+    public BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> ReadCtrlRamBaseNvtEndFlag(string icId, ReadOnlySpan<byte> baseBytes)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
@@ -38,7 +38,22 @@ internal sealed partial class IcBuiltInFirmwareSource
                 {
                     return new BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Refused(physicalRefused.Refusal);
                 }
-                resolutions.Add(physical.Require().NvtEndFlagResolution);
+                FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap facts = physical.Require();
+                FirmwareNvtEndFlagResolution resolution = facts.NvtEndFlagResolution;
+                if (facts.ImageMap.NvtEndFlagRule is { } rule && !baseBytes.IsEmpty)
+                {
+                    FirmwareFamilyResolutionDefinition family = ReadMetadataFamilies().Require().First(item =>
+                        item.Family.FamilyId == facts.FamilyId && item.Family.FamilyVersion == facts.FamilyVersion &&
+                        item.Family.FamilyContentHash == facts.FamilyContentHash).Family;
+                    FirmwareMetadataStructure header = family.GetStructuresForMap(facts.ImageMap.MapId)
+                        .First(structure => structure.StructureId == rule.HeaderStructureId);
+                    FirmwareArtifactPayload artifact = new(header.ArtifactBindingId, baseBytes);
+                    FirmwareMapResolutionInputs inputs = new(ic, ExperienceIds.CtrlRamReplace,
+                        facts.CapacityBytes, facts.TopologySelection, [artifact]);
+                    resolution = FirmwareNvtEndFlag.FromRule(facts.ImageMap, artifact,
+                        structure => family.ResolveMetadataStructure(facts.ImageMap.MapId, structure.StructureId, inputs));
+                }
+                resolutions.Add(resolution);
             }
         }
         return new BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Available(

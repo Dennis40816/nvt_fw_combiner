@@ -246,10 +246,10 @@ public sealed record FirmwareNvtEndFlagRuleDocument(
     string HeaderStructureId,
     string DlmStartFieldId,
     string DlmSizeFieldId,
-    string? DiffStartFieldId = null,
-    string? DiffSizeFieldId = null,
-    string? ChipCountStructureId = null,
-    string? ChipCountFieldId = null);
+    string DiffStartFieldId,
+    string DiffSizeFieldId,
+    string ChipCountStructureId,
+    string ChipCountFieldId);
 
 /// <summary>DTO for applicability attached to one fact-scoped alias.</summary>
 /// <param name="ModeIds">Accepted firmware modes.</param>

@@ -35,7 +35,7 @@ public sealed partial class IcRuleRouteComparisonTests
             moved[bankStart + 0x34000] = 0x27;
             moved[bankStart + 0x34001] = 0xD8;
             moved[bankStart + 0x34017] = 1;
-            FirmwareNvtEndFlagResolution resolution = Comparison.Products.DynamicSource.ReadCtrlRamBaseNvtEndFlag("NT51950").Require();
+            FirmwareNvtEndFlagResolution resolution = Comparison.Products.DynamicSource.ReadCtrlRamBaseNvtEndFlag("NT51950", moved).Require();
             Assert.Equal(0x34FFC, FirmwareNvtEndFlag.Locate(moved.AsSpan(bankStart, 0x40000), resolution,
                 out int count, out bool fallback));
             Assert.True(fallback);

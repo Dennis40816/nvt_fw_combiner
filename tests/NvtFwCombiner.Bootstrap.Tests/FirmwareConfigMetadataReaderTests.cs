@@ -252,13 +252,13 @@ public sealed class FirmwareConfigMetadataReaderTests
     [Theory]
     [InlineData("51923", false, "nt51923-gen-flash")]
     [InlineData("51927", false, "nt51927-gen-flash")]
-    [InlineData("51929", true, "nt51929-gen-flash")]
+    [InlineData("51929", false, "nt51929-gen-flash")]
     public void MigratedAndPendingLayoutsKeepTheirDeclaredReadPolicy(string ic, bool usesCompatibility, string caseId)
     {
         ArgumentNullException.ThrowIfNull(ic);
         byte[] image = File.ReadAllBytes(
             CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: caseId));
-        FirmwareNvtEndFlagResolution legacy = BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), $"NT{ic}");
+        FirmwareNvtEndFlagResolution legacy = BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), $"NT{ic}", image);
         Assert.Equal(usesCompatibility, legacy.UsesLegacyCompatibilityRead);
 
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, legacy, out FirmwareConfigMetadata viaResolution,

@@ -176,7 +176,7 @@
   uses: ["definitions/initial-code-version.yaml", "parts/nt51927.dp-code.yaml", "parts/nt51927.tp-code.yaml", "parts/nt51928.facts.yaml", "rules/ctrlram-replace.nt51928.yaml", "rules/customized-merge.yaml", "rules/standard-merge.yaml"]
 -
   path: "ic/nt51929.yaml"
-  sha256: "d84879e29c4c806e841c10766b24fa5fb465558832f37f1ea6baddeec9911f41"
+  sha256: "ec59b22cfc2f4ba393a27da14d0391cb53ff5ecba19ecacb3b2ae575228b4d5b"
   uses: ["definitions/initial-code-version.yaml", "parts/nt51929.facts.yaml", "rules/ab-merge.nt51929.yaml", "rules/ab-replace.nt51929.yaml", "rules/ctrlram-replace.nt51929.yaml", "rules/customized-merge.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51950.yaml"

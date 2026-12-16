@@ -182,9 +182,9 @@ public sealed partial class CtrlRamBlockingLocationTests
             return _source.ReadExternalInvocation(processorId);
         }
 
-        public BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> ReadCtrlRamBaseNvtEndFlag(string icId)
+        public BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> ReadCtrlRamBaseNvtEndFlag(string icId, ReadOnlySpan<byte> baseBytes)
         {
-            return _source.ReadCtrlRamBaseNvtEndFlag(icId);
+            return _source.ReadCtrlRamBaseNvtEndFlag(icId, baseBytes);
         }
 
         public BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition> ResolveMetadataDefinition(

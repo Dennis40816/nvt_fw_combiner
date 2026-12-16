@@ -108,7 +108,7 @@ public sealed class IcBuiltInFirmwareSourceRefusalTests
         BuiltInFirmwareSourceRefusal second = Assert.IsType<
             BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings>.Refused>(source.CreateCatalogBindings()).Refusal;
         BuiltInFirmwareSourceRefusal inspection = Assert.IsType<
-            BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Refused>(source.ReadCtrlRamBaseNvtEndFlag("NT51926")).Refusal;
+            BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Refused>(source.ReadCtrlRamBaseNvtEndFlag("NT51926", [])).Refusal;
 
         Assert.Equal(new BuiltInFirmwareSourceRefusal(BuiltInFirmwareSourceRefusalKind.CaptureRejected,
             "EmbeddedIcTree.Capture", CaptureRefusal: new BuiltInIcTreeRefusal(

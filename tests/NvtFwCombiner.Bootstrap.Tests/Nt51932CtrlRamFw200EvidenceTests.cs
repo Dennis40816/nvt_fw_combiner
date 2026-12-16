@@ -5,6 +5,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -28,6 +29,19 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
     private const int HeaderCopyLength = 0x200;
     private const int DiffStart = 0x2D100;
     private const int DiffLength = 0x8C00;
+
+    /// <summary>The real cascade-3 Base resolves its declared rule at the certified marker position.</summary>
+    [Fact]
+    public void BaseResolvesDeclaredEndFlagFromOwnerFixture()
+    {
+        OwnerCase evidence = ReadOwnerCase();
+
+        FirmwareNvtEndFlagResolution resolution = CompositionHostServices.CreateBuiltInFirmwareSource()
+            .ReadCtrlRamBaseNvtEndFlag("NT51932", evidence.Expected.Bytes).Require();
+
+        Assert.True(resolution.Succeeded);
+        Assert.Equal(0x30FFC, Assert.IsType<FirmwareNvtEndFlag>(resolution.EndFlag).Position.Range.Start);
+    }
 
     /// <summary>Locks the exact Standard Merge reconstruction and metadata admission facts.</summary>
     [Fact]
@@ -190,6 +204,7 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
         using var workspace = TempWorkspace.Create("nfc-nt51932-fw200-negative-route");
         string referencePath = workspace.PathFor("reference.bin");
         byte[] reference = [.. evidence.Expected.Bytes];
+        MoveBackupForChipCount(reference, chipCount);
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference, out FirmwareConfigMetadata metadata));
         int start = checked((int)metadata.StructureStart);
         reference[start + FirmwareConfigLayout.CommonFwMajorVersionOffset] = major;
@@ -242,8 +257,7 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
         using var workspace = TempWorkspace.Create("nfc-nt51932-fw1x-single-route");
         string referencePath = workspace.PathFor("single-reference.bin");
         byte[] reference = [.. evidence.Expected.Bytes];
-        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference, out FirmwareConfigMetadata metadata));
-        reference[checked((int)metadata.StructureStart) + FirmwareConfigLayout.ChipNumberOffset] = 1;
+        MoveBackupForChipCount(reference, 1);
         File.WriteAllBytes(referencePath, reference);
         Dictionary<string, string> slotPaths = CreateSlotPaths(evidence, referencePath);
         Assert.True(slotPaths.Remove("replace-ctrlram-diff"));
@@ -456,6 +470,18 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
             ["replace-ctrlram-diff"] = evidence.Require("DiffDLM.bin").Path,
             ["replace-ctrlram-vn"] = evidence.Require("VN_Ctrlram.bin").Path,
         };
+    }
+
+    private static void MoveBackupForChipCount(byte[] reference, byte chipCount)
+    {
+        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference, out FirmwareConfigMetadata metadata));
+        int oldStart = checked((int)metadata.StructureStart);
+        int start = chipCount switch { 1 => 0x2E000, 2 => 0x2F000, _ => oldStart };
+        byte[] backup = reference.AsSpan(oldStart, 0x1000).ToArray();
+        reference.AsSpan(oldStart, 0x1000).Clear();
+        backup.CopyTo(reference.AsSpan(start));
+        reference[start + FirmwareConfigLayout.ChipNumberOffset] = chipCount;
+        reference[0x1F200 + FirmwareConfigLayout.ChipNumberOffset] = chipCount;
     }
 
     private static OwnerCase ReadOwnerCase()

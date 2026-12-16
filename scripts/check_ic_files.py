@@ -2499,6 +2499,18 @@ def family_schemas():
     full["$defs"]["applicability"]["properties"]["commonFirmwareVersionFrom"] = (
         common["$defs"]["applicability"]["properties"]["commonFirmwareVersionFrom"])
     full["$defs"]["imageMap"]["properties"]["tpReadArea"] = {"$ref": "#/$defs/addressedRange"}
+    full["$defs"]["imageMap"]["properties"]["nvtEndFlagRule"] = {
+        "type": "object",
+        "properties": {
+            "kind": {"const": "after-last-dlm"},
+            **{name: {"type": "string", "minLength": 1} for name in (
+                "headerStructureId", "dlmStartFieldId", "dlmSizeFieldId",
+                "diffStartFieldId", "diffSizeFieldId", "chipCountStructureId", "chipCountFieldId")},
+        },
+        "required": ["kind", "headerStructureId", "dlmStartFieldId", "dlmSizeFieldId",
+                     "diffStartFieldId", "diffSizeFieldId", "chipCountStructureId", "chipCountFieldId"],
+        "additionalProperties": False,
+    }
     return {s["properties"]["schemaVersion"]["const"]: s for s in (full, ab)}
 
 

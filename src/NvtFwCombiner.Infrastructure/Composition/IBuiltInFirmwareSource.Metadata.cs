@@ -10,7 +10,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal partial interface IBuiltInFirmwareSource
 {
-    BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> ReadCtrlRamBaseNvtEndFlag(string icId);
+    BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> ReadCtrlRamBaseNvtEndFlag(string icId, ReadOnlySpan<byte> baseBytes);
 
     BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition> ResolveMetadataDefinition(
         FirmwareMetadataStructureDefinitionReferenceDocument reference);
