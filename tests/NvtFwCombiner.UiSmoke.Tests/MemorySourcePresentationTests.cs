@@ -83,7 +83,7 @@ public sealed class MemorySourcePresentationTests
         Assert.Contains(text.MemoryTargetAddressLabel, visible);
         Assert.Contains("0x37000-0x37FFF", visible);
         Assert.Contains("0x1000 (4 KiB)", visible);
-        Assert.Contains(chinese ? "來源" : "Source", visible);
+        Assert.Contains(chinese ? "來源" : "From", visible);
         Assert.Contains("DP BIN", visible);
         Assert.Contains(segment.CompactDetail, visible);
 

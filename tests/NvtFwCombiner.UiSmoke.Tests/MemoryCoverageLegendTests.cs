@@ -166,6 +166,9 @@ public sealed class MemoryCoverageLegendTests
             OutputLayoutPanelModel originalModel = mergeHost.Model;
             Assert.Equal(originalModel.Segments.Where(static segment => segment.IsPrimaryContent).OrderBy(static segment => segment.RangeStart),
                 originalModel.Rows.SelectMany(static row => row.Members)
+                    // brief-ui-mlab.md, Look 11: unmapped regions are hatched, not clickable and not listed as rows.
+                    .Concat(mergeHost.Panel.FindControl<Canvas>("LayoutBar")!.Children.Select(static block => (MemoryCoverageSegmentViewModel)block.DataContext!)
+                        .Where(static segment => segment.ContentRole == MemoryContentRole.Unmapped))
                     .SelectMany(static segment => segment.DisplayParts.Count > 0 ? segment.DisplayParts : [segment]).Where(static segment => segment.IsPrimaryContent).OrderBy(static segment => segment.RangeStart));
             Assert.False(mergeHost.Inline.IsVisible);
             Assert.All(OutputLayoutPanelTestHost.LinesOf(mergeHost.Panel), line => Assert.NotEmpty(AutomationProperties.GetName(line)!));
@@ -193,6 +196,8 @@ public sealed class MemoryCoverageLegendTests
             mergeHost.Render();
             Assert.Equal(mergeHost.Model.Segments.Where(static segment => segment.IsPrimaryContent).OrderBy(static segment => segment.RangeStart),
                 mergeHost.Model.Rows.SelectMany(static row => row.Members)
+                    .Concat(mergeHost.Panel.FindControl<Canvas>("LayoutBar")!.Children.Select(static block => (MemoryCoverageSegmentViewModel)block.DataContext!)
+                        .Where(static segment => segment.ContentRole == MemoryContentRole.Unmapped))
                     .SelectMany(static segment => segment.DisplayParts.Count > 0 ? segment.DisplayParts : [segment]).Where(static segment => segment.IsPrimaryContent).OrderBy(static segment => segment.RangeStart));
             Assert.Equal(originalModel.Rows.SelectMany(static row => row.Members).Select(static row => (row.RangeStart, row.RangeEndExclusive, row.ContentRole)),
                 mergeHost.Model.Rows.SelectMany(static row => row.Members).Select(static row => (row.RangeStart, row.RangeEndExclusive, row.ContentRole)));

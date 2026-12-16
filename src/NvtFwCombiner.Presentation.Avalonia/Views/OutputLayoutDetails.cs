@@ -55,7 +55,17 @@ internal sealed class OutputLayoutDetails
         MemoryCoverageSegmentViewModel[] children = row.Area is not null
             ? [.. row.Bands.SelectMany(static band => band.Ranges)] : [.. row.Primary.DisplayParts];
         if (children.Length == 0) { ShowFacts(_content, row.Primary); }
-        else { BuildLevel(_content, row.Area is not null ? row.Bands : [new(children, _text.Shell, row.Title)], 0); }
+        else
+        {
+            if (row.Area is null)
+            {
+                StackPanel facts = OutputLayoutVisuals.Stack("NfcSpace4");
+                facts.Classes.Add("outputLayoutFacts");
+                AddSummary(facts, row.Primary, _text.Shell);
+                _content.Children.Add(facts);
+            }
+            BuildLevel(_content, row.Area is not null ? row.Bands : [new(children, _text.Shell, row.Title)], 0);
+        }
         if (path is not null)
         {
             foreach (OutputLayoutRowIdentity key in path)
@@ -200,7 +210,7 @@ internal sealed class OutputLayoutDetails
 
     internal static void AddContext(StackPanel target, OutputLayoutPanelModel model, ShellTextResources text)
     {
-        foreach (MemoryCoverageSegmentViewModel segment in model.ContextRows.Concat(model.Rows.Where(static row => row.Bands.Count == 0)
+        foreach (MemoryCoverageSegmentViewModel segment in model.ContextRows.Concat(model.Segments.Where(static segment => segment.ContentRole == MemoryContentRole.Unmapped)).Concat(model.Rows.Where(static row => row.Bands.Count == 0)
             .SelectMany(static row => row.Members)).Distinct())
         {
             AddSummary(target, segment, text);

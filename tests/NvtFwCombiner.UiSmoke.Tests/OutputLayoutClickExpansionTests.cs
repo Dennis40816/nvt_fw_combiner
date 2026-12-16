@@ -85,7 +85,7 @@ public sealed class OutputLayoutClickExpansionTests
         Assert.True(Mask(host.Mapping(3)).IsVisible);
         TextBlock maskedName = host.Bar.Children[3].GetVisualDescendants().OfType<TextBlock>().Single();
         Assert.Equal(0.72, maskedName.Opacity);
-        Assert.Equal(host.Window.FindResource("NfcTextStrongBrush"), maskedName.Foreground);
+        Assert.Equal(maskedName.FindResource(maskedName.ActualThemeVariant, "NfcTextStrongBrush"), maskedName.Foreground);
         Border marker = row.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("outputLayoutMarker"));
         Assert.Equal(3, marker.Bounds.Width);
         Assert.Equal(34, marker.Bounds.Height);
