@@ -64,18 +64,18 @@ public sealed partial class SavedRuleCliCommandTests
     {
         using var workspace = TempWorkspace.Create();
         JsonObject json = ValidGeneralMergeV2RuleObject();
-        json["schemaVersion"] = "3.0";
+        json["schemaVersion"] = "4.0";
         string rule = await WriteRuleAsync(workspace, json);
 
         CliRunResult result = await RunCliAsync(["saved-rule", "validate", rule]);
 
         Assert.Equal(1, result.ExitCode);
         Assert.Contains(SchemaVersionUnsupported, result.Error, StringComparison.Ordinal);
-        Assert.Contains("schemaVersion must be '2.0'", result.Error, StringComparison.Ordinal);
+        Assert.Contains("needs a newer NFC", result.Error, StringComparison.Ordinal);
         Assert.DoesNotContain("v1 is retired", result.Error, StringComparison.Ordinal);
     }
 
-    /// <summary>V2-only inspection preserves actionable storage and JSON failure categories.</summary>
+    /// <summary>Inspection preserves actionable storage and JSON failure categories.</summary>
     [Theory]
     [InlineData("missing", FileNotFound)]
     [InlineData("invalid-json", JsonInvalid)]

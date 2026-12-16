@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.ExternalTools;
@@ -24,7 +25,7 @@ public sealed class ExternalProcessorRequest
         ArgumentException.ThrowIfNullOrWhiteSpace(toolBindingId);
         ArgumentNullException.ThrowIfNull(allowedWriteRanges);
 
-        if (!IsSafeId(runId))
+        if (!UserScriptRequest.IsPlainId(runId))
         {
             throw new ArgumentException("Run id must be a plain identifier.", nameof(runId));
         }
@@ -105,12 +106,4 @@ public sealed class ExternalProcessorRequest
 
     /// <summary>Exact compiled adapter protocol plan; adapters must not reconstruct it from runtime hints.</summary>
     public ExternalProcessorProtocolPlan? ProtocolPlan { get; }
-
-    private static bool IsSafeId(string value)
-    {
-        return value is not ("." or "..") &&
-            value.All(character =>
-            char.IsAsciiLetterOrDigit(character) ||
-            character is '-' or '_' or '.');
-    }
 }

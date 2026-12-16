@@ -240,7 +240,7 @@ public sealed record ManagedDistributionPayloadIdentity
     /// <summary>Gets the exact descriptor-bound Root Bootstrap identity.</summary>
     public ManagedImmutableBootstrapIdentity Bootstrap { get; }
 
-    private static bool IsLowerHex(string? value, int length)
+    internal static bool IsLowerHex(string? value, int length)
     {
         return value?.Length == length &&
             value.All(static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));

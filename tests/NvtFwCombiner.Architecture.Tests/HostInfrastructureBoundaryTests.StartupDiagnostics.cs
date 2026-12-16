@@ -8,24 +8,20 @@ public sealed partial class HostInfrastructureBoundaryTests
     {
         string session = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/StartupTraceSession.cs");
-        string sink = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/StartupTraceFileSink.cs");
         string program = ReadText("src/NvtFwCombiner.Presentation.Avalonia/DesktopApplication.cs");
         string application = ReadText("src/NvtFwCombiner.Presentation.Avalonia/App.axaml.cs");
         string window = ReadText("src/NvtFwCombiner.Presentation.Avalonia/MainWindow.axaml.cs");
         string runner = ReadText("scripts/measure-startup.ps1");
-        string diagnostics = string.Join(Environment.NewLine, session, sink);
 
         Assert.Contains("NFC_STARTUP_TRACE_PATH", session, StringComparison.Ordinal);
-        Assert.Contains("FileMode.CreateNew", sink, StringComparison.Ordinal);
-        Assert.DoesNotContain("Directory.CreateDirectory", sink, StringComparison.Ordinal);
-        Assert.DoesNotContain("NvtFwCombiner.Application", sink, StringComparison.Ordinal);
+        AssertContainsAll(session, "using Nvt.Core.Startup;", "StartupTrace.StartFromEnvironment",
+            "StartupTrace.Create(", "trace.Mark(stage)", "trace.Complete(", "nfc-startup-trace-v3");
         Assert.Equal(["using NvtFwCombiner.Application.Diagnostics;"], session.Split('\n')
             .Select(line => line.Trim()).Where(line => line.StartsWith("using NvtFwCombiner.Application", StringComparison.Ordinal)));
-        AssertDoesNotContainAny(diagnostics, "BuiltInV2Bundle", "ProfileBundleLoader", "Infrastructure");
+        AssertDoesNotContainAny(session, "BuiltInV2Bundle", "ProfileBundleLoader", "Infrastructure");
         Assert.Contains("MarkProfileAdmission(_hostServices.SystemInformation.BuiltInProfileAdmission)", window, StringComparison.Ordinal);
-        Assert.DoesNotContain("NvtFwCombiner.Domain", diagnostics, StringComparison.Ordinal);
-        Assert.DoesNotContain("NvtFwCombiner.Profiles", diagnostics, StringComparison.Ordinal);
+        Assert.DoesNotContain("NvtFwCombiner.Domain", session, StringComparison.Ordinal);
+        Assert.DoesNotContain("NvtFwCombiner.Profiles", session, StringComparison.Ordinal);
         Assert.Contains("Func<PresentationHostServices>", program, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(program, "hostServicesFactory()"));
         int preparationStart = program.IndexOf(
@@ -91,13 +87,10 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Contains("preloadLifecycle", runner, StringComparison.Ordinal);
         Assert.Contains("$stages = @(", runner, StringComparison.Ordinal);
         Assert.Contains("if ($null -ne $parsedTrace)", runner, StringComparison.Ordinal);
-        Assert.Contains("AllocatedBytesSinceManagedEntry", session, StringComparison.Ordinal);
         Assert.Contains("IReadOnlyList<ShellPreloadStageSnapshot>", session, StringComparison.Ordinal);
-        Assert.Contains("allocatedBytesSinceManagedEntry", sink, StringComparison.Ordinal);
-        Assert.Contains("allocationDeltaBytes", sink, StringComparison.Ordinal);
-        Assert.Contains("preloadStages", sink, StringComparison.Ordinal);
-        Assert.Contains("stage.CurrentAttempt?.CompletedWork", sink, StringComparison.Ordinal);
-        Assert.DoesNotContain("JsonSerializer.Serialize", sink, StringComparison.Ordinal);
+        Assert.Contains("preloadStages", session, StringComparison.Ordinal);
+        Assert.Contains("stage.CurrentAttempt?.CompletedWork", session, StringComparison.Ordinal);
+        Assert.DoesNotContain("JsonSerializer.Serialize", session, StringComparison.Ordinal);
         Assert.Contains("uiThreadWork", runner, StringComparison.Ordinal);
         Assert.Contains("firstFrameUiSynchronousWorkMilliseconds", runner, StringComparison.Ordinal);
         Assert.Contains("backgroundUiMaterializationMilliseconds", runner, StringComparison.Ordinal);

@@ -87,7 +87,6 @@ internal static class OutputLayoutVisuals
         MemoryCoverageSegmentViewModel segment)
     {
         Grid grid = Grid("3,*,Auto,16");
-        grid.Classes.Add("outputLayoutRowContent");
         Border marker = Swatch(owner, segment);
         marker.Classes.Add("outputLayoutMarker");
         marker.Width = 3;

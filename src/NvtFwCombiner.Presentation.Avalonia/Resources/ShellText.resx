@@ -3919,4 +3919,8 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="OutputLayoutBytesLabel" xml:space="preserve">
     <value>Bytes</value>
   </data>
+  <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
+  <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
+  <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
+  <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve"><value>File selection is unavailable for this slot.</value></data>
 </root>

@@ -87,22 +87,34 @@ public sealed partial class FirmwareFamilyResolutionDefinition
     {
         // The map, topology and immutable artifacts are fixed for this call, including recursive prerequisites.
         Dictionary<FirmwareMetadataStructure, FirmwareMetadataStructureResolution> resolutions = [];
+        Dictionary<string, FirmwareNvtEndFlagResolution> endFlags = new(StringComparer.Ordinal);
         return [.. structures.Select(Resolve)];
 
         FirmwareMetadataStructureResolution Resolve(FirmwareMetadataStructure structure)
         {
             if (!resolutions.TryGetValue(structure, out FirmwareMetadataStructureResolution? resolution))
             {
-                resolution = ResolveMetadataStructureCore(map, structure, artifacts, inputs, Resolve);
+                resolution = ResolveMetadataStructureCore(map, structure, artifacts, inputs, Resolve, ResolveEndFlag);
                 resolutions.Add(structure, resolution);
             }
             return resolution;
+        }
+
+        FirmwareNvtEndFlagResolution ResolveEndFlag(FirmwareArtifactPayload artifact)
+        {
+            if (!endFlags.TryGetValue(artifact.ArtifactId, out FirmwareNvtEndFlagResolution? result))
+            {
+                result = FirmwareNvtEndFlag.FromRule(map, artifact, Resolve);
+                endFlags.Add(artifact.ArtifactId, result);
+            }
+            return result;
         }
     }
 
     private static FirmwareMetadataStructureResolution ResolveMetadataStructureCore(
         FirmwareImageMap map, FirmwareMetadataStructure structure, IReadOnlyList<FirmwareArtifactPayload> artifacts,
-        FirmwareMapResolutionInputs? inputs, Func<FirmwareMetadataStructure, FirmwareMetadataStructureResolution> resolve)
+        FirmwareMapResolutionInputs? inputs, Func<FirmwareMetadataStructure, FirmwareMetadataStructureResolution> resolve,
+        Func<FirmwareArtifactPayload, FirmwareNvtEndFlagResolution> resolveEndFlag)
     {
         FirmwareArtifactPayload? artifact = artifacts.FirstOrDefault(candidate =>
             StringComparer.Ordinal.Equals(candidate.ArtifactId, structure.ArtifactBindingId));
@@ -123,6 +135,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             map,
             structure,
             artifact,
+            resolveEndFlag,
             out FirmwareMetadataLocatorOutcome? locatorOutcome,
             out FirmwareMetadataStructureResolutionFailure failure,
             out int? observedMarkerMatchCount)
@@ -248,6 +261,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         FirmwareImageMap map,
         FirmwareMetadataStructure structure,
         FirmwareArtifactPayload artifact,
+        Func<FirmwareArtifactPayload, FirmwareNvtEndFlagResolution> resolveEndFlag,
         [NotNullWhen(true)] out FirmwareMetadataLocatorOutcome? outcome,
         out FirmwareMetadataStructureResolutionFailure failure,
         out int? observedMarkerMatchCount)
@@ -283,6 +297,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                     structure,
                     marker,
                     artifact,
+                    resolveEndFlag,
                     out outcome,
                     out failure,
                     out observedMarkerMatchCount);
@@ -322,6 +337,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         FirmwareMetadataStructure structure,
         FirmwareMarkerRelativeLocator marker,
         FirmwareArtifactPayload artifact,
+        Func<FirmwareArtifactPayload, FirmwareNvtEndFlagResolution> resolveEndFlag,
         [NotNullWhen(true)] out FirmwareMetadataLocatorOutcome? outcome,
         out FirmwareMetadataStructureResolutionFailure failure,
         out int? observedMarkerMatchCount)
@@ -329,7 +345,13 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         outcome = null;
         failure = FirmwareMetadataStructureResolutionFailure.ArtifactRangeOutOfBounds;
         observedMarkerMatchCount = null;
-        FirmwareNvtEndFlag? endFlag = FirmwareNvtEndFlag.FromStructures([structure], map);
+        bool usesRule = map.NvtEndFlagRule is not null && marker.MarkerBytes.Bytes.SequenceEqual(FirmwareNvtEndFlag.MarkerBytes);
+        FirmwareNvtEndFlag? endFlag = usesRule
+            ? resolveEndFlag(artifact).EndFlag : FirmwareNvtEndFlag.FromStructures([structure], map);
+        if (usesRule && endFlag is null)
+        {
+            return false;
+        }
         if (endFlag is null && !ArtifactContains(artifact, marker.SearchRange.Range))
         {
             return false;

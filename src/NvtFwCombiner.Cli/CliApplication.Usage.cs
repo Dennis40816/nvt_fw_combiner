@@ -16,6 +16,7 @@ public static partial class CliApplication
     private const string GeneralBuildUsage = $"nvt_fw_combiner {ExperienceIds.GeneralMerge} build --profile <ic> --size <length> [--fill <0x00..0xFF>] --mapping <source-start+target-start+length=path> [--mapping ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--report <path>]";
     private const string ValidateRuleUsage = "nvt_fw_combiner saved-rule validate <rule.json>";
     private const string RuleMappingsUsage = "nvt_fw_combiner saved-rule mappings <rule.json>";
+    private const string RunUsage = "nvt_fw_combiner run <rule.json> --slot <name>=<path> [--slot ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--report <path>]";
     private const string CtrlRamPreviewUsage = "nvt_fw_combiner ctrlram-replace preview --profile <ic> --ic-num <value> --base <path> --ctrlram <slot-id=path> [--ctrlram <slot-id=path> ...] [--bank <a|b|both>] [--report <path>]";
     private const string CtrlRamBuildUsage = "nvt_fw_combiner ctrlram-replace build --profile <ic> --ic-num <value> --base <path> --ctrlram <slot-id=path> [--ctrlram <slot-id=path> ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--bank <a|b|both>] [firmware-version options] [--report <path>]";
 
@@ -36,12 +37,13 @@ public static partial class CliApplication
 
         string[] lines = command switch
         {
+            "run" => [RunUsage],
             ExperienceIds.StandardMerge => [StandardPreviewUsage, StandardBuildUsage],
             ExperienceIds.AbMerge => [AbPreviewUsage, AbBuildUsage],
             ExperienceIds.CtrlRamReplace => [CtrlRamPreviewUsage, CtrlRamBuildUsage],
             _ => [InfoUsage, SelfTestUsage, ProfilesUsage, WorkflowsUsage, StandardPreviewUsage, StandardBuildUsage,
                 AbPreviewUsage, AbBuildUsage, GeneralPreviewUsage, GeneralBuildUsage,
-                ValidateRuleUsage, RuleMappingsUsage, CtrlRamPreviewUsage, CtrlRamBuildUsage],
+                ValidateRuleUsage, RuleMappingsUsage, RunUsage, CtrlRamPreviewUsage, CtrlRamBuildUsage],
         };
         await output.WriteLineAsync("Usage:").ConfigureAwait(false);
         foreach (string line in lines)

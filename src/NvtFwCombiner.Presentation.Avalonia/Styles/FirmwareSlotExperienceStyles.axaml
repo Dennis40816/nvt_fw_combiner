@@ -195,7 +195,13 @@
     <Setter Property="Stroke" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="StrokeThickness" Value="2.8" />
   </Style>
-  <Style Selector="Border.fileDropZone.firmwareSlot.compactExperience.sourceEmpty">
+  <Style Selector="Border.firmwareSlot Rectangle">
+    <Setter Property="Stroke" Value="{DynamicResource NfcBorderBrush}" />
+  </Style>
+  <Style Selector="Border.firmwareSlot Rectangle.optionalFrame">
+    <Setter Property="Stroke" Value="{DynamicResource NfcTextMutedBrush}" />
+  </Style>
+  <Style Selector="Border.fileDropZone.firmwareSlot.compactExperience.sourceEmpty, Border.fileDropZone.firmwareSlot.compactExperience.optionalEmpty">
     <Setter Property="BorderThickness" Value="0" />
   </Style>
   <Style Selector="Border.sourceCard Grid#SlotLayout">

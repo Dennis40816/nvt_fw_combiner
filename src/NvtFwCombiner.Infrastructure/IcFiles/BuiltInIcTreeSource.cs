@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Bundles;
 using NvtFwCombiner.Profiles.IcFiles;
@@ -131,10 +132,10 @@ internal sealed partial class BuiltInIcTreeSource
 
     private static Dictionary<string, BuiltInIcTreeReceiptFile> AdmitReceipt(BuiltInIcTreeReceipt receipt)
     {
-        if (receipt.SchemaVersion != ReceiptSchemaVersion || !IsHash(receipt.TreeDigest) || receipt.Files is null ||
+        if (receipt.SchemaVersion != ReceiptSchemaVersion || !CanonicalSha256.IsValid(receipt.TreeDigest) || receipt.Files is null ||
             receipt.Files.Length is 0 or > MaximumFileCount || receipt.UnitHashes is null ||
             receipt.UnitHashes.Count == 0 || receipt.UnitHashes.Any(static pair =>
-                string.IsNullOrWhiteSpace(pair.Key) || !IsHash(pair.Value)))
+                string.IsNullOrWhiteSpace(pair.Key) || !CanonicalSha256.IsValid(pair.Value)))
         {
             throw Refuse(BuiltInIcTreeRefusalCode.InvalidReceipt, ReceiptName);
         }
@@ -144,7 +145,7 @@ internal sealed partial class BuiltInIcTreeSource
         HashSet<string> insensitive = new(StringComparer.OrdinalIgnoreCase);
         foreach (BuiltInIcTreeReceiptFile file in receipt.Files)
         {
-            if (file is null || !ValidPath(file.Path) || !IsHash(file.Sha256) || !IsHash(file.RawSha256) ||
+            if (file is null || !ValidPath(file.Path) || !CanonicalSha256.IsValid(file.Sha256) || !CanonicalSha256.IsValid(file.RawSha256) ||
                 file.Length is < 0 or > MaximumFileBytes)
             {
                 throw Refuse(BuiltInIcTreeRefusalCode.InvalidReceipt, ReceiptName);
@@ -281,11 +282,6 @@ internal sealed partial class BuiltInIcTreeSource
         string folder = path.Split('/')[0];
         return (folder is "ic" or "parts" or "definitions" or "rules" or "tools" or "catalog") &&
             (path.EndsWith(".yaml", StringComparison.Ordinal) || path.EndsWith(".yml", StringComparison.Ordinal));
-    }
-
-    private static bool IsHash(string? hash)
-    {
-        return hash is { Length: 64 } && hash.All(static digit => char.IsAsciiDigit(digit) || digit is >= 'a' and <= 'f');
     }
 
     private static BuiltInIcTreeCaptureException Refuse(BuiltInIcTreeRefusalCode code, string path)

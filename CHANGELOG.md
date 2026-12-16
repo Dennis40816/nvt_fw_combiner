@@ -17,7 +17,7 @@ You can now try Standard Merge and CtrlRAM Replace on NT51925. Normal AB Merge s
 
 Desktop now shows where each input goes in the output. You can open an input error in a read-only Hex view when its location is known.
 
-General Merge is now called Customized Merge. Update command-line jobs to use `customized-merge` with explicit mappings. Saved Rules can only be inspected. General Replace has been removed. Existing run reports remain readable.
+General Merge is now called Customized Merge. Update command-line jobs to use `customized-merge` with explicit mappings. The command line can build a BIN from a Saved Rule in the new 3.0 format. A Saved Rule from 1.2.1 cannot be inspected or built. Recreate it in the 3.0 format or use explicit mappings. General Replace has been removed. Existing run reports remain readable.
 
 Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new license file path.
 
@@ -147,7 +147,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Support status: A Saved Rule cannot add support for an IC or operation. General Replace rules are rejected.
 - Compatibility: Replace `--rule` and `--slot` with `--size` and one or more `--mapping source-start+target-start+length=path` arguments. Use `--fill` to override the default `0x00`. Update automated comparisons for the new workflow and composition identifiers and the AB format source hash.
 - Verification: Tests cover manual builds, the default filename and opening older reports from history.
-- Limitations: `saved-rule validate` and `saved-rule mappings` only inspect documents. They recognize the old General Merge name but still check the referenced built-in definitions. `saved-rule mappings` prints the rule's `--mapping` arguments, and you fill in each file path. NFC does not build from a Saved Rule directly.
+- Limitations: `saved-rule validate` and `saved-rule mappings` only inspect documents. For a 2.0 Saved Rule, they recognize the old General Merge name but still check the referenced built-in definitions. A Saved Rule from 1.2.1 fails this check, so both commands refuse it. `saved-rule mappings` prints the rule's `--mapping` arguments, and you fill in each file path. NFC does not build from a 2.0 Saved Rule. A 3.0 Saved Rule builds with `run`.
 
 #### 13. The package updates its bundled tools and removes unused reference files
 
@@ -208,6 +208,15 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Compatibility: Output bytes do not change. Without an LDC BIN, the card and the output name are unchanged.
 - Verification: Tests read the version for 1 IC and 2 ICs, show it in both languages and themes, and check the output name with and without an LDC BIN.
 - Limitations: NFC reads the version at LDC offset `0x4320A` for 1 IC and `0x4420A` for 2 ICs. The 1 IC location matches a real sample. The 2 IC location is not yet confirmed with a real sample. NT51951 256k does not show the LDC version.
+
+#### 19. The command line builds a BIN from a Saved Rule
+
+- Before → After: 1.2.1 built from a 2.0 Saved Rule with `general-merge build --rule`. 1.3.0 introduces the 3.0 Saved Rule format and the `run` command. A 3.0 rule holds the IC, the output size and fill, and the copies from named inputs. Give each name a file, as in `run rule.json --slot tp=TP.bin --slot dp=DP.bin --output out.bin`.
+- Affected: The command line. `run` is new, and `saved-rule validate` and `saved-rule mappings` also read 3.0 files. `run` uses the same checks, default output name and delivery options as `customized-merge build`.
+- Support status: A Saved Rule cannot add support for an IC or operation.
+- Compatibility: A rule stores no file paths, so you can use it again with other files. NFC does not convert a 2.0 Saved Rule, and `run` refuses one.
+- Verification: Tests compare the BIN from `run` with the BIN from `customized-merge build`, and cover a short input, a 2.0 rule, a rule that lists scripts and attempts to overwrite the rule file.
+- Limitations: `run` has no preview. It refuses a rule that lists scripts. Desktop does not open, save or build from a 3.0 Saved Rule.
 
 ### Security
 

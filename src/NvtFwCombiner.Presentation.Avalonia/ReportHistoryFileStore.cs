@@ -1,6 +1,7 @@
 using System.Text.Json;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using static Nvt.Core.Persistence.LocalJsonDocument;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
 
@@ -14,7 +15,7 @@ internal static class ReportHistoryFileStore
     /// <summary>Gets the report-history path inside the host-composed local-state directory.</summary>
     internal static string PathIn(string localStateDirectory)
     {
-        return LocalJsonDocument.GetPath(localStateDirectory, HistoryFileName);
+        return GetPath(localStateDirectory, HistoryFileName);
     }
 
     internal static async Task<IReadOnlyList<ReportHistorySnapshot>> LoadAsync(
@@ -28,7 +29,7 @@ internal static class ReportHistoryFileStore
             ReportHistoryFile? file = await files.ReadAsync(
                     path,
                     MaximumHistoryFileBytes,
-                    LocalJsonDocument.DeserializeAsync<ReportHistoryFile>,
+                    DeserializeAsync<ReportHistoryFile>,
                     cancellationToken)
                 .ConfigureAwait(false);
             return file?.SchemaVersion == SchemaVersion
@@ -101,7 +102,7 @@ internal static class ReportHistoryFileStore
                     snapshot.ReportJson,
                     snapshot.OutputArtifactPath,
                     snapshot.Metadata))]),
-            LocalJsonDocument.Options);
+            CreateOptions());
     }
 
     private static ReportHistorySnapshot? ToSnapshot(ReportHistoryFileEntry entry)

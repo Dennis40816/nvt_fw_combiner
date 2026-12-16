@@ -37,7 +37,10 @@ internal static partial class IcContractProjector
             return [];
         }
         IcPhysicalMapCompilationContext physical = (IcPhysicalMapCompilationContext)context;
-        CompiledAdditionalDelivery[] deliveries = AbAdditionalDeliveryCompiler.Create(physical.Geometry.Regions, physical.CapacityBytes);
+        string? namedRegionId = !selection.Layout.AdditionalDeliveryKinds.IsDefault &&
+            selection.Layout.AdditionalDeliveryKinds.Contains(CompiledAdditionalDelivery.AbAFlashCodeKind) ? "a-bank" : null;
+        CompiledAdditionalDelivery[] deliveries = AbAdditionalDeliveryCompiler.Create(
+            physical.Geometry.Regions, physical.CapacityBytes, namedRegionId);
         ImmutableArray<string> required = selection.Layout.AdditionalDeliveryKinds.IsDefault
             ? [CompiledAdditionalDelivery.AbAFlashCodeKind] : selection.Layout.AdditionalDeliveryKinds;
         return deliveries.Select(static delivery => delivery.Kind).SequenceEqual(required, StringComparer.Ordinal)

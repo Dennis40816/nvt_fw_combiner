@@ -83,7 +83,18 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
                 TpFlashMapRegionKind.CtrlRam),
             sources,
             hasReadableBase) with
-        { Issue = issue };
+        {
+            Issue = issue,
+            InitialCodeRegion = LayoutSlot(tpFlashMap?.Regions.SingleOrDefault(static region =>
+                region.RegionId is "dp" or "dp-initial-code")),
+            LdcRegion = LayoutSlot(tpFlashMap?.Regions.SingleOrDefault(static region =>
+                region.Kind == TpFlashMapRegionKind.Dp && region.RegionId.StartsWith("dp-ldc-", StringComparison.Ordinal))),
+        };
+    }
+
+    private static CtrlRamLayoutSlotRegion? LayoutSlot(TpFlashMapRegion? region)
+    {
+        return region is null ? null : new(region.RegionId, region.Range);
     }
 
     public CtrlRamAuthoringCompilation Resolve(

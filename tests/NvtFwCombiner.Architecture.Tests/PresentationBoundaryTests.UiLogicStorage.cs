@@ -9,8 +9,8 @@ public sealed partial class PresentationBoundaryTests
     {
         (string Path, string Symbol, int Count)[] allowed = UiStorageLogicAllowances;
 
-        Assert.InRange(allowed.Length, 0, 24);
-        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 30);
+        Assert.InRange(allowed.Length, 0, 19);
+        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 24);
         Assert.Empty(UiLogicMismatchMessages(allowed, ReadUiLogicReferences(UiStorageLogicRule())));
     }
 
@@ -38,8 +38,6 @@ public sealed partial class PresentationBoundaryTests
     [
         (UiLogicSourceDirectory + "/DesktopScreenshotCapture.cs",
             "files.WriteAsync", 1),
-        (UiLogicSourceDirectory + "/LocalJsonDocument.cs",
-            "JsonSerializer.DeserializeAsync", 2),
         (UiLogicSourceDirectory + "/ReportHistoryFileStore.cs",
             "files.ReadAsync", 1),
         (UiLogicSourceDirectory + "/ReportHistoryFileStore.cs",
@@ -49,8 +47,6 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ReportHistoryFileStore.cs",
             "JsonSerializer.SerializeToUtf8Bytes", 1),
         (UiLogicSourceDirectory + "/ReportHistoryFileStore.cs",
-            "LocalJsonDocument.GetPath", 1),
-        (UiLogicSourceDirectory + "/ReportHistoryFileStore.cs",
             "RetainPayloadBudget", 2),
         (UiLogicSourceDirectory + "/ShellPreferenceFileStore.cs",
             "files.ReadAsync", 1),
@@ -58,12 +54,6 @@ public sealed partial class PresentationBoundaryTests
             "files.WriteAsync", 1),
         (UiLogicSourceDirectory + "/ShellPreferenceFileStore.cs",
             "JsonSerializer.SerializeToUtf8Bytes", 1),
-        (UiLogicSourceDirectory + "/ShellPreferenceFileStore.cs",
-            "LocalJsonDocument.GetPath", 1),
-        (UiLogicSourceDirectory + "/StartupTraceFileSink.cs",
-            "FileStream", 1),
-        (UiLogicSourceDirectory + "/StartupTraceFileSink.cs",
-            "Utf8JsonWriter", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReportHistoryEntryViewModel.cs",
             "Encoding.UTF8.GetByteCount", 2),
         (UiLogicSourceDirectory + "/ViewModels/ReportPresentationViewModel.cs",

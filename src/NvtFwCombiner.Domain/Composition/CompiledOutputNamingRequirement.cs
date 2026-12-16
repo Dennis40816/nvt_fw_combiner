@@ -187,9 +187,7 @@ public sealed class CompiledOutputNamingRequirement
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileNameTemplate);
         DomainInvariant.Reject(
-            fileNameTemplate.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            fileNameTemplate is "." or ".." ||
-            fileNameTemplate.Any(char.IsControl),
+            FileNameRules.HasPathOrControlSyntax(fileNameTemplate),
             "Output file-name templates must not contain path or control syntax.", nameof(fileNameTemplate));
 
         ClosedEnum.ThrowIfUndefined(invalidCharacterPolicy, "Unknown output invalid-character policy.");

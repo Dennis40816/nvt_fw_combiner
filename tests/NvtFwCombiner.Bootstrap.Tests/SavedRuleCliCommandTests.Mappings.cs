@@ -20,6 +20,8 @@ public sealed partial class SavedRuleCliCommandTests
         Assert.Equal(1, result.ExitCode);
         Assert.Contains(V2ContractInvalid, result.Error, StringComparison.Ordinal);
         Assert.Contains("supported compositionKind/sourceExperienceId pair", result.Error, StringComparison.Ordinal);
+        Assert.Contains("1.3.0 does not convert Saved Rule 2.0 files, save the rule again as schema 3.0.",
+            result.Error, StringComparison.Ordinal);
         Assert.DoesNotContain("Parent:", result.Output, StringComparison.Ordinal);
         Assert.DoesNotContain("Mappings:", result.Output, StringComparison.Ordinal);
         Assert.DoesNotContain("--mapping", result.Output, StringComparison.Ordinal);
