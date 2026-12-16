@@ -165,7 +165,7 @@ public sealed class OutputLayoutPanelInteractionTests
     public void KeyboardSelectionIgnoresHoverWhenChoosingDetailsAndMapping()
     {
         MemoryFocusLaneViewModel lane = OutputLayoutPartsTestHost.Lane();
-        using var host = new OutputLayoutPanelTestHost(new([OutputLayoutPanelTestHost.Parent(lane.Ranges.ToArray())]));
+        using var host = new OutputLayoutPanelTestHost(new([OutputLayoutPanelTestHost.Parent([.. lane.Ranges])]));
         host.Click(Assert.Single(host.Lines));
         Button nf = host.Find<Button>("CtrlRamZoom.Slice.0");
         host.Window.MouseMove(host.Bounds(nf).Center, RawInputModifiers.None);

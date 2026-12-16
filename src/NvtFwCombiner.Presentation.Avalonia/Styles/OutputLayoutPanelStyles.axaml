@@ -173,7 +173,7 @@
   </Style>
   <Style Selector="Border.outputLayoutBlock:not(.active):pointerover">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcTextStrongBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderThickness" Value="2" />
   </Style>
   <Style Selector="StackPanel.outputLayoutTechnicalBody">
     <Setter Property="Margin" Value="21,0,14,6" />

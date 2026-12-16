@@ -40,27 +40,22 @@ internal sealed class OutputLayoutDetails
 
     internal Control Root { get; }
     internal OutputLayoutDisclosure Technical { get; }
-    internal IReadOnlyList<OutputLayoutRowIdentity> Path => _open.Select(static node => OutputLayoutRowIdentity.For(node.Segment)).ToArray();
+    internal IReadOnlyList<OutputLayoutRowIdentity> Path => [.. _open.Select(static node => OutputLayoutRowIdentity.For(node.Segment))];
     internal bool HasOpenChild => _open.Count > 0;
     internal Control FirstContent => _nodes.FirstOrDefault()?.Header ?? _content.Children[0];
 
     internal void Show(OutputLayoutPanelRow row, IReadOnlyList<OutputLayoutRowIdentity>? path, bool expanded)
     {
         _content.Children.Clear();
-        _content.Classes.Remove("outputLayoutChildren");
+        _ = _content.Classes.Remove("outputLayoutChildren");
         _nodes.Clear();
         _open.Clear();
         _bars.Clear();
         Technical.SetExpanded(expanded);
         MemoryCoverageSegmentViewModel[] children = row.Area is not null
-            ? row.Bands.SelectMany(static band => band.Ranges).ToArray() : row.Primary.DisplayParts.ToArray();
+            ? [.. row.Bands.SelectMany(static band => band.Ranges)] : [.. row.Primary.DisplayParts];
         if (children.Length == 0) { ShowFacts(_content, row.Primary); }
-        else
-        {
-            MemoryFocusLaneViewModel[] bands = row.Area is not null ? row.Bands.ToArray()
-                : [new(children, _text.Shell, row.Title)];
-            BuildLevel(_content, bands, 0);
-        }
+        else { BuildLevel(_content, row.Area is not null ? row.Bands : [new(children, _text.Shell, row.Title)], 0); }
         if (path is not null)
         {
             foreach (OutputLayoutRowIdentity key in path)
@@ -84,7 +79,7 @@ internal sealed class OutputLayoutDetails
             foreach (MemoryCoverageSegmentViewModel segment in band.Ranges)
             {
                 if (segment.ContentRole == MemoryContentRole.Unmapped) { continue; }
-                var body = OutputLayoutVisuals.Stack();
+                StackPanel body = OutputLayoutVisuals.Stack();
                 Node? node = null;
                 var header = new OutputLayoutDisclosureButton(() => _open.Contains(node!), value => SetOpen(node!, value))
                 {
@@ -109,7 +104,7 @@ internal sealed class OutputLayoutDetails
                     BuildLevel(body, [new(segment.DisplayParts, _text.Shell, segment.DisplayTitle)], depth + 1);
                 }
             }
-            Node[] members = nodes.ToArray();
+            Node[] members = [.. nodes];
             _bars.Add((bar, members));
             bar.PropertyChanged += (_, change) =>
             {
@@ -170,15 +165,16 @@ internal sealed class OutputLayoutDetails
 
     private void ShowFacts(StackPanel target, MemoryCoverageSegmentViewModel segment)
     {
-        if (_summary.Parent is StackPanel previous) { previous.Children.Remove(_summary); }
-        if (Technical.Root.Parent is StackPanel old) { old.Children.Remove(Technical.Root); }
+        if (_summary.Parent is StackPanel previous) { _ = previous.Children.Remove(_summary); }
+        if (Technical.Root.Parent is StackPanel old) { _ = old.Children.Remove(Technical.Root); }
         _summary.Children.Clear();
         _technical.Children.Clear();
         if (_model.CanRequestIssue && segment.DiagnosticSeverity == MemoryDiagnosticSeverity.Warning)
         {
             var action = new Button
             {
-                Classes = { "semanticAction", "command" }, Content = _text.ShowWarning,
+                Classes = { "semanticAction", "command" },
+                Content = _text.ShowWarning,
                 Command = new RelayCommand(() => _owner.RequestIssue(segment)),
                 Tag = new OutputLayoutPanelPresenter.FocusAnchor(OutputLayoutRowIdentity.For(segment), "issue"),
             };

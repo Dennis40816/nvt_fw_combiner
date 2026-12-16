@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
@@ -34,7 +35,7 @@ public sealed class OutputLayoutClickExpansionTests
         CtrlRamZoomBar bar = Assert.Single(host.Inline.GetVisualDescendants().OfType<CtrlRamZoomBar>());
         Assert.Equal(-1, bar.SelectedIndex);
         Button row = host.Find<Button>("OutputLayout.Child.0");
-        var provider = ControlAutomationPeer.CreatePeerForElement(row).GetProvider<IExpandCollapseProvider>()!;
+        IExpandCollapseProvider provider = ControlAutomationPeer.CreatePeerForElement(row).GetProvider<IExpandCollapseProvider>()!;
         Assert.Equal(ExpandCollapseState.Collapsed, provider.ExpandCollapseState);
         host.Click(row);
         Assert.True(row.IsFocused);
@@ -103,7 +104,7 @@ public sealed class OutputLayoutClickExpansionTests
         MemoryCoverageSegmentViewModel reserved = OutputLayoutPanelTestHost.Slice(100, 200, "Reserved", MemoryWorkflowDisposition.Kept,
             contentRole: MemoryContentRole.Reserved);
         using var host = new OutputLayoutPanelTestHost(new([gap, reserved]));
-        Assert.Single(host.Panel.Model!.Rows);
+        _ = Assert.Single(host.Panel.Model!.Rows);
         Assert.Same(reserved, host.Panel.Model.Rows[0].Primary);
         Assert.False(host.Bar.Children[0].IsHitTestVisible);
         Assert.Contains(host.Bar.Children[0].GetVisualDescendants().OfType<Border>(), border => border.Background is DrawingBrush);
@@ -167,8 +168,9 @@ public sealed class OutputLayoutClickExpansionTests
             Control block = panel.FindControl<Canvas>("LayoutRowTargets")!.Children
                 .Concat(panel.FindControl<Canvas>("LayoutBar")!.Children).First(control =>
                     control.DataContext is MemoryCoverageSegmentViewModel segment && model.Contains(segment));
-            block.RaiseEvent(new PointerPressedEventArgs(block, new Pointer(1, PointerType.Mouse, true), window,
-                default, 0, new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), RawInputModifiers.None));
+            using Pointer pointer = new(1, PointerType.Mouse, true);
+            block.RaiseEvent(new PointerPressedEventArgs(block, pointer, window,
+                default, 0, new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None));
         }
         else { row.Command!.Execute(null); }
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();

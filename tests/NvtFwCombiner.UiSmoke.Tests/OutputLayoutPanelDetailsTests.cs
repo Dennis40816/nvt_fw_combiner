@@ -115,7 +115,7 @@ public sealed class OutputLayoutPanelDetailsTests
                 .Where(static block => block.IsEffectivelyVisible).Select(static block => block.Text));
             host.Click(host.Technical);
         }
-        string?[] visible = allFacts.ToArray();
+        string?[] visible = [.. allFacts];
         Assert.Contains("Write operation", visible);
         Assert.Contains("replace-nf (Sequence 2)", visible);
         Assert.Contains("Preserve operation", visible);

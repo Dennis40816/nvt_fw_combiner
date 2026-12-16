@@ -43,7 +43,7 @@ public sealed class ReplaceOutputLayoutOwnerReviewTests
         {
             Border mapping = OutputLayoutPanelTestHost.MappingFor(host.Panel, segment);
             Assert.False(mapping.Focusable);
-            Assert.Single(mapping.GetVisualDescendants().OfType<Button>());
+            _ = Assert.Single(mapping.GetVisualDescendants().OfType<Button>());
         });
         Assert.False(host.Inline.IsVisible);
         Assert.Equal(model.FocusLanes.Count, OutputLayoutPanelTestHost.LinesOf(host.Panel).Length);

@@ -27,7 +27,7 @@ public sealed class OutputLayoutPanelAlignmentTests
             Near(host.Bounds(first.Children[1]).Left, host.Bounds(grid.Children[1]).Left);
             Assert.True(host.Bounds(grid.Children[1]).Right <= host.Bounds(grid.Children[2]).Left);
             Assert.True(mapping.IsHitTestVisible);
-            Assert.Single(mapping.GetVisualDescendants().OfType<Button>());
+            _ = Assert.Single(mapping.GetVisualDescendants().OfType<Button>());
         }
     }
 

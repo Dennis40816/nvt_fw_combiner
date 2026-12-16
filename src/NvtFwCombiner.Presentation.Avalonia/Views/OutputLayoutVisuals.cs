@@ -118,7 +118,8 @@ internal static class OutputLayoutVisuals
         var mask = new Border { Classes = { "outputLayoutMask" }, IsHitTestVisible = false, IsVisible = false };
         return new Border
         {
-            Classes = { "outputLayoutRow" }, DataContext = context,
+            Classes = { "outputLayoutRow" },
+            DataContext = context,
             Child = new Panel { Children = { content, mask } },
         };
     }
@@ -127,7 +128,7 @@ internal static class OutputLayoutVisuals
     {
         if (frame.Child is not Panel panel) { return; }
         Border? mask = panel.Children.OfType<Border>().FirstOrDefault(static child => child.Classes.Contains("outputLayoutMask"));
-        if (mask is not null) { mask.IsVisible = masked; }
+        _ = mask?.IsVisible = masked;
         if (panel.Children.LastOrDefault() is TextBlock label)
         {
             Resource(label, TextBlock.ForegroundProperty, masked ? "NfcTextStrongBrush" :

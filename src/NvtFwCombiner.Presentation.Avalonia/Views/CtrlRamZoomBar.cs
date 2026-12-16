@@ -146,7 +146,7 @@ public sealed class CtrlRamZoomBar : UserControl
         RestoreFocus(focusedIndex);
     }
 
-    private Button Target(int index, Control content, string kind)
+    private OutputLayoutDisclosureButton Target(int index, Control content, string kind)
     {
         var button = new OutputLayoutDisclosureButton(() => SelectedIndex == index, value =>
         {

@@ -74,7 +74,7 @@ internal sealed partial class OutputLayoutPanelPresenter
     private void OutsideTouch(object? sender, PointerPressedEventArgs e)
     {
         if (e.Pointer.Type == PointerType.Touch && _active is not null &&
-            e.Source is Visual target && !_owner.IsVisualAncestorOf(target) && target != _owner)
+            e.Source is Visual target && !target.GetVisualAncestors().Prepend(target).Any(visual => visual == _map || visual == _mapping))
         {
             Close();
         }
@@ -112,7 +112,7 @@ internal sealed partial class OutputLayoutPanelPresenter
         _lines.Children.Clear();
         _rowTargets.Children.Clear();
         _rowBlocks.Clear();
-        if (_inline.Parent is Panel parent) { parent.Children.Remove(_inline); }
+        if (_inline.Parent is Panel parent) { _ = parent.Children.Remove(_inline); }
         _map.Children.Add(_inline);
         _mapping.Children.Clear();
         _entries.Clear();
@@ -225,7 +225,8 @@ internal sealed partial class OutputLayoutPanelPresenter
         {
             Content = OutputLayoutVisuals.Row(_owner, row.Title, row.AddressLabel, row.Size, row.Primary),
             Classes = { "hexChangedBlockRow", "outputLayoutMappingButton" },
-            DataContext = row, Tag = new FocusAnchor(key, "row"),
+            DataContext = row,
+            Tag = new FocusAnchor(key, "row"),
             Command = new RelayCommand(() => Toggle(entry)),
         };
         entry.Button = entry.Header;
@@ -362,15 +363,14 @@ internal sealed partial class OutputLayoutPanelPresenter
 
         void Wire(Control target)
         {
-            if (target is Button) { return; }
-            target.PointerPressed += (_, e) =>
+            target.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
             {
-                if (e.Pointer.Type == PointerType.Touch || e.GetCurrentPoint(target).Properties.IsLeftButtonPressed)
+                if (e.Pointer.Type == PointerType.Touch || (target is not Button && e.GetCurrentPoint(target).Properties.IsLeftButtonPressed))
                 {
                     Toggle(entry);
                     e.Handled = true;
                 }
-            };
+            }, RoutingStrategies.Tunnel);
         }
     }
 
@@ -399,7 +399,7 @@ internal sealed partial class OutputLayoutPanelPresenter
             _details.Root.RenderTransform = _slide;
         }
         _details.Show(entry.Row, selected, expanded);
-        if (_inline.Parent is Panel previous) { previous.Children.Remove(_inline); }
+        if (_inline.Parent is Panel previous) { _ = previous.Children.Remove(_inline); }
         entry.Container.Children.Add(_inline);
         RefreshSelection();
         if (!_inline.IsVisible || _leaving) { Reveal(true); }
@@ -574,18 +574,21 @@ internal sealed partial class OutputLayoutPanelPresenter
         void PlaceBlock(Control block, long offset, long sizeInBytes)
         {
             OutputLayoutVisuals.Place(block, width, scale.Length, offset, sizeInBytes);
-            if (block.Classes.Contains("active") && block is Border { Child: Panel content } && content.Children.LastOrDefault() is TextBlock label)
+            bool active = block.Classes.Contains("active");
+            block.Height = active ? 42 : 34;
+            Canvas.SetTop(block, active ? -4 : 0);
+            block.ZIndex = active ? 2 : 0;
+            if (block is not Border { Child: Panel content } || content.Children.LastOrDefault() is not TextBlock label) { return; }
+            label.IsVisible = true;
+            if (active) { label.Text = _active!.Row.Title; }
+            label.Measure(Size.Infinity);
+            if (active)
             {
-                label.Text = _active!.Row.Title;
-                label.Measure(Size.Infinity);
                 double size = Math.Min(width, Math.Max(block.Width, label.DesiredSize.Width + 18));
                 Canvas.SetLeft(block, Math.Clamp(Canvas.GetLeft(block) - ((size - block.Width) / 2), 0, Math.Max(0, width - size)));
                 block.Width = size;
-                block.Height = 42;
-                Canvas.SetTop(block, -4);
-                block.ZIndex = 2;
             }
-            else { block.Height = 34; Canvas.SetTop(block, 0); block.ZIndex = 0; }
+            label.IsVisible = label.DesiredSize.Width <= block.Width;
         }
 
         // Lines keep their byte positions. Move only the labels, wrapping when a row cannot fit.
