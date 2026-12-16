@@ -204,9 +204,15 @@ public interface IGeneralAuthoring
         IProgress<AuthoringInspectionProgress>? progress = null);
 }
 
-/// <summary>Saved Rule v2 inspection against the trusted Parent catalog.</summary>
+/// <summary>Saved Rule inspection and encoding against the current catalog.</summary>
 public interface ISavedRuleAuthoring
 {
+    /// <summary>Inspects a supported document without binding files or executing scripts.</summary>
+    SavedRuleInspection InspectSavedRule(string path);
+
+    /// <summary>Returns canonical UTF-8 bytes or a refusal with no bytes.</summary>
+    SavedRuleValidationIssue? WriteSavedRuleV3(SavedRuleV3 rule, out byte[]? bytes);
+
     /// <summary>Inspects one Saved Rule v2 document against its exact trusted Parent.</summary>
     SavedRuleV2InspectionResult InspectSavedRuleV2(string path);
 }
