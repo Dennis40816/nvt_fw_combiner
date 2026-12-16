@@ -35,7 +35,9 @@ public sealed partial class OutputConfirmationTests
         ComboBox picker = Assert.Single(host.Window.GetVisualDescendants().OfType<ComboBox>(),
             static control => control.Name == "WorkflowIcPicker");
         Assert.Contains(picker.GetVisualDescendants().OfType<TextBlock>(),
-            static text => text.Text == "NT51929");
+            static text => text.Text == "NT51929TT");
+        Assert.All(session.IcChoices, static id =>
+            Assert.Equal(id == "NT51928" ? id : id + "TT", IcDisplayConverters.GetDisplayName(id)));
 
         picker.SelectedItem = "NT51927";
         host.Render();
