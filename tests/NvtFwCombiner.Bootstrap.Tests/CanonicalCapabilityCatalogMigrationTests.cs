@@ -85,18 +85,9 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     [Fact]
     public void SourceMaterializesNt51929WithCanonicalMetadataReferences()
     {
-        ICanonicalCapabilityCatalogSource source =
-            CompositionHostServices.CreateCanonicalCapabilityCatalogSource();
-
-        CapabilityCatalogLoadResult loaded =
-            source.Load(TestContext.Current.CancellationToken);
-        Assert.True(
-            loaded.Succeeded,
-            string.Join(
-                Environment.NewLine,
-                loaded.Issues.Select(static issue => $"{issue.Code}: {issue.Message}")));
+        CanonicalCapabilityCatalogCandidate published = LoadPublishedCapabilities();
         CanonicalCapabilityDefinition definition =
-            loaded.Candidate!.Definitions.Single(candidate =>
+            published.Definitions.Single(candidate =>
                 candidate.Identity.IcId == "NT51929" &&
                 candidate.Identity.WorkflowId == "standard-merge");
         CompiledComposition composition = definition.CompiledComposition;
