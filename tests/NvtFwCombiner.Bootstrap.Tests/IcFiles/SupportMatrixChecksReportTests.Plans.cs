@@ -63,6 +63,15 @@ public sealed partial class SupportMatrixChecksReportTests
     private static CompositionPlan CompileBanks(IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule)
     {
         int count = checked((int)IcRuleSelector.ParseInteger(rule.Facts["ic-count"]));
+        byte[] bytes = CanonicalFormalRouteRuntimeFixtureCatalog.ReadCtrlRamCanonicalBase(identity, count).Bytes;
+        IcBankReplaceCompileRequest request = PrepareBanks(catalog, identity, rule, bytes);
+        return IcDocument.Value(IcRuleCompiler.Compile(catalog, rule, request)).Plan;
+    }
+
+    private static IcBankReplaceCompileRequest PrepareBanks(
+        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcRuleSelection rule, byte[] bytes)
+    {
+        int count = checked((int)IcRuleSelector.ParseInteger(rule.Facts["ic-count"]));
         TopologySelection topology = new(count, count == 1 ? "single" : "cascade", TopologySelectionSource.Requested, "ic-count");
         IcRuleSelection local = IcRuleCompiler.SelectBankLocal(catalog, rule, "a-bank", topology);
         (IcResolvedProcessor processor, LegacyCombinerPostbuildCommandPlan command, _) = ResolveProcessor(catalog, identity, local, count);
@@ -86,7 +95,6 @@ public sealed partial class SupportMatrixChecksReportTests
             sourceLength = source.RequiredLength;
         }
 
-        byte[] bytes = CanonicalFormalRouteRuntimeFixtureCatalog.ReadCtrlRamCanonicalBase(identity, count).Bytes;
         IcResolvedInput reference = new("reference-base", "reference-base", bytes.Length);
         ImmutableArray<IcResolvedInput> sources = [new(mapping.SourceBindingId, "ctrlram-source", sourceLength)];
         string[] banks = rule.Facts["setting.banks"].Text switch
@@ -102,10 +110,9 @@ public sealed partial class SupportMatrixChecksReportTests
             IcExternalInvocation finalizer = (IcExternalInvocation)catalog.Invocations[bank.Finalize!];
             finalizers.Add(finalizer.Id, IcRuleRouteComparisonFixture.ResolveManifestProcessor(finalizer));
         }
-        IcBankReplaceCompileRequest request = new(new IcRuleCompileRequest([reference, .. sources], [], finalizers.ToImmutable()),
+        return new IcBankReplaceCompileRequest(new IcRuleCompileRequest([reference, .. sources], [], finalizers.ToImmutable()),
             new FirmwareArtifactPayload(reference.BindingId, bytes), reference, topology,
             [.. banks.Select(bank => new IcBankReplaceRequest(bank, [mapping], sources, processor))]);
-        return IcDocument.Value(IcRuleCompiler.Compile(catalog, rule, request)).Plan;
     }
 
     // The host supplies the closed postbuild command, placement and write sections of the one declared processor.
