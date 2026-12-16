@@ -448,7 +448,7 @@ public sealed partial class CompositionHostServices
         InheritedManagedProcessLifetimeOutcome lifetimeOutcome)
     {
         return lifetimeOutcome == InheritedManagedProcessLifetimeOutcome.Captured
-            ? InheritedManagedBootstrapIdentityContext.CaptureAndClear()
+            ? InheritedManagedProcessLifetime.CaptureBootstrapIdentity()
             : null;
     }
 

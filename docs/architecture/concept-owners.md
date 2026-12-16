@@ -41,6 +41,15 @@ through their existing Domain references. Null text converts to an empty span an
 the route boundary reads the original string length first to retain its `NullReferenceException`.
 `Require` stays internal and retains its argument validation contract.
 
+Launcher slice 5 (Core 0.9.15): parent process lifetime and inherited Bootstrap identity now use
+`Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease` and
+`InheritedManagedBootstrapIdentityContext`. Executable custody belongs to
+`Nvt.Core.Launcher.Windows.StableManagedExecutableLaunchLease`, reached through the public Core
+repository for application launch. Stable handoff, its receipt and parent START authority belong to
+Core Transport. NFC retains product values and the existing `CoreExperienceTranslation` /
+`CoreExperienceDependencies` adapters. The adoption only lowers affected SHA-256, hex and full-path
+allowances; it adds no baseline entry.
+
 ## Search before you add a helper
 
 Run the search for your concept first. Write the query and the result in the `searched:` line of the PR description.

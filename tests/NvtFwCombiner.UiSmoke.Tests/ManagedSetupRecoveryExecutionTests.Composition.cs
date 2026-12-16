@@ -1,3 +1,4 @@
+using ManagedProcessLifetimeLease = Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease;
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -61,8 +62,7 @@ public sealed partial class DistributionLauncherLayoutTests
         int? exit = null;
         using LauncherWindow window = new(entry, host.ManagedRoot, code => exit = code);
         Button primary = await WaitForActionAsync(window, window.Show);
-        using ManagedProcessLifetimeLease? active = ManagedProcessLifetimeLease.TryAcquire(
-            host.StatePath, ManagedProcessLifetimeKind.Bootstrap);
+        using ManagedProcessLifetimeLease? active = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, host.StatePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)ManagedProcessLifetimeKind.Bootstrap);
         Assert.NotNull(active);
 
         _ = await WaitForActionAsync(window, () => primary.RaiseEvent(new(Button.ClickEvent)));

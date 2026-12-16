@@ -155,7 +155,7 @@ if (string.Equals(behavior, "identity-context-child", StringComparison.Ordinal))
     string? before = Environment.GetEnvironmentVariable(bootstrapIdentityKey);
     ManagedImmutableBootstrapIdentity? authority =
         lifetime.Outcome == InheritedManagedProcessLifetimeOutcome.Captured
-            ? InheritedManagedBootstrapIdentityContext.CaptureAndClear()
+            ? InheritedManagedProcessLifetime.CaptureBootstrapIdentity()
             : null;
     string? after = Environment.GetEnvironmentVariable(bootstrapIdentityKey);
     await File.WriteAllLinesAsync(
@@ -220,7 +220,7 @@ if (string.Equals(behavior, "launcher-identity-observation", StringComparison.Or
         throw new InvalidOperationException("Missing identity marker.");
     string? before = Environment.GetEnvironmentVariable(bootstrapIdentityKey);
     ManagedImmutableBootstrapIdentity? authority =
-        InheritedManagedBootstrapIdentityContext.CaptureAndClear();
+        InheritedManagedProcessLifetime.CaptureBootstrapIdentity();
     string? after = Environment.GetEnvironmentVariable(bootstrapIdentityKey);
     await File.WriteAllLinesAsync(
         marker,

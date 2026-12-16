@@ -43,7 +43,10 @@ public sealed partial class HostInfrastructureBoundaryTests
         AssertDoesNotContainAny(app, "ProcessStartInfo", "StartCoreAsync", "ReadReadyAsync",
             "Task.WhenAny", "ManagedStartDeadline", "ManagedProcessTransport.StartContained(");
         Assert.Equal(1, CountOccurrences(launcher, "ManagedProcessTransport.StartContained("));
-        Assert.Equal(2, CountOccurrences(bootstrap, "ManagedProcessTransport.StartContained("));
+        AssertContainsAll(bootstrap, "using CoreHandoff = Nvt.Core.Launcher.Transport.StableLauncherHandoff;",
+            "_handoff.TryStartLauncherAsync(", "_handoff.StartAsync(");
+        AssertDoesNotContainAny(bootstrap, "ProcessStartInfo", "ManagedProcessTransport.StartContained(",
+            "class ImmutableBootstrapProcessLaunch", "Task.Run", "Task.WhenAny");
         Assert.Equal(1, CountOccurrences(external, "SystemExternalProcessRunner runner = new("));
         Assert.Equal(1, CountOccurrences(explorer, "ProcessLaunchGate.Start("));
 
@@ -196,7 +199,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             payloadSource,
             StringComparison.Ordinal);
         Assert.Contains(
-            "string launcher = Path.Combine(_managedRoot, \"NvtFwCombiner.Bootstrap.exe\")",
+            "_handoff = new(Product, ManagedImmutableBootstrapIdentity.MaximumExecutableBytes, 128,",
             handoff,
             StringComparison.Ordinal);
         Assert.DoesNotContain(
@@ -330,7 +333,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         AssertContainsAll(
             composition,
             "lifetimeOutcome == InheritedManagedProcessLifetimeOutcome.Captured",
-            "InheritedManagedBootstrapIdentityContext.CaptureAndClear()",
+            "InheritedManagedProcessLifetime.CaptureBootstrapIdentity()",
             "ManagedImmutableBootstrapIdentity? expectedIdentity = null");
         AssertContainsAll(contracts, "launcher/NvtFwCombiner.Launcher.exe", "SupportedProtocolVersion = 1");
     }
@@ -344,7 +347,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             ReadText(
                 "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/StableLauncherHandoff.cs");
         string lifetime = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedProcessLifetimeLease.cs");
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/InheritedManagedProcessLifetime.cs");
         string appCoordinator = ReadText(
             "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedActivationCoordinator.cs");
         string launcherCoordinator = ReadText(
@@ -359,19 +362,19 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.DoesNotContain("TryObserveConfirmedExit", process, StringComparison.Ordinal);
         AssertContainsAll(
             lifetime,
-            "SetHandleInformation",
             "Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetime Lifetime",
-            "new(ProtocolNames, ManagedProcessLifetimeLease.JobNamePrefix)",
+            "new(ProtocolNames, JobNamePrefix)",
             "Lifetime.Capture(",
             "statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)kind, managedContextAdvertised",
             "Outcome => (InheritedManagedProcessLifetimeOutcome)capture.Outcome",
             "StatePathEnvironment",
             "KindEnvironment",
-            "TryReleaseAcceptedTree",
-            "QueryInformationJobObject",
-            "TerminateJobObject",
-            "ManagedProcessLifetimeStatus.Active",
-            "ManagedProcessLifetimeStatus.Unavailable");
+            "Nvt.Core.Launcher.Transport.ManagedLifetimeProtocol Protocol");
+        string launcherProcess = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedLauncherProcess.cs");
+        AssertContainsAll(launcherProcess, "Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease",
+            "InheritedManagedProcessLifetime.Protocol", "lifetime.TryReleaseAcceptedTree()",
+            "lifetime.TerminateTreeAndConfirmEmpty(");
         AssertDoesNotContainAny(ReadProductionSources("NvtFwCombiner.VersionManagement.Infrastructure"),
             "AssignProcessToJobObject", "GetFinalPathNameByHandle");
         string[] hosts = ["Launcher", "Desktop"];
@@ -395,8 +398,8 @@ public sealed partial class HostInfrastructureBoundaryTests
             "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/LauncherBootstrapCoordinator.ActiveAttemptRecovery.cs");
         string contracts = ReadText(
             "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedVersionRepository.cs");
-        string stableLease = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/StableManagedExecutableLaunchLease.cs");
+        string repository = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs");
         string stableCustody = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.cs") +
             ReadText(
@@ -425,38 +428,32 @@ public sealed partial class HostInfrastructureBoundaryTests
             "IManagedExecutableLaunchLease",
             "AcquireApplicationLaunchLeaseAsync",
             "TryValidateForStart");
-        AssertContainsAll(
-            stableLease,
-            "WindowsStablePathCustody.TryAcquireFile",
-            "SHA256.HashDataAsync",
-            "HasPortableExecutableHeader");
+        AssertContainsAll(repository, "Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository",
+            "_launchRepository.AcquireApplicationLaunchLeaseAsync(", "CoreExperienceTranslation.ToNfc(",
+            "_translation.ToCore(admission)");
         string stableHandoff = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/StableLauncherHandoff.cs");
-        string inheritedIdentity = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/InheritedManagedBootstrapIdentityContext.cs");
-        AssertContainsAll(
-            stableHandoff,
-            "StableManagedExecutableLaunchLease.TryAcquireAsync(",
-            "_expectedIdentity.Length",
-            "_expectedIdentity.Sha256",
-            "InheritedManagedBootstrapIdentityContext.Apply(startInfo, identity)");
-        Assert.DoesNotContain("TryAcquireMeasuredAsync", stableHandoff, StringComparison.Ordinal);
-        AssertContainsAll(
-            inheritedIdentity,
-            "MaximumSerializedCharacters = 128",
-            "Environment.SetEnvironmentVariable",
-            "ManagedImmutableBootstrapIdentity");
+        string translation = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceTranslation.cs");
+        string inheritedLifetime = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/InheritedManagedProcessLifetime.cs");
+        AssertContainsAll(stableHandoff, "CoreHandoff = Nvt.Core.Launcher.Transport.StableLauncherHandoff",
+            "ManagedImmutableBootstrapIdentity.MaximumExecutableBytes, 128",
+            "ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget",
+            "new CoreExperienceDependencies.ExecutableLease(ownedLease)");
+        AssertContainsAll(translation, "Nvt.Core.Launcher.Transport.InheritedManagedBootstrapIdentityContext",
+            "new(Product, 128)", "new CoreExperienceDependencies.BootstrapLaunch(launch)");
+        AssertContainsAll(inheritedLifetime, "BootstrapIdentityContext.CaptureAndClear(",
+            "Environment.GetEnvironmentVariable, Environment.SetEnvironmentVariable");
+        AssertDoesNotContainAny(ReadProductionSources("NvtFwCombiner.VersionManagement.Infrastructure"),
+            "class ManagedProcessLifetimeLease", "class StableManagedExecutableLaunchLease",
+            "class InheritedManagedBootstrapIdentityContext", "class ImmutableBootstrapProcessLaunch",
+            "class BootstrapStartAuthorization");
         AssertContainsAll(
             stableCustody,
             "allowWriteShare: false",
             "uint share = NativeMethods.ShareRead",
             "share |= NativeMethods.ShareWrite");
-        AssertDoesNotContainAny(
-            stableLease,
-            "FileShare.Read",
-            "FileShare.Write",
-            "NativeMethods.ShareRead",
-            "NativeMethods.ShareWrite");
         AssertContainsAll(
             stableLeaseTest,
             "AcquireApplicationLaunchLeaseAsync",

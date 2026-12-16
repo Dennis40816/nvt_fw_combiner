@@ -50,29 +50,31 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
     [Fact]
     public async Task CancellationAfterClosedPackageProofReleasesTreeAndPreservesInventory()
     {
-        using var workspace = TempWorkspace.Create();
+        using TempWorkspace workspace = TempWorkspace.Create();
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
         UpdateCatalogVersionSnapshot package = CreatePackage(sourceRoot, "0.10.6", useReadyProbe: true);
-        var installer = new FileSystemManagedVersionRepository();
+        FileSystemManagedVersionRepository installer = new();
         ManagedVersionInstallResult installed = await installer.InstallAsync(
             managedRoot,
             sourceRoot,
             package,
             TestContext.Current.CancellationToken);
         Assert.True(installed.IsSuccess, installed.Issue.ToString());
-        using var cancellation = new CancellationTokenSource();
-        var repository = new FileSystemManagedVersionRepository(
-            FileSystemManagedVersionRepository.MaximumExpandedBytes,
-            Directory.EnumerateDirectories,
-            Directory.Exists,
-            custodyHook: null,
-            beforeLeaseCreation: cancellation.Cancel);
+        using CancellationTokenSource cancellation = new();
+        CoreExperienceTranslation translation = new();
+        Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository repository = new(
+            CoreExperienceTranslation.Product, new CoreExperienceDependencies.PackagePolicy(),
+            CoreExperienceTranslation.PackageLimits, new CoreExperienceDependencies.AdmissionCodec(translation),
+            new Nvt.Core.Launcher.Repository.RepositoryOperations
+            {
+                BeforeLeaseCreation = cancellation.Cancel,
+            });
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
             await repository.AcquireApplicationLaunchLeaseAsync(
                 managedRoot,
-                installed.Admission!,
+                translation.ToCore(installed.Admission!),
                 cancellation.Token));
 
         string executable = Path.Combine(managedRoot, "versions", "0.10.6", "NvtFwCombiner.exe");
@@ -92,11 +94,11 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
     [Fact]
     public async Task LateClosedPackageAdditionFailsLeaseAndIsVisibleToInventory()
     {
-        using var workspace = TempWorkspace.Create();
+        using TempWorkspace workspace = TempWorkspace.Create();
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
         UpdateCatalogVersionSnapshot package = CreatePackage(sourceRoot, "0.10.6", useReadyProbe: true);
-        var installer = new FileSystemManagedVersionRepository();
+        FileSystemManagedVersionRepository installer = new();
         ManagedVersionInstallResult installed = await installer.InstallAsync(
             managedRoot,
             sourceRoot,
@@ -104,17 +106,19 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             TestContext.Current.CancellationToken);
         Assert.True(installed.IsSuccess, installed.Issue.ToString());
         string unexpected = Path.Combine(managedRoot, "versions", "0.10.6", "unexpected.dll");
-        var repository = new FileSystemManagedVersionRepository(
-            FileSystemManagedVersionRepository.MaximumExpandedBytes,
-            Directory.EnumerateDirectories,
-            Directory.Exists,
-            custodyHook: null,
-            beforeLeaseCreation: () => File.WriteAllText(unexpected, "foreign"));
+        CoreExperienceTranslation translation = new();
+        Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository repository = new(
+            CoreExperienceTranslation.Product, new CoreExperienceDependencies.PackagePolicy(),
+            CoreExperienceTranslation.PackageLimits, new CoreExperienceDependencies.AdmissionCodec(translation),
+            new Nvt.Core.Launcher.Repository.RepositoryOperations
+            {
+                BeforeLeaseCreation = () => File.WriteAllText(unexpected, "foreign"),
+            });
 
-        ManagedExecutableLaunchLeaseResult acquired = await repository
+        Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchLeaseResult acquired = await repository
             .AcquireApplicationLaunchLeaseAsync(
                 managedRoot,
-                installed.Admission!,
+                translation.ToCore(installed.Admission!),
                 TestContext.Current.CancellationToken);
         ManagedVersionInventory inventory = RequireInventory(await installer.InventoryAsync(
             managedRoot,
@@ -125,7 +129,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             TestContext.Current.CancellationToken));
 
         Assert.Null(acquired.Lease);
-        Assert.Equal(ManagedExecutableLaunchIssue.UnsafePath, acquired.Issue);
+        Assert.Equal(Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchIssue.UnsafePath, acquired.Issue);
         Assert.Equal(1, inventory.DamagedCount);
     }
 

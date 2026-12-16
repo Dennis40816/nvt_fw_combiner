@@ -28,6 +28,9 @@ internal sealed class CoreExperienceTranslation
         FileSystemManagedFirstInstallationRootMaterializer.BootstrapFileName,
         ArchiveRootName, InheritedManagedProcessLifetime.ProtocolNames);
 
+    internal static Nvt.Core.Launcher.Transport.InheritedManagedBootstrapIdentityContext BootstrapIdentityContext { get; } =
+        new(Product, 128);
+
     internal static C.PackageVerificationLimits PackageLimits { get; } = new(
         FileSystemManagedVersionRepository.MaximumArchiveEntries,
         A.UpdateCatalogValidator.MaximumPackageBytes,
@@ -418,6 +421,22 @@ internal sealed class CoreExperienceTranslation
     internal static C.ManagedImmutableBootstrapIdentity ToCore(A.ManagedImmutableBootstrapIdentity value)
     {
         return C.ManagedImmutableBootstrapIdentity.Create(Product, value.FileName, value.Length, value.Sha256);
+    }
+
+    internal static A.ManagedExecutableLaunchLeaseResult ToNfc(C.ManagedExecutableLaunchLeaseResult value)
+    {
+#pragma warning disable CA2000 // The returned result transfers executable custody to the NFC caller.
+        return new(value.Lease is { } lease ? new CoreExperienceDependencies.InstalledLauncherLease(lease) : null,
+            (A.ManagedExecutableLaunchIssue)value.Issue);
+#pragma warning restore CA2000
+    }
+
+    internal static A.ImmutableBootstrapStartResult ToNfc(Nvt.Core.Launcher.Transport.ImmutableBootstrapStartResult value)
+    {
+#pragma warning disable CA2000 // The returned result transfers receipt custody to the NFC caller.
+        return new(value.Launch is { } launch ? new CoreExperienceDependencies.BootstrapLaunch(launch) : null,
+            (A.ImmutableBootstrapStartIssue)value.Issue);
+#pragma warning restore CA2000
     }
 
     internal static A.ManagedImmutableBootstrapIdentity ToNfc(C.ManagedImmutableBootstrapIdentity value)

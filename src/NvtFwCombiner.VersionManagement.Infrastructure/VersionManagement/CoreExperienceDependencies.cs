@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using R = Nvt.Core.Launcher.Repository;
 using Recovery = Nvt.Core.Launcher.Recovery;
 using S = Nvt.Core.Launcher.Setup;
+using T = Nvt.Core.Launcher.Transport;
 using A = NvtFwCombiner.Application.VersionManagement;
 using C = Nvt.Core.Launcher.Contracts;
 using M = Nvt.Core.Launcher.Activation;
@@ -90,6 +91,32 @@ internal static class CoreExperienceDependencies
         public bool TryValidateForStart()
         {
             return source.TryValidateForStart();
+        }
+
+        public void Dispose()
+        {
+            source.Dispose();
+        }
+    }
+
+    internal sealed class BootstrapLaunch(T.IImmutableBootstrapLaunch source) : A.IImmutableBootstrapLaunch
+    {
+        public async ValueTask<A.ImmutableBootstrapAdmissionResult> WaitForAdmissionAsync(
+            A.ImmutableBootstrapWaitBudget budget, CancellationToken cancellationToken)
+        {
+            T.ImmutableBootstrapAdmissionResult result = await source.WaitForAdmissionAsync(
+                new(budget.RemainingOperation, budget.RemainingTotal), cancellationToken).ConfigureAwait(false);
+            return new((A.ImmutableBootstrapAdmissionOutcome)result.Outcome, result.ExitCode,
+                (A.ImmutableBootstrapExitIssue)result.ExitIssue);
+        }
+
+        public async ValueTask<A.ImmutableBootstrapCompletionResult> WaitForCompletionAsync(
+            A.ImmutableBootstrapWaitBudget budget, CancellationToken cancellationToken)
+        {
+            T.ImmutableBootstrapCompletionResult result = await source.WaitForCompletionAsync(
+                new(budget.RemainingOperation, budget.RemainingTotal), cancellationToken).ConfigureAwait(false);
+            return new((A.ImmutableBootstrapCompletionOutcome)result.Outcome, result.ExitCode,
+                (A.ImmutableBootstrapExitIssue)result.ExitIssue);
         }
 
         public void Dispose()
