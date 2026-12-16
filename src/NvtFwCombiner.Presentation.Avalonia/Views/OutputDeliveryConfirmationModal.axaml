@@ -38,7 +38,7 @@
                      IsVisible="{Binding IsScriptLengthConfirmation}" Text="{Binding ScriptOutputLengthWarning}"
                      TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
           <StackPanel IsVisible="{Binding !IsScriptLengthConfirmation}">
-          <StackPanel x:Name="ScriptConsentSection" IsVisible="{Binding HasScripts}" Spacing="8" Margin="0,12,0,4">
+          <StackPanel x:Name="ScriptConsentSection" IsVisible="{Binding HasScripts}" Spacing="{DynamicResource NfcSpace8}" Margin="0,12,0,4">
             <TextBlock Classes="fieldLabel" Text="{Binding Text.ScriptConsentTitle}" />
             <TextBlock Text="{Binding Text.ScriptConsentWarning}" TextWrapping="Wrap" />
             <ItemsControl ItemsSource="{Binding ScriptIdentities}">
