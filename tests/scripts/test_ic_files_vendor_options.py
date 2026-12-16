@@ -134,6 +134,33 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
         frozen[path] = checker.YamlDocument(path, renamed(raw))
     checker.expand_sources(frozen)
     frozen = {path: document.root.plain() for path, document in frozen.items()}
+    # Item 45 changes only Standard Merge blank fill; frozen V2 data stays immutable.
+    fill_pins = {
+        "4e92a4ee286b6dbd3aa000bacfd199e750cd2576a92b08b2ec7577ac20eb3eae":
+            "5c5d21b6b8c41093e2242bc0f791b3975d1282a8f030a82f6583c47ffebf743b",
+        "f46d18fc383bc34c45c2b8a8a3631eeb4c8450f397f1804f7d8438220b43947a":
+            "54eb2ce415d2d889bc80a2f4c582e2e740e2fb980e7657b8fc683f8997edf5aa",
+        "830cd2bad7aa8e63c140788c16e78395cf702a4a220c4e682aa846db6dcc9d13":
+            "7317a49f7cfa90971dac60e9cf10ffb285a164b550c4c299c20d243cfa44dfe7",
+        "661c5c5a583e6dbf1186ead8eab2275e0d910b281b8ec815d42dbc9391b217d9":
+            "344ed18c8f90265845728dcf4d857e4c748187973cf839174d815c1c5a1affd9",
+        "b27dcd24b75355beaba75405e0e36ba6de40d829ddbace9b7daebb0e9543ec63":
+            "cb530b383b7bc0056093970c310bbbf217eb8b4ffb82a8b215d536bf25353761",
+    }
+    standard = frozen["rules/standard-merge.yaml"]
+    changed_plans = [plan for plan in standard["plans"] if plan["initial"].get("fill") == "0x0"]
+    assert len(changed_plans) == 3
+    for plan in changed_plans:
+        assert plan["kind"] == "standard-merge"
+        plan["initial"]["fill"] = "0xFF"
+    changed_pins = 0
+    for route in catalog_routes(frozen):
+        for selection in route["selections"]:
+            if selection["v2-plan-fingerprint"] in fill_pins:
+                assert route["workflow"] == "standard-merge"
+                selection["v2-plan-fingerprint"] = fill_pins[selection["v2-plan-fingerprint"]]
+                changed_pins += 1
+    assert changed_pins == 11
     for path, document in frozen.items():
         assert removal_only(comparable(baseline.documents[path]), comparable(document)), path
     routes = catalog_routes(baseline.documents)

@@ -26,7 +26,7 @@
           "artifactId": "expected-output",
           "path": "NT51923/standard-merge/gen-flash/topology-unscoped/nt51923-gen-flash/expected/nt51923-expected-output.bin",
           "size": 262144,
-          "sha256": "b611bd837991be1ccb8e1dfffa7a9a1e825e71221c27377cf1aca8b37cf5666f"
+          "sha256": "135b63483ced5a937e162470d1e416a456fd82fa9cd433a114907c071013ee82"
         }
       ]
     },
@@ -51,7 +51,7 @@
           "artifactId": "expected-output",
           "path": "NT51926/standard-merge/gen-flash/topology-unscoped/nt51926-gen-flash/expected/nt51926-expected-output.bin",
           "size": 262144,
-          "sha256": "910c302495ef037bad232b6c8e50fca58db643540bf0e5871a34a33ea907c305"
+          "sha256": "d8d0bd9e87e699eb7cf4b251246fcabacac1584816a17b3a0c6c70e342cf1654"
         }
       ]
     },
@@ -82,7 +82,7 @@
           "artifactId": "expected-output",
           "path": "NT51927/standard-merge/gen-flash/topology-unscoped/nt51927-gen-flash/expected/nt51927-expected-output.bin",
           "size": 262144,
-          "sha256": "8e0d362b74ba65dfd8eb2d33a8ae6c1359b99ce2994d64d878bfdb393855cf80"
+          "sha256": "55e8f5ba3dc728954506160d52490f0d446cd4b99357da53fd41e76c3405669d"
         }
       ]
     },
@@ -113,7 +113,7 @@
           "artifactId": "expected-output",
           "path": "NT51928/standard-merge/gen-flash/topology-unscoped/nt51928-gen-flash/expected/nt51928-expected-output.bin",
           "size": 524288,
-          "sha256": "5064b3134031adbd7ae292c9038d728da116d5a013a2463ae809694a07f87e0e"
+          "sha256": "628f0be52f14fe610afaaa50cb1780d59f523e11a4f63c2d84ee170d3a790928"
         }
       ]
     },
@@ -144,7 +144,7 @@
           "artifactId": "expected-output",
           "path": "NT51929/standard-merge/gen-flash/topology-unscoped/nt51929-gen-flash/expected/nt51929-expected-output.bin",
           "size": 262144,
-          "sha256": "fdba72984d662c4d652c56d909cf27756193f3766875b42d55207bccfca6867e"
+          "sha256": "333e658f98b9370e9d6c28d2dd46c1bc89a1f49f8a108f322e5778a31415b1f3"
         }
       ]
     },
@@ -169,7 +169,7 @@
           "artifactId": "expected-output",
           "path": "NT51932/standard-merge/gen-flash/topology-unscoped/nt51932-gen-flash/expected/nt51932-expected-output.bin",
           "size": 262144,
-          "sha256": "6a0c90b1c314536119dda9aacd1f3dfcccfc8b90aae6e43cdf713100bb308b14"
+          "sha256": "ab411b3ff6e0f94389774d24e62e9b3812d21d9401082f0de964a9cd094f7c64"
         }
       ]
     },

@@ -49,7 +49,7 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal("nt51932-standard-merge-gen-flash", ReadProfileId(CompositionRunReportJson.Serialize(result)));
-        Assert.Equal(OwnerExpectedSha256, Hash(File.ReadAllBytes(outputPath)));
+        Assert.Equal(OwnerExpectedSha256, Hash(StandardMergeTestSupport.PreviousBlankFill("NT51932", File.ReadAllBytes(outputPath))));
         Assert.Equal(OwnerExpectedSha256, Hash(evidence.Expected.Bytes));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(evidence.Expected.Bytes, out FirmwareConfigMetadata metadata));
         Assert.Equal("2.0.0", metadata.CommonFwVersion);

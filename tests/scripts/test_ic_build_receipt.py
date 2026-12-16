@@ -57,13 +57,13 @@ class BuildReceiptTests(unittest.TestCase):
 
     def test_expansion_preserves_every_embedded_path_and_byte(self):
         # Expanded UTF-8/LF tree including the lock, schemas, customizations and vendor options,
-        # minus the General Replace files that item 44 removed, with the item 46 rename of General Merge.
+        # minus item 44 General Replace, with the item 46 rename and item 45 Standard Merge FF fill.
         embedded = Path(self.workspace.name) / "embedded"
         build_receipt.generate(self.root, self.output, embedded)
         files = sorted((p.relative_to(embedded).as_posix(), p.read_bytes())
                        for p in embedded.rglob("*") if p.is_file())
         payload = b"".join(name.encode() + b"\0" + raw + b"\0" for name, raw in files)
-        self.assertEqual("f29e5c943b7d7fa75c5c82de0887c5b188e1fa32014c8c92e96c62d36a069724",
+        self.assertEqual("8bbf0fd245f861dfb7e466d80228ae8ee9afe50e605917d20a14b14b04384f87",
                          hashlib.sha256(payload).hexdigest())
 
     def test_unknown_source_loader_version_stops_before_embedding(self):

@@ -24,7 +24,9 @@ public sealed class Nt51928CtrlRamFw132TwoChipEvidenceTests
             return;
         }
 
-        byte[] reference = File.ReadAllBytes(BasePath);
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-nt51928-fw132-twochip-v2");
+        byte[] reference = StandardMergeTestSupport.PreviousBlankFill("NT51928", File.ReadAllBytes(BasePath));
+        string referencePath = workspace.Write("reference.bin", reference);
         Assert.Equal(BaseSha256, Hash(reference));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference, out FirmwareConfigMetadata metadata));
         Assert.Equal("1.3.2", metadata.CommonFwVersion);
@@ -33,10 +35,9 @@ public sealed class Nt51928CtrlRamFw132TwoChipEvidenceTests
 
         OwnerArtifact[] replacements = ReadReplacementInputs();
         var immutableHashes = replacements
-            .Append(new OwnerArtifact(null, BasePath, reference))
+            .Append(new OwnerArtifact(null, referencePath, reference))
             .ToDictionary(static artifact => artifact.Path, static artifact => Hash(artifact.Bytes), StringComparer.Ordinal);
-        IReadOnlyDictionary<string, string> slots = CreateSlotPaths(replacements, BasePath);
-        using var workspace = TempWorkspace.Create("nfc-nt51928-fw132-twochip-v2");
+        IReadOnlyDictionary<string, string> slots = CreateSlotPaths(replacements, referencePath);
         string v2Path = workspace.PathFor("v2.bin");
         CompositionRunResult v2 = await CtrlRamReplaceTestSupport.RunAsync(BootstrapTestHost.Canonical,
             "NT51928", "2", ExperienceIds.CtrlRamReplace, slots, true,
@@ -51,7 +52,7 @@ public sealed class Nt51928CtrlRamFw132TwoChipEvidenceTests
         AssertReportIdentity(v2Report.RootElement);
         AssertProcessEvidence(v2Report.RootElement);
         Assert.All(
-            replacements.Append(new OwnerArtifact(null, BasePath, reference)),
+            replacements.Append(new OwnerArtifact(null, referencePath, reference)),
             artifact => Assert.Equal(immutableHashes[artifact.Path], Hash(File.ReadAllBytes(artifact.Path))));
     }
 

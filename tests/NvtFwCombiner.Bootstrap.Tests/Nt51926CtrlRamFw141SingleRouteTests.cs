@@ -50,6 +50,7 @@ public sealed class Nt51926CtrlRamFw141SingleRouteTests
             TestContext.Current.CancellationToken,
             referencePath);
         Assert.True(reference.Succeeded, CompositionRunReportJson.Serialize(reference));
+        File.WriteAllBytes(referencePath, StandardMergeTestSupport.PreviousBlankFill("NT51926", File.ReadAllBytes(referencePath)));
 
         string outputPath = workspace.PathFor("single-output.bin");
         CompositionRunResult result = await CtrlRamReplaceTestSupport.RunAsync(BootstrapTestHost.Canonical,
