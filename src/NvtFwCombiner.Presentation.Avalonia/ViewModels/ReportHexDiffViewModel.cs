@@ -18,9 +18,11 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
         string reportRunId, long reportOutputSize, string reportOutputSha256, ShellLanguage language)
     {
         int size = reportOutputSize is > 0 and <= int.MaxValue && source.HasValidRanges ? (int)reportOutputSize : 0;
-        bool verified = snapshot is not null && size > 0 && snapshot.OutputBytes.Length == size &&
+        // The snapshot holds the composition payload. An appended footer follows it and is not part of the comparison.
+        bool verified = snapshot is not null && size > 0 && snapshot.OutputBytes.Length <= size &&
             snapshot.RunId == reportRunId && snapshot.OutputSha256.Equals(reportOutputSha256, StringComparison.OrdinalIgnoreCase);
-        return new(verified ? snapshot : null, source, language, size, snapshot is not null && !verified);
+        return new(verified ? snapshot : null, source, language, verified ? snapshot!.OutputBytes.Length : size,
+            snapshot is not null && !verified);
     }
 
     private ReportHexDiffViewModel(CompositionRunInspectionSnapshot? verifiedSnapshot, ReportHexDiffSource source,

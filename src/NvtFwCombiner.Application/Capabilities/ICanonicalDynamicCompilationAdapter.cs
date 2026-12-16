@@ -13,8 +13,8 @@ namespace NvtFwCombiner.Application.Capabilities;
 /// </summary>
 public interface ICanonicalDynamicCompilationAdapter
 {
-    /// <summary>Compiles a declared footer against the exact admitted IC plan.</summary>
-    (CompiledComposition? Composition, CompositionIssue? Issue) CompileVendorFooter(
+    /// <summary>Resolves the declared finishing step without recompiling the accepted payload.</summary>
+    (VendorFooterDefinition? Footer, CompositionIssue? Issue) ResolveVendorFooter(
         string routeId, CompiledComposition admitted, VendorFooterIntent intent)
     {
         return (null, new CompositionIssue("rule.vendor-footer.host-admission-required",

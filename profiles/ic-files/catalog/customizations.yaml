@@ -8,7 +8,19 @@ features:
     scopes: ["input", "flash-output"]
     ics: ["*"]
     default: false
-    # Replace prompts when a footer is present and preselects its original method.
+    by-ic:
+      NT51917: true
+      NT51919: true
+      NT51923: true
+      NT51925: true
+      NT51926: true
+      NT51927: true
+      NT51928: true
+      NT51929: true
+      NT51932: true
+      NT51950: true
+      NT51951: true
+    # Internal eligibility is separate from the per-generation footer-off choice.
     # AB computes the main and A-side footers independently.
     footer:
       prompt-each-output: true

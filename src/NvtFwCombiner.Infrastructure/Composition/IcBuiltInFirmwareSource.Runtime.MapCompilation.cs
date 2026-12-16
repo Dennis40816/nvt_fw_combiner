@@ -354,49 +354,12 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
 
     private sealed partial class IcDynamicCompilationAdapter
     {
-        public (CompiledComposition? Composition, CompositionIssue? Issue) CompileVendorFooter(
+        public (VendorFooterDefinition? Footer, CompositionIssue? Issue) ResolveVendorFooter(
             string routeId, CompiledComposition admitted, VendorFooterIntent intent)
         {
-            IcRuleCatalog catalog = SourceOwner._source.Catalog.Require();
-            if (catalog.FindPublishedRoute(routeId) is not { } published ||
-                published.Route.Publication.Axes is not { WorkflowId: ExperienceIds.StandardMerge } axes ||
-                admitted.V2Details.Provenance.Context is not IPhysicalCompilationContext map)
-            {
-                return (null, new CompositionIssue("profile.ic.vendor-footer.route-not-declared",
-                    "The route does not declare a vendor footer."));
-            }
-            CapabilityRouteIdentity identity = new(axes.IcId, axes.WorkflowId, axes.IcCountVariant, axes.MapVariant);
-            IReadOnlyList<string> slots = admitted.Plan.RequiredInputAddressSpaceIds;
-            IcRuleSelection[] matches = [.. published.Facts.Selections.Select(static item => item.Selection)
-                .Where(item => DeclaredLayoutMapId(identity, item) == map.MapId &&
-                    IcContractProjector.MatchesMapInputSelection(item, slots, out _))];
-            if (matches is not [IcRuleSelection selection])
-            {
-                return (null, new CompositionIssue("rule.compile.current-plan-mismatch",
-                    "The admitted map and input selection do not identify one published plan."));
-            }
-            if (admitted.V2Details.Provenance.IcIdentity?.ObservedTpCount is { } count)
-            {
-                selection = selection with { Facts = selection.Facts.SetItem("tp-ic-count", IcFactValue.Integer(count)) };
-            }
-            IcRuleCompileRequest declared = IcBuiltInFirmwarePublication.StaticCompileRequest(selection);
-            IcRuleCompileRequest request = declared with
-            {
-                RouteId = routeId,
-                FooterIntent = intent,
-                Inputs = [.. declared.Inputs.Join(admitted.Plan.AddressSpaces, input => input.BindingId,
-                    space => space.AddressSpaceId, (input, space) => input with { Length = space.Length })],
-            };
-            IcFileResult<CompiledComposition> result = IcContractProjector.CompileVendorFooterHost(
-                catalog, selection, request, admitted);
-            if (result is IcFileResult<CompiledComposition>.Failure failure)
-            {
-                IcFileError error = failure.Error;
-                return (null, error.CompilationIssues.FirstOrDefault() ??
-                    new CompositionIssue(error.Subject ?? "rule.compile.current-plan-mismatch",
-                        "The vendor footer could not be compiled against the admitted plan."));
-            }
-            return (((IcFileResult<CompiledComposition>.Success)result).Value, null);
+            return admitted.V2Details.OutputNamingRequirement.OutputArtifactType == CompiledOutputArtifactType.TpFirmware
+                ? (null, new CompositionIssue("profile.ic.vendor-footer.output-not-flashcode", "The accepted output is TP firmware, not FlashCode."))
+                : IcContractProjector.ResolveVendorFooter(SourceOwner._source.Catalog.Require(), routeId, intent);
         }
 
         public CanonicalMapSelectionPrerequisite? GetMapSelectionPrerequisite(string icId, string workflowId)
