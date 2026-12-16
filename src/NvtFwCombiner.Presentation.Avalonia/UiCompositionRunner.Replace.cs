@@ -34,7 +34,7 @@ internal static partial class UiCompositionRunner
                 slot.RegionGroup,
                 slot.InputRole,
                 compiledSlotId: slot.CompiledSlotId,
-                ctrlRamDescriptionFacts: slot.CtrlRamDescription)),
+                ctrlRamDescriptionFacts: slot.CtrlRamDescription) { UsesOptionalFrame = true }),
         ];
     }
 }

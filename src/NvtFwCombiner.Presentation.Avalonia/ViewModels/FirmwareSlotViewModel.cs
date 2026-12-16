@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Authoring;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.MemoryLayout;
+using NvtFwCombiner.Application.FlashMaps;
 using System.Collections.ObjectModel;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -75,6 +76,10 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
     public IReadOnlyList<FirmwareSlotFactViewModel> InputGuidanceFacts { get; private set; } = [];
 
     public bool HasInputGuidanceFacts => InputGuidanceFacts.Count > 0;
+
+    internal TpFlashMapRegion? LayoutRegion { get; init; }
+
+    internal bool UsesOptionalFrame { get; init; }
 
     public string InputGuidanceNote { get; private set; } = string.Empty;
 
@@ -174,7 +179,7 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
     /// <summary>Application-owned admission for an independent picker transition.</summary>
     public bool? SelectionReadinessCanSelect { get; private set; }
 
-    public bool CanSelectFile => !_isSelectionLinked && (SelectionReadinessCanSelect ?? true);
+    public bool CanSelectFile => LayoutRegion is null && !_isSelectionLinked && (SelectionReadinessCanSelect ?? true);
 
     public string SelectionReadinessLabel { get; private set; } = string.Empty;
 

@@ -67,6 +67,11 @@
             Content="{Binding ReplaceBaseSlot}"
             ContentTemplate="{StaticResource FirmwareSlotCardTemplate}" />
 
+        <ItemsControl x:Name="ReplaceLayoutSlotsHost" HorizontalAlignment="Stretch" IsEnabled="False"
+                      ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding ReplaceLayoutSlots}"
+                      ItemTemplate="{StaticResource FirmwareSlotCardTemplate}" ToolTip.Tip="{Binding Text.ReplaceLayoutSlotUnavailable}" ToolTip.ShowOnDisabled="True" />
+        <TextBlock Classes="fieldLabel" Text="{Binding Text.ReplaceCtrlRamGroupTitle}" Margin="0,8,0,12" />
+
         <ItemsControl Classes="spaciousList firmwareSlotGroups" HorizontalAlignment="Stretch"
                       ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding ReplaceSlotGroups}"
                       ItemTemplate="{StaticResource FirmwareSlotGroupTemplate}" />

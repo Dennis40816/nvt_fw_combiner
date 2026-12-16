@@ -3913,4 +3913,8 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="WorkflowUnavailable" xml:space="preserve">
     <value>尚未開放</value>
   </data>
+  <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
+  <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
+  <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
+  <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve"><value>此欄位尚無法選取檔案。</value></data>
 </root>
