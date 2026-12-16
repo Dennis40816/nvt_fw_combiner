@@ -2,6 +2,7 @@
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.WorkflowContextSetupModal"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:NvtFwCombiner.Presentation.Avalonia"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     x:DataType="vm:WorkflowSessionPresentationViewModel"
     IsVisible="{Binding IsWorkflowContextModalOpen}"
@@ -27,8 +28,8 @@
               ItemsSource="{Binding WorkflowContextSetup.IcChoices}"
               SelectedItem="{Binding WorkflowContextSetup.SelectedIc, Mode=TwoWay}">
             <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Classes="monoText" FontSize="{DynamicResource NfcFontSize13}" Text="{Binding}" />
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Classes="monoText" FontSize="{DynamicResource NfcFontSize13}" Text="{Binding Converter={x:Static converters:IcDisplayConverters.DisplayName}}" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>

@@ -1,6 +1,7 @@
 <ResourceDictionary
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:NvtFwCombiner.Presentation.Avalonia"
     xmlns:focus="using:Nvt.Core.Avalonia.Focus"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels">
@@ -55,7 +56,7 @@
             x:Name="WorkflowIcPicker"
             Width="154"
             IsVisible="{Binding WorkflowSession.IsDeviceContextSelectionVisible}"
-            AutomationProperties.Name="{Binding WorkflowSession.SelectedIc}"
+            AutomationProperties.Name="{Binding WorkflowSession.SelectedIc, Converter={x:Static converters:IcDisplayConverters.DisplayName}}"
             AutomationProperties.HelpText="{Binding WorkflowSession.SelectedIcDetailAutomationText}"
             focus:FocusToolTipBehavior.IsEnabled="True"
             ItemsSource="{Binding WorkflowSession.IcChoices}"
@@ -74,7 +75,7 @@
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource NfcSpace2}">
                       <TextBlock Classes="captionText" Text="{Binding Text.IcDetailTitle}" />
-                      <TextBlock Classes="technicalValue" Text="{Binding WorkflowSession.SelectedIc}" />
+                      <TextBlock Classes="technicalValue" Text="{Binding WorkflowSession.SelectedIc, Converter={x:Static converters:IcDisplayConverters.DisplayName}}" />
                     </StackPanel>
                   </Grid>
                   <Border Height="1" Background="{DynamicResource NfcBorderMutedBrush}" />
@@ -100,7 +101,7 @@
           </ToolTip.Tip>
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="x:String">
-              <TextBlock FontFamily="{DynamicResource NfcTechnicalFontFamily}" FontSize="{DynamicResource NfcFontSize13}" Text="{Binding}" />
+              <TextBlock FontFamily="{DynamicResource NfcTechnicalFontFamily}" FontSize="{DynamicResource NfcFontSize13}" Text="{Binding Converter={x:Static converters:IcDisplayConverters.DisplayName}}" />
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>

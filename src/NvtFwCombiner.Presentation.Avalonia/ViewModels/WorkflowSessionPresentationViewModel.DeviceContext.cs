@@ -158,7 +158,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         ? string.Empty
         : string.Join(
             Environment.NewLine,
-            SelectedIc,
+            IcDisplayConverters.GetDisplayName(SelectedIc),
             $"{Text.IcDetailFamilyLabel}: {SelectedIcDetailFamily}",
             $"{Text.IcDetailReuseLabel}: {SelectedIcDetailReuse}",
             $"{Text.IcDetailRuntimeLabel}: {SelectedIcDetailRuntime}",
