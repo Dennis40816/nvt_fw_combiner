@@ -34,7 +34,8 @@ public sealed partial class IcRuleRouteComparisonTests
                 [.. arguments, "release/output"], TestContext.Current.CancellationToken);
 
             Assert.Equal(64, result.ExitCode);
-            Assert.Contains("bundle-destination.name.invalid", result.Error, StringComparison.Ordinal);
+            Assert.Equal("error: bundle-destination.name.invalid: Bundle folder name must be one plain name without path or control syntax. (Parameter 'folderName')"
+                + Environment.NewLine, result.Error);
         }
     }
 
