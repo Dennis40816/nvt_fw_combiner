@@ -12,6 +12,7 @@ using NvtFwCombiner.DistributionLauncher;
 using NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Recovery = Nvt.Core.Launcher.Recovery;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -33,13 +34,13 @@ public sealed partial class DistributionLauncherLayoutTests
         ManagedDistributionLauncherHostResult entry = await host.RunAsync(token);
         Assert.Equal(ManagedLauncherEntryOutcome.RecoveryRequired, entry.Entry?.Outcome);
         Assert.NotNull(entry.Recovery);
-        ManagedSetupRecoveryDiagnosis diagnosis = await entry.Recovery.DiagnoseAsync(token);
+        Recovery.ManagedSetupRecoveryDiagnosis diagnosis = await entry.Recovery.DiagnoseAsync(token);
         Assert.NotNull(diagnosis.Plan);
-        Assert.Equal(ManagedSetupRecoveryAction.RemoveIncompleteInstallation, diagnosis.Plan.Action);
+        Assert.Equal(Recovery.ManagedSetupRecoveryAction.RemoveIncompleteInstallation, diagnosis.Plan.Action);
         ManagedDistributionLauncherRecoveryExecutionResult result = await entry.Recovery.ExecuteAsync(
-            diagnosis.Plan, diagnosis.Plan.Action, ManagedSetupRecoveryExecutionCoordinator.WriterLeaseTimeout, token);
+            diagnosis.Plan, diagnosis.Plan.Action, TimeSpan.FromSeconds(5), token);
 
-        Assert.Equal(ManagedSetupRecoveryExecutionOutcome.Completed, result.Execution.Outcome);
+        Assert.Equal(Recovery.ManagedSetupRecoveryExecutionOutcome.Completed, result.Execution.Outcome);
         Assert.False(Directory.Exists(host.ManagedRoot));
         Assert.NotNull(result.RefreshedHost);
         Assert.Equal(ManagedLauncherEntryOutcome.SetupRequired, result.RefreshedHost.Entry?.Outcome);
@@ -67,7 +68,7 @@ public sealed partial class DistributionLauncherLayoutTests
 
         _ = await WaitForActionAsync(window, () => primary.RaiseEvent(new(Button.ClickEvent)));
 
-        Assert.Equal(nameof(ManagedSetupRecoveryExecutionOutcome.LifetimeActive),
+        Assert.Equal(nameof(Recovery.ManagedSetupRecoveryExecutionOutcome.LifetimeActive),
             window.FindControl<TextBlock>("OutcomeText")!.Text);
         Assert.Null(exit);
         window.FindControl<Button>("CancelButton")!.RaiseEvent(new(Button.ClickEvent));
