@@ -40,7 +40,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         {
             validationIssues.Add(new CompositionIssue(
                 CompositionPlanningIssueCodes.InputMissing,
-                "Base firmware BIN is required before CtrlRAM Replace can run.",
+                "Base firmware BIN is required before DP/CtrlRAM Replace can run.",
                 CompositionSlotIds.ReplaceBase));
         }
         else

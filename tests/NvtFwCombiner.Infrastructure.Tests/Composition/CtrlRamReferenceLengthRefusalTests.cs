@@ -115,7 +115,7 @@ public sealed class CtrlRamReferenceLengthRefusalTests
         Assert.Equal(CompositionIssueCodes.InputAddressSpaceLengthMismatch, issue.Code);
         Assert.Equal(CompositionSlotIds.ReplaceBase, issue.OperationId);
         Assert.Equal(
-            $"Base firmware BIN length 0x{referenceLength:X} is unsupported for {plan.Profile.IcId} / {plan.Selector.Token} CtrlRAM Replace; accepted exact reference lengths are {acceptedLengths}.",
+            $"Base firmware BIN length 0x{referenceLength:X} is unsupported for {plan.Profile.IcId} / {plan.Selector.Token} DP/CtrlRAM Replace; accepted exact reference lengths are {acceptedLengths}.",
             issue.Message);
         return issue;
     }

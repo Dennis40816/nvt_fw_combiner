@@ -371,18 +371,18 @@ public sealed class UiLaunchOptionsCharacterizationTests
         Check([.. arguments, "--base", "another.bin"], Rejected("Duplicate option '--base'."));
         Check([.. arguments, "--workflow", "ctrlram-replace"], Rejected("Duplicate option '--workflow'."));
         Check([.. arguments, "--page", "merge"], Rejected(
-            "CtrlRAM startup cannot be combined with another page, Settings or report loading.") with
+            "DP/CtrlRAM Replace startup cannot be combined with another page, Settings or report loading.") with
         {
             Page = ShellPage.Merge
         });
         Check([.. arguments, "--page", "settings"], Rejected(
-            "CtrlRAM startup cannot be combined with another page, Settings or report loading.") with
+            "DP/CtrlRAM Replace startup cannot be combined with another page, Settings or report loading.") with
         {
             Page = ShellPage.Home,
             OpenSettings = true
         });
         Check([.. arguments, "--report", "run.json"], Rejected(
-            "CtrlRAM startup cannot be combined with another page, Settings or report loading.") with
+            "DP/CtrlRAM Replace startup cannot be combined with another page, Settings or report loading.") with
         {
             ReportPath = "run.json"
         });
@@ -401,24 +401,24 @@ public sealed class UiLaunchOptionsCharacterizationTests
         Check(["--workflow"], new()
         {
             Issues = ["--workflow requires a value.",
-            "CtrlRAM startup requires --workflow.", "CtrlRAM startup requires --ic.",
-            "CtrlRAM startup requires --ic-num.", "CtrlRAM startup requires --base.",
+            "DP/CtrlRAM Replace startup requires --workflow.", "DP/CtrlRAM Replace startup requires --ic.",
+            "DP/CtrlRAM Replace startup requires --ic-num.", "DP/CtrlRAM Replace startup requires --base.",
             "Input startup supports only --workflow ctrlram-replace.",
-            "CtrlRAM startup requires at least one --ctrlram <slot-id>=<path>."]
+            "DP/CtrlRAM Replace startup requires at least one --ctrlram <slot-id>=<path>."]
         });
         Check(["--workflow", "ctrlram-replace"], new()
         {
             Issues = [
-            "CtrlRAM startup requires --ic.", "CtrlRAM startup requires --ic-num.",
-            "CtrlRAM startup requires --base.",
-            "CtrlRAM startup requires at least one --ctrlram <slot-id>=<path>."]
+            "DP/CtrlRAM Replace startup requires --ic.", "DP/CtrlRAM Replace startup requires --ic-num.",
+            "DP/CtrlRAM Replace startup requires --base.",
+            "DP/CtrlRAM Replace startup requires at least one --ctrlram <slot-id>=<path>."]
         });
         Check(["--base", "base.bin"], new()
         {
             Issues = [
-            "CtrlRAM startup requires --workflow.", "CtrlRAM startup requires --ic.",
-            "CtrlRAM startup requires --ic-num.", "Input startup supports only --workflow ctrlram-replace.",
-            "CtrlRAM startup requires at least one --ctrlram <slot-id>=<path>."]
+            "DP/CtrlRAM Replace startup requires --workflow.", "DP/CtrlRAM Replace startup requires --ic.",
+            "DP/CtrlRAM Replace startup requires --ic-num.", "Input startup supports only --workflow ctrlram-replace.",
+            "DP/CtrlRAM Replace startup requires at least one --ctrlram <slot-id>=<path>."]
         });
     }
 
@@ -496,9 +496,9 @@ public sealed class UiLaunchOptionsCharacterizationTests
         {
             Issues = [
             "Merge input options require the corresponding Merge workflow and cannot be combined with CtrlRAM inputs.",
-            "CtrlRAM startup requires --workflow.", "CtrlRAM startup requires --base.",
+            "DP/CtrlRAM Replace startup requires --workflow.", "DP/CtrlRAM Replace startup requires --base.",
             "Input startup supports only --workflow ctrlram-replace.",
-            "CtrlRAM startup requires at least one --ctrlram <slot-id>=<path>."]
+            "DP/CtrlRAM Replace startup requires at least one --ctrlram <slot-id>=<path>."]
         });
         string[] firstPages = ["replace", "merge"];
         foreach (string firstPage in firstPages)

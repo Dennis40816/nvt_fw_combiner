@@ -86,7 +86,7 @@ internal static partial class ReplaceCliCommandHandler
         CapabilityActionReadinessSnapshot? readiness = await services.CtrlRamAuthoring
             .GetActionReadinessAsync(icId, icNumber, slotPaths, accepted, cancellationToken).ConfigureAwait(false);
         if (CliCompositionRunSupport.ActionBlocker(readiness, build, ExperienceIds.CtrlRamReplace,
-                "CtrlRAM action readiness is unavailable for the accepted publication.") is { } blocker)
+                "DP/CtrlRAM Replace action readiness is unavailable for the accepted publication.") is { } blocker)
         {
             await CliCompositionRunSupport.PrintIssuesAsync(error, [blocker]).ConfigureAwait(false);
             return CompositionFailed;

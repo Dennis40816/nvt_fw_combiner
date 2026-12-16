@@ -280,7 +280,7 @@ internal sealed partial class ShellTextResources
         List<string> workflows = [];
         Add("Standard", standardMerge);
         Add("AB", abMerge);
-        Add("CtrlRAM", ctrlRamReplace);
+        Add("DP/CtrlRAM", ctrlRamReplace);
         return workflows.Count == 0
             ? Get("NoExecutableWorkflow")
             : string.Join(" · ", workflows);

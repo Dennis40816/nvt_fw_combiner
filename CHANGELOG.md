@@ -32,6 +32,7 @@ General Replace has been retired from the application, capability catalog and fi
 
 #### 2. Output layouts are easier to inspect
 
+- Changed: CtrlRAM Replace is now named DP/CtrlRAM Replace in Desktop, CLI messages and reports. This rename adds no Initial Code or LDC merge operation and leaves the layout unchanged.
 - Fixed: The floating CtrlRAM Replace Golden notice uses an opaque theme surface so its text stays readable over page content.
 - Fixed: Standard Merge, AB Merge and CtrlRAM Replace output layouts with an Issues list show one localized blocking-input count instead of repeating the input errors that Issues lists and their blocked-input inspection notice. Standard Merge, AB Merge and CtrlRAM Replace readiness use the same count; a cascade IC Count mismatch lists DP_AB BIN, TPA BIN and TPB BIN as one issue.
 - Fixed: Standard Merge, AB Merge and CtrlRAM Replace input cards show only a localized red Error marker for an input error that Issues lists. Blocking reasons, including Standard Merge minimum Common FW refusals, appear once in Issues, without an error tooltip; language changes preserve Error states and counts. A specific blocking input issue replaces the generic workflow refusal in the list and shared count. An input error that Issues does not list keeps its reason on its card and in the output layout.

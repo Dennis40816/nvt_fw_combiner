@@ -133,7 +133,7 @@ internal static class RuntimeReferenceMappingAdmission
             {
                 issues.Add(new CompositionIssue(
                     RuntimeReferenceCtrlRamTargetInvalid,
-                    "CtrlRAM Replace mappings must target one canonical TP-owned CtrlRAM region.",
+                    "DP/CtrlRAM Replace mappings must target one canonical TP-owned CtrlRAM region.",
                     mapping.MappingId));
                 continue;
             }
