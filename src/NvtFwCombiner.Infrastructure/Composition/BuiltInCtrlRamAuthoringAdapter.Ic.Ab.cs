@@ -23,7 +23,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         return result is BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Available available
             ? _catalog.ResolveDynamicRoute(available.Value.RouteId)
             : new(null, new CapabilityCatalogIssue(CapabilityCatalogIssueCodes.RouteUnavailable,
-                "AB CtrlRAM Replace has no trusted Single or Cascade candidate for this selection."));
+                "AB DP/CtrlRAM Replace has no trusted Single or Cascade candidate for this selection."));
     }
 
     private CtrlRamAuthoringCompilation ResolveAb(string icId, string number,

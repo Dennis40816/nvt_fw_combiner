@@ -651,7 +651,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("0 / 8 targets selected", viewModel.Replace.ReplaceSelectionCountLabel);
         Assert.DoesNotContain(viewModel.Replace.ReplaceCoverageSegments, static segment => segment.IsChanged);
         Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceCoverageSegments).SourceLabel);
-        Assert.Equal("CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.",
+        Assert.Equal("DP/CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.",
             viewModel.Replace.ReplaceSelectionStatusLabel);
         Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == "Base firmware");
         Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == "CtrlRAM replacement");
@@ -674,7 +674,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("1 / 8 targets selected", viewModel.Replace.ReplaceSelectionCountLabel);
         Assert.Equal("1/2", sharedGroup.CountLabel);
         Assert.Equal("1 selected / 2 areas.", sharedGroup.SelectionSummary);
-        Assert.Equal("CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.",
+        Assert.Equal("DP/CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.",
             viewModel.Replace.ReplaceSelectionStatusLabel);
         Assert.Empty(viewModel.Replace.ReplaceSelectionMissingRows);
         ReportLineViewModel selectedRow = Assert.Single(viewModel.Replace.ReplaceSelectionRows);

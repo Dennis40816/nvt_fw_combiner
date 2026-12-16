@@ -58,12 +58,12 @@ public static partial class CliApplication
         }
         if (command is null or ExperienceIds.CtrlRamReplace)
         {
-            await output.WriteLineAsync("  CtrlRAM --bank a|b|both selects AB Reference banks; omitted preserves the Application default.").ConfigureAwait(false);
+            await output.WriteLineAsync("  DP/CtrlRAM Replace --bank a|b|both selects AB Reference banks; omitted preserves the Application default.").ConfigureAwait(false);
             await output.WriteLineAsync("  Standard Base version: --firmware-version <HH> --firmware-sub-version <HH>").ConfigureAwait(false);
             await output.WriteLineAsync("  AB A bank version: --a-firmware-version <HH> --a-firmware-sub-version <HH>").ConfigureAwait(false);
             await output.WriteLineAsync("  AB B bank version: --b-firmware-version <HH> --b-firmware-sub-version <HH>").ConfigureAwait(false);
             await output.WriteLineAsync("  Version options are available only for ctrlram-replace build. Supply each version/sub-version pair together, using two hexadecimal digits (00..FF); omitted pairs preserve versions. Only selected AB banks may be edited.").ConfigureAwait(false);
-            await output.WriteLineAsync("  workflows list prints catalog-declared CLI workflows, profile=<ic>, ab-topology=<token> for AB Merge, ic-num=<token> for CtrlRAM Replace and CtrlRAM slot ids in stable order. Base inspection during a run remains authoritative.").ConfigureAwait(false);
+            await output.WriteLineAsync("  workflows list prints catalog-declared CLI workflows, profile=<ic>, ab-topology=<token> for AB Merge, ic-num=<token> for DP/CtrlRAM Replace and CtrlRAM slot ids in stable order. Base inspection during a run remains authoritative.").ConfigureAwait(false);
         }
     }
 }

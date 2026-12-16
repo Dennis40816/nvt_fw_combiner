@@ -333,11 +333,11 @@ public sealed class CtrlRamReportMetadataPlanTests
     [InlineData(
         "nt51950-fw200-single-auto-prj-676-20260717",
         "NT51950",
-        "Base firmware BIN length 0x37001 is unsupported for NT51950 / single CtrlRAM Replace; accepted exact reference lengths are 0x37000 / 0x40000.")]
+        "Base firmware BIN length 0x37001 is unsupported for NT51950 / single DP/CtrlRAM Replace; accepted exact reference lengths are 0x37000 / 0x40000.")]
     [InlineData(
         "nt51951-fw200-single-auto-prj-695-20260718",
         "NT51951",
-        "Base firmware BIN length 0x37001 is unsupported for NT51951 / single CtrlRAM Replace; accepted exact reference lengths are 0x37000 / 0x80000.")]
+        "Base firmware BIN length 0x37001 is unsupported for NT51951 / single DP/CtrlRAM Replace; accepted exact reference lengths are 0x37000 / 0x80000.")]
     public void FirmwareInspectionPreservesNonMapReferenceIssue(
         string caseId,
         string icId,

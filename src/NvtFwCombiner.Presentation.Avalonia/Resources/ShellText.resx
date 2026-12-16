@@ -557,7 +557,7 @@
     <value>Solid colors identify selected CtrlRAM regions; diagonal hatching means bytes remain from the base firmware.</value>
   </data>
   <data name="CtrlRamNotReady" xml:space="preserve">
-    <value>CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.</value>
+    <value>DP/CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.</value>
   </data>
   <data name="CtrlRamReady" xml:space="preserve">
     <value>Ready: Build will replace selected CtrlRAM regions and run postbuild.</value>
@@ -590,13 +590,13 @@
     <value>{0}: max {1} B → 0x{2:X}</value>
   </data>
   <data name="CtrlRamUnavailable" xml:space="preserve">
-    <value>— Unavailable: CtrlRAM</value>
+    <value>— Unavailable: DP/CtrlRAM</value>
   </data>
   <data name="CtrlRamUnverified" xml:space="preserve">
-    <value>! {0}: CtrlRAM</value>
+    <value>! {0}: DP/CtrlRAM</value>
   </data>
   <data name="CtrlRamVerified" xml:space="preserve">
-    <value>✓ Verified: CtrlRAM</value>
+    <value>✓ Verified: DP/CtrlRAM</value>
   </data>
   <data name="CurrentLabel" xml:space="preserve">
     <value>Current</value>
@@ -3248,7 +3248,7 @@ Trailing {2} will be ignored.</value>
     <value>IC catalog</value>
   </data>
   <data name="SettingsCtrlRamAvailable" xml:space="preserve">
-    <value>CtrlRAM Replace available ICs</value>
+    <value>DP/CtrlRAM Replace available ICs</value>
   </data>
   <data name="SettingsCtrlRamHint" xml:space="preserve">
     <value>Available to ordinary authoring selectors; see the matrix for execution, publication, and evidence.</value>
@@ -3398,7 +3398,7 @@ Trailing {2} will be ignored.</value>
     <value>Support Matrix unavailable</value>
   </data>
   <data name="SupportMatrixCtrlRamReplace" xml:space="preserve">
-    <value>CtrlRAM Replace</value>
+    <value>DP/CtrlRAM Replace</value>
   </data>
   <data name="SupportMatrixDeveloperDetails" xml:space="preserve">
     <value>Developer details</value>

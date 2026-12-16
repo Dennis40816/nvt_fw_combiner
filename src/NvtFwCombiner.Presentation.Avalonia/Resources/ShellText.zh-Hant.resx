@@ -557,7 +557,7 @@
     <value>實色標示已選取的 CtrlRAM 區域；斜線表示資料仍保留自基礎韌體。</value>
   </data>
   <data name="CtrlRamNotReady" xml:space="preserve">
-    <value>CtrlRAM Replace 尚未就緒，請檢查基底 BIN、CtrlRAM 輸入及 Build 狀態。</value>
+    <value>DP/CtrlRAM Replace 尚未就緒，請檢查基底 BIN、CtrlRAM 輸入及 Build 狀態。</value>
   </data>
   <data name="CtrlRamReady" xml:space="preserve">
     <value>已就緒：Build 會取代選定的 CtrlRAM 區域並執行 postbuild。</value>
@@ -590,13 +590,13 @@
     <value>{0}：上限 {1} B → 0x{2:X}</value>
   </data>
   <data name="CtrlRamUnavailable" xml:space="preserve">
-    <value>— 未開放：CtrlRAM</value>
+    <value>— 未開放：DP/CtrlRAM</value>
   </data>
   <data name="CtrlRamUnverified" xml:space="preserve">
-    <value>! {0}：CtrlRAM</value>
+    <value>! {0}：DP/CtrlRAM</value>
   </data>
   <data name="CtrlRamVerified" xml:space="preserve">
-    <value>✓ 已驗證：CtrlRAM</value>
+    <value>✓ 已驗證：DP/CtrlRAM</value>
   </data>
   <data name="CurrentLabel" xml:space="preserve">
     <value>目前版本</value>
@@ -3248,7 +3248,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>IC 目錄</value>
   </data>
   <data name="SettingsCtrlRamAvailable" xml:space="preserve">
-    <value>CtrlRAM Replace 可用的 IC</value>
+    <value>DP/CtrlRAM Replace 可用的 IC</value>
   </data>
   <data name="SettingsCtrlRamHint" xml:space="preserve">
     <value>可出現在一般編輯選擇器中；執行、發布與證據狀態請見支援矩陣。</value>
@@ -3398,7 +3398,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>支援矩陣無法使用</value>
   </data>
   <data name="SupportMatrixCtrlRamReplace" xml:space="preserve">
-    <value>CtrlRAM Replace</value>
+    <value>DP/CtrlRAM Replace</value>
   </data>
   <data name="SupportMatrixDeveloperDetails" xml:space="preserve">
     <value>開發者資訊</value>

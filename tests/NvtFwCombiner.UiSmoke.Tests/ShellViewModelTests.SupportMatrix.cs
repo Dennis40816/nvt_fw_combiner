@@ -36,8 +36,8 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal(SupportMatrixCellStatus.ContractOnly,
             nt51925.Cells.Single(static cell => cell.WorkflowLabel == "Standard Merge").Status);
         Assert.Equal(SupportMatrixCellStatus.ContractOnly,
-            nt51925.Cells.Single(static cell => cell.WorkflowLabel == "CtrlRAM Replace").Status);
-        Assert.All(nt51925.Cells.Where(static cell => cell.WorkflowLabel is not ("Standard Merge" or "CtrlRAM Replace")),
+            nt51925.Cells.Single(static cell => cell.WorkflowLabel == "DP/CtrlRAM Replace").Status);
+        Assert.All(nt51925.Cells.Where(static cell => cell.WorkflowLabel is not ("Standard Merge" or "DP/CtrlRAM Replace")),
             static cell => Assert.Equal(SupportMatrixCellStatus.NotDeclared, cell.Status));
         SupportMatrixIcRowViewModel nt51929 = Assert.Single(
             viewModel.Settings.SupportMatrix.IcRows,
@@ -50,10 +50,10 @@ public sealed partial class ShellNavigationSystemTests
             nt51929.Cells.Single(static cell => cell.WorkflowLabel == "Standard Merge").StatusLabel);
         Assert.Equal(
             SupportMatrixCellStatus.ReviewRequired,
-            nt51929.Cells.Single(static cell => cell.WorkflowLabel == "CtrlRAM Replace").Status);
+            nt51929.Cells.Single(static cell => cell.WorkflowLabel == "DP/CtrlRAM Replace").Status);
         Assert.Equal(
             "Experimental",
-            nt51929.Cells.Single(static cell => cell.WorkflowLabel == "CtrlRAM Replace").StatusLabel);
+            nt51929.Cells.Single(static cell => cell.WorkflowLabel == "DP/CtrlRAM Replace").StatusLabel);
         Assert.All(
             viewModel.Settings.SupportMatrix.Rows,
             static row => Assert.False(string.IsNullOrWhiteSpace(row.AccessibleLabel)));

@@ -13,7 +13,7 @@ internal static partial class ReplaceCliCommandHandler
         List<string> values = options.GetValues("--ctrlram");
         if (values.Count == 0)
         {
-            error.WriteLine("error: at least one --ctrlram <slot-id=path> value is required for real IC CtrlRAM Replace");
+            error.WriteLine("error: at least one --ctrlram <slot-id=path> value is required for real IC DP/CtrlRAM Replace");
             arguments = null;
             return false;
         }
@@ -25,7 +25,7 @@ internal static partial class ReplaceCliCommandHandler
                 token.Length == 0 || path.Length == 0)
             {
                 error.WriteLine(
-                    $"error: real IC CtrlRAM Replace expects --ctrlram <slot-id=path>; example: --ctrlram {CompositionAddressSpaceIds.DynamicCtrlRamReplacementPrefix}vn=C:\\path\\vn.bin");
+                    $"error: real IC DP/CtrlRAM Replace expects --ctrlram <slot-id=path>; example: --ctrlram {CompositionAddressSpaceIds.DynamicCtrlRamReplacementPrefix}vn=C:\\path\\vn.bin");
                 arguments = null;
                 return false;
             }

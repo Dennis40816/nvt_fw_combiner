@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
@@ -125,6 +127,49 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         Assert.Null(acquired.Lease);
         Assert.Equal(ManagedExecutableLaunchIssue.UnsafePath, acquired.Issue);
         Assert.Equal(1, inventory.DamagedCount);
+    }
+
+    /// <summary>A self-consistent installation is launchable only while its manifest labels the executable as the application.</summary>
+    [Theory]
+    [InlineData("application", ManagedExecutableLaunchIssue.None)]
+    [InlineData("externalTool", ManagedExecutableLaunchIssue.Tampered)]
+    [InlineData("reference", ManagedExecutableLaunchIssue.Tampered)]
+    public async Task RepositoryLeaseRequiresApplicationRoleForExecutable(
+        string role,
+        ManagedExecutableLaunchIssue expected)
+    {
+        using var workspace = TempWorkspace.Create();
+        string sourceRoot = workspace.PathFor("source");
+        string managedRoot = CreateManagedRoot(workspace, "managed");
+        var repository = new FileSystemManagedVersionRepository();
+        ManagedVersionInstallResult installed = await repository.InstallAsync(
+            managedRoot,
+            sourceRoot,
+            CreatePackage(sourceRoot, "0.10.6", useReadyProbe: true),
+            TestContext.Current.CancellationToken);
+        Assert.True(installed.IsSuccess, installed.Issue.ToString());
+        string versionRoot = Path.Combine(managedRoot, "versions", "0.10.6");
+        string manifestPath = Path.Combine(versionRoot, "RELEASE-MANIFEST.json");
+        JsonNode manifest = JsonNode.Parse(File.ReadAllBytes(manifestPath))!;
+        manifest["files"]!.AsArray()
+            .Single(file => file!["path"]!.GetValue<string>() == "NvtFwCombiner.exe")!["role"] = role;
+        File.WriteAllText(manifestPath, manifest.ToJsonString());
+        string manifestSha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(manifestPath)));
+        foreach (string name in (string[])["SHA256SUMS.txt", FileSystemManagedVersionRepository.AdmissionFileName])
+        {
+            string path = Path.Combine(versionRoot, name);
+            File.WriteAllText(path, File.ReadAllText(path).Replace(
+                installed.Admission!.ReleaseManifestSha256, manifestSha256, StringComparison.Ordinal));
+        }
+
+        ManagedExecutableLaunchLeaseResult acquired = await repository.AcquireApplicationLaunchLeaseAsync(
+            managedRoot,
+            installed.Admission! with { ReleaseManifestSha256 = manifestSha256 },
+            TestContext.Current.CancellationToken);
+        using IManagedExecutableLaunchLease? lease = acquired.Lease;
+
+        Assert.Equal(expected, acquired.Issue);
+        Assert.Equal(expected == ManagedExecutableLaunchIssue.None, lease is not null);
     }
 
     /// <summary>The repository's real verified lease remains write/delete-denying across the adapter's Process.Start.</summary>

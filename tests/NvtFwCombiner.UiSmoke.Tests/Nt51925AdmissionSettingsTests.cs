@@ -73,7 +73,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         SupportMatrixIcRowViewModel candidate = Assert.Single(viewModel.Settings.SupportMatrix.IcRows,
             static row => row.IcId == "NT51925");
         Assert.Equal(SupportMatrixCellStatus.ContractOnly,
-            candidate.Cells.Single(static cell => cell.WorkflowLabel == "CtrlRAM Replace").Status);
+            candidate.Cells.Single(static cell => cell.WorkflowLabel == "DP/CtrlRAM Replace").Status);
         SupportMatrixRowViewModel[] routes = [.. viewModel.Settings.SupportMatrix.Rows.Where(row =>
             row.IcId == "NT51925" && row.WorkflowId == ExperienceIds.CtrlRamReplace &&
             row.IcCountLabel == ShellTextResources.SupportMatrixIcCountValue(countVariant) && row.MapVariant.Contains($"fw{fw}", StringComparison.Ordinal))];
