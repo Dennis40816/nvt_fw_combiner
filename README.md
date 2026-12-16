@@ -23,6 +23,21 @@ The three Merge workflows are **Standard Merge**, **AB Merge**, and **Customized
 
 The canonical specification is [`SPEC.md`](SPEC.md). The access matrix is documented in [`docs/architecture/experience-and-access-policy.md`](docs/architecture/experience-and-access-policy.md).
 
+## Update a flash image in two manual steps (1.3.0)
+
+Use the same IC for both steps:
+
+1. Open **CtrlRAM Replace**, select the existing TP BIN as **Base firmware**,
+   and place the replacement CtrlRAM BINs in their matching slots. Click
+   **Build** to produce the new TP BIN.
+2. Open **Standard Merge**. Select the new TP BIN from step 1 in **TP BIN**
+   and the DP (Initial Code) file in **DP BIN**. Click **Build** to produce
+   the flash image.
+
+For **NT51951**, select the LDC file again in **LDC BIN** during step 2.
+Without this selection, the LDC data from the old image is not carried into
+the new flash image.
+
 ## Bootstrap
 
 Initialize one fixed local test area once. Replace the example path only when

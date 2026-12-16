@@ -14,6 +14,45 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Uses the existing engine, staged processor host and approved full-output difference contracts.</summary>
 public sealed partial class IcRuleGoldenExecutionTests
 {
+    /// <summary>Compares the complete manual CtrlRAM TP build followed by Standard Merge with its certified owner output.</summary>
+    [Theory(Skip = "Requires the packaged Windows legacy Combiner processor.", SkipUnless = nameof(IsWindows))]
+    [InlineData("nt51927-fw141-single-auto-prj-529-20260717")]
+    [InlineData("nt51950-fw200-single-auto-prj-676-20260717")]
+    [InlineData("nt51951-fw200-single-auto-prj-695-20260718")]
+    public async Task ManualCtrlRamTpBuildThenStandardMergeMatchesCompleteGoldenAsync(string caseId)
+    {
+        JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase(ExperienceIds.CtrlRamReplace, caseId);
+        string ic = goldenCase.GetProperty("ic").GetString()!;
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-manual-two-step-golden");
+        Dictionary<string, string> replacements = ReplacementPaths(goldenCase);
+        replacements.Add(CompositionSlotIds.ReplaceBase, ArtifactPath(goldenCase, "tp-input"));
+        string tpOutput = workspace.PathFor("replaced-tp.bin");
+
+        CompositionRunResult replaced = await CtrlRamReplaceTestSupport.RunAsync(
+            BootstrapTestHost.Canonical, ic, "single", ExperienceIds.CtrlRamReplace,
+            replacements, true, TestContext.Current.CancellationToken, tpOutput);
+
+        Assert.True(replaced.Succeeded, IssueCodes(replaced.Report.Issues));
+        Assert.Equal(tpOutput, replaced.CommittedOutputId);
+        Assert.Equal(CanonicalGoldenTestData.Artifact(goldenCase, "tp-input").GetProperty("size").GetInt64(),
+            new FileInfo(tpOutput).Length);
+        string mergedOutput = workspace.PathFor("merged-output.bin");
+        Dictionary<string, string> mergeInputs = new(StringComparer.Ordinal)
+        {
+            [CompositionAddressSpaceIds.DpInput] = ArtifactPath(goldenCase, "dp-input"),
+            [CompositionAddressSpaceIds.TpInput] = tpOutput,
+        };
+
+        CompositionRunResult merged = await StandardMergeTestSupport.RunAsync(
+            BootstrapTestHost.Services, ic, mergeInputs, true,
+            TestContext.Current.CancellationToken, mergedOutput);
+
+        Assert.True(merged.Succeeded, IssueCodes(merged.Report.Issues));
+        Assert.Equal(mergedOutput, merged.CommittedOutputId);
+        AssertGoldenContract(goldenCase, null, ReadPath(mergedOutput));
+        output.WriteLine($"manual-two-step | {ic} | {caseId} | complete-output | sha256={merged.OutputSha256}");
+    }
+
     /// <summary>Complete comparison rejects a change at either end without printing the differing bytes.</summary>
     [Theory]
     [InlineData(0)]

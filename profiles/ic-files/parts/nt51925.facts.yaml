@@ -1,5 +1,6 @@
 # NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
 # Shared records. Includes select named records; no override or deep merge.
+loader-version: 2
 schema-version: 1
 part: "nt51925.facts"
 fact-sets:
@@ -624,18 +625,9 @@ fact-sets:
         access: "hidden"
         origin: "map"
   -
-    id: "shared-inputs-reference-base-for-nt51925-standard-merge-256k"
-    inputs:
-      -
-        id: "reference-base"
-        kind: "reference-base"
-        required: true
-        sizes: ["0x40000"]
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 1
-          max: 1
+    copy-from: ["parts/nt51917.facts.yaml", "shared-inputs-reference-base-for-nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"]
+    rename:
+      shared-inputs-reference-base-for-nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace: "shared-inputs-reference-base-for-nt51925-standard-merge-256k"
   -
     id: "shared-regions-nf-ctrlram-for-nt51925-ctrlram-fw141-single-tp-work-192k"
     regions:
