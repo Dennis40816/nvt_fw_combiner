@@ -210,7 +210,7 @@
       "nvtfwcombiner.platform": {
         "type": "Project",
         "dependencies": {
-          "Nvt.Core": "[0.9.15, 0.9.15]"
+          "Nvt.Core": "[0.9.16, 0.9.16]"
         }
       },
       "nvtfwcombiner.presentation.avalonia": {
@@ -221,7 +221,7 @@
           "Avalonia.Fonts.Inter": "[12.1.1, )",
           "Avalonia.Themes.Fluent": "[12.1.1, )",
           "CommunityToolkit.Mvvm": "[8.4.2, )",
-          "Nvt.Core.Avalonia": "[0.9.15, 0.9.15]",
+          "Nvt.Core.Avalonia": "[0.9.16, 0.9.16]",
           "NvtFwCombiner.Application": "[1.0.0, )",
           "NvtFwCombiner.VersionManagement.Application": "[1.0.0, )"
         }
@@ -308,19 +308,19 @@
       },
       "Nvt.Core": {
         "type": "CentralTransitive",
-        "requested": "[0.9.15, 0.9.15]",
-        "resolved": "0.9.15",
-        "contentHash": "BQCxaX1jdBzO9RX+XPLxIV2qnT3Kd3XDi+SdTG7LvYqL3r+LZYJpjDLlGYxGEwWJsHILwNVaEswksBT90rBvBQ=="
+        "requested": "[0.9.16, 0.9.16]",
+        "resolved": "0.9.16",
+        "contentHash": "TzZH7WelGoITFey83rf6PtL9vXZUvw3IjEUQn6sQYe/4jNKioQIeeskX8q7OfsnJjdqrdGruC4tYv8mwMTtlCg=="
       },
       "Nvt.Core.Avalonia": {
         "type": "CentralTransitive",
-        "requested": "[0.9.15, 0.9.15]",
-        "resolved": "0.9.15",
-        "contentHash": "Eo6Nzl/X63sCQIocLtuLQaB+xeX7STR6o06WD7c8v7swQj9sH5y2ErPIRwuUxIA6TW1R/Z7UC72S/BpGRzWGkQ==",
+        "requested": "[0.9.16, 0.9.16]",
+        "resolved": "0.9.16",
+        "contentHash": "PPHUvU3wFSWq1NwZekkH2qr9MTnymm5Z2clln00PUhIgpK8yNqwPYPlmKw94v+sso4gIScRTg0lGrWFX4+Y2Yw==",
         "dependencies": {
           "Avalonia": "12.1.1",
           "CommunityToolkit.Mvvm": "8.4.2",
-          "Nvt.Core": "0.9.15"
+          "Nvt.Core": "0.9.16"
         }
       }
     },

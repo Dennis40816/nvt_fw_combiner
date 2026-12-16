@@ -45,7 +45,7 @@ plans:
     uses-inputs: ["tp-input", "dp-input"]
     initial:
       kind: "blank"
-      fill: "0x0"
+      fill: "0xFF"
       length:
         extent: "output"
     settings:
@@ -105,7 +105,7 @@ plans:
     uses-inputs: ["tp-input", "dp-input", "ldc-input"]
     initial:
       kind: "blank"
-      fill: "0x0"
+      fill: "0xFF"
       length:
         extent: "output"
     settings:
@@ -165,7 +165,7 @@ plans:
     uses-inputs: ["tp-input", "dp-input", "ldc-input"]
     initial:
       kind: "blank"
-      fill: "0x0"
+      fill: "0xFF"
       length:
         extent: "output"
     settings:

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using static Nvt.Core.Persistence.LocalJsonDocument;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
 
@@ -14,7 +15,7 @@ public static class ShellPreferenceFileStore
     /// <summary>Gets the preference path inside the host-composed local-state directory.</summary>
     internal static string PathIn(string localStateDirectory)
     {
-        return LocalJsonDocument.GetPath(localStateDirectory, PreferencesFileName);
+        return GetPath(localStateDirectory, PreferencesFileName);
     }
 
     /// <summary>Loads a bounded preference snapshot without blocking framework initialization.</summary>
@@ -26,7 +27,7 @@ public static class ShellPreferenceFileStore
             ShellPreferenceFile? file = await files.ReadAsync(
                     path,
                     MaximumPreferencesFileBytes,
-                    LocalJsonDocument.DeserializeAsync<ShellPreferenceFile>,
+                    DeserializeAsync<ShellPreferenceFile>,
                     CancellationToken.None)
                 .ConfigureAwait(false);
             return file is { SchemaVersion: SchemaVersion, Preferences: { } entry }
@@ -63,7 +64,7 @@ public static class ShellPreferenceFileStore
                             preferences.Language,
                             preferences.IsReducedMotionEnabled,
                             preferences.ExpandInputDetailsByDefault)),
-                    LocalJsonDocument.Options),
+                    CreateOptions()),
                 cancellationToken)
             .ConfigureAwait(false);
     }

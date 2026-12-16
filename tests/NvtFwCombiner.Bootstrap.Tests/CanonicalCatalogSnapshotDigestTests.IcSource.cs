@@ -10,19 +10,20 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
 {
     // IC publication pins reconcile ADR 0076, ADR 0089 and ADR 0090 source identities.
     // 2026-12-10: the TPFW naming declarations of the three AB IC rules (ADR 0050).
-    // Parent reconstruction preserves every non-identity field and section length.
+    // Item 45 changes Standard blank fill and rebinds the shared IC tree.
+    // All other plan bytes and the disclosure, selector and certification sections retain their pins.
     // 2026-12-12: the Customization Features table adds one embedded file (v3 item 54A, ADR 0096).
     // 2026-12-13 item 44 (ADR 0099): General Replace retired. One dynamic route and its disclosure and
     // selector rows leave; the other sections re-pin only through IC-tree capability fingerprints.
     // 2026-12-14: merged with 1.3.0 #902 (INX vendor options). Values measured on the merged tree.
-    private const string IcPinnedSha256 = "fa5ad67d8a43d5bfce44e11761246c01f8b701297f25b9bfc8478c723b3e180c";
+    private const string IcPinnedSha256 = "8ea441e1b2f47fa85679863cdd98b07e0c42e3b5b9738650f00d2c069a0ae83e";
     private const int IcPinnedLength = 655_400;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 341, "c8db369a49ecb53c2930b091af2dcf7d43520883ac5ef39cc3a55f0c8e0a8597"),
-        ("static-routes", 220_733, "76fd0ad412fce13a705bf80cd4a5c76793bb5a842f24e6df1162896346e55580"),
-        ("dynamic-routes", 296_566, "31b19ae16cd260ce49d630b968dbca52642482d4045eed988ea17c82ba9beef6"),
-        ("full-image-plans", 106_364, "0de412986a8277c7ef07351e04bf1d7a728c4e6fd98aaf072a91b8481da265cb"),
+        ("catalog", 341, "64731377201db624ab1217b3f073bab3e49701bbba165c72583a4bb6e673fc02"),
+        ("static-routes", 220_733, "303ad5aa75a2d568b85ecebe466eedee74edf90cf1e0e16b9574eb332ef61b83"),
+        ("dynamic-routes", 296_566, "aed28eac93d6a3d7d6f61d3314d0bf5472338cc2dedc4641360815d64ee4ec40"),
+        ("full-image-plans", 106_364, "8ec9ecd7b3b515040a4e2566bbf94a65559ad6e70e83ed8163d20b0c5a2fba5b"),
         ("disclosure", 19_963, "861d149844d65715e1a415faa822a652e46b9ebbbdbd8dbf41b9aafd407bca66"),
         ("selector", 11_409, "e6955b2b076fe68e3fc53ed65f069f5194ca074c0466f37a70044cfbd17ff031"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),

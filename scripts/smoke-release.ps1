@@ -37,10 +37,10 @@ $ApprovedPackageTrustIndexSha256 = 'eb0bd1df5517cdac8b84fe4a00bdba56123dab4f5ec8
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'
     role = 'capabilityPolicy'
-    sha256 = '85911de64bc4770a42fc253127eab5e04bac8382e4dcaeeff8ee7af98ac50750'
+    sha256 = 'ac24ac324a1f2fa92bd300fc9c77e0e08e25cda7dd3464f271beba705ab5d284'
 }
 $ApprovedCanonicalGoldenAllowlistPath = Join-Path $PSScriptRoot '../testdata/golden/release-canonical-v1.json'
-$ApprovedCanonicalGoldenAllowlistSha256 = 'a033065c62a750556f4951cb3878013e9b7f1b214296df1eef0bc47a0a3d863f'
+$ApprovedCanonicalGoldenAllowlistSha256 = '3bf9c1befdfa6518acac60f6e77656868290a12cd0194aa632968460a49cd6bf'
 # Packages published up to 1.2.1 ship the earlier allowlist that still carries the private provenance in the package.
 $LegacyCanonicalGoldenAllowlistSha256 = '4496e7a6379e05877f0f372e5ec056938f6b279b2508400f96b52bb213219a87'
 $ApprovedPublicReferenceManifestPath = Join-Path $PSScriptRoot '../docs/references/confidential-references.json'
@@ -305,7 +305,7 @@ function Invoke-CombinerSmoke {
 
     Assert-CombinerRuntime -PackageRoot $PackageRoot
     $GoldenPath = Join-Path $PackageRoot 'reference/golden/c021/expected/nt51927-expected-output.bin'
-    $GoldenHash = '8e0d362b74ba65dfd8eb2d33a8ae6c1359b99ce2994d64d878bfdb393855cf80'
+    $GoldenHash = '55e8f5ba3dc728954506160d52490f0d446cd4b99357da53fd41e76c3405669d'
     if (-not (Test-Path -LiteralPath $GoldenPath -PathType Leaf) -or
         (Get-LowerSha256 $GoldenPath) -ne $GoldenHash) {
         throw 'Bundled Combiner smoke Golden does not match the approved SHA-256.'

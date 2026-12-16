@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using System.Text.Json;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
 
@@ -43,7 +44,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
         Assert.Equal(LoadBaseline().InUse.Select(static row =>
                 (row.RouteId, row.SelectionIndex, row.Binding, row.Layout, row.Plan, row.Fingerprint)),
             rows.Select(static row =>
-                (row.RouteId, row.SelectionIndex, row.Binding, row.Layout, row.Plan, row.Fingerprint)));
+                (row.RouteId, row.SelectionIndex, row.Binding, row.Layout, row.Plan, row.OriginalFingerprint)));
     }
 
     // Owner-decided plan changes (2026-12-15, ADR 0090: NT51950/NT51951 Standard Merge copies DP and replaces
@@ -116,8 +117,30 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
             Assert.Equal(frozen.Binding, selected.Binding.Id);
             Assert.Equal(frozen.Layout, selected.Layout.Id);
             Assert.Equal(frozen.Plan, selected.Plan.Id);
+            string? originalFingerprint = declaration.V2PlanFingerprint;
+            if (route.Publication.Axes.WorkflowId == ExperienceIds.StandardMerge &&
+                route.Publication.Axes.IcId is not ("NT51950" or "NT51951"))
+            {
+                IcRuleCompileRequest request = IcBuiltInFirmwarePublication.StaticCompileRequest(selected);
+                HashSet<string> active = IcContractProjector.ProjectActiveInputSlotIds(selected, selected.Contract!);
+                request = request with
+                {
+                    Inputs = [.. request.Inputs.Where(input => selected.Contract!.Bindings.Any(binding =>
+                        binding.SourceInput == input.SlotId && active.Contains(binding.Definition.SlotId)))],
+                };
+                CompositionPlan current = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
+                    IcRuleCompiler.Compile(catalog, selected, request)).Value.Plan;
+                ImageInitialization initial = Assert.Single(current.Initializations);
+                Assert.Equal((byte)0xFF, initial.FillByte);
+                CompositionPlan previous = new([ImageInitialization.Blank(initial.TargetSpaceId, initial.Capacity, 0)],
+                    current.OutputSpaceId, current.AddressSpaces, current.OrderedOperations);
+                Assert.Equal(frozen.Fingerprint, CompiledComposition.FingerprintRulePlan(previous));
+                Assert.Equal(declaration.V2PlanFingerprint, CompiledComposition.FingerprintRulePlan(current));
+                originalFingerprint = frozen.Fingerprint;
+            }
             rows.Add(new PublishedPlanFingerprintRow(route.RouteId, frozen.SelectionIndex, declaration.SourcePath,
-                declaration.BindingId, declaration.LayoutId, declaration.PlanId, declaration.V2PlanFingerprint));
+                declaration.BindingId, declaration.LayoutId, declaration.PlanId, declaration.V2PlanFingerprint,
+                originalFingerprint));
         }
         return rows.ToImmutable();
     }
@@ -143,5 +166,5 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     }
 
     private sealed record PublishedPlanFingerprintRow(string RouteId, int SelectionIndex, string File,
-        string Binding, string Layout, string Plan, string? Fingerprint);
+        string Binding, string Layout, string Plan, string? Fingerprint, string? OriginalFingerprint);
 }

@@ -13,7 +13,7 @@
     ]
   },
   "sourceClassification": "private-owner-approved-golden",
-  "ownerApproval": "Repository owner requested gen_flash_bin_v2 test BIN files be tracked as golden fixtures on 2026-06-30.",
+  "ownerApproval": "Repository owner requested gen_flash_bin_v2 test BIN files be tracked as golden fixtures on 2026-06-30. Item 45 (blank fill 0x00 to 0xFF for all ICs) was decided by the owner on 2026-12-09 12:30 and included in 1.3.0 by the owner on 2026-12-15 14:25. The derived expected output was verified by PC-Commander under the owner's 2026-12-15 11:44 delegation for nvt-testdata.",
   "profileId": "nt51932-standard-merge-gen-flash",
   "artifacts": [
     {
@@ -45,12 +45,27 @@
       "role": "expected",
       "path": "NT51932/standard-merge/gen-flash/topology-unscoped/nt51932-gen-flash/expected/nt51932-expected-output.bin",
       "size": 262144,
-      "sha256": "6a0c90b1c314536119dda9aacd1f3dfcccfc8b90aae6e43cdf713100bb308b14",
+      "sha256": "ab411b3ff6e0f94389774d24e62e9b3812d21d9401082f0de964a9cd094f7c64",
       "legacyPaths": [
         "testdata/golden/standard-merge-gen-flash/expected/51932/flash.bin"
       ],
-      "sourcePath": "testdata/reference/FlashCodeGenerator/gen_flash_bin_v2/test/Expected/NT51932_FlashCode_TM2910_6296x1740_D82T80_20251014.bin",
-      "sourceBlobSha": "52fe50c8dcbc990a674e740161baff65e89bc64c"
+      "derivation": {
+        "decision": "Item 45, owner-approved for 1.3.0: Standard Merge blank fill changes from 0x00 to 0xFF for all ICs.",
+        "method": "Derived independently from the previous golden: assert every byte in the declared output-image ranges is 0x00, set exactly those bytes to 0xFF, and preserve every other byte. This is not a new capture from an external tool.",
+        "previousGolden": {
+          "sha256": "6a0c90b1c314536119dda9aacd1f3dfcccfc8b90aae6e43cdf713100bb308b14",
+          "size": 262144,
+          "sourcePath": "testdata/reference/FlashCodeGenerator/gen_flash_bin_v2/test/Expected/NT51932_FlashCode_TM2910_6296x1740_D82T80_20251014.bin",
+          "sourceBlobSha": "52fe50c8dcbc990a674e740161baff65e89bc64c"
+        },
+        "addressSpace": "output-image",
+        "ranges": [
+          {
+            "start": "0x6000",
+            "endExclusive": "0x7000"
+          }
+        ]
+      }
     }
   ]
 }

@@ -161,6 +161,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         byte[] expected = new byte[expectedCapacity];
+        Array.Fill(expected, (byte)0xFF);
         tp.AsSpan(0, 0x35000).CopyTo(expected.AsSpan(0, 0x35000));
         dp.AsSpan(0x3C000, 0x4000).CopyTo(expected.AsSpan(0x3C000, 0x4000));
         if (selectLdc)
