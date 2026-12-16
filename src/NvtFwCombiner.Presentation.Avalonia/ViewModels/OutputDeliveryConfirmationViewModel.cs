@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.UserScripts;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -18,7 +19,8 @@ internal sealed record OutputDeliveryRequest(
     ReplacePresentationViewModel? CtrlRamOptions,
     Func<Task<bool>>? PrepareModeSpecificAsync,
     Action? Cancel,
-    Func<OutputDeliveryDecision, Task> ExecuteAsync);
+    Func<OutputDeliveryDecision, Task> ExecuteAsync,
+    UserScriptConfirmations? Scripts = null);
 
 /// <summary>Shared pre-delivery confirmation state for every GUI Build entry point.</summary>
 internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableObject
@@ -111,7 +113,16 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     public bool IsBundleDestinationValid { get; private set; }
 
-    public bool CanConfirm => ProposalIsCurrent && IsOutputNameValid && (!BundleEnabled || IsBundleDestinationValid);
+    public bool HasScripts => _request?.Scripts is not null;
+    public IReadOnlyList<string> ScriptIdentities => _request?.Scripts is { } scripts
+        ? [.. scripts.Confirmations.Select(static item => $"{item.Subject} · SHA-256: {item.Sha256}")] : [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConfirm))]
+    public partial bool ScriptsConsented { get; set; }
+
+    public bool CanConfirm => IsScriptLengthConfirmation ||
+        ((!HasScripts || ScriptsConsented) && ProposalIsCurrent && IsOutputNameValid && (!BundleEnabled || IsBundleDestinationValid));
 
     public IRelayCommand CancelCommand { get; }
 
@@ -153,6 +164,9 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             previousDelivery.ProfileId == nextDelivery.ProfileId && previousDelivery.DeliveryKind == nextDelivery.DeliveryKind &&
             previousDelivery.SourceRange == nextDelivery.SourceRange && !AdditionalOutputFileNameUsesAutomaticName;
         _request = request;
+        ScriptsConsented = false;
+        OnPropertyChanged(nameof(HasScripts));
+        OnPropertyChanged(nameof(ScriptIdentities));
         VendorOptions.Open();
         AreSourcesExpanded = false;
         IsBundleDestinationEditing = false;
@@ -271,6 +285,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     internal async Task ConfirmBundleAsync()
     {
+        if (!CanConfirm) { return; }
         if (!await PrepareModeSpecificAsync())
         {
             return;
@@ -283,7 +298,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         }
 
         CompositionOutputBundleIntent? intent = RefreshValidation();
-        if (intent is null || !IsBundleDestinationValid)
+        if (intent is null || !IsBundleDestinationValid || !CanConfirm)
         {
             return;
         }
@@ -303,6 +318,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     {
         VendorOptions.Refresh();
         OnPropertyChanged(nameof(Text));
+        OnPropertyChanged(nameof(ScriptOutputLengthWarning));
         OnPropertyChanged(nameof(SourcesSummary));
         NotifySummary();
         _ = RefreshValidation();
@@ -310,6 +326,11 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     private void Cancel()
     {
+        if (_scriptLengthConfirmation is { } confirmation)
+        {
+            _ = confirmation.TrySetResult(false);
+            return;
+        }
         _ = BeginPreparation();
         _preparedSuccessorOf = null;
         _preserveCancelledDeliveryState |= IsOpen;
