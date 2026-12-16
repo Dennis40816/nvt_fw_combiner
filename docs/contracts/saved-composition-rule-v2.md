@@ -21,8 +21,9 @@ commands reject its `schema-version` declaration with
 `saved-rule.schema-version.unsupported` and require 2.0 or 3.0 JSON. No YAML import,
 identity conversion or migration is provided.
 
-In 1.3.0, these commands inspect documents only. Customized Merge Preview and Build
-require manual `--mapping` values with `--size` and optional `--fill`.
+In 1.3.0, these commands inspect documents only. `run` refuses 2.0 files.
+To build, save the rule again as 3.0 or supply manual `--mapping` values
+with `--size` and optional `--fill` to `customized-merge build`.
 
 ## Exact parent binding
 

@@ -281,12 +281,18 @@ public sealed partial class SavedRuleCliCommandTests
 
         Assert.Equal(0, global.ExitCode);
         Assert.Equal(64, merge.ExitCode);
+        const string runUsage = "nvt_fw_combiner run <rule.json> --slot <name>=<path> [--slot ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--report <path>]";
+        CliRunResult run = await RunCliAsync(["run", "--help"]);
+        Assert.Equal(0, run.ExitCode);
+        Assert.Equal($"Usage:{Environment.NewLine}  {runUsage}{Environment.NewLine}", run.Output);
+        Assert.Contains(runUsage, global.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain(runUsage, merge.Output, StringComparison.Ordinal);
         foreach (string usage in new[] { global.Output, merge.Output })
         {
             Assert.Contains("customized-merge preview --profile <ic> --size", usage, StringComparison.Ordinal);
             Assert.Contains("customized-merge build --profile <ic> --size", usage, StringComparison.Ordinal);
             Assert.DoesNotContain("--rule", usage, StringComparison.Ordinal);
-            Assert.DoesNotContain("--slot", usage, StringComparison.Ordinal);
+            Assert.DoesNotContain("--slot", usage.Replace(runUsage, "", StringComparison.Ordinal), StringComparison.Ordinal);
         }
         Assert.Contains("saved-rule validate", global.Output, StringComparison.Ordinal);
         Assert.Contains("saved-rule mappings", global.Output, StringComparison.Ordinal);

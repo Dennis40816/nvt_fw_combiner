@@ -2,7 +2,7 @@
 
 This design describes how a reviewed general mapping could become a reusable
 rule. The [current implementation](#current-implementation-status) supports
-document inspection only.
+document inspection and CLI builds from Saved Rule 3.0.
 
 ## Terms
 
@@ -175,7 +175,9 @@ The CLI supports two read-only operations on Saved Rule documents.
 For a [Saved Rule 3.0](../contracts/saved-composition-rule-v3.md) document,
 `saved-rule validate` checks the format, the IC and the copies.
 `saved-rule mappings` also prints one CLI mapping fragment per copy.
-A 3.0 document has no parent binding.
+A 3.0 document has no parent binding. For rules with an empty `scripts` array,
+`run <rule.json>` binds each slot with `--slot name=path` and submits the
+resulting draft to the same Customized Merge build.
 
 For a [Saved Rule v2](../contracts/saved-composition-rule-v2.md) document:
 
