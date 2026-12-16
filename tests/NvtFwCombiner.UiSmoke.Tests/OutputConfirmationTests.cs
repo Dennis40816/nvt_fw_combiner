@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -24,6 +25,58 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiAvaloniaRuntimeCollection.Name)]
 public sealed partial class OutputConfirmationTests
 {
+    /// <summary>IC labels use the TT suffix while both pickers retain canonical ids.</summary>
+    [AvaloniaFact]
+    public async Task IcPickerLabelsPreserveCanonicalSelection()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ic-picker-labels");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        WorkflowSessionPresentationViewModel session = host.Shell.WorkflowSession;
+        ComboBox picker = Assert.Single(host.Window.GetVisualDescendants().OfType<ComboBox>(),
+            static control => control.Name == "WorkflowIcPicker");
+        Assert.Contains(picker.GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.Text == "NT51929");
+
+        picker.SelectedItem = "NT51927";
+        host.Render();
+
+        Assert.Equal("NT51927", session.SelectedIc);
+        Assert.Equal("NT51927", picker.SelectedItem);
+        Assert.Equal(session.IcChoices, picker.Items.Cast<string>());
+        Assert.DoesNotContain("NT51927TT", session.IcChoices);
+        Assert.Contains(picker.GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.Text == "NT51927TT");
+        Assert.Equal("NT51927TT", AutomationProperties.GetName(picker));
+        Assert.StartsWith("NT51927TT", AutomationProperties.GetHelpText(picker), StringComparison.Ordinal);
+        ToolTip.SetIsOpen(picker, true);
+        host.Render();
+        ToolTip tooltip = Assert.IsType<ToolTip>(ToolTip.GetTip(picker));
+        Control tooltipContent = Assert.IsType<Control>(tooltip.Content, exactMatch: false);
+        Assert.Contains(tooltipContent.GetLogicalDescendants().OfType<TextBlock>(),
+            static text => text.Text == "NT51927TT");
+        ToolTip.SetIsOpen(picker, false);
+
+        picker.IsDropDownOpen = true;
+        host.Render();
+        ComboBoxItem item = Assert.IsType<ComboBoxItem>(picker.ContainerFromItem("NT51927"));
+        Assert.Contains(item.GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.Text == "NT51927TT");
+        Assert.Equal("NT51927TT", AutomationProperties.GetName(item));
+        picker.IsDropDownOpen = false;
+
+        host.Shell.ShowHomeCommand.Execute(null);
+        host.Shell.BeginNormalMergeFromHomeCommand.Execute(null);
+        session.WorkflowContextSetup.SelectedIc = "NT51927";
+        host.Render();
+        WorkflowContextSetupModal modal = Assert.Single(host.Window.GetVisualDescendants().OfType<WorkflowContextSetupModal>());
+        ComboBox draftPicker = Assert.Single(modal.GetVisualDescendants().OfType<ComboBox>(),
+            control => ReferenceEquals(control.ItemsSource, session.WorkflowContextSetup.IcChoices));
+        Assert.Equal("NT51927", draftPicker.SelectedItem);
+        Assert.Equal("NT51927", session.WorkflowContextSetup.SelectedIc);
+        Assert.Contains(draftPicker.GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.Text == "NT51927TT");
+    }
+
     /// <summary>The shell picker loads the selected IC and preserves the catalog and confirmation displays.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
