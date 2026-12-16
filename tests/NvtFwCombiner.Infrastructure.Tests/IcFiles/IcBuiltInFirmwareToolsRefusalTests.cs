@@ -13,17 +13,28 @@ namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
 /// <summary>All tools/admission entry points retain the capture refusal before consulting product facts.</summary>
 public sealed class IcBuiltInFirmwareToolsRefusalTests
 {
-    /// <summary>Tool inspection reports the exact missing setting referenced by a footer condition.</summary>
+    /// <summary>Tool inspection reports the exact undeclared setting referenced by a step condition.</summary>
     [Fact]
-    public void ToolProjectionNamesTheMisspelledFooterSetting()
+    public void ToolProjectionNamesTheUndeclaredSetting()
     {
         IcTreeResourceFixture resources = new();
         IcFileSource rule = IcTreeResourceFixture.Success(resources.Source().Capture()).Files
             .First(file => file.Path == "rules/standard-merge.yaml");
-        const string setting = "setting.vendor-footer";
+        const string empty = "post: []";
         int plan = rule.Text.IndexOf("id: \"standard-merge-for-nt51919-standard-merge-256k\"", StringComparison.Ordinal);
-        int condition = rule.Text.IndexOf(setting, plan, StringComparison.Ordinal);
-        resources.ReplaceAndResealTree(rule.Path, rule.Text.Insert(condition + setting.Length, "s"));
+        int post = rule.Text.IndexOf(empty, plan, StringComparison.Ordinal);
+        const string conditional = """
+            post:
+                  -
+                    kind: "integrity"
+                    when:
+                      fact: "setting.vendor-footers"
+                      kind: "equals"
+                      equals: true
+                    run: "vendor-footer-for-nt51951-ab-desay-1024k"
+            """;
+        resources.ReplaceAndResealTree(rule.Path, rule.Text.Remove(post, empty.Length)
+            .Insert(post, conditional.ReplaceLineEndings("\n")));
         IcBuiltInFirmwareSource source = new(resources.Source());
         BuiltInFirmwareToolRequest request = new("NT51923",
             "nt51923-standard-merge-gen-flash@nt51923-standard-merge-256k",
@@ -35,16 +46,16 @@ public sealed class IcBuiltInFirmwareToolsRefusalTests
 
         BuiltInFirmwareSourceRefusal refusal = Assert.IsType<
             BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Refused>(result).Refusal;
-        // Vendor-footer admission selects every vendor route's plan at catalog load, so the
-        // misspelled setting refuses the whole catalog before tool projection runs.
-        Assert.Equal(BuiltInFirmwareSourceRefusalKind.SelectionRejected, refusal.Kind);
+        // The catalog loads, because no vendor route selects this plan's condition at load time.
+        // Tool projection evaluates the step condition and names the undeclared setting.
+        Assert.Equal(BuiltInFirmwareSourceRefusalKind.ProjectionRejected, refusal.Kind);
         IcFileError error = Assert.IsType<IcFileError>(refusal.IcError);
         Assert.Equal(IcFileErrorCode.MissingFact, error.Code);
         Assert.Equal("rules/standard-merge.yaml", error.SourcePath);
         Assert.Equal("setting.vendor-footers", error.Subject);
         CompositionIssue issue = Assert.Single(result.GetIssues());
         Assert.Equal("capability.route.unavailable", issue.Code);
-        Assert.Equal("SelectionRejected: EmbeddedIcTree.Catalog", issue.Message);
+        Assert.Equal("ProjectionRejected: setting.vendor-footers", issue.Message);
     }
 
     /// <summary>No status or product can be synthesized from an unadmitted embedded tree.</summary>

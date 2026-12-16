@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Composition;
 
@@ -58,7 +59,8 @@ public sealed class CompositionOutputBundleProposal
         string folderName,
         string? additionalDeliveryKind = null,
         string? outputFileNameOverride = null,
-        string? additionalOutputFileNameOverride = null)
+        string? additionalOutputFileNameOverride = null,
+        VendorFooterDefinition? footer = null)
     {
         return new CompositionOutputBundleIntent(
             Admission,
@@ -66,7 +68,7 @@ public sealed class CompositionOutputBundleProposal
             folderName,
             additionalDeliveryKind,
             outputFileNameOverride,
-            additionalOutputFileNameOverride);
+            additionalOutputFileNameOverride, footer);
     }
 }
 

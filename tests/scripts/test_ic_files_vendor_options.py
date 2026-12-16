@@ -22,6 +22,8 @@ RETIRED_WORKFLOW = "general-replace"
 # Item 46 renamed General Merge to Customized Merge after BASE was frozen. The route ID carries the name length.
 RENAMED = (("13-general-merge", "16-customized-merge"), ("general-merge", "customized-merge"),
            ("General Merge", "Customized Merge"))
+# Item 55 enables the INX footer after BASE was frozen.
+ENABLED_AFTER_BASE = "NfcInxFooter"
 
 
 def renamed(raw):
@@ -59,15 +61,17 @@ def tree():
     return checker.Tree(checker.HERE)
 
 
-def test_declared_routes_are_exactly_standard_merge(tree):
+def test_declared_routes_are_every_retained_flashcode_route(tree):
     assert vendors.validate(tree, checker.require) == 1
     declaration = tree.documents[DECLARATION]
     capability, = declaration["vendor-capabilities"]
     assert declaration["vendors"] == [{"id": "inx", "kind": "panel-maker", "display-name": "INX"}]
     routes = [route for path, document in tree.documents.items()
               if path.startswith("catalog/") for route in document["routes"]]
-    assert set(capability["route-refs"]) == {route["route-id"] for route in routes if route["workflow"] == "standard-merge"}
-    assert len(capability["route-refs"]) == 15
+    # A TP-only work route writes no FlashCode, so it declares no footer.
+    assert set(capability["route-refs"]) == {
+        route["route-id"] for route in routes if "-tp-work" not in route["route-id"]}
+    assert len(capability["route-refs"]) == 70
 
 
 @pytest.mark.parametrize("field,value,message", [
@@ -80,16 +84,6 @@ def test_unknown_references_fail_closed(tree, field, value, message):
     changed = copy.deepcopy(tree)
     changed.documents[DECLARATION]["vendor-capabilities"][0][field] = value
     with pytest.raises(ValueError, match=message):
-        vendors.validate(changed, checker.require)
-
-
-@pytest.mark.parametrize("workflow", ["ab-merge", "ctrlram-replace"])
-def test_unsupported_workflows_fail_closed(tree, workflow):
-    changed = copy.deepcopy(tree)
-    route = next(route for path, document in tree.documents.items() if path.startswith("catalog/")
-                 for route in document["routes"] if route["workflow"] == workflow)
-    changed.documents[DECLARATION]["vendor-capabilities"][0]["route-refs"] = [route["route-id"]]
-    with pytest.raises(ValueError, match="must be Standard Merge"):
         vendors.validate(changed, checker.require)
 
 
@@ -129,11 +123,14 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
     frozen = {}
     for path in baseline.documents:
         frozen_path = path.replace("customized-merge", "general-merge")
-        raw = subprocess.run(["git", "show", f"{BASE}:profiles/ic-files/{frozen_path}"], cwd=ROOT,
+        raw = subprocess.run(["git", "--no-pager", "show", f"{BASE}:profiles/ic-files/{frozen_path}"], cwd=ROOT,
                              capture_output=True, check=True).stdout
         frozen[path] = checker.YamlDocument(path, renamed(raw))
     checker.expand_sources(frozen)
     frozen = {path: document.root.plain() for path, document in frozen.items()}
+    features = baseline.documents["catalog/customizations.yaml"]["features"]
+    [enabled] = [feature for feature in features if feature["id"] == ENABLED_AFTER_BASE]
+    assert set(enabled.pop("by-ic").values()) == {True}
     for path, document in frozen.items():
         assert removal_only(comparable(baseline.documents[path]), comparable(document)), path
     routes = catalog_routes(baseline.documents)
