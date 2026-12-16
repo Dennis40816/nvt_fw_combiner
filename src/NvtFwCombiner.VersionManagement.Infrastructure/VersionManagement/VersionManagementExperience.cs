@@ -36,7 +36,7 @@ public sealed class VersionManagementExperience : IVersionManagementExperience, 
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(launcherFence);
         _experience = new(ToCore(currentAppVersion), managedRoot, statePath,
-            new CoreExperienceDependencies.StateStore(stateStore, _translation,
+            new CoreExperienceDependencies.StateStore(stateStore, _translation, statePath,
                 acquireWriter ?? ((timeout, token) => Nvt.Core.Launcher.Persistence.FileSystemVersionManagerWriteLease
                     .TryAcquireAsync(statePath, timeout, token))),
             new CoreExperienceDependencies.Catalog(catalogSource, _translation),

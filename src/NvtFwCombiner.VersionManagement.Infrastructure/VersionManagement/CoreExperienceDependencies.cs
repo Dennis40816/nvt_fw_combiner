@@ -18,6 +18,54 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 /// <summary>Retains NFC trust and persistence ports while supplying Core-typed dependencies.</summary>
 internal static class CoreExperienceDependencies
 {
+    internal static Recovery.FileSystemManagedSetupRecoveryExecution CreateRecoveryExecution(string statePath)
+    {
+        CoreExperienceTranslation translation = new();
+        return new(CreateRecoveryStateStore(new JsonVersionManagerStateStore(statePath), translation),
+            ".launcher-bootstrap.v1.json", new RecoveryLauncherStateStore(new JsonLauncherBootstrapStateStore(statePath), translation),
+            SetupLayout, CreateSeedStore, new PackagePolicy(), PackageLimits, new AdmissionCodec(translation));
+    }
+
+    internal static StateStore CreateRecoveryStateStore(JsonVersionManagerStateStore source, CoreExperienceTranslation translation)
+    {
+        string path = ((A.IManagedSetupRecoveryStateReader)source).StatePathIdentity;
+        return new(source, translation, path,
+            (timeout, token) => P.FileSystemVersionManagerWriteLease.TryAcquireAsync(path, timeout, token));
+    }
+
+    internal sealed class RecoveryRootProbe(A.IManagedInstallationRootProbe source) : S.IManagedInstallationRootProbe
+    {
+        public async ValueTask<S.ManagedInstallationRootObservation> ObserveAsync(string managedRoot, CancellationToken cancellationToken)
+        {
+            A.ManagedInstallationRootObservation result = await source.ObserveAsync(managedRoot, cancellationToken).ConfigureAwait(false);
+            return new((S.ManagedInstallationRootStatus)result.Status);
+        }
+    }
+
+    internal sealed class RecoveryLifetimeProbe(A.IManagedProcessLifetimeProbe source) : Recovery.IManagedProcessLifetimeProbe
+    {
+        public async ValueTask<Q.ManagedProcessLifetimeStatus> ObserveAsync(
+            string statePath, Q.ManagedProcessLifetimeKind kind, CancellationToken cancellationToken)
+        {
+            return (Q.ManagedProcessLifetimeStatus)await source.ObserveAsync(
+                statePath, (A.ManagedProcessLifetimeKind)kind, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    internal sealed class RecoveryLauncherStateStore(A.ILauncherBootstrapStateStore source, CoreExperienceTranslation translation)
+        : M.ILauncherBootstrapStateStore
+    {
+        public async ValueTask<M.LauncherBootstrapStateLoadResult> LoadAsync(CancellationToken cancellationToken)
+        {
+            return translation.ToCore(await source.LoadAsync(cancellationToken).ConfigureAwait(false));
+        }
+
+        public ValueTask<M.LauncherBootstrapStateSaveResult> TrySaveAsync(M.LauncherBootstrapState state, CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException("Recovery only reads launcher state.");
+        }
+    }
+
     internal sealed class PackagePolicy : C.IProductPackagePolicy
     {
         public bool IsSafeRelativePayloadPath(string path)
@@ -99,10 +147,12 @@ internal static class CoreExperienceDependencies
     }
 
     internal sealed class StateStore(
-        A.IVersionManagerStateStore source, CoreExperienceTranslation translation,
+        A.IVersionManagerStateStore source, CoreExperienceTranslation translation, string statePath,
         Func<TimeSpan, CancellationToken, ValueTask<P.VersionManagerWriteLeaseResult>> acquireWriter)
-        : P.IVersionManagerStateStore
+        : Recovery.IManagedSetupRecoveryStateStore
     {
+        public string StatePathIdentity => statePath;
+
         public ValueTask<P.VersionManagerWriteLeaseResult> TryAcquireWriteLeaseAsync(
             TimeSpan waitTimeout, CancellationToken cancellationToken)
         {
@@ -235,7 +285,7 @@ internal static class CoreExperienceDependencies
 
     internal static P.IVersionManagerStateStore CreateSeedStore(string path)
     {
-        return new StateStore(new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true), new CoreExperienceTranslation(),
+        return new StateStore(new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true), new CoreExperienceTranslation(), path,
             (timeout, token) => P.FileSystemVersionManagerWriteLease.TryAcquireAsync(path, timeout, token));
     }
 
