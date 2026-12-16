@@ -12,7 +12,6 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
 {
     /// <summary>The production authoring owner offers optional LDC while requiring only DP/TP.</summary>
     [Theory]
-    [InlineData(0x40000, "nt51951-standard-merge-256k")]
     [InlineData(0x80000, "nt51951-standard-merge-512k")]
     [InlineData(0x100000, "nt51951-standard-merge-1024k")]
     public void OptionalLdcStandardAuthoringOffersLdcWithoutRequiringIt(int length, string map)
@@ -42,10 +41,10 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
     /// pastes that count's primary windows; an unreadable count refuses instead of using a default.
     /// </summary>
     [Theory]
-    [InlineData(0x80000, 1, "overlay-selected-inputs,copy-ldc-1ic-lsgn,copy-ldc-1ic-main")]
-    [InlineData(0x80000, 2, "overlay-selected-inputs,copy-ldc-2ic-main")]
-    [InlineData(0x100000, 1, "overlay-selected-inputs,copy-ldc-1ic-lsgn,copy-ldc-1ic-main")]
-    [InlineData(0x100000, 2, "overlay-selected-inputs,copy-ldc-2ic-main")]
+    [InlineData(0x80000, 1, "copy-dp-container,overlay-tp,copy-ldc-1ic-lsgn,copy-ldc-1ic-main")]
+    [InlineData(0x80000, 2, "copy-dp-container,overlay-tp,copy-ldc-2ic-main")]
+    [InlineData(0x100000, 1, "copy-dp-container,overlay-tp,copy-ldc-1ic-lsgn,copy-ldc-1ic-main")]
+    [InlineData(0x100000, 2, "copy-dp-container,overlay-tp,copy-ldc-2ic-main")]
     [InlineData(0x80000, 3, null)]
     public void StandardLdcSessionUsesTheSelectedTpIcCount(int length, byte count, string? operations)
     {

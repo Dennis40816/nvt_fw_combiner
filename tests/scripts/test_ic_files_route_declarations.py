@@ -31,7 +31,7 @@ def first_routes(documents):
 
 def test_all_published_routes_are_owned_by_ic_declarations(sources):
     result = declarations.admit(*sources)
-    assert len([r for r in result["routes"] if "routeId" in r]) == 93
+    assert len([r for r in result["routes"] if "routeId" in r]) == 92
 
 
 @pytest.mark.parametrize("map_id", ["nt51951-standard-merge-512k", "nt51951-standard-merge-1024k"])
@@ -43,8 +43,6 @@ def test_nt51951_ldc_version_is_a_profile_native_metadata_binding(sources, map_i
     assert binding["space-id"] == "ldc-input"
     assert binding["structure-id"] == "ldc-version"
     assert binding["purposes"] == ["display", "version", "output-naming"]
-    assert not any(binding["binding-id"] == "ldc-version-display"
-                   for binding in declarations.metadata_value(profile, "nt51951-standard-merge-256k"))
 
 
 @pytest.mark.parametrize("field", ["profile-version", "evidence-refs", "promotion"])
@@ -67,7 +65,7 @@ def test_changed_selection_is_rejected(sources):
 def test_missing_route_is_rejected(sources):
     documents = copy.deepcopy(sources[0])
     first_routes(documents).pop()
-    with pytest.raises(ValueError, match="93 exact canonical routes"):
+    with pytest.raises(ValueError, match="92 exact canonical routes"):
         declarations.admit(documents, *sources[1:])
 
 
@@ -77,7 +75,7 @@ def test_extra_route_is_rejected(sources):
     extra = copy.deepcopy(routes[0])
     extra["route-id"] = "undeclared-route"
     routes.append(extra)
-    with pytest.raises(ValueError, match="93 exact canonical routes"):
+    with pytest.raises(ValueError, match="92 exact canonical routes"):
         declarations.admit(documents, *sources[1:])
 
 
@@ -146,7 +144,8 @@ def test_missing_plan_fingerprint_is_rejected(sources):
     ("NT51928", "nt51928-standard-merge-256k"),
     ("NT51928", "nt51928-standard-merge-512k"),
     *[(ic, f"{ic.lower()}-standard-merge-{size}k")
-      for ic in ("NT51950", "NT51951") for size in (256, 512, 1024)],
+      for ic, sizes in (("NT51950", (256, 512, 1024)), ("NT51951", (512, 1024)))
+      for size in sizes],
 ])
 def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, layout):
     row, _, plan, facts = standard_layout(sources, ic, layout)
@@ -159,30 +158,18 @@ def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, la
     assert trace is not None, row["route-id"]
     actual = [(item["operation-id"], item["sequence"], item["reason"])
               for item in trace["operations"] if layout in item.get("layouts", [layout])]
-    if any(step["kind"] == "overlay" for step in steps):
-        assert [step["id"] for step in steps
-                if step["kind"] not in ("initialize", "check-non-uniform")] == ["overlay-selected-inputs"]
-        expected = [("overlay-selected-inputs", 100,
-                     "Overlay all selected immutable inputs at their own addresses.")]
-        # Copy steps of an optional input stay in the published trace although the default facts
-        # omit that input. The built-in profile has no such operation, so only their order is pinned.
-        optional = [step["id"] for step in optional_input_steps(plan, facts)]
-        assert [item[0] for item in actual[1:]] == optional
-        assert all(100 < item[1] and item[2] for item in actual[1:])
-        assert [item[1] for item in actual] == sorted(item[1] for item in actual)
-        expected += actual[1:]
-    else:
-        expected = [(step["id"], operations[step["id"]]["sequence"], operations[step["id"]]["reason"])
-                    for step in steps if step["kind"] not in ("initialize", "check-non-uniform")]
+    expected = [(step["id"], operations[step["id"]]["sequence"], operations[step["id"]]["reason"])
+                for step in steps if step["kind"] not in ("initialize", "check-non-uniform")]
+    optional = [step["id"] for step in optional_input_steps(plan, facts)]
+    assert [item[0] for item in actual[len(expected):]] == optional
+    assert all(200 < item[1] and item[2] for item in actual[len(expected):])
+    expected += actual[len(expected):]
     assert actual == expected
     validations = {item["issueCode"]: item for item in source.get("validations", [])}
     expected_validations = [
         (validations[step["diagnostic"]]["ruleId"], step["diagnostic"],
          validations[step["diagnostic"]]["viewId"])
         for step in steps if step["kind"] == "check-non-uniform"]
-    # Only the 256k plan keeps the optional LDC plausibility warning; 512k and 1024k paste fixed windows.
-    if ic == 'NT51951' and layout == 'nt51951-standard-merge-256k':
-        expected_validations.append(('ldc-content-plausibility', 'LDC_UNIFORM_CONTENT_WARNING', 'ldc-source'))
     assert [(item["rule-id"], item["issue-code"], item["view-id"])
             for item in trace["validations"] if layout in item.get("layouts", [layout])] == expected_validations
 

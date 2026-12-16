@@ -59,7 +59,7 @@ def test_optional_copy_preservation_extends_existing_owner(checker, fault):
     plan = copy.deepcopy(next(plan for plan in tree.rules["standard-merge"]["plans"] if plan["id"] == link["plan"]))
     declaration = copy.deepcopy(link["integrity"][0])
     if fault == "missing-present":
-        plan["steps"][1]["when"] = plan["steps"][1]["when"][1:]
+        plan["steps"][2]["when"] = plan["steps"][2]["when"][1:]
     if fault == "preserved-byte":
         declaration["read-locations"] = [{"space": "output-image", "start": "0x41000", "end": "0x41001"}]
     if fault == "valid":

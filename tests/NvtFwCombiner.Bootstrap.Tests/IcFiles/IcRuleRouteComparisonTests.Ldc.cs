@@ -3,14 +3,12 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 /// <summary>Exercises optional NT51951 pastes and published AB selections through the shared compiler.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    private const string LdcStandard256Layout = "nt51951-standard-merge-256k";
     private const string LdcStandard512Layout = "nt51951-standard-merge-512k";
     private const string LdcStandard1024Layout = "nt51951-standard-merge-1024k";
     private const string LdcAbLayout = "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks";
@@ -35,12 +33,11 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
             Assert.Equal(0x29, result.OutputBytes.Span[0x41000]);
-            Assert.Equal(3, compiled.Plan.OrderedOperations.Count);
-            Assert.DoesNotContain(compiled.Plan.OrderedOperations[0].ExclusiveMergeSlots,
-                static slot => slot.SlotId == "ldc-input");
+            Assert.Equal(4, compiled.Plan.OrderedOperations.Count);
+            Assert.All(compiled.Plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
         }
 
-        /// <summary>Omitting LDC preserves its absent slot and complete overlay output.</summary>
+        /// <summary>Omitting LDC preserves its absent slot and complete DP and TP output.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout)]
         [InlineData(LdcStandard1024Layout)]
@@ -49,13 +46,15 @@ public sealed partial class IcRuleRouteComparisonTests
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, false);
             IcCompiledRulePlan candidate = Comparison.CompileLdcCase(rule, request);
             Dictionary<string, byte[]> inputs = LdcSyntheticInputs(request);
-            byte[] expected = ExclusiveMergeByteOracle.Evaluate(checked((int)candidate.Plan.OutputInitialization.Capacity), 0xFF,
-                [(inputs["dp-input"], 0, 0, inputs["dp-input"].Length), (inputs["tp-input"], 0xA000, 0xA000, 0x2D000)]);
+            byte[] expected = [.. inputs["dp-input"]];
+            inputs["tp-input"].AsSpan(0xA000, 0x2D000).CopyTo(expected.AsSpan(0xA000));
 
             CompositionExecutionResult result = CompositionEngine.Execute(candidate.Plan, new CompositionExecutionInput(inputs));
 
             Assert.Equal(expected, result.OutputBytes.ToArray());
-            Assert.Equal(CompositionOperationKind.ExclusiveMerge, Assert.Single(candidate.Plan.OrderedOperations).Kind);
+            Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
+            Assert.Equal(2, candidate.Plan.OrderedOperations.Count);
+            Assert.All(candidate.Plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
             Assert.DoesNotContain(candidate.Plan.AddressSpaces, static space => space.AddressSpaceId == "ldc-input");
             Assert.DoesNotContain(candidate.Validations, static validation => validation.IssueCode == "LDC_UNIFORM_CONTENT_WARNING");
         }
@@ -132,17 +131,6 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(IcFileErrorCode.NoVariant, refusal.Code);
         }
 
-        /// <summary>The nominal 256K layout keeps the 1.2.1 overlay and extends to the selected LDC whole-file length.</summary>
-        [Fact]
-        public void LdcStandard256SelectionExtendsOutput()
-        {
-            (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(LdcStandard256Layout, true);
-            IcCompiledRulePlan compiled = Comparison.CompareIndependentLdcPlan(rule, request);
-
-            Assert.Equal(0x5D000, compiled.Plan.OutputInitialization.Capacity);
-            Assert.Equal(CompositionOperationKind.ExclusiveMerge, Assert.Single(compiled.Plan.OrderedOperations).Kind);
-        }
-
     }
 
     private (IcRuleSelection Rule, IcRuleCompileRequest Request) LdcCase(
@@ -152,17 +140,16 @@ public sealed partial class IcRuleRouteComparisonTests
         ImmutableDictionary<string, IcFactValue> facts = includeLdc
             ? seed.Facts.SetItem("ldc-input", IcFactValue.String("selected")) : seed.Facts.Remove("ldc-input");
         facts = includeDp ? facts : facts.Remove("dp-ab-input");
-        // 256k keeps the 1.2.1 whole-file overlay: no TP IC count fact and the 0x5D000 LDC container.
-        facts = includeLdc && layout != LdcStandard256Layout
+        facts = includeLdc
             ? facts.SetItem("tp-ic-count", IcFactValue.Integer(1)) : facts;
         IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
             IcRuleSelector.Select(catalog, "NT51951", seed.Binding.Id, facts)).Value;
         IcRuleCompileRequest request = layout == LdcAbLayout
             ? AbEnvelopeRequest(catalog, rule, 0x100000)
-            : new IcRuleCompileRequest([new IcResolvedInput("dp-input", "dp-input", layout == LdcStandard256Layout ? 0x40000 : layout == LdcStandard512Layout ? 0x80000 : 0x100000),
+            : new IcRuleCompileRequest([new IcResolvedInput("dp-input", "dp-input", layout == LdcStandard512Layout ? 0x80000 : 0x100000),
                 new IcResolvedInput("tp-input", "tp-input", 0x37000)], [], []);
         ImmutableArray<IcResolvedInput> inputs = [.. request.Inputs.Where(static input => input.SlotId != "ldc-input")];
-        int length = ldcLength ?? (layout == LdcStandard256Layout ? 0x5D000 : layout == LdcAbLayout ? 0xE1000 : 0x5E000);
+        int length = ldcLength ?? (layout == LdcAbLayout ? 0xE1000 : 0x5E000);
         return (rule, request with { Inputs = includeLdc ? [.. inputs, new IcResolvedInput("ldc-input", "ldc-input", length)] : inputs });
     }
 
@@ -195,7 +182,7 @@ public sealed partial class IcRuleRouteComparisonTests
             {
                 bytes.AsSpan(0x41000, 0x1C000).Fill(0xA5);
                 bytes[0x41000] = 0x31;
-                bytes[input.Length == 0x5D000 ? 0x5CFFF : 0x5DFFF] = 0x73;
+                bytes[0x5DFFF] = 0x73;
             }
             inputs.Add(input.BindingId, bytes);
         }

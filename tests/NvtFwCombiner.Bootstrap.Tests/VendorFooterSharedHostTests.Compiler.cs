@@ -49,8 +49,6 @@ public sealed partial class VendorFooterSharedHostTests
 
     /// <summary>Declared output extents retain their complete synthetic prefix through the compiler and Composition host.</summary>
     [Theory]
-    [InlineData(0x40000, "nt51951-standard-merge-256k")]
-    [InlineData(0x60000, "nt51951-standard-merge-256k")]
     [InlineData(0x80000, "nt51951-standard-merge-512k")]
     [InlineData(0x100000, "nt51951-standard-merge-1024k")]
     public async Task CompilerAndHostRetainPrefixAtDeclaredExtents(int length, string layout)
@@ -89,7 +87,8 @@ public sealed partial class VendorFooterSharedHostTests
         uint checksum = BinaryPrimitives.ReadUInt32LittleEndian(baseline.OutputBytes.Span.Slice(0x80008, 4));
         Assert.Equal(unchecked(checksum + 1), BinaryPrimitives.ReadUInt32LittleEndian(changed.OutputBytes.Span.Slice(0x80008, 4)));
         Assert.Equal(CompositionOperationKind.AppendVendorFooter, plan.OrderedOperations[^1].Kind);
-        Assert.Equal(CompositionOperationKind.ExclusiveMerge, baseline.Report.Mutations[0].Kind);
+        Assert.Equal(CompositionOperationKind.CopyRange, baseline.Report.Mutations[0].Kind);
+        Assert.Contains(baseline.Report.Mutations, mutation => mutation.OperationId == ldc.OperationId);
     }
 
     /// <summary>The host commits the complete image with the captured Taiwan instant.</summary>
@@ -104,20 +103,6 @@ public sealed partial class VendorFooterSharedHostTests
         Assert.Equal("synthetic-footer.bin", result.Report.Output.FileName);
         Assert.Equal(0x80010, result.Report.Output.Size);
         Assert.True(File.Exists(workspace.PathFor("output/synthetic-footer.bin")));
-    }
-
-    /// <summary>A rejected overlay cannot publish output.</summary>
-    [Fact]
-    public async Task FooterExecutionFailurePublishesNothing()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", true, conflict: true);
-        CompositionRunResult result = await BuildAsync(fixture, workspace, Bind(fixture));
-
-        Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
-        Assert.Contains(result.Report.Issues, static issue => issue.Code == CompositionIssueCodes.ExecutionExclusiveMergeOverlap);
-        Assert.False(result.Report.Output.Committed);
-        Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.PathFor("output")));
     }
 
     /// <summary>Cancellation after admission cannot publish output.</summary>
@@ -193,7 +178,7 @@ public sealed partial class VendorFooterSharedHostTests
     private static readonly IcBuiltInFirmwareSource Source = new(BuiltInIcTreeSource.Instance);
 
     private static FooterFixture CreateFooterFixture(TempWorkspace workspace, int length, string layout, bool withLdc,
-        bool conflict = false, string icId = "NT51951", Dictionary<string, byte[]>? goldenInputs = null, bool declaredNaming = false)
+        string icId = "NT51951", Dictionary<string, byte[]>? goldenInputs = null, bool declaredNaming = false)
     {
         IcRuleCatalog catalog = Source.Catalog.Require();
         IcPublishedRoute route = catalog.PublishedRoutes.Single(route => route.Publication.Axes.IcId == icId &&
@@ -210,16 +195,11 @@ public sealed partial class VendorFooterSharedHostTests
         IcCompiledRulePlan baseline = Require(IcRuleCompiler.Compile(catalog, selection, compilation));
         Dictionary<string, byte[]> bytes = goldenInputs ?? compilation.Inputs.ToDictionary(static input => input.BindingId,
             static input => Enumerable.Repeat((byte)0xFF, checked((int)input.Length)).ToArray(), StringComparer.Ordinal);
-        CompositionOperation overlay = baseline.Plan.OrderedOperations[0];
-        foreach (ExclusiveMergeSlot slot in overlay.ExclusiveMergeSlots.Where(_ => goldenInputs is null))
+        (string Space, long Start)[] windows = [.. baseline.Plan.OrderedOperations.Where(static operation => operation.OperationId is "copy-dp-container" or "overlay-tp")
+            .Select(static operation => (operation.SourceSpaceId!, operation.SourceRange!.Value.Start))];
+        foreach ((string space, long start) in windows.Where(_ => goldenInputs is null))
         {
-            long position = slot.SourceWindow.Start;
-            bytes[slot.SourceSpaceId][checked((int)position)] = slot.SlotId == "dp-input" ? (byte)0x11 : (byte)0x22;
-        }
-        if (conflict)
-        {
-            ExclusiveMergeSlot tp = overlay.ExclusiveMergeSlots.First(static slot => slot.SlotId == "tp-input");
-            bytes["dp-input"][checked((int)tp.DestinationRange.Start)] = 0x44;
+            bytes[space][checked((int)start)] = space == "dp-input" ? (byte)0x11 : (byte)0x22;
         }
         Dictionary<string, string> paths = bytes.ToDictionary(static pair => pair.Key,
             pair => workspace.Write(pair.Key + ".bin", pair.Value), StringComparer.Ordinal);

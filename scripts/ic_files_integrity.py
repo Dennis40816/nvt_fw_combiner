@@ -238,7 +238,7 @@ def _proof(checker, tree, file, binding, link, declaration):
 
 
 def overlay_proof(layout, plan, declaration, fail):
-    """Prove immutable provenance, not CRC correctness, for the selected overlay."""
+    """Prove immutable provenance, not CRC correctness, for the selected exclusive step or absolute/replace copies."""
     require(not layout['banks'] and not layout.get('bank-processing')
             and not layout['checks']
             and all(step['kind'] == 'check-non-uniform' for step in plan['pre'])
@@ -246,21 +246,34 @@ def overlay_proof(layout, plan, declaration, fail):
             and plan['initial']['length'] == {'inputs': 'longest'},
             'IC header has an unproved writer' + fail)
     require(bool(plan['steps']), 'IC header has blank or unproved bytes' + fail)
-    step, *copies = plan['steps']
+    step = plan['steps'][0]
     root = plan['initial']['root']
     seed = plan['initial']['input']
-    require(step['kind'] == 'overlay' and not step.get('when')
-            and step['from-fields'] == [] and step['overlap'] == 'reject'
-            and step['to'] == {'space': 'output-image', 'region': root},
-            'IC header has an unproved writer' + fail)
+    overlay = step['kind'] == 'overlay'
     regions = {r['id']: r for r in layout['regions']}
     inputs = {i['id']: i for i in layout['inputs']}
     length = int(layout['size'], 16)
-    require(addressed(step['to'], regions) == ('output-image', 0, length)
+    require(addressed({'space': 'output-image', 'region': root}, regions) == ('output-image', 0, length)
             and inputs[seed]['required'],
             'IC header has blank or unproved bytes' + fail)
+    base_count = 1 if overlay else next((i for i, item in enumerate(plan['steps'])
+                                       if item.get('overlap') != 'reject'), len(plan['steps']))
+    cursor = 0
+    for item in plan['steps'][:base_count]:
+        target = item.get('to', {})
+        require(not item.get('when') and not item.get('from-fields') and item['overlap'] == 'reject'
+                and set(target) == {'space', 'region'} and target['space'] == 'output-image'
+                and (item['kind'] == 'overlay' and target['region'] == root
+                     or item['kind'] == 'copy' and item['from'] == {'space': seed, 'region': target['region']}),
+                'IC header has an unproved writer' + fail)
+        _, start, end = addressed(target, regions)
+        require(start == cursor and end <= length, 'IC header has an unproved writer' + fail)
+        cursor = end
+    require(cursor == length, 'IC header has an unproved writer' + fail)
+    copies = plan['steps'][base_count:]
     sources = []
-    for source in step['from']:
+    base_sources = step['from'] if overlay else [{'space': seed}]
+    for source in base_sources:
         slot = source['space']
         require(slot in inputs and slot in plan['uses-inputs']
                 and not isinstance(inputs[slot]['too-short'], dict), 'IC header has an unproved writer' + fail)
@@ -270,7 +283,7 @@ def overlay_proof(layout, plan, declaration, fail):
         require(0 <= start < end <= minimum and ('region' not in source or end <= length),
                 'IC header has an unproved writer' + fail)
         sources.append(slot)
-    require(sum(source == {'space': seed} for source in step['from']) == 1,
+    require(sum(source == {'space': seed} for source in base_sources) == 1,
             'IC header has blank or unproved bytes' + fail)
     for step in copies:
         source, target = step.get('from', {}), step.get('to', {})
@@ -279,9 +292,9 @@ def overlay_proof(layout, plan, declaration, fail):
         terms = step.get('when', [])
         terms = terms if isinstance(terms, list) else [terms]
         require(step['kind'] == 'copy' and step.get('overlap') == 'replace-existing'
-                and declared.get('required') is False and declared.get('count', {}).get('min') == 0
+                and (not terms if declared.get('required') else declared.get('count', {}).get('min') == 0
+                     and any(term == {'fact': slot, 'kind': 'present'} for term in terms))
                 and slot in plan['uses-inputs'] and not isinstance(declared.get('too-short'), dict)
-                and any(term == {'fact': slot, 'kind': 'present'} for term in terms)
                 and all((term.get('kind') == 'present' and term.get('fact') == slot)
                         or (term.get('kind') == 'equals' and term.get('fact') != slot) for term in terms)
                 and target.get('space') == 'output-image', 'IC header has an unproved writer' + fail)

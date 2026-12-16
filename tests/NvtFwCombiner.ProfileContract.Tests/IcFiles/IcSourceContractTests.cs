@@ -57,6 +57,25 @@ public sealed class IcSourceContractTests
 
         IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection,
             StandardRequest(length)));
+        IcStep rootCopy = selection.Plan.Steps[0] with
+        {
+            From = new IcEndpoint.Region("dp-input", selection.Plan.Initial.Root!, 0, null, selection.Plan.Mark),
+            To = new IcEndpoint.Region("output-image", selection.Plan.Initial.Root!, 0, null, selection.Plan.Mark),
+        };
+        IcCompiledRulePlan original = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog,
+            selection with { Plan = selection.Plan with { Steps = [rootCopy, .. selection.Plan.Steps.Skip(2)] } },
+            StandardRequest(length)));
+
+        CompositionOperation originalCopy = Assert.Single(original.Plan.OrderedOperations,
+            static operation => operation.SourceSpaceId == "dp-input");
+        CompositionOperation[] leaves = [.. compiled.Plan.OrderedOperations.Where(static operation => operation.SourceSpaceId == "dp-input")];
+        Assert.Equal(new ByteRange(0, length), originalCopy.SourceRange);
+        Assert.Equal(originalCopy.SourceRange, originalCopy.TargetRange);
+        Assert.Equal<ByteRange>(length == 0x37000
+            ? [new ByteRange(0, 0xA000)]
+            : [new ByteRange(0, 0xA000), new ByteRange(0x37000, length - 0x37000)],
+            leaves.Select(static operation => operation.TargetRange));
+        Assert.All(leaves, static operation => Assert.Equal(operation.SourceRange, operation.TargetRange));
 
         AddressSpace source = Assert.Single(compiled.Plan.AddressSpaces, static space => space.AddressSpaceId == "dp-input");
         Assert.Equal(length, compiled.Plan.OutputInitialization.Capacity);
@@ -66,19 +85,18 @@ public sealed class IcSourceContractTests
         Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", source.UnexpectedInputLengthIssueCode);
     }
 
-    /// <summary>A longer selected TP supplies the output extent without extending the captured DP.</summary>
+    /// <summary>An equal-length TP retains the captured DP extent without an extra envelope.</summary>
     [Fact]
-    public void LongerTpSuppliesOutputExtentBeyondDp()
+    public void EqualTpRetainsDpExtent()
     {
         (IcRuleCatalog catalog, IcRuleSelection selection) = StandardSelection();
 
         IcRuleCompileRequest request = StandardRequest(0x40000);
-        request = request with { Inputs = request.Inputs.SetItem(1, request.Inputs[1] with { Length = 0x110000 }) };
+        request = request with { Inputs = request.Inputs.SetItem(1, request.Inputs[1] with { Length = 0x40000 }) };
         IcCompiledRulePlan compiled = IcFileAssertions.Success(IcRuleCompiler.Compile(catalog, selection, request));
 
-        Assert.Equal(0x110000, compiled.Plan.OutputInitialization.Capacity);
-        Assert.Equal(0x40000, compiled.SourceEnvelope?.ActualSourceLength);
-        Assert.Equal(0x110000, compiled.SourceEnvelope?.ActualOutputLength);
+        Assert.Equal(0x40000, compiled.Plan.OutputInitialization.Capacity);
+        Assert.Null(compiled.SourceEnvelope);
     }
 
     /// <summary>The complete active stride is required even when every writable DLM byte is present.</summary>

@@ -276,14 +276,13 @@ fact-sets:
     id: "shared-regions-and-fields-tp-svn"
     regions:
       -
-        id: "unmapped-prefix"
+        id: "initial-code-region-before-tp"
         space: "flash"
         start: "0x0"
         end: "0xA000"
-        kind: "unmapped"
-        owner: "unknown"
-        parent: "dp-container"
-        access: "hidden"
+        kind: "code"
+        owner: "dp"
+        access: "explicit"
         origin: "map"
       -
         id: "customer-info"
@@ -292,7 +291,7 @@ fact-sets:
         end: "0x38000"
         kind: "data"
         owner: "customer"
-        parent: "dp-container"
+        parent: "initial-code-region-after-tp"
         access: "explicit"
         origin: "map"
       -
@@ -302,7 +301,6 @@ fact-sets:
         end: "0x37000"
         kind: "code"
         owner: "tp"
-        parent: "dp-container"
         access: "whole"
         origin: "map"
       -
@@ -411,7 +409,7 @@ fact-sets:
           space: "dp-input"
           from-fields: "fields.firmware-config-general-parameters.observed-ic-count"
           length: "0x3"
-          within: "dp-container"
+          within: "dp-region"
           cases:
             -
               when:
@@ -449,7 +447,7 @@ fact-sets:
           space: "dp-replacement"
           from-fields: "fields.firmware-config-dp-replace.observed-ic-count"
           length: "0x3"
-          within: "dp-container"
+          within: "dp-region"
           cases:
             -
               when:
@@ -739,25 +737,37 @@ fact-sets:
     id: "ldc-primary-1ic"
     regions:
       -
+        id: "ldc-region"
+        space: "flash"
+        start: "0x40000"
+        end: "0x60000"
+        kind: "image"
+        owner: "dp"
+        access: "hidden"
+        origin: "operation"
+      -
         id: "ldc-1ic-lsgn"
-        space: "output-image"
+        space: "flash"
         start: "0x41000"
         end: "0x42000"
+        parent: "ldc-region"
         origin: "operation"
       -
         id: "ldc-1ic-main"
-        space: "output-image"
+        space: "flash"
         start: "0x43000"
         end: "0x5E000"
+        parent: "ldc-region"
         origin: "operation"
   -
     id: "ldc-primary-2ic"
     regions:
       -
         id: "ldc-2ic-main"
-        space: "output-image"
+        space: "flash"
         start: "0x41000"
         end: "0x5E000"
+        parent: "ldc-region"
         origin: "operation"
   -
     id: "ldc-backup"
@@ -785,7 +795,7 @@ fact-sets:
           space: "ldc-input"
           from-fields: "fields.firmware-config-general-parameters.observed-ic-count"
           length: "0x1"
-          within: "dp-container"
+          within: "dp-region"
           cases:
             -
               when:

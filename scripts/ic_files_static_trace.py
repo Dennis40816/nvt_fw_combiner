@@ -26,16 +26,27 @@ def value(profile, layouts=None):
     }
     if overlay:
         trace['operations'] = [{'operation-id': 'overlay-selected-inputs', 'sequence': 100,
-                                'reason': 'Overlay all selected immutable inputs at their own addresses.'}]
+                                'reason': 'Exclusive merge of all selected immutable inputs at their own addresses.'}]
         copies = {step['id']: step for plan in layouts.values() for step in plan['steps'][1:]}
         trace['operations'].extend({'operation-id': step['id'], 'sequence': index * 100,
                                     'reason': 'Paste the optional primary LDC window at the same flash address for the observed TP IC count.'}
                                    for index, step in enumerate(copies.values(), 2))
-        ldc = next((step for plan in layouts.values() for step in plan['pre']
-                    if step.get('from') == {'space': 'ldc-input', 'region': 'ldc-code'}), None)
-        if ldc:
-            trace['validations'].append({'rule-id': ldc['id'], 'issue-code': ldc['diagnostic'],
-                                         'view-id': 'ldc-source'})
+    elif layouts and all(plan['kind'] == 'standard-merge' and all(step['kind'] == 'copy' for step in plan['steps'])
+                         and plan['initial'].get('length') == {'inputs': 'longest'}
+                         for plan in layouts.values()):
+        copies = {step['id']: step for plan in layouts.values() for step in plan['steps']}
+        existing = {item['operation-id']: item for item in trace['operations']}
+        trace['operations'] = [{'operation-id': step['id'], 'sequence': index * 100,
+                                'reason': existing.get(step['id'], {}).get('reason',
+                                    'Copy this leaf from the immutable DP input at the same flash addresses.'
+                                    if step['overlap'] == 'reject' else
+                                    'Replace the optional primary LDC window after DP and TP.')}
+                               for index, step in enumerate(copies.values(), 1)]
+    ldc = next((step for plan in (layouts or {}).values() for step in plan['pre']
+                if step.get('from') == {'space': 'ldc-input', 'region': 'ldc-code'}), None)
+    if ldc:
+        trace['validations'].append({'rule-id': ldc['id'], 'issue-code': ldc['diagnostic'],
+                                     'view-id': 'ldc-source'})
     pastes = [step for plan in (layouts or {}).values() for step in plan['steps']
               if plan['kind'] == 'ab-merge' and step.get('from', {}).get('space') == 'ldc-input']
     if pastes:

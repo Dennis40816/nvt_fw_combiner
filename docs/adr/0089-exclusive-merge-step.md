@@ -1,10 +1,18 @@
 # ADR 0089: Exclusive merge step
 
-- Status: Accepted
+- Status: Partially superseded by [ADR 0090](0090-nt51951-separate-ldc-slot.md), 2026-12-15
 - Date: 2026-11-30
 - Owner decision: 2026-11-30 16:27
 - Scope: Domain plan and engine contract; NT51950 and NT51951 Standard Merge adoption in 1.3.0
 - Builds on: ADR 0031, ADR 0043, ADR 0087
+
+## Standard Merge amendment, 2026-12-15
+
+The owner cancelled broad exclusive adoption for Standard Merge on 2026-12-15 at 16:02.
+The Domain and engine `ExclusiveMerge` operation, `IcStepKind.Overlay`, YAML `overlay` kind and their mechanism tests remain available.
+The owner removed the NT51951 256 KiB route, including its LDC selection, on 2026-12-15 (Q291). No route now uses exclusive merge; only the mechanism and its tests remain.
+The remaining NT51950/NT51951 Standard Merge routes use absolute DP copies before and after TP (owner option A, 2026-12-16), then replace TP and selected primary LDC windows without conflict errors or warnings; [ADR 0090](0090-nt51951-separate-ldc-slot.md) retains the ranges.
+Here absolute means `CopyRange` with `reject`, replace means `ReplaceRange` or `replace-existing`, and exclusive means `ExclusiveMerge`. Published operation and region ids, and YAML `kind: overlay`, remain unchanged. The remaining sections record the earlier decisions and implementation history.
 
 ## Context
 
@@ -84,9 +92,9 @@ The coordinator interprets TP participation as flash `[0xA000, 0x37000)`;
 the owner did not state this range word for word. DP participates as a complete
 file. Existing input checks and nonstandard-length warnings stay. The
 2026-12-10 amendment of [ADR 0090](0090-nt51951-separate-ldc-slot.md) removes
-the selected LDC from this overlay for 512k and 1024k: it is pasted afterwards
+the selected LDC from this exclusive step for 512k and 1024k: it is pasted afterwards
 in primary windows only, with no uniform-content warning. The 256k route keeps
-the selected LDC in this overlay as a complete file, with its minimum length
+the selected LDC in this exclusive step as a complete file, with its minimum length
 and uniform-content warning, unchanged from 1.2.1.
 
 This amendment supersedes the NT51951-only adoption restriction below and the

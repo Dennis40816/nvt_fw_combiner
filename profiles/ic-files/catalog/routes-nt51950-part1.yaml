@@ -740,9 +740,21 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-before-tp"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy this leaf from the immutable DP input at the same flash addresses."
+            -
+              operation-id: "copy-dp-tp-seed"
+              sequence: 200
+              reason: "Copy this leaf from the immutable DP input at the same flash addresses."
+            -
+              operation-id: "copy-dp-after-tp"
+              sequence: 300
+              reason: "Copy this leaf from the immutable DP input at the same flash addresses."
+            -
+              operation-id: "overlay-tp"
+              sequence: 400
+              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -764,7 +776,7 @@ routes:
           reference-base.length: 1048576
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "6e425a4e4c2d90f7561a3c9d228e89e5141bd6250c41951274d2ba9a8f4e5cf6"
+        v2-plan-fingerprint: "a925d65b4a030998b6f9ef0c6b2f6a5de54bcda6dae93f6c15ba1984269bd148"
   -
     route-id: "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k"
     ic: "NT51950"
@@ -894,9 +906,21 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-before-tp"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy this leaf from the immutable DP input at the same flash addresses."
+            -
+              operation-id: "copy-dp-tp-seed"
+              sequence: 200
+              reason: "Copy this leaf from the immutable DP input at the same flash addresses."
+            -
+              operation-id: "copy-dp-after-tp"
+              sequence: 300
+              reason: "Copy this leaf from the immutable DP input at the same flash addresses."
+            -
+              operation-id: "overlay-tp"
+              sequence: 400
+              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -918,7 +942,7 @@ routes:
           reference-base.length: 262144
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "81d6cc6e9e08299149c48a3a68fc7095d8bdc5d016db0bccda044c8e6718578a"
+        v2-plan-fingerprint: "4f8af6c8773a3cca71766145a33a1f359d9b087ae3d2c535c4f714ca717ebec8"
   -
     route-id: "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k"
     ic: "NT51950"
@@ -1048,9 +1072,21 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-before-tp"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy this leaf from the immutable DP input at the same flash addresses."
+            -
+              operation-id: "copy-dp-tp-seed"
+              sequence: 200
+              reason: "Copy this leaf from the immutable DP input at the same flash addresses."
+            -
+              operation-id: "copy-dp-after-tp"
+              sequence: 300
+              reason: "Copy this leaf from the immutable DP input at the same flash addresses."
+            -
+              operation-id: "overlay-tp"
+              sequence: 400
+              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -1072,4 +1108,4 @@ routes:
           reference-base.length: 524288
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "053fd8bfc69dd3979bf24fb3b4b01a0beff86b745ca2c90fe764f208d0fc38b9"
+        v2-plan-fingerprint: "2f147b6cc47e888b9554aa1f5d113b71a62378bfcfadd1ef3ff0958a897aaf7e"

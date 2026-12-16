@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
@@ -13,7 +14,7 @@ public sealed partial class IcIntegrityPreservationTests
         TheoryData<string, string> cases = [];
         string[] ics = ["nt51950", "nt51951"];
         string[] changes = ["missing-seed", "mutable-source", "scalar-write", "unproved-seed",
-            "processor", "unconditional-writer", "bank", "rebase", "unproved-shared-seed"];
+            "processor", "unconditional-writer", "bank", "rebase", "unproved-shared-seed", "seed-gap", "seed-overlap"];
         foreach (string ic in ics)
         {
             foreach (string change in changes)
@@ -33,20 +34,23 @@ public sealed partial class IcIntegrityPreservationTests
         ArgumentNullException.ThrowIfNull(change);
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
         IcFacts facts = catalog.Ics["ic/" + ic + ".yaml"];
-        IcRuleBinding binding = facts.Bindings[ic + "-standard-merge-dp-perspective@" + ic + "-standard-merge-256k"];
+        string capacity = ic == "nt51951" ? "512k" : "256k";
+        IcRuleBinding binding = facts.Bindings[ic + "-standard-merge-dp-perspective@" + ic + "-standard-merge-" + capacity];
         IcPlanBinding link = Assert.Single(binding.Plans);
         IcLayout layout = facts.Layouts[link.LayoutId];
         IcRule rule = catalog.Rules[binding.RuleId];
         IcRulePlan plan = rule.Plans[link.PlanId];
         IcStep seed = plan.Steps[0];
         IcStep footer = Assert.Single(plan.Post);
+        IcRegion leaf = layout.Regions["tp-overlay"];
+        int delta = change == "seed-gap" ? 1 : -1;
 
         plan = change switch
         {
             "missing-seed" => plan with { Steps = [.. plan.Steps.Skip(1)] },
             "mutable-source" => plan with
             {
-                Steps = [seed with { OverlaySources = seed.OverlaySources.SetItem(0, seed.To!) }],
+                Steps = [seed with { From = seed.To }],
             },
             "scalar-write" => plan with
             {
@@ -57,6 +61,13 @@ public sealed partial class IcIntegrityPreservationTests
         };
         layout = change switch
         {
+            "seed-gap" or "seed-overlap" => layout with
+            {
+                Regions = layout.Regions.SetItem(leaf.Id, leaf with
+                {
+                    Range = new ByteRange(leaf.Range.Start + delta, leaf.Range.Length - delta),
+                }),
+            },
             "unproved-seed" or "unproved-shared-seed" => layout with
             {
                 Inputs = layout.Inputs.SetItem("dp-input", layout.Inputs["dp-input"] with { Required = false }),

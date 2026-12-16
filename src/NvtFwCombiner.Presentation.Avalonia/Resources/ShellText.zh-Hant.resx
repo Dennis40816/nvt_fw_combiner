@@ -1873,6 +1873,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="MemoryWrittenFrom" xml:space="preserve">
     <value>輸出範圍將由 {0} 寫入。</value>
   </data>
+  <data name="StandardLdcDpTooShort" xml:space="preserve">
+    <value>DP 檔案太短，放不下 {0} 的 LDC 資料（LDC 資料結束於 {1}）。</value>
+  </data>
   <data name="MergeCompilationRefused" xml:space="preserve">
     <value>Merge 無法編譯這些輸入，請確認 Merge Issues 中的診斷代碼。</value>
   </data>

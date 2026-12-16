@@ -2,7 +2,6 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -12,12 +11,10 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs comparison cases through the existing shared helper owner.</summary>
     public sealed partial class Group06
     {
-        /// <summary>512k/1024k paste only the primary LDC windows; 256k keeps every whole-file contributor.</summary>
+        /// <summary>512k/1024k paste only the primary LDC windows.</summary>
         [Theory]
-        [InlineData(LdcStandard256Layout, 0x40000, 0x5D000)]
         [InlineData(LdcStandard512Layout, 0x80000, 0x5E000)]
         [InlineData(LdcStandard1024Layout, 0x100000, 0x5E000)]
-        [InlineData(LdcStandard256Layout, 0x40000, 0x110001)]
         [InlineData(LdcStandard512Layout, 0x80000, 0x110001)]
         [InlineData(LdcStandard1024Layout, 0x100000, 0x110001)]
         public void LdcIndependentOracleComparesFullOutputAndPrimaryPastes(string layout, int dpLength, int ldcLength)
@@ -37,28 +34,23 @@ public sealed partial class IcRuleRouteComparisonTests
     internal IcCompiledRulePlan CompareIndependentLdcPlan(IcRuleSelection rule, IcRuleCompileRequest request)
     {
         IcCompiledRulePlan compiled = CompileLdcCase(rule, request);
-        AssertIndependentLdcOutput(compiled.Plan, request, rule.Layout.Id == LdcStandard256Layout);
+        AssertIndependentLdcOutput(compiled.Plan, request);
         return compiled;
     }
 
-    private static void AssertIndependentLdcOutput(CompositionPlan plan, IcRuleCompileRequest request, bool wholeFileOverlay)
+    private static void AssertIndependentLdcOutput(CompositionPlan plan, IcRuleCompileRequest request)
     {
-        if (wholeFileOverlay)
-        {
-            AssertIndependentWholeFileLdcOutput(plan, request);
-            return;
-        }
-
-        Dictionary<string, byte[]> inputs = LdcCompatibleInputs(request);
+        Dictionary<string, byte[]> inputs = LdcSyntheticInputs(request);
         byte[] dp = inputs["dp-input"];
         byte[] tp = inputs["tp-input"];
         byte[] ldc = inputs["ldc-input"];
-        ldc[0x20] = 3;
-        ldc[^1] = 4;
-        tp[0] = 0x63;
+        Array.Fill(tp, (byte)0x22);
+        ldc[0x41001] = 0xFF;
         int length = Math.Max(dp.Length, tp.Length);
-        byte[] expected = ExclusiveMergeByteOracle.Evaluate(length, 0xFF,
-            [(dp, 0, 0, dp.Length), (tp, 0xA000, 0xA000, 0x2D000)]);
+        byte[] expected = new byte[length];
+        Array.Fill(expected, (byte)0xFF);
+        dp.CopyTo(expected, 0);
+        tp.AsSpan(0xA000, 0x2D000).CopyTo(expected.AsSpan(0xA000));
         CopyExpectedLdcPrimary(expected, ldc, 1);
         byte[] originalLdc = [.. ldc];
 
@@ -68,73 +60,8 @@ public sealed partial class IcRuleRouteComparisonTests
         Assert.Equal(length, result.OutputBytes.Length);
         Assert.Equal(expected, result.OutputBytes.ToArray());
         Assert.Equal(originalLdc, ldc);
-        Assert.Equal(0, result.OutputBytes.Span[0]);
-        Assert.Equal(0xFF, result.OutputBytes.Span[0x37000]);
-        Assert.DoesNotContain(result.Issues, static issue => issue.Code == CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
-
-        dp[0xA000] = 1;
-        ldc[0xA000] = 1;
-        CompositionExecutionResult same = CompositionEngine.Execute(plan, new CompositionExecutionInput(inputs));
-        CompositionIssue warning = Assert.Single(same.Issues, static issue =>
-            issue.Code == CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
-        Assert.Equal(CompositionExecutionStatus.Succeeded, same.Status);
-        Assert.Equal(CompositionIssueSeverity.Warning, warning.Severity);
-        Assert.Equal(expected, same.OutputBytes.ToArray());
-        ExclusiveMergeOverlapDiagnostic diagnostic = Assert.IsType<ExclusiveMergeOverlapDiagnostic>(warning.ExclusiveMergeOverlap);
-        Assert.Equal(["dp-input", "tp-input"], Assert.Single(diagnostic.Ranges).SlotIds);
-
-        ldc[0xA000] = 5;
-        CompositionExecutionResult outsideWindow = CompositionEngine.Execute(plan, new CompositionExecutionInput(inputs));
-        Assert.Equal(CompositionExecutionStatus.Succeeded, outsideWindow.Status);
-        Assert.Equal(expected, outsideWindow.OutputBytes.ToArray());
-
-    }
-
-    // The 256k route keeps the 1.2.1 whole-file LDC overlay; this is the trunk oracle unchanged.
-    private static void AssertIndependentWholeFileLdcOutput(CompositionPlan plan, IcRuleCompileRequest request)
-    {
-        Dictionary<string, byte[]> inputs = LdcCompatibleInputs(request);
-        byte[] dp = inputs["dp-input"];
-        byte[] tp = inputs["tp-input"];
-        byte[] ldc = inputs["ldc-input"];
-        ldc[0x20] = 3;
-        ldc[^1] = 4;
-        tp[0] = 0x63;
-        int length = Math.Max(dp.Length, Math.Max(tp.Length, ldc.Length));
-        byte[] expected = ExclusiveMergeByteOracle.Evaluate(length, 0xFF,
-            [(dp, 0, 0, dp.Length), (tp, 0xA000, 0xA000, 0x2D000), (ldc, 0, 0, ldc.Length)]);
-        byte[] originalLdc = [.. ldc];
-
-        CompositionExecutionResult result = CompositionEngine.Execute(plan, new CompositionExecutionInput(inputs));
-
-        Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.Equal(length, result.OutputBytes.Length);
-        Assert.Equal(expected, result.OutputBytes.ToArray());
-        Assert.Equal(originalLdc, ldc);
-        Assert.Equal(0, result.OutputBytes.Span[0]);
-        Assert.Equal(0xFF, result.OutputBytes.Span[0x37000]);
-        Assert.DoesNotContain(result.Issues, static issue => issue.Code == CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
-
-        dp[0xA000] = 1;
-        ldc[0xA000] = 1;
-        CompositionExecutionResult same = CompositionEngine.Execute(plan, new CompositionExecutionInput(inputs));
-        CompositionIssue warning = Assert.Single(same.Issues, static issue =>
-            issue.Code == CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
-        Assert.Equal(CompositionExecutionStatus.Succeeded, same.Status);
-        Assert.Equal(CompositionIssueSeverity.Warning, warning.Severity);
-        Assert.Equal(expected, same.OutputBytes.ToArray());
-        ExclusiveMergeOverlapDiagnostic diagnostic = Assert.IsType<ExclusiveMergeOverlapDiagnostic>(warning.ExclusiveMergeOverlap);
-        Assert.Equal(["dp-input", "tp-input", "ldc-input"], Assert.Single(diagnostic.Ranges).SlotIds);
-
-        ldc[0xA000] = 5;
-        byte[] conflictingLdc = [.. ldc];
-        Assert.Empty(ExclusiveMergeByteOracle.Evaluate(length, 0xFF,
-            [(dp, 0, 0, dp.Length), (tp, 0xA000, 0xA000, 0x2D000), (ldc, 0, 0, ldc.Length)]));
-        CompositionExecutionResult different = CompositionEngine.Execute(plan, new CompositionExecutionInput(inputs));
-        Assert.Equal(CompositionExecutionStatus.Failed, different.Status);
-        Assert.Empty(different.OutputBytes.ToArray());
-        Assert.Contains(different.Issues, static issue => issue.Code == CompositionIssueCodes.ExecutionExclusiveMergeOverlap);
-        Assert.Equal(conflictingLdc, ldc);
+        Assert.DoesNotContain(result.Issues, static issue =>
+            issue.Code is CompositionIssueCodes.ExecutionExclusiveMergeOverlap or CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
     }
 
     internal static void CopyExpectedLdcPrimary(byte[] expected, byte[] ldc, byte count)
