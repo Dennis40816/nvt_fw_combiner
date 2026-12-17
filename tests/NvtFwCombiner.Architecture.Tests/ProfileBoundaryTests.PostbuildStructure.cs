@@ -6,7 +6,7 @@ public sealed partial class ProfileBoundaryTests
     [Fact]
     public void PostbuildProfileRowsStayDataOwned()
     {
-        string catalog = ReadText("profiles/built-in/ctrlram-postbuild-v2/catalog.json");
+        string catalog = ReadPostbuildCatalog();
         string loader = ReadText("src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs");
         string pinnedJsonLoader = ReadText("src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs");
 
@@ -18,7 +18,8 @@ public sealed partial class ProfileBoundaryTests
         Assert.Equal(13, catalog.Split("\"processorId\":", StringSplitOptions.None).Length - 1);
         Assert.Contains("NT51917", catalog, StringComparison.Ordinal);
         Assert.Contains("NT51951", catalog, StringComparison.Ordinal);
-        Assert.Contains("ExpectedSha256", loader, StringComparison.Ordinal);
+        Assert.Contains("envelope.SourceContentHash", ReadText(
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.Bank.cs"), StringComparison.Ordinal);
         Assert.Contains("PinnedJsonCatalogLoader.Load", loader, StringComparison.Ordinal);
         Assert.Contains(
             "UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow",

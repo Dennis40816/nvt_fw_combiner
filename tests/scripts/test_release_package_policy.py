@@ -79,7 +79,6 @@ HISTORICAL_EXTERNAL_TOOL_PATHS = tuple(
     path for path in APPROVED_EXTERNAL_TOOL_PATHS if not path.endswith("/vcruntime140.dll")
 )
 APPROVED_RUNTIME_CATALOG_PATHS = (
-    "profiles/built-in/ctrlram-postbuild-v2/catalog.json",
     "profiles/built-in/ctrlram-postbuild-v2/flash-map.json",
 )
 RETIRED_PRODUCTION_IC_IDS = ("NT51920", "NT51930", "NT51931")

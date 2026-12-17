@@ -46,7 +46,7 @@ gross 成本點估計**，每個正常程序首次成功載入最多計一次；
 
 | 觀察 | 現行 owner／證據 |
 | --- | --- |
-| 宣告 authority | [`catalog.json`](../../../profiles/built-in/ctrlram-postbuild-v2/catalog.json)：schema `2.3`，approved postbuild commands、selectors、DiffDLM policies、Common FW effective intervals、FWConfig write routes、assembly kind 及 evidence。不是 profile-bundle manifest／trust index 的成員准入結果。 |
+| 宣告 authority | [`catalog.json`](../../../profiles/ic-files/ic/nt51950.yaml)：schema `2.3`，approved postbuild commands、selectors、DiffDLM policies、Common FW effective intervals、FWConfig write routes、assembly kind 及 evidence。不是 profile-bundle manifest／trust index 的成員准入結果。 |
 | runtime adapter 與 pin | [`BuiltInPostbuildProfileCatalog.cs`](../../../src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs) 第 8–26 行：`RelativePath = profiles/built-in/ctrlram-postbuild-v2/catalog.json`；`ExpectedSha256 = 417adb68d222dfe3bd02e9fbaf274b90f68e3fc99a01c6679d3e900a710313fc`。正式載入固定使用這個 pin；測試用 `expectedSha256` 參數不是 runtime 更新入口。 |
 | 共用來源驗證／decoder | [`PinnedJsonCatalogLoader.cs`](../../../src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs) 第 11–31、56–66、87–103 行：`Load<T>` 先 `VerifyHash`，成功才 `JsonSerializer.Deserialize<T>`；camelCase，`UnmappedMemberHandling.Disallow`，JSON 無效／空值沿現行 exception 路徑拒絕。 |
 | canonical hash | `ComputeCanonicalSha256` 的 ASCII 且無 CR／FF fast path 直接 hash；其他輸入 UTF-8 decode → `ReplaceLineEndings("\n")` → UTF-8 encode → hash。因此接受 canonical LF pin 的 CRLF checkout；不是 `LoadExact<T>`，也不是 JSON semantic canonicalization。空白／欄位順序改動不會自動取得信任。 |

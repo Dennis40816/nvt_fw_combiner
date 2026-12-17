@@ -28,7 +28,7 @@ It covers:
 
 Affected layers:
 
-- `profiles/built-in/ctrlram-postbuild-v2/catalog.json`: hash-pinned structured command data.
+- [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml` contains the hash-pinned structured commands.
 - `NvtFwCombiner.Infrastructure`: strict command-data loading, staged real-tool execution, output-length normalization, and byte diff validation.
 - Golden evidence: owner-approved direct Standard Merge expected outputs indexed by `testdata/golden/canonical/manifest.json`.
 

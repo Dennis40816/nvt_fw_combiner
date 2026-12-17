@@ -29,7 +29,7 @@ This note does not approve new byte behavior, support exposure, or relaxed write
 
 Repository evidence used:
 
-- `profiles/built-in/ctrlram-postbuild-v2/catalog.json`
+- [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml`
 - `src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs`
 - `profiles/built-in/ctrlram-postbuild-v2/flash-map.json`
 - `src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog*.cs`
