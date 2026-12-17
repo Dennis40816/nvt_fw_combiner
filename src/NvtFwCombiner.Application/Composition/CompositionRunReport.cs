@@ -188,7 +188,8 @@ public sealed class CompositionRunReport(
                         out IReadOnlyList<ExternalProcessInvocation>? operationCommands)
                             ? operationCommands
                             : [];
-                OperationRunStatus status = operationsExecution.Status == CompositionExecutionStatus.Succeeded
+                OperationRunStatus status = operationsExecution.Status == CompositionExecutionStatus.Succeeded ||
+                    operationsExecution.CompletedOperationIds.Contains(operation.OperationId, StringComparer.Ordinal)
                     ? OperationRunStatus.Succeeded
                     : executedCommands.Count > 0
                         ? OperationRunStatus.Failed
