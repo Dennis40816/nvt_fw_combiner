@@ -8,6 +8,7 @@ namespace NvtFwCombiner.Profiles;
 // Shared pure lowering of declared output-image delivery geometry.
 internal static class AbAdditionalDeliveryCompiler
 {
+    // Feature: NfcAbAdditionalFlashCode
     internal static CompiledAdditionalDelivery[] Create(
         IReadOnlyList<FirmwareRegion> declaredRegions, long capacityBytes, string? namedRegionId)
     {

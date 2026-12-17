@@ -245,6 +245,7 @@ internal static partial class IcRuleCompiler
             });
         }
 
+        // Feature: Nfc951LdcPaste
         private void AppendPrimitive(IcStep step)
         {
             IcAddressedRange target = step.To is { } to ? Range(to) : throw selection.Error(IcFileErrorCode.UnsupportedStepKind, step.Kind.ToString());
@@ -551,6 +552,7 @@ internal static partial class IcRuleCompiler
             : new ScalarTransform(width, order, new BigInteger(addend), null, ScalarTransformOverflowPolicy.Reject, source);
     }
 
+    // Feature: NfcTpHeaderRelocation
     private static ScalarTransform BankDeltaTransform(IcRuleSelection selection, ScalarTransformWidth width,
         ScalarTransformByteOrder order, ScalarTransformAddendSource source, long declaredAddend)
     {

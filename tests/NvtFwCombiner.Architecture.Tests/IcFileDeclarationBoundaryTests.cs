@@ -8,6 +8,22 @@ namespace NvtFwCombiner.Architecture.Tests;
 /// <summary>Checks IC declaration ownership and the consumers of the embedded tree.</summary>
 public sealed partial class IcFileDeclarationBoundaryTests
 {
+    /// <summary>Every feature declared in the customization table is findable in production source.</summary>
+    [Fact]
+    public void DeclaredFeatureIdsOccurInProductionSource()
+    {
+        string[] ids = [.. DeclaredFeatureIds()
+            .Matches(ReadText("profiles/ic-files/catalog/customizations.yaml"))
+            .Select(static match => match.Groups[1].Value)];
+        string source = ReadProductionSources();
+
+        Assert.NotEmpty(ids);
+        Assert.All(ids, id => Assert.Contains(id, source, StringComparison.Ordinal));
+    }
+
+    [GeneratedRegex("^    id: \"([^\"]+)\"", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    private static partial Regex DeclaredFeatureIds();
+
     /// <summary>IC identities have a zero budget; numeric IO occurrence counts must equal their declared numbers. Raising a declared number is caught only by diff review.</summary>
     [Fact]
     public void IcFileSourcesContainNoIcNamesOrBankGeometry()
