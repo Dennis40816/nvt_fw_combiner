@@ -167,7 +167,8 @@ public sealed class GeneralMappingDraftStateTests
 
     /// <summary>UI and CLI text resolve through one capacity/fill validation contract.</summary>
     [Theory]
-    [InlineData("0x10", null, 0x10, 0x00)]
+    [InlineData("0x10", null, 0x10, 0xFF)]
+    [InlineData("0x10", "0x00", 0x10, 0x00)]
     [InlineData("16", "90", 0x10, 0x5A)]
     [InlineData("0x10", "0xFF", 0x10, 0xFF)]
     public void InitializerInputResolvesCanonicalTypedValue(

@@ -18,7 +18,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [Theory]
         [InlineData(8, 0x00)]
         [InlineData(4, 0xA5)]
-        [InlineData(4, 0xFF)]
+        [InlineData(4, 0x00)]
         public void ChangedLogicalPlanCannotReuseCanonicalBinding(int capacity, byte fillByte)
         {
             IcPublishedRoute row = Comparison.Products.Catalog.PublishedRoutes.First(static route => route.Publication.Axes.WorkflowId == ExperienceIds.GeneralMerge);

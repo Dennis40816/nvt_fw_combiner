@@ -1658,8 +1658,8 @@ def general_merge_checks(tree):
         )
         require(
             int(result["initial"]["length"], 16) == recipe["size"]
-            and int(result["initial"]["fill"], 16) == recipe["fill"],
-            "Customized Merge baseline output extent/fill changed",
+            and int(result["initial"]["fill"], 16) == 0xFF,
+            "Customized Merge default output extent/fill changed",
         )
         require(
             recipe["size"]

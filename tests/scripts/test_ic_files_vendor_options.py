@@ -282,6 +282,18 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
                 selection["v2-plan-fingerprint"] = fill_pins[selection["v2-plan-fingerprint"]]
                 changed_pins += 1
     assert changed_pins == 11
+    # Customized Merge now defaults to FF; retain the frozen source and plan identities above.
+    customized = frozen["rules/customized-merge.yaml"]["plans"][0]["initial"]
+    assert customized["fill"] == "0x0"
+    customized["fill"] = "0xFF"
+    fill_setting = frozen["rules/customized-merge.yaml"]["plans"][0]["settings"][0]
+    assert fill_setting == {"id": "requested-fill-byte", "type": "fill-byte", "default": 0}
+    fill_setting["default"] = 255
+    for route in catalog_routes(frozen):
+        if route["workflow"] == "customized-merge":
+            selection = route["selections"][0]
+            assert selection["v2-plan-fingerprint"] == "e5510ab1d21bfe907a61451e38209406ecd41b7c64b4eeaa196999d6911858ca"
+            selection["v2-plan-fingerprint"] = "8d5bb3ab76255fc9229e3f32532bd49701a65ce36f865c2fcf444113e53a5e6d"
     # Item 55 appends the footer in the shared finishing step, so no Standard Merge plan keeps its own footer step.
     footer_plans = [plan for plan in standard["plans"] if plan["settings"]]
     assert len(footer_plans) == 6

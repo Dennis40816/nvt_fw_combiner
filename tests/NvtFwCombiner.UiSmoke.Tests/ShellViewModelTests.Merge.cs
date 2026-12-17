@@ -456,7 +456,7 @@ public sealed partial class MergeWorkflowTests
         Assert.True(viewModel.WorkflowSession.IsNumberSelectorPlaceholderVisible);
         Assert.Equal("NT51950: refresh profile, slots, validation", viewModel.WorkflowSession.DeviceContextStatus);
         Assert.Equal("0x100000", viewModel.Merge.GeneralMergeOutputLength);
-        Assert.Equal("0x00", viewModel.Merge.GeneralMergeOutputFillByte);
+        Assert.Equal("0xFF", viewModel.Merge.GeneralMergeOutputFillByte);
         Assert.Equal("Waiting for source mapping", viewModel.Merge.OutputLayout.Current.RangeLabel);
         MemoryMapRowViewModel pendingMapping = Assert.Single(viewModel.Merge.OutputLayout.Current.Rows);
         Assert.Equal("Waiting for source mapping", pendingMapping.AfterSource);

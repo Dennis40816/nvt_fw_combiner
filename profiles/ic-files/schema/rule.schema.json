@@ -531,11 +531,11 @@
           "properties": {
             "id": { "const": "requested-fill-byte" },
             "type": { "const": "fill-byte" },
-            "default": { "type": "integer", "const": 0 }
+            "default": { "type": "integer", "const": 255 }
           },
           "required": ["id", "type", "default"],
           "additionalProperties": false,
-          "description": "Customized Merge blank initializer request fact: integer 0..255, default 0. Publication inherits this fact and its canonical default from the selected rule."
+          "description": "Customized Merge blank initializer request fact: integer 0..255, default 255. Publication inherits this fact and its canonical default from the selected rule."
         },
         {
           "type": "object",

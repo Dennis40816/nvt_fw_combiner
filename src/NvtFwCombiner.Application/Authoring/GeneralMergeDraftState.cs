@@ -19,7 +19,7 @@ public static class GeneralMergeInitializerIssueCodes
 
 /// <summary>
 /// UI/CLI-facing text boundary for the canonical Customized Merge initializer.
-/// Omitted fill text resolves to <c>0x00</c>.
+/// Omitted fill text resolves to <c>0xFF</c>.
 /// </summary>
 public sealed record GeneralMergeInitializerInput(
     string? CapacityText,

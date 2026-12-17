@@ -64,6 +64,7 @@ public sealed partial class IcRuleOutputBytesTests
         {
             facts["setting.requested-output-length"] = IcFactValue.String("0x" +
                 product.Composition.Plan.OutputInitialization.Capacity.ToString("X", CultureInfo.InvariantCulture));
+            facts["setting.requested-fill-byte"] = IcFactValue.Integer(product.Composition.Plan.OutputInitialization.FillByte);
         }
         if (product.Session?.DraftState is AbCtrlRamDraftState draft)
         {

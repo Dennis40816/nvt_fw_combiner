@@ -70,7 +70,7 @@ public sealed partial class IcRestoredRouteV2EvidenceTests
                 {
                     Selections = route.Selections.Replace(seed, seed with
                     {
-                        Facts = seed.Facts.Add("setting.requested-fill-byte", IcFactValue.Integer(0)),
+                        Facts = seed.Facts.Add("setting.requested-fill-byte", IcFactValue.Integer(255)),
                     }),
                 };
                 continue;

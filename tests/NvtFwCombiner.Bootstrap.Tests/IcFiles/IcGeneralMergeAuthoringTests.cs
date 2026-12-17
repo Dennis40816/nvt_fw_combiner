@@ -14,7 +14,7 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
     private static readonly string[] GeneralMergeMembers =
         ["NT51917", "NT51919", "NT51923", "NT51926", "NT51927", "NT51928", "NT51929", "NT51932", "NT51950", "NT51951"];
 
-    /// <summary>Every V2-admitted member is exercised with its default initializer and a custom mapping draft.</summary>
+    /// <summary>Every V2-admitted member is exercised with its recorded zero fill and a custom mapping draft.</summary>
     public static TheoryData<string, bool> DraftCases()
     {
         TheoryData<string, bool> cases = [];
@@ -44,7 +44,7 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
         JsonObject expected = StoredGeneralMergeExpectations.Get(
             nameof(DraftRetainsCompleteV2PlanAndOutput), $"ic={icId};custom={custom.ToString().ToLowerInvariant()}");
         GeneralMergeOutputInitializer initializer = fixture.IcGeneral.GetGeneralMergeDefaultOutputInitializer(icId);
-        GeneralMergeDraftState draft = Draft(custom ? new GeneralMergeOutputInitializer(32) : initializer, custom);
+        GeneralMergeDraftState draft = Draft(new GeneralMergeOutputInitializer(custom ? 32 : initializer.Capacity, 0x00), custom);
         Dictionary<string, long> lengths = draft.Mappings.Rows.ToDictionary(static row => row.MappingId, static _ => 8L);
         GeneralMergeAuthoringPlanResult actual = fixture.IcGeneral.PlanGeneralMerge(icId, draft, lengths, null);
         GeneralMergeAuthoringPlan plan = Assert.IsType<GeneralMergeAuthoringPlan>(actual.Plan);
@@ -100,7 +100,7 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
     [InlineData(32, 2147483648L, GeneralAuthoringIssueCodes.FileSizeExceeded)]
     public void InvalidMappingOrResourceRetainsV2Refusal(long capacity, long fileLength, string code)
     {
-        GeneralMergeDraftState draft = Draft(new GeneralMergeOutputInitializer(capacity), false);
+        GeneralMergeDraftState draft = Draft(new GeneralMergeOutputInitializer(capacity, 0x00), false);
         Dictionary<string, long> lengths = new(StringComparer.Ordinal) { ["first"] = fileLength };
         JsonObject expected = StoredGeneralMergeExpectations.Get(
             nameof(InvalidMappingOrResourceRetainsV2Refusal), $"capacity={capacity};fileLength={fileLength};code={code}");

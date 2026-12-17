@@ -6,8 +6,8 @@ namespace NvtFwCombiner.Domain.Composition;
 /// </summary>
 public sealed record GeneralMergeOutputInitializer
 {
-    /// <summary>Reviewed compatibility default when no fill byte is authored.</summary>
-    public const byte DefaultFillByte = 0x00;
+    /// <summary>Default blank fill when no fill byte is authored.</summary>
+    public const byte DefaultFillByte = 0xFF;
 
     /// <summary>Largest exact capacity supported by the in-memory composition engine.</summary>
     public const long MaximumCapacity = int.MaxValue;

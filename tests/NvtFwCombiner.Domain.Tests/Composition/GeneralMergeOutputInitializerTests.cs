@@ -5,14 +5,14 @@ namespace NvtFwCombiner.Domain.Tests.Composition;
 /// <summary>Verifies the canonical typed General Merge blank-output initializer.</summary>
 public sealed class GeneralMergeOutputInitializerTests
 {
-    /// <summary>Omitted fill is the reviewed zero-byte compatibility default.</summary>
+    /// <summary>Omitted fill defaults to FF for unmapped output bytes.</summary>
     [Fact]
-    public void OmittedFillDefaultsToZero()
+    public void OmittedFillDefaultsToFF()
     {
-        var initializer = new GeneralMergeOutputInitializer(0x100);
+        GeneralMergeOutputInitializer initializer = new(0x100);
 
         Assert.Equal(0x100, initializer.Capacity);
-        Assert.Equal(0x00, initializer.FillByte);
+        Assert.Equal(0xFF, initializer.FillByte);
     }
 
     /// <summary>Every byte through FF remains a valid deterministic blank fill.</summary>

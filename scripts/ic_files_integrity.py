@@ -69,7 +69,7 @@ def _proof(checker, tree, file, binding, link, declaration):
                 and all('run' not in i for i in layout['integrity'])
                 and all(not plan[phase] for phase in ['pre', 'steps', 'post']),
                 'Customized Merge must have no automatic writers or processors' + fail)
-        require(plan['initial'] == {'kind': 'blank', 'fill': '0x0', 'length': {'extent': 'output'}}
+        require(plan['initial'] == {'kind': 'blank', 'fill': '0xFF', 'length': {'extent': 'output'}}
                 and layout['size'] == {'setting': 'requested-output-length'}
                 and plan['uses-inputs'] == ['source']
                 and plan['user-mappings'] == [{'input': 'source', 'root': 'output-image',
