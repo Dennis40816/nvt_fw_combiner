@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -12,6 +13,7 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
     private readonly ICompositionArtifactIdentityPolicy _artifactIdentityPolicy;
     private readonly ICompositionOutputBundleDestinationValidator _bundleDestinationValidator;
     private readonly ISystemClock _clock;
+    private readonly Func<ActiveSessionSnapshot, IVendorOptionsSession>? _createVendorOptions;
     private readonly Func<ActiveSessionSnapshot, CompositionOutputPreparation, string?> _resolveTpFirmwareName;
     private readonly Func<ActiveSessionSnapshot, CancellationToken,
         ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)>>? _assessFormat;
@@ -23,7 +25,8 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
         ICompositionOutputBundleDestinationValidator bundleDestinationValidator,
         Func<ActiveSessionSnapshot, CompositionOutputPreparation, string?> resolveTpFirmwareName,
         Func<ActiveSessionSnapshot, CancellationToken,
-            ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)>>? assessFormat = null)
+            ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)>>? assessFormat = null,
+        Func<ActiveSessionSnapshot, IVendorOptionsSession>? createVendorOptions = null)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -33,6 +36,7 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
         _bundleDestinationValidator = bundleDestinationValidator ??
             throw new ArgumentNullException(nameof(bundleDestinationValidator));
         _assessFormat = assessFormat;
+        _createVendorOptions = createVendorOptions;
     }
 
     public CompositionOutputPreparation ResolveAcceptedOutput(
@@ -68,7 +72,7 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
         return CompositionOutputBundleProposer.Create(
             acceptedSession,
             outputPreparation,
-            _artifactIdentityPolicy);
+            _artifactIdentityPolicy, vendorOptions: _createVendorOptions?.Invoke(acceptedSession));
     }
 
     public CompositionOutputBundleDestinationValidation ValidateBundleDestination(
@@ -89,7 +93,7 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
     {
         AbMergeFormatSelection? format = await CaptureFormatAsync(acceptedSession, cancellationToken).ConfigureAwait(false);
         return CompositionOutputBundleProposer.Create(acceptedSession,
-            ResolveAcceptedOutput(acceptedSession, ctrlRamVersionEdit), _artifactIdentityPolicy, (format, null));
+            ResolveAcceptedOutput(acceptedSession, ctrlRamVersionEdit), _artifactIdentityPolicy, (format, null), _createVendorOptions?.Invoke(acceptedSession));
     }
 
     public async ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
@@ -122,7 +126,8 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
 
         AbMergeFormatSelection? format = await CaptureFormatAsync(acceptedSession, cancellationToken).ConfigureAwait(false);
         _ = RequireCurrentCapability(acceptedSession);
-        return CompositionOutputBundleProposer.Create(acceptedSession, outputPreparation, _artifactIdentityPolicy, (format, issues));
+        return CompositionOutputBundleProposer.Create(acceptedSession, outputPreparation, _artifactIdentityPolicy, (format, issues),
+            _createVendorOptions?.Invoke(acceptedSession));
     }
 
     public async ValueTask<bool> IsProposalCurrentAsync(CompositionOutputBundleProposal proposal,

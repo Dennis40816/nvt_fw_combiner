@@ -87,6 +87,12 @@ public interface IVendorOptionsSession
     /// </summary>
     IReadOnlyList<VendorCapability> Capabilities { get; }
 
+    /// <summary>Projects the delivery filename through the host's declared vendor naming owner.</summary>
+    string ResolveOutputFileName(string fileName)
+    {
+        return fileName;
+    }
+
     /// <summary>Captures the selected, available footer method for one run.</summary>
     Domain.Firmware.Integrity.VendorFooterIntent? FooterIntent
     {

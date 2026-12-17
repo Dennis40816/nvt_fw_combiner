@@ -1,9 +1,11 @@
 // Copyright (c) 2026. All rights reserved.
 
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.UiPorts;
+using NvtFwCombiner.Application.VendorOptions;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
@@ -17,10 +19,20 @@ public sealed partial class CompositionHostServices
     public (IReadOnlyList<VendorChoice> Vendors,
         IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> Capabilities) ReadVendorOptions(string routeId)
     {
-        return ((IcBuiltInFirmwareSource)_builtInFirmwareSource).ReadVendorOptions(routeId);
+        return _builtInFirmwareSource.ReadVendorOptions(routeId);
     }
 
     internal IBuiltInProfileAdmissionStatus FirmwareAdmissionStatus => _builtInFirmwareSource;
+
+    internal IVendorOptionsSession CreateVendorOptionsSession(ActiveSessionSnapshot session)
+    {
+        (IReadOnlyList<VendorChoice> vendors, IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> capabilities) =
+            ReadVendorOptions(session.SelectedRouteId);
+        return new VendorOptionsSession(session.SelectedIc, session.WorkflowId, vendors, capabilities,
+            (fileName, intent) => VendorFooterOutputNaming.Apply(fileName,
+                AcceptedSessionCompositionExecution.ResolveVendorFooter(session.SelectedRouteId,
+                    session.ExactCapability!.CompiledComposition, intent, Compiler.DynamicCompiler.Value)));
+    }
 
     // The sole production selection point; a refusal must never choose V2.
     internal static IBuiltInFirmwareSource CreateBuiltInFirmwareSource()

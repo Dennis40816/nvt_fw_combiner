@@ -127,7 +127,7 @@ internal sealed partial class MergePresentationViewModel
                     outputPath: outputPath, outputPathUsesAutomaticName: outputPathUsesAutomaticName,
                     outputBundle: outputBundle)
                 {
-                    FooterIntent = _stateBindings.OutputDelivery.VendorOptions.FooterIntent,
+                    FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
                 },
                 progress,
                 cancellationToken),
@@ -172,6 +172,7 @@ internal sealed partial class MergePresentationViewModel
                             allowedScriptHashes: scripts?.AllowedScriptHashes,
                             userScriptSettingsRevision: scripts?.ExpectedRevision)
                         {
+                            FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
                             ConfirmScriptOutputLengthAsync = _stateBindings.OutputDelivery.ConfirmScriptOutputLengthAsync,
                         },
                         progress,
@@ -242,7 +243,10 @@ internal sealed partial class MergePresentationViewModel
             outputPathUsesAutomaticName: outputPathUsesAutomaticName,
             additionalDeliveryOutputPathUsesAutomaticName: aFlashCodeOutputPathUsesAutomaticName,
             actionReadiness: readiness,
-            outputBundle: outputBundle);
+            outputBundle: outputBundle)
+        {
+            FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
+        };
         await RunCompositionAsync(
             context,
             build,
