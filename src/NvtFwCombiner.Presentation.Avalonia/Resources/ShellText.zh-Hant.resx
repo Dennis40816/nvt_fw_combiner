@@ -3930,4 +3930,11 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
   <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
   <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve"><value>此欄位尚無法選取檔案。</value></data>
+  <data name="RuleVersionTwo" xml:space="preserve"><value>NFC 1.3.0 不會轉換 2.0 規則。請重新儲存為 3.0 格式。</value></data>
+  <data name="RuleScriptsUnsupported" xml:space="preserve"><value>此版本無法執行儲存規則中的指令碼。請先移除下列指令碼再開啟規則：{0}。</value></data>
+  <data name="RuleSelectIc" xml:space="preserve"><value>此規則適用於 {0}。請先選取該 IC。</value></data>
+  <data name="RuleDestinationInput" xml:space="preserve"><value>此檔案是已選取的 BIN，請選擇其他儲存位置。</value></data>
+  <data name="RuleWriteFailed" xml:space="preserve"><value>無法儲存規則。{0}</value></data>
+  <data name="RuleInvalid" xml:space="preserve"><value>規則在 {0} 發生錯誤（{1}）：{2}</value></data>
+  <data name="RuleMissingBin" xml:space="preserve"><value>請為「{0}」槽位選取 BIN。</value></data>
 </root>

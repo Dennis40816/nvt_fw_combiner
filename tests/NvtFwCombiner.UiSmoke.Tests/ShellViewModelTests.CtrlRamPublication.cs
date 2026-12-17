@@ -97,6 +97,7 @@ public sealed partial class CtrlRamWorkflowTests
             current.StandardMergeAuthoring,
             current.AbMergeAuthoring,
             current.GeneralAuthoring,
+            current.SavedRuleAuthoring,
             ctrlRamAuthoring,
             current.FirmwareInspection,
             current.OutputNaming,

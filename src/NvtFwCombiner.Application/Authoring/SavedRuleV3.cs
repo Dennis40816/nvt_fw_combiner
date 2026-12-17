@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UserScripts;
 
 namespace NvtFwCombiner.Application.Authoring;
@@ -17,6 +18,55 @@ public sealed record SavedRuleV3(
     /// <summary>Distinct slots in first-use order.</summary>
     public IEnumerable<string> Slots => Layout.Mappings.Rows.Select(row => row.Source.Reference)
         .Distinct(StringComparer.Ordinal);
+
+    /// <summary>Reserves a distinct ordinal slot for a previously unnamed source.</summary>
+    public static string AllocateSlot(string stem, ISet<string> used)
+    {
+        ArgumentNullException.ThrowIfNull(stem);
+        ArgumentNullException.ThrowIfNull(used);
+        string basis = new([.. stem.SkipWhile(c => !char.IsAsciiLetterOrDigit(c))
+            .Where(UserScriptRequest.IsPlainIdCharacter)]);
+        if (basis.Length == 0) { basis = "slot"; }
+        string slot = basis;
+        for (int suffix = 2; !used.Add(slot); suffix++)
+        {
+            slot = FormattableString.Invariant($"{basis}-{suffix}");
+        }
+        return slot;
+    }
+
+    /// <summary>Validates before atomic replacement and preserves all selected inputs.</summary>
+    public async Task<SavedRuleValidationIssue?> SaveAsync(
+        ISavedRuleAuthoring authoring, ILocalFileStore files, string destination,
+        IEnumerable<string> selectedPaths, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(authoring);
+        ArgumentNullException.ThrowIfNull(files);
+        ArgumentException.ThrowIfNullOrWhiteSpace(destination);
+        ArgumentNullException.ThrowIfNull(selectedPaths);
+        if (authoring.WriteSavedRuleV3(this, out byte[]? bytes) is { } issue)
+        {
+            return issue;
+        }
+
+        try
+        {
+            foreach (string path in selectedPaths.Distinct(StringComparer.Ordinal))
+            {
+                if (destination == path ||
+                    await files.RefersToSameFileAsync(destination, path, cancellationToken).ConfigureAwait(false))
+                {
+                    return new("saved-rule.destination.input", "The destination is a selected BIN.", destination);
+                }
+            }
+            await files.WriteAsync(destination, bytes, cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return new("saved-rule.write.failed", error.Message, destination);
+        }
+    }
 
     /// <summary>Checks the layout using the minimum BIN length each copy requires.</summary>
     public SavedRuleValidationIssue? ValidateLayout()

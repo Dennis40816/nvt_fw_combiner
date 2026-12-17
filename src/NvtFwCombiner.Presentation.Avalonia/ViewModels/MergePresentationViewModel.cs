@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UserScripts;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -15,11 +16,12 @@ internal sealed partial class MergePresentationViewModel : ObservableObject
     internal MergePresentationViewModel(
         PresentationCompositionServices compositionServices,
         Func<ShellTextResources> textProvider,
-        MergeStateBindings stateBindings, IUserScriptRunPreparation? scriptPreparation = null)
+        MergeStateBindings stateBindings, ILocalFileStore localFiles, IUserScriptRunPreparation? scriptPreparation = null)
     {
         _compositionServices = compositionServices ?? throw new ArgumentNullException(nameof(compositionServices));
         _textProvider = textProvider ?? throw new ArgumentNullException(nameof(textProvider));
         _stateBindings = stateBindings ?? throw new ArgumentNullException(nameof(stateBindings));
+        _localFiles = localFiles ?? throw new ArgumentNullException(nameof(localFiles));
         _scriptPreparation = scriptPreparation;
         Issues = new MergeIssuePresentationViewModel(this, () => _generalMergeDraft);
         InspectionLifecycles = new(NotifyCommandStateChanged, NormalMergeMode, AbCodeMergeMode, GeneralMergeMode);
@@ -46,6 +48,7 @@ internal sealed partial class MergePresentationViewModel : ObservableObject
     {
         ApplyDummyDpDisplayText();
         ApplyFirmwareSlotText();
+        Issues.RefreshRuleText();
         ApplyAbSameTpPresentation();
         InspectionLifecycles.ForEach(lifecycle => lifecycle.ApplyText(Text));
         RefreshMergeMemoryMapState(refreshAuthoring: false);

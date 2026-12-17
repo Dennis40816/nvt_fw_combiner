@@ -31,7 +31,8 @@ internal sealed partial class MergePresentationViewModel
 
     private void RefreshGeneralMergeDefaultsCore(string icId, bool isAuthorable, bool publishChanges)
     {
-        if (!isAuthorable || (_generalMergeDefaults is { } current &&
+        // Rows of an opened rule keep the rule's output size and fill when the IC changes.
+        if (!isAuthorable || GeneralMergeMappings.Any(row => row.SlotName is not null) || (_generalMergeDefaults is { } current &&
             (current.Ic == icId || GeneralMergeOutputLength != current.Length || GeneralMergeOutputFillByte != current.FillByte)))
         {
             return;
@@ -57,13 +58,7 @@ internal sealed partial class MergePresentationViewModel
 
     internal void AddGeneralMergeMapping()
     {
-        _generalMergeMappingCounter++;
-        var mapping = new GeneralMergeMappingViewModel(
-            GeneralMergeIds.MappingId(_generalMergeMappingCounter),
-            GeneralMergeMappings.Count + 1,
-            Text);
-        mapping.PropertyChanged += GeneralMergeMappingPropertyChanged;
-        GeneralMergeMappings.Add(mapping);
+        AddGeneralMergeRow(null);
         RefreshMergeMemoryMapState();
         RefreshCommandState();
     }
@@ -73,10 +68,10 @@ internal sealed partial class MergePresentationViewModel
         return
         [
             .. GeneralMergeMappings
-                .Where(mapping => mapping.HasFile)
+                .Where(mapping => mapping.HasCopy)
                 .Select(mapping => GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
                     mapping.MappingId,
-                    mapping.FilePath!,
+                    mapping.HasFile ? mapping.FilePath! : mapping.SlotName!,
                     mapping.SourceStartAddress,
                     mapping.TargetStartAddress,
                     mapping.Length,
@@ -105,7 +100,10 @@ internal sealed partial class MergePresentationViewModel
                 GeneralMergeOutputLength, GeneralMergeOutputFillByte, states)
             : null;
         Issues.AcceptGeneralDraft(preparation);
-        _generalMergeDraft = states.Count > 0 ? preparation?.Draft : null;
+        _saveDraft = states.Count > 0 ? preparation?.Draft : null;
+        // An unbound slot can be serialized but must never reach file inspection as a path.
+        bool missingSlot = GeneralMergeMappings.Any(row => row.NeedsSlotFile);
+        _generalMergeDraft = missingSlot ? null : _saveDraft;
         if (_generalMergeDraft is not null)
         {
             if (_preparedGeneralMergeAdmission is { } prepared && prepared.Ic == SelectedIc)
@@ -116,9 +114,9 @@ internal sealed partial class MergePresentationViewModel
             // Preparation owns admission after capture; a pending stamp is not a missing resource.
             _ = PrepareGeneralMergeSessionAsync(_generalMergeDraft);
         }
-        else if (states.Count == 0)
+        else if (states.Count == 0 || missingSlot)
         {
-            // No row holds a file: drop the session, so an inspection still finishing cannot bring it back.
+            // Drop the session so an inspection still finishing cannot bring it back.
             _generalMergeSession = new(GeneralMergeMode);
         }
     }
@@ -195,7 +193,7 @@ internal sealed partial class MergePresentationViewModel
 
     internal bool RemoveGeneralMapping(GeneralMergeMappingViewModel mapping)
     {
-        if (GeneralMergeMappings is [var last])
+        if (GeneralMergeMappings is [var last] && last.SlotName is null)
         {
             // The last source row stays: removing it only clears its file, so an empty row remains.
             if (!ReferenceEquals(last, mapping) || !mapping.HasFile)
@@ -211,6 +209,12 @@ internal sealed partial class MergePresentationViewModel
         if (!GeneralMergeMappings.Remove(mapping))
         {
             return false;
+        }
+
+        if (GeneralMergeMappings.Count == 0)
+        {
+            AddGeneralMergeMapping();
+            return true;
         }
 
         int index = 1;
@@ -240,6 +244,8 @@ internal sealed partial class MergePresentationViewModel
         }
 
         _generalMergeDraft = null;
+        _saveDraft = null;
+        SetCurrentRule(null, null);
     }
 
     private void GeneralMergeMappingPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -252,6 +258,11 @@ internal sealed partial class MergePresentationViewModel
                 nameof(GeneralMappingRowViewModel.Length)))
         {
             return;
+        }
+        if (e.PropertyName == nameof(GeneralMappingRowViewModel.FilePath) &&
+            sender is GeneralMergeMappingViewModel { SlotName: not null } selected)
+        {
+            ShareSlotFile(selected);
         }
         RefreshMergeMemoryMapState();
         _stateBindings.ResetRunResult(CaptureRunContext(GeneralMergeMode));

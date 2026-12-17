@@ -107,6 +107,7 @@ internal static class Program
                 host.StandardMergeAuthoring,
                 host.AbMergeAuthoring,
                 host.GeneralAuthoring,
+                host.SavedRuleAuthoring,
                 host.CtrlRamAuthoring,
                 host.FirmwareInspectionExperience,
                 host.CompositionOutputNaming,

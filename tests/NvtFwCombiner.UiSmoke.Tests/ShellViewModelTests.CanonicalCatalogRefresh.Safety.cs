@@ -437,6 +437,7 @@ public sealed partial class ShellNavigationSystemTests
             sentinel.StandardMerge,
             sentinel.AbMerge,
             sentinel.General,
+            current.SavedRuleAuthoring,
             sentinel.CtrlRam,
             current.FirmwareInspection,
             current.OutputNaming,

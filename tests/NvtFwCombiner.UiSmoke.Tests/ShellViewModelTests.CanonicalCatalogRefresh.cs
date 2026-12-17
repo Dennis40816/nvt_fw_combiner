@@ -608,6 +608,7 @@ public sealed partial class ShellNavigationSystemTests
             standardMergeAuthoring,
             current.AbMergeAuthoring,
             current.GeneralAuthoring,
+            current.SavedRuleAuthoring,
             current.CtrlRamAuthoring,
             current.FirmwareInspection,
             current.OutputNaming,

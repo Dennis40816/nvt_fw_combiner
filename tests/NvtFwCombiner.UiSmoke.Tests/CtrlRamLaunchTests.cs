@@ -102,7 +102,7 @@ public sealed class CtrlRamLaunchTests
         var execution = new NoRunExecution();
         PresentationCompositionServices original = services.Composition;
         services = new(new(original.Capabilities, original.StandardMergeAuthoring, original.AbMergeAuthoring,
-            original.GeneralAuthoring, original.CtrlRamAuthoring,
+            original.GeneralAuthoring, original.SavedRuleAuthoring, original.CtrlRamAuthoring,
             original.FirmwareInspection, original.OutputNaming, execution), services.FileReveal, services.SupportMatrix,
             services.SystemInformation, services.SystemDiagnosticsExporter, services.RawBinaryEditorFileSessions,
             services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader, services.LocalFiles, services.LocalStateDirectory);
