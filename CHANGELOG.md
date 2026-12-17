@@ -13,7 +13,7 @@ Later changes remain assigned by the canonical roadmap.
 
 ### Summary
 
-You can now try Standard Merge and CtrlRAM Replace on NT51925. Normal AB Merge saves a separate TP file alongside the FlashCode. NT51951 AB Merge now accepts an optional LDC BIN. On NT51950 and NT51951, Standard Merge now stops if DP and TP data conflict.
+You can now try Standard Merge and CtrlRAM Replace on NT51925. Normal AB Merge saves a separate TP file alongside the FlashCode. NT51951 AB Merge now accepts an optional LDC BIN. On NT51950 and NT51951, Standard Merge pastes the TP BIN over the DP BIN in its TP area. NT51951 256k is the exception and stops if DP and TP data conflict.
 
 Desktop now shows where each input goes in the output. You can open an input error in a read-only Hex view when its location is known.
 
@@ -24,7 +24,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 ### Product changes
 
 - Standard Merge now fills blank output bytes with `0xFF` for every IC; Customized Merge, AB Merge and Replace retain their existing behavior.
-- Fixed: NT51950 and NT51951 Standard Merge use absolute DP and replace TP/primary LDC steps without conflict failures or warnings. NT51951 256k with LDC alone retains the exclusive step, also when LDC is omitted, until the owner decides its paste rule: a whole-file LDC replace would erase DP bytes with `0xFF`. Output length is unchanged: a TP longer than DP, or a longer selected whole-file 256k LDC, extends the output; TP bytes outside the TP range are not copied.
+- Fixed: NT51950 and NT51951 Standard Merge paste the TP BIN and the primary LDC windows over the DP BIN without a conflict check. NT51951 256k still checks DP, TP and LDC data for conflicts, also when no LDC BIN is selected. A TP BIN longer than the DP BIN, or a longer LDC BIN on 256k, extends the output. TP bytes outside the TP area are not copied.
 
 #### 1. NT51925 can be used for experimental builds
 
@@ -161,7 +161,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Support status: Updating the bundled tool does not add supported ICs.
 - Compatibility: The Combiner replacement preserves the compared output bytes. The 1.2.0 and 1.2.1 verifiers accept only `LICENSE.txt` for the license role. They reject the 1.3.0 manifest because it also lists `licenses/Nvt.Core/LICENSE`. The 1.3.0 verifier accepts both paths.
 - Verification: The legacy package check uses the verifier from v1.2.1. It is a diagnostic check and is expected to fail on this package.
-- Limitations: Earlier packages and their contents are unchanged. This draft is not a published or validated download.
+- Limitations: Earlier packages and their contents are unchanged.
 
 #### 14. Managed starts and external-tool failures retain better diagnostics
 
@@ -172,7 +172,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Support status: Available ICs are unchanged.
 - Compatibility: Use the new Setup for a managed installation from 1.2.0 or 1.2.1.
 - Verification: Existing startup, installation and external-tool tests cover the corrected cases.
-- Limitations: Clean-machine installation and recovery checks for the final 1.3.0 package remain necessary.
+- Limitations: These tests do not run an installation or a recovery on a clean machine.
 
 #### 15. Saved reports can be captured as PNG files
 
@@ -183,14 +183,14 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Verification: Existing capture tests cover saved-report loading, PNG output and failure exit codes.
 - Limitations: This is saved-report capture, not general-purpose automation of every Desktop screen.
 
-#### 16. Standard Merge checks overlapping data on NT51950 and NT51951
+#### 16. Standard Merge pastes TP over DP on NT51950 and NT51951
 
-- Before → After: In 1.2.1 the DP BIN determined the output length. TP data replaced the DP bytes in its area. Now the output is as long as the longer DP or TP BIN. On NT51951 256k, a longer LDC BIN can also extend it. Bytes that no input fills are `0xFF`. The DP BIN is placed whole, and the TP BIN fills its TP area. For the overlap check, `0xFF` counts as empty. Matching non-empty bytes produce a warning. Different non-empty bytes stop the build before it writes output.
+- Before → After: In 1.2.1 the DP BIN determined the output length. TP data replaced the DP bytes in its area. Now the output is as long as the longer DP or TP BIN, and bytes that no input fills are `0xFF`. The DP BIN is placed whole, and the TP BIN then replaces the DP bytes in its TP area. TP bytes outside the TP area are not copied.
 - Optional LDC BIN on NT51951 512k and 1024k: NFC reads the IC count from the selected TP BIN and pastes only the LDC windows of the flash map. With 1 IC, the windows are `[0x41000, 0x42000)` and `[0x43000, 0x5E000)`, and the page `[0x42000, 0x43000)` keeps the DP bytes. With 2 ICs, the window is `[0x41000, 0x5E000)`. Inside a window, every LDC byte replaces the DP byte, including `0xFF`. LDC bytes outside the windows are not used.
-- Optional LDC BIN on NT51951 256k: The whole LDC BIN participates in the same overlap check as DP and TP.
+- NT51951 256k: DP, the TP area and the whole optional LDC BIN are checked for overlapping data, also when no LDC BIN is selected. For that check, `0xFF` counts as empty. Matching non-empty bytes produce a warning. Different non-empty bytes stop the build before it writes output. A longer LDC BIN can extend the output.
 - Affected: NT51950 and NT51951 Standard Merge in Desktop and the command line.
 - Support status: Available ICs and operations are unchanged. An output built with an LDC BIN is marked unverified.
-- Compatibility: The existing reference outputs keep the same bytes. The LDC-window changes do not alter outputs when no LDC BIN is selected. Select matching DP and TP files if the build reports a conflict. On 512k and 1024k, an LDC BIN must be at least `0x5E000` bytes, and the TP BIN must declare 1 or 2 ICs, or the run is refused.
+- Compatibility: The existing reference outputs keep the same bytes. The LDC-window changes do not alter outputs when no LDC BIN is selected. On NT51951 256k, select matching files if the build reports a conflict. On NT51951 512k and 1024k, an LDC BIN must be at least `0x5E000` bytes, and the TP BIN must declare 1 or 2 ICs, or the run is refused.
 - Verification: Existing tests compare the existing reference outputs and cover longer inputs, the LDC windows for each IC count, equal and different values at one address, and refusal without output.
 - Limitations: Only the existing reference cases have a reference output. Other DP sizes, longer TP BINs and runs with an LDC BIN have none, so check those outputs before use.
 
@@ -229,7 +229,6 @@ Source BINs remain read-only during composition. Importing a script does not aut
 
 - NT51925 remains experimental. Common FW 2.0.0 CtrlRAM Replace can differ from the reference output in four CRC words.
 - Available means you can select the operation. Some operations lack an independent reference output. The 1.2.1 comparison also omits ten CtrlRAM Replace cases with AB images and one AB Cascade case across NT51919, NT51929, NT51932, NT51950 and NT51951 (comparison record `RP-1.3.0-01`).
-- These notes describe merged changes. Final package, installation and firmware validation remain separate.
 
 ### Upgrade and rollback
 
@@ -241,7 +240,7 @@ To roll back, close 1.3.0 and use the preserved complete earlier installation an
 
 ### Downloads and integrity
 
-The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and includes its runtime. When the release is published, use the complete package and its accompanying SHA-256 checksum list, software component list and build provenance to check the download. A managed installation also needs the matching Launcher package. This entry prepares the release notes; it does not state that these downloads are already published.
+The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and includes its runtime. Use the complete package and its accompanying SHA-256 checksum list, software component list and build provenance to check the download. A managed installation also needs the matching Launcher package.
 
 ## [1.3.0-g.4] - Unreleased
 

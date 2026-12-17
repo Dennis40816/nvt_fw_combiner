@@ -1,26 +1,26 @@
-using System.Globalization;
 using System.Reflection;
+using CoreVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 
 namespace NvtFwCombiner.Application.VersionManagement;
 
 /// <summary>Canonical stable three-component application semantic version.</summary>
 public readonly record struct ManagedAppVersion : IComparable<ManagedAppVersion>
 {
-    private ManagedAppVersion(int major, int minor, int patch)
+    internal ManagedAppVersion(CoreVersion coreValue)
     {
-        Major = major;
-        Minor = minor;
-        Patch = patch;
+        CoreValue = coreValue;
     }
 
+    internal CoreVersion CoreValue { get; }
+
     /// <summary>Gets the major version component.</summary>
-    public int Major { get; }
+    public int Major => CoreValue.Major;
 
     /// <summary>Gets the minor version component.</summary>
-    public int Minor { get; }
+    public int Minor => CoreValue.Minor;
 
     /// <summary>Gets the patch version component.</summary>
-    public int Patch { get; }
+    public int Patch => CoreValue.Patch;
 
     /// <summary>Admits the canonical version emitted by the build's single VersionCore derivation.</summary>
     /// <param name="assembly">Product assembly carrying exactly one VersionCore metadata value.</param>
@@ -29,12 +29,7 @@ public readonly record struct ManagedAppVersion : IComparable<ManagedAppVersion>
     /// <exception cref="FormatException">Thrown when the build metadata is not a canonical stable version.</exception>
     public static ManagedAppVersion FromAssembly(Assembly assembly)
     {
-        ArgumentNullException.ThrowIfNull(assembly);
-        AssemblyMetadataAttribute[] metadata = [.. assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .Where(attribute => string.Equals(attribute.Key, "VersionCore", StringComparison.Ordinal))];
-        return metadata.Length == 1
-            ? Parse(metadata[0].Value ?? string.Empty)
-            : throw new InvalidOperationException("The product assembly must declare exactly one VersionCore value.");
+        return new(CoreVersion.FromAssembly(assembly));
     }
 
     /// <summary>Parses a canonical stable three-component semantic version.</summary>
@@ -43,9 +38,7 @@ public readonly record struct ManagedAppVersion : IComparable<ManagedAppVersion>
     /// <exception cref="FormatException">Thrown when <paramref name="value"/> is not canonical.</exception>
     public static ManagedAppVersion Parse(string value)
     {
-        return TryParse(value, out ManagedAppVersion version)
-            ? version
-            : throw new FormatException($"'{value}' is not a canonical stable semantic version.");
+        return new(CoreVersion.Parse(value));
     }
 
     /// <summary>Attempts to parse a canonical stable three-component semantic version.</summary>
@@ -54,41 +47,21 @@ public readonly record struct ManagedAppVersion : IComparable<ManagedAppVersion>
     /// <returns><see langword="true"/> when parsing succeeds.</returns>
     public static bool TryParse(string? value, out ManagedAppVersion version)
     {
-        version = default;
-        if (string.IsNullOrWhiteSpace(value) ||
-            !Version.TryParse(value, out Version? parsed) ||
-            parsed.Major < 0 ||
-            parsed.Minor < 0 ||
-            parsed.Build < 0 ||
-            parsed.Revision >= 0 ||
-            !string.Equals(parsed.ToString(3), value, StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        version = new(parsed.Major, parsed.Minor, parsed.Build);
-        return true;
+        bool success = CoreVersion.TryParse(value, out CoreVersion parsed);
+        version = new(parsed);
+        return success;
     }
 
     /// <inheritdoc />
     public int CompareTo(ManagedAppVersion other)
     {
-        int major = Major.CompareTo(other.Major);
-        if (major != 0)
-        {
-            return major;
-        }
-
-        int minor = Minor.CompareTo(other.Minor);
-        return minor != 0 ? minor : Patch.CompareTo(other.Patch);
+        return CoreValue.CompareTo(other.CoreValue);
     }
 
     /// <inheritdoc />
     public override string ToString()
     {
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"{Major}.{Minor}.{Patch}");
+        return CoreValue.ToString();
     }
 
     /// <summary>Returns whether <paramref name="left"/> is older than <paramref name="right"/>.</summary>

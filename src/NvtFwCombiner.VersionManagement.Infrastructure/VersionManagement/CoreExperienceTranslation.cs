@@ -110,12 +110,12 @@ internal sealed class CoreExperienceTranslation
 
     internal static C.ManagedAppVersion ToCore(A.ManagedAppVersion value)
     {
-        return C.ManagedAppVersion.Parse(value.ToString());
+        return value.CoreValue;
     }
 
     internal static A.ManagedAppVersion ToNfc(C.ManagedAppVersion value)
     {
-        return A.ManagedAppVersion.Parse(value.ToString());
+        return new(value);
     }
 
     internal static C.ManagedAppVersion? ToCore(A.ManagedAppVersion? value)
