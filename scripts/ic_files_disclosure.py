@@ -8,16 +8,26 @@ import json
 from pathlib import Path
 
 if __package__:
+    from .ic_files import unique_pairs
     from .ic_files_metadata_envelopes import frozen_values
 else:
+    from ic_files import unique_pairs
     from ic_files_metadata_envelopes import frozen_values
 
 
-def validate(documents: dict, repository: Path, contracts: dict) -> None:
-    owners = repository / "profiles" / "built-in"
+def postbuild_catalog(documents: dict) -> dict:
+    envelopes = [doc["disclosure-postbuild"] for path, doc in documents.items()
+                 if path.startswith("ic/") and "disclosure-postbuild" in doc]
+    error = "Disclosure.NumberChoiceDeclarations.PostbuildEnvelope"
+    require(len(envelopes) == 1, error)
+    envelope = envelopes[0]
+    content = envelope["document-json"]
+    require(hashlib.sha256(content.encode("utf-8")).hexdigest() == envelope["source-content-hash"], error)
+    return json.loads(content, object_pairs_hook=unique_pairs)
+
+
+def validate(documents: dict, repository: Path, contracts: dict, postbuild: dict) -> None:
     frozen = frozen_values(repository)
-    original = (owners / "ctrlram-postbuild-v2" / "catalog.json").read_bytes()
-    postbuild = json.loads(original)
     registrations = [r for b in frozen["bundles"] for r in b.get("runtimeRegistrations", [])
                      if r["workflowId"] in ("standard-merge", "ab-merge")]
     profiles = {p["profileId"]: p for p in frozen["documents"].values() if "profileId" in p}
@@ -33,12 +43,9 @@ def validate(documents: dict, repository: Path, contracts: dict) -> None:
               for r in doc["routes"]}
     all_ids = {ic for path, doc in documents.items() if path.startswith("ic/") for ic in doc["ic"]}
     found = set()
-    envelopes = []
     for path, document in documents.items():
         if not path.startswith("ic/"):
             continue
-        if "disclosure-postbuild" in document:
-            envelopes.append(document["disclosure-postbuild"])
         for row in document.get("disclosure", []):
             ic = row["ic"]
             require(ic in document["ic"] and ic not in found, "Disclosure.IcIdentity")
@@ -84,12 +91,6 @@ def validate(documents: dict, repository: Path, contracts: dict) -> None:
                     require(int(layout["size"], 16) == min(sizes),
                             "Disclosure.ProfileSummaryDeclarations.Representative")
     require(found == all_ids, "Disclosure.CompleteInventory")
-    require(len(envelopes) == 1, "Disclosure.NumberChoiceDeclarations.PostbuildEnvelope")
-    envelope = envelopes[0]
-    canonical = original.replace(b"\r\n", b"\n")
-    require(envelope["document-json"].encode("utf-8").replace(b"\r\n", b"\n") == canonical and
-            envelope["source-content-hash"] == hashlib.sha256(canonical).hexdigest(),
-            "Disclosure.NumberChoiceDeclarations.PostbuildEnvelope")
 
 
 def default_selection(documents: dict, route: dict, binding_id: str, contracts: dict) -> dict:

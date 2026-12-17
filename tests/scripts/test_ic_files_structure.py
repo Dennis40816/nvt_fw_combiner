@@ -224,9 +224,7 @@ def test_logical_output_has_unknown_header_crc_wherever_declared(checker) -> Non
 @pytest.mark.parametrize("chip", ["nt51919", "nt51929", "nt51932", "nt51950", "nt51951"])
 def test_delivered_cascade_nf_blocks_match_the_builtin_catalog(checker, chip) -> None:
     tree = checker.Tree(IC_FILES)
-    catalog = json.loads(
-        (REPOSITORY / "profiles/built-in/ctrlram-postbuild-v2/catalog.json").read_text(encoding="utf-8")
-    )
+    catalog = tree.postbuild_catalog
     profile = next(x for x in catalog["profiles"] if x["icId"].lower() == chip)
     command = next(x for x in profile["cascadeCommands"] if x["commandId"].endswith("-merge-crc"))
     expected = next(x for x in command["blocks"] if x["blockId"] == "nf")
@@ -813,8 +811,8 @@ def test_shipped_naming_contracts(checker, shipped, fault, message):
     ("template", "template block"),
     ("offset", "source offset"),
 ])
-def test_postbuild_data_contracts(checker, fault, message):
-    catalog = copy.deepcopy(checker.postbuild_catalog())
+def test_postbuild_data_contracts(checker, shipped, fault, message):
+    catalog = copy.deepcopy(shipped.postbuild_catalog)
     policy = catalog["diffDlmPolicies"][0]
     profile = next(p for p in catalog["profiles"] if p.get("diffDlmPolicyId") == policy["policyId"])
     if fault == "gap":
@@ -1084,7 +1082,6 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         *(path.relative_to(REPOSITORY).as_posix()
           for path in (REPOSITORY / "docs/contracts").glob("firmware-family-*.schema.json")),
         "docs/references/g0-output-baseline/recipes.json",
-        "profiles/built-in/ctrlram-postbuild-v2/catalog.json",
         # The checker reads the V2 bank identity literals from this owner.
         "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs",
         "profiles/built-in/ctrlram-postbuild-v2/flash-map.json",

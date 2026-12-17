@@ -3,11 +3,11 @@
 Firmware declarations and rule bindings are owned by [the IC source tree](../ic-files/).
 The embedded IC receipt is described in [ADR 0088](../../docs/adr/0088-embedded-ic-file-receipt.md).
 
-This directory retains only the two shared runtime catalogs:
+The CtrlRAM postbuild catalog is embedded with the IC tree. Its
+[`disclosure-postbuild.document-json`](../ic-files/ic/nt51950.yaml) value is
+UTF-8 JSON whose SHA-256 is recorded in `source-content-hash`.
 
-- [`ctrlram-postbuild-v2/catalog.json`](ctrlram-postbuild-v2/catalog.json)
-- [`ctrlram-postbuild-v2/flash-map.json`](ctrlram-postbuild-v2/flash-map.json)
-
+Only [`ctrlram-postbuild-v2/flash-map.json`](ctrlram-postbuild-v2/flash-map.json)
+ships as a separate file in the closed built-in profile inventory.
 The former V2 composition bundles, package trust index, generated prebuilt catalog,
-and materializer have been retired. The two runtime JSON files retain their
-existing declarations and are included in the closed package inventory.
+and materializer have been retired.

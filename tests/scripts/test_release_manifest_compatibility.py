@@ -71,7 +71,6 @@ $payloads = [ordered]@{
     'README.txt' = 'readme'
     'external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe' = 'externalTool'
     'docs/contracts/canonical-capability-policy-v1.json' = 'capabilityPolicy'
-    'profiles/built-in/ctrlram-postbuild-v2/catalog.json' = 'builtInProfile'
     'profiles/built-in/ctrlram-postbuild-v2/flash-map.json' = 'builtInProfile'
 }
 $documents = foreach ($IncludeManagedLauncher in @($false, $true)) {

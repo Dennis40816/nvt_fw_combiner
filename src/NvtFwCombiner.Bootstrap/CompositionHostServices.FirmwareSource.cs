@@ -7,7 +7,6 @@ using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
-using NvtFwCombiner.Infrastructure.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap;
 
@@ -18,7 +17,7 @@ public sealed partial class CompositionHostServices
     // The sole production selection point; a refusal must never choose V2.
     internal static IBuiltInFirmwareSource CreateBuiltInFirmwareSource()
     {
-        return new IcBuiltInFirmwareSource(BuiltInIcTreeSource.Instance);
+        return IcBuiltInFirmwareSource.Instance;
     }
 
     internal static CanonicalCapabilityCatalogSource CreateCanonicalCapabilityCatalogSource(
