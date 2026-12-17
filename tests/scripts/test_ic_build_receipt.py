@@ -51,7 +51,7 @@ class BuildReceiptTests(unittest.TestCase):
             if path.is_file():
                 path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
         self.assertEqual(lf, self.generate())
-        self.assertEqual(85, len(lf["Files"]))
+        self.assertEqual(88, len(lf["Files"]))
         self.assertEqual(1, lf["SchemaVersion"])
         self.assertEqual(build_receipt.loader_version(build_receipt.VERSION_CONFIG), lf["LoaderSemanticVersion"])
 
@@ -63,7 +63,7 @@ class BuildReceiptTests(unittest.TestCase):
         files = sorted((p.relative_to(embedded).as_posix(), p.read_bytes())
                        for p in embedded.rglob("*") if p.is_file())
         payload = b"".join(name.encode() + b"\0" + raw + b"\0" for name, raw in files)
-        self.assertEqual("f52590e4149072a0af22d9e7688d47f6517bf3ca3a0345f1ba79291729169799",
+        self.assertEqual("500856991c833c9a97284e10d74a1a1c4ee9b226b3bfde1562863ceb58a2d339",
                          hashlib.sha256(payload).hexdigest())
 
     def test_unknown_source_loader_version_stops_before_embedding(self):

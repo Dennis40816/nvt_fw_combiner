@@ -20,6 +20,7 @@ public sealed class ProfilesCliCommandTests
             "nt51926-standard-merge-gen-flash  ic=NT51926  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             "nt51927-standard-merge-gen-flash  ic=NT51927  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             "nt51928-standard-merge-gen-flash  ic=NT51928  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
+            "nt51928bt-standard-merge  ic=NT51928BT  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             "nt51929-standard-merge-gen-flash  ic=NT51929  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             "nt51932-standard-merge-gen-flash  ic=NT51932  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             "nt51950-standard-merge-dp-perspective  ic=NT51950  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin  status=pending-input",

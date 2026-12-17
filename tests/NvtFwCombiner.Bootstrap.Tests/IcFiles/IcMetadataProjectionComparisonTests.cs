@@ -25,7 +25,9 @@ public sealed partial class IcMetadataProjectionComparisonTests(IcMetadataCompar
     public void InventoryCoversEveryPhysicalLayoutAcrossAllIcFiles()
     {
         IcRuleCatalog catalog = fixture.Catalog;
-        (string File, string Layout)[] declared = [.. catalog.Ics.SelectMany(pair => pair.Value.Layouts.Keys
+        (string File, string Layout)[] declared = [.. catalog.Ics
+            .Where(static pair => !pair.Value.IcIds.Any(IcsWithoutV2.Ids.Contains))
+            .SelectMany(pair => pair.Value.Layouts.Keys
             .Where(static id => id != "logical-output").Select(id => (pair.Key, id)))];
         (string File, string Layout)[] paired = [.. IcMetadataComparisonInventory.Rows().Select(static row => (row.File, row.Layout)).Distinct()];
 

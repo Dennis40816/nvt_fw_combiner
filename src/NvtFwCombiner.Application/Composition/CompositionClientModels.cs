@@ -226,7 +226,7 @@ public sealed record FirmwareInspectionSnapshot(
     /// <summary>Complete same-capture CtrlRAM reference classification and bank facts.</summary>
     public CtrlRamBaseInspection? CtrlRamBaseInspection { get; init; }
 
-    /// <summary>Returns the first advisory NT519xx hint in the first 256 KiB of the image, or null if absent.</summary>
+    /// <summary>Returns the first advisory NT519xx or NT51928BT hint in the first 256 KiB of the image, or null if absent.</summary>
     public static string? DetectFirmwareIcHintFromHeader(ReadOnlySpan<byte> image)
     {
         int length = Math.Min(image.Length, FirmwareIcHintHeaderProbeLength);
@@ -248,6 +248,15 @@ public sealed record FirmwareInspectionSnapshot(
             }
 
             int endExclusive = index + 5;
+            // 51928BT/JT is its own IC, not NT51928; "| 0x20" folds the ASCII letter case.
+            if (probe[index + 3] == (byte)'2' && probe[index + 4] == (byte)'8' &&
+                endExclusive + 1 < probe.Length &&
+                (probe[endExclusive] | 0x20) is 'b' or 'j' &&
+                (probe[endExclusive + 1] | 0x20) == 't')
+            {
+                return "NT51928BT";
+            }
+
             if (endExclusive < probe.Length && IsAsciiDigit(probe[endExclusive]))
             {
                 continue;

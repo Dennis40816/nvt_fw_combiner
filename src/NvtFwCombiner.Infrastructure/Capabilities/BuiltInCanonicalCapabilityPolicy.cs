@@ -11,7 +11,7 @@ internal static class BuiltInCanonicalCapabilityPolicy
     internal const string RelativePath =
         "docs/contracts/canonical-capability-policy-v1.json";
     internal const string ExpectedSha256 =
-        "ea12c3d2f8b62c5c8ad669608051d2f0c59ff4c506b874ee0aac33cfaf113ee3";
+        "2df90d4a915cf6973e96938326ac21cac4c70896b40852661288e75127ebc3c1";
 
     internal static CanonicalCapabilityPolicySnapshot Load()
     {
@@ -38,7 +38,7 @@ internal static class BuiltInCanonicalCapabilityPolicy
             !StringComparer.Ordinal.Equals(
                 document.CatalogId,
                 "canonical-capability-policy") ||
-            !StringComparer.Ordinal.Equals(document.CatalogVersion, "1.25.0") ||
+            !StringComparer.Ordinal.Equals(document.CatalogVersion, "1.26.0") ||
             !IsIsoDate(document.IssuedOn) ||
             document.Routes is null ||
             document.Routes.Count == 0)

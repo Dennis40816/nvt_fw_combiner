@@ -6,8 +6,10 @@ import copy
 
 if __package__:
     from . import ic_files_integrity_copies as ab_copies
+    from . import ic_files_metadata_envelopes as metadata_checks
 else:
     import ic_files_integrity_copies as ab_copies
+    import ic_files_metadata_envelopes as metadata_checks
 
 
 def require(ok, message):
@@ -94,12 +96,17 @@ def _proof(checker, tree, file, binding, link, declaration):
                          'initializer': {'kind': 'blank', 'fillByte': 0}}],
                     'Customized Merge built-in has automatic CRC or non-logical output' + fail)
         return ['source'], []
-    profile_id = binding['id'].split('@', 1)[0]
-    profiles = [p for p in checker.builtin_documents() if isinstance(p, dict) and p.get('profileId') == profile_id]
-    require(len(profiles) == 1, 'No same-route built-in profile' + fail)
-    profile = profiles[0]
-    require(plan['kind'] == profile['experience']['experienceId'], 'Wrong built-in experience' + fail)
     targets = [(r['space'], int(r['start'], 16), int(r['end'], 16)) for r in declaration['write-locations']]
+    if binding['ic-refs'] and set(binding['ic-refs']) <= metadata_checks.ICS_WITHOUT_V2:
+        # No V2 profile exists, so only the copy proof without header locations applies.
+        require(not targets, 'No same-route built-in profile' + fail)
+        profile = {'experience': {'experienceId': 'standard-merge'}, 'processorStages': []}
+    else:
+        profile_id = binding['id'].split('@', 1)[0]
+        profiles = [p for p in checker.builtin_documents() if isinstance(p, dict) and p.get('profileId') == profile_id]
+        require(len(profiles) == 1, 'No same-route built-in profile' + fail)
+        profile = profiles[0]
+    require(plan['kind'] == profile['experience']['experienceId'], 'Wrong built-in experience' + fail)
     if not targets:
         # These layouts do not declare header positions. Prove immutable input
         # provenance and FF initialization without inventing a CRC algorithm.

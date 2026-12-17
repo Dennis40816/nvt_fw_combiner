@@ -13,7 +13,9 @@ public sealed class CanonicalCapabilityDependencyTests
     [Fact]
     public void CanonicalIcRowsHaveFlashMapProfiles()
     {
-        foreach (string icId in BootstrapTestHost.Canonical.Projection.GetIcIds())
+        // An IC without V2 data publishes Standard Merge only and has no postbuild profile.
+        foreach (string icId in BootstrapTestHost.Canonical.Projection.GetIcIds()
+                     .Where(static id => !IcsWithoutV2.Ids.Contains(id)))
         {
             IReadOnlyList<LegacyCombinerPostbuildProfile> profiles = LegacyCombinerPostbuildCatalog.GetProfiles(icId);
             Assert.NotEmpty(profiles);

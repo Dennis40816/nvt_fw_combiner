@@ -45,7 +45,7 @@ internal static partial class RepositoryBoundaryTestSupport
         ];
     }
 
-    [GeneratedRegex(@"""icId""\s*:\s*""NT(?<ic>\d{5})""")]
+    [GeneratedRegex(@"""icId""\s*:\s*""NT(?<ic>\d{5}(?:[A-Z]{2})?)""")]
     internal static partial Regex CtrlRamPostbuildProfileRegex();
 
     internal static string ReadText(string relativePath)

@@ -59,12 +59,13 @@ public sealed class Nt51925RestorationProfileTests
         Assert.NotNull(metadata.MetadataPlan);
     }
 
-    /// <summary>Only the explicitly declared Standard candidate satisfies the unchanged execution rule.</summary>
+    /// <summary>Only the explicitly declared Standard candidates satisfy the unchanged execution rule.</summary>
     [Fact]
     public void StandardMergeOpenCandidateRuleAdmitsOnlyTheNt51925Route()
     {
-        Assert.DoesNotContain(BootstrapTestHost.Canonical.Catalog.GetCurrentSnapshot().Capabilities,
-            static row => row.CompiledComposition.IsV2StandardMergeOpenCandidate);
+        Assert.Equal(["NT51928BT", "NT51928BT", "NT51928BT"], BootstrapTestHost.Canonical.Catalog.GetCurrentSnapshot().Capabilities
+            .Where(static row => row.CompiledComposition.IsV2StandardMergeOpenCandidate)
+            .Select(static row => row.Identity.IcId));
         Assert.True(Nt51925VersionSelectionTests.CompileStandard(Nt51925VersionSelectionTests.CreateTp(2, 0, 0))
             .IsV2StandardMergeOpenCandidate);
     }

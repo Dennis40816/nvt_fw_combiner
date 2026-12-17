@@ -999,13 +999,13 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     before = snapshot(IC_FILES)
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "77 documents / 6 document types" in result.stdout
-    assert "118 rule/layout pairs" in result.stdout
+    assert "80 documents / 6 document types" in result.stdout
+    assert "121 rule/layout pairs" in result.stdout
     assert "93 canonical routeId values once; 23 exact expected IDs" in result.stdout
     assert "PASS built-in processor stages: 78 bindings; 96 rule/layout pairs" in result.stdout
     assert "PASS built-in stage coverage: 50 distinct invocations / 31 stage IDs" in result.stdout
-    assert "NOT COMPARED (no same-id built-in profile): 18 bindings" in result.stdout
-    assert result.stdout.count("  NOT COMPARED:") == 18
+    assert "NOT COMPARED (no same-id built-in profile): 21 bindings" in result.stdout
+    assert result.stdout.count("  NOT COMPARED:") == 21
     assert "PASS negative controls:" in result.stdout
     engine = (
         "jsonschema Draft 2020-12"

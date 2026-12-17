@@ -132,7 +132,7 @@ def check_membership(row, layout, plan, facts, matches):
             raise ValueError("StaticTrace.Validations membership differs: " + layout["id"])
 
 
-def rejection_cases(documents, checked_copy, policy, builtin_documents, admit):
+def rejection_cases(documents, checked_copy, policy, builtin_documents, admit, unfrozen_ics=frozenset()):
     paths = [("static-trace",), ("static-trace", "operations"),
              *[("static-trace", "operations", 0, key)
                for key in ("operation-id", "sequence", "reason")],
@@ -148,6 +148,8 @@ def rejection_cases(documents, checked_copy, policy, builtin_documents, admit):
             if not file.startswith("catalog/"):
                 continue
             for row_index, row in enumerate(document["routes"]):
+                if row["ic"] in unfrozen_ics:
+                    continue
                 for profile_index, profile in enumerate(row["profiles"]):
                     original = profile
                     try:

@@ -61,8 +61,8 @@ public sealed partial class ShellNavigationSystemTests
         string expectedVersion = File.ReadAllText(RepositoryPaths.FromRepositoryRoot("VERSION")).Trim();
         Assert.Equal(expectedVersion, viewModel.AppVersion);
         Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "App version" && row.Value == expectedVersion);
-        Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "IC catalog" && row.Value == "11");
-        Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "Standard Merge" && row.Value == "11 ICs");
+        Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "IC catalog" && row.Value == "12");
+        Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "Standard Merge" && row.Value == "12 ICs");
         Assert.DoesNotContain(viewModel.Settings.OverviewRows, row => row.Title == "DP Replace");
         SettingSummaryViewModel capability = Assert.Single(viewModel.Settings.CapabilityRows);
         Assert.Equal("DP/CtrlRAM Replace available ICs", capability.Title);
@@ -134,7 +134,7 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.Contains(
             viewModel.Settings.OverviewRows,
-            row => row.Title == "Standard Merge" && row.Value == "11 ICs");
+            row => row.Title == "Standard Merge" && row.Value == "12 ICs");
         Assert.DoesNotContain(
             viewModel.Settings.OverviewRows,
             row => row.Title == "DP Replace");

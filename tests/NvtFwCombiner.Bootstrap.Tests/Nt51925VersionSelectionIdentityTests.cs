@@ -11,7 +11,8 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 public sealed class Nt51925VersionSelectionIdentityTests
 {
     /// <summary>
-    /// The new opt-in does not alter any other IC's policy row. NT51925 routes are excluded on both sides.
+    /// The new opt-in does not alter any other IC's policy row. NT51925 routes are excluded on both sides,
+    /// as are the routes of ICs added after the task base.
     /// The exact Combiner 1.14.0 amendment changes only processor-backed identities; all other rows retain the task base.
     /// </summary>
     [Fact]
@@ -21,7 +22,8 @@ public sealed class Nt51925VersionSelectionIdentityTests
             "profiles/nt51925-version-selection-base-pins.json")));
         using JsonDocument policy = Read("docs/contracts/canonical-capability-policy-v1.json");
         Dictionary<string, string> actualPolicy = policy.RootElement.GetProperty("routes").EnumerateArray()
-            .Where(static row => row.GetProperty("icId").GetString() != "NT51925")
+            .Where(static row => row.GetProperty("icId").GetString() is { } icId &&
+                icId != "NT51925" && !IcsWithoutV2.Ids.Contains(icId))
             .ToDictionary(static row => row.GetProperty("routeId").GetString()!, HashRow, StringComparer.Ordinal);
 
         Assert.Equal("d554add5e98eba11064dda83c47b4222b3209341", baseline.RootElement.GetProperty("sourceBase").GetString());
