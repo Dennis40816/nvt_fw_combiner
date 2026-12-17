@@ -88,7 +88,8 @@ internal static class CtrlRamReplaceTestSupport
         string? outputPath,
         IExternalProcessor? externalProcessor,
         CancellationToken cancellationToken,
-        CompositionOutputBundleIntent? outputBundle = null)
+        CompositionOutputBundleIntent? outputBundle = null,
+        ICompositionExecution? execution = null)
     {
         CapabilityActionReadinessSnapshot readiness = await ResolveReadinessAsync(
             accepted,
@@ -96,7 +97,7 @@ internal static class CtrlRamReplaceTestSupport
             generation: 1,
             static generation => generation == 1,
             cancellationToken);
-        ICompositionExecution adapter = CompositionExecutionTestSupport.Create(
+        ICompositionExecution adapter = execution ?? CompositionExecutionTestSupport.Create(
             canonical,
             () => new CompositionExternalProcessorLease(
                 1,

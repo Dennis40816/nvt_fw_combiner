@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Media;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -14,6 +16,10 @@ internal sealed partial class OutputLayoutPanelPresenter
     {
         _owner = owner;
         _tree = Find<OutputLayoutRowList>("LayoutTree");
+        _tree.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == OutputLayoutRowList.OpenPathProperty || change.Property == OutputLayoutRowList.NodesProperty) { RefreshLegend(); }
+        };
         Rebuild();
     }
 
@@ -27,7 +33,16 @@ internal sealed partial class OutputLayoutPanelPresenter
     {
         OutputLayoutPanelModel? model = _owner.Model;
         Find<TextBlock>("LayoutTitle").Text = Text.Title;
-        Find<TextBlock>("LayoutCapacity").Text = model?.HeaderCapacity;
+        TextBlock capacity = Find<TextBlock>("LayoutCapacity");
+        capacity.Inlines!.Clear();
+        string[] total = (model?.HeaderCapacity ?? string.Empty).Split(" · ", 2, StringSplitOptions.None);
+        capacity.Inlines.Add(new Run(total[0]) { FontWeight = FontWeight.SemiBold });
+        if (total.Length > 1)
+        {
+            var size = new Run(" · " + total[1]);
+            OutputLayoutVisuals.Resource(size, Run.ForegroundProperty, "NfcMemoryTextSecondaryBrush");
+            capacity.Inlines.Add(size);
+        }
         Find<TextBlock>("LayoutDevice").Text = model?.DeviceLabel;
         TextBlock issues = Find<TextBlock>("LayoutIssues");
         issues.Text = model is { BlockingInputIssueCount: > 0 }
@@ -105,7 +120,15 @@ internal sealed partial class OutputLayoutPanelPresenter
                     : node.DisplayName + " · " + node.ProblemLabel;
                 var button = new Button
                 {
-                    Content = new TextBlock { Text = detail, TextWrapping = global::Avalonia.Media.TextWrapping.Wrap },
+                    Classes = { "outputLayoutProblem" },
+                    Content = new StackPanel
+                    {
+                        Children =
+                        {
+                            new TextBlock { Text = node.ProblemLabel, FontSize = 12, FontWeight = FontWeight.SemiBold },
+                            OutputLayoutVisuals.Text(detail, "layoutNodeAddress"),
+                        },
+                    },
                     HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch,
                 };
                 if (node.HasProblem) { OutputLayoutVisuals.Resource(button, Button.ForegroundProperty, "NfcCriticalBorderBrush"); }
@@ -113,6 +136,28 @@ internal sealed partial class OutputLayoutPanelPresenter
                 button.Click += (_, _) => { _tree.OpenPath = root.Id == node.Id ? [root.Id] : [root.Id, node.Id]; };
                 problems.Children.Add(button);
             }
+        }
+        issues.IsVisible = problems.Children.Count == 0;
+        Find<Border>("LayoutProblemSummary").IsVisible = issues.IsVisible;
+    }
+
+    // The legend explains the asterisk, so it shows only while a drawn name carries one.
+    private void RefreshLegend()
+    {
+        TextBlock legend = Find<TextBlock>("LayoutLegend");
+        legend.Text = Text.Shell.Get("OutputLayoutOtaLegend");
+        IReadOnlyList<OutputLayoutNodeViewModel> level = _tree.Nodes;
+        bool marked = level.Any(Marked);
+        foreach (string id in _tree.OpenPath)
+        {
+            level = level.FirstOrDefault(node => node.Id == id)?.Children ?? [];
+            marked |= level.Any(Marked);
+        }
+        legend.IsVisible = _tree.IsVisible && marked;
+
+        static bool Marked(OutputLayoutNodeViewModel node)
+        {
+            return !node.IsHatched && node.DisplayName.Contains('*', StringComparison.Ordinal);
         }
     }
 

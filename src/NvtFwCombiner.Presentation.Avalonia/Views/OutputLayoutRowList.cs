@@ -33,6 +33,7 @@ internal sealed class OutputLayoutRowList : ContentControl
         _ancestors = ancestors;
         _indexPath = indexPath;
         Classes.Add("layoutNodeList");
+        ClipToBounds = false;
         if (owner is null)
         {
             Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://NvtFwCombiner.Presentation.Avalonia/"))
@@ -95,25 +96,32 @@ internal sealed class OutputLayoutRowList : ContentControl
         string? focusedId = this.GetVisualDescendants().OfType<Button>()
             .FirstOrDefault(button => button.IsFocused) is { } focused
             ? global::Avalonia.Automation.AutomationProperties.GetAutomationId(focused) : null;
-        var level = new StackPanel { Spacing = 8 };
         int depth = _ancestors.Length;
+        var level = new StackPanel { Spacing = depth == 0 ? 12 : 8 };
         int selected = Nodes.ToList().FindIndex(node => _owner.OpenPath.Count > depth && _owner.OpenPath[depth] == node.Id);
         var bar = new OutputLayoutBar(Nodes, selected, _indexPath, index => Toggle(index, NavigationMethod.Pointer), _owner.IssueRanges);
         bar.Classes.Set("nested", depth > 0);
         level.Children.Add(bar);
         var rows = new StackPanel { Classes = { "layoutNodeRows" } };
+        // Unnamed bytes have no row, so first, last and neighbours are counted over the rows that are drawn.
+        int[] drawn = [.. Enumerable.Range(0, Nodes.Count).Where(i => !Nodes[i].IsHatched)];
         for (int i = 0; i < Nodes.Count; i++)
         {
             int index = i;
             OutputLayoutNodeViewModel node = Nodes[i];
+            if (node.IsHatched) { continue; }
             bool open = i == selected;
-            var body = new StackPanel { Classes = { "layoutNodeBody" }, Spacing = 8 };
+            var bodyContent = new StackPanel();
+            var body = new Border { Classes = { "layoutNodeBody" }, Child = bodyContent };
             bool childOpen = open && node.Children.Any(child => _owner.OpenPath.Count > depth + 1 && _owner.OpenPath[depth + 1] == child.Id);
             var stack = new StackPanel();
             var frame = new Border { Classes = { "layoutNodeFrame" }, Child = new Panel { Children = { stack, new Border { Classes = { "layoutNodeFrameOutline" }, IsHitTestVisible = false } } }, DataContext = node };
             frame.Classes.Set("lifted", open && !childOpen);
             frame.Classes.Set("ancestor", open && childOpen);
-            frame.Classes.Set("last", i == Nodes.Count - 1);
+            int position = Array.IndexOf(drawn, i);
+            frame.Classes.Set("separator", position > 0 && !open && drawn[position - 1] != selected);
+            // The bar gap already separates a nested level's first row; the lift margin does not add to it.
+            frame.Classes.Set("leading", depth > 0 && position == 0);
             var header = new OutputLayoutDisclosureButton(() => _owner.OpenPath.Count > depth && _owner.OpenPath[depth] == node.Id,
                 _ => Toggle(index, NavigationMethod.Unspecified))
             {
@@ -122,8 +130,11 @@ internal sealed class OutputLayoutRowList : ContentControl
                 DataContext = node,
             };
             header.Classes.Set("open", open);
+            header.Classes.Set("first", position == 0);
+            header.Classes.Set("last", position == drawn.Length - 1);
             header.Classes.Set("problem", node.HasProblem);
-            header.Classes.Set("dimmed", selected >= 0 && !open);
+            header.Classes.Set("dimmed", selected >= 0 && !open && !node.HasProblem);
+            header.Classes.Set("lifted", open && !childOpen);
             OutputLayoutVisuals.Name(header, node.AccessibleName, $"OutputLayout.Row.{_indexPath}{i}");
             header.Click += (_, _) => Toggle(index, NavigationMethod.Pointer);
             header.KeyDown += (_, e) => Navigate(header, e);
@@ -132,21 +143,24 @@ internal sealed class OutputLayoutRowList : ContentControl
             {
                 if (node.Ranges.Count > 1)
                 {
-                    foreach (string range in node.Ranges) { body.Children.Add(Text(range, "layoutNodeAddress")); }
+                    var ranges = new StackPanel { Margin = new Thickness(4, -1, 4, 9), Classes = { "layoutNodeRanges" } };
+                    foreach (string range in node.Ranges) { ranges.Children.Add(Text(range, "layoutNodeAddress")); }
+                    bodyContent.Children.Add(ranges);
                 }
                 if (node.Children.Count > 0)
                 {
                     body.Classes.Add("branch");
                     foreach (MemoryRegionFact fact in node.Facts.Skip(node.Facts.Count - node.Node.EndFlags.Count))
-                    { body.Children.Add(Fact(fact, false)); }
-                    body.Children.Add(new OutputLayoutRowList(_owner, [.. _ancestors, node.Id], $"{_indexPath}{i}.") { Nodes = node.Children });
+                    { bodyContent.Children.Add(Fact(fact, false)); }
+                    bodyContent.Children.Add(new OutputLayoutRowList(_owner, [.. _ancestors, node.Id], $"{_indexPath}{i}.") { Nodes = node.Children });
                 }
                 else
                 {
                     var facts = new StackPanel { Spacing = 6, Classes = { "layoutNodeFacts" } };
                     foreach (MemoryRegionFact fact in node.Facts) { facts.Children.Add(Fact(fact, false)); }
                     foreach (MemoryRegionFact fact in node.Problems) { facts.Children.Add(Fact(fact, true)); }
-                    body.Children.Add(facts);
+                    body.Classes.Add("leaf");
+                    bodyContent.Children.Add(facts);
                 }
                 stack.Children.Add(body);
             }
@@ -174,10 +188,11 @@ internal sealed class OutputLayoutRowList : ContentControl
             Classes = { "layoutNodePill" },
             Child = OutputLayoutBar.Paint(node)
         };
-        var labels = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        var labels = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8) };
         labels.Children.Add(Text(node.DisplayName, "layoutNodeName"));
-        labels.Children.Add(Text(node.AddressText, "layoutNodeAddress"));
-        var size = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
+        TextBlock address = Text(node.AddressText, "layoutNodeAddress");
+        labels.Children.Add(address);
+        var size = new StackPanel { MinWidth = 72, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
         if (node.HasProblem || node.HasWarning)
         {
             TextBlock badge = Text(node.ProblemLabel, "outputLayoutBadge");
@@ -185,8 +200,14 @@ internal sealed class OutputLayoutRowList : ContentControl
             size.Children.Add(badge);
         }
         size.Children.Add(Text(node.HexLength, "layoutNodeLength"));
-        size.Children.Add(Text(node.KiBText, "layoutNodeAddress"));
-        global::Avalonia.Controls.Shapes.Path chevron = OutputLayoutVisuals.Chevron();
+        TextBlock kib = Text(node.KiBText, "layoutNodeAddress");
+        kib.HorizontalAlignment = HorizontalAlignment.Right;
+        kib.TextAlignment = TextAlignment.Right;
+        // In a closed row the two lines center on a half pixel; the second line takes the upper one.
+        if (!open) { address.Margin = kib.Margin = new Thickness(0, -1, 0, 1); }
+        size.Children.Add(kib);
+        TextBlock chevron = OutputLayoutVisuals.Chevron();
+        chevron.Classes.Set("open", open);
         chevron.RenderTransform = new RotateTransform(open ? 90 : 0);
         chevron.VerticalAlignment = VerticalAlignment.Center;
         grid.Children.Add(pill);

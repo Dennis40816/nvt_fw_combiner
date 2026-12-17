@@ -605,7 +605,7 @@ The current Python worker is a constrained pure CRC calculation prototype. It is
 - Schema：JSON Schema Draft 2020-12。
 - Human authoring：第一階段直接編輯 JSON；後續可加入 Excel importer/compiler。
 - Automated IC intake（規劃於 0.9.4）：輸入必須是宣告完整的 IC intake manifest 與其檔案；輸出只能是 candidate bundle、materialization/validation report 與待補 evidence 清單。它不得成為 runtime source of truth，不得掃描未宣告的目錄、網路或使用者 BIN，也不得直接變更已核准 profile、support catalog 或 promotion。
-- Customized Merge：UI 或 CLI產生 typed mapping overlay，可保存成 versioned saved rule/profile fragment；不得產生 script、shell command 或 executable path。Saved-rule inspection projects the same typed mappings without execution. A rule references one exact separately installed Trusted Parent rather than embedding trust. Local authoring files may be edited and saved in place, but semantic change creates a new hash and Draft; installed Catalog versions stay read-only/immutable and republication requires a new rule version.
+- Customized Merge：UI 或 CLI產生 typed mapping overlay，可保存成 versioned saved rule/profile fragment；不得產生 script、shell command 或 executable path。Saved-rule inspection projects the same typed mappings without execution. A 2.0 rule references one exact separately installed Trusted Parent. A 3.0 rule checks the selected IC against the current catalog. Local authoring files may be edited and saved in place. For catalog promotion, semantic changes require a new hash and Draft. Installed Catalog versions stay read-only and republication requires a new rule version.
 - Processor/tool recipe：JSON/typed declaration，與 memory mapping 分離但由 profile 明確引用。
 - Reports：JSON；UI 顯示由 typed report 轉換。
 - Spec/ADR/guide：Markdown。
@@ -935,6 +935,15 @@ range in UI is equivalent to editing typed mapping data. `customized-merge previ
 `customized-merge build` accept manual mappings only. `saved-rule validate` and `saved-rule mappings`
 inspect v2 and v3 documents without executing them. `run` binds v3 slots to files and builds
 the resulting draft. It refuses rules with scripts before reading any BIN.
+The Desktop Customized Merge page opens and saves script-free
+[3.0 rules](docs/contracts/saved-composition-rule-v3.md). Every slot must have
+a BIN before Preview or Build. In Input files, Open rule asks before replacing
+populated sources and refuses a rule with scripts, naming them. Save rule is
+available once the ranges are complete: Save writes to the current file, or asks
+for a path on the first save, and Save as… always asks for a path. Both actions
+are disabled during a run. Saving keeps existing slot names. A row without a
+slot gets one from its file name, shared by rows that select the same file and
+made distinct with `-2`, `-3` and so on.
 
 One immutable Customized Merge initializer owns the exact positive output capacity and blank fill byte
 for an authoring revision. Fill accepts the complete `0x00..0xFF` byte domain and defaults to
@@ -1986,7 +1995,7 @@ to each `0.10.x` version.
     Customized Merge owns one positive logical-output capacity and one blank fill
     byte (`0x00..0xFF`, omitted/default `0x00`) as compilation/Preview identity.
     A reproducible Customized Merge Saved Rule closes over both. Rules for the
-    retired Replace experience fail validation. A Customized Merge rule whose
+    retired Replace experience fail validation. A 2.0 Customized Merge rule whose
     recorded parent no longer matches the installed IC definitions must be
     reviewed and saved again against the current parent. The rule may only
     narrow its authority. Local user-owned rule JSON supports Save-in-place. A

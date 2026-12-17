@@ -16,6 +16,7 @@ public sealed partial class ShellNavigationSystemTests
             current.StandardMergeAuthoring,
             current.AbMergeAuthoring,
             current.GeneralAuthoring,
+            current.SavedRuleAuthoring,
             current.CtrlRamAuthoring,
             current.FirmwareInspection,
             current.OutputNaming,

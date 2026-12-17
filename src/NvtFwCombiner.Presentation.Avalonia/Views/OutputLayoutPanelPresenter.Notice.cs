@@ -29,7 +29,17 @@ internal sealed partial class OutputLayoutPanelPresenter
     {
         StackPanel target = Find<StackPanel>("LayoutNotice");
         target.Children.Clear();
-        target.IsVisible = notice is not null;
+        if (_owner.Model is { CanShowMap: true } model)
+        {
+            foreach (OutputLayoutNodeViewModel gap in Flatten(model.Nodes).Where(node => node.IsHatched))
+            {
+                foreach (MemoryRegionFact fact in gap.Facts.Skip(gap.Facts.Count - gap.Node.EndFlags.Count))
+                {
+                    target.Children.Add(OutputLayoutVisuals.Fact(fact.Label, fact.Value));
+                }
+            }
+        }
+        target.IsVisible = notice is not null || target.Children.Count > 0;
         if (notice is null) { return; }
         target.Children.Add(OutputLayoutVisuals.Text(notice.Title, "bodyEmphasisText"));
         if (notice.Details is { Count: > 0 } details && details.All(detail =>
@@ -58,5 +68,10 @@ internal sealed partial class OutputLayoutPanelPresenter
             });
         frame.Children.Insert(0, outline);
         target.Children.Add(frame);
+    }
+
+    private static IEnumerable<OutputLayoutNodeViewModel> Flatten(IEnumerable<OutputLayoutNodeViewModel> nodes)
+    {
+        return nodes.SelectMany(node => Flatten(node.Children).Prepend(node));
     }
 }

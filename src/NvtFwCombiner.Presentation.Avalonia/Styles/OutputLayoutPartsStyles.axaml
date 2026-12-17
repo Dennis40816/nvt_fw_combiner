@@ -3,7 +3,7 @@
         xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
   <StyleInclude Source="avares://NvtFwCombiner.Presentation.Avalonia/Styles/OutputLayoutNodeStyles.axaml" />
   <Style Selector="views|OutputLayoutBankSwitch, views|SharedInputHintRow">
-    <Setter Property="FontFamily" Value="{DynamicResource NfcUiFontFamily}" />
+    <Setter Property="FontFamily" Value="{DynamicResource NfcOutputLayoutFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
   </Style>
@@ -34,8 +34,9 @@
   </Style>
   <Style Selector="Border.layoutPartBankTrack">
     <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryAddressBorderBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
+    <Setter Property="Padding" Value="3" />
+    <Setter Property="BorderThickness" Value="0" />
   </Style>
   <Style Selector="Button.layoutPartTarget, RadioButton.layoutPartBank">
     <Setter Property="MinWidth" Value="0" /><Setter Property="MinHeight" Value="0" />
@@ -48,7 +49,7 @@
     <Setter Property="Template">
       <ControlTemplate>
         <Grid>
-          <Border Name="PartSurface" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource NfcCompactCornerRadius}" />
+          <Border Name="PartSurface" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" />
           <Border Name="PartMask" Background="{DynamicResource NfcMemoryPanelSurfaceBrush}" Opacity="0.58" IsVisible="False" IsHitTestVisible="False" />
           <ContentPresenter Name="PartContent" Content="{TemplateBinding Content}"
                             Padding="{TemplateBinding Padding}"
@@ -57,7 +58,7 @@
                             HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                             VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
           <Rectangle Name="PartOutline" Stroke="{DynamicResource NfcTextStrongBrush}" StrokeThickness="2"
-                     IsVisible="False" IsHitTestVisible="False" />
+                     IsVisible="False" IsHitTestVisible="False" RadiusX="999" RadiusY="999" Margin="2" />
         </Grid>
       </ControlTemplate>
     </Setter>
@@ -76,19 +77,24 @@
     <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
   </Style>
   <Style Selector="RadioButton.layoutPartBank">
-    <Setter Property="Width" Value="36" /><Setter Property="Height" Value="32" />
-    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Height" Value="32" /><Setter Property="Padding" Value="12,0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" /><Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" /><Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{DynamicResource NfcMemoryTextSecondaryBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
-  <Style Selector="RadioButton.layoutPartBank:pointerover">
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
+  <Style Selector="RadioButton.layoutPartBank:pointerover, RadioButton.layoutPartBank:pressed">
+    <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
   </Style>
   <Style Selector="RadioButton.layoutPartBank:checked">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource NfcSurfaceBrush}" />
+    <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" /><Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
+  </Style>
+  <Style Selector="RadioButton.layoutPartBank:checked /template/ Border#PartSurface">
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryPanelBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" /><Setter Property="Margin" Value="-1" />
+  </Style>
+  <Style Selector="RadioButton.layoutPartBank:focus-visible /template/ Rectangle#PartOutline">
+    <Setter Property="Stroke" Value="{DynamicResource NfcAccentBrush}" />
   </Style>
   <Style Selector="Button.layoutPartTarget:disabled, RadioButton.layoutPartBank:disabled">
     <Setter Property="Opacity" Value="0.5" />
@@ -101,10 +107,5 @@
   </Style>
   <Style Selector="Button.layoutPartTarget.selected /template/ Border#PartSurface">
     <Setter Property="BoxShadow" Value="{DynamicResource NfcWorkflowCardHoverShadow}" />
-  </Style>
-  <Style Selector="RadioButton.layoutPartBank.layoutGrouping">
-    <Setter Property="Width" Value="85" />
-    <Setter Property="MinWidth" Value="70" />
-    <Setter Property="Padding" Value="12,0" />
   </Style>
 </Styles>

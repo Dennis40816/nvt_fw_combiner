@@ -21,6 +21,12 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
         return $"{Address(start)}-{Address(endExclusive - 1)}";
     }
 
+    /// <summary>A range as the layout card draws it, with an en dash.</summary>
+    internal static string NodeRange(long start, long endExclusive)
+    {
+        return $"{Address(start)}–{Address(endExclusive - 1)}";
+    }
+
     internal static string Length(long length)
     {
         return FormattableString.Invariant($"len 0x{length:X}");
@@ -49,8 +55,18 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
         return kind == MemoryArtifactKind.Dp ? "DP BIN"
             : kind == MemoryArtifactKind.DpAb ? "DP AB"
             : kind == MemoryArtifactKind.Tp ? "TP BIN"
+            : kind == MemoryArtifactKind.TpA ? "TPA"
+            : kind == MemoryArtifactKind.TpB ? "TPB"
             : kind == MemoryArtifactKind.Ldc ? (ab ? "LDC AB" : "LDC BIN")
             : ShellTextResources.GetOutputInputLabel(input.SourceSlotId);
+    }
+
+    /// <summary>Inside one bank the shared AB display file is named after that bank; otherwise null.</summary>
+    internal static string? BankInputTitle(MemoryLayoutNode node, MemoryLayoutSnapshot layout)
+    {
+        if (node is not { Kind: MemoryLayoutNodeKind.Input, File: MemoryArtifactKind.DpAb }) { return null; }
+        int bank = layout.Banks.ToList().FindIndex(bank => node.Ranges.All(bank.Range.Contains));
+        return bank < 0 ? null : $"DP {(char)('A' + bank)}";
     }
 
     internal string Title => shell.SelectLanguage("Output layout", "輸出配置");

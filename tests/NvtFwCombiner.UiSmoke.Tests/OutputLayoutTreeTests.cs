@@ -21,9 +21,9 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Hand-built display trees exercise shared bars, rows and interaction.</summary>
 public sealed class OutputLayoutTreeTests
 {
-    /// <summary>Every visible node gets a row and a segment, including gaps.</summary>
+    /// <summary>Every node gets a bar segment; unassigned gaps have no row.</summary>
     [AvaloniaFact]
-    public void EveryVisibleLevelHasOneBarAndOneRowPerNodeIncludingGaps()
+    public void EveryVisibleLevelHasOneBarAndRowsForAssignedNodes()
     {
         using var host = new OutputLayoutTreeTestHost();
         host.Tree.OpenPath = ["dp", "initial"]; host.Layout();
@@ -31,14 +31,89 @@ public sealed class OutputLayoutTreeTests
         {
             OutputLayoutBar bar = Assert.Single(list.GetVisualChildren().SelectMany(Descendants).OfType<OutputLayoutBar>(), bar => bar.GetVisualAncestors().OfType<OutputLayoutRowList>().First() == list);
             Assert.Equal(list.Nodes.Count, bar.Children.Count);
-            Assert.Equal(list.Nodes.Count, list.GetVisualDescendants().OfType<Button>().Count(button =>
+            Assert.Equal(list.Nodes.Count(node => !node.IsHatched), list.GetVisualDescendants().OfType<Button>().Count(button =>
                 button.Classes.Contains("layoutNodeRow") && button.GetVisualAncestors().OfType<OutputLayoutRowList>().First() == list));
         }
-        Assert.Equal("Unnamed", host.Row("0.2").DataContext is OutputLayoutNodeViewModel gap ? gap.DisplayName : null);
+        // Unnamed bytes are hatched in the bar and have no row, at any level.
+        OutputLayoutNodeViewModel gap = Assert.IsType<OutputLayoutNodeViewModel>(host.Segment("0.2").DataContext);
+        Assert.True(gap.IsHatched); Assert.Equal("Unnamed", gap.DisplayName);
+        Assert.False(host.Segment("0.2").IsHitTestVisible);
+        Assert.DoesNotContain(host.Tree.GetVisualDescendants().OfType<Button>(), button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Row.0.2");
         Assert.Equal(3, host.Tree.GetVisualDescendants().OfType<OutputLayoutBar>().Count());
         static IEnumerable<Visual> Descendants(Visual visual)
         {
             return visual.GetVisualDescendants().Prepend(visual);
+        }
+    }
+
+    /// <summary>The realized shared controls use the reference dimensions instead of application defaults.</summary>
+    [AvaloniaFact]
+    public void V11RowsAndBarsKeepTheirReferenceGeometryAndTypography()
+    {
+        using var host = new OutputLayoutTreeTestHost();
+        Button row = host.Row("0");
+        Assert.Equal(52, row.Bounds.Height);
+        Assert.Equal(new Thickness(8, 0, 10, 0), row.Padding);
+        TextBlock name = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), text => text.Classes.Contains("layoutNodeName"));
+        Assert.Equal(13, name.FontSize); Assert.Equal(17, name.LineHeight);
+        Assert.Equal(FontWeight.SemiBold, name.FontWeight);
+        TextBlock length = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), text => text.Classes.Contains("layoutNodeLength"));
+        TextBlock kib = (TextBlock)((StackPanel)length.GetVisualParent()!).Children[^1];
+        Assert.Equal(length.Bounds.Right, kib.Bounds.Right);
+        TextBlock barLabel = Assert.Single(host.Segment("0").GetVisualDescendants().OfType<TextBlock>());
+        Assert.Equal(FontWeight.SemiBold, barLabel.FontWeight);
+        Border pill = Assert.Single(row.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("layoutNodePill"));
+        Assert.Equal(new Size(3, 30), pill.Bounds.Size); Assert.Equal(new CornerRadius(2), pill.CornerRadius);
+        Assert.Equal(36, host.Segment("0").Bounds.Height);
+        host.Tree.OpenPath = ["dp"]; host.Layout();
+        Assert.Equal(58, host.Row("0").Bounds.Height);
+        Assert.Equal(new Thickness(12, 0, 14, 0), host.Row("0").Padding);
+        Assert.Equal(28, host.Segment("0.0").Bounds.Height);
+        Assert.Equal(new CornerRadius(7), host.Segment("0").CornerRadius);
+        OutputLayoutBar top = host.Tree.GetVisualDescendants().OfType<OutputLayoutBar>().First();
+        Assert.Equal(36, top.Bounds.Height);
+        for (int i = 1; i < top.Children.Count; i++)
+        {
+            // The lifted segment keeps its fractional edge; its neighbour starts on the nearest pixel.
+            Assert.InRange(Math.Abs(top.Children[i].Bounds.Left - top.Children[i - 1].Bounds.Right), 0, 0.5);
+        }
+        Assert.InRange(host.Segment("0").Bounds.Height, 44.5, 45.5);
+        Border body = host.Tree.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("layoutNodeBody"));
+        Assert.Equal(new Thickness(12, 8, 8, 10), body.Padding);
+        Border frame = Assert.Single(host.Tree.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("lifted"));
+        Assert.Equal(new Thickness(-4, 7), frame.Margin);
+        Assert.Equal(new CornerRadius(10), frame.CornerRadius);
+        Assert.Equal(BoxShadows.Parse("0 8 36.4 0 #380F172A"), frame.BoxShadow);
+    }
+
+    /// <summary>Segments are rectangles; only a bar's two outer ends are rounded, at both levels.</summary>
+    [AvaloniaFact]
+    public void SegmentsRoundOnlyTheOuterCornersOfTheirBar()
+    {
+        using var host = new OutputLayoutTreeTestHost();
+        Assert.Equal([new CornerRadius(6, 0, 0, 6), default, new CornerRadius(0, 6, 6, 0)], Radii(string.Empty, 3));
+        host.Tree.OpenPath = ["dp"]; host.Layout();
+        Assert.Equal([new CornerRadius(6, 0, 0, 6), default, default, default, new CornerRadius(0, 6, 6, 0)], Radii("0.", 5));
+        CornerRadius[] Radii(string prefix, int count)
+        {
+            return [.. Enumerable.Range(0, count).Select(i => host.Segment($"{prefix}{i}").CornerRadius)];
+        }
+    }
+
+    /// <summary>The selected segment at each level carries a ring in the panel colour: white in light, the panel in dark.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SelectedSegmentsCarryAPanelColouredRingAtBothLevels(bool dark)
+    {
+        using var host = new OutputLayoutTreeTestHost(dark);
+        host.Tree.OpenPath = ["dp", "initial"]; host.Layout();
+        Assert.True(host.Window.TryFindResource("NfcMemoryPanelSurfaceBrush", host.Window.ActualThemeVariant, out object? panel));
+        foreach (string path in new[] { "0", "0.0" })
+        {
+            Border outline = Assert.Single(host.Segment(path).GetVisualDescendants().OfType<Border>(), border => border.Name == "NodeSelectionRing");
+            Assert.Equal(new Thickness(2), outline.BorderThickness);
+            Assert.Equal(((ISolidColorBrush)panel!).Color, Assert.IsType<ISolidColorBrush>(outline.BorderBrush, exactMatch: false).Color);
         }
     }
 
@@ -56,7 +131,7 @@ public sealed class OutputLayoutTreeTests
         Assert.False(model.IsHatched); Assert.Equal("DP", model.DisplayName);
         Assert.Equal("NfcMemoryDpFillBrush", model.FillBrushKey);
         Assert.Equal(2, host.Tree.GetVisualDescendants().OfType<OutputLayoutBar>().Count());
-        Assert.True(((OutputLayoutNodeViewModel)host.Row("0.0").DataContext!).IsHatched);
+        Assert.DoesNotContain(host.Tree.GetVisualDescendants().OfType<Button>(), button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Row.0.0");
     }
 
     /// <summary>Selected segments reserve label space within the card.</summary>
@@ -86,10 +161,11 @@ public sealed class OutputLayoutTreeTests
         var observed = new List<IReadOnlyList<string>>();
         using IDisposable subscription = host.Tree.GetObservable(OutputLayoutRowList.OpenPathProperty).Subscribe(new AnonymousObserver<IReadOnlyList<string>>(observed.Add));
         host.Click(host.Row("0"));
-        Rect parent = host.Row("0").Bounds;
+        double parent = host.Row("0").TranslatePoint(default, host.Window)!.Value.X + host.Row("0").Padding.Left;
         host.Click(host.Segment("0.0"));
         Assert.Equal(["dp", "initial"], host.Tree.OpenPath);
-        Assert.Equal(parent, host.Row("0").Bounds);
+        Assert.Equal(new CornerRadius(10, 10, 0, 0), host.Row("0.0").CornerRadius);
+        Assert.Equal(parent, host.Row("0").TranslatePoint(default, host.Window)!.Value.X + host.Row("0").Padding.Left);
         Border lifted = Assert.Single(host.Tree.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("lifted"));
         Assert.Equal("initial", ((OutputLayoutNodeViewModel)lifted.DataContext!).Id);
         host.Tree.Nodes = OutputLayoutTreeTestHost.Models(OutputLayoutTreeTestHost.Example(), host.Text); host.Layout();
@@ -110,7 +186,7 @@ public sealed class OutputLayoutTreeTests
         Border focus = Assert.Single(host.Row("0").GetVisualDescendants().OfType<Border>(), border => border.Name == "NodeOutline");
         Assert.NotNull(focus.BorderBrush);
         Assert.True(focus.BorderThickness.Top > 0);
-        foreach (string path in new[] { "0.0", "0.1", "0.2", "0.3", "0.4", "1", "2" })
+        foreach (string path in new[] { "0.0", "0.1", "0.3", "1", "2" })
         {
             host.Press(Key.Down, PhysicalKey.ArrowDown); Assert.True(host.Row(path).IsFocused, path);
         }
@@ -126,13 +202,13 @@ public sealed class OutputLayoutTreeTests
     public void ProblemsAccessibilityLocalizationAndHexUseSharedPresentation(bool chinese)
     {
         using var host = new OutputLayoutTreeTestHost(chinese: chinese,
-            problems: new Dictionary<string, IReadOnlyList<MemoryRegionFact>> { ["dummy"] = [new("Overlap", "0x80000")] });
-        host.Tree.OpenPath = ["dp", "dummy"]; host.Layout();
-        Assert.Contains("problem", host.Row("0.2").Classes); Assert.Contains("problem", host.Segment("0.2").Classes);
-        var model = (OutputLayoutNodeViewModel)host.Row("0.2").DataContext!;
-        Assert.Equal(chinese ? "未命名" : "Unnamed", model.DisplayName);
-        Assert.Equal(model.AccessibleName, AutomationProperties.GetName(host.Row("0.2")));
-        Assert.Equal(model.AccessibleName, AutomationProperties.GetName(host.Segment("0.2")));
+            problems: new Dictionary<string, IReadOnlyList<MemoryRegionFact>> { ["customer"] = [new("Overlap", "0x80000")] });
+        host.Tree.OpenPath = ["dp", "customer"]; host.Layout();
+        Assert.Contains("problem", host.Row("0.1").Classes); Assert.Contains("problem", host.Segment("0.1").Classes);
+        Assert.Equal(chinese ? "未命名" : "Unnamed", ((OutputLayoutNodeViewModel)host.Segment("0.2").DataContext!).DisplayName);
+        var model = (OutputLayoutNodeViewModel)host.Row("0.1").DataContext!;
+        Assert.Equal(model.AccessibleName, AutomationProperties.GetName(host.Row("0.1")));
+        Assert.Equal(model.AccessibleName, AutomationProperties.GetName(host.Segment("0.1")));
         foreach (TextBlock text in host.Tree.GetVisualDescendants().OfType<TextBlock>())
         {
             Assert.DoesNotContain("0×", text.Text ?? string.Empty);
@@ -151,13 +227,13 @@ public sealed class OutputLayoutTreeTests
             foreach (OutputLayoutNodeViewModel node in root.Children.SelectMany(child => child.Children.Prepend(child)).Prepend(root))
             {
                 problems[node.Id] = new(node.Id == "tp" ? MemoryDiagnosticSeverity.Warning :
-                    node.Id == "dummy" ? MemoryDiagnosticSeverity.Error : MemoryDiagnosticSeverity.None, []);
+                    node.Id == "customer" ? MemoryDiagnosticSeverity.Error : MemoryDiagnosticSeverity.None, []);
             }
         }
         foreach (OutputLayoutNodeViewModel root in host.Tree.Nodes) { root.ApplyProblems(problems, host.Text); }
         host.Tree.OpenPath = ["dp"]; host.Layout();
         Assert.Contains(host.Row("1").GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Warning" && text.IsEffectivelyVisible);
-        Assert.Contains(host.Row("0.2").GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Conflict" && text.IsEffectivelyVisible);
+        Assert.Contains(host.Row("0.1").GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Conflict" && text.IsEffectivelyVisible);
         Assert.Contains("problem", host.Row("0").Classes);
         Assert.Contains("problem", host.Segment("0").Classes);
     }
@@ -171,21 +247,33 @@ public sealed class OutputLayoutTreeTests
         using var host = new OutputLayoutTreeTestHost(dark, nodes: [.. OutputLayoutTreeTestHost.Example(),
             OutputLayoutTreeTestHost.Node("unassigned", MemoryLayoutNodeKind.Gap, 0x80000, 0x81000)]);
         host.Tree.OpenPath = ["dp", "customer"]; host.Layout();
-        Assert.False(((OutputLayoutNodeViewModel)host.Row("0.2").DataContext!).IsHatched);
-        Assert.Equal("Unnamed", ((OutputLayoutNodeViewModel)host.Row("0.2").DataContext!).DisplayName);
-        foreach (string path in new[] { "0.2", "0.4", "1", "2", "3" })
+        foreach (string path in new[] { "0.3", "1", "2" })
         {
             Assert.Contains("dimmed", host.Row(path).Classes);
-            Assert.Equal(0.42, host.Row(path).GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>()
-                .Single(presenter => presenter.Name == "PART_ContentPresenter").Opacity);
+            Assert.Equal(0.58, host.Row(path).GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Name == "NodeMask").Opacity);
+        }
+        // A solid segment fades its own fill, so no second layer darkens its rounded edge.
+        foreach (string path in new[] { "0.3", "1", "2" })
+        {
             Assert.Contains("dimmed", host.Segment(path).Classes);
-            Border mask = Assert.Single(host.Segment(path).GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("layoutNodeMask"));
-            Assert.True(mask.IsVisible);
-            Assert.Equal(0.58, mask.Opacity);
+            Assert.False(Mask(path).IsVisible);
+            Border fill = Assert.Single(host.Segment(path).GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("layoutNodePaint"));
+            Assert.Equal(0.42, fill.Opacity, 3);
+        }
+        foreach (string path in new[] { "0.2", "0.4", "3" })
+        {
+            Assert.True(((OutputLayoutNodeViewModel)host.Segment(path).DataContext!).IsHatched);
+            Assert.True(Mask(path).IsVisible);
+            Assert.Equal(0.58, Mask(path).Opacity);
         }
         Assert.DoesNotContain("dimmed", host.Row("0").Classes);
         Assert.DoesNotContain("dimmed", host.Row("0.1").Classes);
-        Assert.Equal(host.Tree.Nodes[0].FillBrushKey, ((OutputLayoutNodeViewModel)host.Row("0.2").DataContext!).FillBrushKey);
+        Assert.Equal(host.Tree.Nodes[0].FillBrushKey, ((OutputLayoutNodeViewModel)host.Segment("0.2").DataContext!).FillBrushKey);
+        Border Mask(string path)
+        {
+            return Assert.Single(host.Segment(path).GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("layoutNodeMask"));
+        }
     }
 
     /// <summary>Compact sizes distinguish exact values, rounded KiB and bytes.</summary>
@@ -198,9 +286,9 @@ public sealed class OutputLayoutTreeTests
         Assert.Equal(expected, OutputLayoutPanelText.KiB(bytes));
     }
 
-    /// <summary>Unselected tiny labels disappear; selecting a gap still lifts and outlines it.</summary>
+    /// <summary>Unselected tiny labels disappear; an unassigned gap is neither focusable nor clickable.</summary>
     [AvaloniaFact]
-    public void TinyLabelsHideAndSelectedGapsLiftWithoutLosingTheirRing()
+    public void TinyLabelsHideAndUnassignedGapsStayNonInteractive()
     {
         using var host = new OutputLayoutTreeTestHost(nodes:
             [OutputLayoutTreeTestHost.Node("small", MemoryLayoutNodeKind.Region, 0, 1, name: "Named content"),
@@ -208,9 +296,10 @@ public sealed class OutputLayoutTreeTests
         TextBlock label = Assert.Single(host.Segment("0").GetVisualDescendants().OfType<TextBlock>());
         Assert.Equal(0, label.Opacity);
         host.Click(host.Segment("1"));
-        Assert.Contains("selected", host.Segment("1").Classes);
-        Assert.True(host.Segment("1").Bounds.Height > host.Segment("0").Bounds.Height);
-        Assert.Equal("Unassigned", ((OutputLayoutNodeViewModel)host.Row("1").DataContext!).DisplayName);
+        Assert.Empty(host.Tree.OpenPath);
+        Assert.False(host.Segment("1").Focusable);
+        Assert.False(host.Segment("1").IsHitTestVisible);
+        Assert.DoesNotContain(host.Tree.GetVisualDescendants().OfType<Button>(), button => AutomationProperties.GetAutomationId(button) == "OutputLayout.Row.1");
     }
 
     /// <summary>Leaving the tree keeps the clicked path; Escape closes one level and then bubbles.</summary>
@@ -423,11 +512,11 @@ public sealed class OutputLayoutTreeTests
             OutputLayoutTreeTestHost.Node("tp", MemoryLayoutNodeKind.Input, 1600, 2000, MemoryArtifactKind.Tp)]);
         OutputLayoutBar bar = Assert.Single(host.Tree.GetVisualDescendants().OfType<OutputLayoutBar>());
         Control first = bar.Children[0];
-        Assert.InRange(Math.Abs(first.Bounds.Width + first.Margin.Right - (2 + ((bar.Bounds.Width - 4) / 3))), 0, 0.01);
+        Assert.Equal(Math.Round(1 + ((bar.Bounds.Width - 1) / 3)), first.Bounds.Width);
         host.Click(host.Row("0"));
         Assert.Equal([new Domain.Composition.ByteRange(0, 100), new(1500, 100)], root.Ranges);
-        Assert.Contains(host.Tree.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "0x00000-0x00063");
-        Assert.Contains(host.Tree.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "0x005DC-0x0063F");
+        Assert.Contains(host.Tree.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "0x00000–0x00063");
+        Assert.Contains(host.Tree.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "0x005DC–0x0063F");
     }
 
     /// <summary>Region names and source identities are separate facts in a leaf disclosure.</summary>
@@ -438,7 +527,7 @@ public sealed class OutputLayoutTreeTests
         host.Click(host.Row("0")); host.Click(host.Row("0.1"));
         OutputLayoutNodeViewModel customer = Assert.IsType<OutputLayoutNodeViewModel>(host.Row("0.1").DataContext);
         Assert.Equal("Customer Info", customer.DisplayName);
-        Assert.Equal("0x37000-0x37FFF", customer.AddressText);
+        Assert.Equal("0x37000–0x37FFF", customer.AddressText);
         Assert.Equal([new MemoryRegionFact("From", "DP"), new("Bytes", "4,096")], customer.Facts);
         Assert.Contains(host.Tree.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "4,096");
         Assert.DoesNotContain(customer.Facts, fact => fact.Label == "Path");

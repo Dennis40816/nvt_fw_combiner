@@ -3,8 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Markup.Xaml.Styling;
-using NvtFwCombiner.Application.MemoryLayout;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -20,6 +18,7 @@ internal sealed class OutputLayoutBar : Panel
     {
         Nodes = nodes;
         _height = indexPath.Length == 0 ? 36 : 28;
+        ClipToBounds = false;
         Classes.Add("layoutNodeBar");
         Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://NvtFwCombiner.Presentation.Avalonia/"))
         { Source = new Uri("avares://NvtFwCombiner.Presentation.Avalonia/Resources/MainWindowSharedTemplates.axaml") });
@@ -41,24 +40,35 @@ internal sealed class OutputLayoutBar : Panel
             var content = new Border
             {
                 ClipToBounds = true,
+                CornerRadius = selected ? new CornerRadius(7) : nodes.Count == 1 ? new CornerRadius(6) :
+                    i == 0 ? new CornerRadius(6, 0, 0, 6) : i == nodes.Count - 1 ? new CornerRadius(0, 6, 6, 0) : default,
+                BorderThickness = new Thickness(0, 0, !selected && i < nodes.Count - 1 ? 1 : 0, 0),
                 Child = new Panel { Children = { Paint(node), mask, label, new RangeMarkers(node, issues) } },
             };
-            OutputLayoutVisuals.Resource(content, Border.CornerRadiusProperty, "NfcCompactCornerRadius");
+            OutputLayoutVisuals.Resource(content, Border.BorderBrushProperty, "NfcMemoryPanelSurfaceBrush");
             var button = new Button
             {
                 Classes = { "layoutNodeSegment" },
                 Content = content,
+                Background = Brushes.Transparent,
                 DataContext = node,
-                Focusable = false
+                Focusable = !node.IsHatched,
+                IsHitTestVisible = !node.IsHatched,
+                CornerRadius = content.CornerRadius,
+                ZIndex = selected ? 2 : 0,
+                // The lifted segment is 1.24 times its bar, so its top and bottom edges fall between pixels.
+                UseLayoutRounding = !selected,
             };
-            OutputLayoutVisuals.Resource(button, Button.BackgroundProperty, node.IsHatched ? "NfcMemoryTrackBrush" : node.FillBrushKey);
-            mask.IsVisible = selectedIndex >= 0 && !selected;
-            if (mask.IsVisible) { OutputLayoutVisuals.Resource(label, TextBlock.ForegroundProperty, "NfcTextStrongBrush"); }
+            bool dimmed = selectedIndex >= 0 && !selected && !node.HasProblem;
+            // A solid segment dims its own fill; only the hatch needs a mask on top.
+            mask.IsVisible = dimmed && node.IsHatched;
+            if (dimmed) { OutputLayoutVisuals.Resource(label, TextBlock.ForegroundProperty, "NfcTextStrongBrush"); }
             button.Classes.Set("selected", selected);
             button.Classes.Set("problem", node.HasProblem);
-            button.Classes.Set("dimmed", selectedIndex >= 0 && !selected);
+            button.Classes.Set("dimmed", dimmed);
+            button.Classes.Set("solid", !node.IsHatched);
             OutputLayoutVisuals.Name(button, node.AccessibleName, $"OutputLayout.Segment.{indexPath}{i}");
-            button.Click += (_, _) => toggle(index);
+            if (!node.IsHatched) { button.Click += (_, _) => toggle(index); }
             Children.Add(button);
             _segments.Add((button, label, selected));
         }
@@ -75,7 +85,8 @@ internal sealed class OutputLayoutBar : Panel
         if (node.IsHatched)
         {
             var hatch = new Border();
-            OutputLayoutVisuals.Resource(hatch, Border.BackgroundProperty, "KeptDiagonalStripeBrush");
+            OutputLayoutVisuals.Resource(hatch, Border.BackgroundProperty, "NfcKeptStripeBrush");
+            OutputLayoutVisuals.Resource(hatch, Visual.OpacityMaskProperty, "LayoutUnnamedHatchMask");
             panel.Children.Add(hatch);
         }
         else if (node.ShadeOpacity > 0)
@@ -87,7 +98,7 @@ internal sealed class OutputLayoutBar : Panel
         return panel;
     }
 
-    /// <summary>Marks the node's end flags and the output ranges of the selected issue.</summary>
+    /// <summary>Marks only the output ranges of the selected issue.</summary>
     private sealed class RangeMarkers : Panel
     {
         private readonly OutputLayoutNodeViewModel _node;
@@ -96,20 +107,6 @@ internal sealed class OutputLayoutBar : Panel
         {
             _node = node;
             IsHitTestVisible = false;
-            foreach (MemoryLayoutEndFlag flag in node.Node.EndFlags)
-            {
-                global::Avalonia.Controls.Shapes.Rectangle marker = new()
-                {
-                    DataContext = flag,
-                    StrokeThickness = 1.5,
-                    Classes = { "layoutEndFlagMarker" },
-                };
-                string brush = flag.IsMismatch ? "NfcWarningAccentStrongBrush" : "NfcTextStrongBrush";
-                OutputLayoutVisuals.Resource(marker, global::Avalonia.Controls.Shapes.Shape.StrokeProperty, brush);
-                if (flag.IsPending || flag.IsExpected) { marker.StrokeDashArray = [2, 2]; }
-                else { OutputLayoutVisuals.Resource(marker, global::Avalonia.Controls.Shapes.Shape.FillProperty, brush); }
-                Children.Add(marker);
-            }
             foreach (OutputLayoutDisplayRange issue in issues.Where(issue => node.Intersects([issue])))
             {
                 var marker = new Border
@@ -138,15 +135,7 @@ internal sealed class OutputLayoutBar : Panel
                     double left = X(issue.Start, finalSize.Width);
                     double markWidth = Math.Min(finalSize.Width, Math.Max(3, X(issue.EndExclusive, finalSize.Width) - left));
                     marker.Arrange(new Rect(Math.Min(left, finalSize.Width - markWidth), 0, markWidth, finalSize.Height));
-                    continue;
                 }
-                MemoryLayoutEndFlag flag = (MemoryLayoutEndFlag)marker.DataContext!;
-                ByteRange range = flag.OutputRange.Range;
-                double position = flag.IsPending ? range.Start : flag.IsExpected ? flag.ExpectedMarker!.Value : flag.Marker!.Value;
-                double x = X(position, finalSize.Width);
-                double width = flag.IsPending ? Math.Max(2, finalSize.Width * range.Length / _node.Length) : 2;
-                marker.Arrange(new Rect(Math.Clamp(x, 0, Math.Max(0, finalSize.Width - width)), 2,
-                    Math.Min(width, finalSize.Width), Math.Max(0, finalSize.Height - 4)));
             }
             return finalSize;
         }
@@ -154,9 +143,8 @@ internal sealed class OutputLayoutBar : Panel
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        double height = Math.Ceiling(_height * 1.24) + 2;
-        foreach ((Button Button, TextBlock Label, bool Selected) segment in _segments) { segment.Button.Measure(new Size(double.PositiveInfinity, height)); }
-        return new Size(double.IsFinite(availableSize.Width) ? availableSize.Width : 400, height);
+        foreach ((Button Button, TextBlock Label, bool Selected) segment in _segments) { segment.Button.Measure(new Size(double.PositiveInfinity, _height)); }
+        return new Size(double.IsFinite(availableSize.Width) ? availableSize.Width : 400, _height);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -165,18 +153,37 @@ internal sealed class OutputLayoutBar : Panel
         double width = finalSize.Width;
         double minimum = Math.Min(2, width / Nodes.Count);
         double[] floors = [.. _segments.Select(segment => segment.Selected
-            ? Math.Min(segment.Label.DesiredSize.Width + 18, Math.Max(minimum, width - (minimum * (Nodes.Count - 1)))) : minimum)];
-        double extra = Math.Max(0, width - floors.Sum());
+            ? Math.Min(segment.Label.TextLayout.WidthIncludingTrailingWhitespace + 18, Math.Max(minimum, width - (minimum * (Nodes.Count - 1)))) : minimum)];
         double total = Nodes.Sum(node => (double)node.Length);
+        double[] weights = [.. Nodes.Select(node => Math.Max(node.Length / total, _height == 36 ? 0.17 : 0))];
+        // A segment keeps its padding (selected) or its divider before it takes a share of the rest.
+        double[] bases = [.. _segments.Select((segment, i) => segment.Selected ? 18d : i < Nodes.Count - 1 ? 1 : 0)];
+        double[] sizes = new double[Nodes.Count];
+        var remaining = Enumerable.Range(0, Nodes.Count).ToList();
+        double available = width - bases.Sum();
+        while (remaining.Count > 0)
+        {
+            double weight = remaining.Sum(i => weights[i]);
+            int[] constrained = [.. remaining.Where(i => bases[i] + (available * weights[i] / weight) < floors[i])];
+            if (constrained.Length == 0)
+            {
+                foreach (int i in remaining) { sizes[i] = bases[i] + (available * weights[i] / weight); }
+                break;
+            }
+            foreach (int i in constrained) { sizes[i] = floors[i]; available -= sizes[i] - bases[i]; _ = remaining.Remove(i); }
+        }
         double x = 0;
         for (int i = 0; i < Nodes.Count; i++)
         {
             (Button Button, TextBlock Label, bool Selected) segment = _segments[i];
-            double size = floors[i] + (extra * Nodes[i].Length / total);
-            segment.Label.Opacity = segment.Label.DesiredSize.Width + 12 <= size
+            double size = sizes[i];
+            segment.Label.Opacity = segment.Label.DesiredSize.Width + 6 <= size
                 ? segment.Button.Classes.Contains("dimmed") ? 0.72 : 1 : 0;
             double height = segment.Selected ? _height * 1.24 : _height;
-            segment.Button.Arrange(new Rect(x, (finalSize.Height - height) / 2, size, height));
+            // Unselected edges snap to pixels, halves upward, as the browser snaps the reference.
+            double left = segment.Selected ? x : Math.Round(x, MidpointRounding.AwayFromZero);
+            double right = segment.Selected ? x + size : Math.Round(x + size, MidpointRounding.AwayFromZero);
+            segment.Button.Arrange(new Rect(left, (finalSize.Height - height) / 2, right - left, height));
             x += size;
         }
         return finalSize;

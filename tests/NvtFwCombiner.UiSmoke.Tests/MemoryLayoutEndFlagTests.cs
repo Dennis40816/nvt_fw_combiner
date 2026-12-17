@@ -1,13 +1,11 @@
 using System.Text.Json;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Shapes;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Presentation.Avalonia;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -17,7 +15,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Real TP observations reach the shared two-level rows and bars.</summary>
 public sealed class MemoryLayoutEndFlagTests
 {
-    /// <summary>The four states retain their localized facts, marker geometry and accessibility.</summary>
+    /// <summary>The four states retain their localized facts and accessibility.</summary>
     [AvaloniaTheory]
     [InlineData(1, false)]
     [InlineData(2, false)]
@@ -27,7 +25,7 @@ public sealed class MemoryLayoutEndFlagTests
     [InlineData(2, true)]
     [InlineData(3, true)]
     [InlineData(4, true)]
-    public async Task FourStatesAnnotateExistingNodesAndBars(int state, bool darkChinese)
+    public async Task FourStatesRemainFactsOnExistingExpandedRows(int state, bool darkChinese)
     {
         using TempWorkspace workspace = TempWorkspace.Create("layout-end-flag");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
@@ -81,9 +79,16 @@ public sealed class MemoryLayoutEndFlagTests
         tree.OpenPath = root == attached ? [root.Id] : [root.Id, attached.Id];
         host.Render();
         Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == text);
-        Assert.Contains(host.Panel.GetVisualDescendants().OfType<Button>(), button =>
-            ReferenceEquals(button.DataContext, attached) && (AutomationProperties.GetName(button) ?? string.Empty).Contains(text, StringComparison.Ordinal));
-        AssertMarkers(host.Panel, attached);
+        if (!attached.IsHatched)
+        {
+            Assert.Contains(host.Panel.GetVisualDescendants().OfType<Button>(), button =>
+                ReferenceEquals(button.DataContext, attached) && (AutomationProperties.GetName(button) ?? string.Empty).Contains(text, StringComparison.Ordinal));
+        }
+        else
+        {
+            Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<Button>(), button =>
+                button.Classes.Contains("layoutNodeRow") && ReferenceEquals(button.DataContext, attached));
+        }
         Assert.Equal(errors, host.Model.ErrorCount);
         Assert.Equal(warnings, host.Model.WarningCount);
         Assert.Equal(ready, host.Shell.Merge.CanBuildMerge);
@@ -106,24 +111,8 @@ public sealed class MemoryLayoutEndFlagTests
             OutputLayoutNodeViewModel root = host.Model.Nodes.Single(root => root == node || root.Children.Contains(node));
             host.Panel.FindControl<OutputLayoutRowList>("LayoutTree")!.OpenPath = root == node ? [root.Id] : [root.Id, node.Id];
             host.Render();
-            AssertMarkers(host.Panel, node);
             Assert.Contains(OutputLayoutPanelText.Address(flag.Marker!.Value), node.AccessibleName);
         }
-    }
-
-    /// <summary>A discontiguous node places its annotation in concatenated range coordinates.</summary>
-    [AvaloniaFact]
-    public void MarkerUsesItsPositionInsideTheNodeSegment()
-    {
-        MemoryLayoutEndFlag flag = new("tp", new("flash", new(220, 10)), 228, 228, false, false);
-        MemoryLayoutNode node = new("tp", MemoryLayoutNodeKind.Input, "flash", [new(0, 100), new(200, 100)],
-            MemoryArtifactKind.Tp, "tp", null, null, [], endFlags: [flag]);
-        using OutputLayoutTreeTestHost host = new(nodes: [node]);
-        OutputLayoutNodeViewModel model = Assert.Single(host.Tree.Nodes);
-        AssertMarkers(host.Window, model);
-        host.Click(host.Row("0"));
-        Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(), text =>
-            text.Text == model.Facts[^1].Value);
     }
 
     /// <summary>Reference inspection retains independent bank facts even outside the published replacement tree.</summary>
@@ -176,7 +165,6 @@ public sealed class MemoryLayoutEndFlagTests
         OutputLayoutNodeViewModel root = host.Model.Nodes.Single(root => root == node || root.Children.Contains(node));
         host.Panel.FindControl<OutputLayoutRowList>("LayoutTree")!.OpenPath = root == node ? [root.Id] : [root.Id, node.Id];
         host.Render();
-        AssertMarkers(host.Panel, node);
         Assert.Contains("source file position", node.AccessibleName);
 
         string Input(string id)
@@ -186,25 +174,4 @@ public sealed class MemoryLayoutEndFlagTests
         }
     }
 
-    private static void AssertMarkers(Control panel, OutputLayoutNodeViewModel node)
-    {
-        Rectangle[] markers = [.. panel.GetVisualDescendants().OfType<Rectangle>().Where(marker =>
-            marker.Classes.Contains("layoutEndFlagMarker") && node.Node.EndFlags.Contains((MemoryLayoutEndFlag)marker.DataContext!))];
-        Assert.Equal(node.Node.EndFlags.Count, markers.Length);
-        foreach (Rectangle marker in markers)
-        {
-            MemoryLayoutEndFlag flag = (MemoryLayoutEndFlag)marker.DataContext!;
-            Assert.NotNull(marker.Stroke);
-            Assert.Equal(flag.IsPending || flag.IsExpected, marker.StrokeDashArray is { Count: > 0 });
-            Assert.Equal(flag.IsPending || flag.IsExpected, marker.Fill is null);
-            double position = flag.IsPending ? flag.OutputRange.Range.Start : flag.IsExpected ? flag.ExpectedMarker!.Value : flag.Marker!.Value;
-            long preceding = node.Node.Ranges.TakeWhile(range => !range.Contains(flag.OutputRange.Range)).Sum(range => range.Length);
-            ByteRange containing = node.Node.Ranges.Single(range => range.Contains(flag.OutputRange.Range));
-            double width = marker.GetVisualParent()!.Bounds.Width;
-            double expected = Math.Clamp(width * (preceding + position - containing.Start) / node.Length, 0, Math.Max(0, width - marker.Bounds.Width));
-            Assert.InRange(Math.Abs(expected - marker.Bounds.X), 0, 0.5);
-            Assert.True(marker.Bounds.Width >= 2);
-            if (flag.IsMismatch) { Assert.True(node.HasWarning); Assert.NotEmpty(node.ProblemLabel); }
-        }
-    }
 }

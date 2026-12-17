@@ -114,7 +114,7 @@ internal sealed class FirmwareCardDisplay(FirmwareSlotViewModel? slot, GeneralMe
     public string? FilePath => slot?.FilePath ?? source?.FilePath;
     public string DisplayNameWithSelectionContext => slot?.DisplayNameWithSelectionContext ?? source?.DisplayName ?? string.Empty;
     public string DisplayDetail => slot?.DisplayDetail ?? source?.DisplayDetail ?? string.Empty;
-    public string EmptyName => slot?.DisplayName ?? Text.EmptyFile;
+    public string EmptyName => slot?.DisplayName ?? source?.SlotName ?? Text.EmptyFile;
     public bool IsRequirementLabelVisible => slot is not { UsesOptionalFrame: true, IsOptional: true } &&
         slot?.IsRequirementLabelVisible == true;
     public bool HasFirmwareFacts => slot?.HasFirmwareFacts == true;

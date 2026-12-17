@@ -134,14 +134,22 @@
   </Border>
 </DataTemplate>
 
+<!-- Output layout: unnamed bytes, 1 px lines every 6 px running from top left to bottom right.
+     A repeating gradient samples every pixel; a tiled drawing rounds its tile and shows seams. -->
+<LinearGradientBrush x:Key="LayoutUnnamedHatchMask" SpreadMethod="Repeat" StartPoint="0,28" EndPoint="4.242641,23.757359">
+  <GradientStop Offset="0" Color="Black" />
+  <GradientStop Offset="0.166667" Color="Black" />
+  <GradientStop Offset="0.166667" Color="Transparent" />
+  <GradientStop Offset="1" Color="Transparent" />
+</LinearGradientBrush>
 <DrawingBrush
     x:Key="KeptDiagonalStripeBrush"
-    DestinationRect="0,0,10,10"
-    SourceRect="0,0,10,10"
+    DestinationRect="0,0,8.485281,8.485281"
+    SourceRect="0,0,8.485281,8.485281"
     Stretch="None"
     TileMode="Tile">
   <DrawingBrush.Drawing>
-    <GeometryDrawing Geometry="M -2,10 L 10,-2">
+    <GeometryDrawing Geometry="M -1,9.485281 L 9.485281,-1">
       <GeometryDrawing.Pen>
         <Pen Brush="{DynamicResource NfcKeptStripeBrush}" Thickness="1" />
       </GeometryDrawing.Pen>

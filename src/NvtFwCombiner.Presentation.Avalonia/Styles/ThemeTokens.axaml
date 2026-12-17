@@ -23,6 +23,12 @@
       <SolidColorBrush x:Key="NfcAccentBrush" Color="#2563EB" />
       <SolidColorBrush x:Key="NfcAccentStrongBrush" Color="#1D4ED8" />
       <SolidColorBrush x:Key="NfcAccentSurfaceBrush" Color="#EAF3FF" />
+      <SolidColorBrush x:Key="NfcTextActionRestBrush" Color="#00EAF3FF" />
+      <SolidColorBrush x:Key="NfcTextActionNeutralRestBrush" Color="#00F1F5F9" />
+      <SolidColorBrush x:Key="NfcTextActionDangerRestBrush" Color="#00FFF1F2" />
+      <SolidColorBrush x:Key="NfcTextActionPressedBrush" Color="#DBEAFE" />
+      <SolidColorBrush x:Key="NfcTextActionNeutralPressedBrush" Color="#E2E8F0" />
+      <SolidColorBrush x:Key="NfcTextActionDangerPressedBrush" Color="#FFE4E6" />
       <SolidColorBrush x:Key="NfcAccentSurfaceSubtleBrush" Color="#EFF6FF" />
       <SolidColorBrush x:Key="NfcAccentBorderBrush" Color="#93C5FD" />
       <SolidColorBrush x:Key="NfcAccentBorderStrongBrush" Color="#60A5FA" />
@@ -77,7 +83,6 @@
       <SolidColorBrush x:Key="NfcMemoryPanelSurfaceBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="NfcMemoryPanelBorderBrush" Color="#D8E0EC" />
       <SolidColorBrush x:Key="NfcMemoryTextSecondaryBrush" Color="#58708F" />
-      <SolidColorBrush x:Key="NfcMemoryAddressBorderBrush" Color="#CCD7E5" />
       <SolidColorBrush x:Key="NfcMemoryDividerBrush" Color="#E4E9F1" />
       <SolidColorBrush x:Key="NfcMemoryInteractionSurfaceBrush" Color="#EEF5FF" />
       <SolidColorBrush x:Key="NfcMemoryNeutralFillBrush" Color="#94A3B8" />
@@ -123,6 +128,12 @@
       <SolidColorBrush x:Key="NfcAccentBrush" Color="#60A5FA" />
       <SolidColorBrush x:Key="NfcAccentStrongBrush" Color="#93C5FD" />
       <SolidColorBrush x:Key="NfcAccentSurfaceBrush" Color="#172554" />
+      <SolidColorBrush x:Key="NfcTextActionRestBrush" Color="#00172554" />
+      <SolidColorBrush x:Key="NfcTextActionNeutralRestBrush" Color="#001E293B" />
+      <SolidColorBrush x:Key="NfcTextActionDangerRestBrush" Color="#004C101A" />
+      <SolidColorBrush x:Key="NfcTextActionPressedBrush" Color="#101B40" />
+      <SolidColorBrush x:Key="NfcTextActionNeutralPressedBrush" Color="#162033" />
+      <SolidColorBrush x:Key="NfcTextActionDangerPressedBrush" Color="#390B13" />
       <SolidColorBrush x:Key="NfcAccentSurfaceSubtleBrush" Color="#13213A" />
       <SolidColorBrush x:Key="NfcAccentBorderBrush" Color="#2563EB" />
       <SolidColorBrush x:Key="NfcAccentBorderStrongBrush" Color="#60A5FA" />
@@ -177,7 +188,6 @@
       <SolidColorBrush x:Key="NfcMemoryPanelSurfaceBrush" Color="#101827" />
       <SolidColorBrush x:Key="NfcMemoryPanelBorderBrush" Color="#2B3A50" />
       <SolidColorBrush x:Key="NfcMemoryTextSecondaryBrush" Color="#A8BDD8" />
-      <SolidColorBrush x:Key="NfcMemoryAddressBorderBrush" Color="#34465F" />
       <SolidColorBrush x:Key="NfcMemoryDividerBrush" Color="#27364A" />
       <SolidColorBrush x:Key="NfcMemoryInteractionSurfaceBrush" Color="#1B3150" />
       <SolidColorBrush x:Key="NfcMemoryNeutralFillBrush" Color="#64748B" />
@@ -226,6 +236,7 @@
   <x:Double x:Key="NfcFontSize13">13</x:Double>
   <x:Double x:Key="NfcFontSize14">14</x:Double>
   <x:Double x:Key="NfcFontSize16">16</x:Double>
+  <FontFamily x:Key="NfcOutputLayoutFontFamily">Segoe UI, fonts:Inter#Inter, Microsoft JhengHei UI, Noto Sans CJK TC, Noto Sans TC</FontFamily>
   <FontFamily x:Key="NfcUiFontFamily">fonts:Inter#Inter, Microsoft JhengHei UI, Noto Sans CJK TC, Noto Sans TC, Segoe UI</FontFamily>
   <FontFamily x:Key="NfcTechnicalFontFamily">Cascadia Mono, Consolas</FontFamily>
 </ResourceDictionary>

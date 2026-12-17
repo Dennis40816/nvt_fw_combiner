@@ -6,7 +6,6 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
-using Path = Avalonia.Controls.Shapes.Path;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
@@ -54,16 +53,16 @@ internal static class OutputLayoutVisuals
         return new() { Text = value, Classes = { role }, TextWrapping = TextWrapping.Wrap };
     }
 
-    internal static Path Chevron()
+    internal static TextBlock Chevron()
     {
         return new()
         {
-            Classes = { "outputLayoutChevron" },
-            Width = 16,
-            Height = 16,
+            Classes = { "layoutNodeChevron" },
+            Text = "›",
+            Width = 12,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Data = Geometry.Parse("M 6,3 L 11,8 L 6,13"),
+            TextAlignment = TextAlignment.Center,
         };
     }
 

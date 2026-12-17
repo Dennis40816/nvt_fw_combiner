@@ -120,7 +120,7 @@ public sealed partial class XamlControlStyleContractTests
         {
             string[] classes = ((string?)action.Attribute("Classes") ?? string.Empty)
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            Assert.Contains("secondary", classes);
+            Assert.Contains(classes.Contains("textAction") ? "neutral" : "secondary", classes);
             Assert.DoesNotContain("primary", classes);
         });
         Assert.Contains(
@@ -166,6 +166,7 @@ public sealed partial class XamlControlStyleContractTests
         string[] ownedRoles =
         [
             "semanticAction",
+            "textAction",
             "command",
             "fileRevealAction",
             "railAction",

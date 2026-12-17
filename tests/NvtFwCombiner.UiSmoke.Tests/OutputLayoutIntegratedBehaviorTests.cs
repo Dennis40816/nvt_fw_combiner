@@ -184,7 +184,11 @@ public sealed class OutputLayoutIntegratedBehaviorTests
             dp.Children.Select(node => node.Node.Declaration!.RegionId));
         Assert.Equal(2, host.Model.BankNodes.Count);
         Assert.Equal(["Bank A", "Bank B"], host.Model.BankNodes.Select(node => node.DisplayName));
-        Assert.All(host.Model.BankNodes.SelectMany(node => node.Children), node => Assert.Empty(node.Children));
+        // Each bank keeps the regions of a file that fall inside it, and names the shared DP file after itself.
+        OutputLayoutNodeViewModel[] dpInBanks = [.. host.Model.BankNodes.Select(bank => Assert.Single(bank.Children, file => file.Node.File == MemoryArtifactKind.DpAb))];
+        Assert.Equal(["DP A", "DP B"], dpInBanks.Select(node => node.DisplayName));
+        Assert.Equal(dp.Children.Select(node => node.Node.Declaration!.RegionId),
+            dpInBanks.SelectMany(file => file.Children).Where(node => node.Node.Kind == MemoryLayoutNodeKind.Region).Select(node => node.Node.Declaration!.RegionId));
         Assert.Equal(host.Model.Nodes.Sum(node => node.Length), host.Model.BankNodes.Sum(node => node.Length));
         tree.OpenPath = [tree.Nodes[0].Id]; host.Render();
         OutputLayoutBankSwitch selector = Assert.Single(host.Panel.GetVisualDescendants().OfType<OutputLayoutBankSwitch>());
@@ -193,7 +197,7 @@ public sealed class OutputLayoutIntegratedBehaviorTests
         host.Press(PhysicalKey.ArrowRight);
         Assert.Empty(tree.OpenPath);
         Assert.All(tree.Nodes, node => Assert.Equal(MemoryLayoutNodeKind.Bank, node.Node.Kind));
-        Assert.All(tree.Nodes.SelectMany(node => node.Children), node => Assert.Empty(node.Children));
+        Assert.Contains(tree.Nodes[0].Children, node => node.DisplayName == "DP A");
     }
 
     /// <summary>AB rows and segments select the same stable file; issue ranges still navigate after resizing.</summary>
@@ -296,11 +300,11 @@ public sealed class OutputLayoutIntegratedBehaviorTests
         {
             Assert.True(source.HasProblem);
             Assert.NotEqual(sources[0].FillBrushKey, sources[1].FillBrushKey);
-            Assert.Contains(source.Problems, fact => fact.Label == "Overlap" && fact.Value == "0x08000-0x0FFFF · 32 KiB");
+            Assert.Contains(source.Problems, fact => fact.Label == "Overlap" && fact.Value == "0x08000–0x0FFFF · 32 KiB");
             Assert.Contains(source.Problems, fact => fact.Label == "With" && fact.Value.Contains("Source", StringComparison.Ordinal));
         });
         TextBlock problemText = Assert.Single(host.Panel.FindControl<StackPanel>("LayoutProblems")!.GetVisualDescendants()
-            .OfType<TextBlock>(), text => text.Text?.Contains("0x08000-0x0FFFF", StringComparison.Ordinal) == true);
+            .OfType<TextBlock>(), text => text.Text?.Contains("0x08000–0x0FFFF", StringComparison.Ordinal) == true);
         Assert.Equal(FontFeatureCollection.Parse("-calt,-liga"), problemText.FontFeatures);
         Button problem = Assert.Single(host.Panel.FindControl<StackPanel>("LayoutProblems")!.Children.OfType<Button>());
         problem.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); host.Render();

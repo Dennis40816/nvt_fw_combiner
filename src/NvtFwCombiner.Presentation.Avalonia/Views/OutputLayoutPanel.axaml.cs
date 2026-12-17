@@ -62,6 +62,7 @@ public sealed partial class OutputLayoutPanel : UserControl
     {
         ArgumentNullException.ThrowIfNull(change);
         base.OnPropertyChanged(change);
+        Classes.Set("reducedMotion", ReducedMotion);
         if (_presenter is null) { return; }
         if (change.Property == ModelProperty || change.Property == LabelsProperty)
         {

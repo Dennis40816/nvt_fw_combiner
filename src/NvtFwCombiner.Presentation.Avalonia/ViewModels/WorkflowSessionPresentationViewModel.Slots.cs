@@ -122,7 +122,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         _stateBindings.RefreshCommandState();
     }
 
-    /// <summary>Clears one selected fixed-workflow slot without mutating its source file.</summary>
+    /// <summary>Clears one selected slot without mutating its source file.</summary>
     public Task ClearSlotFileAsync(
         string slotId,
         CancellationToken cancellationToken = default)
@@ -130,6 +130,13 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         ArgumentException.ThrowIfNullOrWhiteSpace(slotId);
         if (!IsWorkflowLoaded || ActiveInspectionContext is not { } context)
         {
+            return Task.CompletedTask;
+        }
+
+        if (context.IsGeneralMerge &&
+            FindPickerSelectionTarget(context, slotId) is GeneralMergeMappingViewModel { SlotName: not null } mapping)
+        {
+            mapping.FilePath = null;
             return Task.CompletedTask;
         }
 

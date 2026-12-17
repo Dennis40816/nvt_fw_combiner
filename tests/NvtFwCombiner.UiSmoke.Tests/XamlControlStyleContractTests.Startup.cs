@@ -187,10 +187,10 @@ public sealed partial class XamlControlStyleContractTests
             "Button.secondary:disabled /template/ ContentPresenter#PART_ContentPresenter");
         string dangerHover = ExtractStyle(
             buttonStyles,
-            "Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter");
+            "Button.danger:pointerover:not(.textAction) /template/ ContentPresenter#PART_ContentPresenter");
         string dangerPressed = ExtractStyle(
             buttonStyles,
-            "Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter");
+            "Button.danger:pressed:not(.textAction) /template/ ContentPresenter#PART_ContentPresenter");
         string navigation = ExtractStyle(windowStyles, "ToggleButton.nav");
         string navigationPresenter = ExtractStyle(
             windowStyles,
@@ -346,7 +346,8 @@ public sealed partial class XamlControlStyleContractTests
                 .SelectMany(document => document.Descendants())
                 .Where(element => ((string?)element.Attribute("Classes") ?? string.Empty)
                     .Contains("danger", StringComparison.Ordinal)),
-            button => Assert.Contains("semanticAction", (string?)button.Attribute("Classes")));
+            button => Assert.Contains(((string)button.Attribute("Classes")!).Split(' '),
+                role => role is "semanticAction" or "textAction"));
         Assert.Contains("FocusAdorner\" Value=\"{x:Null}\"", navigation, StringComparison.Ordinal);
         Assert.Contains("CornerRadius\" Value=\"0\"", navigationPresenter, StringComparison.Ordinal);
         // The ContentPresenter never carries a BorderThickness: giving it one (even bottom-only) makes
@@ -425,14 +426,15 @@ public sealed partial class XamlControlStyleContractTests
         string[] semanticRoles = ["secondary", "danger", "action", "primary", "iconButton"];
         foreach (string role in semanticRoles)
         {
+            string scope = role == "danger" ? ":not(.textAction)" : string.Empty;
             _ = ExtractStyle(
                 buttonStyles,
-                $"Button.{role}:pointerover /template/ ContentPresenter#PART_ContentPresenter");
+                $"Button.{role}:pointerover{scope} /template/ ContentPresenter#PART_ContentPresenter");
             _ = ExtractStyle(
                 buttonStyles,
-                $"Button.{role}:pressed /template/ ContentPresenter#PART_ContentPresenter");
+                $"Button.{role}:pressed{scope} /template/ ContentPresenter#PART_ContentPresenter");
             Assert.Contains(
-                $"Button.{role}:disabled /template/ ContentPresenter#PART_ContentPresenter",
+                $"Button.{role}:disabled{scope} /template/ ContentPresenter#PART_ContentPresenter",
                 buttonStyles,
                 StringComparison.Ordinal);
         }
@@ -443,7 +445,8 @@ public sealed partial class XamlControlStyleContractTests
         {
             string[] classes = ((string?)button.Attribute("Classes") ?? string.Empty)
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (classes.Any(semanticRoles.Contains))
+            // Text actions have their own frameless style and use `danger` only for the text color.
+            if (classes.Any(semanticRoles.Contains) && !classes.Contains("textAction"))
             {
                 Assert.Contains("semanticAction", classes);
             }

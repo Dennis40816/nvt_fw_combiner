@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Application.MemoryLayout;
 
 public static partial class MemoryLayoutProjector
 {
-    /// <summary>Groups the same file facts by declared bank, retaining exactly two display levels.</summary>
+    /// <summary>Groups the same file facts by declared bank, each file keeping the regions that fall inside the bank.</summary>
     public static IReadOnlyList<MemoryLayoutNode> ProjectBankDisplayTree(MemoryLayoutSnapshot layout, IReadOnlyList<MemoryLayoutNode> files)
     {
         ArgumentNullException.ThrowIfNull(layout);
@@ -15,13 +15,18 @@ public static partial class MemoryLayoutProjector
         return [.. layout.Banks.Select(bank =>
         {
             string id = DisplayId(MemoryLayoutNodeKind.Bank, bank.BankId, layout.AddressSpaceId, bank.Range.Start);
-            MemoryLayoutNode[] children = [.. files.Select(file =>
-            {
-                ByteRange[] ranges = [.. file.Ranges.Select(range => range.Intersect(bank.Range)).OfType<ByteRange>()];
-                return ranges.Length == 0 ? null : DisplayNode(layout, id + "/" + file.Id, file.Kind,
-                    ranges, file.File, file.SourceSlotId, file.Declaration);
-            }).OfType<MemoryLayoutNode>()];
+            MemoryLayoutNode[] children = [.. files.Select(file => Clip(file, id) is not { } clipped ? null
+                : clipped.Children is [{ Kind: MemoryLayoutNodeKind.Region } only] && only.Ranges.SequenceEqual(clipped.Ranges) ? only
+                : clipped).OfType<MemoryLayoutNode>()];
             return DisplayNode(layout, id, MemoryLayoutNodeKind.Bank, [bank.Range], null, null, null, children);
+
+            MemoryLayoutNode? Clip(MemoryLayoutNode node, string parentId)
+            {
+                ByteRange[] ranges = [.. node.Ranges.Select(range => range.Intersect(bank.Range)).OfType<ByteRange>()];
+                string nodeId = parentId + "/" + node.Id;
+                return ranges.Length == 0 ? null : DisplayNode(layout, nodeId, node.Kind, ranges, node.File,
+                    node.SourceSlotId, node.Declaration, node.Children.Select(child => Clip(child, nodeId)).OfType<MemoryLayoutNode>());
+            }
         })];
     }
 

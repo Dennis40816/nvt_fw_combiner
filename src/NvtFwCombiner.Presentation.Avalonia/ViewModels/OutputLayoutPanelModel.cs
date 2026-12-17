@@ -165,6 +165,7 @@ internal sealed class OutputLayoutPanelModel
             {
                 return node.Kind == MemoryLayoutNodeKind.Bank
                     ? Text.Format("OutputLayoutBankName", (char)('A' + Layout.Banks.ToList().FindIndex(bank => bank.BankId == node.BankId)))
+                    : OutputLayoutPanelText.BankInputTitle(node, Layout) is { } bankFile ? bankFile
                     : node.SourceSlotId is { } slot && mappingNumbers is not null && mappingNumbers.TryGetValue(slot, out int number)
                     ? $"{new SourceCardTextResources(Text.Language).Source(number)} · {(inputSlots ?? []).FirstOrDefault(input => input.SlotId == slot)?.DisplayName ?? System.IO.Path.GetFileName(context?.Admission?.Draft.Rows.FirstOrDefault(mapping => mapping.MappingId == slot)?.Source.Reference)}"
                     : InputAreas?.Values.FirstOrDefault(input => input.SourceSlotId == node.SourceSlotId) is { } input

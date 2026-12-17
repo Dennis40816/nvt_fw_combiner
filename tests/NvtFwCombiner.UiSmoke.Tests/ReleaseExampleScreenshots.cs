@@ -64,23 +64,7 @@ public sealed class ReleaseExampleScreenshots
         ArgumentException.ThrowIfNullOrWhiteSpace(exampleId);
         string? outputDirectory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
         using var inputs = TempWorkspace.Create("ab-ldc-visual-inputs");
-        string[] args;
-        if (selectLdc)
-        {
-            byte[] tp = new byte[0x37000];
-            tp[0x22200] = 0x31;
-            tp[0x22201] = 0xCE;
-            tp[0x2220C] = 0x84;
-            tp[0x36017] = 1;
-            NvtEndFlagTestData.WriteBackup(tp, 0x36FFC);
-            args = ["--workflow", "ab-merge", "--ic", "NT51951", "--ic-num", "single",
-                "--dp", inputs.Write("dp.bin", new byte[0x100000]),
-                "--tp-a", inputs.Write("tp-a.bin", tp), "--tp-b", inputs.Write("tp-b.bin", tp)];
-        }
-        else
-        {
-            args = Arguments(exampleId);
-        }
+        string[] args = selectLdc ? Ab951VisualInputs.Arguments(inputs) : Arguments(exampleId);
         var options = UiLaunchOptions.Parse(args);
         Assert.Empty(options.Issues);
         Assert.True(options.HasStartupInputs, $"No startup request for {exampleId}");
@@ -149,10 +133,8 @@ public sealed class ReleaseExampleScreenshots
                 FirmwareSlotViewModel ldc = Assert.Single(shell.Merge.AbMergeSlots, static slot => slot.SlotId == "ldc-input");
                 Assert.True(ldc.IsOptional);
                 Assert.True(ldc.CanSelectFile);
-                byte[] ldcBytes = new byte[0xE1000];
-                ldcBytes[0x4320A] = 0x80;
                 await shell.WorkflowSession.SetSlotFileAsync(ldc.SlotId,
-                    inputs.Write("ldc.bin", ldcBytes), TestContext.Current.CancellationToken);
+                    Ab951VisualInputs.Ldc(inputs), TestContext.Current.CancellationToken);
                 Assert.True(ldc.HasFile);
                 Assert.False(ldc.BlocksBuild);
                 Dispatcher.UIThread.RunJobs();

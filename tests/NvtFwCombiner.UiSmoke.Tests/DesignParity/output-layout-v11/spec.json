@@ -1,0 +1,13 @@
+{
+  "design": "output layout mock v11",
+  "data": "tests/NvtFwCombiner.UiSmoke.Tests/DesignParity/output-layout-v11/fixture.json",
+  "mockExporter": "mock-export.js",
+  "themes": ["light", "dark"],
+  "states": [
+    { "name": "collapsed", "mockHash": "s=ab", "view": "file", "open": [] },
+    { "name": "expanded", "mockHash": "s=ab&p=0", "view": "file", "open": [0] },
+    { "name": "leaf", "mockHash": "s=ab&p=0,1", "view": "file", "open": [0, 1] },
+    { "name": "initial-code", "mockHash": "s=ab&p=0,0", "view": "file", "open": [0, 0] },
+    { "name": "bank", "mockHash": "s=ab&g=bank&p=0,1", "view": "bank", "open": [0, 1] }
+  ]
+}

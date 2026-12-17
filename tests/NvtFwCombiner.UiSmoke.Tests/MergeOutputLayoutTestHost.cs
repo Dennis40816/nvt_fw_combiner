@@ -34,15 +34,17 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
         IFileRevealService? fileReveal = null,
         IVendorOptionsSession? vendorOptionsSession = null,
         Func<IFirmwareInspection, IFirmwareInspection>? firmwareInspectionDecorator = null,
-        Func<ICompositionExecution, ICompositionExecution>? executionDecorator = null)
+        Func<ICompositionExecution, ICompositionExecution>? executionDecorator = null,
+        string? writableFile = null)
     {
-        PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(workspace, fileReveal);
+        PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(
+            workspace, fileReveal, writableFile: writableFile);
         if (vendorOptionsSession is not null || firmwareInspectionDecorator is not null || executionDecorator is not null)
         {
             PresentationCompositionServices composition = firmwareInspectionDecorator is null ? services.Composition
                 : services.Composition.WithFirmwareInspection(firmwareInspectionDecorator(services.Composition.FirmwareInspection));
             composition = new PresentationCompositionServices(composition.Capabilities, composition.StandardMergeAuthoring,
-                composition.AbMergeAuthoring, composition.GeneralAuthoring, composition.CtrlRamAuthoring,
+                composition.AbMergeAuthoring, composition.GeneralAuthoring, composition.SavedRuleAuthoring, composition.CtrlRamAuthoring,
                 composition.FirmwareInspection, composition.OutputNaming, executionDecorator?.Invoke(composition.Execution) ?? composition.Execution);
             services = new PresentationHostServices(composition, services.FileReveal, services.SupportMatrix,
                 services.SystemInformation, services.SystemDiagnosticsExporter, services.RawBinaryEditorFileSessions,

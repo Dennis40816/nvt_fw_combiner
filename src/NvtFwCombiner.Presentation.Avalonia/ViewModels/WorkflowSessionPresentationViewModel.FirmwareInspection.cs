@@ -60,6 +60,10 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             if (rebindCurrentPath)
             {
                 mapping.InvalidateFileInspection();
+                if (mapping is GeneralMergeMappingViewModel { SlotName: not null } selected)
+                {
+                    _merge.ShareSlotFile(selected);
+                }
                 if (context.IsMerge)
                 {
                     _merge.RefreshMergeMemoryMapState();

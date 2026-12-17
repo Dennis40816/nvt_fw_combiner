@@ -27,6 +27,8 @@ public sealed class OutputLayoutVisualScreenshots
     [InlineData("std928", true)]
     [InlineData("ab", false)]
     [InlineData("ab", true)]
+    [InlineData("ab951", false)]
+    [InlineData("ab951", true)]
     [InlineData("replace", false)]
     [InlineData("replace", true)]
     [InlineData("conflict", false)]
@@ -47,9 +49,21 @@ public sealed class OutputLayoutVisualScreenshots
         else
         {
             await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
-                workspace, height: 2400, dark: dark, chinese: true);
+                workspace, height: 2400, dark: dark, chinese: scene != "ab951");
             switch (scene)
             {
+                case "ab951":
+                    UiLaunchOptions options = UiLaunchOptions.Parse(Ab951VisualInputs.Arguments(workspace));
+                    Assert.Empty(options.Issues);
+                    host.Shell.ShowHomeCommand.Execute(null);
+                    await MainWindow.ApplyAbMergeLaunchAsync(host.Shell, options.AbMerge!, TestContext.Current.CancellationToken);
+                    await host.Shell.WorkflowSession.SetSlotFileAsync("ldc-input", Ab951VisualInputs.Ldc(workspace), TestContext.Current.CancellationToken);
+                    await host.SettleAsync();
+                    Assert.Equal(4, host.Shell.Merge.AbMergeSlots.Count(static slot => slot.HasFile));
+                    Assert.Equal("0x100000 · 1024 KiB", host.Model.HeaderCapacity);
+                    host.Panel.Width = 430;
+                    host.Render();
+                    break;
                 case "std951":
                     // This canonical case supplies DP and TP; no NT51951 LDC fixture is declared.
                     await host.LoadStandardAsync("NT51951", "51951-dp-512k");
@@ -101,6 +115,7 @@ public sealed class OutputLayoutVisualScreenshots
     {
         string theme = dark ? "dark" : "light";
         await CaptureCardAsync(window, panel, directory, $"{scene}-collapsed-{theme}");
+        if (scene == "ab951") { OutputLayoutVisualMetrics.CaptureStates(window, panel, directory, theme); }
         OutputLayoutRowList tree = panel.FindControl<OutputLayoutRowList>("LayoutTree")!;
         int root = tree.Nodes.ToList().FindIndex(node => scene == "conflict" ? node.HasProblem :
             node.Node.Kind == MemoryLayoutNodeKind.Input);
@@ -108,6 +123,7 @@ public sealed class OutputLayoutVisualScreenshots
         Assert.True(root >= 0);
         OpenRow(window, panel, root);
         await CaptureCardAsync(window, panel, directory, $"{scene}-expanded-{theme}");
+        if (scene == "ab951") { OutputLayoutVisualMetrics.CaptureStates(window, panel, directory, theme, dimmed: true); }
         OpenRow(window, panel, root, leaf: true);
         await CaptureCardAsync(window, panel, directory, $"{scene}-leaf-{theme}");
     }
@@ -115,6 +131,12 @@ public sealed class OutputLayoutVisualScreenshots
     /// <summary>Opens the real display-tree rows through their disclosure automation.</summary>
     private static void OpenRow(MainWindow window, OutputLayoutPanel panel, int row, bool leaf = false)
     {
+        if (leaf)
+        {
+            OutputLayoutRowList tree = panel.FindControl<OutputLayoutRowList>("LayoutTree")!;
+            string[]? customer = CustomerPath(tree.Nodes[row], []);
+            if (customer is not null) { tree.OpenPath = customer; window.UpdateLayout(); return; }
+        }
         Button[] buttons = [.. panel.GetVisualDescendants().OfType<Button>().Where(static button => button.IsEffectivelyVisible)];
         string id = $"OutputLayout.Row.{row}";
         Button? target = leaf
@@ -134,6 +156,17 @@ public sealed class OutputLayoutVisualScreenshots
         Assert.NotNull(target);
         ControlAutomationPeer.CreatePeerForElement(target).GetProvider<IExpandCollapseProvider>()!.Expand();
         window.UpdateLayout();
+
+        static string[]? CustomerPath(OutputLayoutNodeViewModel node, string[] ancestors)
+        {
+            string[] path = [.. ancestors, node.Id];
+            if (node.Node.Declaration?.Kind == NvtFwCombiner.Domain.Firmware.FirmwareRegionKind.CustomerInformation) { return path; }
+            foreach (OutputLayoutNodeViewModel child in node.Children)
+            {
+                if (CustomerPath(child, path) is { } found) { return found; }
+            }
+            return null;
+        }
 
         static bool IsLeaf(Button button)
         {
@@ -164,5 +197,9 @@ public sealed class OutputLayoutVisualScreenshots
         }
         _ = Directory.CreateDirectory(directory);
         image.SavePng(Path.Combine(directory, name + ".png"));
+        if (name.StartsWith("ab951-", StringComparison.Ordinal))
+        {
+            OutputLayoutVisualMetrics.Write(panel, directory, name);
+        }
     }
 }

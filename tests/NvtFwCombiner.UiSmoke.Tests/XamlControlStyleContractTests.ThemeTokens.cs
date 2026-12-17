@@ -67,7 +67,7 @@ public sealed partial class XamlControlStyleContractTests
             static definitions => Assert.Equal(2, definitions.Count()));
         Assert.Equal(9, spacingDefinitions.Length);
         Assert.Equal(6, fontSizeDefinitions.Length);
-        Assert.Equal(2, fontFamilyDefinitions.Length);
+        Assert.Equal(3, fontFamilyDefinitions.Length);
         Assert.Equal(colorDefinitions.Length, tokens.Split("<SolidColorBrush", StringSplitOptions.None).Length - 1);
         Assert.Equal(shadowDefinitions.Length, tokens.Split("<BoxShadows", StringSplitOptions.None).Length - 1);
         Assert.Equal(cornerRadiusDefinitions.Length, tokens.Split("<CornerRadius", StringSplitOptions.None).Length - 1);

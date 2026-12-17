@@ -44,7 +44,7 @@ public sealed class OutputLayoutBankSwitch : UserControl
         RadioButton b = BankButton(true);
         var choices = new StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal, Children = { a, b } };
         TextBlock subtitle = OutputLayoutVisuals.Text(string.Empty, "layoutPartBody");
-        var track = new Border { Child = choices, ClipToBounds = true, Classes = { "layoutPartBankTrack" } };
+        var track = new Border { Child = choices, UseLayoutRounding = false, Classes = { "layoutPartBankTrack" } };
         var root = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { track, subtitle } };
         OutputLayoutVisuals.Resource(root, Grid.ColumnSpacingProperty, "NfcSpace12");
         Grid.SetColumn(subtitle, 1);
@@ -80,9 +80,8 @@ public sealed class OutputLayoutBankSwitch : UserControl
     {
         _parts!.A.Content = first;
         _parts.B.Content = second;
-        _parts.A.Classes.Add("layoutGrouping");
-        _parts.B.Classes.Add("layoutGrouping");
         _parts.Subtitle.IsVisible = false;
+        _parts.Root.ColumnSpacing = 0;
     }
 
     /// <inheritdoc />
