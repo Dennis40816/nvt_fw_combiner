@@ -74,10 +74,10 @@ public sealed class OutputLayoutTreeTests
         Assert.Equal(36, top.Bounds.Height);
         for (int i = 1; i < top.Children.Count; i++)
         {
-            // The lifted segment keeps its fractional edge; its neighbour starts on the nearest pixel.
-            Assert.InRange(Math.Abs(top.Children[i].Bounds.Left - top.Children[i - 1].Bounds.Right), 0, 0.5);
+            Assert.Equal(top.Children[i - 1].Bounds.Right, top.Children[i].Bounds.Left);
         }
-        Assert.InRange(host.Segment("0").Bounds.Height, 44.5, 45.5);
+        Button lifted = host.Segment("0");
+        Assert.InRange(new Rect(lifted.Bounds.Size).TransformToAABB(lifted.TransformToVisual(top)!.Value).Height, 44.5, 45.5);
         Border body = host.Tree.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("layoutNodeBody"));
         Assert.Equal(new Thickness(12, 8, 8, 10), body.Padding);
         Border frame = Assert.Single(host.Tree.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("lifted"));

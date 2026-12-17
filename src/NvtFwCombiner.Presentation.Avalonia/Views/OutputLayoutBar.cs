@@ -12,6 +12,8 @@ internal sealed class OutputLayoutBar : Panel
 {
     private readonly List<(Button Button, TextBlock Label, bool Selected)> _segments = [];
     private readonly double _height;
+    // The selected segment is lifted by this vertical scale, so its ring, corners and shadow grow with it.
+    private const double Lift = 1.24;
 
     internal OutputLayoutBar(IReadOnlyList<OutputLayoutNodeViewModel> nodes, int selectedIndex,
         string indexPath, Action<int> toggle, IReadOnlyList<OutputLayoutDisplayRange> issues)
@@ -34,6 +36,9 @@ internal sealed class OutputLayoutBar : Panel
                 Text = node.IsHatched ? string.Empty : node.DisplayName,
                 Classes = { "layoutNodeBarLabel" },
                 TextTrimming = TextTrimming.None,
+                // Rounding the centred position moves the text up to a pixel to the left.
+                UseLayoutRounding = false,
+                RenderTransform = selected ? new ScaleTransform(1, 1 / Lift) : null,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Center
             };
@@ -41,11 +46,12 @@ internal sealed class OutputLayoutBar : Panel
             OutputLayoutVisuals.Resource(mask, Border.BackgroundProperty, "NfcMemoryPanelSurfaceBrush");
             var content = new Border
             {
-                ClipToBounds = true,
+                // The lifted segment's fill rounds itself: a clip on the same edge would antialias it twice.
+                ClipToBounds = !selected || issues.Count > 0,
                 CornerRadius = selected ? new CornerRadius(7) : nodes.Count == 1 ? new CornerRadius(6) :
                     i == 0 ? new CornerRadius(6, 0, 0, 6) : i == nodes.Count - 1 ? new CornerRadius(0, 6, 6, 0) : default,
                 BorderThickness = new Thickness(0, 0, !selected && i < nodes.Count - 1 ? 1 : 0, 0),
-                Child = new Panel { Children = { Paint(node), mask, label, new RangeMarkers(node, issues) } },
+                Child = new Panel { Children = { Paint(node, selected ? new CornerRadius(7) : default), mask, label, new RangeMarkers(node, issues) } },
             };
             OutputLayoutVisuals.Resource(content, Border.BorderBrushProperty, "NfcMemoryPanelSurfaceBrush");
             var button = new Button
@@ -58,8 +64,7 @@ internal sealed class OutputLayoutBar : Panel
                 IsHitTestVisible = !node.IsHatched,
                 CornerRadius = content.CornerRadius,
                 ZIndex = selected ? 2 : 0,
-                // The lifted segment is 1.24 times its bar, so its top and bottom edges fall between pixels.
-                UseLayoutRounding = !selected,
+                RenderTransform = selected ? new ScaleTransform(1, Lift) : null,
             };
             bool dimmed = selectedIndex >= 0 && !selected && !node.HasProblem;
             // A solid segment dims its own fill; only the hatch needs a mask on top.
@@ -78,9 +83,9 @@ internal sealed class OutputLayoutBar : Panel
 
     internal IReadOnlyList<OutputLayoutNodeViewModel> Nodes { get; }
 
-    internal static Control Paint(OutputLayoutNodeViewModel node)
+    internal static Control Paint(OutputLayoutNodeViewModel node, CornerRadius corners = default)
     {
-        var fill = new Border { Classes = { "layoutNodePaint" } };
+        var fill = new Border { Classes = { "layoutNodePaint" }, CornerRadius = corners };
         OutputLayoutVisuals.Resource(fill, Border.BackgroundProperty,
             node.IsHatched ? "NfcMemoryTrackBrush" : node.FillBrushKey);
         var panel = new Panel { Children = { fill } };
@@ -93,7 +98,7 @@ internal sealed class OutputLayoutBar : Panel
         }
         else if (node.ShadeOpacity > 0)
         {
-            var shade = new Border { Opacity = node.ShadeOpacity };
+            var shade = new Border { Opacity = node.ShadeOpacity, CornerRadius = corners };
             OutputLayoutVisuals.Resource(shade, Border.BackgroundProperty, "NfcMemoryPanelSurfaceBrush");
             panel.Children.Add(shade);
         }
@@ -181,11 +186,10 @@ internal sealed class OutputLayoutBar : Panel
             double size = sizes[i];
             segment.Label.Opacity = segment.Label.DesiredSize.Width + 6 <= size
                 ? segment.Button.Classes.Contains("dimmed") ? 0.72 : 1 : 0;
-            double height = segment.Selected ? _height * 1.24 : _height;
-            // Unselected edges snap to pixels, halves upward, as the browser snaps the reference.
-            double left = segment.Selected ? x : Math.Round(x, MidpointRounding.AwayFromZero);
-            double right = segment.Selected ? x + size : Math.Round(x + size, MidpointRounding.AwayFromZero);
-            segment.Button.Arrange(new Rect(left, (finalSize.Height - height) / 2, right - left, height));
+            // Edges snap to pixels, halves upward, as the browser snaps the reference.
+            double left = Math.Round(x, MidpointRounding.AwayFromZero);
+            double right = Math.Round(x + size, MidpointRounding.AwayFromZero);
+            segment.Button.Arrange(new Rect(left, (finalSize.Height - _height) / 2, right - left, _height));
             x += size;
         }
         return finalSize;

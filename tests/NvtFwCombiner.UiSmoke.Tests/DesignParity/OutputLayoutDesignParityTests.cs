@@ -137,14 +137,20 @@ public sealed class OutputLayoutDesignParityTests
         {
             if (!element.Remove("shadowed", out object? value) || value is not true) { continue; }
             double[] bounds = (double[])element["bounds"]!;
-            element["depth"] = probes.GetProperty((string)element["kind"]!).EnumerateArray().Select(probe =>
+            int[] points = [.. probes.GetProperty((string)element["kind"]!).EnumerateArray().Select(probe =>
             {
                 int x = (int)(origin.X + bounds[0] + (bounds[2] * probe[0].GetDouble()) + probe[2].GetDouble());
                 int y = (int)(origin.Y + bounds[1] + (bounds[3] * probe[1].GetDouble()) + probe[3].GetDouble());
-                int at = ((y * drawn.PixelSize.Width) + x) * 4;
-                return Math.Round((off[at] + off[at + 1] + off[at + 2] - on[at] - on[at + 1] - on[at + 2]) / 3.0);
-            }).ToArray();
+                return ((y * drawn.PixelSize.Width) + x) * 4;
+            })];
+            element["depth"] = points.Select(at => Math.Round((Sum(off, at) - Sum(on, at)) / 3.0)).ToArray();
+            element["under"] = points.Select(at => Math.Round(Sum(off, at) / 3.0)).ToArray();
         }
+    }
+
+    private static int Sum(byte[] pixels, int at)
+    {
+        return pixels[at] + pixels[at + 1] + pixels[at + 2];
     }
 
     private static byte[] Pixels(Bitmap frame)

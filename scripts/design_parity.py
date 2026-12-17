@@ -25,6 +25,8 @@ from pathlib import Path
 TOLERANCE = 2.0
 # Grey levels out of 255.
 SHADOW_TOLERANCE = 6
+# Luminance of the shadow colour. A shadow darkens in proportion to how much lighter the surface is.
+SHADOW_INK = 26
 # Where the screenshot run pins the card.
 CARD_AT = 21
 
@@ -67,11 +69,13 @@ def measure_shadows(data: list[dict], spec: dict, edge: str, temp: str, source: 
     off = screenshot(edge, temp, source, spec["mockShadowsOff"], fragment)
     for element in shadowed:
         x, y, width, height = element["bounds"]
-        depth = []
+        depth, under = [], []
         for fx, fy, dx, dy in spec["shadowProbes"][element["kind"]]:
             at = (int(CARD_AT + x + width * fx + dx), int(CARD_AT + y + height * fy + dy))
             depth.append(round((sum(off.getpixel(at)) - sum(on.getpixel(at))) / 3))
+            under.append(round(sum(off.getpixel(at)) / 3))
         element["depth"] = depth
+        element["under"] = under
 
 
 def export_mock(args: argparse.Namespace) -> None:
@@ -113,7 +117,7 @@ def describe(element: dict) -> str:
 def compare_pair(mock: dict, app: dict) -> tuple[list[str], list[str]]:
     wrong: list[str] = []
     unmeasured: list[str] = []
-    for key in sorted((set(mock) | set(app)) - {"kind"}):
+    for key in sorted((set(mock) | set(app)) - {"kind", "under"}):
         if key not in mock or key not in app or mock[key] is None or app[key] is None:
             side = "mock" if mock.get(key) is None else "app"
             unmeasured.append(f"{describe(mock)}: {key} has no value on the {side} side")
@@ -125,6 +129,7 @@ def compare_pair(mock: dict, app: dict) -> tuple[list[str], list[str]]:
                     abs(a - b) > tolerance for a, b in zip(expected, actual)):
                 wrong.append(f"{describe(mock)}: {key} mock {fmt(expected)} app {fmt(actual)}")
         elif key == "depth":
+            actual = depth_on(mock, app)
             if len(expected) != len(actual) or any(
                     abs(a - b) > SHADOW_TOLERANCE for a, b in zip(expected, actual)):
                 wrong.append(f"{describe(mock)}: shadow depth mock {expected} app {actual}")
@@ -134,6 +139,12 @@ def compare_pair(mock: dict, app: dict) -> tuple[list[str], list[str]]:
         elif expected != actual:
             wrong.append(f"{describe(mock)}: {key} mock {expected!r} app {actual!r}")
     return wrong, unmeasured
+
+
+def depth_on(mock: dict, app: dict) -> list[int]:
+    """The app's shadow depth, carried over to the mock's surface colour at each probe."""
+    return [round(depth * (there - SHADOW_INK) / (here - SHADOW_INK)) if min(here, there) > 2 * SHADOW_INK else depth
+            for depth, here, there in zip(app["depth"], app["under"], mock["under"])]
 
 
 def fmt(values: list[float]) -> str:
