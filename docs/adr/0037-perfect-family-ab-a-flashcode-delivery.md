@@ -94,6 +94,36 @@ page.  For bundle delivery, one successful atomic receipt records every
 committed artifact; a failed promotion publishes no visible partial bundle and
 cannot show the all-success completion page.
 
+## NT51950 and NT51951: A-code-only is not supported (2026-12-17)
+
+The owner evaluated A-code-only delivery for NT51950 and NT51951 on 2026-12-17
+and decided not to support it. The decision covers 1 IC and 2 IC of both ICs.
+They keep an empty additional-delivery list, and a request for the A file is
+refused.
+
+A standalone A file is only valid where the A part of the AB flash map is the
+same as the Standard Merge flash map.
+
+| Selection | Reason |
+| --- | --- |
+| NT51950, 1 IC | The owner decided not to support NT51950 as a whole. |
+| NT51950, 2 IC (Cascade) | The A bank layout of the AB flash map differs from the Standard Merge flash map. |
+| NT51951, 1 IC | The A bank layout of the AB flash map differs from the Standard Merge flash map. |
+| NT51951, 2 IC | The A bank layout of the AB flash map differs from the Standard Merge flash map. |
+
+A test that the A file equals its slice of the finished AB output is not a
+basis for enabling a selection. Such a test shows how the file was cut. It
+passes whether or not the A part of the AB flash map matches the Standard Merge
+flash map, so it does not show that the file can be used on its own.
+
+## NT51928BT and NT51928JT: A-code-only only without LDC (2026-12-17)
+
+The owner decided on 2026-12-17 to support A-code-only delivery for NT51928BT
+and NT51928JT only in AB Merge without LDC, for 1 IC and 2 IC. AB Merge with LDC
+will not support it, because the A bank of that AB flash map differs from the
+Standard Merge flash map. This section records the decision. It does not
+implement or enable the delivery.
+
 ## Consequences
 
 - The A-only file is byte-identical to the declared range of the one AB image
@@ -101,8 +131,9 @@ cannot show the all-success completion page.
 - The feature remains unavailable until a compiled profile explicitly exposes
   the required region contract, preventing accidental extension to a distinct
   DP layout.
-- A future A-only behavior for NT51950 or NT51951 needs an explicit opt-in,
-  approved range, independent output evidence, and firmware-owner review.
+- NT51950 and NT51951 have no A-only delivery. Adding it later needs a new owner
+  decision, an explicit opt-in, an approved range, independent output evidence,
+  and firmware-owner review.
 
 ## Verification
 
