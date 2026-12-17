@@ -213,9 +213,10 @@ public static partial class MemoryLayoutProjector
                 nameof(map));
         }
 
-        List<FirmwareRegion> baseRegions = [];
-        foreach (FirmwareRegion root in roots)
+        List<FirmwareRegion> baseRegions = [.. roots];
+        for (int index = 0; index < baseRegions.Count; index++)
         {
+            FirmwareRegion root = baseRegions[index];
             FirmwareRegion[] children =
             [
                 .. map.Regions
@@ -225,7 +226,12 @@ public static partial class MemoryLayoutProjector
                     .OrderBy(static region => region.Range.Start)
                     .ThenBy(static region => region.RegionId, StringComparer.Ordinal),
             ];
-            baseRegions.AddRange(Tiles(children, root.Range) ? children : [root]);
+            if (Tiles(children, root.Range))
+            {
+                baseRegions.RemoveAt(index);
+                baseRegions.InsertRange(index, children);
+                index--;
+            }
         }
 
         var ctrlRamByRegionId = new Dictionary<string, CtrlRamRegion>(StringComparer.Ordinal);
