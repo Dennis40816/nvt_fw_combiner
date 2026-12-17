@@ -58,9 +58,10 @@ internal static class ReportControlTestHost
 
     internal static async Task<PresentationHostServices> CreateServicesAsync(
         TempWorkspace workspace, IFileRevealService? fileReveal = null,
-        CompositionHostServices? compositionHost = null)
+        CompositionHostServices? compositionHost = null, string? writableFile = null)
     {
         // Report and preference writes stay confined to the selected host's isolated local-state directory.
+        // A test that saves a document names that one file in writableFile.
         PresentationHostServices services = await Task.Run(
             () => compositionHost is null
                 ? PresentationTestHost.CreateServices("ui-smoke", static authoring => authoring, workspace.Root)
@@ -69,16 +70,17 @@ internal static class ReportControlTestHost
         return new(services.Composition, fileReveal ?? services.FileReveal, services.SupportMatrix,
             services.SystemInformation, services.SystemDiagnosticsExporter, services.RawBinaryEditorFileSessions,
             services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader,
-            new ReportStateOnlyFiles(services.LocalFiles, services.LocalStateDirectory), services.LocalStateDirectory);
+            new ReportStateOnlyFiles(services.LocalFiles, services.LocalStateDirectory, writableFile),
+            services.LocalStateDirectory);
     }
 
-    private sealed class ReportStateOnlyFiles(ILocalFileStore inner, string localStateDirectory) : ILocalFileStore
+    private sealed class ReportStateOnlyFiles(ILocalFileStore inner, string localStateDirectory, string? writableFile) : ILocalFileStore
     {
         private string Admit(string path)
         {
             // Fail closed: these UI tests may touch only their own Report/preferences state.
             Assert.True(path == ReportHistoryFileStore.PathIn(localStateDirectory) ||
-                path == ShellPreferenceFileStore.PathIn(localStateDirectory));
+                path == ShellPreferenceFileStore.PathIn(localStateDirectory) || path == writableFile);
             return path;
         }
 

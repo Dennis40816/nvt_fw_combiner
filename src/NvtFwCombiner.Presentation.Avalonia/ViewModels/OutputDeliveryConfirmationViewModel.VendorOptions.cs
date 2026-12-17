@@ -4,6 +4,10 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
 {
     public VendorOptionsViewModel VendorOptions { get; }
 
+    public string DeliveryOutputFileName => VendorOptions.ResolveOutputFileName(OutputFileName);
+
+    public string DeliveryAdditionalOutputFileName => VendorOptions.ResolveOutputFileName(AdditionalOutputFileName);
+
     public bool HasVendorWarning => CanConfirm && !HasValidationMessage && VendorOptions.Warning.Length > 0;
 
     private string VendorOutputSize(long currentLength)
@@ -19,8 +23,15 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
 
     private void NotifyVendorOptions()
     {
+        OnPropertyChanged(nameof(DeliveryOutputFileName));
+        OnPropertyChanged(nameof(DeliveryAdditionalOutputFileName));
         OnPropertyChanged(nameof(FlashOutputSize));
         OnPropertyChanged(nameof(BuildReadinessSummary));
         OnPropertyChanged(nameof(HasVendorWarning));
+    }
+
+    private void RefreshVendorOptions()
+    {
+        _ = RefreshValidation();
     }
 }

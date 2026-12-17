@@ -11,7 +11,9 @@ import subprocess
 import pytest
 
 from scripts import check_ic_files as checker
+from scripts import ic_files_metadata_envelopes as envelopes
 from scripts import ic_files_vendor_options as vendors
+from scripts.ic_files import node_from
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -103,6 +105,48 @@ def expected_standard_merge(path, document):
                 {"operation-id": "overlay-tp", "sequence": 200,
                  "reason": "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."},
             ]
+    return document
+
+
+# Item 93 hangs the TP areas under tp-region after BASE was frozen:
+# file -> (TP start, TP end, prefix gap, new first TP gap, old prefix end, tp-region precedes the prefix gap).
+TP_REGION_PARTS = {
+    "parts/nt51929.facts.yaml": (0x7000, 0x40000, "gap-prefix-offset0000", "gap-7000", "0x7100", False),
+    "parts/nt51950.facts.yaml": (0xA000, 0x37000, "gap-prefix-offset00000", "gap-a000", "0xA11C", True),
+}
+
+
+def expect_tp_region_facts(path, source):
+    """Applies only the declared TP region move to a frozen facts file, before its includes are expanded."""
+    start, end, prefix, first_gap, prefix_end, tp_first = TP_REGION_PARTS[path]
+    document = source.root.plain()
+    # tp-code is the whole-area region of the DP layouts and keeps its parent.
+    moved = added = 0
+    for fact_set in document["fact-sets"]:
+        regions = fact_set.get("regions", [])
+        for region in regions:
+            if (region.get("parent") == "flash-image" and region["id"] not in (prefix, "tp-code")
+                    and start <= int(region["start"], 16) and int(region["end"], 16) <= end):
+                region["parent"] = "tp-region"
+                moved += 1
+        for at, region in enumerate(regions):
+            if region["id"] == prefix and region["end"] == prefix_end:
+                region["end"] = f"0x{start:X}"
+                parent = {**region, "id": "tp-region", "start": f"0x{start:X}", "end": f"0x{end:X}",
+                          "kind": "image", "owner": "tp", "write-constraint": "explicit-range"}
+                gap = {**region, "id": first_gap, "start": f"0x{start:X}", "end": prefix_end, "parent": "tp-region"}
+                regions[at:at + 1] = [parent, region, gap] if tp_first else [region, parent, gap]
+                added += 1
+                break
+    assert moved and added == 1, path
+    source.root = node_from(document, 1)
+
+
+def expected_tp_families(document):
+    for family in document.get("metadata-families", []):
+        declared = json.loads(family["document-json"])
+        envelopes.apply_tp_region_graph(declared)
+        family["document-json"] = json.dumps(declared)
     return document
 
 
@@ -206,8 +250,11 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
         raw = subprocess.run(["git", "--no-pager", "show", f"{BASE}:profiles/ic-files/{frozen_path}"], cwd=ROOT,
                              capture_output=True, check=True).stdout
         frozen[path] = checker.YamlDocument(path, renamed(raw))
+    for path in TP_REGION_PARTS:
+        expect_tp_region_facts(path, frozen[path])
     checker.expand_sources(frozen)
-    frozen = {path: expected_standard_merge(path, document.root.plain()) for path, document in frozen.items()}
+    frozen = {path: expected_tp_families(expected_standard_merge(path, document.root.plain()))
+              for path, document in frozen.items()}
     # Item 45 changes only Standard Merge blank fill; frozen V2 data stays immutable.
     fill_pins = {
         "4e92a4ee286b6dbd3aa000bacfd199e750cd2576a92b08b2ec7577ac20eb3eae":

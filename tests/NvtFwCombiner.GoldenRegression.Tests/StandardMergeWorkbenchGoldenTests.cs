@@ -21,7 +21,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
     /// <summary>Verifies each Standard Merge golden case through its own byte-for-byte execution.</summary>
     [Theory]
     [MemberData(nameof(StandardMergeCases))]
-    public async Task WorkbenchBuildStandardMergeMatchesGoldenBytes(string ic, string caseId)
+    public async Task WorkbenchBuildStandardMergeMatchesGoldenBytes(string caseId, string ic)
     {
         string goldenRoot = CanonicalGoldenTestData.Root;
         using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
@@ -43,7 +43,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
         TheoryData<string, string> cases = [];
         foreach (JsonElement goldenCase in manifest.RootElement.GetProperty("cases").EnumerateArray())
         {
-            cases.Add(goldenCase.GetProperty("ic").GetString()!, goldenCase.GetProperty("caseId").GetString()!);
+            cases.Add(goldenCase.GetProperty("caseId").GetString()!, goldenCase.GetProperty("ic").GetString()!);
         }
 
         return cases;
@@ -166,7 +166,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
         // 2026-12-13: retiring General Replace removes its IC files from that custody (1.3.0 item 44).
         // 2026-12-15: item 46 renames General Merge to Customized Merge; the renamed IC files change that custody.
         Assert.Equal(
-            "b54a8b054326bb23fac6e4e7b57c0364fd14da3acc1a81a1a59385e57a74de98",
+            "aa5dc5dab0ce63dcc385ceb2ef1552e01ba990c7ae7d81b00587bdf05722204c",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],

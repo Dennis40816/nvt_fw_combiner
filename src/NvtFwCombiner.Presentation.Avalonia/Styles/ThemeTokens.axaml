@@ -23,6 +23,12 @@
       <SolidColorBrush x:Key="NfcAccentBrush" Color="#2563EB" />
       <SolidColorBrush x:Key="NfcAccentStrongBrush" Color="#1D4ED8" />
       <SolidColorBrush x:Key="NfcAccentSurfaceBrush" Color="#EAF3FF" />
+      <SolidColorBrush x:Key="NfcTextActionRestBrush" Color="#00EAF3FF" />
+      <SolidColorBrush x:Key="NfcTextActionNeutralRestBrush" Color="#00F1F5F9" />
+      <SolidColorBrush x:Key="NfcTextActionDangerRestBrush" Color="#00FFF1F2" />
+      <SolidColorBrush x:Key="NfcTextActionPressedBrush" Color="#DBEAFE" />
+      <SolidColorBrush x:Key="NfcTextActionNeutralPressedBrush" Color="#E2E8F0" />
+      <SolidColorBrush x:Key="NfcTextActionDangerPressedBrush" Color="#FFE4E6" />
       <SolidColorBrush x:Key="NfcAccentSurfaceSubtleBrush" Color="#EFF6FF" />
       <SolidColorBrush x:Key="NfcAccentBorderBrush" Color="#93C5FD" />
       <SolidColorBrush x:Key="NfcAccentBorderStrongBrush" Color="#60A5FA" />
@@ -124,6 +130,12 @@
       <SolidColorBrush x:Key="NfcAccentBrush" Color="#60A5FA" />
       <SolidColorBrush x:Key="NfcAccentStrongBrush" Color="#93C5FD" />
       <SolidColorBrush x:Key="NfcAccentSurfaceBrush" Color="#172554" />
+      <SolidColorBrush x:Key="NfcTextActionRestBrush" Color="#00172554" />
+      <SolidColorBrush x:Key="NfcTextActionNeutralRestBrush" Color="#001E293B" />
+      <SolidColorBrush x:Key="NfcTextActionDangerRestBrush" Color="#004C101A" />
+      <SolidColorBrush x:Key="NfcTextActionPressedBrush" Color="#101B40" />
+      <SolidColorBrush x:Key="NfcTextActionNeutralPressedBrush" Color="#162033" />
+      <SolidColorBrush x:Key="NfcTextActionDangerPressedBrush" Color="#390B13" />
       <SolidColorBrush x:Key="NfcAccentSurfaceSubtleBrush" Color="#13213A" />
       <SolidColorBrush x:Key="NfcAccentBorderBrush" Color="#2563EB" />
       <SolidColorBrush x:Key="NfcAccentBorderStrongBrush" Color="#60A5FA" />

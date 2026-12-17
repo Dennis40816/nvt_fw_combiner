@@ -507,10 +507,7 @@ public sealed partial class OutputConfirmationTests
             Assert.Equal(ic != "NT51950", offer.IsEffectivelyVisible);
             if (additional)
             {
-                string expectedLabel = bundle
-                    ? chineseDark ? "在 bundle 中包含 A FlashCode" : "Include A FlashCode in the bundle"
-                    : chineseDark ? "另外輸出 A FlashCode loose BIN" : "Also export A FlashCode as a loose BIN";
-                Assert.Equal(expectedLabel, offer.Content);
+                Assert.Equal(chineseDark ? "同時匯出純 A code" : "Also export A code only", offer.Content);
             }
             TextBlock target = modal.FindControl<TextBlock>("OutputTargetValue")!;
             TextBlock mode = modal.FindControl<TextBlock>("OutputModeValue")!;
@@ -546,8 +543,17 @@ public sealed partial class OutputConfirmationTests
                 Assert.True(checks.TranslatePoint(default, modal)!.Value.Y >=
                     files.TranslatePoint(default, modal)!.Value.Y + files.Bounds.Height);
             }
-            Assert.True(viewport.Extent.Height <= viewport.Viewport.Height + 1,
-                $"The approved four states must show the complete destination panel: extent={viewport.Extent.Height}, viewport={viewport.Viewport.Height}." +
+            // The optional Vendor section is last and may need a scroll; everything above it must still fit.
+            Control vendorSection = Assert.IsType<VendorOptionsSection>(modal.FindControl<VendorOptionsSection>("VendorSection"));
+            Assert.Equal(vm.VendorOptions.IsVisible, vendorSection.IsEffectivelyVisible);
+            double vendorHeight = 0;
+            if (vendorSection.IsEffectivelyVisible)
+            {
+                vendorHeight = vendorSection.Bounds.Height;
+                Assert.True(vendorSection.Bounds.Y >= modal.FindControl<Border>("DeliverySettingSection")!.Bounds.Bottom);
+            }
+            Assert.True(viewport.Extent.Height - vendorHeight <= viewport.Viewport.Height + 1,
+                $"The approved four states must show the complete destination panel: extent={viewport.Extent.Height}, vendor={vendorHeight}, viewport={viewport.Viewport.Height}." +
                 Environment.NewLine + string.Join(Environment.NewLine,
                     Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(modal).OfType<TextBlock>()
                         .Where(block => block.IsEffectivelyVisible)

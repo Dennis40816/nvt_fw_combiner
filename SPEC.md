@@ -935,9 +935,15 @@ range in UI is equivalent to editing typed mapping data. `customized-merge previ
 `customized-merge build` accept manual mappings only. `saved-rule validate` and `saved-rule mappings`
 inspect v2 and v3 documents without executing them. `run` binds v3 slots to files and builds
 the resulting draft. It refuses rules with scripts before reading any BIN.
-The Desktop Customized Merge view model opens and saves script-free
-[3.0 rules](docs/contracts/saved-composition-rule-v3.md#desktop). Every slot
-must have a BIN before Preview or Build. The visible controls remain deferred.
+The Desktop Customized Merge page opens and saves script-free
+[3.0 rules](docs/contracts/saved-composition-rule-v3.md). Every slot must have
+a BIN before Preview or Build. In Input files, Open rule asks before replacing
+populated sources and refuses a rule with scripts, naming them. Save rule is
+available once the ranges are complete: Save writes to the current file, or asks
+for a path on the first save, and Save as… always asks for a path. Both actions
+are disabled during a run. Saving keeps existing slot names. A row without a
+slot gets one from its file name, shared by rows that select the same file and
+made distinct with `-2`, `-3` and so on.
 
 One immutable Customized Merge initializer owns the exact positive output capacity and blank fill byte
 for an authoring revision. Fill accepts the complete `0x00..0xFF` byte domain and defaults to

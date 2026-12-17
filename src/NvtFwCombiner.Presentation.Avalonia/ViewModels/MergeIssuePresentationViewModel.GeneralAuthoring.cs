@@ -9,7 +9,9 @@ internal sealed partial class MergeIssuePresentationViewModel
     internal string? RuleIssueCode { get; private set; }
     private Func<ShellTextResources, string>? _ruleMessage;
     private string? InitializerMessage { get; set; }
-    public string GeneralMergeInitializerIssueMessage => _ruleMessage?.Invoke(Text) ?? InitializerMessage ?? string.Empty;
+    public string RuleIssueMessage => _ruleMessage?.Invoke(Text) ?? string.Empty;
+    public bool HasRuleIssue => _ruleMessage is not null;
+    public string GeneralMergeInitializerIssueMessage => InitializerMessage ?? string.Empty;
 
     public bool HasGeneralMergeInitializerIssue => !string.IsNullOrEmpty(GeneralMergeInitializerIssueMessage);
 
@@ -17,18 +19,18 @@ internal sealed partial class MergeIssuePresentationViewModel
     {
         RuleIssueCode = code;
         _ruleMessage = message;
-        NotifyGeneralMessage();
+        NotifyRuleMessage();
     }
 
-    private void NotifyGeneralMessage()
+    private void NotifyRuleMessage()
     {
-        OnPropertyChanged(nameof(GeneralMergeInitializerIssueMessage));
-        OnPropertyChanged(nameof(HasGeneralMergeInitializerIssue));
+        OnPropertyChanged(nameof(RuleIssueMessage));
+        OnPropertyChanged(nameof(HasRuleIssue));
     }
 
     internal void RefreshRuleText()
     {
-        NotifyGeneralMessage();
+        NotifyRuleMessage();
         foreach (GeneralMergeMappingViewModel mapping in _merge?.GeneralMergeMappings ?? [])
         {
             if (mapping.NeedsSlotFile) { ApplyMissingSlot(mapping); }
@@ -43,6 +45,8 @@ internal sealed partial class MergeIssuePresentationViewModel
     internal void AcceptGeneralDraft(GeneralMergeDraftPreparation? preparation)
     {
         InitializerMessage = preparation?.Initializer.Issue?.Message;
+        OnPropertyChanged(nameof(GeneralMergeInitializerIssueMessage));
+        OnPropertyChanged(nameof(HasGeneralMergeInitializerIssue));
         SetRuleMessage(null, null);
         foreach (GeneralMergeMappingViewModel mapping in _merge?.GeneralMergeMappings ?? [])
         {

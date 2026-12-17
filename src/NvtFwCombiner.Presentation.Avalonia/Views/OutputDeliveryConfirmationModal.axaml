@@ -44,8 +44,8 @@
                 <SelectableTextBlock x:Name="OutputFileNameDisplay" Grid.Row="1"
                                      AutomationProperties.Name="{Binding Text.OutputDeliveryOutputLabel}"
                                      IsVisible="{Binding !IsOutputFileNameEditing}" MinHeight="24"
-                                     Text="{Binding OutputFileName}" TextTrimming="CharacterEllipsis"
-                                     ToolTip.Tip="{Binding OutputFileName}" VerticalAlignment="Center" />
+                                     Text="{Binding DeliveryOutputFileName}" TextTrimming="CharacterEllipsis"
+                                     ToolTip.Tip="{Binding DeliveryOutputFileName}" VerticalAlignment="Center" />
                 <TextBox x:Name="OutputFileNameInput" Grid.Row="1" VerticalAlignment="Center" Classes="buildSettingInput outputNameInput editable"
                          AutomationProperties.Name="{Binding Text.OutputDeliveryOutputLabel}"
                          IsVisible="{Binding IsOutputFileNameEditing}" Text="{Binding OutputFileName, Mode=OneWay}"
@@ -296,7 +296,7 @@
               </Grid>
               <CheckBox x:Name="AdditionalToggle" Classes="buildSettingChoice"
                         AutomationProperties.Name="{Binding Text.OutputDeliveryAdditionalLabel}"
-                        Content="{Binding AdditionalDeliveryLabel}" IsChecked="{Binding AdditionalDeliveryEnabled}"
+                        Content="{Binding Text.OutputDeliveryAdditionalLabel}" IsChecked="{Binding AdditionalDeliveryEnabled}"
                         IsVisible="{Binding OffersAdditionalDelivery}"
                         IsCheckedChanged="AdditionalToggle_OnIsCheckedChanged" />
               <StackPanel x:Name="DeliveredItemsSummary" Spacing="{DynamicResource NfcSpace8}">
@@ -308,7 +308,7 @@
                 </Grid>
                 <Grid ColumnDefinitions="188,*" ColumnSpacing="{DynamicResource NfcSpace12}" IsVisible="{Binding ShowsBundleContents}">
                   <TextBlock Classes="mutedText" Text="Flash BIN" />
-                  <TextBlock Grid.Column="1" Text="{Binding OutputFileName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding OutputFileName}" />
+                  <TextBlock Grid.Column="1" Text="{Binding DeliveryOutputFileName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DeliveryOutputFileName}" />
                 </Grid>
                 <Grid ColumnDefinitions="188,*" ColumnSpacing="{DynamicResource NfcSpace12}" IsVisible="{Binding AdditionalDeliveryEnabled}">
                   <TextBlock Classes="mutedText" Text="A FlashCode" />
@@ -317,8 +317,8 @@
                       <SelectableTextBlock x:Name="AdditionalOutputFileNameDisplay" MinHeight="24" VerticalAlignment="Center"
                                            IsVisible="{Binding !IsAdditionalOutputFileNameEditing}"
                                            AutomationProperties.Name="A FlashCode"
-                                           Text="{Binding AdditionalOutputFileName}" TextTrimming="CharacterEllipsis"
-                                           ToolTip.Tip="{Binding AdditionalOutputFileName}" />
+                                           Text="{Binding DeliveryAdditionalOutputFileName}" TextTrimming="CharacterEllipsis"
+                                           ToolTip.Tip="{Binding DeliveryAdditionalOutputFileName}" />
                       <TextBox x:Name="AdditionalOutputFileNameInput" VerticalAlignment="Center" Classes="buildSettingInput outputNameInput editable"
                                AutomationProperties.Name="A FlashCode" IsVisible="{Binding IsAdditionalOutputFileNameEditing}"
                                Text="{Binding AdditionalOutputFileName, Mode=OneWay}"

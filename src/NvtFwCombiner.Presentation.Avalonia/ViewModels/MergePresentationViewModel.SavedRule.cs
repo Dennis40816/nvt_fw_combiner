@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 using static NvtFwCombiner.Application.Authoring.AuthoringByteRangeCodec;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -12,11 +13,18 @@ internal sealed partial class MergePresentationViewModel
     private string? _ruleIc;
 
     public string? CurrentRuleName { get; private set; }
+    // The view pads empty addresses to the width of the output size, so compare values, not text.
     public bool WouldDiscardRuleRows => GeneralMergeMappings.Any(row => row.HasCopy ||
-        row.SourceStartAddress != "0x00000" || row.TargetStartAddress != "0x00000" || row.Length != "0x00000");
+        !IsZeroAddress(row.SourceStartAddress) || !IsZeroAddress(row.TargetStartAddress) || !IsZeroAddress(row.Length));
+    private static bool IsZeroAddress(string text)
+    {
+        return HexTextInputBehavior.KeepsAddressValue(text, "0x00000");
+    }
+
+    public bool CanOpenRule => IsGeneralMergeModeSelected && HasSelectedIc && !_stateBindings.IsRunInProgress();
     public bool CanSaveRule => _rulePath is not null && CanSaveRuleAs;
-    public bool CanSaveRuleAs => IsGeneralMergeModeSelected && HasSelectedIc && !_stateBindings.IsRunInProgress() &&
-        _saveDraft is not null;
+    public bool CanSaveRuleAs => CanOpenRule && _saveDraft is not null;
+    internal string SuggestedRuleFileName => CurrentRuleName is null ? $"{SelectedIc}-rule.json" : $"{CurrentRuleName}.json";
 
     public async Task<bool> OpenRuleAsync(string path)
     {
@@ -142,6 +150,7 @@ internal sealed partial class MergePresentationViewModel
 
     private void NotifyRuleState()
     {
+        OnPropertyChanged(nameof(CanOpenRule));
         OnPropertyChanged(nameof(CanSaveRule));
         OnPropertyChanged(nameof(CanSaveRuleAs));
         OnPropertyChanged(nameof(WouldDiscardRuleRows));

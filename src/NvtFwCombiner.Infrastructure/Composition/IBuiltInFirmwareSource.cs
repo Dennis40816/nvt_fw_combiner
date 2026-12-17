@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.IcFiles;
@@ -20,6 +21,9 @@ internal partial interface IBuiltInFirmwareSource : IBuiltInProfileAdmissionStat
     {
         return CreateCatalogBindings().Require();
     }
+
+    (IReadOnlyList<VendorChoice> Vendors, IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> Capabilities)
+        ReadVendorOptions(string routeId);
 
     BuiltInFirmwareSourceResult<ICanonicalDynamicCompilationAdapter> CreateDynamicCompiler();
 

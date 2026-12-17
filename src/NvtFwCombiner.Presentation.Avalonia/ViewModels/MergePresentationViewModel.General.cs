@@ -101,6 +101,7 @@ internal sealed partial class MergePresentationViewModel
             : null;
         Issues.AcceptGeneralDraft(preparation);
         _saveDraft = states.Count > 0 ? preparation?.Draft : null;
+        NotifyRuleState();
         // An unbound slot can be serialized but must never reach file inspection as a path.
         bool missingSlot = GeneralMergeMappings.Any(row => row.NeedsSlotFile);
         _generalMergeDraft = missingSlot ? null : _saveDraft;
@@ -202,6 +203,7 @@ internal sealed partial class MergePresentationViewModel
             }
 
             mapping.FilePath = null;
+            ForgetRuleWithoutSources();
             return true;
         }
 
@@ -211,6 +213,7 @@ internal sealed partial class MergePresentationViewModel
             return false;
         }
 
+        ForgetRuleWithoutSources();
         if (GeneralMergeMappings.Count == 0)
         {
             AddGeneralMergeMapping();
@@ -226,6 +229,18 @@ internal sealed partial class MergePresentationViewModel
         RefreshMergeMemoryMapState();
         RefreshCommandState();
         return true;
+    }
+
+    // With no source left, the next rows are a new layout, so Save must not write to the opened file.
+    private void ForgetRuleWithoutSources()
+    {
+        if (_rulePath is null || GeneralMergeMappings.Any(row => row.HasCopy))
+        {
+            return;
+        }
+
+        SetCurrentRule(null, null);
+        NotifyRuleState();
     }
 
     internal void ClearGeneralMergeMappingFilesWithoutRefresh()
@@ -246,6 +261,7 @@ internal sealed partial class MergePresentationViewModel
         _generalMergeDraft = null;
         _saveDraft = null;
         SetCurrentRule(null, null);
+        NotifyRuleState();
     }
 
     private void GeneralMergeMappingPropertyChanged(object? sender, PropertyChangedEventArgs e)

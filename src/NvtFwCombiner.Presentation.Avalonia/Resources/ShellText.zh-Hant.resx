@@ -2041,11 +2041,8 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="OutputConfirmationTpFirmwareLabel" xml:space="preserve">
     <value>TP 韌體（TPFW）</value>
   </data>
-  <data name="OutputDeliveryAdditionalInBundleLabel" xml:space="preserve">
-    <value>在 bundle 中包含 A FlashCode</value>
-  </data>
   <data name="OutputDeliveryAdditionalLabel" xml:space="preserve">
-    <value>另外輸出 A FlashCode loose BIN</value>
+    <value>同時匯出純 A code</value>
   </data>
   <data name="OutputDeliveryBundleLabel" xml:space="preserve">
     <value>將輸出與來源封裝成資料夾</value>
@@ -3937,4 +3934,10 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="RuleWriteFailed" xml:space="preserve"><value>無法儲存規則。{0}</value></data>
   <data name="RuleInvalid" xml:space="preserve"><value>規則在 {0} 發生錯誤（{1}）：{2}</value></data>
   <data name="RuleMissingBin" xml:space="preserve"><value>請為「{0}」槽位選取 BIN。</value></data>
+  <data name="OpenRule" xml:space="preserve"><value>開啟規則</value></data>
+  <data name="SaveRule" xml:space="preserve"><value>儲存規則</value></data>
+  <data name="RuleReplacePrompt" xml:space="preserve"><value>開啟規則會取代目前的來源。</value></data>
+  <data name="RuleRangesRequired" xml:space="preserve"><value>請先填好來源範圍。</value></data>
+  <data name="RuleJsonFileType" xml:space="preserve"><value>已儲存的規則 (JSON)</value></data>
+  <data name="RuleActionFailed" xml:space="preserve"><value>無法完成規則操作。{0}</value></data>
 </root>

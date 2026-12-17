@@ -48,16 +48,6 @@ two-space indentation, LF, one final newline and UTF-8 without a BOM. Keep
 non-ASCII names unescaped. Write uppercase hex digits after `0x`, two for
 fill and at least five for every other byte value.
 
-## Desktop
-
-Customized Merge refuses to open a rule with scripts and lists their names.
-Saving preserves existing slot names, even before a BIN is selected. Rows
-without slots share a new slot when they select the same file. Start with
-the filename without its extension, drop disallowed characters and skip
-leading punctuation. Use `slot` if nothing remains. In copy order, append
-`-2`, `-3` and so on until the name is distinct from all retained and newly
-assigned slots.
-
 ## CLI build
 
 ```text

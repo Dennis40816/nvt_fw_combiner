@@ -1,3 +1,6 @@
+using C = Nvt.Core.Launcher.Contracts;
+using M = Nvt.Core.Launcher.Activation;
+
 namespace NvtFwCombiner.Application.VersionManagement;
 
 /// <summary>Integrity classification for one installed managed version.</summary>
@@ -179,23 +182,23 @@ public static class VersionManagementPolicy
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(launcherProtection);
-        InstalledVersionSnapshot? installed = inventory.Find(version);
-        return launcherProtection.Issue != LauncherMutationFenceIssue.None || launcherProtection.HasPendingActivation
-            ? new(ManagedVersionDeleteBlock.LauncherActivationPending, RequiresRollbackLossWarning: false)
-            : installedAdmission is not null && launcherProtection.IsHardProtected(installedAdmission)
-            ? new(ManagedVersionDeleteBlock.LauncherOwner, RequiresRollbackLossWarning: false)
-            : installed switch
-            {
-                null => new(ManagedVersionDeleteBlock.NotInstalled, RequiresRollbackLossWarning: false),
-                { AdmissionState: not ManagedVersionAdmissionState.Admitted } =>
-                    new(ManagedVersionDeleteBlock.RecoveryRequired, RequiresRollbackLossWarning: false),
-                { IsActive: true } =>
-                    new(ManagedVersionDeleteBlock.ActiveVersion, RequiresRollbackLossWarning: false),
-                _ => new(
-                    ManagedVersionDeleteBlock.None,
-                    installed.IsLastKnownGood ||
-                    (installedAdmission is not null && launcherProtection.IsLastKnownGoodOnly(installedAdmission))),
-            };
+        M.ManagedVersionInventory coreInventory = M.ManagedVersionInventory.Create(inventory.Versions.Select(row =>
+            new M.InstalledVersionSnapshot(row.Version.CoreValue, row.AdmissionIdentity,
+                (M.ManagedVersionIntegrity)row.Integrity, (M.ManagedVersionDamageReason?)row.DamageReason,
+                row.IsActive, row.IsLastKnownGood, (M.ManagedVersionAdmissionState)row.AdmissionState,
+                ToCore(row.ObservedAdmission))));
+        M.ManagedVersionDeleteDecision decision = M.VersionManagementPolicy.DecideDelete(
+            coreInventory, version.CoreValue,
+            new M.LauncherMutationProtection((M.LauncherMutationFenceIssue)launcherProtection.Issue,
+                launcherProtection.HasPendingActivation, ToCore(launcherProtection.ActiveOwner),
+                ToCore(launcherProtection.LastKnownGoodOwner), [.. launcherProtection.PendingOwners.Select(owner => ToCore(owner)!)]),
+            ToCore(installedAdmission));
+        return new((ManagedVersionDeleteBlock)decision.Block, decision.RequiresRollbackLossWarning);
+    }
+
+    private static C.ManagedVersionAdmission? ToCore(ManagedVersionAdmission? admission)
+    {
+        return admission is null ? null : new(admission.Version.CoreValue, admission.AdmissionIdentity, admission.ReleaseManifestSha256);
     }
 
     /// <summary>Determines whether a successful update should offer retention review.</summary>

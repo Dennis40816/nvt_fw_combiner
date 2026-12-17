@@ -81,6 +81,12 @@ internal sealed partial class ShellTextResources
     public string HexEditorSaveConfirmationActionLabel => Get(nameof(HexEditorSaveConfirmationActionLabel));
     public string GeneralMergeMappingDetail => Get(nameof(GeneralMergeMappingDetail));
     public string GeneralMergeMappingsDetail => Get(nameof(GeneralMergeMappingsDetail));
+    public string OpenRule => Get(nameof(OpenRule));
+    public string SaveRule => Get(nameof(SaveRule));
+    public string RuleReplacePrompt => Get(nameof(RuleReplacePrompt));
+    public string RuleRangesRequired => Get(nameof(RuleRangesRequired));
+    public string RuleCancelLabel => Get("CancelLabel");
+    public string RuleSaveLabel => Get("ScriptSave");
     public string CtrlRamInputFilesDetail => Get(nameof(CtrlRamInputFilesDetail));
     public string CtrlRamFirmwareVersionTitle => Get(nameof(CtrlRamFirmwareVersionTitle));
     public string CtrlRamFirmwareVersionDetail => Get(nameof(CtrlRamFirmwareVersionDetail));

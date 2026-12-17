@@ -148,7 +148,8 @@ public sealed partial class GeneralWorkflowTests
         };
         Assert.False(await merge.OpenRuleAsync(workspace.Write("other.json", Encoding.UTF8.GetBytes(json))));
         Assert.Equal(code, merge.Issues.RuleIssueCode);
-        Assert.Contains(detail, merge.Issues.GeneralMergeInitializerIssueMessage, StringComparison.Ordinal);
+        Assert.Contains(detail, merge.Issues.RuleIssueMessage, StringComparison.Ordinal);
+        Assert.False(merge.Issues.HasGeneralMergeInitializerIssue);
         Assert.Equal(previous, merge.GeneralMergeMappings);
         Assert.Equal(path, previous[0].FilePath);
         Assert.Equal("NT51926", shell.WorkflowSession.SelectedIc);
@@ -236,6 +237,42 @@ public sealed partial class GeneralWorkflowTests
         Assert.Equal("edited", merge.CurrentRuleName);
         Assert.Equal("0xCD", merge.GeneralMergeOutputFillByte);
         Assert.Equal(["left", "right", "left-2"], merge.GeneralMergeMappings.Select(row => row.DisplayName));
+    }
+
+    /// <summary>Removing every source starts a new layout, so Save no longer targets the opened file.</summary>
+    [AvaloniaTheory]
+    [InlineData("none")]
+    [InlineData("empty")]
+    [InlineData("selected")]
+    public async Task RemovingEverySourceForgetsTheOpenedRule(string addedRow)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        MainWindowViewModel shell = CreateRulePage();
+        MergePresentationViewModel merge = shell.Merge;
+        Assert.True(await merge.OpenRuleAsync(workspace.Write("layout.json", Encoding.UTF8.GetBytes(RuleJson))));
+        string other = workspace.Write("other.bin", [1, 2, 3]);
+        if (addedRow != "none")
+        {
+            merge.AddGeneralMergeMapping();
+            if (addedRow == "selected") { await BindRuleRowAsync(shell, 2, other); }
+        }
+
+        shell.WorkflowSession.RemoveGeneralMappingRow(merge.GeneralMergeMappings[1]);
+        Assert.Equal("Two copies", merge.CurrentRuleName);
+        shell.WorkflowSession.RemoveGeneralMappingRow(merge.GeneralMergeMappings[0]);
+        if (addedRow == "selected")
+        {
+            Assert.Equal("Two copies", merge.CurrentRuleName);
+            shell.WorkflowSession.RemoveGeneralMappingRow(Assert.Single(merge.GeneralMergeMappings));
+        }
+
+        Assert.Null(merge.CurrentRuleName);
+        GeneralMergeMappingViewModel fresh = Assert.Single(merge.GeneralMergeMappings);
+        fresh.Length = "2";
+        await BindRuleRowAsync(shell, 0, other);
+        Assert.True(merge.CanSaveRuleAs);
+        Assert.False(merge.CanSaveRule);
+        await merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
     }
 
     /// <summary>A rule states its own output size and fill, even when they equal the IC defaults.</summary>

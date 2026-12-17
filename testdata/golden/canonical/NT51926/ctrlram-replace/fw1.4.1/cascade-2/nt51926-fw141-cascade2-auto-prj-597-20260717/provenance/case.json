@@ -9,7 +9,7 @@
   "testDisposition": {
     "kind": "allowed-byte-difference",
     "evidenceRefs": [
-      "tests/NvtFwCombiner.Bootstrap.Tests/Nt51926CtrlRamReplaceCandidateProfileTests.cs#RoutedV2MatchesCompiledCandidateForOwnerApprovedSelfReplacementAsync"
+      "tests/NvtFwCombiner.Bootstrap.Tests/Nt51926CtrlRamReplaceCandidateProfileTests.cs#RegisteredCascadeFullFlashMatchesOwnerApprovedSelfReplacementGoldenAsync"
     ],
     "differenceContractProperty": "allowedByteDifferenceContract"
   },

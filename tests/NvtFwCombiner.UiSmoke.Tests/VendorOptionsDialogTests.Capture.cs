@@ -27,7 +27,7 @@ public sealed partial class VendorOptionsDialogTests
         bool beforeVisible;
         bool beforeWarning;
         await using (MergeOutputLayoutTestHost before = await MergeOutputLayoutTestHost.CreateAsync(workspace,
-            dark: dark, chinese: chinese))
+            dark: dark, chinese: chinese, vendorOptionsSession: Create([])))
         {
             before.Window.WindowState = WindowState.Normal;
             await before.LoadStandardAsync();
