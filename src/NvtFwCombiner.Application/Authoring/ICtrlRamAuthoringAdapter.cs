@@ -2,6 +2,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 #pragma warning disable CS1591 // Infrastructure adapter contracts are not end-user API.
 
@@ -10,6 +11,12 @@ namespace NvtFwCombiner.Application.Authoring;
 /// <summary>Host adapter for profile-owned CtrlRAM compilation and display facts.</summary>
 public interface ICtrlRamAuthoringAdapter
 {
+    /// <summary>Recognizes a base footer only through declared CtrlRAM routes and methods.</summary>
+    (VendorFooterReadResult Payload, VendorFooterIntent? Intent) ReadBaseFooter(string icId, ReadOnlySpan<byte> bytes)
+    {
+        return (VendorFooterReader.Read(bytes, [], new Dictionary<byte, string>()), null);
+    }
+
     CapabilityRouteResolutionResult ResolveAbReferenceRoute(string icId, string number);
 
     /// <summary>Checks captured AB Reference structure through the same trusted guards as execution.</summary>
