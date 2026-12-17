@@ -20,8 +20,8 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiAvaloniaRuntimeCollection.Name)]
 public sealed partial class VendorOptionsDialogTests
 {
-    /// <summary>Missing/empty ports hide the whole section; a declared port starts at None with no capability rows.</summary>
-    /// <remarks>The missing-session assertions preserve existing behavior; empty/default assertions require the new optional section binding.</remarks>
+    /// <summary>An empty injected port hides the section; production and declared ports start at None with no capability rows.</summary>
+    /// <remarks>An absent injected session now uses the production proposal; an explicitly empty session remains hidden.</remarks>
     [AvaloniaTheory]
     [InlineData("missing")]
     [InlineData("empty")]
@@ -32,7 +32,7 @@ public sealed partial class VendorOptionsDialogTests
         FakeVendorOptionsSession? session = context == "missing" ? null : Create(context == "empty" ? [] : Vendors);
         await using MergeOutputLayoutTestHost host = await OpenAsync(workspace, session);
         VendorOptionsSection section = Section(host);
-        Assert.Equal(context == "declared", section.IsEffectivelyVisible);
+        Assert.Equal(context != "empty", section.IsEffectivelyVisible);
         Assert.Empty(Vm(host).VendorOptions.Settings);
         Assert.Equal(Vm(host).Text.OutputDeliveryReadySummary, Status(host).Text);
         Assert.False(Icon(host).IsEffectivelyVisible);

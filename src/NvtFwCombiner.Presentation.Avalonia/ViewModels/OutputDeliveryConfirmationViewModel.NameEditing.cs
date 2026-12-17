@@ -71,8 +71,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     {
         string value = field switch
         {
-            OutputNameField.Primary => OutputFileName,
-            OutputNameField.Additional => AdditionalOutputFileName,
+            OutputNameField.Primary => DeliveryOutputFileName,
+            OutputNameField.Additional => DeliveryAdditionalOutputFileName,
             OutputNameField.Folder => BundleFolderName,
             _ => throw new ArgumentOutOfRangeException(nameof(field)),
         };
@@ -81,8 +81,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
 
         // Commit one field against the other committed value, never its unrelated draft.
         string folder = field == OutputNameField.Folder ? value : _acceptedBundleFolderName;
-        string primary = field == OutputNameField.Primary ? value : _acceptedOutputFileName;
-        string additional = field == OutputNameField.Additional ? value : _acceptedAdditionalOutputFileName;
+        string primary = field == OutputNameField.Primary ? value : VendorOptions.ResolveOutputFileName(_acceptedOutputFileName);
+        string additional = field == OutputNameField.Additional ? value : VendorOptions.ResolveOutputFileName(_acceptedAdditionalOutputFileName);
         try
         {
             CompositionOutputBundleIntent intent = _request.Proposal.CreateIntent(

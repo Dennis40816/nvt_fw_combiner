@@ -291,7 +291,10 @@ internal sealed partial class ReplacePresentationViewModel
                              outputPath: outputPath,
                              outputPathUsesAutomaticName: outputPathUsesAutomaticName,
                              actionReadiness: actionReadiness,
-                             outputBundle: outputBundle),
+                             outputBundle: outputBundle)
+                        {
+                            FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
+                        },
                         progress,
                         cancellationToken)
                     .ConfigureAwait(false);

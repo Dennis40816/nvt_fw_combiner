@@ -45,7 +45,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         _outputNaming = outputNaming ?? throw new ArgumentNullException(nameof(outputNaming));
         _text = text ?? throw new ArgumentNullException(nameof(text));
         _issueLocationName = issueLocationName;
-        VendorOptions = new VendorOptionsViewModel(vendorOptionsSession, text, NotifyVendorOptions);
+        VendorOptions = new VendorOptionsViewModel(vendorOptionsSession, text, RefreshVendorOptions);
         CancelCommand = new RelayCommand(Cancel);
     }
 
@@ -64,10 +64,6 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     public ReplacePresentationViewModel? CtrlRamOptions => _request?.CtrlRamOptions;
 
     public bool HasCtrlRamOptions => CtrlRamOptions is not null;
-
-    public string AdditionalDeliveryLabel => BundleEnabled
-        ? Text.OutputDeliveryAdditionalInBundleLabel
-        : Text.OutputDeliveryAdditionalLabel;
 
     public string OutputFileName { get; private set; } = string.Empty;
 
@@ -174,7 +170,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(HasScripts));
         OnPropertyChanged(nameof(ScriptIdentities));
         OnPropertyChanged(nameof(ScriptConsentSummary));
-        VendorOptions.Open();
+        VendorOptions.Open(request.Proposal.VendorOptions);
         AreSourcesExpanded = false;
         IsBundleDestinationEditing = false;
         if (!preserveCustomOutputName)
@@ -218,7 +214,6 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(CanEditOutputFileName));
         OnPropertyChanged(nameof(CanEditBundleDestination));
         OnPropertyChanged(nameof(IsBundleDestinationEditing));
-        OnPropertyChanged(nameof(AdditionalDeliveryLabel));
         NotifySummary();
         OnPropertyChanged(nameof(CanConfirm));
     }
@@ -390,8 +385,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     private CompositionOutputBundleIntent? RefreshValidation()
     {
-        CompositionOutputBundleValidationIssue? nameIssue = _outputNaming.ValidateName(OutputFileName) ??
-            (AdditionalDeliveryEnabled ? _outputNaming.ValidateName(AdditionalOutputFileName) : null);
+        CompositionOutputBundleValidationIssue? nameIssue = _outputNaming.ValidateName(DeliveryOutputFileName) ??
+            (AdditionalDeliveryEnabled ? _outputNaming.ValidateName(DeliveryAdditionalOutputFileName) : null);
         IsOutputNameValid = nameIssue is null;
         if (!ProposalIsCurrent)
         {
@@ -429,9 +424,10 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
                 AdditionalDeliveryEnabled
                     ? _request.AdditionalDelivery?.DeliveryKind
                     : null,
-                outputFileNameOverride: OutputFileNameUsesAutomaticName ? null : OutputFileName,
-                additionalOutputFileNameOverride: AdditionalDeliveryEnabled && !AdditionalOutputFileNameUsesAutomaticName
-                    ? AdditionalOutputFileName : null);
+                outputFileNameOverride: OutputFileNameUsesAutomaticName && VendorOptions.FooterIntent is null ? null : DeliveryOutputFileName,
+                additionalOutputFileNameOverride: AdditionalDeliveryEnabled &&
+                    (!AdditionalOutputFileNameUsesAutomaticName || VendorOptions.FooterIntent is not null)
+                    ? DeliveryAdditionalOutputFileName : null);
             ApplyValidation(_outputNaming.ValidateBundleDestination(intent));
             return intent;
         }
@@ -479,7 +475,6 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(IsReplaceOutput));
         OnPropertyChanged(nameof(CtrlRamOptions));
         OnPropertyChanged(nameof(HasCtrlRamOptions));
-        OnPropertyChanged(nameof(AdditionalDeliveryLabel));
         OnPropertyChanged(nameof(OutputFileName));
         OnPropertyChanged(nameof(CanonicalOutputFileName));
         OnPropertyChanged(nameof(IsOutputFileNameEditing));
