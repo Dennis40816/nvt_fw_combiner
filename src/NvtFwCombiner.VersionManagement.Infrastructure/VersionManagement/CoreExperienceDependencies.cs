@@ -17,7 +17,7 @@ using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTransl
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
 /// <summary>Retains NFC trust and persistence ports while supplying Core-typed dependencies.</summary>
-internal static class CoreExperienceDependencies
+internal static partial class CoreExperienceDependencies
 {
     internal static Recovery.FileSystemManagedSetupRecoveryExecution CreateRecoveryExecution(string statePath)
     {
@@ -133,17 +133,18 @@ internal static class CoreExperienceDependencies
     // Core borrows this projection through startup; the NFC caller retains the source lease's lifetime.
     internal sealed class ExecutableLease(A.IManagedExecutableLaunchLease source) : C.IManagedExecutableLaunchLease
     {
-        public string ExecutablePath => source.ExecutablePath;
-        public string WorkingDirectory => source.WorkingDirectory;
+        internal A.IManagedExecutableLaunchLease Source { get; } = source;
+        public string ExecutablePath => Source.ExecutablePath;
+        public string WorkingDirectory => Source.WorkingDirectory;
 
         public bool TryValidateForStart()
         {
-            return source.TryValidateForStart();
+            return Source.TryValidateForStart();
         }
 
         public void Dispose()
         {
-            source.Dispose();
+            Source.Dispose();
         }
     }
 

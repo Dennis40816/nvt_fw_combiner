@@ -13,7 +13,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
 {
     private readonly Action<int> _complete;
     private ManagedDistributionLauncherRecoverySession? _recovery;
-    private ManagedFirstInstallationExperience? _setup;
+    private IManagedFirstInstallationExperience? _setup;
     private readonly CancellationTokenSource _lifetime = new();
     private string _candidateRoot;
     private bool _disposed;
