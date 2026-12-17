@@ -53,6 +53,35 @@ public sealed class VersionManagementPolicyTests
         Assert.Empty(VersionManagementPolicy.SuggestAutomaticDeletions(aboveThreshold));
     }
 
+    /// <summary>Launcher fences and exact owner admissions retain their deletion protection and rollback warning.</summary>
+    [Theory]
+    [InlineData(LauncherMutationFenceIssue.Invalid, false, false, false, ManagedVersionDeleteBlock.LauncherActivationPending, false)]
+    [InlineData(LauncherMutationFenceIssue.Unavailable, false, false, false, ManagedVersionDeleteBlock.LauncherActivationPending, false)]
+    [InlineData(LauncherMutationFenceIssue.None, true, false, false, ManagedVersionDeleteBlock.LauncherActivationPending, false)]
+    [InlineData(LauncherMutationFenceIssue.None, false, true, false, ManagedVersionDeleteBlock.LauncherOwner, false)]
+    [InlineData(LauncherMutationFenceIssue.None, false, false, true, ManagedVersionDeleteBlock.LauncherOwner, false)]
+    [InlineData(LauncherMutationFenceIssue.None, false, false, false, ManagedVersionDeleteBlock.None, true)]
+    public void DeleteDecisionPreservesLauncherProtection(
+        LauncherMutationFenceIssue issue,
+        bool hasPendingActivation,
+        bool isActiveOwner,
+        bool isPendingOwner,
+        ManagedVersionDeleteBlock expectedBlock,
+        bool expectedWarning)
+    {
+        ManagedVersionAdmission admission = new(ManagedAppVersion.Parse("0.10.5"), "identity-0.10.5", new string('a', 64));
+        ManagedVersionInventory inventory = Inventory(Row("0.10.5", ManagedVersionIntegrity.Healthy));
+        LauncherMutationProtection protection = new(
+            issue, hasPendingActivation, isActiveOwner ? admission : null, admission,
+            isPendingOwner ? [admission] : []);
+
+        ManagedVersionDeleteDecision decision = VersionManagementPolicy.DecideDelete(
+            inventory, admission.Version, protection, admission);
+
+        Assert.Equal(expectedBlock, decision.Block);
+        Assert.Equal(expectedWarning, decision.RequiresRollbackLossWarning);
+    }
+
     private static ManagedVersionInventory Inventory(params InstalledVersionSnapshot[] versions)
     {
         return ManagedVersionInventory.Create(versions);
