@@ -21,7 +21,7 @@ public static class VendorFooterReader
     {
         ArgumentNullException.ThrowIfNull(payloadLengths);
         ArgumentNullException.ThrowIfNull(declaredMethods);
-        var unchanged = new VendorFooterReadResult(fileBytes.Length, null, null);
+        VendorFooterReadResult unchanged = new(fileBytes.Length, null, null);
         int payloadLength = fileBytes.Length - VendorFooterBuilder.Length;
         if (payloadLength <= 0 || !payloadLengths.Contains(payloadLength))
         {
@@ -40,7 +40,9 @@ public static class VendorFooterReader
             ? new VendorFooterReadResult(null, null, new CompositionIssue(
                 "input.vendor-footer.calculation-failed", $"The declared INX footer calculation failed: {error}."))
             : rebuilt.Bytes.SequenceEqual(footer)
-            ? new VendorFooterReadResult(payloadLength, (methodCode, algorithm), null, (timestamp.Year, timestamp.Month, timestamp.Day))
+            ? new VendorFooterReadResult(payloadLength, (methodCode, algorithm), null,
+                (timestamp.Year, timestamp.Month, timestamp.Day), (timestamp.Hour, timestamp.Minute, timestamp.Second),
+                footer.Slice(VendorFooterBuilder.ValueOffset, VendorFooterBuilder.ValueLength).ToArray())
             : new VendorFooterReadResult(null, null, new CompositionIssue(ValueMismatchIssueCode,
                 "The INX footer format and declared length match, but its value does not match the FlashCode payload."));
     }
@@ -53,9 +55,13 @@ public sealed record VendorFooterReadResult
         int? payloadLength,
         (byte Code, string Algorithm)? method,
         CompositionIssue? issue,
-        (int Year, int Month, int Day)? date = null)
+        (int Year, int Month, int Day)? date = null,
+        (int Hour, int Minute, int Second)? time = null,
+        ReadOnlyMemory<byte>? value = null)
     {
         Date = date;
+        Time = time;
+        Value = value;
         PayloadRange = payloadLength is > 0 ? new ByteRange(0, payloadLength.Value) : null;
         Method = method;
         Issue = issue;
@@ -69,6 +75,12 @@ public sealed record VendorFooterReadResult
 
     /// <summary>The calendar date stored in the recognized footer; absent when no footer is admitted.</summary>
     public (int Year, int Month, int Day)? Date { get; }
+
+    /// <summary>The local time stored in the recognized footer; absent when no footer is admitted.</summary>
+    public (int Hour, int Minute, int Second)? Time { get; }
+
+    /// <summary>A copy of the stored value bytes in their original order; absent when no footer is admitted.</summary>
+    public ReadOnlyMemory<byte>? Value { get; }
 
     /// <summary>Refusal code and explanation, or null for an admitted payload (including no footer).</summary>
     public CompositionIssue? Issue { get; }
