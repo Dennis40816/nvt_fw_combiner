@@ -1,4 +1,5 @@
 schema-version: 1
+loader-version: 2
 routes:
   -
     route-id: "route-7-nt51928-15-ctrlram-replace-4-1-ic-39-nt51928-ctrlram-fw141-single-full-flash"
@@ -56,22 +57,7 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51928-ctrlram-replace-fw141-single"
-        profile-version: "0.4.0"
-        promotion:
-          stage: "supported"
-          blockers: []
-        evidence-refs: ["gen-flash-bin-v2-51928-golden", "ctrlram-replace-partial-family-51928-non-nb-to-51927"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "single-selector"
-        static-trace:
-          operations:
-            -
-              operation-id: "postbuild-singlechip"
-              sequence: 2147483647
-              reason: "Run the exact seven-command nt51928 Common FW 1.4.1 single-chip postbuild after every runtime CtrlRAM mapping."
-          validations: []
+        copy-from: ["catalog/routes-nt51928-part1.yaml", "route-7-nt51928-15-ctrlram-replace-4-1-ic-39-nt51928-ctrlram-fw141-single-full-flash", "nt51928-ctrlram-replace-fw141-single"]
     selections:
       -
         file: "ic/nt51928.yaml"
@@ -148,22 +134,7 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51928-ctrlram-replace-fw132-twochip"
-        profile-version: "0.3.0"
-        promotion:
-          stage: "supported"
-          blockers: []
-        evidence-refs: ["gen-flash-bin-v2-51928-golden", "ctrlram-replace-partial-family-51928-non-nb-to-51927"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "numeric-selector"
-        static-trace:
-          operations:
-            -
-              operation-id: "postbuild-twochip"
-              sequence: 2147483647
-              reason: "Run the exact ten-command NT51928 non-NB two-chip postbuild after every runtime CtrlRAM mapping while preserving the 512 KiB DP/LDC tail."
-          validations: []
+        copy-from: ["catalog/routes-nt51928-part1.yaml", "route-7-nt51928-15-ctrlram-replace-4-2-ic-40-nt51928-ctrlram-fw132-twochip-full-flash", "nt51928-ctrlram-replace-fw132-twochip"]
     selections:
       -
         file: "ic/nt51928.yaml"
@@ -240,22 +211,7 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51928-ctrlram-replace-fw140-threechip"
-        profile-version: "0.4.0"
-        promotion:
-          stage: "supported"
-          blockers: []
-        evidence-refs: ["gen-flash-bin-v2-51928-golden", "ctrlram-replace-partial-family-51928-non-nb-to-51927"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "numeric-selector"
-        static-trace:
-          operations:
-            -
-              operation-id: "postbuild-threechip"
-              sequence: 2147483647
-              reason: "Run the exact thirteen-command nt51928 three-chip postbuild after every runtime CtrlRAM mapping."
-          validations: []
+        copy-from: ["catalog/routes-nt51928-part1.yaml", "route-7-nt51928-15-ctrlram-replace-4-3-ic-42-nt51928-ctrlram-fw140-threechip-full-flash", "nt51928-ctrlram-replace-fw140-threechip"]
     selections:
       -
         file: "ic/nt51928.yaml"
