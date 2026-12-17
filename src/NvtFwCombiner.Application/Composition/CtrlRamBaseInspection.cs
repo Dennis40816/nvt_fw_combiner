@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Composition;
 
@@ -24,7 +25,8 @@ public sealed class CtrlRamBaseInspection
 {
     internal CtrlRamBaseInspection(CtrlRamBaseKind kind, CtrlRamAuthoringDraftState? effectiveDraft,
         IEnumerable<CtrlRamBaseBankInspection> banks, IEnumerable<CompositionIssue> issues, ResolutionToken resolutionToken,
-        FileStamp referenceStamp, byte? standardEventBufferFormatVersion = null, TpSvnObservation? standardTpSvn = null)
+        FileStamp referenceStamp, byte? standardEventBufferFormatVersion = null, TpSvnObservation? standardTpSvn = null,
+        (ByteRange PayloadRange, VendorFooterIntent Intent)? vendorFooter = null)
     {
         Kind = kind;
         EffectiveDraft = effectiveDraft;
@@ -34,6 +36,7 @@ public sealed class CtrlRamBaseInspection
         ReferenceStamp = referenceStamp;
         StandardEventBufferFormatVersion = standardEventBufferFormatVersion;
         StandardTpSvn = standardTpSvn;
+        VendorFooter = vendorFooter;
     }
 
     /// <summary>Detected shape; blocking issues never demote an identified AB image to Standard.</summary>
@@ -48,6 +51,8 @@ public sealed class CtrlRamBaseInspection
     public ResolutionToken ResolutionToken { get; }
     /// <summary>Identity of the exact complete Reference capture used by these observations.</summary>
     public FileStamp ReferenceStamp { get; }
+    /// <summary>Declared footer and payload extent for method preselection; null when the Base has no footer.</summary>
+    public (ByteRange PayloadRange, VendorFooterIntent Intent)? VendorFooter { get; }
     /// <summary>Canonical optional field from a unique exact Standard candidate or agreement across all declared map candidates in this capture.</summary>
     public byte? StandardEventBufferFormatVersion { get; }
     /// <summary>TP SVN stamp read through the unique exact Standard plan, or identical across every declared map candidate, from this capture.</summary>

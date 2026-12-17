@@ -11,7 +11,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Regression coverage for physical CtrlRAM Postbuild inputs exposed by the workbench.</summary>
 public sealed class WorkbenchCtrlRamPhysicalInputTests
 {
-    private sealed class InspectingProcessor : IExternalProcessor
+    internal sealed class InspectingProcessor : IExternalProcessor
     {
         private readonly Func<ExternalProcessorRequest, ExternalProcessorResult> _transform;
 

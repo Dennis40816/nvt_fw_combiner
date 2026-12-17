@@ -248,7 +248,6 @@ public sealed partial class CompositionRunService
                 return;
             }
 
-            inputBytes.Add(binding.AddressSpaceId, buffer);
             bool reportSnapshot = ReportsExecutionSnapshot(composition, binding.AddressSpaceId);
             CompiledInputArtifactInspectionResult? inspection = binding.InspectionFor(composition) ??
                 (reportSnapshot ? CompiledInputArtifactInspectionService.Inspect(composition, binding.AddressSpaceId, buffer) : null);
@@ -256,6 +255,9 @@ public sealed partial class CompositionRunService
             {
                 inspections.Add(binding.AddressSpaceId, inspection);
             }
+            inputBytes.Add(binding.AddressSpaceId, inspection?.ReferenceFooter is not null &&
+                inspection.AcceptedSnapshotRange is { } payload
+                    ? buffer.AsSpan(0, checked((int)payload.Length)).ToArray() : buffer);
 
             inputSummaries.Add(new InputArtifactSummary(
                 binding.AddressSpaceId,

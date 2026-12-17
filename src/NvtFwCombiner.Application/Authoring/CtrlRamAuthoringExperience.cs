@@ -225,7 +225,7 @@ internal sealed partial class CtrlRamAuthoringExperience :
                 resolved,
                 started.Snapshot!.AuthoringRevision,
                 sourcesByAddressSpace,
-                pathsByAddressSpace);
+                pathsByAddressSpace, selectedSlotIds: null, pair: null, baseInspection);
         AuthoringSessionTransitionResult completed =
             session.TryCompleteSlotFileInspectionBatch(
                 catalog,

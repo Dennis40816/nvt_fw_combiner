@@ -113,6 +113,13 @@ public sealed partial class CtrlRamBlockingLocationTests
             return _source.HasCtrlRamBranch(plan);
         }
 
+        public (NvtFwCombiner.Domain.Firmware.Integrity.VendorFooterReadResult Payload,
+            NvtFwCombiner.Domain.Firmware.Integrity.VendorFooterIntent? Intent) ReadCtrlRamBaseFooter(
+            string icId, ReadOnlySpan<byte> bytes)
+        {
+            return _source.ReadCtrlRamBaseFooter(icId, bytes);
+        }
+
         public BuiltInFirmwareSourceResult<BuiltInCtrlRamRoute> ReadCtrlRamRoute(
             LegacyCombinerPostbuildCommandPlan plan, long referenceLength)
         {

@@ -5,6 +5,7 @@ using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.InputInspection;
 
@@ -24,13 +25,24 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         ReadOnlyMemory<byte> candidate, CtrlRamAuthoringDraftState? draft, ICtrlRamAuthoringAdapter adapter)
     {
         CanonicalCapabilityCatalogSnapshot? publication = _catalog.TryGetCurrentSnapshot();
-        var referenceStamp = FileStamp.FromBytes(candidate.Span);
+        FileStamp referenceStamp = FileStamp.FromBytes(candidate.Span);
         string ic = IcIdentifier.Normalize(icId);
         if (publication is null || (exactCapability is not null && !IsCurrentCapability(publication, ic, exactCapability)))
         {
             return new(CtrlRamBaseKind.Unknown, draft, [],
                 [new(AuthoringSessionIssueCodes.StaleInspection, "Reference classification requires the current catalog publication.")],
                 publication?.ResolutionToken ?? default, referenceStamp);
+        }
+        (VendorFooterReadResult payload, VendorFooterIntent? intent) = adapter.ReadBaseFooter(icId, candidate.Span);
+        if (payload.Issue is { } issue)
+        {
+            return new(CtrlRamBaseKind.Unknown, draft, [], [issue], publication.ResolutionToken, referenceStamp);
+        }
+        (ByteRange PayloadRange, VendorFooterIntent Intent)? footer = intent is not null && payload.PayloadRange is { } range
+            ? (range, intent) : null;
+        if (footer is { } recognizedFooter)
+        {
+            candidate = candidate[..checked((int)recognizedFooter.PayloadRange.Length)];
         }
 
         if (adapter.ResolveAbReferenceRoute(ic, IcNumberSelectionTokens.SingleChip).Succeeded ||
@@ -72,10 +84,10 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                         publication.ResolutionToken, referenceStamp)
                     : recognized.Length == 1
                     ? new(CtrlRamBaseKind.AbFlash, draft as AbCtrlRamDraftState ?? new AbCtrlRamDraftState(),
-                        recognized[0].Facts, recognized[0].Issues, publication.ResolutionToken, referenceStamp)
+                        recognized[0].Facts, recognized[0].Issues, publication.ResolutionToken, referenceStamp, vendorFooter: footer)
                     : new(CtrlRamBaseKind.AbFlash, draft as AbCtrlRamDraftState ?? new AbCtrlRamDraftState(), [],
                         [new("input.bank-reference.ambiguous", "More than one AB bank layout matches this Reference with equal evidence.",
-                            CompositionSlotIds.ReplaceBase)], publication.ResolutionToken, referenceStamp);
+                            CompositionSlotIds.ReplaceBase)], publication.ResolutionToken, referenceStamp, vendorFooter: footer);
             }
         }
 
@@ -124,7 +136,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                 : kind == CtrlRamBaseKind.Unknown
                     ? [new("input.reference.unrecognized", "The captured Base is not an unambiguous Standard or trusted AB Reference.", CompositionSlotIds.ReplaceBase)]
                     : fallbackNotice is null ? [] : [fallbackNotice],
-            publication.ResolutionToken, referenceStamp, standardEventBufferFormat, standardTpSvn);
+            publication.ResolutionToken, referenceStamp, standardEventBufferFormat, standardTpSvn, footer);
     }
 
     private List<(CompiledComposition Layout, ResolvedCapability Capability)> CompileAbLayoutsForReference(
