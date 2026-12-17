@@ -311,7 +311,7 @@ def test_packaged_combiner_executes_certified_crc_command_without_mutation() -> 
         assert golden.read_bytes() == (repository_path(GOLDEN_PATH.as_posix(), ROOT)).read_bytes()
 
 
-CURRENT_ALLOWLIST_SHA256 = "3bf9c1befdfa6518acac60f6e77656868290a12cd0194aa632968460a49cd6bf"
+CURRENT_ALLOWLIST_SHA256 = "dd02900f816d447e100879dcfa824d9ea6422b96eaea64bf08b7fc05dfdc8b1b"
 LEGACY_ALLOWLIST_SHA256 = "4496e7a6379e05877f0f372e5ec056938f6b279b2508400f96b52bb213219a87"
 
 
