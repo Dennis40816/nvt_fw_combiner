@@ -8,7 +8,7 @@ namespace NvtFwCombiner.Bootstrap;
 /// <summary>Terminal result from the thin public distribution Launcher host.</summary>
 public sealed record ManagedDistributionLauncherHostResult(
     ManagedLauncherEntryResult? Entry,
-    ManagedFirstInstallationExperience? Setup,
+    IManagedFirstInstallationExperience? Setup,
     ManagedDistributionLauncherRecoverySession? Recovery,
     ManagedDistributionPayloadIssue PayloadIssue)
 {

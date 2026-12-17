@@ -377,7 +377,7 @@ internal sealed class CoreExperienceTranslation
             ToCore(new A.VerifiedUpdateCandidate(item.Package.Version, item.Package.Identity, item.Package.ReleaseNotes))));
     }
 
-    private A.FreshInstallationCandidate ToNfc(S.FreshInstallationCandidate value)
+    internal A.FreshInstallationCandidate ToNfc(S.FreshInstallationCandidate value)
     {
         return Pair(value, item => new A.FreshInstallationCandidate(ToNfc(item.Identity), ToNfc(item.Package),
             ToNfc(new C.VerifiedUpdateCandidate(item.Package.Version, item.Package.Identity, item.Package.ReleaseNotes))));
