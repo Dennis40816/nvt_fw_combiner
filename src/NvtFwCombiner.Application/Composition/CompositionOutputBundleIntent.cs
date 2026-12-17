@@ -1,4 +1,5 @@
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Composition;
 
@@ -11,7 +12,8 @@ public sealed class CompositionOutputBundleIntent
         string folderName,
         string? additionalDeliveryKind = null,
         string? outputFileNameOverride = null,
-        string? additionalOutputFileNameOverride = null)
+        string? additionalOutputFileNameOverride = null,
+        VendorFooterDefinition? footer = null)
     {
         ArgumentNullException.ThrowIfNull(admission);
         ArgumentException.ThrowIfNullOrWhiteSpace(parentDirectory);
@@ -32,6 +34,25 @@ public sealed class CompositionOutputBundleIntent
                 ? delivery.WithFileName(additionalOutputFileNameOverride)
                 : throw new ArgumentException("An additional filename requires a selected declared delivery.", nameof(additionalOutputFileNameOverride));
         }
+        if (footer is not null)
+        {
+            PreparedOutputName = VendorFooterOutputNaming.Apply(PreparedOutputName, footer);
+            AdditionalDelivery = AdditionalDelivery?.WithVendorFooter(footer);
+        }
+    }
+
+    private CompositionOutputBundleIntent(CompositionOutputBundleIntent source, VendorFooterDefinition footer)
+    {
+        Admission = source.Admission;
+        ParentDirectory = source.ParentDirectory;
+        FolderName = source.FolderName;
+        PreparedOutputName = VendorFooterOutputNaming.Apply(source.PreparedOutputName, footer);
+        AdditionalDelivery = source.AdditionalDelivery?.WithVendorFooter(footer);
+    }
+
+    internal CompositionOutputBundleIntent WithVendorFooter(VendorFooterDefinition footer)
+    {
+        return new(this, footer);
     }
 
     internal CompositionOutputBundleAdmission Admission { get; }

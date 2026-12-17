@@ -45,8 +45,7 @@ internal static partial class AcceptedSessionCompositionExecution
         AbMergeFormatRunSummary? abMergeFormat = null,
         CompositionOutputBundleCommitArtifact? intermediate = null,
         DateTimeOffset? namingInstant = null,
-        VendorFooterIntent? footerIntent = null,
-        ICanonicalDynamicCompilationAdapter? compiler = null,
+        VendorFooterDefinition? footer = null,
         UserScriptRunPreparationRequest? scriptRequest = null,
         IUserScriptRunPreparation? scriptPreparation = null,
         IUserScriptHost? scriptHost = null,
@@ -86,9 +85,9 @@ internal static partial class AcceptedSessionCompositionExecution
                 inputs.Session.AuthoringRevision, inputs.Session.ResolutionToken,
                 build ? CompositionIssueStage.Build : CompositionIssueStage.Preview, runId),
         };
-        if (footerIntent is not null)
+        if (footer is not null)
         {
-            request = BindVendorFooter(request, inputs.Session.SelectedRouteId, footerIntent, compiler);
+            request = request.WithVendorFooter(footer);
         }
         var service = new CompositionRunService(
             inputs.Reader,
@@ -103,21 +102,23 @@ internal static partial class AcceptedSessionCompositionExecution
     internal static CompositionRunRequest BindVendorFooter(CompositionRunRequest request, string compilationRoute,
         VendorFooterIntent intent, ICanonicalDynamicCompilationAdapter? compiler)
     {
-        if (compiler is null || string.IsNullOrEmpty(compilationRoute))
-        {
-            throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.host-admission-required",
-                "A vendor footer requires an admitted IC composition.")]);
-        }
-        if ((request.ResolvedCapability is { } capability && capability.Identity.RouteId != compilationRoute) ||
-            (request.OutputNamingAdmission is { } naming && naming.RouteId != compilationRoute))
-        {
-            throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.route-identity-mismatch",
-                "The admitted compilation, capability and naming must identify the same route.")]);
-        }
-        (CompiledComposition? composition, CompositionIssue? issue) = compiler.CompileVendorFooter(
-            compilationRoute, request.CompiledComposition, intent);
-        return composition is null ? throw new CompositionPreRunRefusalException([issue!])
-            : request.WithVendorFooterCompilation(composition);
+        return string.IsNullOrEmpty(compilationRoute)
+            ? throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.host-admission-required",
+                "A vendor footer requires an admitted IC composition.")])
+            : (request.ResolvedCapability is { } capability && capability.Identity.RouteId != compilationRoute) ||
+            (request.OutputNamingAdmission is { } naming && naming.RouteId != compilationRoute)
+            ? throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.route-identity-mismatch",
+                "The admitted compilation, capability and naming must identify the same route.")])
+            : request.WithVendorFooter(ResolveVendorFooter(compilationRoute, request.CompiledComposition, intent, compiler));
+    }
+
+    internal static VendorFooterDefinition ResolveVendorFooter(string routeId, CompiledComposition composition,
+        VendorFooterIntent intent, ICanonicalDynamicCompilationAdapter? compiler)
+    {
+        (VendorFooterDefinition? footer, CompositionIssue? issue) = compiler is null
+            ? (null, new CompositionIssue("rule.vendor-footer.host-admission-required", "A vendor footer requires an admitted IC composition."))
+            : compiler.ResolveVendorFooter(routeId, composition, intent);
+        return footer ?? throw new CompositionPreRunRefusalException([issue!]);
     }
 }
 

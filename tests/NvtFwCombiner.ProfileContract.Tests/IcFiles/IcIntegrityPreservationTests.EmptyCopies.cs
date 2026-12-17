@@ -63,7 +63,8 @@ public sealed partial class IcIntegrityPreservationTests
         IcRule rule = catalog.Rules[binding.RuleId];
         IcRulePlan plan = rule.Plans[link.PlanId];
         IcStep seed = plan.Steps[0];
-        IcStep footer = Assert.Single(plan.Post);
+        Assert.Empty(plan.Post);
+        string footerRun = layout.Integrity.First(static item => item.Run is not null).Run!;
 
         plan = change switch
         {
@@ -78,7 +79,7 @@ public sealed partial class IcIntegrityPreservationTests
             {
                 Steps = [seed with { Kind = IcStepKind.Transform }],
             },
-            "unconditional-writer" => plan with { Post = [footer with { When = new IcWhen([]) }] },
+            "unconditional-writer" => plan with { Post = [seed with { Kind = IcStepKind.Integrity }] },
             _ => plan,
         };
         layout = change switch
@@ -97,7 +98,7 @@ public sealed partial class IcIntegrityPreservationTests
         };
         catalog = change == "processor" ? catalog with
         {
-            Invocations = catalog.Invocations.SetItem(footer.Run!, catalog.Invocations.Values.OfType<IcExternalInvocation>().First()),
+            Invocations = catalog.Invocations.SetItem(footerRun, catalog.Invocations.Values.OfType<IcExternalInvocation>().First()),
         } : catalog;
         rule = rule with { Plans = rule.Plans.SetItem(plan.Id, plan) };
         rule = change == "unproved-shared-seed" ? rule with { Integrity = link.Integrity } : rule;

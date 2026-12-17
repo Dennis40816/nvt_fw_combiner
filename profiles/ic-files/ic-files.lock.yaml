@@ -1,6 +1,6 @@
 -
   path: "catalog/customizations.yaml"
-  sha256: "d964e618fe3c1fc66c323fb5210b24da4377970adfaf30a3205aba00f06f5497"
+  sha256: "f0e83d28e9ebfeaf5ccb7d335a2ceeeca49eedd316b86504dbd54fb0115250c0"
   uses: []
 -
   path: "catalog/routes-nt51917-part1.yaml"
@@ -56,8 +56,8 @@
   uses: ["ic/nt51951.yaml", "rules/ab-merge.nt51951.yaml", "rules/ab-replace.nt51950-and-nt51951.yaml", "rules/ctrlram-replace.nt51951.yaml", "rules/customized-merge.yaml", "rules/standard-merge.yaml"]
 -
   path: "catalog/vendor-options.yaml"
-  sha256: "489ca2579dd9ef5bcf565071c0570fb4b34164de91ea66513846dde8e29bdd59"
-  uses: ["catalog/routes-nt51917-part1.yaml", "catalog/routes-nt51919-part1.yaml", "catalog/routes-nt51923-part1.yaml", "catalog/routes-nt51925-part2.yaml", "catalog/routes-nt51926-part1.yaml", "catalog/routes-nt51927-part1.yaml", "catalog/routes-nt51928-part1.yaml", "catalog/routes-nt51929-part1.yaml", "catalog/routes-nt51932-part1.yaml", "catalog/routes-nt51950-part1.yaml", "catalog/routes-nt51951-part1.yaml", "tools/integrity-methods.yaml"]
+  sha256: "468da14d205ee05ef896ec49f5bfeb2a07abdc279fcdd3a2d9e48d595cb3f004"
+  uses: ["catalog/routes-nt51917-part1.yaml", "catalog/routes-nt51919-part1.yaml", "catalog/routes-nt51923-part1.yaml", "catalog/routes-nt51925-part1.yaml", "catalog/routes-nt51925-part2.yaml", "catalog/routes-nt51926-part1.yaml", "catalog/routes-nt51927-part1.yaml", "catalog/routes-nt51928-part1.yaml", "catalog/routes-nt51929-part1.yaml", "catalog/routes-nt51932-part1.yaml", "catalog/routes-nt51950-part1.yaml", "catalog/routes-nt51950-part2.yaml", "catalog/routes-nt51951-part1.yaml", "tools/integrity-methods.yaml"]
 -
   path: "definitions/dpcmi.yaml"
   sha256: "18691367679eb09cd4dbc9a853fd44511f3858b20135f8ea6e3dd2bb17283ed7"
@@ -296,8 +296,8 @@
   uses: []
 -
   path: "rules/standard-merge.yaml"
-  sha256: "9284ae8e1956f41d9aa4759df63fc60ec2b3bbe073af6ca1c481234c916901ef"
-  uses: ["tools/integrity-methods.yaml"]
+  sha256: "a949392fd854f043d86717be4ef55185c12d34c25bf7453ab6dce0df6d5f6a5a"
+  uses: []
 -
   path: "tools/integrity-methods.yaml"
   sha256: "d03b60f4ba7db3fa0f126e9cfc81b234473d1f4af00a5e44eb633b60b397410b"

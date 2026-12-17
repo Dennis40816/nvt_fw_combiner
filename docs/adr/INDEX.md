@@ -40,7 +40,7 @@ Archived records are retained for historical tracing.
 | 0034 | [Render AB output names from execution snapshots](0034-ab-output-name-contract.md) | Partially superseded | 0036 | AB Merge |
 | 0035 | [Scope AB slot-layout selection to NT51950](0035-ab-topology-operator-selection.md) | Accepted | — | AB Merge |
 | 0036 | [Resolve output identity safely and render AB FlashCode names](0036-output-destination-and-ab-naming-v2.md) | Accepted | — | output naming |
-| 0037 | [Deliver an optional perfect-family A FlashCode with one AB build](0037-perfect-family-ab-a-flashcode-delivery.md) | Accepted | — | AB Merge |
+| 0037 | [Deliver an optional perfect-family A FlashCode with one AB build](0037-perfect-family-ab-a-flashcode-delivery.md) | Partially superseded | 0100 | AB Merge |
 | 0038 | [Versioned publication policy and evidence status](0038-versioned-publication-policy-and-evidence-status.md) | Accepted | — | publication |
 | 0039 | [Separate perfect-like families from shared-part relationships](0039-perfect-like-and-shared-part-families.md) | Accepted | — | firmware families |
 | 0040 | [Resolve canonical metadata definitions and artifact prerequisites by exact reference](0040-canonical-metadata-definition-references-and-prerequisites.md) | Partially superseded | 0048 | metadata |
@@ -87,7 +87,7 @@ Archived records are retained for historical tracing.
 | 0088 | [Bind embedded IC files to the reviewed executable release](0088-embedded-ic-file-receipt.md) | Accepted | — | IC custody |
 | 0089 | [Exclusive merge step](0089-exclusive-merge-step.md) | Partially superseded | 0090 | Standard Merge |
 | 0090 | [Separate NT51951 LDC slot](0090-nt51951-separate-ldc-slot.md) | Accepted | — | Standard Merge |
-| 0092 | [Generic vendor options port](0092-generic-vendor-options-port.md) | Accepted | — | UI |
+| 0092 | [Generic vendor options port](0092-generic-vendor-options-port.md) | Partially superseded | 0100 | UI |
 | 0093 | [Aggregate source size, one shared evaluation, same-batch retirement](0093-source-size-shared-evaluation-and-retirement.md) | Accepted | — | governance |
 | 0094 | [Launcher startup waits](0094-launcher-startup-waits.md) | Accepted | — | launcher |
 | 0095 | [Retire the unused IC file editor](0095-retire-ic-file-editor.md) | Accepted | — | IC files |
@@ -95,6 +95,7 @@ Archived records are retained for historical tracing.
 | 0097 | [Return pre-run refusals as results](0097-pre-run-refusal-result.md) | Proposed | — | composition |
 | 0098 | [Normal AB output delivery](0098-normal-ab-output-delivery.md) | Accepted | — | output delivery |
 | 0099 | [Retire General Replace](0099-retire-general-replace.md) | Accepted | — | composition |
+| 0100 | [Shared FlashCode footer finishing](0100-shared-flashcode-footer-finishing.md) | Accepted | — | output finishing |
 
 ## Archived
 
