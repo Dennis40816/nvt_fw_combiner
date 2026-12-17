@@ -125,6 +125,11 @@ public sealed class UserScriptRequest
     internal static bool IsPlainId(string? value)
     {
         return !string.IsNullOrWhiteSpace(value) && value is not ("." or "..") &&
-            value.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.');
+            value.All(IsPlainIdCharacter);
+    }
+
+    internal static bool IsPlainIdCharacter(char character)
+    {
+        return char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.';
     }
 }

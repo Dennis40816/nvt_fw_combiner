@@ -86,7 +86,6 @@ public sealed partial class XamlControlStyleContractTests
     {
         string styles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         string controls = ReadPresentationFile("Styles/MainWindowControlStyles.axaml");
-        // The base has inline configSelected styles, no shared child role and an unused-after-removal textAction role.
         Assert.Contains("Padding\" Value=\"86,6,12,6", ExtractStyle(styles, "Button.settingsChildItem"), StringComparison.Ordinal);
         Assert.Contains("BorderThickness\" Value=\"2,0,0,0", ExtractStyle(styles, "Button.settingsChildItem"), StringComparison.Ordinal);
         string selected = ExtractStyle(styles, "Button.settingsChildItem.selected /template/ ContentPresenter#PART_ContentPresenter");
@@ -94,7 +93,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("NfcAccentBrush", selected, StringComparison.Ordinal);
         Assert.DoesNotContain("BorderThickness", selected, StringComparison.Ordinal);
         Assert.DoesNotContain("configSelected", ReadPresentationFile("Resources/MainWindowPageTemplates.axaml"), StringComparison.Ordinal);
-        Assert.DoesNotContain("Button.textAction", styles, StringComparison.Ordinal);
+        Assert.DoesNotContain("textAction", ReadPresentationFile("Views/ScriptInterpretersPage.axaml"), StringComparison.Ordinal);
         Assert.Contains("NfcTextSecondaryBrush", ExtractStyle(controls, "TextBlock.settingsGroupLabel"), StringComparison.Ordinal);
     }
 }

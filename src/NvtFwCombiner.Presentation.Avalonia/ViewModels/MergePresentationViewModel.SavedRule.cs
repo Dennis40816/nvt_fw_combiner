@@ -1,0 +1,194 @@
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Presentation.Avalonia.Behaviors;
+using static NvtFwCombiner.Application.Authoring.AuthoringByteRangeCodec;
+
+namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
+
+internal sealed partial class MergePresentationViewModel
+{
+    private readonly ILocalFileStore _localFiles;
+    private GeneralMergeDraftState? _saveDraft;
+    private string? _rulePath;
+    private string? _ruleIc;
+
+    public string? CurrentRuleName { get; private set; }
+    // The view pads empty addresses to the width of the output size, so compare values, not text.
+    public bool WouldDiscardRuleRows => GeneralMergeMappings.Any(row => row.HasCopy ||
+        !IsZeroAddress(row.SourceStartAddress) || !IsZeroAddress(row.TargetStartAddress) || !IsZeroAddress(row.Length));
+    private static bool IsZeroAddress(string text)
+    {
+        return HexTextInputBehavior.KeepsAddressValue(text, "0x00000");
+    }
+
+    public bool CanOpenRule => IsGeneralMergeModeSelected && HasSelectedIc && !_stateBindings.IsRunInProgress();
+    public bool CanSaveRule => _rulePath is not null && CanSaveRuleAs;
+    public bool CanSaveRuleAs => CanOpenRule && _saveDraft is not null;
+    internal string SuggestedRuleFileName => CurrentRuleName is null ? $"{SelectedIc}-rule.json" : $"{CurrentRuleName}.json";
+
+    public async Task<bool> OpenRuleAsync(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string fullPath = FirmwarePathDisplay.Normalize(path);
+        GeneralMergeDraftState? previous = _saveDraft;
+        SavedRuleInspection inspection = await Task.Run(() => _compositionServices.SavedRuleAuthoring.InspectSavedRule(fullPath));
+        if (!_stateBindings.IsMergePageActive() || !IsGeneralMergeModeSelected ||
+            !ReferenceEquals(previous, _saveDraft) || _stateBindings.IsRunInProgress())
+        {
+            return false;
+        }
+        if (inspection.V2 is not null)
+        {
+            return RefuseRule("saved-rule.v2.unsupported", text => text.Get("RuleVersionTwo"));
+        }
+        if (inspection.V3 is not { } rule)
+        {
+            return RefuseRule(inspection.Issues[0]);
+        }
+        if (!rule.Scripts.IsEmpty)
+        {
+            return RefuseRule("saved-rule.scripts.unsupported",
+                text => text.Format("RuleScriptsUnsupported", string.Join(", ", rule.Scripts.Select(script => script.Name))));
+        }
+        if (rule.Ic != SelectedIc)
+        {
+            return RefuseRule("saved-rule.ic.mismatch", text => text.Format("RuleSelectIc", rule.Ic));
+        }
+
+        foreach (GeneralMergeMappingViewModel row in GeneralMergeMappings)
+        {
+            row.PropertyChanged -= GeneralMergeMappingPropertyChanged;
+        }
+        GeneralMergeMappings.Clear();
+        foreach (GeneralMappingDraftRow copy in rule.Layout.Mappings.Rows)
+        {
+            AddGeneralMergeRow(copy);
+        }
+        SetCurrentRule(fullPath, rule.Name);
+        ApplyGeneralMergeOutputInitializer(FormatHex(rule.Layout.OutputInitializer.Capacity, 5),
+            FormatHex(rule.Layout.OutputInitializer.FillByte, 2), publishChanges: true);
+        return true;
+    }
+
+    private void AddGeneralMergeRow(GeneralMappingDraftRow? copy)
+    {
+        var row = new GeneralMergeMappingViewModel(
+            GeneralMergeIds.MappingId(++_generalMergeMappingCounter), GeneralMergeMappings.Count + 1, Text);
+        if (copy is not null)
+        {
+            row.SlotName = copy.Source.Reference;
+            row.SourceStartAddress = FormatHex(copy.SourceRange.Start, 5);
+            row.TargetStartAddress = FormatHex(copy.TargetRange.Start, 5);
+            row.Length = FormatHex(copy.TargetRange.Length, 5);
+        }
+        row.PropertyChanged += GeneralMergeMappingPropertyChanged;
+        GeneralMergeMappings.Add(row);
+    }
+
+    public Task<bool> SaveRuleAsync()
+    {
+        return CanSaveRule ? SaveRuleCoreAsync(_rulePath!, CurrentRuleName!) : Task.FromResult(false);
+    }
+
+    public Task<bool> SaveRuleAsAsync(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return CanSaveRuleAs
+            ? SaveRuleCoreAsync(FirmwarePathDisplay.Normalize(path), Path.GetFileNameWithoutExtension(path))
+            : Task.FromResult(false);
+    }
+
+    private async Task<bool> SaveRuleCoreAsync(string path, string name)
+    {
+        GeneralMergeDraftState draft = _saveDraft!;
+        GeneralMergeMappingViewModel[] rows = [.. GeneralMergeMappings.Where(row => row.HasCopy)];
+        HashSet<string> used = new(rows.Select(row => row.SlotName).OfType<string>(), StringComparer.Ordinal);
+        Dictionary<string, string> byFile = new(FirmwarePathDisplay.PathComparer);
+        List<GeneralMappingDraftRow> copies = [];
+        foreach (GeneralMergeMappingViewModel row in rows)
+        {
+            string? slot = row.SlotName;
+            if (slot is null)
+            {
+                string file = FirmwarePathDisplay.Normalize(row.FilePath!);
+                if (!byFile.TryGetValue(file, out slot))
+                {
+                    slot = SavedRuleV3.AllocateSlot(Path.GetFileNameWithoutExtension(file), used);
+                    byFile.Add(file, slot);
+                }
+            }
+            copies.Add(draft.Mappings.Rows[copies.Count].RebindSelectedFile(slot));
+        }
+
+        SavedRuleV3 rule = new(name, SelectedIc, new(draft.OutputInitializer, new GeneralMappingDraftState(copies)), []);
+        string[] selected = [.. rows.Where(row => row.HasFile).Select(row => row.FilePath!),
+            .. StandardMergeSlots.Concat(AbMergeSlots).Where(slot => slot.HasFile).Select(slot => slot.FilePath!)];
+        SavedRuleValidationIssue? issue = await rule.SaveAsync(
+            _compositionServices.SavedRuleAuthoring, _localFiles, path, selected, CancellationToken.None);
+        if (!ReferenceEquals(draft, _saveDraft) || SelectedIc != rule.Ic)
+        {
+            return issue is null;
+        }
+        if (issue is not null)
+        {
+            return RefuseRule(issue);
+        }
+        // Manual rows stay unlinked: a BIN chosen later for one row must not change another row.
+        SetCurrentRule(path, name);
+        NotifyRuleState();
+        return true;
+    }
+
+    private void SetCurrentRule(string? path, string? name)
+    {
+        _rulePath = path;
+        _ruleIc = path is null ? null : SelectedIc;
+        CurrentRuleName = name;
+        Issues.SetRuleMessage(null, null);
+        OnPropertyChanged(nameof(CurrentRuleName));
+    }
+
+    private void NotifyRuleState()
+    {
+        OnPropertyChanged(nameof(CanOpenRule));
+        OnPropertyChanged(nameof(CanSaveRule));
+        OnPropertyChanged(nameof(CanSaveRuleAs));
+        OnPropertyChanged(nameof(WouldDiscardRuleRows));
+    }
+
+    private bool RefuseRule(SavedRuleValidationIssue issue)
+    {
+        return RefuseRule(issue.Code, text => issue.Code switch
+        {
+            "saved-rule.destination.input" => text.Get("RuleDestinationInput"),
+            "saved-rule.write.failed" => text.Format("RuleWriteFailed", issue.Message),
+            _ => text.Format("RuleInvalid", issue.Path, issue.Code, issue.Message),
+        });
+    }
+
+    private bool RefuseRule(string code, Func<ShellTextResources, string> message)
+    {
+        Issues.SetRuleMessage(code, message);
+        return false;
+    }
+
+    internal void ShareSlotFile(GeneralMergeMappingViewModel selected)
+    {
+        ArgumentNullException.ThrowIfNull(selected);
+        _isApplyingGeneralMergePreparation = true;
+        try
+        {
+            foreach (GeneralMergeMappingViewModel row in GeneralMergeMappings)
+            {
+                if (row == selected || row.SlotName != selected.SlotName) { continue; }
+                // Reselecting the same path must recapture every copy of this slot.
+                if (row.FilePath == selected.FilePath) { row.InvalidateFileInspection(); }
+                else { row.FilePath = selected.FilePath; }
+            }
+        }
+        finally
+        {
+            _isApplyingGeneralMergePreparation = false;
+        }
+    }
+}

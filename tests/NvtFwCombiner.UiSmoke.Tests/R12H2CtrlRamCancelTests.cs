@@ -460,6 +460,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
             current.StandardMergeAuthoring,
             current.AbMergeAuthoring,
             current.GeneralAuthoring,
+            current.SavedRuleAuthoring,
             authoring,
             current.FirmwareInspection,
             naming,

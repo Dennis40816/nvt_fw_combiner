@@ -355,6 +355,10 @@ internal sealed partial class MergePresentationViewModel
 
     internal void RefreshContextState()
     {
+        if (_ruleIc is not null && _ruleIc != SelectedIc)
+        {
+            SetCurrentRule(null, null);
+        }
         RefreshMergeSlotRequirements();
         RefreshMergeMemoryMapState();
         PublishFullContext();
@@ -456,6 +460,7 @@ internal sealed partial class MergePresentationViewModel
 
     internal void NotifyCommandStateChanged()
     {
+        NotifyRuleState();
         NotifyAbDummyDpCommandStateChanged();
         OnPropertyChanged(nameof(CanBuildMerge));
         OnPropertyChanged(nameof(PrimaryBuildBlocker));

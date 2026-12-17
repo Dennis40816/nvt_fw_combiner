@@ -6,6 +6,35 @@ namespace NvtFwCombiner.Presentation.Avalonia;
 
 internal static class FirmwareFilePickerDialogs
 {
+    internal static async Task<string?> PickOpenRuleAsync(IStorageProvider storageProvider, ShellTextResources text)
+    {
+        IReadOnlyList<IStorageFile> files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = text.OpenRule,
+            AllowMultiple = false,
+            FileTypeFilter = [RuleFileType(text)],
+        });
+        return files.Count == 1 ? files[0].TryGetLocalPath() : null;
+    }
+
+    internal static async Task<string?> PickSaveRuleAsync(
+        IStorageProvider storageProvider, ShellTextResources text, string suggestedFileName)
+    {
+        IStorageFile? file = await storageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = text.SaveRule,
+            SuggestedFileName = suggestedFileName,
+            DefaultExtension = "json",
+            FileTypeChoices = [RuleFileType(text)],
+        });
+        return file?.TryGetLocalPath();
+    }
+
+    private static FilePickerFileType RuleFileType(ShellTextResources text)
+    {
+        return new(text.Get("RuleJsonFileType")) { Patterns = ["*.json"], MimeTypes = ["application/json"] };
+    }
+
     public static async Task<string?> PickBundleParentDirectoryAsync(
         IStorageProvider storageProvider,
         string title)

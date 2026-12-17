@@ -94,7 +94,7 @@ internal sealed partial class MainWindowViewModel
                 (enabled, cancellationToken) => WorkflowSession!.SetAbDummyDpModeAsync(enabled, cancellationToken),
                 ResetRunResultForContextChange,
                 () => RefreshCommandState(),
-                OutputDelivery), hostServices.UserScriptRunPreparation);
+                OutputDelivery), hostServices.LocalFiles, hostServices.UserScriptRunPreparation);
         Merge.PropertyChanged += Merge_OnPropertyChanged;
         Replace = new ReplacePresentationViewModel(_compositionServices,
             new ReplaceStateBindings(

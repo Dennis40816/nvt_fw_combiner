@@ -3,7 +3,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Formats local firmware paths consistently for display without changing the selected artifact path.</summary>
 internal static class FirmwarePathDisplay
 {
-    private static readonly StringComparer PathComparer =
+    internal static readonly StringComparer PathComparer =
         OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     internal static string Normalize(string path)

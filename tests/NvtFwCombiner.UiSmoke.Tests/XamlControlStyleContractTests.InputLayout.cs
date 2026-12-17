@@ -130,7 +130,7 @@ public sealed partial class XamlControlStyleContractTests
             codeBehind,
             StringComparison.Ordinal);
         Assert.Contains(
-            "<Style Selector=\"Button.danger:disabled /template/ ContentPresenter#PART_ContentPresenter\">",
+            "<Style Selector=\"Button.danger:disabled:not(.textAction) /template/ ContentPresenter#PART_ContentPresenter\">",
             buttonStyles,
             StringComparison.Ordinal);
         Assert.Contains(
