@@ -25,6 +25,8 @@ internal enum HexViewportCellDecoration
     StructuralBoundaryEnd = 1 << 3,
     Search = 1 << 4,
     HistoryFeedback = 1 << 5,
+    DiagnosticReference = 1 << 6,
+    DiagnosticError = 1 << 7,
 }
 
 /// <summary>One immutable numeric byte cell in a bounded viewport snapshot.</summary>

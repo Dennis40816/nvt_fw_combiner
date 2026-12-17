@@ -72,7 +72,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
                     session?.InputSlotStatuses.Any(status => status.SlotId == slot.SlotId &&
                         status.SelectionReadiness.IssueCode == issue.Code) == true);
             }
-            Projection.PublishFindings(compilationFailed ? [] : inspected.Select(static slot =>
+            Projection.PublishFindings(inspected.Select(static slot =>
                 (slot.DisplayName, slot.CurrentInspectionProjection)), Text, LocationName,
                 compilationFailed ? refusals : null,
                 compilationFailed
@@ -155,6 +155,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
             ? merge.MergeSlots.Concat(merge.AbMergeSlots).Distinct() : Slots)
         {
             slot.IsIssueListed = listed(slot);
+            slot.ListedMessage = Projection.MessageForInput(slot.InspectedSlotId ?? slot.SlotId);
         }
     }
 

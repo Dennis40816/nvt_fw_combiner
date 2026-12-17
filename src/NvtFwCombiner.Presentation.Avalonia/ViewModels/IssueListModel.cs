@@ -56,6 +56,9 @@ internal sealed class IssueListItem
     public bool IsError => Severity == IssueListSeverity.Error;
     public string IconPath => IssueCardViewModel.SeverityIconPath(IsError);
     public string Sentence { get; }
+    public IssueMessage? Message { get; internal set; }
+    public bool HasMessage => Message is not null;
+    public string Chevron => HasMessage ? "⌄" : "›";
     public IReadOnlyList<string> LocationChips { get; }
     public int OccurrenceCount { get; }
     public bool IsRepeated => OccurrenceCount > 1;
@@ -81,4 +84,12 @@ internal enum IssueListSeverity
 internal sealed record IssueListHexLocation(string Label, string Tooltip, Action Open)
 {
     public string AccessibleName => $"{Tooltip} · {Label}";
+}
+
+internal sealed record IssueMessage(string Headline, string? ValuePrefix, string? EmphasizedValue,
+    string? ValueSuffix, string? LocationText, IssueListHexLocation? ViewInHex, string Action, string Code)
+{
+    public string? ValueSentence => ValuePrefix is null ? null : ValuePrefix + EmphasizedValue + ValueSuffix;
+    public string Tooltip => string.Join(Environment.NewLine,
+        new[] { Headline, ValueSentence, LocationText, Action }.Where(static part => !string.IsNullOrEmpty(part)));
 }

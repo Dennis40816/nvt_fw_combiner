@@ -12,12 +12,13 @@ internal sealed class IssueHexRangeViewModel : HexRangeViewModel
     private readonly int _totalRows;
 
     internal IssueHexRangeViewModel(string fileName, string addressSpace, ByteRange range,
-        FirmwareInspectionCapture capture, ShellTextResources text, Action close)
+        FirmwareInspectionCapture capture, ShellTextResources text, Action close, IReadOnlyList<IssueHexMark>? marks = null)
     {
         FileName = fileName;
         Range = range;
         Capture = capture;
         Text = text;
+        Marks = marks ?? [];
         _addressSpace = addressSpace;
         CloseCommand = new RelayCommand(close);
 
@@ -31,6 +32,8 @@ internal sealed class IssueHexRangeViewModel : HexRangeViewModel
     }
 
     public string FileName { get; }
+    public IReadOnlyList<IssueHexMark> Marks { get; }
+    public bool HasMarks => Marks.Count > 0;
     public ByteRange Range { get; }
     public FirmwareInspectionCapture Capture { get; }
     public ShellTextResources Text { get; }
@@ -38,7 +41,8 @@ internal sealed class IssueHexRangeViewModel : HexRangeViewModel
     public long PresentBytes { get; }
     private long MissingBytes => Range.Length - PresentBytes;
     public string RangeLabel => MergeIssueText.Range(Range);
-    public string SourceRangeLabel => MergeIssueText.SourceRange(Range, Text);
+    public string SourceRangeLabel => !HasMarks ? MergeIssueText.SourceRange(Range, Text)
+        : FormattableString.Invariant($"{Text.Get("VendorReadOnly")} · 0x{Marks.Min(mark => mark.Address):X}–0x{Marks.Max(mark => mark.Address):X}");
     public bool HasMissingBytes => MissingBytes > 0;
 
     public string MissingBytesMessage
@@ -71,7 +75,15 @@ internal sealed class IssueHexRangeViewModel : HexRangeViewModel
 
     protected override HexViewportSnapshot Project(int firstRow, long? selectedAddress)
     {
-        return BinInspectorViewportAdapter.CreateRange(_addressSpace, Range, Capture.Bytes, _presentRows, _totalRows,
+        HexViewportSnapshot snapshot = BinInspectorViewportAdapter.CreateRange(_addressSpace, Range, Capture.Bytes, _presentRows, _totalRows,
             firstRow, selectedAddress);
+        if (Marks.Count == 0) { return snapshot; }
+        HexViewportRow[] rows = [.. snapshot.Rows.Select(row => new HexViewportRow(row.Address, row.Cells.Select(cell =>
+            Marks.FirstOrDefault(mark => mark.Address == cell.Address) is { } mark ? cell with
+            { Decorations = mark.IsError ? HexViewportCellDecoration.DiagnosticError : HexViewportCellDecoration.DiagnosticReference } : cell)))];
+        return new(snapshot.Profile, snapshot.AddressSpaceId, snapshot.DocumentLength, snapshot.StartAddress,
+            rows, selectedAddress, false);
     }
 }
+
+internal sealed record IssueHexMark(long Address, bool IsError, string Label);

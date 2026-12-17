@@ -94,7 +94,7 @@ internal sealed partial class FirmwareSlotViewModel
         ? SelectionReadinessAutomationText
         : string.Join(": ", new[] { SemanticStateLabel, SemanticStateDetail }.Where(static value => value.Length > 0));
 
-    public string SemanticStateAutomationText => IssueCard?.AutomationText ?? StateDescription;
+    public string SemanticStateAutomationText => ListedMessage?.Tooltip ?? IssueCard?.AutomationText ?? StateDescription;
 
     public string SemanticStateText => IssueCard?.VisibleText ?? StateDescription;
 
