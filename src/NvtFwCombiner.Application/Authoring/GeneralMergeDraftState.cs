@@ -26,6 +26,7 @@ public sealed record GeneralMergeInitializerInput(
     string? FillByteText = null)
 {
     /// <summary>Resolves editable invariant text into one typed initializer.</summary>
+    // Feature: NfcMergeFill
     public bool TryResolve(
         out GeneralMergeOutputInitializer? initializer,
         out CompositionIssue? issue)

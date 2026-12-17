@@ -39,6 +39,7 @@ internal sealed class AbMergeFormatAdmissionResult(
 /// <summary>Chooses a declared AB map from canonical primary facts and admitted configuration.</summary>
 internal static partial class AbMergeFormatAdmission
 {
+    // Feature: NfcEventBufferFormat
     internal static AbMergeFormatAdmissionResult Assess(
         FirmwareFamilyResolutionDefinition family,
         string memberId,

@@ -66,6 +66,7 @@ internal static partial class UiCompositionRunner
     /// and 40): the information circle whose tooltip shows Flags and Revision, or the existing warning
     /// triangle whose tooltip first states the owner anomaly. The fact keeps ordinary styling.
     /// </summary>
+    // Feature: NfcTpSvnDisplay
     internal static FirmwareSlotFactViewModel CreateTpSvnFact(
         TpSvnObservation tpSvn, ShellTextResources text, string label = "TP SVN")
     {
@@ -92,6 +93,7 @@ internal static partial class UiCompositionRunner
         };
     }
 
+    // Feature: NfcEventBufferNames
     internal static FirmwareSlotFactViewModel CreateEventBufferFact(
         byte? raw, string? displayName, ShellTextResources text, string? label = null)
     {
