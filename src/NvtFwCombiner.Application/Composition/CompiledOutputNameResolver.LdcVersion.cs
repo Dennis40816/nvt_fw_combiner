@@ -6,6 +6,7 @@ namespace NvtFwCombiner.Application.Composition;
 
 internal static partial class CompiledOutputNameResolver
 {
+    // Feature: NfcLdcVersionNaming
     private static string AddLdcVersionToken(string template, string tpTokenId,
         List<OutputNameTokenValue> tokens, AcceptedOutputNamingInspection? inspection,
         IReadOnlyList<InputArtifactSummary> summaries)

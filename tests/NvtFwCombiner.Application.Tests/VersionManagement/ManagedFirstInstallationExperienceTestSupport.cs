@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using CoreWriter = Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseResult;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -17,7 +18,7 @@ internal static class ManagedFirstInstallationExperienceTestSupport
         HashB);
 
     internal static ManagedFirstInstallationExperience Create(
-        IVersionManagerStateStore state,
+        SequencedStateStore state,
         IManagedInstallationRootProbe roots,
         IManagedDistributionPayloadSource payload,
         IFreshInstallationCandidateSource source,
@@ -33,7 +34,8 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             source,
             materializer,
             handoff,
-            timeProvider);
+            timeProvider,
+            state.AcquireCoreWriterAsync);
     }
 
     internal static ManagedDistributionPayloadIdentity PayloadIdentity()
@@ -123,14 +125,29 @@ internal static class ManagedFirstInstallationExperienceTestSupport
 
     internal static string StatePath()
     {
-        return Path.Combine(Root("state"), "version-manager.v1.json");
+        return ExperienceLeaseWorkspace.Workspace.PathFor("first-installation.json");
     }
 
     internal sealed class SequencedStateStore(params VersionManagerStateLoadResult[] loads)
         : IVersionManagerStateStore
     {
         private int _loadIndex;
-        internal bool LeaseActive { get; private set; }
+        private CoreWriter? _writer;
+        private readonly List<string> _events = [];
+
+        internal bool LeaseActive
+        {
+            get
+            {
+                if (_writer is null || _writer.HoldsStatePath(StatePath()))
+                {
+                    return _writer is not null;
+                }
+                _events.Add($"writer-release:{LeaseCount}");
+                _writer = null;
+                return false;
+            }
+        }
         internal VersionManagerWriteLeaseIssue LeaseIssue { get; set; }
         internal Action? BeforeFinalization { get; set; }
         internal VersionManagerWriteLeaseIssue SecondLeaseIssue { get; set; }
@@ -138,14 +155,25 @@ internal static class ManagedFirstInstallationExperienceTestSupport
         internal int LeaseAttemptCount { get; private set; }
         internal int LoadCount { get; private set; }
         internal int SaveCount { get; private set; }
-        internal List<string> Events { get; } = [];
-
-        [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification =
-            "Ownership transfers into the returned write-lease result and the coordinator disposes it.")]
-        public ValueTask<VersionManagerWriteLeaseResult> TryAcquireWriteLeaseAsync(
-            TimeSpan waitTimeout,
-            CancellationToken cancellationToken)
+        internal List<string> Events
         {
+            get
+            {
+                _ = LeaseActive;
+                return _events;
+            }
+        }
+
+        public ValueTask<VersionManagerWriteLeaseResult> TryAcquireWriteLeaseAsync(
+            TimeSpan waitTimeout, CancellationToken cancellationToken)
+        {
+            throw new InvalidOperationException("Setup acquires the real Core writer through its adapter seam.");
+        }
+
+        internal async ValueTask<CoreWriter> AcquireCoreWriterAsync(
+            TimeSpan waitTimeout, CancellationToken cancellationToken)
+        {
+            Assert.False(LeaseActive);
             if (++LeaseAttemptCount == 2)
             {
                 BeforeFinalization?.Invoke();
@@ -157,20 +185,15 @@ internal static class ManagedFirstInstallationExperienceTestSupport
                     : LeaseIssue;
             if (issue != VersionManagerWriteLeaseIssue.None)
             {
-                return ValueTask.FromResult(new VersionManagerWriteLeaseResult(issue, null));
+                return new((Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseIssue)issue);
             }
-            Assert.False(LeaseActive);
-            LeaseActive = true;
+            CoreWriter writer = await Nvt.Core.Launcher.Persistence.FileSystemVersionManagerWriteLease.TryAcquireAsync(
+                StatePath(), waitTimeout, cancellationToken);
+            Assert.True(writer.IsAcquired);
+            _writer = writer;
             LeaseCount++;
-            int leaseNumber = LeaseCount;
-            Events.Add($"writer-acquire:{leaseNumber}");
-            return ValueTask.FromResult(new VersionManagerWriteLeaseResult(
-                VersionManagerWriteLeaseIssue.None,
-                new ActionLease(() =>
-                {
-                    LeaseActive = false;
-                    Events.Add($"writer-release:{leaseNumber}");
-                })));
+            _events.Add($"writer-acquire:{LeaseCount}");
+            return writer;
         }
 
         public ValueTask<VersionManagerStateLoadResult> LoadAsync(CancellationToken cancellationToken)
@@ -185,14 +208,6 @@ internal static class ManagedFirstInstallationExperienceTestSupport
         {
             SaveCount++;
             throw new InvalidOperationException("Setup must not write per-user version state.");
-        }
-    }
-
-    internal sealed class ActionLease(Action release) : IDisposable
-    {
-        public void Dispose()
-        {
-            release();
         }
     }
 

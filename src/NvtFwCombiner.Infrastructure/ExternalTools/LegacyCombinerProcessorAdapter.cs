@@ -104,6 +104,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         return true;
     }
 
+    // Feature: NfcHeaderIntegrity
     internal static ValueTask<CompositionIssue?> ExecuteAsync(
         StagedExternalProcessorHost.Session session,
         CancellationToken cancellationToken)

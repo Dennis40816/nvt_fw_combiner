@@ -9,6 +9,7 @@ internal static class FirmwareVersionLowering
 {
     private const string RuntimeReferenceFirmwareVersionEditInvalid = "profile.v2.runtime-reference-replace.firmware-version-edit-invalid";
 
+    // Feature: NfcFirmwareVersionEdit
     internal static RuntimeFirmwareVersionEditLowering LowerRuntimeFirmwareVersionEdit(
         string outputSpaceId, string referenceSlotId,
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,

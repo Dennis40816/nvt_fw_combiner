@@ -516,20 +516,38 @@ public enum ManagedFirstInstallationOutcome
     Cancelled,
 }
 
+/// <summary>Prepares and executes first installation through the shared setup owner.</summary>
+public interface IManagedFirstInstallationExperience
+{
+    /// <summary>Prepares the immutable user-reviewed plan.</summary>
+    ValueTask<ManagedFirstInstallationPlanResult> PrepareAsync(
+        string managedRoot, CancellationToken cancellationToken);
+
+    /// <summary>Revalidates and executes the exact prepared plan.</summary>
+    ValueTask<ManagedFirstInstallationResult> InstallAndLaunchAsync(
+        ManagedFirstInstallationPlan plan, CancellationToken cancellationToken,
+        IProgress<ManagedFirstInstallationProgress>? progress = null);
+}
+
 /// <summary>Immutable user-reviewed first-install plan.</summary>
 public sealed class ManagedFirstInstallationPlan
 {
     internal ManagedFirstInstallationPlan(
+        object preparation,
         string managedRoot,
         string statePathIdentity,
         ManagedDistributionPayloadIdentity payload,
         FreshInstallationCandidate candidate)
     {
+        Preparation = preparation;
         ManagedRoot = managedRoot;
         StatePathIdentity = statePathIdentity;
         Payload = payload;
         Candidate = candidate;
     }
+
+    // Adapter-owned preparation travels with the plan without exposing a Core dependency inward.
+    internal object Preparation { get; }
 
     /// <summary>Gets the exact normalized destination root.</summary>
     public string ManagedRoot { get; }

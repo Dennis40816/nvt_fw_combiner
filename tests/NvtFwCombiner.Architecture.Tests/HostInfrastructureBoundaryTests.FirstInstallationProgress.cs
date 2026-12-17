@@ -10,7 +10,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         string contract = ReadText(
             "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedFirstInstallationContracts.cs");
         string setup = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedInstallationSetup.cs");
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedFirstInstallationExperience.cs");
         string installation = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.Installation.cs");
         string materializer = ReadText(
@@ -32,10 +32,10 @@ public sealed partial class HostInfrastructureBoundaryTests
             "IProgress<ManagedFirstInstallationProgress>? progress");
         AssertContainsAll(
             setup,
-            "new NonThrowingProgress(progress)",
-            "ManagedFirstInstallationProgressStage.RevalidatingSource",
-            "ManagedFirstInstallationProgressStage.FinalizingInstallation",
-            "ManagedFirstInstallationProgressStage.StartingApplication");
+            "S.ManagedFirstInstallationExperience _experience",
+            "_experience.PrepareAsync(",
+            "_experience.InstallAndLaunchAsync(",
+            "new CoreExperienceDependencies.SetupProgress(progress)");
         AssertContainsAll(
             installation,
             "new MeasuredFirstInstallationStageProgress(progress, stage)",
