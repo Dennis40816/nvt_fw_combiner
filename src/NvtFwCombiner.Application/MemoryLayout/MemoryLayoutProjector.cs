@@ -226,7 +226,7 @@ public static partial class MemoryLayoutProjector
                     .OrderBy(static region => region.Range.Start)
                     .ThenBy(static region => region.RegionId, StringComparer.Ordinal),
             ];
-            if (Tiles(children, root.Range))
+            if (root.Kind == FirmwareRegionKind.Image && Tiles(children, root.Range))
             {
                 baseRegions.RemoveAt(index);
                 baseRegions.InsertRange(index, children);
