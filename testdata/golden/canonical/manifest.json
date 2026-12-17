@@ -386,7 +386,7 @@
       "routeId": "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-37-nt51926-ctrlram-fw141-full-flash-256k",
       "capabilityFingerprint": "99fb2f084068d8f6b6e9ebda3b67d3310d7a911b835934f6f3e91dc9bf1e13fd",
       "caseId": "nt51926-fw141-cascade2-auto-prj-597-20260717",
-      "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51926CtrlRamReplaceCandidateProfileTests.cs#RoutedV2MatchesCompiledCandidateForOwnerApprovedSelfReplacementAsync"
+      "testReference": "tests/NvtFwCombiner.Bootstrap.Tests/Nt51926CtrlRamReplaceCandidateProfileTests.cs#RegisteredCascadeFullFlashMatchesOwnerApprovedSelfReplacementGoldenAsync"
     },
     {
       "evidenceId": "nt51926-ctrlram-replace-2-plus-ic-nt51926-ctrlram-fw141-tp-work-240k-evidence-v3",

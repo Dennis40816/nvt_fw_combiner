@@ -127,7 +127,7 @@ class CtrlRamCanonicalFinalIntakeTests(unittest.TestCase):
         # Item 45 re-derived six Standard Merge expected outputs (blank fill 00 to FF).
         self.assertEqual(41, len(cases))
         self.assertEqual(
-            "7f14141d3b92facda5c784406cdb59f11196e1530722d18b26c4c4c53a0b68fd",
+            "7361861e7944bf679c909fb47deb763dc7cbc317ec185c40f3610e85c085774f",
             normalized_sha256(cases),
         )
         self.assertEqual(181, len(artifact_facts))
