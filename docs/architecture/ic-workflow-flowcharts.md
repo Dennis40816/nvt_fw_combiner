@@ -36,7 +36,7 @@ Update this document in the same change when any of these sources change:
 - `src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs`; typed IC products enter the existing Application services without a V2 registry or bundle fallback.
 - `src/NvtFwCombiner.Profiles/IcFiles/IcRuleCompiler.cs`; one IC frontend lowers to the shared composition engine. Shared `Profiles/Composition` admission and lowering remain.
 - The embedded receipt and release inventory under [ADR 0088](../adr/0088-embedded-ic-file-receipt.md); the 1.3.0 retirement removes the displaced materializer, trust index and prebuilt pack under [ADR 0093](../adr/0093-source-size-shared-evaluation-and-retirement.md).
-- `profiles/built-in/ctrlram-postbuild-v2/catalog.json`; Infrastructure validates its pinned hash and projects typed runtime profiles.
+- [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml`. The envelope binds the JSON bytes to `source-content-hash`.
 - [`../adr/0031-ctrlram-profile-intervals-and-build-plan-authority.md`](../adr/0031-ctrlram-profile-intervals-and-build-plan-authority.md)
 - `docs/architecture/nt51950-nt51951-dp-length-policy.md`
 - `docs/architecture/ctrlram-postbuild-command-matrix.md`

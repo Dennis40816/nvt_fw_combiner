@@ -30,7 +30,7 @@ public sealed partial class AbMergeCliCommandTests
         });
         CliCompositionServices services = new(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, host.CtrlRamAuthoring,
-            host.GeneralAuthoring, host.CompositionOutputNaming, changingExecution);
+            host.GeneralAuthoring, host.CompositionOutputNaming, changingExecution, host.ReadVendorOptions);
         using StringWriter output = new();
         using StringWriter error = new();
 

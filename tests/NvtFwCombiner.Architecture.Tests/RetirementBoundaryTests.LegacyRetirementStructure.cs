@@ -34,7 +34,6 @@ public sealed partial class RetirementBoundaryTests
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareInspection.Metadata.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareInspection.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.Bank.cs",
-                "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Tools.cs",
             ]);
         AssertNoProductionText("CurrentSupportMatrixCatalog");
     }

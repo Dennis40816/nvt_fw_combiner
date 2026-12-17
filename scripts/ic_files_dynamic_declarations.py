@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import copy
-import json
 import re
 from pathlib import Path
 
@@ -16,9 +15,8 @@ else:
     from ic_files_metadata_envelopes import frozen_values
 
 
-def validate_documents(documents, repository):
+def validate_documents(documents, repository, postbuild):
     """Compare numeric context and discriminator views with retained V2 facts."""
-    owners = repository / "profiles/built-in"
     frozen = frozen_values(repository)
     registrations = [row for bundle in frozen["bundles"]
                      for row in bundle.get("runtimeRegistrations", [])]
@@ -26,7 +24,6 @@ def validate_documents(documents, repository):
                 if "profileId" in profile}
     families = {(family["familyId"], family["familyVersion"]): family
                 for family in frozen["documents"].values() if "familyId" in family}
-    postbuild = json.loads((owners / "ctrlram-postbuild-v2/catalog.json").read_text(encoding="utf-8"))
     processors = {row["processorId"]: row for row in postbuild["profiles"]}
     rows = [row for path, document in documents.items() if path.startswith("catalog/")
             for row in document["routes"]

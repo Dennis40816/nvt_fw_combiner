@@ -122,6 +122,85 @@ def test_repository_ic_files_have_current_layout_and_lock_without_writes() -> No
         assert entry["sha256"] == hashlib.sha256(documents[entry["path"]].render()).hexdigest()
 
 
+def test_catalog_profile_copy_preserves_complete_profile_and_route_selection() -> None:
+    profile = {
+        "profile-id": "shared",
+        "evidence-refs": ["reviewed", "owner"],
+        "metadata-plan": [{"binding-id": "header", "purposes": ["display", "version"]}],
+    }
+    source = {
+        "schema-version": 1,
+        "routes": [
+            {
+                "route-id": "other",
+                "profiles": [{"profile-id": "shared", "evidence-refs": []}],
+            },
+            {"route-id": "original", "profiles": [profile]},
+        ],
+    }
+    target = {
+        "schema-version": 1,
+        "loader-version": 2,
+        "routes": [
+            {
+                "route-id": "selected",
+                "profiles": [
+                    {"copy-from": ["catalog/source.yaml", "original", "shared"]}
+                ],
+                "selections": [{"file": "ic/demo.yaml", "binding": "selected-binding"}],
+            },
+        ],
+    }
+    documents = {
+        path: ic_files.YamlDocument(path, json.dumps(value).encode())
+        for path, value in [
+            ("catalog/target.yaml", target),
+            ("catalog/source.yaml", source),
+        ]
+    }
+    authored = documents["catalog/target.yaml"].render()
+
+    compact = ic_files.expand_sources(documents)
+
+    del target["loader-version"]
+    target["routes"][0]["profiles"] = [profile]
+    expected = ic_files.YamlDocument("expected", json.dumps(target).encode()).render()
+    assert documents["catalog/target.yaml"].render() == expected
+    assert compact == {"catalog/target.yaml": authored}
+    documents["catalog/target.yaml"].root.value["routes"].value[0].value[
+        "profiles"
+    ].value[0].value["evidence-refs"].value.clear()
+    assert documents["catalog/source.yaml"].root.plain() == source
+
+
+@pytest.mark.parametrize(
+    "route_id,extra,reason",
+    [
+        ("original", {"evidence-refs": []}, "a copy cannot override fields"),
+        ("missing", {}, "unknown profiles record"),
+    ],
+)
+def test_catalog_profile_copy_refuses_overrides_or_missing_route(
+    route_id, extra, reason
+) -> None:
+    value = {
+        "schema-version": 1,
+        "loader-version": 2,
+        "routes": [
+            {"route-id": "original", "profiles": [{"profile-id": "shared"}]},
+            {
+                "route-id": "selected",
+                "profiles": [
+                    {"copy-from": ["catalog/demo.yaml", route_id, "shared"], **extra}
+                ],
+            },
+        ],
+    }
+    document = ic_files.YamlDocument("catalog/demo.yaml", json.dumps(value).encode())
+    with pytest.raises(ic_files.FormatError, match=reason):
+        ic_files.expand_sources({"catalog/demo.yaml": document})
+
+
 def test_layout_hashes_and_second_run_are_idempotent(tree: Path) -> None:
     path = tree / "definitions/word.yaml"
     path.write_bytes(

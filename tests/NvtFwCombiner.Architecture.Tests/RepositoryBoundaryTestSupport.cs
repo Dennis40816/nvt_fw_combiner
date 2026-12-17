@@ -13,7 +13,7 @@ internal static partial class RepositoryBoundaryTestSupport
 
     internal static string[] ReadCtrlRamPostbuildIcIds()
     {
-        string source = ReadPostbuildCatalogPartials();
+        string source = ReadPostbuildCatalog();
         return
         [
             .. CtrlRamPostbuildProfileRegex().Matches(source)
@@ -231,9 +231,15 @@ internal static partial class RepositoryBoundaryTestSupport
                 .Select(File.ReadAllText));
     }
 
-    internal static string ReadPostbuildCatalogPartials()
+    internal static string ReadPostbuildCatalog()
     {
-        return ReadText("profiles/built-in/ctrlram-postbuild-v2/catalog.json");
+        const string prefix = "  document-json: ";
+        string document = ReadLines("profiles/ic-files/ic/nt51950.yaml")
+            .SkipWhile(static line => line != "disclosure-postbuild:")
+            .Skip(1)
+            .TakeWhile(static line => line.StartsWith("  ", StringComparison.Ordinal))
+            .Single(line => line.StartsWith(prefix, StringComparison.Ordinal));
+        return JsonSerializer.Deserialize<string>(document[prefix.Length..])!;
     }
 
     internal static string ReadFlashMapCatalogPartials()

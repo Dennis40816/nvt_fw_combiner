@@ -7,6 +7,7 @@ import pytest
 
 from scripts import check_ic_files as checker
 from scripts import ic_files_dynamic_declarations as dynamic
+from scripts.ic_files_disclosure import postbuild_catalog
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / "profiles/ic-files"
@@ -19,7 +20,7 @@ def documents():
 
 
 def test_numeric_context_and_discriminator_views_match_v2(documents):
-    dynamic.validate_documents(documents, ROOT)
+    dynamic.validate_documents(documents, ROOT, postbuild_catalog(documents))
 
 
 @pytest.mark.parametrize("ic", ["nt51917", "nt51923", "nt51925", "nt51926", "nt51927",
@@ -37,7 +38,7 @@ def test_numeric_topology_drift_is_rejected(documents, ic, fault):
             "maximum": {"max-count": 99}, "boolean": {"min-count": True},
         }[fault])
     with pytest.raises(ValueError, match="Numeric topology differs"):
-        dynamic.validate_documents(changed, ROOT)
+        dynamic.validate_documents(changed, ROOT, postbuild_catalog(changed))
 
 
 @pytest.mark.parametrize("count", [None, "1", True, 0, 99])
@@ -51,7 +52,7 @@ def test_absent_untyped_or_out_of_source_count_is_rejected(documents, count):
     else:
         facts["ic-count"] = count
     with pytest.raises(ValueError, match="ic-count"):
-        dynamic.validate_documents(changed, ROOT)
+        dynamic.validate_documents(changed, ROOT, postbuild_catalog(changed))
 
 
 @pytest.mark.parametrize("index", [0, 1])
@@ -73,4 +74,4 @@ def test_each_exact_discriminator_view_and_association_rejects_drift(documents, 
     else:
         view[field] = [] if isinstance(view[field], list) else "wrong"
     with pytest.raises(ValueError, match="Discriminator"):
-        dynamic.validate_documents(changed, ROOT)
+        dynamic.validate_documents(changed, ROOT, postbuild_catalog(changed))

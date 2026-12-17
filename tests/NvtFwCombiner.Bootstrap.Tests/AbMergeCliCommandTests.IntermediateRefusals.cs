@@ -29,7 +29,7 @@ public sealed partial class AbMergeCliCommandTests
         CliChoiceRecordingExecution execution = CaptureDeliveryExecution(host);
         CliCompositionServices services = new(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, host.CtrlRamAuthoring,
-            host.GeneralAuthoring, naming, execution);
+            host.GeneralAuthoring, naming, execution, host.ReadVendorOptions);
         string[] looseOptions = loose ? ["--loose-files"] : [];
         string[] outputOptions = explicitOutput ? ["--output", workspace.PathFor("output.bin")] : [];
         using StringWriter output = new();

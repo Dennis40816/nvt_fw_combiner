@@ -14,6 +14,8 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 // The Bootstrap factory selects this source; tests may also construct isolated captures.
 internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
 {
+    internal static IcBuiltInFirmwareSource Instance { get; } = new(BuiltInIcTreeSource.Instance);
+
     // Lazy ExecutionAndPublication owns one immutable load or refusal per source.
     private readonly Lazy<BuiltInFirmwareSourceResult<IcRuleCatalog>> _catalog;
     private readonly Lazy<BuiltInIcTreeCaptureResult> _capture;

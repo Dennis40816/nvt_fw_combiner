@@ -17,14 +17,36 @@ public sealed class VendorFooterReaderTests
         [4] = "sha256",
     };
 
+    /// <summary>A built footer exposes every stored date, time, method and integrity-value field.</summary>
+    [Fact]
+    public void BuiltFooterRoundTripsEveryField()
+    {
+        byte[] payload = [0x61, 0x62, 0x63];
+        DateTime timestamp = new(2026, 12, 17, 12, 34, 56, DateTimeKind.Unspecified);
+        VendorFooterBuildResult built = VendorFooterBuilder.Build(payload, 2, "md5", timestamp);
+        Assert.True(built.Succeeded);
+        byte[] file = [.. payload, .. built.Bytes];
+
+        VendorFooterReadResult result = VendorFooterReader.Read(file, [payload.Length], Methods);
+
+        Assert.True(result.Succeeded);
+        Assert.Null(result.Issue);
+        Assert.Equal(new ByteRange(0, payload.Length), result.PayloadRange);
+        Assert.Equal(((byte)2, "md5"), result.Method);
+        Assert.Equal((2026, 12, 17), result.Date);
+        Assert.Equal((12, 34, 56), result.Time);
+        Assert.Equal(Convert.FromHexString("90015098"), result.Value!.Value.ToArray());
+        Assert.Equal(Convert.FromHexString("61626320261217123456029001509800000000"), file);
+    }
+
     /// <summary>Public abc vectors and a fixed BCD timestamp cover every declared method and complete file preservation.</summary>
     [Theory]
-    [InlineData((byte)0, "checksum32", "6162632026100119401500DAFEFFFF00000000")]
-    [InlineData((byte)1, "crc32", "6162632026100119401501C241243500000000")]
-    [InlineData((byte)2, "md5", "61626320261001194015029001509800000000")]
-    [InlineData((byte)3, "sha1", "6162632026100119401503A9993E3600000000")]
-    [InlineData((byte)4, "sha256", "6162632026100119401504BA7816BF00000000")]
-    public void MatchingDeclaredFooterReturnsPayloadAndOriginalMethod(byte code, string algorithm, string fileHex)
+    [InlineData((byte)0, "checksum32", "6162632026100119401500DAFEFFFF00000000", "DAFEFFFF")]
+    [InlineData((byte)1, "crc32", "6162632026100119401501C241243500000000", "C2412435")]
+    [InlineData((byte)2, "md5", "61626320261001194015029001509800000000", "90015098")]
+    [InlineData((byte)3, "sha1", "6162632026100119401503A9993E3600000000", "A9993E36")]
+    [InlineData((byte)4, "sha256", "6162632026100119401504BA7816BF00000000", "BA7816BF")]
+    public void MatchingDeclaredFooterReturnsPayloadAndOriginalMethod(byte code, string algorithm, string fileHex, string valueHex)
     {
         byte[] bytes = Convert.FromHexString(fileHex);
 
@@ -35,6 +57,8 @@ public sealed class VendorFooterReaderTests
         Assert.Equal(new ByteRange(0, 3), result.PayloadRange);
         Assert.Equal((code, algorithm), result.Method);
         Assert.Equal((2026, 10, 1), result.Date);
+        Assert.Equal((19, 40, 15), result.Time);
+        Assert.Equal(Convert.FromHexString(valueHex), result.Value!.Value.ToArray());
         Assert.Equal(Convert.FromHexString("616263"), bytes.AsSpan(0, checked((int)result.PayloadRange!.Value.Length)).ToArray());
         Assert.Equal(Convert.FromHexString(fileHex), bytes);
     }
@@ -56,12 +80,17 @@ public sealed class VendorFooterReaderTests
         Assert.Equal(VendorFooterReader.ValueMismatchIssueCode, result.Issue?.Code);
         Assert.Null(result.PayloadRange);
         Assert.Null(result.Method);
+        Assert.Null(result.Date);
+        Assert.Null(result.Time);
+        Assert.Null(result.Value);
         Assert.Equal(Convert.FromHexString(fileHex), bytes);
     }
 
-    /// <summary>Ordinary bytes, invalid timestamps and nonzero padding pass through without a footer.</summary>
+    /// <summary>Truncated tails, wrong markers and invalid timestamps pass through without a footer.</summary>
     [Theory]
     [InlineData("616263")]
+    [InlineData("6162632026100119401500DAFEFFFF000000")]
+    [InlineData("61626320261001194015FFDAFEFFFF00000000")]
     [InlineData("616263FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF")]
     [InlineData("6162632026100119401A00DAFEFFFF00000000")]
     [InlineData("6162632026022919401500DAFEFFFF00000000")]
@@ -94,6 +123,9 @@ public sealed class VendorFooterReaderTests
         Assert.True(result.Succeeded);
         Assert.Null(result.Issue);
         Assert.Null(result.Method);
+        Assert.Null(result.Date);
+        Assert.Null(result.Time);
+        Assert.Null(result.Value);
         Assert.Equal(new ByteRange(0, bytes.Length), result.PayloadRange);
         Assert.Equal(Convert.FromHexString(fileHex), bytes);
     }
@@ -107,6 +139,9 @@ public sealed class VendorFooterReaderTests
         Assert.True(result.Succeeded);
         Assert.Null(result.Issue);
         Assert.Null(result.Method);
+        Assert.Null(result.Date);
+        Assert.Null(result.Time);
+        Assert.Null(result.Value);
         Assert.Equal(new ByteRange(0, bytes.Length), result.PayloadRange);
         Assert.Equal(Convert.FromHexString(fileHex), bytes);
     }

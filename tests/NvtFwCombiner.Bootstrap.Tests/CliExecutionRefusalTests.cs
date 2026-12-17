@@ -327,7 +327,7 @@ public sealed class CliExecutionRefusalTests
             host.CtrlRamAuthoring,
             host.GeneralAuthoring,
             host.CompositionOutputNaming,
-            execution);
+            execution, host.ReadVendorOptions);
     }
 
     /// <summary>Changes the host's runtime or publication after the CLI readiness check, then executes.</summary>

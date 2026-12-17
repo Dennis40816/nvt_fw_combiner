@@ -3,19 +3,21 @@ using System.Text;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Tests.ExternalTools;
 
 /// <summary>Tests strict loading of the hash-pinned built-in CtrlRAM postbuild profile data.</summary>
 public sealed class BuiltInPostbuildProfileCatalogTests
 {
-    private const string RelativePath = "profiles/built-in/ctrlram-postbuild-v2/catalog.json";
-
     /// <summary>The deployed hash-pinned catalog exposes only runtime-approved profile rows.</summary>
     [Fact]
     public void LoadReadsEveryRuntimeBuiltInProfile()
     {
+        Assert.Same(IcBuiltInFirmwareSource.Instance.Publication.ReadPostbuildProfiles().Require(),
+            BuiltInPostbuildProfileCatalog.All);
         Assert.Equal(13, BuiltInPostbuildProfileCatalog.All.Count);
         Assert.DoesNotContain(
             BuiltInPostbuildProfileCatalog.All,
@@ -278,7 +280,10 @@ public sealed class BuiltInPostbuildProfileCatalogTests
 
     private static byte[] ReadCatalog()
     {
-        return File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+        IcRuleCatalog catalog = IcBuiltInFirmwareSource.Instance.Catalog.Require();
+        IcDisclosurePostbuildEnvelope envelope = Assert.Single(catalog.Ics.Values
+            .Select(static ic => ic.DisclosurePostbuild).OfType<IcDisclosurePostbuildEnvelope>());
+        return Encoding.UTF8.GetBytes(envelope.DocumentJson);
     }
 
     private static JsonObject FindProfile(JsonObject root, string processorId)

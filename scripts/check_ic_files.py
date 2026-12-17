@@ -662,8 +662,9 @@ class Tree:
                     "Dangling staged artifact argument",
                 )
         metadata_checks.validate(self.documents, ROOT)
-        route_checks.dynamic_checks.validate_documents(self.documents, ROOT)
-        disclosure_checks.validate(self.documents, ROOT, resolve_view_contracts(self.rules))
+        self.postbuild_catalog = disclosure_checks.postbuild_catalog(self.documents)
+        route_checks.dynamic_checks.validate_documents(self.documents, ROOT, self.postbuild_catalog)
+        disclosure_checks.validate(self.documents, ROOT, resolve_view_contracts(self.rules), self.postbuild_catalog)
         self.routes = route_checks.admit(self.documents, read(ROUTES_PATH),
             read(ROOT / "docs/contracts/canonical-capability-policy-v1.json")["routes"], builtin_documents(), dynamic_registrations())
         self.cases = [reference_inventory()["rejectionCase"]]
@@ -1840,7 +1841,7 @@ def check_stage_contract(tree, profile, layout, document, file, stage_ids=None):
                 require(not stage["stagedSourceBindings"], "Built-in staged sources have no IC file declaration: " + context)
                 for field, view_ids in [("may-read", stage["allowedReadViewIds"]), ("may-write", stage["allowedWriteViewIds"])]:
                     expected_ranges = [builtin_view_range(views[v], regions) for v in view_ids]
-                    policy = invocation_policy(run)
+                    policy = invocation_policy(tree.postbuild_catalog, run)
                     if field == "may-write" and policy is not None and any(b["id"].startswith("diff-write-") for cmd in run["commands"] for b in cmd["blocks"]):
                         # Built-in cascade views are static envelopes. The host narrows
                         # DiffDLM writes to active payloads by IC Count, excluding NF tails
@@ -1975,13 +1976,7 @@ def processor_stage_checks(tree):
     return checked, pairs, not_compared, len(compared_invocations), len(compared_stages)
 
 
-@functools.lru_cache(maxsize=1)
-def postbuild_catalog():
-    return read(ROOT / "profiles/built-in/ctrlram-postbuild-v2/catalog.json")
-
-
-def invocation_policy(run):
-    catalog = postbuild_catalog()
+def invocation_policy(catalog, run):
     profile = next((p for p in catalog["profiles"] if p["processorId"] == run.get("invocation")), {})
     return next((p for p in catalog["diffDlmPolicies"] if p["policyId"] == profile.get("diffDlmPolicyId")), None)
 
@@ -2014,7 +2009,7 @@ def expanded_diff_blocks(policy, count):
 
 
 def catalog_invocations(tree):
-    profiles = {p["processorId"]: p for p in postbuild_catalog()["profiles"]}
+    profiles = {p["processorId"]: p for p in tree.postbuild_catalog["profiles"]}
     ab = read(AB_INVOCATIONS_PATH)["invocations"]
     expected = {}
     for identity, run in tree.invocations.items():
@@ -2050,8 +2045,8 @@ def catalog_geometry_checks(tree, expected_invocations):
                 if identity not in expected_invocations:
                     continue
                 run = tree.invocations[identity]
-                policy = invocation_policy(run)
-                cascade = any(c["commandId"] == p["commandId"] for c in expected_invocations[identity] for profile in postbuild_catalog()["profiles"] for p in profile["cascadeCommands"])
+                policy = invocation_policy(tree.postbuild_catalog, run)
+                cascade = any(c["commandId"] == p["commandId"] for c in expected_invocations[identity] for profile in tree.postbuild_catalog["profiles"] for p in profile["cascadeCommands"])
                 count = invocation_ic_count(document, raw["id"], policy) if policy and cascade else None
                 require("placed-write" not in run or count is not None, "Placed-write requires a cascade policy: " + identity)
                 for command, expected in zip(run["commands"], expected_invocations[identity]):
@@ -2087,7 +2082,7 @@ def catalog_geometry_checks(tree, expected_invocations):
 
 def cascade_command_checks(tree):
     """Compare cascade NF membership/geometry and block order with the catalog."""
-    catalog = postbuild_catalog()
+    catalog = tree.postbuild_catalog
     expected_invocations = catalog_invocations(tree)
     commands = {}
     diff_commands = set()
@@ -3281,7 +3276,7 @@ def check_banks(tree, file, layout):
             require(int(facts["fw-config-source"]["start"], 16) + 0x1000 <= capacity, "Bank cannot fit FWConfig page")
             if local.get("source-checks"):
                 policy = next(p for item in local["integrity"] if "run" in item
-                              if (p := invocation_policy(tree.invocations[item["run"]])))
+                              if (p := invocation_policy(tree.postbuild_catalog, tree.invocations[item["run"]])))
                 count = invocation_ic_count(doc, local["id"], policy)
                 crc = facts.get("header-dlm-crc-7128-7144")
                 require(count <= 8 and crc and int(crc["start"], 16) == 0x7128
@@ -3348,7 +3343,7 @@ def main(argv=None):
                 if layout["banks"]:
                     check_banks(tree, file, layout)
     print("PASS IC layout, metadata and naming contracts")
-    check_postbuild(postbuild_catalog())
+    check_postbuild(tree.postbuild_catalog)
     check_flash_maps(read(ROOT / "profiles/built-in/ctrlram-postbuild-v2/flash-map.json")["profiles"])
     rows = [row for path, doc in tree.documents.items() if path.startswith("catalog/") for row in doc["routes"]]
     check_publications(tree, rows, read(ROOT / "docs/contracts/canonical-capability-policy-v1.json")["routes"], families)

@@ -123,7 +123,7 @@ All currently classified CtrlRAM self-replacement differences are either known h
 Primary code and evidence identifiers (the latter resolve through the
 [public confidential reference manifest](../references/confidential-references.json)):
 
-- `profiles/built-in/ctrlram-postbuild-v2/catalog.json`
+- [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml`
 - `src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs`
 - `profiles/built-in/ctrlram-postbuild-v2/flash-map.json`
 - `src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog*.cs`
@@ -252,7 +252,7 @@ NT51930 Standard Merge golden cross-check:
 
 No-overlay/header-copy size cross-check:
 
-| IC family | Manifest ID | Evidence purpose (the selected header-copy sizes are in `profiles/built-in/ctrlram-postbuild-v2/catalog.json`) |
+| IC family | Manifest ID | Evidence purpose (the selected header-copy sizes are in the embedded postbuild catalog) |
 | --- | --- | --- |
 | NT51920 | `postbuild-nt51920-fw1.3.1` | Private evidence for postbuild layout review. |
 | NT51923 | `postbuild-nt51923-fw1.4.1` | Private evidence for postbuild layout review. |

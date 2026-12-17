@@ -21,13 +21,11 @@ public sealed partial class ProfileBoundaryTests
             "src/NvtFwCombiner.Application/ExternalTools/LegacyCombinerPostbuildPlanCompiler.IntegrityRanges.cs",
             "src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs",
             "src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog.Loader.cs",
-            "profiles/built-in/ctrlram-postbuild-v2/catalog.json",
             "profiles/built-in/ctrlram-postbuild-v2/flash-map.json",
         ];
 
-        foreach (string owner in productionOwners)
+        foreach (string source in productionOwners.Select(ReadText).Append(ReadPostbuildCatalog()))
         {
-            string source = ReadText(owner);
             Assert.All(retiredIds, retiredId =>
                 Assert.DoesNotContain(retiredId, source, StringComparison.Ordinal));
         }
