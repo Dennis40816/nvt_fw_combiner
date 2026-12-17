@@ -226,7 +226,10 @@ public static partial class MemoryLayoutProjector
                     .OrderBy(static region => region.Range.Start)
                     .ThenBy(static region => region.RegionId, StringComparer.Ordinal),
             ];
-            if (root.Kind == FirmwareRegionKind.Image && Tiles(children, root.Range))
+            // Roots open one level. Below them only the TP container opens; a bank or DP stays one row.
+            if ((root.ParentRegionId is null ||
+                 (root.Kind == FirmwareRegionKind.Image && root.Owner == FirmwareRegionOwner.Tp)) &&
+                Tiles(children, root.Range))
             {
                 baseRegions.RemoveAt(index);
                 baseRegions.InsertRange(index, children);
