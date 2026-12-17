@@ -5,7 +5,7 @@ namespace NvtFwCombiner.Architecture.Tests;
 /// <summary>Guards the single IC production source selection without a V2 fallback.</summary>
 public sealed partial class BuiltInFirmwareSourceBoundaryTests
 {
-    /// <summary>Only the one Bootstrap factory may construct the production IC source.</summary>
+    /// <summary>Bootstrap selects the same production IC source as the postbuild catalog.</summary>
     [Fact]
     public void ProductionHasOneIcSelectionAndNoV2Construction()
     {
@@ -13,7 +13,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
         string factory = ReadText("src/NvtFwCombiner.Bootstrap/CompositionHostServices.FirmwareSource.cs");
 
         Assert.True(HasOnlyCurrentSelection(production));
-        Assert.Equal(1, CountOccurrences(factory, "new IcBuiltInFirmwareSource("));
+        Assert.Equal(1, CountOccurrences(factory, "return IcBuiltInFirmwareSource.Instance;"));
         Assert.DoesNotContain("catch", factory, StringComparison.Ordinal);
         Assert.DoesNotContain("Environment.", factory, StringComparison.Ordinal);
         Assert.DoesNotContain("AppContext.", factory, StringComparison.Ordinal);
@@ -25,6 +25,7 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
     /// <summary>A second IC selection, mixed sources or a V2 selection violate the same predicate.</summary>
     [Theory]
     [InlineData("new IcBuiltInFirmwareSource(source); new IcBuiltInFirmwareSource(source);")]
+    [InlineData("new(BuiltInIcTreeSource.Instance); new IcBuiltInFirmwareSource(source);")]
     [InlineData("new V2BuiltInFirmwareSource(); new V2BuiltInFirmwareSource();")]
     [InlineData("new V2BuiltInFirmwareSource(); new IcBuiltInFirmwareSource(source);")]
     [InlineData("new V2BuiltInFirmwareSource();")]
@@ -36,7 +37,8 @@ public sealed partial class BuiltInFirmwareSourceBoundaryTests
 
     private static bool HasOnlyCurrentSelection(string production)
     {
-        return CountOccurrences(production, "new IcBuiltInFirmwareSource(") == 1 &&
+        return CountOccurrences(production, "new IcBuiltInFirmwareSource(") +
+            CountOccurrences(production, "new(BuiltInIcTreeSource.Instance)") == 1 &&
             !production.Contains("new V2BuiltInFirmwareSource(", StringComparison.Ordinal);
     }
 }

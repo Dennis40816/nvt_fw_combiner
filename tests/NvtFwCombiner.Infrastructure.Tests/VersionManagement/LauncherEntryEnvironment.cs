@@ -12,10 +12,10 @@ internal static class LauncherEntryEnvironment
         AnonymousPipeManagedLauncherProcess.ExpectedReadyEnvironment,
         AnonymousPipeManagedApplicationProcess.ReadyPipeHandleEnvironment,
         AnonymousPipeManagedApplicationProcess.ExpectedVersionEnvironment,
-        ManagedProcessLifetimeLease.ContextEnvironment,
-        ManagedProcessLifetimeLease.HandleEnvironment,
-        ManagedProcessLifetimeLease.JobEnvironment,
-        ManagedProcessLifetimeLease.StatePathEnvironment,
-        ManagedProcessLifetimeLease.KindEnvironment,
+        InheritedManagedProcessLifetime.ContextEnvironment,
+        InheritedManagedProcessLifetime.HandleEnvironment,
+        InheritedManagedProcessLifetime.JobEnvironment,
+        InheritedManagedProcessLifetime.StatePathEnvironment,
+        InheritedManagedProcessLifetime.KindEnvironment,
     ];
 }

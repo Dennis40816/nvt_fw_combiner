@@ -12,34 +12,29 @@ internal static class ReplaceOutputLayoutProjection
         IReadOnlyList<MemoryCoverageSegmentViewModel> segments,
         IEnumerable<MemoryCoverageLogicalItemViewModel> items,
         IReadOnlyList<MemoryCoverageSegmentViewModel> overview,
-        IReadOnlyList<MemoryFocusLaneViewModel> focusLanes,
-        bool useFocusLayout, OutputLayoutBankDisplay? bank,
+        OutputLayoutBankDisplay? bank,
         IEnumerable<FirmwareSlotViewModel> slots,
         string summary, IssueListModel? issues = null)
     {
-        IReadOnlyList<MemoryCoverageSegmentViewModel> rail = useFocusLayout
-            ? MemoryCoverageBarProjection.CoalesceContent(overview, text) : segments;
-        IReadOnlyList<MemoryFocusLaneViewModel> lanes = useFocusLayout ? focusLanes : [];
         IReadOnlyList<MemoryCoverageSegmentViewModel> coverageRows = Array.AsReadOnly([
             .. items.SelectMany(static item => item.Ranges),
             .. segments.Where(static segment => !segment.IsPrimaryContent),
         ]);
-        IReadOnlyList<MemoryCoverageSegmentViewModel> visibleRows = useFocusLayout ? coverageRows : segments;
+        IReadOnlyList<MemoryCoverageSegmentViewModel> visibleRows = coverageRows;
         if (context.Viewport is { } viewport)
         {
             visibleRows = [.. visibleRows.Where(segment => segment.IsWithin(viewport))];
         }
         return OutputLayoutPanelModel.CreatePublication(context, text, rangeLabel, rows, segments, coverageRows,
             [.. slots], admission: null, availability: null, issues, summary, MemoryWorkflowDisposition.WillReplace,
-            context.Layout?.AuthoringRevision, bank: bank, sharedInputHint: SharedInputHint(lanes, text),
-            focusLanes: lanes,
-            rowSegments: visibleRows, overview: useFocusLayout ? rail : null);
+            context.Layout?.AuthoringRevision, bank: bank, sharedInputHint: SharedInputHint(coverageRows, text),
+            rowSegments: visibleRows, overview: context.Layout is null ? null : overview);
     }
 
-    private static string? SharedInputHint(IEnumerable<MemoryFocusLaneViewModel> lanes, ShellTextResources text)
+    private static string? SharedInputHint(IEnumerable<MemoryCoverageSegmentViewModel> ranges, ShellTextResources text)
     {
         // Preserve the existing shared-source projection, exposing absence before localization.
-        string sources = string.Join(" / ", lanes.SelectMany(static lane => lane.Ranges)
+        string sources = string.Join(" / ", ranges
             .Where(static range => range.IsSelectedForWrite && range.SourceSlotId is not null)
             .GroupBy(static range => range.SourceSlotId)
             .Where(static group => group.Select(static range => range.RegionGroup).Distinct().Count() > 1)

@@ -19,7 +19,7 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
         IEnumerable<FirmwareResolvedMetadataStructure>? resolvedMetadataStructures = null, string? displayName = null,
         FirmwareImageMap? metadataMap = null, FirmwareArtifactIdentity? metadataArtifactIdentity = null,
         IEnumerable<FirmwareArtifactIdentity>? capturedArtifacts = null,
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? resolvedMap = null)
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? resolvedMap = null, int? declaredChipCount = null)
         : base(identity, modeId)
     {
         ArgumentNullException.ThrowIfNull(geometry);
@@ -79,6 +79,7 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
         TopologySelection = topologySelection;
         SourceEnvelope = sourceEnvelope;
         ResolvedMap = resolvedMap;
+        DeclaredChipCount = declaredChipCount;
     }
 
     /// <summary>Declared canonical route map identity, separate from the selected IC layout identity.</summary>
@@ -98,6 +99,8 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
     public IReferenceBankCompilationContext? BankReference { get; }
     /// <summary>Explicit requested topology, never inferred from a filename.</summary>
     public TopologySelection? TopologySelection { get; }
+    /// <summary>IC source count for display, independent of topology selection and execution policy.</summary>
+    public int? DeclaredChipCount { get; }
     /// <summary>Actual accepted source extent when it differs from template capacity.</summary>
     public SourceEnvelopeExtent? SourceEnvelope { get; }
     /// <summary>Exact immutable captured inputs. Lengths alone never bind reference contents.</summary>

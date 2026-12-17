@@ -33,16 +33,18 @@ public sealed partial class OutputLayoutPanel : UserControl
     private bool _rebuildPending;
 
     /// <summary>Creates a panel without subscribing to a page, session or service.</summary>
-    public OutputLayoutPanel() : this(TimeProvider.System) { }
-
-    internal OutputLayoutPanel(TimeProvider clock)
+    public OutputLayoutPanel()
     {
         InitializeComponent();
-        _presenter = new(this, clock);
-        InitializeIssuePresentation();
+        _presenter = new(this);
     }
 
     internal OutputLayoutPanelModel? Model { get => GetValue(ModelProperty); set => SetValue(ModelProperty, value); }
+
+    internal void SelectInput(string slot)
+    {
+        _presenter.SelectInput(slot);
+    }
     /// <summary>Gets or sets the shell localization bundle; English is the default.</summary>
     public object? Labels { get => GetValue(LabelsProperty); set => SetValue(LabelsProperty, value); }
     /// <summary>Gets or sets reduced motion. When enabled, disclosures and highlights change immediately.</summary>
@@ -78,8 +80,7 @@ public sealed partial class OutputLayoutPanel : UserControl
             }
         }
         else if (change.Property == IssueSnapshotProperty) { _presenter.RefreshIssueText(); }
-        if (change.Property == ModelProperty || change.Property == SelectedIssueRangesProperty) { RefreshIssueHighlights(); }
-        if (change.Property == ReducedMotionProperty) { _presenter.RefreshMotion(); }
+        if (change.Property == ModelProperty || change.Property == SelectedIssueRangesProperty) { _presenter.RefreshIssueSelection(); }
     }
 }
 

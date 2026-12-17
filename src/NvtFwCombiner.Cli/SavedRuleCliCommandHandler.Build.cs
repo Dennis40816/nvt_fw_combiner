@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.Authoring;
 
 namespace NvtFwCombiner.Cli;
@@ -5,7 +6,8 @@ namespace NvtFwCombiner.Cli;
 internal static partial class SavedRuleCliCommandHandler
 {
     internal static async Task<int> BuildAsync(
-        CliCompositionServices services, string[] args, TextWriter output, TextWriter error,
+        CliCompositionServices services, IUserScriptRunPreparation scriptPreparation, string[] args,
+        TextWriter output, TextWriter error,
         CancellationToken cancellationToken)
     {
         if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]) || args[0].StartsWith("--", StringComparison.Ordinal))
@@ -15,8 +17,9 @@ internal static partial class SavedRuleCliCommandHandler
         }
 
         if (!CliOptionParser.TryParse(args[1..],
-                ["--slot", "--output", CliBundleOptions.ParentOption, CliBundleOptions.NameOption, "--report"],
-                ["--slot"], [], error, out ParsedCliOptions options) ||
+                ["--slot", "--output", CliBundleOptions.ParentOption, CliBundleOptions.NameOption, "--report", "--inx-footer"],
+                ["--slot"], [MergeCliCommandHandler.AllowGlobalScriptsOption, MergeCliCommandHandler.AllowScriptLengthChangeOption],
+                error, out ParsedCliOptions options) ||
             !CliBundleOptions.TryValidateCombination("build", options.Values, error))
         {
             return UsageError;
@@ -69,7 +72,7 @@ internal static partial class SavedRuleCliCommandHandler
             return UsageError;
         }
 
-        return await MergeCliCommandHandler.ExecuteDraftAsync(services, rule.Ic, draft!, options, build: true,
+        return await MergeCliCommandHandler.ExecuteDraftAsync(services, scriptPreparation, rule.Ic, draft!, options, build: true,
             args[0], output, error, cancellationToken).ConfigureAwait(false);
     }
 }

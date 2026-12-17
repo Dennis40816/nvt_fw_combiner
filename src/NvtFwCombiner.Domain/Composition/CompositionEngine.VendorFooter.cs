@@ -6,6 +6,26 @@ namespace NvtFwCombiner.Domain.Composition;
 
 public static partial class CompositionEngine
 {
+    /// <summary>Appends one footer to an accepted complete payload without changing its composition plan.</summary>
+    public static CompositionExecutionResult FinishVendorFooter(
+        CompositionExecutionResult payload, VendorFooterDefinition? footer, string outputSpaceId,
+        DateTimeOffset startedAtLocal, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(payload);
+        if (footer is null || payload.Status != CompositionExecutionStatus.Succeeded) { return payload; }
+        int length = payload.OutputBytes.Length;
+        byte[] output = new byte[checked(length + VendorFooterBuilder.Length)];
+        payload.OutputBytes.CopyTo(output);
+        CompositionOperation operation = CompositionOperation.AppendVendorFooter(
+            "vendor-footer", 0, outputSpaceId, length, footer.Code, footer.Algorithm, "Finish accepted FlashCode.");
+        byte[] before = ReadSlice(output, operation.TargetRange);
+        CompositionIssue? issue = ApplyVendorFooter(operation, output, startedAtLocal, cancellationToken);
+        return issue is not null
+            ? CompositionExecutionResult.Failed([.. payload.Issues, issue])
+            : CompositionExecutionResult.Succeeded(output,
+                [.. payload.Mutations, CreateMutationRecord(operation, before, ReadSlice(output, operation.TargetRange))], payload.Issues);
+    }
+
     private static CompositionIssue? ApplyVendorFooter(
         CompositionOperation operation, byte[] target, DateTimeOffset? startedAtLocal, CancellationToken token)
     {

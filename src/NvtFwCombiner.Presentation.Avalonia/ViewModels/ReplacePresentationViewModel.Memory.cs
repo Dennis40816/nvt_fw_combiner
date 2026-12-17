@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.MemoryLayout;
-using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -31,7 +30,6 @@ internal sealed partial class ReplacePresentationViewModel
             }
             _viewedCtrlRamBankId = id;
             RefreshCtrlRamViewport();
-            RefreshCtrlRamFocusLanes();
             PublishReplaceMemoryContext();
         }
     }
@@ -97,25 +95,6 @@ internal sealed partial class ReplacePresentationViewModel
             : null;
         _memoryDisplayContext = _memoryDisplayContext with { Viewport = bank };
         CtrlRamOverview.ReplaceAll(layout is null ? [] : UiCompositionRunner.GetMemoryOverview(layout, Text, bank));
-    }
-
-    private void RefreshCtrlRamFocusLanes()
-    {
-        if (ReplaceCoverageGroups.Count == 0)
-        {
-            CtrlRamFocusLanes.Clear();
-            return;
-        }
-        IEnumerable<MemoryCoverageLogicalItemViewModel> items = _memoryDisplayContext.Viewport is not { } bank
-            ? ReplaceCoverageGroups.SelectMany(static group => group.Items)
-            : ReplaceRegionGroupBuilder.CreateLogicalItems(ReplaceCoverageSegments.Where(segment => segment.IsWithin(bank)), Text);
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? localMap = _memoryDisplayContext.Layout?.AfterSegments
-            .Select(static segment => segment.BankRegion?.LocalMap).Where(static map => map is not null)
-            .DistinctBy(static map => map, ReferenceEqualityComparer.Instance).SingleOrDefault();
-        CtrlRamFocusLanes.ReplaceRows(MemoryFocusLaneViewModel.Create(
-            items, Text,
-            isSingleIc: (localMap ?? _ctrlRamReplaceSession.CurrentSnapshot?.ExactCapability?.CompiledComposition
-                .V2Details.Provenance.ResolvedMap)?.TopologySelection?.ChipCount == 1));
     }
 
     internal void ClearCtrlRamInspectionDisplay()
@@ -222,7 +201,6 @@ internal sealed partial class ReplacePresentationViewModel
         ReplaceCoverageSegments.ReplaceAll(coverageSegments);
         ReplaceCoverageGroups.ReplaceRows(IsCtrlRamReplaceModeSelected && coverageSegments.All(static segment => segment.RegionId is not null)
             ? ReplaceRegionGroupBuilder.GroupLogicalItems(_coverageItems, Text) : []);
-        RefreshCtrlRamFocusLanes();
     }
 
     private void PublishReplaceMemoryContext()
@@ -234,8 +212,8 @@ internal sealed partial class ReplacePresentationViewModel
             new RelayCommand<bool>(viewBankB => { IsViewingCtrlRamBankB = viewBankB; })) : null;
         OutputLayout.Publish(ReplaceOutputLayoutProjection.Create(
             _memoryDisplayContext, Text, ReplaceMemoryRangeLabel, ReplaceMemoryRows,
-            ReplaceCoverageSegments, _coverageItems, CtrlRamOverview, CtrlRamFocusLanes,
-            HasCtrlRamFocusLayout, bank, GetReplaceMemorySlots(),
+            ReplaceCoverageSegments, _coverageItems, CtrlRamOverview,
+            bank, GetReplaceMemorySlots(),
             Text.GetReplaceMemorySummary(SelectedReplaceMode), Issues.Projection.Model), Text);
         NotifyOutputFileNamesChanged();
     }
@@ -273,7 +251,7 @@ internal sealed partial class ReplacePresentationViewModel
             return;
         }
 
-        _memoryDisplayContext = new(Layout: layout);
+        _memoryDisplayContext = new(Layout: layout, DeviceLabel: OutputLayoutPanelText.Device(session.SelectedIc, layout));
         if (inspection is not null)
         {
             if (!layout.CanViewIndividualBanks) { _viewedCtrlRamBankId = null; }

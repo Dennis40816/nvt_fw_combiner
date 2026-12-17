@@ -5,7 +5,7 @@ using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTransl
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
 /// <summary>Delegates fresh-root transactions to Core with NFC's strict codecs and layout.</summary>
-public sealed partial class FileSystemManagedFirstInstallationRootMaterializer : IManagedFirstInstallationRootMaterializer
+public sealed class FileSystemManagedFirstInstallationRootMaterializer : IManagedFirstInstallationRootMaterializer
 {
     /// <summary>The immutable user-facing distribution Launcher in the managed root.</summary>
     public const string DistributionLauncherFileName = "NvtFwCombiner.DistributionLauncher.exe";

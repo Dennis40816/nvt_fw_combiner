@@ -115,24 +115,6 @@ internal sealed class ReplaceOutputLayoutTestHost(MainWindow window) : IAsyncDis
         Render();
     }
 
-    internal Button LineFor(MemoryCoverageSegmentViewModel segment)
-    {
-        return OutputLayoutPanelTestHost.LineFor(Panel, segment);
-    }
-
-    internal Border Inline => Panel.FindControl<Border>("LayoutInline")!;
-
-    internal void Open(MemoryCoverageSegmentViewModel segment)
-    {
-        OutputLayoutPanelTestHost.Open(Window, Panel, segment);
-        Render();
-    }
-
-    internal void AssertDetails(MemoryCoverageSegmentViewModel segment)
-    {
-        OutputLayoutPanelTestHost.AssertDetails(Window, Panel, segment);
-    }
-
     /// <summary>Measures a production control in window coordinates.</summary>
     internal Rect Bounds(Control control)
     {

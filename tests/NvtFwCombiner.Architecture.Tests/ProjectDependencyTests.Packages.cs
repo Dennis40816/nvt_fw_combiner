@@ -59,6 +59,7 @@ public sealed partial class ProjectDependencyTests
         [
             .. avaloniaProjects,
             "NvtFwCombiner.Platform", "NvtFwCombiner.Infrastructure",
+            "NvtFwCombiner.VersionManagement.Application",
             "NvtFwCombiner.VersionManagement.Infrastructure", "NvtFwCombiner.Bootstrap",
             "NvtFwCombiner.Cli", "NvtFwCombiner.Launcher", "NvtFwCombiner.LauncherBootstrap",
         ];

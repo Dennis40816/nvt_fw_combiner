@@ -13,6 +13,9 @@ public sealed partial class HexViewportControl
     private Typeface StrongTypeface { get; set; }
     private CellText _normal, _selected, _changed, _structural, _searchMatch;
     private CellText _reference, _referenceChanged;
+    private CellText _diagnosticError;
+    private IBrush DiagnosticErrorBrush { get; set; } = Brushes.Transparent;
+    private IPen DiagnosticErrorPen { get; set; } = NoPen;
 
     // Resolved together before drawing. Per-cell rendering never looks up a resource.
     private IBrush NormalTextBrush { get; set; } = Brushes.Transparent;
@@ -84,6 +87,9 @@ public sealed partial class HexViewportControl
         _normal = CreateCellText(NormalTextBrush, NormalTypeface, Resource<IBrush>("NfcTextSecondaryBrush"));
         _selected = new(CreateHexTextCache(SelectedTextBrush, StrongTypeface), _normal.Ascii);
         _changed = CreateCellText(Resource<IBrush>("NfcCautionTextBrush"), StrongTypeface);
+        _diagnosticError = CreateCellText(Resource<IBrush>("NfcDangerTextBrush"), StrongTypeface);
+        DiagnosticErrorBrush = Resource<IBrush>("NfcDangerSurfaceBrush");
+        DiagnosticErrorPen = new Pen(Resource<IBrush>("NfcCriticalBorderBrush"), 2);
         _structural = CreateCellText(StructuralTextBrush, NormalTypeface);
         _reference = CreateCellText(ReferenceTextBrush, NormalTypeface);
         _referenceChanged = CreateCellText(ReferenceTextBrush, StrongTypeface);

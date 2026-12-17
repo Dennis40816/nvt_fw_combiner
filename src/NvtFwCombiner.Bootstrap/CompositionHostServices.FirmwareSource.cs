@@ -3,22 +3,29 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
-using NvtFwCombiner.Infrastructure.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap;
 
 public sealed partial class CompositionHostServices
 {
+    /// <summary>Reads the production vendor declarations for the selected route.</summary>
+    public (IReadOnlyList<VendorChoice> Vendors,
+        IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> Capabilities) ReadVendorOptions(string routeId)
+    {
+        return ((IcBuiltInFirmwareSource)_builtInFirmwareSource).ReadVendorOptions(routeId);
+    }
+
     internal IBuiltInProfileAdmissionStatus FirmwareAdmissionStatus => _builtInFirmwareSource;
 
     // The sole production selection point; a refusal must never choose V2.
     internal static IBuiltInFirmwareSource CreateBuiltInFirmwareSource()
     {
-        return new IcBuiltInFirmwareSource(BuiltInIcTreeSource.Instance);
+        return IcBuiltInFirmwareSource.Instance;
     }
 
     internal static CanonicalCapabilityCatalogSource CreateCanonicalCapabilityCatalogSource(

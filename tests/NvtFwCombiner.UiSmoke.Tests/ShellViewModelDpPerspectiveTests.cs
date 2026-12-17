@@ -81,7 +81,8 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
             $"0x00000-0x{capacity - 1:X5} (len 0x{capacity:X})",
             viewModel.Merge.OutputLayout.Current.RangeLabel);
         Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.AfterSource == "DP BIN");
-        Assert.All(viewModel.Merge.OutputLayout.Current.Rows, row => Assert.Equal("DP BIN", row.AfterSource));
+        Assert.All(viewModel.Merge.OutputLayout.Current.Rows, row => Assert.Equal(
+            row.RangeLabel == "0x0A000-0x36FFF (len 0x2D000)" ? "TP BIN" : "DP BIN", row.AfterSource));
         Assert.Collection(
             viewModel.Merge.OutputLayout.Current.CoverageSegments,
             segment => AssertCoverageSegment(
@@ -92,10 +93,10 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
                 "Output range will be copied from DP BIN."),
             segment => AssertCoverageSegment(
                 segment,
-                "DP BIN",
+                "TP BIN",
                 "0x0A000-0x36FFF (len 0x2D000)",
-                MemoryCoverageFillRole.Dp,
-                "Output range will be copied from DP BIN."),
+                MemoryCoverageFillRole.Tp,
+                "Output range will be overlaid from TP BIN."),
             segment => AssertCoverageSegment(
                 segment,
                 "DP BIN",
@@ -144,10 +145,10 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
                 "輸出範圍將由 DP BIN 複製。"),
             segment => AssertCoverageSegment(
                 segment,
-                "DP BIN",
+                "TP BIN",
                 "0x0A000-0x36FFF (len 0x2D000)",
-                MemoryCoverageFillRole.Dp,
-                "輸出範圍將由 DP BIN 複製。"),
+                MemoryCoverageFillRole.Tp,
+                "輸出範圍將由 TP BIN 覆寫。"),
             segment => AssertCoverageSegment(
                 segment,
                 "DP BIN",
@@ -228,7 +229,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         MemoryCoverageSegmentViewModel tp = Assert.Single(
             viewModel.Merge.OutputLayout.Current.CoverageSegments,
             static segment => segment.RangeLabel == "0x0A000-0x36FFF (len 0x2D000)");
-        Assert.Equal("DP BIN + TP BIN", tp.SourceLabel);
+        Assert.Equal("TP BIN", tp.SourceLabel);
         Assert.Equal(MemoryCoverageFillRole.Tp, tp.FillRole);
     }
 

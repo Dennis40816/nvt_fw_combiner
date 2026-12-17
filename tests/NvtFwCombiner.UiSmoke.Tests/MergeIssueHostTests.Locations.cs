@@ -59,7 +59,7 @@ public sealed partial class MergeIssueHostTests
         list.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
         host.Render();
         Assert.Null(list.SelectedKey);
-        Assert.Empty(host.Panel.FindControl<Canvas>("LayoutIssueHighlights")!.Children);
+        Assert.Empty(IssueMarkers(host));
         Assert.True(list.IsVisible);
         list.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
         host.Render();
@@ -93,7 +93,7 @@ public sealed partial class MergeIssueHostTests
         row.Command!.Execute(row.CommandParameter);
         host.Render();
         Assert.NotNull(list.SelectedKey);
-        Assert.Empty(host.Panel.FindControl<Canvas>("LayoutIssueHighlights")!.Children);
+        Assert.Empty(IssueMarkers(host));
         string slotId = Assert.IsType<CompositionIssueSlotTarget>(Assert.Single(sourceOnly.Occurrences).NavigationTarget).SlotId;
         FirmwareSlotCard card = Assert.Single(host.Window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
             control => control.DataContext is FirmwareSlotViewModel slot && slot.InspectedSlotId == slotId);
@@ -164,7 +164,7 @@ public sealed partial class MergeIssueHostTests
         Assert.Single(host.Shell.Merge.GeneralMergeMappings).TargetStartAddress = "0x0";
         await host.SettleAsync();
         Assert.Equal(0, host.Model.ErrorCount);
-        Assert.False(host.Panel.FindControl<TextBlock>("LayoutIssues")!.IsVisible);
+        Assert.Equal(host.Shell.Text.Format("OutputLayoutProblemsCount", 0), host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
     }
 
     private static void AssertConfirmationWarningRows(MergeOutputLayoutTestHost host)
@@ -200,22 +200,34 @@ public sealed partial class MergeIssueHostTests
         });
     }
 
+    private static Border[] IssueMarkers(MergeOutputLayoutTestHost host)
+    {
+        // The first bar is the whole output; deeper bars repeat the marks for the open file.
+        OutputLayoutBar bar = host.Panel.FindControl<OutputLayoutRowList>("LayoutTree")!
+            .GetVisualDescendants().OfType<OutputLayoutBar>().First();
+        return [.. bar.GetVisualDescendants().OfType<Border>()
+            .Where(static border => border.Classes.Contains("layoutIssueMarker"))];
+    }
+
     private static void AssertPublishedMarkers(MergeOutputLayoutTestHost host, OutputLayoutDisplayRange[] expected)
     {
-        Canvas highlights = host.Panel.FindControl<Canvas>("LayoutIssueHighlights")!;
-        Assert.Equal(expected, highlights.Children.Select(control => Assert.IsType<OutputLayoutDisplayRange>(control.DataContext)));
-        OutputLayoutDisplayRange[] scale = [.. host.Model.Segments.Select(OutputLayoutPanelModel.RangeFor).OfType<OutputLayoutDisplayRange>()];
-        long start = scale.Min(static range => range.Start);
-        long length = scale.Max(static range => range.EndExclusive) - start;
-        foreach (Control marker in highlights.Children)
+        Border[] markers = IssueMarkers(host);
+        Assert.Equal(expected, markers.Select(marker => Assert.IsType<OutputLayoutDisplayRange>(marker.DataContext))
+            .OrderBy(static range => range.Start));
+        foreach (Border marker in markers)
         {
             OutputLayoutDisplayRange range = Assert.IsType<OutputLayoutDisplayRange>(marker.DataContext);
-            // A range narrower than 3 px is widened to 3 px and kept inside the map.
-            double width = Math.Max(3, highlights.Bounds.Width * (range.EndExclusive - range.Start) / length);
-            double left = Math.Min(highlights.Bounds.Width - width, highlights.Bounds.Width * (range.Start - start) / length);
-            Assert.InRange(Math.Abs(Canvas.GetLeft(marker) - left), 0, 0.5);
-            Assert.InRange(Math.Abs(marker.Bounds.Width - width), 0, 0.5);
-            Assert.Contains("active", marker.Classes);
+            Control segment = marker.FindAncestorOfType<Button>()!;
+            OutputLayoutNodeViewModel node = Assert.IsType<OutputLayoutNodeViewModel>(segment.DataContext);
+            double available = ((Control)marker.GetVisualParent()!).Bounds.Width;
+            double start = node.Node.Ranges.Sum(part => Math.Clamp(range.Start - part.Start, 0, part.Length));
+            double end = node.Node.Ranges.Sum(part => Math.Clamp(range.EndExclusive - part.Start, 0, part.Length));
+            // A range narrower than 3 px is widened to 3 px and kept inside its segment.
+            double width = Math.Min(available, Math.Max(3, available * (end - start) / node.Length));
+            double left = Math.Min(available - width, available * start / node.Length);
+            Assert.InRange(Math.Abs(marker.Bounds.X - left), 0, 1);
+            Assert.InRange(Math.Abs(marker.Bounds.Width - width), 0, 1);
+            Assert.True(marker.IsEffectivelyVisible);
         }
     }
 }

@@ -10,6 +10,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class BuiltInCtrlRamAuthoringAdapter
 {
+    // Feature: NfcCtrlRamReplace
     private static V2RuntimeReferenceReplaceCompileRequest CreateCompileRequest(
         CtrlRamReplaceRunContext context, TopologySelection topology, FirmwareArtifactPayload referencePayload,
         V2RuntimeReferenceReplaceSourceEnvelope? sourceEnvelope = null)

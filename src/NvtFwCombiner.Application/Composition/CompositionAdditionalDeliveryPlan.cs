@@ -1,4 +1,5 @@
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Composition;
 
@@ -36,6 +37,14 @@ public sealed class CompositionAdditionalDeliveryPlan
     /// <summary>Whether the effective name differs from the accepted canonical suggestion.</summary>
     public bool FileNameIsOverride => !StringComparer.Ordinal.Equals(FileName, SuggestedFileName);
 
+    internal CompositionAdditionalDeliveryPlan WithVendorFooter(VendorFooterDefinition footer)
+    {
+        return new(ProfileId, DeliveryKind, SourceRange, VendorFooterOutputNaming.Apply(SuggestedFileName, footer))
+        {
+            FileName = VendorFooterOutputNaming.Apply(FileName, footer),
+        };
+    }
+
     internal CompositionAdditionalDeliveryPlan WithFileName(string fileName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
@@ -49,6 +58,18 @@ public sealed record CompositionOutputPreparation(
     CompositionOutputNamePreview OutputName,
     IReadOnlyList<CompositionAdditionalDeliveryPlan> AdditionalDeliveries)
 {
+    /// <summary>Projects marked FlashCode suggestions before bundle destination validation; TPFW is unchanged.</summary>
+    public CompositionOutputPreparation WithVendorFooter(VendorFooterDefinition footer)
+    {
+        OutputNameResolution name = VendorFooterOutputNaming.Apply(new OutputNameResolution(OutputName.FileName,
+            OutputName.OutputNaming, OutputName.Issues, OutputName.IssueCauses), footer);
+        return this with
+        {
+            OutputName = new CompositionOutputNamePreview(name.FileName, name.Summary, name.Issues, name.IssueCauses),
+            AdditionalDeliveries = [.. AdditionalDeliveries.Select(delivery => delivery.WithVendorFooter(footer))],
+        };
+    }
+
     /// <summary>Profile-owned mandatory Normal AB artifact name, resolved from the accepted primary tokens.</summary>
     public string? TpFirmwareFileName { get; internal init; }
 }

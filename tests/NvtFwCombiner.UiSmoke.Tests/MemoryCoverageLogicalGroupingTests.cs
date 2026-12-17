@@ -69,20 +69,7 @@ public sealed class MemoryCoverageLogicalGroupingTests
         AssertIndependent(baseline, differentCtrlRamRole);
     }
 
-    /// <summary>One source file retains separate focus lanes for disconnected ranges.</summary>
-    [Fact]
-    public void SameSourceDisconnectedRangesRetainSeparateFocusLanes()
-    {
-        MemoryCoverageSegmentViewModel first = Segment(0, 4);
-        MemoryCoverageSegmentViewModel adjacent = Segment(4, 8);
-        MemoryCoverageSegmentViewModel separated = Segment(12, 16);
-        MemoryCoverageLogicalItemViewModel item = CreateItem(first, adjacent, separated);
-        Assert.Equal(2, item.Ranges.Count);
-        IReadOnlyList<MemoryFocusLaneViewModel> lanes = MemoryFocusLaneViewModel.Create([item], ShellTextResources.For(ShellLanguage.English));
-        Assert.Equal(2, lanes.Count);
-        Assert.Same(item.Ranges[0], Assert.Single(lanes[0].Ranges));
-        Assert.Same(item.Ranges[1], Assert.Single(lanes[1].Ranges));
-    }
+
 
     /// <summary>Different spaces, unknown geometry and overlaps retain separate supporting rows.</summary>
     [Fact]

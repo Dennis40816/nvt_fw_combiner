@@ -63,7 +63,7 @@ public sealed class ReplaceOutputLayoutInspectionTests
         Assert.True(issues.IsEffectivelyVisible);
         Assert.Equal(chinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue", issues.Text);
         Assert.Equal(issues.Text, host.Shell.Replace.ReplaceReadinessStatus);
-        Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
+        Assert.False(host.Panel.FindControl<NvtFwCombiner.Presentation.Avalonia.Views.OutputLayoutRowList>("LayoutTree")!.IsVisible);
         Assert.False(host.Shell.Replace.CanBuildReplace);
         Assert.All(host.Shell.Replace.ReplaceSlots.Where(slot => slot.SlotId != CompositionSlotIds.ReplaceBase),
             static slot => Assert.False(slot.HasFile));

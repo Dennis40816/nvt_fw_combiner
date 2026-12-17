@@ -36,7 +36,7 @@ public sealed partial class RepositoryBoundaryTests
         string inventory = ReadTypeBody(infrastructure, "IcBuiltInFirmwareSource");
         string catalog = ReadTypeBody(application, "CanonicalCapabilityExperience");
         AssertContainsAll(catalog, "ICanonicalCapabilityQuery", "CapabilitySelectorPublication");
-        AssertContainsAll(inventory, "IcNumberChoicePolicy", "ReadDisclosureFamilies", "BuiltInPostbuildProfileCatalog");
+        AssertContainsAll(inventory, "IcNumberChoicePolicy", "ReadDisclosureFamilies", "Publication.ReadPostbuildProfiles");
         AssertDoesNotContainAny(catalog + inventory, "IcSupportCatalog", "BuiltInTpFlashMapCatalog.IcIds",
             "LegacyCombinerPostbuildCatalog", "GetNumberChoices", "BuiltInStandardMergeProfiles");
         Assert.Contains("RequiredInputAddressSpaceIds",

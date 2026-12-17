@@ -3,6 +3,7 @@
     <RootNamespace>NvtFwCombiner.Application</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Nvt.Core" />
     <ProjectReference Include="..\NvtFwCombiner.Contracts\NvtFwCombiner.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>

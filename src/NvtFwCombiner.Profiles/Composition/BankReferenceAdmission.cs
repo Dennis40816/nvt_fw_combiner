@@ -491,6 +491,7 @@ internal static class BankReferenceAdmission
         }
     }
 
+    // Feature: NfcBankReferenceRebase
     private static CompositionOperation BankRelocation(
         CompositionOperation canonical,
         BankReferencePlanBinding bank,

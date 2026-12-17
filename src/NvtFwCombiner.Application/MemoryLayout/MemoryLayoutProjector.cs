@@ -14,33 +14,22 @@ public static partial class MemoryLayoutProjector
 {
     /// <summary>
     /// Projects exact typed General admission intersections without recomputing
-    /// occupancy or accepting presentation-owned range policy.
+    /// occupancy or accepting presentation-owned range policy. A rejected draft can
+    /// overlap outside the output; the map cannot place that conflict, so none is
+    /// projected and the page reports the admission blocker instead.
     /// </summary>
     public static IReadOnlyList<MemoryLayoutConflict> ProjectAdmissionConflicts(
-        GeneralAuthoringAdmissionResult admission,
+        GeneralAuthoringAdmissionResult? admission,
         long outputCapacity)
     {
-        ArgumentNullException.ThrowIfNull(admission);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(outputCapacity);
         var outputRange = new ByteRange(0, outputCapacity);
-        return Array.AsReadOnly(
-        [
-            .. admission.Issues
-                .Where(static issue => issue.Intersection is not null)
-                .Select(issue =>
-                {
-                    ByteRange range = issue.Intersection!.Value;
-                    return outputRange.Contains(range)
-                        ? new MemoryLayoutConflict(
-                            issue.IssueId,
-                            range,
-                            issue.Message,
-                            issue.MappingIds)
-                        : throw new ArgumentException(
-                            "A General admission conflict must remain inside the projected output.",
-                            nameof(admission));
-                }),
-        ]);
+        GeneralAuthoringAdmissionIssue[] issues = admission is null ? [] :
+            [.. admission.Issues.Where(static issue => issue.Intersection is not null)];
+        return issues.Any(issue => !outputRange.Contains(issue.Intersection!.Value))
+            ? []
+            : Array.AsReadOnly(issues.Select(static issue => new MemoryLayoutConflict(
+                issue.IssueId, issue.Intersection!.Value, issue.Message, issue.MappingIds)).ToArray());
     }
 
     /// <summary>
@@ -161,8 +150,15 @@ public static partial class MemoryLayoutProjector
             compiledOverlay is null ? null : MemoryLayoutFactProjection.ProjectInputAreas(
                 details.ExperienceId, after, contentSources.Inputs));
 
+        IReadOnlyList<MemoryLayoutSectionLocator> sections = ProjectSections(capability, addressSpaceId, capacity, bankLocators);
+        ContentSourceProjection displaySources = new(composition, slotsBySpace, statesById, declarationsOnly: true);
+        facts = facts with
+        {
+            EndFlags = ProjectEndFlags(composition, authoring, map, addressSpaceId,
+            (space, range) => displaySources.FindOutputLocations(space, range, after, plan.OrderedOperations.Count, sourcePosition: true))
+        };
         return new MemoryLayoutSnapshot(capability, authoring, capacity, before, after, pendingItems,
-            ProjectSections(capability, addressSpaceId, capacity, bankLocators), bankLocators, facts);
+            sections, bankLocators, facts);
     }
 
     private static void ValidateIdentity(
@@ -213,9 +209,10 @@ public static partial class MemoryLayoutProjector
                 nameof(map));
         }
 
-        List<FirmwareRegion> baseRegions = [];
-        foreach (FirmwareRegion root in roots)
+        List<FirmwareRegion> baseRegions = [.. roots];
+        for (int index = 0; index < baseRegions.Count; index++)
         {
+            FirmwareRegion root = baseRegions[index];
             FirmwareRegion[] children =
             [
                 .. map.Regions
@@ -225,7 +222,15 @@ public static partial class MemoryLayoutProjector
                     .OrderBy(static region => region.Range.Start)
                     .ThenBy(static region => region.RegionId, StringComparer.Ordinal),
             ];
-            baseRegions.AddRange(Tiles(children, root.Range) ? children : [root]);
+            // Roots open one level. Below them only the TP container opens; a bank or DP stays one row.
+            if ((root.ParentRegionId is null ||
+                 (root.Kind == FirmwareRegionKind.Image && root.Owner == FirmwareRegionOwner.Tp)) &&
+                Tiles(children, root.Range))
+            {
+                baseRegions.RemoveAt(index);
+                baseRegions.InsertRange(index, children);
+                index--;
+            }
         }
 
         var ctrlRamByRegionId = new Dictionary<string, CtrlRamRegion>(StringComparer.Ordinal);

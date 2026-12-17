@@ -1,0 +1,162 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
+  <!-- Disable contextual alternates once, including names and facts containing hex. -->
+  <Style Selector="views|OutputLayoutRowList, views|OutputLayoutBar">
+    <Setter Property="TextElement.FontFamily" Value="{DynamicResource NfcUiFontFamily}" />
+    <Setter Property="TextElement.FontFeatures" Value="-calt,-liga" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
+  </Style>
+  <Style Selector="TextBlock.layoutNodeName">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.layoutNodeAddress, TextBlock.layoutNodeLength">
+    <Setter Property="FontFamily" Value="{DynamicResource NfcTechnicalFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcMemoryTextSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.layoutNodeLength">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+  <Style Selector="TextBlock.layoutNodeFactLabel, TextBlock.layoutNodeFactValue">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" />
+  </Style>
+  <Style Selector="TextBlock.layoutNodeFactLabel">
+    <Setter Property="Foreground" Value="{DynamicResource NfcMemoryTextSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.layoutNodeFactValue.problem, TextBlock.layoutNodeFactLabel.problem">
+    <Setter Property="Foreground" Value="{DynamicResource NfcCriticalBorderBrush}" />
+  </Style>
+  <Style Selector="TextBlock.layoutNodeChevron">
+    <Setter Property="Foreground" Value="{DynamicResource NfcMemoryTextSecondaryBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize16}" />
+  </Style>
+  <Style Selector="Border.layoutNodeFrame">
+    <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
+  </Style>
+  <!-- An overlay outline never changes the parent frame's layout or padding. -->
+  <Style Selector="Border.layoutNodeFrame.lifted">
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcSurfaceCornerRadius}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource NfcWorkflowCardHoverShadow}" />
+  </Style>
+  <Style Selector="Border.layoutNodeFrameOutline">
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryDividerBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Border.layoutNodeFrame.ancestor > Panel > Border.layoutNodeFrameOutline">
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Border.layoutNodeFrame.last > Panel > Border.layoutNodeFrameOutline">
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Border.layoutNodeRowsFrame">
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryPanelBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Border.layoutNodeRowsFrame.nested">
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Border.layoutNodeFrame.lifted > Panel > Border.layoutNodeFrameOutline">
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcSurfaceCornerRadius}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="StackPanel.layoutNodeRows">
+    <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
+  </Style>
+  <Style Selector="StackPanel.layoutNodeBody">
+    <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
+    <Setter Property="Margin" Value="6,8,6,10" />
+  </Style>
+  <Style Selector="StackPanel.layoutNodeFacts">
+    <Setter Property="Margin" Value="15,4,14,6" />
+  </Style>
+  <Style Selector="StackPanel.layoutNodeBody.branch">
+    <Setter Property="Margin" Value="6,8,6,0" />
+  </Style>
+  <Style Selector="Border.layoutNodePill">
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Button.layoutNodeRow, Button.layoutNodeSegment">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
+    <Setter Property="MinWidth" Value="0" /><Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="NodeSurface" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" />
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+          <Border Name="NodeOutline" IsHitTestVisible="False" CornerRadius="{TemplateBinding CornerRadius}" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.layoutNodeRow">
+    <Setter Property="MinHeight" Value="52" />
+    <Setter Property="Padding" Value="8,8,10,8" />
+    <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
+  </Style>
+  <Style Selector="Button.layoutNodeRow.open">
+    <Setter Property="MinHeight" Value="58" />
+    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
+  </Style>
+  <Style Selector="Button.layoutNodeRow:pointerover">
+    <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
+  </Style>
+  <Style Selector="Button.layoutNodeRow.problem">
+    <Setter Property="Background" Value="{DynamicResource NfcCriticalSurfaceBrush}" />
+  </Style>
+  <Style Selector="Border.layoutNodeMask">
+    <Setter Property="Opacity" Value="0.58" />
+  </Style>
+  <Style Selector="Button.layoutNodeRow.dimmed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Opacity" Value="0.42" />
+  </Style>
+  <Style Selector="Button.layoutNodeRow.dimmed:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.layoutNodeRow.dimmed:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Opacity" Value="0.85" />
+  </Style>
+  <Style Selector="Button.layoutNodeSegment">
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Margin" Value="0,0,1,0" />
+  </Style>
+  <Style Selector="TextBlock.layoutNodeBarLabel">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcSurfaceBrush}" />
+  </Style>
+  <Style Selector="Button.layoutNodeSegment.dimmed TextBlock">
+    <Setter Property="Opacity" Value="0.72" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
+  </Style>
+  <Style Selector="Button.layoutNodeSegment.selected /template/ Border#NodeOutline">
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="Margin" Value="-2" />
+  </Style>
+  <Style Selector="Button.layoutNodeSegment.selected /template/ Border#NodeSurface">
+    <Setter Property="BoxShadow" Value="{DynamicResource NfcWorkflowCardHoverShadow}" />
+  </Style>
+  <Style Selector="Button.layoutNodeSegment:pointerover /template/ Border#NodeOutline, Button.layoutNodeRow:focus-visible /template/ Border#NodeOutline">
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="Button.layoutNodeSegment.problem /template/ Border#NodeOutline">
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcCriticalBorderBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+</Styles>

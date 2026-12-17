@@ -277,6 +277,8 @@ public sealed partial class HexViewportControl : Control
     {
         return cell switch
         {
+            _ when cell.Decorations.HasFlag(HexViewportCellDecoration.DiagnosticError) => new(HexViewportCellVisualState.Changed, _diagnosticError, DiagnosticErrorBrush, DiagnosticErrorPen),
+            _ when cell.Decorations.HasFlag(HexViewportCellDecoration.DiagnosticReference) => new(HexViewportCellVisualState.Selected, _selected, SelectedBrush, SelectedPen),
             _ when selected => new(HexViewportCellVisualState.Selected, _selected, SelectedBrush, SelectedPen),
             { IsSearchMatch: true } when !isReference =>
                 new(HexViewportCellVisualState.SearchMatch, _searchMatch, SearchMatchBrush, SearchMatchPen),

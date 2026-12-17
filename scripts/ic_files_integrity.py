@@ -107,11 +107,7 @@ def _proof(checker, tree, file, binding, link, declaration):
                 and not plan['user-mappings']
                 and layout.get('source-envelope', {}).get('kind', 'merge') == 'merge',
                 'Empty header locations require the scoped Standard Merge copy proof' + fail)
-        require(plan['settings'] == [{'id': 'vendor-footer', 'type': 'boolean', 'default': False}]
-                and not plan['option-defaults'] and plan['post'] == [{
-                    'kind': 'integrity', 'when': {
-                        'fact': 'setting.vendor-footer', 'kind': 'equals', 'equals': True},
-                    'run': 'vendor-footer-for-nt51951-ab-desay-1024k'}]
+        require(not plan['settings'] and not plan['option-defaults'] and not plan['post']
                 and all(step['kind'] != 'integrity'
                         for phase in ['pre', 'steps'] for step in plan[phase]),
                 'Standard Merge has an automatic integrity writer' + fail)
@@ -238,7 +234,7 @@ def _proof(checker, tree, file, binding, link, declaration):
 
 
 def overlay_proof(layout, plan, declaration, fail):
-    """Prove immutable provenance, not CRC correctness, for the selected overlay."""
+    """Prove immutable provenance, not CRC correctness, for the selected exclusive step or absolute/replace copies."""
     require(not layout['banks'] and not layout.get('bank-processing')
             and not layout['checks']
             and all(step['kind'] == 'check-non-uniform' for step in plan['pre'])
@@ -249,8 +245,10 @@ def overlay_proof(layout, plan, declaration, fail):
     step, *copies = plan['steps']
     root = plan['initial']['root']
     seed = plan['initial']['input']
-    require(step['kind'] == 'overlay' and not step.get('when')
-            and step['from-fields'] == [] and step['overlap'] == 'reject'
+    overlay = step['kind'] == 'overlay'
+    require((overlay and step['from-fields'] == []
+             or step['kind'] == 'copy' and step['from'] == {'space': seed, 'region': root})
+            and not step.get('when') and step['overlap'] == 'reject'
             and step['to'] == {'space': 'output-image', 'region': root},
             'IC header has an unproved writer' + fail)
     regions = {r['id']: r for r in layout['regions']}
@@ -260,7 +258,8 @@ def overlay_proof(layout, plan, declaration, fail):
             and inputs[seed]['required'],
             'IC header has blank or unproved bytes' + fail)
     sources = []
-    for source in step['from']:
+    base_sources = step['from'] if overlay else [{'space': seed}]
+    for source in base_sources:
         slot = source['space']
         require(slot in inputs and slot in plan['uses-inputs']
                 and not isinstance(inputs[slot]['too-short'], dict), 'IC header has an unproved writer' + fail)
@@ -270,7 +269,7 @@ def overlay_proof(layout, plan, declaration, fail):
         require(0 <= start < end <= minimum and ('region' not in source or end <= length),
                 'IC header has an unproved writer' + fail)
         sources.append(slot)
-    require(sum(source == {'space': seed} for source in step['from']) == 1,
+    require(sum(source == {'space': seed} for source in base_sources) == 1,
             'IC header has blank or unproved bytes' + fail)
     for step in copies:
         source, target = step.get('from', {}), step.get('to', {})
@@ -279,9 +278,9 @@ def overlay_proof(layout, plan, declaration, fail):
         terms = step.get('when', [])
         terms = terms if isinstance(terms, list) else [terms]
         require(step['kind'] == 'copy' and step.get('overlap') == 'replace-existing'
-                and declared.get('required') is False and declared.get('count', {}).get('min') == 0
+                and (not overlay and not terms if declared.get('required') else declared.get('count', {}).get('min') == 0
+                     and any(term == {'fact': slot, 'kind': 'present'} for term in terms))
                 and slot in plan['uses-inputs'] and not isinstance(declared.get('too-short'), dict)
-                and any(term == {'fact': slot, 'kind': 'present'} for term in terms)
                 and all((term.get('kind') == 'present' and term.get('fact') == slot)
                         or (term.get('kind') == 'equals' and term.get('fact') != slot) for term in terms)
                 and target.get('space') == 'output-image', 'IC header has an unproved writer' + fail)

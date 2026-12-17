@@ -19,6 +19,25 @@ public sealed partial class SavedRuleCliCommandTests
         return rule;
     }
 
+    /// <summary>Saved Rule execution forwards the footer option through Customized Merge.</summary>
+    [Fact]
+    public async Task RunWithFooterPreservesPayloadAndUsesMarkedName()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        string rule = await WriteRuleAsync(workspace, SmallRule());
+        string tp = workspace.Write("tp.bin", [1, 2, 3]);
+        string dp = workspace.Write("dp.bin", [4, 5]);
+        CliRunResult run = await RunCliAsync(["run", rule, "--slot", $"tp={tp}", "--slot", $"dp={dp}",
+            "--inx-footer", "checksum32", "--output", workspace.PathFor("out.bin")]);
+
+        Assert.True(run.ExitCode == 0, run.Error);
+        byte[] bytes = await File.ReadAllBytesAsync(workspace.PathFor("out_INX.bin"), TestContext.Current.CancellationToken);
+        Assert.Equal(24, bytes.Length);
+        Assert.Equal<byte>([2, 3, 0x5A, 0x5A, 4, 5, 0x5A, 1], bytes[..8]);
+        Assert.Equal<byte>([0xE3, 0xFE, 0xFF, 0xFF, 0, 0, 0, 0], bytes[^8..]);
+        Assert.False(File.Exists(workspace.PathFor("out.bin")));
+    }
+
     /// <summary>One binding feeds both TP copies and leaves the same gaps as manual mappings.</summary>
     [Theory]
     [InlineData(false)]

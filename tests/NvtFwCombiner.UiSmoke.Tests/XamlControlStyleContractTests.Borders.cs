@@ -41,6 +41,7 @@ public sealed partial class XamlControlStyleContractTests
             ApprovedOutline("Views/OutputDeliveryConfirmationModal.axaml", "Border", xaml + "Name", "BuildWarningsPanel"),
             ApprovedOutline("Views/IssueDetailsCard.axaml", "Setter", "Selector", "Border.icDetailCard"),
             ApprovedOutline("Views/IssueDetailsCard.axaml", "Setter", "Selector", "Border.icDetailHeroIcon"),
+            ApprovedOutline("Styles/OutputLayoutNodeStyles.axaml", "Setter", "Selector", "Border.layoutNodeRowsFrame"),
             ApprovedOutline("Views/IssueDetailsCard.axaml", "Label", "Classes", "compactBadge neutralBadge"),
             ApprovedOutline("Resources/MainWindowReportChangeTemplates.axaml", "Setter", xaml + "Key", "ReportHexDiffRangeCardTheme"),
             ApprovedOutline("Resources/MainWindowPageTemplates.axaml", "Border", "IsVisible", "{Binding Settings.SupportMatrix.HasRows}"),

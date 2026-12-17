@@ -1,4 +1,5 @@
 schema-version: 1
+loader-version: 2
 routes:
   -
     route-id: "route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw141-single-full-flash-256k"
@@ -71,37 +72,7 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51925-ctrlram-replace-fw141-runtime-single"
-        profile-version: "0.1.0"
-        promotion:
-          stage: "executable-candidate"
-          blockers:
-            -
-              blocker-id: "nt51925-official-map-and-postbuild"
-              kind: "map"
-              reason: "Official NT51925 evidence remains pending (no independent expected output); candidate geometry follows the owner's TP overview and postbuild flow. Common FW 1.x single: postbuild only, no real BIN; no independent expected output (Golden)."
-              evidence-refs: ["nt51925-isolated-candidate-pending-owner-evidence"]
-            -
-              blocker-id: "nt51925-independent-golden"
-              kind: "golden"
-              reason: "Independent NT51925 full-output Golden cases have not been supplied."
-              evidence-refs: ["nt51925-isolated-candidate-pending-owner-evidence"]
-            -
-              blocker-id: "nt51925-r3-owner-approval"
-              kind: "human-review"
-              reason: "Proposed ADR 0084 awaits firmware-owner R3 approval and exact write-range audit."
-              evidence-refs: ["nt51925-isolated-candidate-pending-owner-evidence"]
-        evidence-refs: ["owner-decision-2026-10-10-nt51925-tp-overview-postbuild", "nt51925-fw1x-single-postbuild-only-no-real-bin-no-independent-golden", "nt51925-isolated-candidate-pending-owner-evidence"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "single-selector"
-        static-trace:
-          operations:
-            -
-              operation-id: "postbuild-single"
-              sequence: 2147483647
-              reason: "Prepared isolated NT51925 candidate: Refresh the owner's Common FW 1.x single header and integrity fields after all runtime CtrlRAM mappings under the TP overview and postbuild flow. Official NT51925 evidence remains pending."
-          validations: []
+        copy-from: ["catalog/routes-nt51925-part1.yaml", "route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw141-single-full-flash-256k", "nt51925-ctrlram-replace-fw141-runtime-single"]
     selections:
       -
         file: "ic/nt51925.yaml"
@@ -193,37 +164,7 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51925-ctrlram-replace-fw200-runtime-single"
-        profile-version: "0.1.0"
-        promotion:
-          stage: "executable-candidate"
-          blockers:
-            -
-              blocker-id: "nt51925-official-map-and-postbuild"
-              kind: "map"
-              reason: "Official NT51925 evidence remains pending (no independent expected output); candidate geometry follows the owner's TP overview and postbuild flow. Common FW 2.0.0 single: postbuild only, no real BIN; no independent expected output (Golden)."
-              evidence-refs: ["nt51925-isolated-candidate-pending-owner-evidence"]
-            -
-              blocker-id: "nt51925-independent-golden"
-              kind: "golden"
-              reason: "Independent NT51925 full-output Golden cases have not been supplied."
-              evidence-refs: ["nt51925-isolated-candidate-pending-owner-evidence"]
-            -
-              blocker-id: "nt51925-r3-owner-approval"
-              kind: "human-review"
-              reason: "Proposed ADR 0084 awaits firmware-owner R3 approval and exact write-range audit."
-              evidence-refs: ["nt51925-isolated-candidate-pending-owner-evidence"]
-        evidence-refs: ["owner-decision-2026-10-10-nt51925-tp-overview-postbuild", "nt51925-fw200-single-postbuild-only-no-real-bin-no-independent-golden", "nt51925-isolated-candidate-pending-owner-evidence"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "single-selector"
-        static-trace:
-          operations:
-            -
-              operation-id: "postbuild-single"
-              sequence: 2147483647
-              reason: "Prepared isolated NT51925 candidate: Refresh the owner's Common FW 2.0.0 single header and integrity fields after all runtime CtrlRAM mappings under the TP overview and postbuild flow. Official NT51925 evidence remains pending."
-          validations: []
+        copy-from: ["catalog/routes-nt51925-part1.yaml", "route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw200-single-full-flash-256k", "nt51925-ctrlram-replace-fw200-runtime-single"]
     selections:
       -
         file: "ic/nt51925.yaml"
@@ -315,37 +256,7 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51925-ctrlram-replace-fw141-runtime-cascade"
-        profile-version: "0.1.0"
-        promotion:
-          stage: "executable-candidate"
-          blockers:
-            -
-              blocker-id: "nt51925-official-map-and-postbuild"
-              kind: "map"
-              reason: "Official NT51925 evidence remains pending (no independent expected output); candidate geometry follows the owner's TP overview and postbuild flow. Common FW 1.x cascade: postbuild plus two real BINs agree (owner-reported); no independent expected output (Golden)."
-              evidence-refs: ["nt51925-isolated-candidate-pending-owner-evidence"]
-            -
-              blocker-id: "nt51925-independent-golden"
-              kind: "golden"
-              reason: "Independent NT51925 full-output Golden cases have not been supplied."
-              evidence-refs: ["nt51925-isolated-candidate-pending-owner-evidence"]
-            -
-              blocker-id: "nt51925-r3-owner-approval"
-              kind: "human-review"
-              reason: "Proposed ADR 0084 awaits firmware-owner R3 approval and exact write-range audit."
-              evidence-refs: ["nt51925-isolated-candidate-pending-owner-evidence"]
-        evidence-refs: ["owner-decision-2026-10-10-nt51925-tp-overview-postbuild", "nt51925-fw1x-cascade-postbuild-two-real-bins-owner-reported-no-independent-golden", "nt51925-isolated-candidate-pending-owner-evidence"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "cascade-selector"
-        static-trace:
-          operations:
-            -
-              operation-id: "postbuild-cascade"
-              sequence: 2147483647
-              reason: "Prepared isolated NT51925 candidate: Refresh the owner's Common FW 1.x cascade header and integrity fields after all runtime CtrlRAM mappings under the TP overview and postbuild flow. Official NT51925 evidence remains pending."
-          validations: []
+        copy-from: ["catalog/routes-nt51925-part1.yaml", "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw141-cascade-full-flash-256k", "nt51925-ctrlram-replace-fw141-runtime-cascade"]
     selections:
       -
         file: "ic/nt51925.yaml"
@@ -437,37 +348,7 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51925-ctrlram-replace-fw200-runtime-cascade"
-        profile-version: "0.1.0"
-        promotion:
-          stage: "executable-candidate"
-          blockers:
-            -
-              blocker-id: "nt51925-official-map-and-postbuild"
-              kind: "map"
-              reason: "Official NT51925 evidence remains pending (no independent expected output); candidate geometry follows the owner's TP overview and postbuild flow. Common FW 2.0.0 cascade: postbuild plus three real BINs agree (owner-reported); no independent expected output (Golden)."
-              evidence-refs: ["nt51925-isolated-candidate-pending-owner-evidence"]
-            -
-              blocker-id: "nt51925-independent-golden"
-              kind: "golden"
-              reason: "Independent NT51925 full-output Golden cases have not been supplied."
-              evidence-refs: ["nt51925-isolated-candidate-pending-owner-evidence"]
-            -
-              blocker-id: "nt51925-r3-owner-approval"
-              kind: "human-review"
-              reason: "Proposed ADR 0084 awaits firmware-owner R3 approval and exact write-range audit."
-              evidence-refs: ["nt51925-isolated-candidate-pending-owner-evidence"]
-        evidence-refs: ["owner-decision-2026-10-10-nt51925-tp-overview-postbuild", "nt51925-fw200-cascade-postbuild-three-real-bins-owner-reported-no-independent-golden", "nt51925-isolated-candidate-pending-owner-evidence"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "cascade-selector"
-        static-trace:
-          operations:
-            -
-              operation-id: "postbuild-cascade"
-              sequence: 2147483647
-              reason: "Prepared isolated NT51925 candidate: Refresh the owner's Common FW 2.0.0 cascade header and integrity fields after all runtime CtrlRAM mappings under the TP overview and postbuild flow. Official NT51925 evidence remains pending."
-          validations: []
+        copy-from: ["catalog/routes-nt51925-part1.yaml", "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw200-cascade-full-flash-256k", "nt51925-ctrlram-replace-fw200-runtime-cascade"]
     selections:
       -
         file: "ic/nt51925.yaml"

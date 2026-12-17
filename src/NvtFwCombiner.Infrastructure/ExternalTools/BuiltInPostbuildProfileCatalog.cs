@@ -1,23 +1,14 @@
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.Composition;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
 
 internal static class BuiltInPostbuildProfileCatalog
 {
-    private const string RelativePath = "profiles/built-in/ctrlram-postbuild-v2/catalog.json";
-    private const string ExpectedSha256 = "948d092a6e44af1f8fc1307ccf482cf4918a3ee95de9f2303b59cc5424e79360";
-    private static readonly Lazy<IReadOnlyList<LegacyCombinerPostbuildProfile>> Profiles = new(Load);
-
-    internal static IReadOnlyList<LegacyCombinerPostbuildProfile> All => Profiles.Value;
-
-    private static IReadOnlyList<LegacyCombinerPostbuildProfile> Load()
-    {
-        string path = Path.Combine(AppContext.BaseDirectory, RelativePath.Replace('/', Path.DirectorySeparatorChar));
-        byte[] bytes = File.ReadAllBytes(path);
-        return Load(bytes, ExpectedSha256);
-    }
+    internal static IReadOnlyList<LegacyCombinerPostbuildProfile> All =>
+        IcBuiltInFirmwareSource.Instance.Publication.ReadPostbuildProfiles().Require();
 
     internal static IReadOnlyList<LegacyCombinerPostbuildProfile> Load(
         ReadOnlySpan<byte> bytes,

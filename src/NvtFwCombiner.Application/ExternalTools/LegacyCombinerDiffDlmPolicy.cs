@@ -322,6 +322,7 @@ public sealed class LegacyCombinerDiffDlmPolicy
     }
 
     /// <summary>Expands one maximum-envelope declaration into exact active DLM scatter blocks.</summary>
+    // Feature: NfcDiffDlmPreservation
     public IReadOnlyList<LegacyCombinerBlockArgument> Expand(
         LegacyCombinerBlockArgument template,
         int icCount)

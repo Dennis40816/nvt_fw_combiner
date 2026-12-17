@@ -62,7 +62,6 @@ public sealed class OutputLayoutBankSwitch : UserControl
             Command = _select,
             CommandParameter = bankB,
             Classes = { "layoutPartBank" },
-            Tag = new OutputLayoutPanelPresenter.FocusAnchor(null, "bank"),
         };
     }
 
@@ -76,6 +75,15 @@ public sealed class OutputLayoutBankSwitch : UserControl
     public string BankBLabel { get => GetValue(BankBLabelProperty); set => SetValue(BankBLabelProperty, value); }
     /// <inheritdoc cref="LabelsProperty" />
     public object? Labels { get => GetValue(LabelsProperty); set => SetValue(LabelsProperty, value); }
+
+    internal void SetChoiceLabels(string first, string second)
+    {
+        _parts!.A.Content = first;
+        _parts.B.Content = second;
+        _parts.A.Classes.Add("layoutGrouping");
+        _parts.B.Classes.Add("layoutGrouping");
+        _parts.Subtitle.IsVisible = false;
+    }
 
     /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

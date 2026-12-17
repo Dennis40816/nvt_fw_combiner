@@ -149,9 +149,9 @@ public sealed partial class ManagedSetupRecoveryProbeTests
     {
         return kind switch
         {
-            ManagedProcessLifetimeKind.Bootstrap => ManagedProcessLifetimeLease.BootstrapSuffix,
-            ManagedProcessLifetimeKind.Application => ManagedProcessLifetimeLease.ApplicationSuffix,
-            ManagedProcessLifetimeKind.Launcher => ManagedProcessLifetimeLease.LauncherSuffix,
+            ManagedProcessLifetimeKind.Bootstrap => Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease.BootstrapSuffix,
+            ManagedProcessLifetimeKind.Application => Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease.ApplicationSuffix,
+            ManagedProcessLifetimeKind.Launcher => Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease.LauncherSuffix,
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }

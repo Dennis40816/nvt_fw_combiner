@@ -18,16 +18,6 @@ internal static partial class IcRuleCompiler
             {
                 throw selection.Error(IcFileErrorCode.UnsupportedStepKind, step.Run);
             }
-            if (invocation is IcFooterInvocation footer)
-            {
-                int output = Initializations.FindIndex(static item => item.TargetSpaceId == CompositionAddressSpaceIds.OutputImage);
-                CompositionOperation footerOperation = Value(StepLowering.LowerVendorFooter(step, footer, footerMethod, catalog, selection, request,
-                    Spaces[CompositionAddressSpaceIds.OutputImage].Length, NextOperationSequence()));
-                Spaces[footerOperation.TargetSpaceId] = new AddressSpace(footerOperation.TargetSpaceId, footerOperation.TargetRange.EndExclusive, AddressSpaceMutability.Mutable);
-                Initializations[output] = ImageInitialization.Blank(footerOperation.TargetSpaceId, footerOperation.TargetRange.EndExclusive, Initializations[output].FillByte);
-                Operations.Add(footerOperation);
-                return;
-            }
             if (invocation is not IcExternalInvocation declaration)
             {
                 throw selection.Error(IcFileErrorCode.UnsupportedStepKind, step.Run);

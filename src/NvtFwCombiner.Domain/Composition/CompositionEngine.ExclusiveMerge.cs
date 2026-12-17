@@ -4,6 +4,7 @@ namespace NvtFwCombiner.Domain.Composition;
 
 public static partial class CompositionEngine
 {
+    // Feature: NfcExclusiveMerge
     internal static CompositionIssue? ApplyExclusiveMerge(
         CompositionOperation operation,
         Dictionary<string, byte[]> input,

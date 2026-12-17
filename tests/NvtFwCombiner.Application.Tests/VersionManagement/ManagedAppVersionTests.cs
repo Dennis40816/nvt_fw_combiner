@@ -40,7 +40,8 @@ public sealed class ManagedAppVersionTests
     [InlineData("1.a.0")]
     public void NonCanonicalOrNonStableVersionFailsClosed(string? value)
     {
-        Assert.False(ManagedAppVersion.TryParse(value, out _));
+        Assert.False(ManagedAppVersion.TryParse(value, out ManagedAppVersion version));
+        Assert.Equal(default, version);
     }
 
     /// <summary>The throwing parser reports a malformed public version as a format error.</summary>

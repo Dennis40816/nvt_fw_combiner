@@ -48,6 +48,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         return null;
     }
 
+    // Feature: NfcFirmwareConfigBackup
     private static async ValueTask<CompositionIssue?> ExecutePostbuildCommandAsync(
         StagedExternalProcessorHost.Session session,
         ExternalProcessorProtocolCommand command,

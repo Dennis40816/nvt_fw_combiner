@@ -54,7 +54,7 @@ public sealed partial class ScriptSettingsTests
         Border notice = Assert.Single(page.GetVisualDescendants().OfType<Border>(),
             control => control.IsEffectivelyVisible && control.Classes.Contains("statusNotice"));
         Assert.Contains(notice.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == vm.Text.ExecutionDisabled);
-        Assert.Equal(chinese ? "指令碼目前不會執行。" : "Scripts do not run yet.", vm.Notice);
+        Assert.Equal(chinese ? "全域指令碼僅在 Customized Merge Build 執行，每次 Build 都須同意。" : "Global scripts run only from Customized Merge Build, after consent for each Build.", vm.Notice);
         Assert.Empty(catalog.Saves);
 
         Assert.Equal(32, page.FindControl<Grid>("ScriptTableHeader")!.Bounds.Height);

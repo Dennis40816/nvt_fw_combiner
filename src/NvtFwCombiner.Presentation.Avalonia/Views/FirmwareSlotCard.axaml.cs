@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -68,6 +69,15 @@ public sealed partial class FirmwareSlotCard : UserControl
     public FirmwareSlotCard()
     {
         InitializeComponent();
+        AddHandler(PointerPressedEvent, (_, _) => SelectLayoutInput());
+        AddHandler(GotFocusEvent, (_, _) => SelectLayoutInput());
+    }
+
+    private void SelectLayoutInput()
+    {
+        if (!Display.HasFile || Display.SelectionId is not { } slot) { return; }
+        TopLevel.GetTopLevel(this)?.GetVisualDescendants().OfType<OutputLayoutPanel>()
+            .FirstOrDefault(panel => panel.IsEffectivelyVisible)?.SelectInput(slot);
     }
 
     /// <inheritdoc />

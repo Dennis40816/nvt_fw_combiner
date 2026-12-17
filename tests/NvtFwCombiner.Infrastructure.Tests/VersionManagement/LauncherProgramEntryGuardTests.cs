@@ -16,11 +16,11 @@ public sealed class LauncherProgramEntryGuardTests
         WithIsolatedContext(workspace, () =>
         {
             Environment.SetEnvironmentVariable(AnonymousPipeManagedLauncherProcess.ExpectedReadyEnvironment, "invalid");
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment, "invalid");
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment, "invalid");
 
             Assert.Equal(20, InvokeMain(["--managed-root", workspace.PathFor("managed root"), "--unknown", "value"]));
             Assert.Equal("invalid", Environment.GetEnvironmentVariable(AnonymousPipeManagedLauncherProcess.ExpectedReadyEnvironment));
-            Assert.Equal("invalid", Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment));
+            Assert.Equal("invalid", Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment));
         });
     }
 
@@ -32,11 +32,11 @@ public sealed class LauncherProgramEntryGuardTests
         WithIsolatedContext(workspace, () =>
         {
             Environment.SetEnvironmentVariable(AnonymousPipeManagedLauncherProcess.ExpectedReadyEnvironment, "invalid");
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment, "invalid");
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment, "invalid");
 
             Assert.Equal(21, InvokeMain(["--managed-root", workspace.PathFor("managed root")]));
             Assert.Equal("invalid", Environment.GetEnvironmentVariable(AnonymousPipeManagedLauncherProcess.ExpectedReadyEnvironment));
-            Assert.Equal("invalid", Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment));
+            Assert.Equal("invalid", Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment));
         });
     }
 
@@ -48,14 +48,14 @@ public sealed class LauncherProgramEntryGuardTests
         WithIsolatedContext(workspace, () =>
         {
             Environment.SetEnvironmentVariable(AnonymousPipeManagedLauncherProcess.ExpectedReadyEnvironment, "invalid");
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment, "invalid");
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment, "invalid");
 
             Assert.Equal(16, InvokeMain([
                 "--managed-root", workspace.PathFor("managed root"),
                 "--state-path", workspace.PathFor("state/version-manager.v1.json"),
             ]));
             Assert.Null(Environment.GetEnvironmentVariable(AnonymousPipeManagedLauncherProcess.ExpectedReadyEnvironment));
-            Assert.Equal("invalid", Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment));
+            Assert.Equal("invalid", Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment));
         });
     }
 
@@ -66,13 +66,13 @@ public sealed class LauncherProgramEntryGuardTests
         using TempWorkspace workspace = TempWorkspace.Create();
         WithIsolatedContext(workspace, () =>
         {
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment, "invalid");
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment, "invalid");
 
             Assert.Equal(22, InvokeMain([
                 "--managed-root", workspace.PathFor("managed root"),
                 "--state-path", workspace.PathFor("state/version-manager.v1.json"),
             ]));
-            Assert.Null(Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment));
+            Assert.Null(Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment));
         });
     }
 

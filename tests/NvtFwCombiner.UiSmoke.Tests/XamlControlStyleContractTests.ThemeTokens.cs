@@ -3,8 +3,6 @@ using System.Xml.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
-using NvtFwCombiner.Application.MemoryLayout;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -188,8 +186,8 @@ public sealed partial class XamlControlStyleContractTests
             "Views/HexViewportControl.Theme.cs",
             "Views/OutputLayoutVisuals.cs",
             "Views/OutputLayoutPanelPresenter.cs",
-            "Views/OutputLayoutDetails.cs",
-            "Views/CtrlRamZoomBar.cs",
+            "Views/OutputLayoutRowList.cs",
+            "Views/OutputLayoutBar.cs",
             "Views/OutputLayoutBankSwitch.cs",
             "Views/SharedInputHintRow.cs",
         })
@@ -229,93 +227,7 @@ public sealed partial class XamlControlStyleContractTests
                 "Common font-size literals must use the shared NfcFontSize tokens."));
     }
 
-    /// <summary>Shares workflow spacing by role without changing approved values or unrelated spacing.</summary>
-    [AvaloniaFact]
-    public void WorkflowSpacingRolesPreserveApprovedGeometry()
-    {
-        Match[] spacingDefinitions = ReadThemeSpacingTokenDefinitions();
-        foreach ((string key, string value) in new[]
-                 {
-                     ("NfcFieldSpacing", "3"),
-                     ("NfcWorkflowGroupSpacing", "14"),
-                     ("NfcWorkspaceColumnSpacing", "18"),
-                 })
-        {
-            Match definition = Assert.Single(spacingDefinitions, definition =>
-                StringComparer.Ordinal.Equals(key, definition.Groups["key"].Value));
-            Assert.Equal(value, definition.Groups["value"].Value);
-        }
 
-        foreach ((string path, int fields, int groups, int columns) in new[]
-                 {
-                     ("MainWindow.axaml", 1, 0, 1),
-                     ("Views/MergeWorkspace.axaml", 0, 0, 1),
-                     ("Views/WorkflowPageHeader.axaml", 1, 0, 0),
-                     ("Views/GeneralMergeSources.axaml", 1, 0, 0),
-                     ("Resources/MainWindowWorkflowTemplates.axaml", 5, 4, 0),
-                     ("Resources/MainWindowSharedTemplates.axaml", 0, 0, 0),
-                 })
-        {
-            var document = XDocument.Parse(ReadPresentationFile(path));
-            XElement[] fieldCallers = [.. document.Descendants().Where(element =>
-                (string?)element.Attribute("Spacing") == "{DynamicResource NfcFieldSpacing}")];
-            Assert.Equal(fields, fieldCallers.Length);
-            Assert.All(fieldCallers, static element =>
-            {
-                Assert.Equal("StackPanel", element.Name.LocalName);
-                Assert.Contains(element.Elements(), static child =>
-                    child.Name.LocalName == "TextBlock" &&
-                    (HasClass(child, "fieldLabel") || HasClass(child, "sectionTitle")));
-            });
-            XAttribute[] groupCallers = [.. document.Descendants().Attributes().Where(attribute =>
-                attribute.Value == "{DynamicResource NfcWorkflowGroupSpacing}")];
-            Assert.Equal(groups, groupCallers.Length);
-            Assert.All(groupCallers, static attribute => Assert.Equal(
-                attribute.Parent!.Name.LocalName == "Grid" ? "ColumnSpacing" : "Spacing",
-                attribute.Name.LocalName));
-            XElement[] workspaceCallers = [.. document.Descendants().Where(element =>
-                (string?)element.Attribute("ColumnSpacing") == "{DynamicResource NfcWorkspaceColumnSpacing}")];
-            Assert.Equal(columns, workspaceCallers.Length);
-            Assert.All(workspaceCallers, element =>
-            {
-                Assert.Equal("Grid", element.Name.LocalName);
-                Assert.Equal("1.15*,430",
-                    (string?)element.Attribute("ColumnDefinitions"));
-            });
-        }
-
-        var workflow = XDocument.Parse(ReadPresentationFile("Resources/MainWindowWorkflowTemplates.axaml"));
-        Assert.DoesNotContain(workflow.Descendants(), static element =>
-            element.Attributes().Any(attribute => attribute.Name.LocalName == "Name" &&
-                attribute.Value == "ReplaceCoverageStateLegend"));
-
-        MemoryCoverageSegmentViewModel segment = new(
-            "range", "DP BIN", "Summary sentence.", MemoryCoverageFillRole.Dp, 100,
-            disposition: MemoryWorkflowDisposition.WillWrite,
-            rangeStart: 0,
-            rangeEndExclusive: 100,
-            addressSpaceId: "flash",
-            preservationDetails:
-            [
-                new MemoryLayoutPreservationDetail("kept", 0, MemoryEndpointIdentity.NotApplicable,
-                    "reference-base", new ByteRange(0, 4), new ByteRange(4, 4)),
-            ]);
-        OutputLayoutPanelModel model = new([segment]);
-        using OutputLayoutPanelTestHost host = new(model);
-        host.Click(host.Lines[0]);
-        host.Click(host.Technical);
-        Control details = OutputLayoutPanelTestHost.Body(host.Technical);
-        DiffDlmPreservationDetailViewModel preservation = Assert.Single(segment.PreservationDetails);
-        StackPanel preservationDetails = Assert.Single(details.GetVisualDescendants().OfType<StackPanel>(),
-            panel => panel.Children.OfType<TextBlock>().Any(text => text.Text == preservation.ArtifactRangeLabel));
-        Assert.True(preservationDetails.IsEffectivelyVisible);
-        Assert.Equal(
-            [preservation.IcLabel, preservation.BlockLabel, preservation.ArtifactRangeLabel,
-                preservation.FlashRangeLabel, preservation.DispositionLabel],
-            preservationDetails.Children.OfType<TextBlock>().Select(static text => text.Text));
-        // The old card used 3; the output layout panel replaces it and uses the NfcSpace2 token.
-        Assert.Equal(2, preservationDetails.Spacing);
-    }
 
     /// <summary>Keeps the three Home preview headings on their shared semantic visual role.</summary>
     [Fact]

@@ -25,6 +25,8 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.Null(batch.InspectionsById["a"].InputSlotStatus!.CompilationFingerprint);
         CompiledInputArtifactInspectionFinding[] aFindings = [.. batch.InspectionsById["a"].InputSlotStatus!.InspectionFindings];
         CompiledInputArtifactInspectionFinding[] bFindings = [.. batch.InspectionsById["b"].InputSlotStatus!.InspectionFindings];
+        Assert.Equal(aFindings, batch.InspectionsById["a"].AuthoringCompilationFindings);
+        Assert.Equal(bFindings, batch.InspectionsById["b"].AuthoringCompilationFindings);
         Assert.Equal(findingCount, aFindings.Length + bFindings.Length);
         CompiledInputArtifactInspectionFinding aFinding = Assert.Single(aFindings);
         Assert.Equal("tp-a-input", aFinding.ToLocation().AddressSpaceId);

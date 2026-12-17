@@ -108,6 +108,9 @@ public sealed partial class CompositionRunRequest
     /// <summary>Optional globals and run-local consent intent; supported only for Customized Merge.</summary>
     public UserScriptRunPreparationRequest? UserScriptRequest { get; }
 
+    /// <summary>Per-Build confirmation of mapping and final script lengths; absence refuses resized publication.</summary>
+    public Func<long, long, CancellationToken, ValueTask<bool>>? ConfirmScriptOutputLengthAsync { get; init; }
+
     /// <summary>Prepared canonical bundle name captured from the exact accepted naming publication.</summary>
     internal OutputNameResolution? PreparedOutputName { get; set; }
 

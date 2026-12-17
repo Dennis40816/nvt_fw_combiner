@@ -48,7 +48,7 @@ public sealed partial class IssueList
 
     private void OpenHex(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: IssueListHexLocation location })
+        if (sender is Button button && (button.Tag ?? button.DataContext) is IssueListHexLocation location)
         {
             e.Handled = true;
             location.Open();

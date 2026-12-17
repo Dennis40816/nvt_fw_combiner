@@ -82,7 +82,7 @@ public static partial class CliApplication
                 host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
                 host.StandardMergeAuthoring, host.AbMergeAuthoring,
                 host.CtrlRamAuthoring,
-                host.GeneralAuthoring, host.CompositionOutputNaming, host.CompositionExecution);
+                host.GeneralAuthoring, host.CompositionOutputNaming, host.CompositionExecution, host.ReadVendorOptions);
 
             _ = await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
                 progress: null,
@@ -97,8 +97,8 @@ public static partial class CliApplication
                 ExperienceIds.AbMerge => AbMergeCliCommandHandler.RunAsync(
                     services, host.LocalFiles, tail, output, error, cancellationToken),
                 ExperienceIds.GeneralMerge => MergeCliCommandHandler.RunAsync(
-                    services, tail, output, error, cancellationToken),
-                "run" => SavedRuleCliCommandHandler.BuildAsync(services, tail, output, error, cancellationToken),
+                    services, host.UserScriptRunPreparation, tail, output, error, cancellationToken),
+                "run" => SavedRuleCliCommandHandler.BuildAsync(services, host.UserScriptRunPreparation, tail, output, error, cancellationToken),
                 "saved-rule" => SavedRuleCliCommandHandler.RunAsync(services.SavedRuleAuthoring, tail, output, error, cancellationToken),
                 ExperienceIds.CtrlRamReplace => ReplaceCliCommandHandler.RunAsync(
                     services, host.LocalFiles, tail, output, error, cancellationToken),

@@ -24,7 +24,7 @@ public sealed partial class MergeWorkspace
         {
             bool linked = state.DataContext is FirmwareSlotViewModel slot &&
                 merge.Issues.Projection.SlotKey(slot.InspectedSlotId ?? slot.SlotId) is not null;
-            ConfigureIssueTooltip(state, linked);
+            ConfigureIssueTooltip(state, linked && (state.DataContext as FirmwareSlotViewModel)?.ListedMessage is null);
         }
         Border? target = TopLevel.GetTopLevel(this)?.FindControl<BuildActions>("MergeBuildActions")?.Blocker;
         if (target is null) { return; }

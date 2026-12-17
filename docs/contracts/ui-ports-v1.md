@@ -1,13 +1,17 @@
 # UI data ports v1
 
 Status: Application contracts for the 1.3.0 UI. C4 catalog and interpreter settings
-have production storage and Bootstrap registration. Desktop does not hand them to the UI
-yet, and script execution remains dormant. Other staged surfaces retain their
+have production storage and Desktop registration. Customized Merge Build collects
+run-local consent through the existing Build Settings dialog and forwards the
+confirmed hashes and revision to the existing sequence. Other staged surfaces retain their
 section-specific implementation boundaries.
 Admission: R2; base trunk `1.3.0`, lanes `nfc-ui-ports`, `nfc-scrport` and `nfc-inxports`; primary agent owns the added Application contracts,
 UiPorts fixtures, scoped architecture guard and this document. The host owns
 compilation, contract/architecture tests and independent contract review.
-No firmware bytes, profiles, support, checks, range rules or output behavior change.
+The original port lanes changed no firmware behavior. The owner-authorized Build
+activation described below allows consented global scripts to modify declared work
+ranges and, after per-Build confirmation, output length. Profiles, support, naming
+and integrity retain their existing owners.
 
 ## Shared messages and invariants
 
@@ -67,7 +71,7 @@ missing name/hash together before execution.
 script-authored messages and skip/applicability dispositions. Translate host warnings
 from enum plus audit facts; render script-authored text as data, never parse host prose.
 
-### Customized Merge run preparation (unwired)
+### Customized Merge Build preparation and consent
 
 `IUserScriptRunPreparation.PrepareRunAsync(UserScriptRunPreparationRequest, CancellationToken)`
 is implemented by the existing `UserScriptCatalog`. It starts no user script. It reuses
@@ -89,7 +93,7 @@ Consent is hash-based, so aliases of allowed bytes need no additional grant.
 
 The screen retries with the confirmed hashes and preparation revision. The accepted
 execution request carries immutable `AllowedScriptHashes` and nullable
-`UserScriptSettingsRevision`. The dormant run-service seam accepts a
+`UserScriptSettingsRevision`. The run-service seam accepts a
 `CompositionRunRequest.UserScriptRequest` containing the existing
 `UserScriptRunPreparationRequest`. Nonempty globals require the confirmed revision.
 The run service prepares through `IUserScriptRunPreparation`, then rechecks that revision
@@ -107,12 +111,34 @@ ordered audit. Final validation, output size/hash, delivery and publication all 
 the sequence's final bytes. Script refusal or cancellation publishes no output.
 Mapping operation evidence remains intact when a later script fails. Writable work
 ranges come only from compiled operation declarations, clipped to the current length;
-there is no physical region or field inference. Existing resize behavior is retained.
+there is no physical region or field inference. N-44 owner decision (2026-12-16)
+permits global scripts to change length. After final validation and before any
+publication, the run service compares the mapping output length with the final
+script output length. Different lengths require the request-local
+`ConfirmScriptOutputLengthAsync(mappingLength, outputLength, cancellationToken)`
+decision forwarded from `AcceptedCompositionExecutionRequest` to `CompositionRunRequest`.
+The existing Build Settings modal shows both lengths and Confirm/Cancel, with no
+second executor or publisher. Missing confirmation or Cancel returns
+`composition.script.output-length-changed`, publishes nothing and leaves no output
+file or bundle; cancellation uses the existing run lifetime. Confirmation publishes
+the already executed final bytes without rerunning scripts. Equal lengths never
+invoke the callback. Length consent is never persisted or reused by another Build.
 
 A new Build collects consent again. The screen stores no consent, passes no executable
-path and classifies no error text. Bootstrap/Desktop registration and accepted-session
-forwarding remain unwired, and no product behavior is enabled by this seam. The scope is
-Customized Merge in 1.3.0; CLI and skipping globals are outside this contract.
+path and classifies no error text. Desktop passes the preparation port from the same
+catalog. Build Settings shows
+the exact names and SHA-256 values plus the script risk notice; an unchecked
+consent box disables confirmation. Cancel starts no script. Opening another Build
+clears consent. Preview and skipping globals remain outside this slice. The CLI's
+`customized-merge build` prepares through the same port and passes the confirmed
+hashes and revision only when `--allow-global-scripts` is present. Without it,
+the CLI lists every script name/hash and the required flag, exits non-zero, runs
+no script and publishes nothing. The shared publication gate requires
+`--allow-script-length-change` when lengths differ; missing confirmation reports
+both lengths and that flag, exits non-zero and publishes nothing, even when a JSON
+report was requested. These flags grant consent only for this invocation and are
+never stored. CLI and GUI share sequence, runner and publication owners.
+An empty global list sends no script intent and preserves the original run path.
 
 The separate language-level settings port is `IUserScriptInterpreterSettingsRepository`;
 `IUserScriptCatalog` does not inherit it. Its exact signatures and result records are:
@@ -171,16 +197,14 @@ The catalog ignores those names. Any other unknown entry in a script folder retu
 `UnsafePath`. `RemoveAsync` deletes only the exact unused imported version. It never
 reads, rewrites or removes legacy approval files, including for same-hash aliases.
 
-`UserScriptCatalog` implements both ports. `CompositionHostServices` exposes the same
-instance through `UserScriptCatalog` and `UserScriptInterpreterSettings`.
-`PresentationHostServices` accepts both as optional services, but Desktop does not pass
-them yet. A global row whose interpreter no longer resolves refuses reading, saving and
-removal with `InterpreterNotFound`, so Desktop wiring waits for a screen that can recover
-from that refusal. The catalog lives under the explicitly supplied local state directory
-and uses the existing staged host and process runner for version probes only, without a
-configured script execution adapter. Construction does not read or create the store.
-Persistence and wiring tests use isolated local-state directories. Composition owns
-the Customized Merge script sequence. Catalog registration alone does not enable it.
+`UserScriptCatalog` implements the catalog, interpreter settings and run preparation
+ports. `CompositionHostServices` exposes the same instance through all three, and
+Desktop supplies them to `PresentationHostServices`. The interpreter recovery screen
+remains the settings owner. Composition creates the existing `UserScriptRunner` with
+current stored interpreter settings and reuses the existing process runner. It checks
+the consent revision again through preparation before mapping or script execution.
+Construction does not read or create the store. Tests use isolated local state.
+Catalog registration alone grants no execution consent.
 
 ## C5: generic vendor options
 
@@ -217,8 +241,11 @@ from IC names, filenames, vendor identities or integrity observations.
 `VendorChoiceSetting(Id, Value, Choices, CanChange, Reason)` carry current
 permissions. `VendorOptionChoice(Value, Label, IsVerified)` carries an exact
 ordinal value, literal label and sample-matching status; verification does not
-claim Golden certification. Choice lists are complete, owned, read-only and in
-declared order.
+claim Golden certification. Production footer projection takes this flag from explicit
+IC/workflow/method combinations in `catalog/vendor-options.yaml`; only NT51929
+Standard Merge/checksum32 has direct byte evidence. Every other combination is
+unverified, including those covered only by synthetic calculations. See ADR 0100.
+Choice lists are complete, owned, read-only and in declared order.
 
 `SetToggle(capabilityId, settingId, value)` and
 `SetChoice(capabilityId, settingId, value)` immediately assign the selected

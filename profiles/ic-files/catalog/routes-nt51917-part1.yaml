@@ -1,4 +1,5 @@
 schema-version: 1
+loader-version: 2
 routes:
   -
     route-id: "route-7-nt51917-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash"
@@ -56,22 +57,7 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51917-ctrlram-replace-fw141-single"
-        profile-version: "0.3.0"
-        promotion:
-          stage: "supported"
-          blockers: []
-        evidence-refs: ["nt51927-fw141-single-auto-prj-529-owner-golden-20260717", "ctrlram-replace-perfect-family-51917-to-51927"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "single-selector"
-        static-trace:
-          operations:
-            -
-              operation-id: "postbuild-singlechip"
-              sequence: 2147483647
-              reason: "Run the exact seven-command NT51917 perfect-family alias of the NT51927 Common FW 1.4.1 single-chip postbuild after every runtime CtrlRAM mapping."
-          validations: []
+        copy-from: ["catalog/routes-nt51917-part1.yaml", "route-7-nt51917-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash", "nt51917-ctrlram-replace-fw141-single"]
     selections:
       -
         file: "ic/nt51917.yaml"
@@ -148,22 +134,7 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51917-ctrlram-replace-fw132-twochip"
-        profile-version: "0.3.0"
-        promotion:
-          stage: "supported"
-          blockers: []
-        evidence-refs: ["nt51927-2chip-self-20260705-expected-derived", "ctrlram-replace-perfect-family-51917-to-51927"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "numeric-selector"
-        static-trace:
-          operations:
-            -
-              operation-id: "postbuild-twochip"
-              sequence: 2147483647
-              reason: "Run the exact ten-command NT51917 perfect-family alias of the NT51927 two-chip postbuild after every runtime CtrlRAM mapping."
-          validations: []
+        copy-from: ["catalog/routes-nt51917-part1.yaml", "route-7-nt51917-15-ctrlram-replace-4-2-ic-40-nt51927-ctrlram-fw132-twochip-full-flash", "nt51917-ctrlram-replace-fw132-twochip"]
     selections:
       -
         file: "ic/nt51917.yaml"
@@ -240,22 +211,7 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51917-ctrlram-replace-fw140-threechip"
-        profile-version: "0.3.0"
-        promotion:
-          stage: "supported"
-          blockers: []
-        evidence-refs: ["nt51927-3chip-self-20260705-expected-derived", "ctrlram-replace-perfect-family-51917-to-51927"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "numeric-selector"
-        static-trace:
-          operations:
-            -
-              operation-id: "postbuild-threechip"
-              sequence: 2147483647
-              reason: "Run the exact thirteen-command NT51917 perfect-family alias of the NT51927 three-chip postbuild after every runtime CtrlRAM mapping."
-          validations: []
+        copy-from: ["catalog/routes-nt51917-part1.yaml", "route-7-nt51917-15-ctrlram-replace-4-3-ic-42-nt51927-ctrlram-fw140-threechip-full-flash", "nt51917-ctrlram-replace-fw140-threechip"]
     selections:
       -
         file: "ic/nt51917.yaml"

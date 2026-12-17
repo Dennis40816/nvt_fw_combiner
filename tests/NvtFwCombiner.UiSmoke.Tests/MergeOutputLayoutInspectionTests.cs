@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Controls;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
@@ -54,13 +55,11 @@ public sealed class MergeOutputLayoutInspectionTests
         Assert.Equal(completed.CoverageSegments, host.Model.Segments);
         Assert.Equal(completed.CoverageRows, host.Model.CoverageRows);
         Assert.NotEmpty(completed.Rows);
-        Assert.NotEmpty(host.Model.Rows);
+        Assert.NotEmpty(host.Model.Nodes);
         Assert.Equal(pending.CoverageSegments.Select(static segment => (segment.RangeStart, segment.RangeEndExclusive)),
             completed.CoverageSegments.Select(static segment => (segment.RangeStart, segment.RangeEndExclusive)));
         Assert.False(host.Panel.FindControl<StackPanel>("LayoutNotice")!.IsVisible);
-        Assert.False(host.Panel.FindControl<StackPanel>("LayoutMap")!.IsVisible);
-        Assert.False(host.Panel.FindControl<TextBlock>("LayoutScaleUnavailable")!.IsVisible);
-        Assert.Empty(host.Panel.FindControl<Canvas>("LayoutBar")!.Children);
+        Assert.False(host.Panel.FindControl<OutputLayoutRowList>("LayoutTree")!.IsVisible);
         // Issues lists this error, so the layout does not carry its reason.
         Assert.Empty(host.Model.InputErrors);
         string reason = selected.SemanticStateText;

@@ -2,13 +2,10 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
-using NvtFwCombiner.Application.MemoryLayout;
-using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using Path = Avalonia.Controls.Shapes.Path;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -68,144 +65,6 @@ internal static class OutputLayoutVisuals
             HorizontalAlignment = HorizontalAlignment.Center,
             Data = Geometry.Parse("M 6,3 L 11,8 L 6,13"),
         };
-    }
-
-    internal static TextBlock FillLabel(string title, string role, string foreground)
-    {
-        var label = new TextBlock
-        {
-            Text = title,
-            Classes = { role },
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Center,
-        };
-        Resource(label, TextBlock.ForegroundProperty, foreground);
-        return label;
-    }
-
-    internal static Grid Row(OutputLayoutPanel owner, string title, string address, string size,
-        MemoryCoverageSegmentViewModel segment)
-    {
-        Grid grid = Grid("3,*,Auto,16");
-        Border marker = Swatch(owner, segment);
-        marker.Classes.Add("outputLayoutMarker");
-        marker.Width = 3;
-        marker.ClearValue(Layoutable.HeightProperty);
-        Resource(marker, Border.CornerRadiusProperty, "NfcPillCornerRadius");
-        grid.Children.Add(marker);
-        StackPanel labels = Stack("NfcSpace2");
-        labels.Children.Add(Text(title, "bodyEmphasisText"));
-        labels.Children.Add(Text(address, "technicalValue"));
-        global::Avalonia.Controls.Grid.SetColumn(labels, 1);
-        grid.Children.Add(labels);
-        StackPanel status = Stack("NfcSpace2");
-        TextBlock badge = Text(OutputLayoutPanelText.From(owner.Labels ?? owner.Model?.Text).Badge(segment), "outputLayoutBadge");
-        badge.Classes.Set("warning", segment.DiagnosticSeverity == MemoryDiagnosticSeverity.Warning);
-        badge.Classes.Set("error", segment.DiagnosticSeverity == MemoryDiagnosticSeverity.Error);
-        status.Children.Add(badge);
-        status.Children.Add(Text(size, "captionText"));
-        global::Avalonia.Controls.Grid.SetColumn(status, 2);
-        grid.Children.Add(status);
-        Path chevron = Chevron();
-        global::Avalonia.Controls.Grid.SetColumn(chevron, 3);
-        grid.Children.Add(chevron);
-        return grid;
-    }
-
-    internal static Border RowFrame(Control content, object context)
-    {
-        var mask = new Border { Classes = { "outputLayoutMask" }, IsHitTestVisible = false, IsVisible = false };
-        return new Border
-        {
-            Classes = { "outputLayoutRow" },
-            DataContext = context,
-            Child = new Panel { Children = { content, mask } },
-        };
-    }
-
-    internal static void Mask(Border frame, bool masked)
-    {
-        if (frame.Child is not Panel panel) { return; }
-        Border? mask = panel.Children.OfType<Border>().FirstOrDefault(static child => child.Classes.Contains("outputLayoutMask"));
-        _ = mask?.IsVisible = masked;
-        if (panel.Children.LastOrDefault() is TextBlock label)
-        {
-            Resource(label, TextBlock.ForegroundProperty, masked ? "NfcTextStrongBrush" :
-                ((MemoryCoverageSegmentViewModel)frame.DataContext!).FillLabelForegroundResourceKey);
-            label.Opacity = masked ? 0.72 : 1;
-        }
-    }
-
-    internal static Border Block(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
-    {
-        // Supporting regions keep their place on the scale but stay blank.
-        var block = new Border { DataContext = segment, Height = 34, IsHitTestVisible = segment.ContentRole != MemoryContentRole.Unmapped };
-        if (!segment.IsPrimaryContent) { return block; }
-        Control paint = Fill(owner, segment);
-        paint.Height = double.NaN;
-        var content = new Panel { Children = { paint } };
-        content.Children.Add(new Border { Classes = { "outputLayoutMask" }, IsHitTestVisible = false, IsVisible = false });
-        if (segment.ContentRole != MemoryContentRole.Unmapped && OutputLayoutPanelRow.GroupFor(segment) != OutputLayoutGroupKind.NotWritten)
-        {
-            TextBlock label = FillLabel(segment.DisplayTitle, "bodyEmphasisText", segment.FillLabelForegroundResourceKey);
-            label.TextWrapping = TextWrapping.NoWrap;
-            label.TextTrimming = TextTrimming.CharacterEllipsis;
-            content.Children.Add(label);
-        }
-        block.Classes.Add("outputLayoutBlock");
-        block.Child = content;
-        block.ClipToBounds = false;
-        return block;
-    }
-
-    internal static Control Fill(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
-    {
-        if (segment.ContentRole == MemoryContentRole.Unmapped)
-        {
-            var hatch = new Border { DataContext = segment, IsHitTestVisible = false };
-            Resource(hatch, Border.BackgroundProperty, "KeptDiagonalStripeBrush");
-            return new Panel { IsHitTestVisible = false, Children = { new Border { Classes = { "memoryCoverageFill" }, IsHitTestVisible = false }, hatch } };
-        }
-        if (OutputLayoutPanelRow.GroupFor(segment) == OutputLayoutGroupKind.NotWritten)
-        {
-            return new Border { Classes = { "memoryCoverageFill" }, DataContext = segment, IsHitTestVisible = false };
-        }
-
-        var template = (IDataTemplate)owner.FindResource("MemoryCoverageSegmentBarTemplate")!;
-        Control fill = template.Build(segment)!;
-        fill.DataContext = segment;
-        fill.IsHitTestVisible = false;
-        if (owner.Model?.MappingFillBrushKey(segment) is { } brush)
-        {
-            Resource(fill, Border.BackgroundProperty, brush);
-        }
-        return fill;
-    }
-
-    internal static Border Swatch(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
-    {
-        var parts = new ProportionalStackPanel { IsHitTestVisible = false };
-        FillParts(owner, parts, segment.Parts);
-        return new Border
-        {
-            Width = 10,
-            Height = 10,
-            VerticalAlignment = VerticalAlignment.Center,
-            ClipToBounds = true,
-            Child = parts,
-        };
-    }
-
-    internal static void FillParts(OutputLayoutPanel owner, ProportionalStackPanel parts,
-        IEnumerable<MemoryCoverageSegmentViewModel> segments)
-    {
-        foreach (MemoryCoverageSegmentViewModel part in segments)
-        {
-            Control fill = Fill(owner, part);
-            fill.Height = double.NaN;
-            ProportionalStackPanel.SetWeight(fill, (part.RangeEndExclusive - part.RangeStart) ?? part.BarWidth);
-            parts.Children.Add(fill);
-        }
     }
 
     internal static Control Inset(Control child, string spacing)

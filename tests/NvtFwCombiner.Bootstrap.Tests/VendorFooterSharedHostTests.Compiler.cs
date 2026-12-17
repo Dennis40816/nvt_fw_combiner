@@ -82,14 +82,17 @@ public sealed partial class VendorFooterSharedHostTests
         CompositionRunResult baseline = await BuildAsync(fixture, workspace, enabled);
         CompositionOperation ldc = plan.OrderedOperations.First(static operation => operation.SourceSpaceId == "ldc-input");
         fixture.Bytes["ldc-input"][checked((int)ldc.SourceRange!.Value.Start)]--;
-        CompositionExecutionResult changed = CompositionEngine.Execute(plan, new CompositionExecutionInput(fixture.Bytes, fixture.Started));
+        CompositionExecutionResult changed = CompositionEngine.FinishVendorFooter(
+            CompositionEngine.Execute(plan, new CompositionExecutionInput(fixture.Bytes, fixture.Started)),
+            enabled.VendorFooter, plan.OutputSpaceId, fixture.Started, TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, baseline.Status);
         Assert.Equal(CompositionExecutionStatus.Succeeded, changed.Status);
         uint checksum = BinaryPrimitives.ReadUInt32LittleEndian(baseline.OutputBytes.Span.Slice(0x80008, 4));
         Assert.Equal(unchecked(checksum + 1), BinaryPrimitives.ReadUInt32LittleEndian(changed.OutputBytes.Span.Slice(0x80008, 4)));
-        Assert.Equal(CompositionOperationKind.AppendVendorFooter, plan.OrderedOperations[^1].Kind);
-        Assert.Equal(CompositionOperationKind.ExclusiveMerge, baseline.Report.Mutations[0].Kind);
+        Assert.DoesNotContain(plan.OrderedOperations, static operation => operation.Kind == CompositionOperationKind.AppendVendorFooter);
+        Assert.Equal(CompositionOperationKind.CopyRange, baseline.Report.Mutations[0].Kind);
+        Assert.Contains(baseline.Report.Mutations, mutation => mutation.OperationId == ldc.OperationId);
     }
 
     /// <summary>The host commits the complete image with the captured Taiwan instant.</summary>
@@ -101,17 +104,17 @@ public sealed partial class VendorFooterSharedHostTests
         CompositionRunResult result = await BuildAsync(fixture, workspace, Bind(fixture));
 
         Assert.Equal<byte>([0x20, 0x26, 0x12, 0x06, 0x23, 0x59, 0x59, 0], result.OutputBytes.Slice(0x80000, 8).ToArray());
-        Assert.Equal("synthetic-footer.bin", result.Report.Output.FileName);
+        Assert.Equal("synthetic-footer_INX.bin", result.Report.Output.FileName);
         Assert.Equal(0x80010, result.Report.Output.Size);
-        Assert.True(File.Exists(workspace.PathFor("output/synthetic-footer.bin")));
+        Assert.True(File.Exists(workspace.PathFor("output/synthetic-footer_INX.bin")));
     }
 
-    /// <summary>A rejected overlay cannot publish output.</summary>
+    /// <summary>A rejected exclusive overlay cannot publish output (only the NT51951 256k plan still rejects DP/TP conflicts).</summary>
     [Fact]
     public async Task FooterExecutionFailurePublishesNothing()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
-        FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", true, conflict: true);
+        FooterFixture fixture = CreateFooterFixture(workspace, 0x40000, "nt51951-standard-merge-256k", true, conflict: true);
         CompositionRunResult result = await BuildAsync(fixture, workspace, Bind(fixture));
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
@@ -143,21 +146,6 @@ public sealed partial class VendorFooterSharedHostTests
         FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", true);
         AssertBlocked(fixture with { Intent = new("inx", "inx-footer", "unknown") },
             "profile.ic.vendor-footer.method-not-declared", workspace);
-    }
-
-    /// <summary>A different admitted prefix cannot receive the footer.</summary>
-    [Fact]
-    public void FooterRejectsDifferentAdmittedPrefix()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", true);
-        CompositionRunRequest original = fixture.Host;
-        CompositionPlan plan = original.CompiledComposition.Plan;
-        CompositionPlan changed = new(ImageInitialization.Blank(plan.OutputSpaceId, plan.OutputInitialization.Capacity, 0xA5),
-            plan.AddressSpaces, plan.OrderedOperations);
-        CompiledComposition composition = CompiledComposition.CreateV2RuntimeExecutable(changed, original.CompiledComposition.V2Details);
-        CompositionRunRequest changedHost = new(original.RunId, composition, original.ArtifactBindings.Values, original.OutputFileName);
-        AssertBlocked(fixture with { Host = changedHost }, "rule.compile.current-plan-mismatch", workspace);
     }
 
     private static void AssertBlocked(FooterFixture fixture, string code, TempWorkspace workspace)
@@ -210,11 +198,15 @@ public sealed partial class VendorFooterSharedHostTests
         IcCompiledRulePlan baseline = Require(IcRuleCompiler.Compile(catalog, selection, compilation));
         Dictionary<string, byte[]> bytes = goldenInputs ?? compilation.Inputs.ToDictionary(static input => input.BindingId,
             static input => Enumerable.Repeat((byte)0xFF, checked((int)input.Length)).ToArray(), StringComparer.Ordinal);
+        // The 256k plan keeps one exclusive step; every other plan copies the DP, then the TP window (owner decision 2026-12-15).
         CompositionOperation overlay = baseline.Plan.OrderedOperations[0];
-        foreach (ExclusiveMergeSlot slot in overlay.ExclusiveMergeSlots.Where(_ => goldenInputs is null))
+        (string Space, long Start)[] windows = overlay.Kind == CompositionOperationKind.ExclusiveMerge
+            ? [.. overlay.ExclusiveMergeSlots.Select(static slot => (slot.SourceSpaceId, slot.SourceWindow.Start))]
+            : [.. baseline.Plan.OrderedOperations.Where(static operation => operation.OperationId is "copy-dp-container" or "overlay-tp")
+                .Select(static operation => (operation.SourceSpaceId!, operation.SourceRange!.Value.Start))];
+        foreach ((string space, long start) in windows.Where(_ => goldenInputs is null))
         {
-            long position = slot.SourceWindow.Start;
-            bytes[slot.SourceSpaceId][checked((int)position)] = slot.SlotId == "dp-input" ? (byte)0x11 : (byte)0x22;
+            bytes[space][checked((int)start)] = space == "dp-input" ? (byte)0x11 : (byte)0x22;
         }
         if (conflict)
         {

@@ -216,6 +216,13 @@ public sealed partial class ShellNavigationSystemTests
         if (context == "failure")
         {
             Assert.True(slot.BlocksBuild);
+            MergeIssueProjection projection = viewModel.Merge.Issues.Projection;
+            IssueListItem issue = Assert.Single(projection.Model!.Issues);
+            Assert.Equal("AB_FORMAT_MISMATCH", issue.DetailLines[0]);
+            Assert.Equal(2, issue.HexLocations.Count);
+            issue.HexLocations[0].Open();
+            Assert.Equal(new ByteRange(0x2220C, 1), projection.HexDialog!.Range);
+            Assert.Same(slot.CurrentInspectionProjection!.Capture, projection.HexDialog.Capture);
             Assert.Null(slot.CurrentInspectionProjection!.AbMergeFacts!.EventBufferFormat);
             Assert.DoesNotContain(slot.FirmwareFacts, fact => fact.Label == viewModel.Text.EventBufferVersionLabel);
             viewModel.SelectedLanguage = "Traditional Chinese";
@@ -227,6 +234,9 @@ public sealed partial class ShellNavigationSystemTests
             await viewModel.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
             Assert.False(slot.BlocksBuild);
             Assert.Empty(slot.CurrentInspectionProjection!.AuthoringCompilationIssues);
+            Assert.Empty(slot.CurrentInspectionProjection.AuthoringCompilationFindings);
+            Assert.False(projection.IsHexDialogOpen);
+            Assert.DoesNotContain(projection.Model?.Issues ?? [], static item => item.DetailLines[0] == "AB_FORMAT_MISMATCH");
             Assert.Equal(viewModel.Text.EventBufferFormatSavedLabel, viewModel.Settings.EventBufferFormatStatus);
             return;
         }

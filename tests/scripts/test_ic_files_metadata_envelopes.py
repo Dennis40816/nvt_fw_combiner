@@ -28,6 +28,43 @@ def test_complete_copied_inventory_matches_declared_v2_facts(documents):
     envelopes.validate(documents, ROOT)
 
 
+@pytest.mark.parametrize("chip", ["nt51950", "nt51951", "nt51929", "nt51932"])
+def test_ctrlram_envelope_geometry_matches_accepted_layouts(documents, chip):
+    tree = checker.Tree(BASE)
+    file = "ic/nt51929.yaml" if chip == "nt51932" else f"ic/{chip}.yaml"
+    document = documents[file]
+    aliases = {row["current-id"]: row["previous-id"] for row in document.get("aliases", [])}
+    envelope = next(row for row in document["metadata-families"]
+                    if row["source-path"].endswith(f"/{chip}-ctrlram-replace.json"))
+    family = json.loads(envelope["document-json"])
+    sets = {row["regionSetId"]: row for row in family["regionSets"]}
+    for image in family["imageMaps"]:
+        layout_id = image["mapId"] + ("-ctrlram-replace" if image["mapId"].endswith("full-flash") else "")
+        layouts = [row for row in document["layouts"]
+                   if row["id"] == layout_id or row["id"].startswith(layout_id + "-")]
+        assert layouts, image["mapId"]
+        actual = {region["regionId"]: (
+            sets[identity]["addressSpaceId"], region.get("parentRegionId"),
+            region["owner"], region["kind"], region["range"]["start"], region["range"]["length"],
+            region["writeConstraint"], region["alignment"])
+            for identity in image["regionSetIds"] for region in sets[identity]["regions"]}
+        assert image["addressSpaceId"] == "flash"
+        for raw in layouts:
+            layout = tree.layout(file, raw["id"])
+            expected = {}
+            for region in layout["regions"]:
+                if region.get("origin", "map") != "map":
+                    continue
+                start, end = int(region["start"], 16), int(region["end"], 16)
+                expected[aliases.get(region["id"], region["id"])] = (
+                    region["space"], aliases.get(region.get("parent"), region.get("parent")),
+                    region["owner"], region["kind"], start, end - start,
+                    region.get("write-constraint", "explicit-range" if region["access"] == "explicit" else "forbidden"),
+                    region.get("alignment", 1))
+            assert image["applicability"]["capacityBytes"] == int(layout["size"], 16)
+            assert actual == expected, raw["id"]
+
+
 @pytest.mark.parametrize("field", ["source-content-hash", "metadata-provider",
                                   "disclosure-provider", "configuration-provider"])
 def test_changed_identity_or_provider_role_is_rejected(documents, field):

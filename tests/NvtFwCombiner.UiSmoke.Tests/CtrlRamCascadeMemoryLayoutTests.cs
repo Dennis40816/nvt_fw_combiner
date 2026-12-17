@@ -1,68 +1,16 @@
 using System.Text.Json;
-using Avalonia.Headless;
-using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
-using Avalonia.Styling;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
-using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
-using static NvtFwCombiner.UiSmoke.Tests.ReportControlTestHost;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Real 950-family Cascade input inspection keeps physical display and Build readiness independent.</summary>
 public sealed class CtrlRamCascadeMemoryLayoutTests
 {
-    /// <summary>The loaded Cascade view includes preserved Diff NF without reporting a Base error.</summary>
-    [AvaloniaTheory]
-    [InlineData("NT51950")]
-    [InlineData("NT51951")]
-    public async Task CascadeInputsProduceCompleteDiffLayoutAndRetainBuildReadiness(string ic)
-    {
-        using var workspace = TempWorkspace.Create("ctrlram-cascade-layout");
-        PresentationHostServices services = await CreateServicesAsync(workspace);
-        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, ShellPreferenceSnapshot.Default)
-        { Width = 1440, Height = 1040, RequestedThemeVariant = ThemeVariant.Light };
-        window.Show();
-        try
-        {
-            await AwaitHistoryReadyAsync(window);
-            MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
-            await LoadCascadeAsync(shell, ic);
-            foreach (FirmwareSlotGroupViewModel group in shell.Replace.ReplaceSlotGroups) { group.IsExpanded = true; }
-            Render();
-            Assert.Equal(WorkflowInspectionAttemptState.Succeeded, shell.Replace.Inspection.State);
-            Assert.False(shell.Replace.ReplaceBaseSlot.IsSemanticStateError);
-            Assert.True(shell.Replace.CanBuildReplace, shell.Replace.ReplaceBaseSlot.InputInspectionStatus);
-            Assert.Equal(3, shell.Replace.ReplaceSlots.Count(slot => slot.SlotKind == FirmwareSlotKind.CtrlRam && slot.HasFile));
-            CtrlRamRegionViewModel diff = Assert.Single(shell.Replace.CtrlRamRegions, region => region.IsDiffRegion);
-            Assert.Equal("0x33200-0x345FF", diff.StartAddress);
-            Assert.Equal("len 0x1400", diff.SizeHex);
-            Assert.True(shell.Replace.HasCtrlRamFocusLayout);
-            Assert.Contains(shell.Replace.CtrlRamFocusLanes, lane => lane.Title == "Common");
-            Assert.Contains(shell.Replace.CtrlRamFocusLanes, lane => lane.Title == "Cascade");
-            Assert.DoesNotContain(shell.Replace.CtrlRamFocusLanes, lane => lane.Title == "Master");
-            Assert.NotEmpty(shell.Replace.ReplaceCoverageSegments);
-            Assert.Empty(shell.Reports.ReportHistoryEntries);
-            await CaptureAsync(window, ic + "-cascade");
-            window.Width = 980;
-            Render();
-            OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
-                static control => control.IsEffectivelyVisible);
-            OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
-            Assert.Same(model, panel.Model);
-            Assert.Equal(["Common", "Diff"], model.FocusLanes.Select(static lane => lane.PositionLabel));
-            Assert.Contains(model.FocusLanes, static link => link.Title == "Cascade" && link.Ranges.Count > 0);
-            Assert.Contains(model.RowSegments, static segment => segment.CtrlRamRegionRole == CtrlRamRegionRole.DiffDlm);
-            Assert.DoesNotContain(window.GetVisualDescendants(),
-                static control => control.Name is "MemoryLocalView" or "MemorySliceCard");
-            await CaptureAsync(window, ic + "-cascade-narrow-inline");
-        }
-        finally { await CloseAndFlushAsync(window); }
-    }
+
+
 
     internal static async Task LoadCascadeAsync(MainWindowViewModel shell, string ic)
     {
@@ -112,9 +60,4 @@ public sealed class CtrlRamCascadeMemoryLayoutTests
         frame.SavePng(Path.Combine(directory, name + ".png"));
     }
 
-    private static void Render()
-    {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-    }
 }

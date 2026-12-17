@@ -8,6 +8,7 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static class IcRuleSelector
 {
+    // Feature: Nfc928LdcLayout
     internal static IcFileResult<IcRuleSelection> Select(
         IcRuleCatalog catalog, string icId, string bindingId, IReadOnlyDictionary<string, IcFactValue> facts)
     {

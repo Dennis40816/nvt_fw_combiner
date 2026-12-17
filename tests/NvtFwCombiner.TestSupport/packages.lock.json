@@ -61,6 +61,7 @@
       "nvtfwcombiner.versionmanagement.application": {
         "type": "Project",
         "dependencies": {
+          "Nvt.Core": "[0.9.16, 0.9.16]",
           "NvtFwCombiner.Contracts": "[1.0.0, )"
         }
       },

@@ -18,6 +18,10 @@ internal static partial class MergeCliCommandHandler
 
         if (reportWritten)
         {
+            if (result.Report.Issues.FirstOrDefault(static issue => issue.Code == "composition.script.output-length-changed") is { } lengthChange)
+            {
+                await PrintReportIssuesAsync([lengthChange], error).ConfigureAwait(false);
+            }
             await error.WriteLineAsync("Customized Merge failed; inspect the JSON report for issues.").ConfigureAwait(false);
             return;
         }
@@ -40,7 +44,9 @@ internal static partial class MergeCliCommandHandler
             string source = string.IsNullOrWhiteSpace(issue.OperationId)
                 ? ExperienceIds.GeneralMerge
                 : issue.OperationId;
-            await error.WriteLineAsync($"  - {issue.Code} [{source}]: {issue.Message}").ConfigureAwait(false);
+            string hint = issue.Code == "composition.script.output-length-changed"
+                ? $" Use {AllowScriptLengthChangeOption} to confirm a length change for this invocation." : string.Empty;
+            await error.WriteLineAsync($"  - {issue.Code} [{source}]: {issue.Message}{hint}").ConfigureAwait(false);
         }
     }
 

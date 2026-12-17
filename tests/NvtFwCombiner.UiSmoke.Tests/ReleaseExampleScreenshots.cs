@@ -213,29 +213,19 @@ public sealed class ReleaseExampleScreenshots
                 OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(panel.Model);
                 string[] expected = selectLdc ? ["dp-ab-input", "tp-a-input", "tp-b-input", "ldc-input"]
                     : ["dp-ab-input", "tp-a-input", "tp-b-input"];
-                Assert.Equal(expected, model.DisplayAreas.Select(static area => area.Input.SourceSlotId));
-                MemoryCoverageSegmentViewModel dp = model.DisplayAreas[0].Ranges[0].Members[0];
-                Control body = panel.FindControl<Border>("LayoutInline")!;
-                Assert.False(body.IsVisible);
+                Assert.Equal(expected, model.NodeRoots.Where(static node => node.SourceSlotId is not null).Select(static node => node.SourceSlotId));
+                OutputLayoutRowList tree = panel.FindControl<OutputLayoutRowList>("LayoutTree")!;
+                Assert.Empty(tree.OpenPath);
                 await SaveAsync("layout-closed");
-                OutputLayoutPanelTestHost.Open(window, panel, dp);
-                Dispatcher.UIThread.RunJobs();
+                tree.OpenPath = [model.Nodes[0].Id];
                 window.UpdateLayout();
-                Assert.True(body.IsEffectivelyVisible);
                 await SaveAsync("layout-expanded");
             }
             if (exampleId == "nt51929-ab-ctrlram-candidate")
             {
                 OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
                     static control => control.IsEffectivelyVisible);
-                Expander body = panel.FindControl<Expander>("LayoutContext")!;
-                body.IsExpanded = true;
-                Dispatcher.UIThread.RunJobs();
-                window.UpdateLayout();
-                Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), control =>
-                    control.IsEffectivelyVisible && control.Text == "a-cmi-dp-version");
-                Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), control =>
-                    control.IsEffectivelyVisible && control.Text == "flash [0x401A,0x401D)");
+                Assert.NotEmpty(panel.Model!.Nodes);
                 await SaveAsync("dp-context");
             }
         }

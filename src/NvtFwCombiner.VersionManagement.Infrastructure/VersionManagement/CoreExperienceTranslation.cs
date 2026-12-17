@@ -28,6 +28,9 @@ internal sealed class CoreExperienceTranslation
         FileSystemManagedFirstInstallationRootMaterializer.BootstrapFileName,
         ArchiveRootName, InheritedManagedProcessLifetime.ProtocolNames);
 
+    internal static Nvt.Core.Launcher.Transport.InheritedManagedBootstrapIdentityContext BootstrapIdentityContext { get; } =
+        new(Product, 128);
+
     internal static C.PackageVerificationLimits PackageLimits { get; } = new(
         FileSystemManagedVersionRepository.MaximumArchiveEntries,
         A.UpdateCatalogValidator.MaximumPackageBytes,
@@ -52,6 +55,26 @@ internal sealed class CoreExperienceTranslation
         return Pair(value, item => A.ManagedLauncherIdentity.Create(ToNfc(item.OwnerAppVersion),
             item.OwnerAdmissionIdentity, item.OwnerReleaseManifestSha256, ToNfc(item.LauncherVersion),
             item.ProtocolVersion, item.ExecutableRelativePath, item.Size, item.Sha256));
+    }
+
+    internal C.ManagedLauncherIdentity ToCore(A.ManagedLauncherIdentity value)
+    {
+        return Pair(value, item => C.ManagedLauncherIdentity.Create(Product, PackageLimits.MaximumExecutableBytes, ToCore(item.OwnerAppVersion),
+            item.OwnerAdmissionIdentity, item.OwnerReleaseManifestSha256, ToCore(item.LauncherVersion),
+            item.ProtocolVersion, item.ExecutableRelativePath, item.Size, item.Sha256));
+    }
+
+    internal M.LauncherBootstrapStateLoadResult ToCore(A.LauncherBootstrapStateLoadResult value)
+    {
+        A.LauncherBootstrapState? state = value.State;
+        return new(state is null ? null : M.LauncherBootstrapState.Create(state.ManagedRootIdentity,
+            state.Active is { } active ? ToCore(active) : null,
+            state.LastKnownGood is { } previous ? ToCore(previous) : null,
+            state.Pending is { } pending ? M.PendingLauncherActivation.Create(ToCore(pending.Candidate),
+                pending.PreviousActive is { } priorActive ? ToCore(priorActive) : null,
+                pending.PreviousLastKnownGood is { } priorGood ? ToCore(priorGood) : null,
+                (M.LauncherActivationPhase)pending.Phase) : null,
+            state.Failed is { } failed ? ToCore(failed) : null), (M.LauncherBootstrapStateLoadIssue)value.Issue);
     }
 
     internal A.InstalledLauncherResult ToNfc(C.InstalledLauncherResult value)
@@ -87,12 +110,12 @@ internal sealed class CoreExperienceTranslation
 
     internal static C.ManagedAppVersion ToCore(A.ManagedAppVersion value)
     {
-        return C.ManagedAppVersion.Parse(value.ToString());
+        return value.CoreValue;
     }
 
     internal static A.ManagedAppVersion ToNfc(C.ManagedAppVersion value)
     {
-        return A.ManagedAppVersion.Parse(value.ToString());
+        return new(value);
     }
 
     internal static C.ManagedAppVersion? ToCore(A.ManagedAppVersion? value)
@@ -354,7 +377,7 @@ internal sealed class CoreExperienceTranslation
             ToCore(new A.VerifiedUpdateCandidate(item.Package.Version, item.Package.Identity, item.Package.ReleaseNotes))));
     }
 
-    private A.FreshInstallationCandidate ToNfc(S.FreshInstallationCandidate value)
+    internal A.FreshInstallationCandidate ToNfc(S.FreshInstallationCandidate value)
     {
         return Pair(value, item => new A.FreshInstallationCandidate(ToNfc(item.Identity), ToNfc(item.Package),
             ToNfc(new C.VerifiedUpdateCandidate(item.Package.Version, item.Package.Identity, item.Package.ReleaseNotes))));
@@ -394,23 +417,6 @@ internal sealed class CoreExperienceTranslation
                 value.Candidate.ReleaseManifestSha256, value.Candidate.EntryIdentity), [.. value.OwnedPaths], value.Phase);
     }
 
-    internal static A.ManagedSetupRecoveryFact ToNfc(R.ManagedSetupRecoveryFact value)
-    {
-        R.ManagedSetupRecoveryTransaction? transaction = value.Transaction;
-        return new((A.ManagedSetupRecoveryFactKind)value.Kind, transaction is null ? null : new(
-            transaction.TransactionId, transaction.ManagedRootIdentity, transaction.StatePathIdentity,
-            (A.ManagedSetupRecoveryPhase)transaction.Phase, transaction.OwnedPaths,
-            new(transaction.Payload.LauncherSize, transaction.Payload.LauncherSha256, transaction.Payload.DescriptorSize,
-                transaction.Payload.DescriptorSha256, transaction.Payload.BootstrapFileName,
-                transaction.Payload.BootstrapSize, transaction.Payload.BootstrapSha256),
-            new(transaction.Candidate.RegistryRevision, transaction.Candidate.RegistryDigest,
-                transaction.Candidate.CatalogSchemaVersion, transaction.Candidate.CatalogLatestVersion,
-                transaction.Candidate.CatalogDigest, transaction.Candidate.CatalogPath, transaction.Candidate.RegistryId,
-                transaction.Candidate.SourceRoot, transaction.Candidate.SourceStatus, transaction.Candidate.Version,
-                transaction.Candidate.PackagePath, transaction.Candidate.PackageSize, transaction.Candidate.PackageSha256,
-                transaction.Candidate.ReleaseManifestSha256, transaction.Candidate.EntryIdentity)));
-    }
-
     internal static R.ManagedSetupLayout SetupLayout { get; } = new(Product,
         FileSystemManagedFirstInstallationRootMaterializer.DistributionLauncherFileName,
         FileSystemManagedFirstInstallationRootMaterializer.SeedFileName, ".nfc-setup-probe-");
@@ -418,6 +424,22 @@ internal sealed class CoreExperienceTranslation
     internal static C.ManagedImmutableBootstrapIdentity ToCore(A.ManagedImmutableBootstrapIdentity value)
     {
         return C.ManagedImmutableBootstrapIdentity.Create(Product, value.FileName, value.Length, value.Sha256);
+    }
+
+    internal static A.ManagedExecutableLaunchLeaseResult ToNfc(C.ManagedExecutableLaunchLeaseResult value)
+    {
+#pragma warning disable CA2000 // The returned result transfers executable custody to the NFC caller.
+        return new(value.Lease is { } lease ? new CoreExperienceDependencies.InstalledLauncherLease(lease) : null,
+            (A.ManagedExecutableLaunchIssue)value.Issue);
+#pragma warning restore CA2000
+    }
+
+    internal static A.ImmutableBootstrapStartResult ToNfc(Nvt.Core.Launcher.Transport.ImmutableBootstrapStartResult value)
+    {
+#pragma warning disable CA2000 // The returned result transfers receipt custody to the NFC caller.
+        return new(value.Launch is { } launch ? new CoreExperienceDependencies.BootstrapLaunch(launch) : null,
+            (A.ImmutableBootstrapStartIssue)value.Issue);
+#pragma warning restore CA2000
     }
 
     internal static A.ManagedImmutableBootstrapIdentity ToNfc(C.ManagedImmutableBootstrapIdentity value)

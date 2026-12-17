@@ -17,7 +17,7 @@ public sealed partial class IcRuleToolCommandComparisonTests
         (IcRuleCatalog _, IcRuleSelection rule, IcExternalInvocation declaration,
             LegacyCombinerPostbuildCommandPlan command) = ResolveCascade(ic, binding, count);
 
-        // catalog.json cascadeCommands and LegacyCombinerDiffDlmPolicy.Expand own
+        // The postbuild envelope's cascadeCommands and LegacyCombinerDiffDlmPolicy.Expand own
         // normal, count-1 diff-record-N, vn, nf, header-copy, then header-copy-final.
         // diff-write-N is the rule's name for the same ordered source/target transfer.
         ImmutableArray<PlanDifference> differences = IcRuleRouteComparisonTests.CompareToolCommandFacts(

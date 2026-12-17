@@ -118,15 +118,10 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    // At 81fcebd3f, ADR 0089 refuses these four conflicting DP/TP recipes.
-    // The other measured routes must match g.0 even if both live plans agree.
+    // The NT51951 256k route retains exclusive refusal until its LDC paste rule is decided.
     private static bool ExpectsRefusal(string routeId)
     {
-        return routeId is
-            "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k" or
-            "route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k" or
-            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k" or
-            "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k";
+        return routeId == "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k";
     }
 
     // The owner cases have no g.0 capture. MeasureRouteAsync checks their output

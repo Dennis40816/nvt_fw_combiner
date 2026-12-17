@@ -8,6 +8,24 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ShellTextResources
 {
+    public string GetMemoryEndFlagTitle(MemoryLayoutEndFlag flag)
+    {
+        return Get(flag.IsPending ? "MemoryEndFlagSearchRange" : flag.IsExpected ? "MemoryEndFlagExpectedTitle" : "MemoryEndFlagTitle");
+    }
+    public string FormatMemoryEndFlag(MemoryLayoutEndFlag flag)
+    {
+        if (flag.IsPending) { return Get("MemoryEndFlagPending"); }
+        string position = flag.IsExpected
+            ? Format("MemoryEndFlagExpected", OutputLayoutPanelText.Address(flag.ExpectedMarker!.Value))
+            : OutputLayoutPanelText.Address(flag.Marker!.Value);
+        string rule = flag.IsMismatch
+            ? Format("MemoryEndFlagDifference", OutputLayoutPanelText.Address(flag.ExpectedMarker!.Value),
+                (flag.Marker - flag.ExpectedMarker)!.Value.ToString("+0;-0;0", System.Globalization.CultureInfo.InvariantCulture))
+            : flag.ExpectedMarker is null ? Get("MemoryEndFlagRuleMissing") : Get("MemoryEndFlagMatches");
+        return string.Join(" · ", new string?[] { position, rule, flag.IsSourcePosition ? Get("MemoryEndFlagSource") : null }
+            .Where(static value => value is not null));
+    }
+
     public string MemoryLayoutUnavailableTitle => Get(nameof(MemoryLayoutUnavailableTitle));
     public string MemoryLayoutUnavailableDetail => Get(nameof(MemoryLayoutUnavailableDetail));
     public string MemoryCtrlRamDetailLabel => Get(nameof(MemoryCtrlRamDetailLabel));

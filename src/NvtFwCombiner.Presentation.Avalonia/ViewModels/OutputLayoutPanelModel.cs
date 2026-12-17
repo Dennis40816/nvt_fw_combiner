@@ -4,17 +4,14 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal enum OutputLayoutNoticeKind { Waiting, Blocked, Unavailable }
-internal enum OutputLayoutGroupKind { Write, Kept, NotWritten, Context }
-
 /// <summary>Typed display preparation; pending, available and unavailable geometry share one lifetime.</summary>
 internal sealed record OutputLayoutDisplayContext(
     MemoryLayoutSnapshot? Layout = null, MemoryLayoutPendingDisplay? Pending = null, bool IsUnavailable = false,
-    MemoryLayoutBankLocator? Viewport = null);
+    MemoryLayoutBankLocator? Viewport = null, string DeviceLabel = "", GeneralAuthoringAdmissionResult? Admission = null);
 
 /// <summary>The host owns bank availability, labels and the viewed-bank command in one publication.</summary>
 internal sealed record OutputLayoutBankDisplay(bool IsViewingBankB, string BankALabel,
@@ -30,55 +27,6 @@ internal sealed record OutputLayoutDisplayRange(string Space, long Start, long E
     internal long Length => EndExclusive - Start;
 }
 
-/// <summary>Stable display identity, independent of localization, observed result and input hash.</summary>
-internal sealed record OutputLayoutRowIdentity(string? Space, long? Start, long? End,
-    string? Region, string? Slot, string? LogicalGroup)
-{
-    internal static OutputLayoutRowIdentity For(MemoryCoverageSegmentViewModel segment)
-    {
-        return new(segment.AddressSpaceId, segment.RangeStart, segment.RangeEndExclusive,
-            segment.RegionId, segment.SourceSlotId, segment.LogicalCoverageGroupId);
-    }
-}
-
-/// <summary>One declared slot with its original coverage slices at each display position.</summary>
-internal sealed record OutputLayoutArea(MemoryLayoutInputArea Input, long Length,
-    IReadOnlyList<(FirmwareAddressedRange Output, long DisplayOffset, IReadOnlyList<MemoryCoverageSegmentViewModel> Members)> Ranges)
-{
-    internal long DisplayOffset => Ranges[0].DisplayOffset;
-}
-
-/// <summary>Passive mapping. Disjoint bands retain the original output coordinates and coverage facts.</summary>
-internal sealed record OutputLayoutPanelRow(string Title, IReadOnlyList<MemoryCoverageSegmentViewModel> Members,
-    IReadOnlyList<MemoryFocusLaneViewModel> Bands, OutputLayoutArea? Area = null)
-{
-    internal MemoryCoverageSegmentViewModel Primary => MemoryCoverageBarProjection.Primary(Members);
-    internal OutputLayoutGroupKind Group => GroupFor(Primary) ?? OutputLayoutGroupKind.Context;
-    internal string AddressLabel => Area is null ? Primary.AddressRangeLabel :
-        string.Join(", ", Bands.Select(static band => band.RangeLabel));
-    internal string Size => Area is null ? Primary.SizeValue : OutputLayoutPanelText.KiB(Area.Length);
-
-    internal bool Contains(MemoryCoverageSegmentViewModel segment)
-    {
-        return Members.Any(member => Matches(member, OutputLayoutRowIdentity.For(segment)));
-
-        static bool Matches(MemoryCoverageSegmentViewModel member, OutputLayoutRowIdentity identity)
-        {
-            return OutputLayoutRowIdentity.For(member) == identity || member.DisplayParts.Any(part => Matches(part, identity));
-        }
-    }
-
-    internal static OutputLayoutGroupKind? GroupFor(MemoryCoverageSegmentViewModel segment)
-    {
-        return segment.IsSelectedForWrite || segment.FillRole == MemoryCoverageFillRole.Conflict ? OutputLayoutGroupKind.Write :
-        segment.Disposition == MemoryWorkflowDisposition.Kept ? OutputLayoutGroupKind.Kept :
-        segment.Disposition == MemoryWorkflowDisposition.Blank ||
-        (segment.Disposition == MemoryWorkflowDisposition.Resolved && segment.ContentRole is
-            MemoryContentRole.Unmapped or MemoryContentRole.CustomerInformation or MemoryContentRole.Reserved)
-            ? OutputLayoutGroupKind.NotWritten : null;
-    }
-}
-
 /// <summary>
 /// Display-only input for the standalone panel. Pass the old map's segments/coverage rows and formatted
 /// capacity/range/endpoints from one publication. Notices and issue counts are explicit host inputs.
@@ -86,7 +34,6 @@ internal sealed record OutputLayoutPanelRow(string Title, IReadOnlyList<MemoryCo
 /// </summary>
 internal sealed class OutputLayoutPanelModel
 {
-    private readonly IReadOnlyDictionary<string, int>? _mappingNumbers;
 
     internal static OutputLayoutPublication CreatePublication(
         OutputLayoutDisplayContext context, ShellTextResources text, string rangeLabel,
@@ -95,7 +42,7 @@ internal sealed class OutputLayoutPanelModel
         GeneralAuthoringAdmissionResult? admission, CapabilityActionAvailability? availability,
         IssueListModel? issues, string summary, MemoryWorkflowDisposition writeDisposition, AuthoringRevision? revision,
         IReadOnlyDictionary<string, int>? mappingNumbers = null, OutputLayoutBankDisplay? bank = null,
-        string? sharedInputHint = null, IEnumerable<MemoryFocusLaneViewModel>? focusLanes = null,
+        string? sharedInputHint = null,
         IReadOnlyList<MemoryCoverageSegmentViewModel>? rowSegments = null,
         IReadOnlyList<MemoryCoverageSegmentViewModel>? overview = null)
     {
@@ -119,7 +66,7 @@ internal sealed class OutputLayoutPanelModel
         }
 
         IReadOnlyList<MemoryCoverageSegmentViewModel> rail = overview ?? segments;
-        (string start, string end) = MemoryCoverageBarProjection.OuterAddresses(rail);
+        (string start, string end) = OutputLayoutPublication.OuterAddresses(rail);
         (int slotErrors, long listedErrors) = MergeIssuePresentationViewModel.CountInputErrors(slots, issues);
         int warnings = merge && slots.Length == 0 ? CountDiagnostics(segments, MemoryDiagnosticSeverity.Warning)
             : slots.Count(static slot => slot.IsInputInspectionWarning);
@@ -127,17 +74,24 @@ internal sealed class OutputLayoutPanelModel
             : merge && slotErrors == 0 ? CountDiagnostics(segments, MemoryDiagnosticSeverity.Error) : slotErrors;
         var panel = new OutputLayoutPanelModel(rail, string.Empty, rangeLabel, start, end, coverageRows,
             warnings, errors, notice, writeDisposition, text, sharedInputHint,
-            summaryText: summary, bank: notice is null ? bank : null, focusLanes: focusLanes,
+            summaryText: summary, bank: notice is null ? bank : null,
             rowSegments: rowSegments, contextRows: overview, mappingNumbers: mappingNumbers,
             inputErrors: merge ? slots.Where(static slot => slot.IsSemanticStateError && !slot.IsIssueListed)
                 .Select(static slot => slot.OutputLayoutErrorText) : null,
             blockingInputIssueCount: listedErrors,
-            blockedInputListed: MergeIssuePresentationViewModel.ListsBlockedInput(context.Pending, slots), context: context)
+            blockedInputListed: MergeIssuePresentationViewModel.ListsBlockedInput(context.Pending, slots), context: context with { Admission = admission }, inputSlots: slots)
         {
             // Only a file without its inspection result hides the map; a finished, statusless slot keeps it.
             AwaitingInspection = merge && slots.Any(static slot => slot.HasFile && ((slot.CurrentInspectionProjection is null &&
                 !slot.HasInputInspectionStatus) || FirmwareInspectionProjection.RequiresLayoutWithdrawal(slot))),
         };
+        if (context.Layout is { } layout)
+        {
+            IReadOnlyList<MemoryLayoutConflict> conflicts = MemoryLayoutProjector.ProjectAdmissionConflicts(admission, layout.Capacity);
+            IReadOnlyDictionary<string, MemoryLayoutNodeProblems> problems = MemoryLayoutProjector.FindNodeProblems(layout, panel.NodeRoots, conflicts);
+            var nodes = panel.Nodes.SelectMany(root => root.Children.Prepend(root)).ToDictionary(node => node.Id);
+            foreach (OutputLayoutNodeViewModel node in panel.Nodes) { node.ApplyProblems(problems, text, nodes); }
+        }
         return new(rangeLabel, Array.AsReadOnly(currentRows), overview is null ? panel.Segments : Array.AsReadOnly(segments.ToArray()),
             panel.CoverageRows, revision, panel, merge ? context.Layout : null);
     }
@@ -155,14 +109,14 @@ internal sealed class OutputLayoutPanelModel
         MemoryWorkflowDisposition writeDisposition = MemoryWorkflowDisposition.WillWrite,
         ShellTextResources? text = null, string? sharedInputHint = null,
         string summaryText = "", bool canRequestIssue = false,
-        OutputLayoutBankDisplay? bank = null, IEnumerable<MemoryFocusLaneViewModel>? focusLanes = null,
+        OutputLayoutBankDisplay? bank = null,
         IEnumerable<MemoryCoverageSegmentViewModel>? rowSegments = null,
         IEnumerable<MemoryCoverageSegmentViewModel>? contextRows = null,
         IEnumerable<string>? inputErrors = null,
         IReadOnlyDictionary<string, int>? mappingNumbers = null,
-        long blockingInputIssueCount = 0, bool blockedInputListed = false, OutputLayoutDisplayContext? context = null)
+        long blockingInputIssueCount = 0, bool blockedInputListed = false, OutputLayoutDisplayContext? context = null,
+        FirmwareSlotViewModel[]? inputSlots = null)
     {
-        _mappingNumbers = mappingNumbers;
         ArgumentNullException.ThrowIfNull(segments);
         ArgumentOutOfRangeException.ThrowIfNegative(warningCount);
         ArgumentOutOfRangeException.ThrowIfNegative(errorCount);
@@ -195,132 +149,69 @@ internal sealed class OutputLayoutPanelModel
         Bank = bank;
         InputErrors = Array.AsReadOnly((inputErrors ?? []).ToArray());
         Text = text ?? ShellTextResources.For(ShellLanguage.English);
-        FocusLanes = Array.AsReadOnly((focusLanes ?? []).ToArray());
-        IReadOnlyList<MemoryLayoutInputArea> inputs = context?.Layout?.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge
-            ? InputAreas!.Values : [];
-        ByFile = inputs.Count > 0 && inputs.Sum(static input => input.OutputRanges.Sum(static output => output.Range.Length)) == DisplayCapacity;
-        DisplayAreas = CreateDisplayAreas(inputs);
-        Rows = CreateRows(context?.Layout?.WorkflowId);
-    }
 
-    private System.Collections.ObjectModel.ReadOnlyCollection<OutputLayoutArea> CreateDisplayAreas(IReadOnlyList<MemoryLayoutInputArea> inputs)
-    {
-        // Keep physical gaps for unmapped bytes and initialization without an input.
-        var areas = new List<OutputLayoutArea>(inputs.Count);
-        long offset = 0;
-        foreach (MemoryLayoutInputArea input in inputs)
+        Layout = context?.Layout;
+        DeviceLabel = context?.DeviceLabel ?? string.Empty;
+        if (Layout is not null)
         {
-            var ranges = new List<(FirmwareAddressedRange, long, IReadOnlyList<MemoryCoverageSegmentViewModel>)>();
-            long start = offset;
-            foreach (FirmwareAddressedRange output in input.OutputRanges)
+            IReadOnlyList<MemoryLayoutNode> roots = MemoryLayoutProjector.ProjectDisplayTree(Layout, context?.Viewport, context?.Admission);
+            NodeRoots = roots;
+            if (Layout.WorkflowId == ExperienceIds.CtrlRamReplace)
             {
-                // The application splits shared writes at each input window boundary.
-                List<MemoryCoverageSegmentViewModel> members = [.. Segments.Where(segment => segment.IsWithin(output.AddressSpaceId, output.Range))];
-                ranges.Add((output, ByFile ? offset : output.Range.Start, members.AsReadOnly()));
-                offset = checked(offset + output.Range.Length);
+                DisplayCapacity = roots.Sum(root => root.Length);
+                CapacityLabel = OutputLayoutPanelText.KiB(DisplayCapacity.Value);
             }
-            areas.Add(new(input, offset - start, ranges.AsReadOnly()));
-        }
-        return areas.AsReadOnly();
-    }
-
-    private System.Collections.ObjectModel.ReadOnlyCollection<OutputLayoutPanelRow> CreateRows(string? workflow)
-    {
-        var rows = new List<OutputLayoutPanelRow>();
-        var assigned = new HashSet<MemoryCoverageSegmentViewModel>();
-        foreach (OutputLayoutArea area in DisplayAreas)
-        {
-            string title = OutputLayoutPanelText.InputTitle(area.Input, workflow == ExperienceIds.AbMerge);
-            MemoryFocusLaneViewModel[] bands = [.. area.Ranges.Select(part => new MemoryFocusLaneViewModel(part.Members, Text, title))];
-            MemoryCoverageSegmentViewModel[] members = [.. bands.SelectMany(static band => band.Ranges)];
-            assigned.UnionWith(members);
-            rows.Add(new(title, members, bands, area));
-        }
-
-        MemoryCoverageSegmentViewModel[] remaining = [.. RowSegments
-            .Where(segment => segment.IsPrimaryContent && IsListed(segment) && RangeFor(segment) is not null && !assigned.Contains(segment))
-            .OrderBy(static segment => segment.AddressSpaceId, StringComparer.Ordinal).ThenBy(static segment => segment.RangeStart)];
-        bool fixedMerge = workflow is ExperienceIds.StandardMerge or ExperienceIds.AbMerge;
-        bool focus = workflow == ExperienceIds.CtrlRamReplace || FocusLanes.Count > 0;
-        // Mapping ids and published endpoint boundaries take precedence over adjacent artifact runs.
-        IReadOnlyList<MemoryCoverageSegmentViewModel> physical = focus || _mappingNumbers is not null
-            ? remaining : MemoryCoverageBarProjection.CoalesceContent(remaining, Text);
-        foreach (MemoryCoverageSegmentViewModel segment in physical)
-        {
-            string title = MappingTitle(segment) ?? segment.DisplayTitle;
-            MemoryFocusLaneViewModel? lane = focus ? FocusLanes.FirstOrDefault(candidate =>
-                candidate.Ranges.Any(range => OutputLayoutRowIdentity.For(range) == OutputLayoutRowIdentity.For(segment))) : null;
-            if (!focus && !fixedMerge && segment.IsSelectedForWrite && segment.FillRole != MemoryCoverageFillRole.Conflict)
+            string InputTitle(MemoryLayoutNode node)
             {
-                lane = new([segment], Text, title);
+                return node.Kind == MemoryLayoutNodeKind.Bank
+                    ? Text.Format("OutputLayoutBankName", (char)('A' + Layout.Banks.ToList().FindIndex(bank => bank.BankId == node.BankId)))
+                    : node.SourceSlotId is { } slot && mappingNumbers is not null && mappingNumbers.TryGetValue(slot, out int number)
+                    ? $"{new SourceCardTextResources(Text.Language).Source(number)} · {(inputSlots ?? []).FirstOrDefault(input => input.SlotId == slot)?.DisplayName ?? System.IO.Path.GetFileName(context?.Admission?.Draft.Rows.FirstOrDefault(mapping => mapping.MappingId == slot)?.Source.Reference)}"
+                    : InputAreas?.Values.FirstOrDefault(input => input.SourceSlotId == node.SourceSlotId) is { } input
+                    ? OutputLayoutPanelText.InputTitle(input, Layout.WorkflowId == ExperienceIds.AbMerge)
+                    : (inputSlots ?? []).FirstOrDefault(input => node.SourceSlotId is not null &&
+                        (input.SlotId == node.SourceSlotId || input.CompiledSlotId == node.SourceSlotId))?.Title
+                    ?? Segments.FirstOrDefault(segment => segment.SourceSlotId == node.SourceSlotId)?.SourceLabel
+                    ?? Text.Get(node.Coverage.All(segment => segment.IsReferenceContent) ? "MemorySourceBaseFirmware" : "OutputLayoutCtrlRamFile");
             }
-            rows.Add(new(title, [segment], lane is null ? [] : [lane]));
+            string RegionName(NvtFwCombiner.Domain.Firmware.FirmwareRegion region)
+            {
+                return Layout.Banks.FirstOrDefault(bank => bank.Range == region.Range) is { } declaredBank
+                    ? Text.Format("OutputLayoutBankName", (char)('A' + Layout.Banks.ToList().IndexOf(declaredBank)))
+                    : Layout.AfterSegments.FirstOrDefault(segment => segment.ContentRole == MemoryContentRole.CtrlRam &&
+                    (segment.BankRegion?.LocalRegion ?? segment.CanonicalRegion) == region) is { } ctrl
+                    ? Text.FormatMemoryCtrlRamTitle(ctrl.CtrlRamRegionRole, ctrl.RegionGroup)
+                    : Text.Find(region.RegionId) ?? System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(region.RegionId.Replace('-', ' '));
+            }
+            string? FileFill(MemoryLayoutNode node)
+            {
+                return node.File is null ? null
+                    : mappingNumbers is not null && mappingNumbers.TryGetValue(node.SourceSlotId ?? string.Empty, out int number)
+                    ? $"NfcMemory{(MemoryCoverageFillRole)(1 + ((number - 1) % 4))}FillBrush"
+                    : Layout.WorkflowId == ExperienceIds.CtrlRamReplace
+                    ? $"NfcMemory{UiCompositionRunner.ResolveCtrlRamCoverageFillRole(node.Coverage[0].CtrlRamRegionRole)}FillBrush" : null;
+            }
+            Nodes = OutputLayoutNodeViewModel.Create(roots, Text, InputTitle, RegionName, layout: Layout, fileFill: FileFill);
+            if (Layout.WorkflowId == ExperienceIds.AbMerge && Layout.Banks.Count > 0)
+            {
+                BankNodes = OutputLayoutNodeViewModel.Create(MemoryLayoutProjector.ProjectBankDisplayTree(Layout, roots),
+                    Text, InputTitle, RegionName, layout: Layout);
+            }
         }
-        if (!ByFile) { rows.Sort(static (a, b) => Nullable.Compare(a.Members[0].RangeStart, b.Members[0].RangeStart)); }
-        return rows.AsReadOnly();
     }
 
-    // Existing slot colors keep each mapping consistent between the bar and the list.
-    private static readonly string[] MappingFillBrushKeys =
-    [
-        "NfcMemoryDpFillBrush", "NfcMemoryTpFillBrush", "NfcMemoryLdcFillBrush",
-        "NfcMemoryTpBackupFillBrush", "NfcMemoryCtrlRamVnFillBrush", "NfcMemoryCtrlRamNormalFillBrush",
-    ];
-
-    /// <summary>Brush of a written mapping block; null retains the segment's fill role.</summary>
-    internal string? MappingFillBrushKey(MemoryCoverageSegmentViewModel segment)
-    {
-        return segment.FillRole == MemoryCoverageFillRole.Source && segment.SourceSlotId is { } id &&
-            _mappingNumbers is not null && _mappingNumbers.TryGetValue(id, out int number)
-                ? MappingFillBrushKeys[(number - 1) % MappingFillBrushKeys.Length]
-                : null;
-    }
-
-    internal string? MappingNumber(MemoryCoverageSegmentViewModel segment)
-    {
-        return segment.SourceSlotId is { } id && _mappingNumbers is not null && _mappingNumbers.TryGetValue(id, out int number)
-            ? FormattableString.Invariant($"{number}") : null;
-    }
-
-    internal string? MappingTitle(MemoryCoverageSegmentViewModel segment)
-    {
-        if (segment.IsSelectedForWrite && segment.SourceSlotId is { } id &&
-            _mappingNumbers is not null && _mappingNumbers.TryGetValue(id, out int number))
-        {
-            SourceCardTextResources text = new(Text.Language);
-            return $"{text.Source(number)} · {segment.DisplayTitle}";
-        }
-        return null;
-    }
-
-    internal bool HasProblem(MemoryCoverageSegmentViewModel segment)
-    {
-        return segment.HasAttentionDiagnostic || segment.FillRole == MemoryCoverageFillRole.Conflict ||
-            Segments.Any(other => other.FillRole == MemoryCoverageFillRole.Conflict &&
-                other.AddressSpaceId == segment.AddressSpaceId && other.RangeStart < segment.RangeEndExclusive &&
-                segment.RangeStart < other.RangeEndExclusive);
-    }
-
-    internal static bool IsListed(MemoryCoverageSegmentViewModel segment)
-    {
-        // Reference-colored context has no region heading; named content roles retain theirs.
-        // Inspect original parts too, so a display run cannot hide a named region or an exception.
-        return segment.ContentRole != MemoryContentRole.Unmapped && (segment.Disposition != MemoryWorkflowDisposition.Kept ||
-            segment.HasAttentionDiagnostic || OutputLayoutPanelText.HasBadge(segment) ||
-            segment.ContentRole is MemoryContentRole.CtrlRam or MemoryContentRole.Reserved or MemoryContentRole.CustomerInformation ||
-            (segment.RegionId is not null && segment.FillRole != MemoryCoverageFillRole.Kept) ||
-            segment.DisplayParts.Any(IsListed));
-    }
-
+    internal MemoryLayoutSnapshot? Layout { get; }
+    internal IReadOnlyList<MemoryLayoutNode> NodeRoots { get; } = [];
+    internal IReadOnlyList<OutputLayoutNodeViewModel> Nodes { get; private set; } = [];
+    internal IReadOnlyList<OutputLayoutNodeViewModel> BankNodes { get; } = [];
+    internal string HeaderCapacity => DisplayCapacity is { } capacity ? $"{OutputLayoutPanelText.Address(capacity)} · {CapacityLabel}" : CapacityLabel;
+    internal string DeviceLabel { get; private set; } = string.Empty;
     public MemoryLayoutFactSet<MemoryLayoutInputArea>? InputAreas { get; }
-    internal bool ByFile { get; }
     internal long? DisplayCapacity { get; }
-    internal IReadOnlyList<OutputLayoutArea> DisplayAreas { get; }
     public IReadOnlyList<MemoryCoverageSegmentViewModel> Segments { get; }
     public IReadOnlyList<MemoryCoverageSegmentViewModel> RowSegments { get; }
     public IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageRows { get; }
     public IReadOnlyList<MemoryCoverageSegmentViewModel> ContextRows { get; }
-    public IReadOnlyList<OutputLayoutPanelRow> Rows { get; }
     public string CapacityLabel { get; }
     public string RangeLabel { get; }
     public string StartAddress { get; }
@@ -340,7 +231,6 @@ internal sealed class OutputLayoutPanelModel
     public IReadOnlyList<string> InputErrors { get; }
     public ShellTextResources Text { get; }
     public OutputLayoutBankDisplay? Bank { get; }
-    public IReadOnlyList<MemoryFocusLaneViewModel> FocusLanes { get; }
 
     internal static OutputLayoutDisplayRange? RangeFor(MemoryCoverageSegmentViewModel segment)
     {

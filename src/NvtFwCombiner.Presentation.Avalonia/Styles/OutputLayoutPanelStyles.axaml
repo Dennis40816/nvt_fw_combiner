@@ -1,5 +1,8 @@
 <!-- Copyright (c) 2026 Dennis Liu. All rights reserved. -->
 <Styles xmlns="https://github.com/avaloniaui" xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="views|OutputLayoutPanel TextBlock">
+    <Setter Property="FontFeatures" Value="-calt,-liga" />
+  </Style>
   <Style Selector="Border.outputLayoutFrame">
     <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryPanelBorderBrush}" />
@@ -11,171 +14,21 @@
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize16}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
-  <Style Selector="TextBlock.outputLayoutIssues, TextBlock.outputLayoutBadge.warning">
+  <Style Selector="TextBlock.outputLayoutIssues">
+    <Setter Property="Foreground" Value="{DynamicResource NfcMemoryTextSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.outputLayoutIssues.warning, TextBlock.outputLayoutBadge.warning">
     <Setter Property="Foreground" Value="{DynamicResource NfcWarningAccentStrongBrush}" />
   </Style>
   <Style Selector="TextBlock.outputLayoutIssues.error, TextBlock.outputLayoutBadge.error">
     <Setter Property="Foreground" Value="{DynamicResource NfcCriticalBorderBrush}" />
-  </Style>
-  <Style Selector="Border.outputLayoutLine">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
-    <Setter Property="Height" Value="2" />
-  </Style>
-  <Style Selector="Button.outputLayoutEntry">
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="MinWidth" Value="24" />
-    <Setter Property="MinHeight" Value="24" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-  </Style>
-  <Style Selector="TextBlock.outputLayoutLabel">
-    <Setter Property="Foreground" Value="{DynamicResource NfcAccentBrush}" />
-    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-  </Style>
-  <Style Selector="Button.outputLayoutEntry, Button.outputLayoutTechnical">
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionClearBrush}" />
-  </Style>
-  <Style Selector="Button.outputLayoutEntry.active">
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
-  </Style>
-  <Style Selector="views|OutputLayoutPanel:not(.reducedMotion) Button.hexChangedBlockRow /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.12" />
-      </Transitions>
-    </Setter>
-  </Style>
-  <Style Selector="Button.outputLayoutTechnical:pointerover">
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
-  </Style>
-  <Style Selector="Border.outputLayoutRow">
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionClearBrush}" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.12" />
-      </Transitions>
-    </Setter>
-  </Style>
-  <Style Selector="Border.outputLayoutRow.reducedMotion">
-    <Setter Property="Transitions" Value="{x:Null}" />
-  </Style>
-  <Style Selector="Border.outputLayoutRow.active">
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
-  </Style>
-  <Style Selector="Border.outputLayoutBlock.active">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
-    <Setter Property="BoxShadow" Value="{DynamicResource NfcWorkflowCardHoverShadow}" />
-  </Style>
-  <Style Selector="Button.hexChangedBlockRow">
-    <Setter Property="Template">
-      <ControlTemplate>
-        <Grid>
-          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
-                            ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}"
-                            CornerRadius="{TemplateBinding CornerRadius}"
-                            Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            TextElement.Foreground="{TemplateBinding Foreground}"
-                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-          <Rectangle Name="OutputLayoutFocusOutline" Stroke="{DynamicResource NfcAccentBorderStrongBrush}"
-                     StrokeThickness="2" IsVisible="False" IsHitTestVisible="False" />
-        </Grid>
-      </ControlTemplate>
-    </Setter>
-  </Style>
-  <Style Selector="Button.hexChangedBlockRow:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
-    <Setter Property="BorderThickness" Value="0,0,0,1" />
-  </Style>
-  <Style Selector="Button.hexChangedBlockRow:focus-visible /template/ Rectangle#OutputLayoutFocusOutline">
-    <Setter Property="IsVisible" Value="True" />
-  </Style>
-  <Style Selector="Button.hexChangedBlockRow.outputLayoutTechnical">
-    <Setter Property="Margin" Value="-8,0,0,0" />
-    <Setter Property="Padding" Value="8,5" />
-  </Style>
-  <Style Selector="Border.outputLayoutDetail">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
-    <Setter Property="BorderThickness" Value="0" />
   </Style>
   <Style Selector="Path.outputLayoutChevron">
     <Setter Property="Stroke" Value="{DynamicResource NfcMemoryTextSecondaryBrush}" />
     <Setter Property="StrokeThickness" Value="1.6" />
   </Style>
   <Style Selector="TextBlock.outputLayoutBadge">
-    <Setter Property="LineHeight" Value="16" />
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-  </Style>
-  <Style Selector="Border.outputLayoutDivider">
-    <Setter Property="Height" Value="1" />
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryDividerBrush}" />
-  </Style>
-  <Style Selector="Button.outputLayoutMappingButton">
-    <Setter Property="Padding" Value="8,6" />
-    <Setter Property="MinHeight" Value="52" />
-    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcSurfaceCornerRadius}" />
-  </Style>
-  <Style Selector="Button.outputLayoutMappingButton:pointerover">
-    <Setter Property="Background" Value="{DynamicResource NfcSelectionSurfaceBrush}" />
-  </Style>
-  <Style Selector="Border.outputLayoutRow.active > Panel > StackPanel > Button.outputLayoutMappingButton">
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
-  </Style>
-  <Style Selector="Border.outputLayoutRow.inner">
-    <Setter Property="Margin" Value="-4,7" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcSurfaceCornerRadius}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
-    <Setter Property="BoxShadow" Value="{DynamicResource NfcWorkflowCardHoverShadow}" />
-  </Style>
-  <Style Selector="Border.outputLayoutRow.inner > Panel > StackPanel > Button.outputLayoutMappingButton">
-    <Setter Property="Padding" Value="10,6" />
-    <Setter Property="MinHeight" Value="58" />
-  </Style>
-  <Style Selector="Border.outputLayoutMask">
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
-    <Setter Property="Opacity" Value="0.58" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
-  </Style>
-  <Style Selector="Border.outputLayoutRow:pointerover > Panel > Border.outputLayoutMask">
-    <Setter Property="Opacity" Value="0.15" />
-  </Style>
-  <Style Selector="StackPanel.outputLayoutFacts">
-    <Setter Property="Margin" Value="21,4,14,6" />
-  </Style>
-  <Style Selector="StackPanel.outputLayoutChildren">
-    <Setter Property="Margin" Value="8,8,8,10" />
-  </Style>
-  <Style Selector="Border.outputLayoutRow.active > Panel > StackPanel > Button.outputLayoutMappingButton Path.outputLayoutChevron">
-    <Setter Property="RenderTransform"><RotateTransform Angle="90" /></Setter>
-  </Style>
-  <Style Selector="Border.outputLayoutRow.inner > Panel > StackPanel > Button.outputLayoutMappingButton TextBlock.bodyEmphasisText">
-    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize14}" />
-  </Style>
-  <Style Selector="Border.outputLayoutRow.inner > Panel > StackPanel > Button.outputLayoutMappingButton TextBlock.captionText">
-    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
-  </Style>
-  <Style Selector="Border.outputLayoutMarker">
-    <Setter Property="Height" Value="30" />
-  </Style>
-  <Style Selector="Border.outputLayoutRow.inner > Panel > StackPanel > Button.outputLayoutMappingButton Border.outputLayoutMarker">
-    <Setter Property="Height" Value="34" />
-  </Style>
-  <Style Selector="Border.outputLayoutBlock:not(.active):pointerover">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcTextStrongBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
-  </Style>
-  <Style Selector="StackPanel.outputLayoutTechnicalBody">
-    <Setter Property="Margin" Value="21,0,14,6" />
   </Style>
 </Styles>

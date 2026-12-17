@@ -338,7 +338,7 @@ public sealed partial class CtrlRamWorkflowTests
             "Output range keeps bytes from the base firmware.",
             keptNf.CompactDetail);
         Assert.Contains("NF CtrlRAM", keptNf.AccessibleDetail, StringComparison.Ordinal);
-        Assert.NotEmpty(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Rows);
+        Assert.NotEmpty(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Nodes);
         Assert.Contains(viewModel.Replace.ReplaceCoverageGroups, group =>
             group.Items.Any(item => item.IsSelectedForWrite));
         (string SlotId, long MaximumLength)[] replacements =

@@ -21,10 +21,9 @@ def validate(tree, require):
         require(tree.invocations.get(run, {}).get("kind") == "vendor-footer", "Unknown vendor footer run")
         for route_id in capability["route-refs"]:
             require(route_id in routes, "Unknown vendor route " + route_id)
-            route = routes[route_id]
-            require(route["workflow"] == "standard-merge", "Vendor route must be Standard Merge")
-            for selection in route["selections"]:
-                plan = next(item for item in tree.rules[selection["rule"]]["plans"] if item["id"] == selection["plan"])
-                require(any(step.get("kind") == "integrity" and step.get("run") == run for step in plan.get("post", [])),
-                        "Vendor route is missing its footer step")
+        for combination in capability.get("verified-combinations", []):
+            require(any(routes[r]["ic"] == combination["ic"] and routes[r]["workflow"] == combination["workflow"]
+                        for r in capability["route-refs"]), "Unknown verified vendor combination")
+            require(set(combination["methods"]) <= {method["algorithm"] for method in methods},
+                    "Unknown verified vendor method")
     return len(capabilities)
