@@ -104,7 +104,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         CliCompositionServices cli = new(services.CompositionCapabilityExperience, services.SavedRuleAuthoring,
             services.StandardMergeAuthoring, services.AbMergeAuthoring, services.CtrlRamAuthoring,
             CreateConflictingCaptureAuthoring(host, workspace, conflict), services.CompositionOutputNaming,
-            services.CompositionExecution);
+            services.CompositionExecution, services.ReadVendorOptions);
         string[] deliveryOptions = bundle
             ? ["--bundle-parent", workspace.Root, "--bundle-name", "bundle"]
             : build ? ["--output", outputPath] : [];

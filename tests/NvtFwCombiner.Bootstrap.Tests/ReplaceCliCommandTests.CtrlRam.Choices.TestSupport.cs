@@ -39,7 +39,7 @@ public sealed partial class ReplaceCliCommandTests
         var execution = new CliChoiceRecordingExecution(host.CompositionExecution);
         var services = new CliCompositionServices(capabilities, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, authoring,
-            host.GeneralAuthoring, host.CompositionOutputNaming, execution);
+            host.GeneralAuthoring, host.CompositionOutputNaming, execution, host.ReadVendorOptions);
         using var output = new StringWriter();
         using var error = new StringWriter();
         int exit = await ReplaceCliCommandHandler.RunAsync(services, host.LocalFiles,
@@ -59,7 +59,7 @@ public sealed partial class ReplaceCliCommandTests
         var execution = new CliChoiceRecordingExecution(host.CompositionExecution);
         var services = new CliCompositionServices(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, authoring,
-            host.GeneralAuthoring, host.CompositionOutputNaming, execution);
+            host.GeneralAuthoring, host.CompositionOutputNaming, execution, host.ReadVendorOptions);
         (_, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
         byte[] reference = bytes["replace-base"];
         string referencePath = workspace.Write("base.bin", ab ? reference : reference[..0x40000]);
