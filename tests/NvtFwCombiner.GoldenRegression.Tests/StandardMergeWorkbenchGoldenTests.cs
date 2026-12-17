@@ -21,7 +21,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
     /// <summary>Verifies each Standard Merge golden case through its own byte-for-byte execution.</summary>
     [Theory]
     [MemberData(nameof(StandardMergeCases))]
-    public async Task WorkbenchBuildStandardMergeMatchesGoldenBytes(string ic, string caseId)
+    public async Task WorkbenchBuildStandardMergeMatchesGoldenBytes(string caseId, string ic)
     {
         string goldenRoot = CanonicalGoldenTestData.Root;
         using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
@@ -43,7 +43,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
         TheoryData<string, string> cases = [];
         foreach (JsonElement goldenCase in manifest.RootElement.GetProperty("cases").EnumerateArray())
         {
-            cases.Add(goldenCase.GetProperty("ic").GetString()!, goldenCase.GetProperty("caseId").GetString()!);
+            cases.Add(goldenCase.GetProperty("caseId").GetString()!, goldenCase.GetProperty("ic").GetString()!);
         }
 
         return cases;

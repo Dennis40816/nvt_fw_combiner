@@ -38,7 +38,7 @@ $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     sha256 = '9aac4156de1ca88f9af6f4b67751a451d848ef5e1f3384accf99c933bf64e055'
 }
 $ApprovedCanonicalGoldenAllowlistPath = Join-Path $PSScriptRoot '../testdata/golden/release-canonical-v1.json'
-$ApprovedCanonicalGoldenAllowlistSha256 = '3bf9c1befdfa6518acac60f6e77656868290a12cd0194aa632968460a49cd6bf'
+$ApprovedCanonicalGoldenAllowlistSha256 = 'dd02900f816d447e100879dcfa824d9ea6422b96eaea64bf08b7fc05dfdc8b1b'
 # Packages published up to 1.2.1 ship the earlier allowlist that still carries the private provenance in the package.
 $LegacyCanonicalGoldenAllowlistSha256 = '4496e7a6379e05877f0f372e5ec056938f6b279b2508400f96b52bb213219a87'
 $ApprovedPublicReferenceManifestPath = Join-Path $PSScriptRoot '../docs/references/confidential-references.json'
