@@ -138,10 +138,6 @@ NvtFwCombiner-vX.Y.Z-win-x64/
 ├─ NvtFwCombiner.exe
 ├─ launcher/
 │  └─ NvtFwCombiner.Launcher.exe
-├─ profiles/
-│  └─ built-in/
-│     └─ ctrlram-postbuild-v2/
-│        └─ flash-map.json
 ├─ external-tools/
 │  ├─ README.md
 │  ├─ crc-worker/
@@ -185,9 +181,9 @@ host compatibility script below pins the v1.2.1 verifier.
 
 No production source tree, editable source profile tree, Python runtime installation, .NET runtime installation, test projects, non-allowlisted private owner-handoff firmware, unmanifested firmware BINs, generated firmware outputs, PDBs, diagnostics, owner-handoff records, credentials, or Codex configuration is shipped. The reference payload retains exactly 25 Direct Goldens, three input-only evidence cases, and twelve source-closed fact-scoped aliases across Standard Merge, AB Merge, and CtrlRAM Replace under `reference/golden/` with a short, deterministic case-key mapping in its projection manifest. `release-canonical-v1.json` independently pins the canonical README and all 40 case manifests by exact-byte SHA-256, 177 logical artifact declarations, and 174 unique paths; the package projects 208 public canonical source paths and the same 164 raw canonical BINs, excluding seven provenance identities (one private payload and six empty markers). The exact NT51929 input-only admission contains two neutral-named 524288-byte raw BIN entries in the outer ZIP and never a nested archive, raw bypass, expected output, Direct-Golden relabel, parity/support claim, or runtime route. Eleven Direct Goldens use full-output comparison; fourteen preserve their reviewed allowed-byte-difference scope. The two NT51927 CtrlRAM cascade input-only cases and their three dependent aliases are included for manual input testing under the owner's 2026-09-10 approval. Their 16 input BINs have no independent expected output. Aliases require an explicitly selected same-workflow Direct Golden or input-only direct evidence source; alias chains, missing sources and ambiguous classifications are rejected. The selected CONFIG provenance bytes have `reference` role only and are never registered or executed as tools, processors, or commands. The confidential provenance identity retains its original size and SHA-256, with its private-held disposition in the public confidential-reference inventory and `storage: "private-reference"` in the release allowlist. The certified canonical case manifest retains its original bytes, size and SHA-256. Its physical payload is excluded from packaging. When `NVT_PRIVATE_ASSETS` is set, packaging verifies its private inventory bytes. The prepared change still requires owner review before release.
 
-From 1.3.0, the closed `builtInProfile` inventory contains only `profiles/built-in/ctrlram-postbuild-v2/flash-map.json`. The application embeds the CtrlRAM postbuild catalog from [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml`. Shipping reference evidence changes no declared stage, blocker, runtime eligibility, support, or parity claim. The packager rejects extra built-in files and any canonical or reference content outside the reviewed inventory.
+From 1.3.0, the executable embeds TP `flash-maps` and the [CtrlRAM postbuild declarations](../../profiles/ic-files/ic/nt51950.yaml) from the IC tree. Packages contain no loose catalogs or `builtInProfile` entries. Shipping reference evidence changes no declared stage, blocker, runtime eligibility, support, or parity claim. The packager rejects any canonical or reference content outside the reviewed inventory.
 
-The canonical capability policy ships at `docs/contracts/canonical-capability-policy-v1.json`; its `capabilityPolicy` role and approved SHA-256 must match the runtime loader. The retired standalone `publicationPolicy` payload is forbidden because publication and evidence bind each exact canonical route and expected capability fingerprint in that one policy. Shipped external executables are confined to `external-tools/`: the generated CRC Worker 0.1.0 payload and the owner-approved Legacy Combiner package. Packaging uses fixed allowlists, so repository-only packages such as `diff-nf-merge/1.0.0/`, untracked files, or extra files cannot enter a release package. Every shipped file under `profiles/built-in/`, `external-tools/`, `docs/contracts/`, and `reference/` is listed in both closed hash inventories.
+The canonical capability policy ships at `docs/contracts/canonical-capability-policy-v1.json`; its `capabilityPolicy` role and approved SHA-256 must match the runtime loader. The retired standalone `publicationPolicy` payload is forbidden because publication and evidence bind each exact canonical route and expected capability fingerprint in that one policy. Shipped external executables are confined to `external-tools/`: the generated CRC Worker 0.1.0 payload and the owner-approved Legacy Combiner package. Packaging uses fixed allowlists, so repository-only packages such as `diff-nf-merge/1.0.0/`, untracked files, or extra files cannot enter a release package. Every shipped file under `external-tools/`, `docs/contracts/`, and `reference/` is listed in both closed hash inventories.
 
 ## Embedded IC receipt during migration
 
@@ -207,14 +203,14 @@ repeats the comparison for 1.3.0 and later packages, even with `-SkipUiLaunch`.
 the candidate inventory and the published `NvtFwCombiner-v<version>-assets.sha256`.
 The ZIP's own `SHA256SUMS.txt` remains the payload/manifest inventory.
 The probe does not load the production catalog or write application state.
-All legacy profile, trust-index, prebuilt-pack, inventory and hash checks remain
-until the separately reviewed delete PR. This receipt does not switch production.
+Legacy profile, trust-index and prebuilt-pack checks apply to packages before 1.3.0.
 
 Frozen v1.2.0/v1.2.1 closed schemas under
 `tests/scripts/fixtures/release-manifest-compat/` cover both actual packager
 construction paths (schema 1.1 and 1.2), with tag, commit and raw SHA-256 in
-`sources.json`. From 1.3.0 the package ships `licenses/Nvt.Core/LICENSE`, which
-those schemas and installed 1.2.x verifiers reject; in-app update from 1.2.x to
+`sources.json`. From 1.3.0 the package ships `licenses/Nvt.Core/LICENSE` and
+omits materialized profiles. The frozen schemas reject the license and require
+at least one profile. In-app update from 1.2.x to
 1.3.0 is intentionally unsupported (owner decision, 2026-12-03). The host command
 below therefore rejects such a package:
 
@@ -239,7 +235,7 @@ or package smoke is claimed by the preparation lane.
 ## Implemented commands
 
 ```powershell
-./scripts/package.ps1 -Version 1.1.13 -Commit <exact-current-main-sha>
+./scripts/package.ps1 -Version 1.3.0 -Commit <exact-current-main-sha>
 ./scripts/package.ps1 -Version 0.0.0 -Commit 0000000000000000000000000000000000000000 -ExternalToolPolicyDryRun
 ```
 
@@ -270,7 +266,7 @@ units. Deeper custom extraction roots remain subject to the same 118-unit limit.
 
 For prebuilt packages, release smoke checks pack ranges and hashes against the
 packaged trust index, manifests, and document bytes. For 1.3.0 and later, smoke
-requires the flash map as the only built-in profile file. Once the closed hash
+rejects any loose built-in profile. Once the closed hash
 inventories pass, smoke runs the shipped `NvtFwCombiner.exe --profile-catalog-probe-v1` even
 with `-SkipUiLaunch`; only a successful, single-line probe result with
 `admissionSource=embedded-ic` (versions 1.3.0 and later) or `admissionSource=prebuilt`
@@ -291,7 +287,7 @@ inspection. This closes the race in which the invocation checkout or a tracked
 file changes after preflight but before a later package read.
 
 The second command above is the sole exception: the raw, exact `0.0.0` plus
-all-zero SHA sentinel runs only the deterministic external-tool/profile allowlist
+all-zero SHA sentinel runs only the deterministic package allowlist
 dry-run and cannot create a release package. Other dry-run version or commit
 values receive the same source-identity and private-snapshot checks as normal
 packaging.
@@ -300,8 +296,7 @@ The stable release path accepts stable SemVer only, restores the `win-x64`
 dependency graph, and cleans its publish state before building a compressed,
 self-contained composite ReadyToRun single-file Avalonia app with trimming
 disabled. Source package locks are restored even when restore, clean, or publish
-fails. The packager then copies the allowlisted flash map,
-builds the worker with PyInstaller
+fails. The packager then builds the worker with PyInstaller
 one-file mode, copies only the approved external-tool files and paths, copies the
 approved reference payload and manifest-declared golden fixture BINs, assembles
 a new empty directory, rejects paths outside the allowlist, writes the manifest
@@ -312,7 +307,7 @@ ReadyToRun precompiles managed methods to reduce cold JIT cost; it does not
 authorize trimming, a separate runtime dependency, or any firmware/profile
 semantic change.
 
-`-ExternalToolPolicyDryRun` retains its compatibility name but exercises all closed package policies without publishing application or worker binaries. It creates a GUID-scoped temporary source beneath the ambient temporary root, copies only the approved external-tool inputs into it, adds the negative probe there, runs the same approved-file copy and external-tool manifest-entry code used by normal packaging, and proves the probe is absent from staging and the persisted manifest without writing under the repository `external-tools/` directory. It stages only `flash-map.json` under the built-in profile root, runs the production allowlist, copy and manifest functions, and verifies that an extra file in the same directory is rejected. The same dry run copies the canonical capability policy only after its approved SHA-256 matches, proves the persisted manifest retains its exact path and `capabilityPolicy` role, and proves no retired `publicationPolicy` payload enters staging or the manifest. It resolves the exact hash-pinned `release-canonical-v1.json`, requires the canonical README exact-byte SHA-256 plus every selected case-manifest exact-byte SHA-256, disposition, alias source, artifact role/path/size/SHA-256, and physical byte to match the canonical inventory, enforces the 40/177/174 closure, and rejects unselected evidence, retired-IC, diagnostics, owner-handoff, CJK14/HackMD/archive/private/generated material, and unlisted content. It admits the selected direct input evidence only through the explicit three-way Direct-Golden/direct-input-evidence/alias branch: the NT51929 case's two neutral raw BINs and the two NT51927 cases' 16 input BINs are individually hash-pinned outer-ZIP entries, never nested archive content or a raw bypass. The deterministic `tests/scripts/test_release_package_policy.py` regression invokes this mode through the canonical verifier and proves release smoke rejects canonical capability-policy drift, Golden allowlist substitution, Golden artifact omission, executable-role provenance, retired publication policy, extra external tools, and incomplete materialized profiles.
+`-ExternalToolPolicyDryRun` retains its compatibility name but exercises all closed package policies without publishing application or worker binaries. It creates a GUID-scoped temporary source beneath the ambient temporary root, copies only the approved external-tool inputs into it, adds the negative probe there, runs the same approved-file copy and external-tool manifest-entry code used by normal packaging, and proves the probe is absent from staging and the persisted manifest without writing under the repository `external-tools/` directory. The same dry run copies the canonical capability policy only after its approved SHA-256 matches, proves the persisted manifest retains its exact path and `capabilityPolicy` role, and proves no retired `publicationPolicy` payload enters staging or the manifest. It resolves the exact hash-pinned `release-canonical-v1.json`, requires the canonical README exact-byte SHA-256 plus every selected case-manifest exact-byte SHA-256, disposition, alias source, artifact role/path/size/SHA-256, and physical byte to match the canonical inventory, enforces the 40/177/174 closure, and rejects unselected evidence, retired-IC, diagnostics, owner-handoff, CJK14/HackMD/archive/private/generated material, and unlisted content. It admits the selected direct input evidence only through the explicit three-way Direct-Golden/direct-input-evidence/alias branch: the NT51929 case's two neutral raw BINs and the two NT51927 cases' 16 input BINs are individually hash-pinned outer-ZIP entries, never nested archive content or a raw bypass. The deterministic `tests/scripts/test_release_package_policy.py` regression invokes this mode through the canonical verifier and proves release smoke rejects canonical capability-policy drift, Golden allowlist substitution, Golden artifact omission, executable-role provenance, retired publication policy, extra external tools, and incomplete historical profile inventories.
 
 From product version `1.1.8`, the closed external-tool inventory also includes
 `external-tools/legacy-combiner/1.14.0/vcruntime140.dll`: official Microsoft x64

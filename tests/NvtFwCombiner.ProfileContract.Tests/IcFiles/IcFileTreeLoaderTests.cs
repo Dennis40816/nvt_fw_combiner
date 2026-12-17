@@ -43,8 +43,8 @@ public sealed class IcFileTreeLoaderTests
     [Fact]
     public void UnknownNestedFieldFailsSchemaAdmission()
     {
-        IcFileSource[] sources = ReplaceOnce("rules/customized-merge.yaml", "fill: \"0x0\"",
-            "fill: \"0x0\"\n      unknown-nested-field: true");
+        IcFileSource[] sources = ReplaceOnce("rules/customized-merge.yaml", "fill: \"0xFF\"",
+            "fill: \"0xFF\"\n      unknown-nested-field: true");
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.UnknownField);
 

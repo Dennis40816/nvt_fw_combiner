@@ -125,7 +125,7 @@ Primary code and evidence identifiers (the latter resolve through the
 
 - [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml`
 - `src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs`
-- `profiles/built-in/ctrlram-postbuild-v2/flash-map.json`
+- `flash-maps` declarations in `profiles/ic-files/ic/`
 - `src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog*.cs`
 - `src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerPostbuildProcessor.cs`
 - `external-tools/legacy-combiner/1.14.0/Combiner.exe`

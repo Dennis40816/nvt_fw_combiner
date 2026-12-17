@@ -124,6 +124,7 @@ internal static partial class IcFileTreeLoader
             ics.Add(path, facts);
         }
 
+        BindFlashMaps(ics, documents, rules);
         return IcPublishedRouteAdmission.Bind(new IcRuleCatalog(ics.ToImmutable(), rules, invocations), documents);
     }
 

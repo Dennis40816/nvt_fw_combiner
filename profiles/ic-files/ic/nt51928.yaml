@@ -141,7 +141,7 @@ layouts:
     include:
       -
         file: "parts/nt51927.dp-code.yaml"
-        region-refs: ["dp-code"]
+        region-refs: ["dp-code", "initial-code-region", "dp-region"]
       -
         file: "parts/nt51927.tp-code.yaml"
         region-refs: ["tp-code"]
@@ -219,7 +219,7 @@ layouts:
     include:
       -
         file: "parts/nt51927.dp-code.yaml"
-        region-refs: ["dp-code"]
+        region-refs: ["dp-code", "initial-code-region", "dp-region"]
       -
         file: "parts/nt51927.tp-code.yaml"
         region-refs: ["tp-code"]
@@ -425,3 +425,152 @@ disclosure:
         route-id: "route-7-nt51928-14-standard-merge-13-selector-free-31-nt51928-dual-capacity-256k-512k"
         selection-id: "nt51928-standard-merge-gen-flash@nt51928-standard-merge-256k"
         summary-kind: "compiled"
+flash-maps:
+  -
+    members:
+      -
+        ic: "NT51917"
+        layout: "nt51927-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
+        base-shape-evidence: "Owner-declared NT51927 perfect-family alias plus canonical Standard Merge fixture shape."
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming. Owner confirmation: NT51917 follows NT51927."
+      -
+        ic: "NT51927"
+        layout: "nt51927-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming."
+      -
+        ic: "NT51928"
+        layout: "nt51928-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming. NT51928 non-NB follows NT51927. NT51928 NB is not covered."
+    overview-source: "51927 & 51928 (Not NB)"
+    base-shape-evidence: "Owner-approved canonical Standard Merge TP input and expected Flash output."
+    regions:
+      -
+        at:
+          space: "flash"
+          region: "nf-master"
+        display-name: "NF CtrlRAM (Master)"
+        artifact: "postbuild-nf-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "normal-master"
+        display-name: "Normal CtrlRAM (Master)"
+        artifact: "postbuild-normal-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "mp-master"
+        display-name: "MP CtrlRAM (Master)"
+        artifact: "postbuild-mp-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "vn-master"
+        display-name: "VN CtrlRAM (Master)"
+        artifact: "postbuild-vn-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "nf-slave-r"
+        display-name: "NF CtrlRAM (Slave R)"
+        visibility: "two-chip-and-above"
+        artifact: "postbuild-nf-ctrlram"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "normal-slave-r"
+        display-name: "Normal CtrlRAM (Slave R)"
+        visibility: "two-chip-and-above"
+        artifact: "postbuild-normal-ctrlram-r"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "mp-slave-r"
+        display-name: "MP CtrlRAM (Slave R)"
+        visibility: "two-chip-and-above"
+        artifact: "postbuild-mp-ctrlram-r"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "vn-slave-r"
+        display-name: "VN CtrlRAM (Slave R)"
+        visibility: "two-chip-and-above"
+        artifact: "postbuild-vn-ctrlram"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "nf-slave-l"
+        display-name: "NF CtrlRAM (Slave L)"
+        visibility: "three-chip-and-above"
+        artifact: "postbuild-nf-ctrlram"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "normal-slave-l"
+        display-name: "Normal CtrlRAM (Slave L)"
+        visibility: "three-chip-and-above"
+        artifact: "postbuild-normal-ctrlram-l"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "mp-slave-l"
+        display-name: "MP CtrlRAM (Slave L)"
+        visibility: "three-chip-and-above"
+        artifact: "postbuild-mp-ctrlram-l"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "vn-slave-l"
+        display-name: "VN CtrlRAM (Slave L)"
+        visibility: "three-chip-and-above"
+        artifact: "postbuild-vn-ctrlram"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "final-header-backup"
+        alias: "header-backup"
+        display-name: "FW Header Backup"
+        kind: "other"
+        tags: ["backup", "postbuild"]
+      -
+        at:
+          space: "flash"
+          region: "fw-config-backup-copy"
+        alias: "fw-config-reg-backup"
+        display-name: "FW Config/Reg Backup"
+        kind: "other"
+        tags: ["backup", "postbuild"]
+      -
+        layout: "nt51928-standard-merge-512k"
+        at:
+          space: "flash"
+          region: "unmapped-gap-before-dp"
+          offset: "0x6000"
+        alias: "customer-info"
+        display-name: "Customer information"
+        kind: "customer-info"
+        tags: ["preserve"]
+      -
+        layout: "nt51928-standard-merge-512k"
+        at:
+          space: "flash"
+          region: "dp-code"
+        alias: "dp-initial-code"
+        display-name: "DP Region (Initial Code)"
+        kind: "dp"
+      -
+        layout: "nt51928-standard-merge-512k"
+        at:
+          space: "flash"
+          region: "ldc-code"
+        alias: "dp-ldc-51928"
+        display-name: "DP Region (LDC) - NT51928 only"
+        kind: "dp"

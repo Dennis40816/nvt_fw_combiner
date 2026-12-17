@@ -150,6 +150,61 @@ def expected_tp_families(document):
     return document
 
 
+# Item 93 adds operation labels only; the frozen physical maps and rule contracts stay intact.
+# (file, fact-set) -> (Initial Code start, end, access, DP input space).
+DP_REGION_FACTS = {
+    ("nt51917.facts", "shared-regions-full-flash-unmapped-tail"): (0x3C000, 0x40000, "hidden", "flash"),
+    ("nt51917.facts", "shared-regions-and-fields-dpcmi"): (0x3C000, 0x40000, "whole", "dp-input"),
+    ("nt51923.facts", "shared-regions-dp-code"): (0x3E000, 0x40000, "hidden", "dp-input"),
+    ("nt51925.facts", "shared-regions-full-flash-dp-code"): (0x3E000, 0x40000, "hidden", "flash"),
+    ("nt51925.facts", "shared-regions-and-fields-dpcmi"): (0x3E000, 0x40000, "whole", "dp-input"),
+    ("nt51926.facts", "shared-regions-full-flash-dp-code"): (0x3E000, 0x40000, "hidden", "flash"),
+    ("nt51927.dp-code", None): (0x3C000, 0x40000, "whole", "dp-input"),
+    ("nt51927.facts", "shared-regions-full-flash-unmapped-tail"): (0x3C000, 0x40000, "hidden", "flash"),
+    ("nt51927.facts", "shared-regions-and-fields-dpcmi"): (0x3C000, 0x40000, "whole", "dp-input"),
+    ("nt51928.facts", "shared-regions-preserved-non-tp-tail"): (0x3C000, 0x40000, "hidden", "flash"),
+    ("nt51929.facts", "shared-regions-and-fields-nf-ctrlram"): (0, 0x6000, "hidden", "flash"),
+    ("nt51929.facts", "shared-regions-and-fields-dpcmi"): (0, 0x6000, "whole", "dp-input"),
+    ("nt51950.facts", "shared-regions-and-fields-gap-a120"): (0, 0xA000, "hidden", "flash"),
+    ("nt51950.facts", "shared-regions-and-fields-tp-svn"): (0, 0xA000, "hidden", None),
+    ("nt51951.facts", "shared-regions-and-fields-tp-svn"): (0, 0xA000, "hidden", None),
+    ("nt51951.facts", "shared-regions-and-fields-gap-a120"): (0, 0xA000, "hidden", "flash"),
+}
+
+
+def expect_dp_operation_regions(path, source):
+    """Apply the declared DP labels before frozen includes and copies expand."""
+    document = source.root.plain()
+    for row in document.get("fact-sets", document.get("layouts", [document])):
+        regions = row.get("regions", [])
+        bounds = DP_REGION_FACTS.get((document.get("part"), row.get("id")))
+        if path in ("ic/nt51923.yaml", "ic/nt51926.yaml") and "standard-merge" in row.get("id", ""):
+            bounds = (0x3E000, 0x40000, "whole", "dp-input")
+        if bounds is not None:
+            start, end, access, dp_space = bounds
+            regions.append({
+                "id": "initial-code-region", "space": "flash", "start": f"0x{start:X}", "end": f"0x{end:X}",
+                "kind": "code", "owner": "dp", "access": access, "origin": "operation",
+            })
+            if dp_space is not None:
+                regions.append({"id": "dp-region", "space": dp_space, "start": f"0x{start:X}",
+                                "end": f"0x{end:X}", "origin": "operation"})
+        if document.get("part") == "nt51950.facts" and row.get("id") == "shared-regions-full-flash-tail":
+            regions.append({"id": "initial-code-region-after-tp", "space": "flash", "start": "0x38000",
+                            "end": "0x3E000", "kind": "code", "owner": "dp", "access": "hidden", "origin": "operation"})
+        if path in ("ic/nt51950.yaml", "ic/nt51951.yaml") and "standard-merge" in row.get("id", ""):
+            container = next(region for region in regions if region["id"] == "dp-container")
+            regions.append({"id": "dp-region", "space": "dp-input", "start": "0x0",
+                            "end": container["end"], "origin": "operation"})
+            if path == "ic/nt51950.yaml" and row["id"] == "nt51950-standard-merge-256k":
+                regions.append({"id": "initial-code-region-after-tp", "space": "flash", "start": "0x38000",
+                                "end": "0x3E000", "kind": "code", "owner": "dp", "access": "explicit", "origin": "operation"})
+        for include in row.get("include", []):
+            if include["file"] == "parts/nt51927.dp-code.yaml":
+                include["region-refs"].extend(["initial-code-region", "dp-region"])
+    source.root = node_from(document, 1)
+
+
 def renamed(raw):
     for old, new in RENAMED:
         raw = raw.replace(old.encode(), new.encode())
@@ -167,8 +222,10 @@ def removal_only(current, frozen):
 
 
 def comparable(document):
-    """Reads embedded family JSON as data. Its content hash follows the JSON."""
+    """Reads embedded family JSON as data and drops sections newer than the base. A content hash follows its JSON."""
     document = copy.deepcopy(document)
+    # Flash-map display rows were added after the frozen base; check_flash_maps owns them.
+    document.pop("flash-maps", None)
     for family in document.get("metadata-families", []):
         family["document-json"] = json.loads(family["document-json"])
         del family["source-content-hash"]
@@ -261,6 +318,8 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
         frozen[path] = checker.YamlDocument(path, renamed(raw))
     for path in TP_REGION_PARTS:
         expect_tp_region_facts(path, frozen[path])
+    for path, source in frozen.items():
+        expect_dp_operation_regions(path, source)
     checker.expand_sources(frozen)
     frozen = {path: expected_tp_families(expected_standard_merge(path, document.root.plain()))
               for path, document in frozen.items()}
@@ -291,6 +350,18 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
                 selection["v2-plan-fingerprint"] = fill_pins[selection["v2-plan-fingerprint"]]
                 changed_pins += 1
     assert changed_pins == 11
+    # Customized Merge now defaults to FF; retain the frozen source and plan identities above.
+    customized = frozen["rules/customized-merge.yaml"]["plans"][0]["initial"]
+    assert customized["fill"] == "0x0"
+    customized["fill"] = "0xFF"
+    fill_setting = frozen["rules/customized-merge.yaml"]["plans"][0]["settings"][0]
+    assert fill_setting == {"id": "requested-fill-byte", "type": "fill-byte", "default": 0}
+    fill_setting["default"] = 255
+    for route in catalog_routes(frozen):
+        if route["workflow"] == "customized-merge":
+            selection = route["selections"][0]
+            assert selection["v2-plan-fingerprint"] == "e5510ab1d21bfe907a61451e38209406ecd41b7c64b4eeaa196999d6911858ca"
+            selection["v2-plan-fingerprint"] = "8d5bb3ab76255fc9229e3f32532bd49701a65ce36f865c2fcf444113e53a5e6d"
     # Item 55 appends the footer in the shared finishing step, so no Standard Merge plan keeps its own footer step.
     footer_plans = [plan for plan in standard["plans"] if plan["settings"]]
     assert len(footer_plans) == 6

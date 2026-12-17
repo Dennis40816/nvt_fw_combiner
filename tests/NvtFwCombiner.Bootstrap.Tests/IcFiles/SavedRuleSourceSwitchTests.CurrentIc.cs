@@ -29,7 +29,7 @@ public sealed partial class SavedRuleSourceSwitchTests
 
         string source = workspace.Write("source.bin", [0x31]);
         GeneralMergeDraftState retainedDraft = GeneralTestDraftFactory.CreateMergeDraft("4",
-            [GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("source-bin", source, "0", "1", "1")]);
+            [GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("source-bin", source, "0", "1", "1")], "0x00");
         GeneralAuthoringSessionPreparation preparation = await GeneralWorkflowTestSupport.PrepareGeneralMergeAsync(
             new CanonicalTestContext(fixture.Production), "NT51950", retainedDraft, TestContext.Current.CancellationToken);
         Assert.True(preparation.Succeeded, string.Join(";", preparation.Issues));

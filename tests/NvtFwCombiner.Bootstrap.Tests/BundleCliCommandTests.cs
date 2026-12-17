@@ -645,7 +645,7 @@ public sealed partial class BundleCliCommandTests
         ];
         string outputName = artifacts[0].GetProperty("DeliveredFileName").GetString()!;
         Assert.Equal(
-            [0, 0x10, 0x11, 0],
+            [0xFF, 0x10, 0x11, 0xFF],
             await File.ReadAllBytesAsync(
                 Path.Combine(bundleDirectory, outputName),
                 TestContext.Current.CancellationToken));

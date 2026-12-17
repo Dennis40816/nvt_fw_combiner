@@ -126,14 +126,18 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
             Assert.Equal(frozen.Layout, selected.Layout.Id);
             Assert.Equal(frozen.Plan, selected.Plan.Id);
             string? originalFingerprint = declaration.V2PlanFingerprint;
-            if (route.Publication.Axes.WorkflowId == ExperienceIds.StandardMerge &&
-                route.Publication.Axes.IcId is not ("NT51950" or "NT51951"))
+            bool general = route.Publication.Axes.WorkflowId == ExperienceIds.GeneralMerge;
+            if (general || (route.Publication.Axes.WorkflowId == ExperienceIds.StandardMerge &&
+                route.Publication.Axes.IcId is not ("NT51950" or "NT51951")))
             {
-                IcRuleCompileRequest request = IcBuiltInFirmwarePublication.StaticCompileRequest(selected);
+                IcRuleCompileRequest request = general
+                    ? new IcRuleCompileRequest([new IcResolvedInput("source-1", "source", 2)],
+                        [IcRuleRouteComparisonTests.GeneralMapping(ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 2))], [])
+                    : IcBuiltInFirmwarePublication.StaticCompileRequest(selected);
                 HashSet<string> active = IcContractProjector.ProjectActiveInputSlotIds(selected, selected.Contract!);
                 request = request with
                 {
-                    Inputs = [.. request.Inputs.Where(input => selected.Contract!.Bindings.Any(binding =>
+                    Inputs = general ? request.Inputs : [.. request.Inputs.Where(input => selected.Contract!.Bindings.Any(binding =>
                         binding.SourceInput == input.SlotId && active.Contains(binding.Definition.SlotId)))],
                 };
                 CompositionPlan current = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(

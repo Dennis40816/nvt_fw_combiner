@@ -1,19 +1,21 @@
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.Composition;
+using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.FlashMaps;
 
-/// <summary>Hash-pinned TP flash-map facts normalized from TP Overview and owner-approved base shapes.</summary>
+/// <summary>Embedded TP flash-map facts normalized from TP Overview and owner-approved base shapes.</summary>
 internal static partial class BuiltInTpFlashMapCatalog
 {
-    internal static Catalog ShippedCatalog { get; } = CreateShippedCatalog();
+    internal static Catalog ShippedCatalog { get; } =
+        IcDocument.Value(Project(IcBuiltInFirmwareSource.Instance));
 
-    private static Catalog CreateShippedCatalog()
-    {
-        LoadedCatalog loaded = LoadShippedCatalog();
-        return new Catalog(loaded.Profiles, loaded.PendingMaps);
-    }
+    /// <summary>
+    /// Declares that an IC has no map from a Common FW version on, so no earlier slot may be used there.
+    /// </summary>
+    internal sealed record PendingTpFlashMap(string IcId, LegacyCombinerCommonFwVersion FromCommonFwVersion, string Reason);
 
     /// <summary>Supported IC ids in stable order.</summary>
     internal static IReadOnlyList<string> IcIds { get; } = ShippedCatalog.IcIds;

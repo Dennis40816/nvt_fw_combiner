@@ -25,7 +25,7 @@ internal sealed partial class ShellTextResources
     public string OutputLengthLabel => Get(nameof(OutputLengthLabel));
     public string OutputLengthPlaceholder { get; } = "0x...";
     public string OutputFillByteLabel => Get(nameof(OutputFillByteLabel));
-    public string OutputFillBytePlaceholder { get; } = "0x00";
+    public string OutputFillBytePlaceholder { get; } = "0xFF";
     public string BrowseLabel => Get(nameof(BrowseLabel));
     public string ClearFirmwareSelectionLabel => Get(nameof(ClearFirmwareSelectionLabel));
     public string RequiredLabel => Get(nameof(RequiredLabel));

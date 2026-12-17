@@ -11,7 +11,8 @@ installed admission and requires a separate compatibility decision.
 
 From 1.3.0 the package ships the Core component license as
 `licenses/Nvt.Core/LICENSE` with role `license`. This is the only nested license
-path the schema admits. Installed 1.2.x verifiers reject it, so they cannot take
+path the schema admits. Installed 1.2.x verifiers reject it and require a
+materialized profile, so they cannot take
 1.3.0 through in-app update (owner decision, 2026-12-03).
 The packager independently regenerates the receipt from reviewed sources,
 compares it with the built executable's admitted capture, then checks the
@@ -41,8 +42,8 @@ Rules:
 - JSON Schema Draft 2020-12.
 - UTF-8, deterministic property order, no unknown properties.
 - SHA-256 is lowercase 64-character hex.
-- Package paths are relative package paths. Root self-contained application/runtime files use role `application`; approved external tool payloads live under `external-tools/`; built-in materialized profiles live under `profiles/built-in/`; the canonical capability policy has its one exact `docs/contracts/canonical-capability-policy-v1.json` path; human-review evidence and owner-approved golden fixtures live under `reference/`.
-- The manifest lists every shipped package file except itself and `SHA256SUMS.txt`. The 1.3.0 packager also ships `licenses/Nvt.Core/LICENSE`; the schema admits it but does not require it, so installed older versions stay verifiable. It requires `NvtFwCombiner.exe`, the three root legal/readme files, the CRC Worker at `external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe`, the canonical capability policy, and at least one built-in profile. No runtime adapter may maintain a smaller handwritten role/path allowlist.
+- Package paths are relative package paths. Root self-contained application/runtime files use role `application`; approved external tool payloads live under `external-tools/`; the canonical capability policy has its one exact `docs/contracts/canonical-capability-policy-v1.json` path; human-review evidence and owner-approved golden fixtures live under `reference/`.
+- The manifest lists every shipped package file except itself and `SHA256SUMS.txt`. The 1.3.0 packager also ships `licenses/Nvt.Core/LICENSE`; the schema admits it but does not require it, so installed older versions stay verifiable. It requires `NvtFwCombiner.exe`, the three root legal/readme files, the CRC Worker at `external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe`, and the canonical capability policy. The schema retains the `builtInProfile` role under `profiles/built-in/` for older packages. From 1.3.0 the executable embeds the IC tree, and release smoke rejects any loose profile entry. No runtime adapter may maintain a smaller handwritten role/path allowlist.
 - `SHA256SUMS.txt` is the one canonical auxiliary inventory. It is strict UTF-8 without BOM and contains exactly one lowercase SHA-256 line for every manifest-listed file plus `RELEASE-MANIFEST.json`; it does not list itself. Missing, duplicate, malformed, mismatched, or extra lines fail package admission.
 - Owner-approved golden firmware fixtures use role `goldenFixture`; non-BIN reference evidence uses role `reference`. `goldenFixture` is a manifest storage role only: it does not classify a Direct Golden, input-only evidence, parity, support, or runtime semantics.
 - The v1.1.2 stable snapshot includes only the exact hash-pinned `release-canonical-v1.json` schema `1.1` selection: 25 Direct Goldens, one owner-certified NT51929 input-only evidence case, and nine aliases. Its two neutral-named raw BIN observations are ordinary outer-ZIP entries, individually hashed in this manifest, SBOM, provenance, and checksum inventory; they are never nested ZIP/7z content or a raw-file bypass.

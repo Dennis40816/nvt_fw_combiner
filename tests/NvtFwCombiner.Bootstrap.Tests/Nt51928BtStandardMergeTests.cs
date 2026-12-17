@@ -76,21 +76,22 @@ public sealed class Nt51928BtStandardMergeTests
         Assert.True(refusal is not null || result is { Succeeded: false });
     }
 
-    /// <summary>A DP byte inside the TP range must be blank; the shared exclusive merge refuses a conflict.</summary>
+    /// <summary>The TP range replaces whatever the DP image holds there, a blank TP byte included.</summary>
     [Theory]
     [InlineData(TpOverlayStart)]
     [InlineData(TpOverlayEndExclusive - 1)]
-    public async Task NonBlankDpByteInsideTheTpRangeIsRefused(int offset)
+    public async Task TpReplacesDpBytesInsideTheTpRange(int offset)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("nt51928bt-standard-merge-conflict");
+        using TempWorkspace workspace = TempWorkspace.Create("nt51928bt-standard-merge-replace");
         byte[] dp = Dp(FlashLength);
         byte[] tp = Tp(TpOverlayEndExclusive);
-        dp[offset] = (byte)(tp[offset] ^ 0x01);
+        tp[offset] = 0xFF;
+        dp[offset] = 0x42;
 
         CompositionRunResult result = await RunAsync(workspace, dp, tp);
 
-        Assert.False(result.Succeeded);
-        Assert.Contains("execution.exclusive-merge.overlap", CompositionRunReportJson.Serialize(result), StringComparison.Ordinal);
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.Equal(0xFF, result.OutputBytes.Span[offset]);
     }
 
     /// <summary>Every route is an unverified candidate and no other NT51928BT workflow is published.</summary>

@@ -29,14 +29,15 @@ public sealed class IcSavedRuleParentAdmissionTests(BuiltInFirmwareSourceFixture
         Assert.Equal(expected, inspected.Identity!.Parent);
     }
 
-    /// <summary>The v2 admission defaults an omitted fill byte to zero and preserves an explicit byte.</summary>
+    /// <summary>The v2 admission defaults an omitted fill byte to FF and preserves an explicit byte.</summary>
     [Theory]
-    [InlineData(true, (byte)0x00)]
+    [InlineData(true, (byte)0xFF)]
+    [InlineData(false, (byte)0x00)]
     [InlineData(false, (byte)0xA5)]
     public void GeneralMergeDraftPreservesFillByte(bool omitFill, byte expected)
     {
         JsonObject rule = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
-            SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject(fillByte: 0xA5), fixture.Ic);
+            SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject(fillByte: expected), fixture.Ic);
         if (omitFill)
         {
             Assert.True(rule["imageInitialization"]!.AsObject().Remove("fillByte"));

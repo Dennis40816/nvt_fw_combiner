@@ -58,7 +58,7 @@ CAPABILITY_POLICY_RELATIVE_PATH = Path(
 )
 CAPABILITY_POLICY_ROLE = "capabilityPolicy"
 CAPABILITY_POLICY_SHA256 = (
-    "2df90d4a915cf6973e96938326ac21cac4c70896b40852661288e75127ebc3c1"
+    "82f36aa94a08ba01e8cad53b157b4703d7c67d226475cbd4f67fef41f8de83b9"
 )
 RUNTIME_CAPABILITY_POLICY = (
     ROOT
@@ -77,9 +77,6 @@ APPROVED_EXTERNAL_TOOL_PATHS = (
 )
 HISTORICAL_EXTERNAL_TOOL_PATHS = tuple(
     path for path in APPROVED_EXTERNAL_TOOL_PATHS if not path.endswith("/vcruntime140.dll")
-)
-APPROVED_RUNTIME_CATALOG_PATHS = (
-    "profiles/built-in/ctrlram-postbuild-v2/flash-map.json",
 )
 RETIRED_PRODUCTION_IC_IDS = ("NT51920", "NT51930", "NT51931")
 POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
@@ -1998,7 +1995,7 @@ finally {
     @unittest.skipUnless(
         POWERSHELL, "PowerShell is required for Windows release-policy tests"
     )
-    def test_packager_dry_run_enforces_external_tool_and_profile_allowlists(
+    def test_packager_dry_run_enforces_external_tool_and_capability_policy_allowlists(
         self,
     ) -> None:
         result = self.run_packager_dry_run_with_repository_watcher()
@@ -2008,15 +2005,7 @@ finally {
             "probe excluded from staging and manifest",
             result.stdout,
         )
-        self.assertIn(
-            "exact approved inventory included and unexpected file rejected",
-            result.stdout,
-        )
         self.assertIn("Package relative-path budget passed: at most 140 UTF-16 code units.", result.stdout)
-        self.assertIn(
-            "Runtime catalog package policy dry-run passed: approved files included and unexpected file rejected",
-            result.stdout,
-        )
         self.assertIn(
             "Retired support publication policy package dry-run passed: no parallel publicationPolicy payload entered staging or manifest",
             result.stdout,
@@ -4787,12 +4776,6 @@ finally {
                 manifest_entries.append(
                     self.manifest_entry(destination, package_root, "externalTool")
                 )
-            profile_paths = list(self.stage_runtime_catalogs(package_root))
-            manifest_entries.extend(
-                self.manifest_entry(path, package_root, "builtInProfile")
-                for path in profile_paths
-            )
-
             allowlist_source = resolve_testdata_root() / "golden/release-canonical-v1.json"
             allowlist_payload = allowlist_source.read_bytes()
             allowlist = json.loads(allowlist_payload.decode("utf-8"))
@@ -4935,16 +4918,6 @@ finally {
                 encoding="utf-8",
             )
             return self.run_powershell(driver, str(package_root))
-
-    def stage_runtime_catalogs(self, package_root: Path) -> tuple[Path, ...]:
-        staged = []
-        for relative in APPROVED_RUNTIME_CATALOG_PATHS:
-            source = ROOT / relative
-            target = package_root / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(source.read_bytes())
-            staged.append(target)
-        return tuple(staged)
 
     @staticmethod
     def manifest_entry(path: Path, package_root: Path, role: str) -> dict[str, object]:

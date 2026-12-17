@@ -530,6 +530,21 @@ fact-sets:
         access: "hidden"
         origin: "map"
         write-constraint: "explicit-range"
+      -
+        id: "initial-code-region"
+        space: "flash"
+        start: "0x0"
+        end: "0x6000"
+        kind: "code"
+        owner: "dp"
+        access: "hidden"
+        origin: "operation"
+      -
+        id: "dp-region"
+        space: "flash"
+        start: "0x0"
+        end: "0x6000"
+        origin: "operation"
     fields:
       -
         id: "tp-svn-header-copy"
@@ -952,6 +967,21 @@ fact-sets:
       -
         id: "slice-steps-copy-dp-to-output-image"
         space: "output-image"
+        start: "0x0"
+        end: "0x6000"
+        origin: "operation"
+      -
+        id: "initial-code-region"
+        space: "flash"
+        start: "0x0"
+        end: "0x6000"
+        kind: "code"
+        owner: "dp"
+        access: "whole"
+        origin: "operation"
+      -
+        id: "dp-region"
+        space: "dp-input"
         start: "0x0"
         end: "0x6000"
         origin: "operation"

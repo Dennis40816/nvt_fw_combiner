@@ -682,3 +682,167 @@ disclosure:
         route-id: "route-7-nt51925-14-standard-merge-13-selector-free-22-nt51925-common-fw-256k"
         selection-id: "nt51925-standard-merge-gen-flash@nt51925-standard-merge-256k"
         summary-kind: "declaration"
+flash-maps:
+  -
+    members:
+      -
+        ic: "NT51925"
+        layout: "nt51925-ctrlram-fw141-cascade-full-flash-256k-ctrlram-replace"
+    overview-source: "The owner's postbuild flow"
+    base-shape-evidence: "The owner's postbuild flow is the authority. Common FW 1.x cascade: postbuild plus two real BINs agree (owner-reported); Common FW 1.x single: postbuild only, no real BIN. The single-chip .data position is unknown. Candidate execution remains blocked; no support, approval or Golden claim."
+    version-binding: "nt51925-ctrlram-replace-fw141-runtime-cascade@nt51925-ctrlram-fw141-cascade-full-flash-256k"
+    use-declared-region-ranges: true
+    regions:
+      -
+        at:
+          space: "flash"
+          region: "normal-ctrlram"
+        display-name: "Normal CtrlRAM"
+        artifact: "postbuild-normal-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "mp-ctrlram"
+        display-name: "MP CtrlRAM"
+        artifact: "postbuild-mp-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "normal-slave-ctrlram"
+        display-name: "Normal CtrlRAM_S"
+        visibility: "multi-chip-only"
+        artifact: "postbuild-normal-ctrlram-s"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "mp-slave-ctrlram"
+        display-name: "MP CtrlRAM_S"
+        visibility: "multi-chip-only"
+        tags: ["slave"]
+      -
+        layout: "nt51925-ctrlram-fw141-single-tp-work-192k"
+        at:
+          space: "flash"
+          region: "vn-ctrlram-fw141"
+        alias: "vn-single"
+        display-name: "VN CtrlRAM"
+        visibility: "single-chip-only"
+        artifact: "postbuild-vn-ctrlram"
+      -
+        layout: "nt51925-ctrlram-fw141-single-tp-work-192k"
+        at:
+          space: "flash"
+          region: "nf-ctrlram"
+        alias: "nf-single"
+        display-name: "NF CtrlRAM"
+        visibility: "single-chip-only"
+        artifact: "postbuild-nf-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "vn-ctrlram-fw141"
+        display-name: "VN CtrlRAM"
+        visibility: "multi-chip-only"
+        artifact: "postbuild-vn-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "nf-ctrlram"
+        display-name: "NF CtrlRAM"
+        visibility: "multi-chip-only"
+        artifact: "postbuild-nf-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "fw-config-backup"
+        display-name: "FW Config and Reg Backup"
+        kind: "other"
+        tags: ["backup", "postbuild"]
+      -
+        at:
+          space: "flash"
+          region: "full-flash-customer-info"
+        alias: "customer-info"
+        display-name: "Customer information"
+        kind: "customer-info"
+        tags: ["preserve"]
+      -
+        at:
+          space: "flash"
+          region: "full-flash-dp-code"
+        alias: "dp"
+        display-name: "DP Region"
+        kind: "dp"
+  -
+    members:
+      -
+        ic: "NT51925"
+        layout: "nt51925-ctrlram-fw200-cascade-full-flash-256k-ctrlram-replace"
+    overview-source: "The owner's postbuild flow"
+    base-shape-evidence: "The owner's postbuild flow is the authority. Common FW 2.0.0 cascade: postbuild plus three real BINs agree (owner-reported); Common FW 2.0.0 single: postbuild only, no real BIN, and differs only by omitting DIFF. Full DIFF use in a two-chip cascade and the gaps before/after Header Copy remain unknown. Candidate execution remains blocked; no support, approval or Golden claim."
+    version-binding: "nt51925-ctrlram-replace-fw200-runtime-cascade@nt51925-ctrlram-fw200-cascade-full-flash-256k"
+    use-declared-region-ranges: true
+    regions:
+      -
+        at:
+          space: "flash"
+          region: "normal-ctrlram"
+        display-name: "Normal CtrlRAM"
+        artifact: "postbuild-normal-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "mp-ctrlram"
+        display-name: "MP CtrlRAM"
+        artifact: "postbuild-mp-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "diff-ctrlram"
+        display-name: "DIFF CtrlRAM"
+        visibility: "multi-chip-only"
+        artifact: "postbuild-diffdlm"
+        tags: ["diff"]
+      -
+        at:
+          space: "flash"
+          region: "vn-ctrlram-fw200"
+        display-name: "VN CtrlRAM"
+        artifact: "postbuild-vn-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "nf-ctrlram"
+        display-name: "NF CtrlRAM"
+        artifact: "postbuild-nf-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "header-copy"
+        alias: "header-backup"
+        display-name: "FW Header Copy"
+        kind: "other"
+        tags: ["backup", "postbuild"]
+      -
+        at:
+          space: "flash"
+          region: "fw-config-backup"
+        display-name: "FW Config and Reg Backup"
+        kind: "other"
+        tags: ["backup", "postbuild"]
+      -
+        at:
+          space: "flash"
+          region: "full-flash-customer-info"
+        alias: "customer-info"
+        display-name: "Customer information"
+        kind: "customer-info"
+        tags: ["preserve"]
+      -
+        at:
+          space: "flash"
+          region: "full-flash-dp-code"
+        alias: "dp"
+        display-name: "DP Region"
+        kind: "dp"

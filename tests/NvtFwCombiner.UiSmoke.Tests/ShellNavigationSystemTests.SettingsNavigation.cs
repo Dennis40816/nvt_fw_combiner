@@ -27,7 +27,7 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.NotEmpty(viewModel.WorkflowSession.NumberSelectionChoices);
         Assert.NotEmpty(viewModel.Merge.GeneralMergeOutputLength);
-        Assert.NotEmpty(viewModel.Merge.GeneralMergeOutputFillByte);
+        Assert.Equal("0xFF", viewModel.Merge.GeneralMergeOutputFillByte);
         Assert.NotEmpty(viewModel.Merge.MergeSlots);
         _ = Assert.Single(viewModel.Merge.GeneralMergeMappings);
     }

@@ -241,10 +241,6 @@ $ApprovedExternalToolPackagePaths = @(
     'external-tools/legacy-combiner/1.14.0/vcruntime140.dll'
 ) | Sort-Object
 
-$ApprovedRuntimeCatalogPackagePaths = @(
-    'profiles/built-in/ctrlram-postbuild-v2/flash-map.json'
-)
-$ApprovedRuntimeCatalogDirectories = @('ctrlram-postbuild-v2')
 # Temporary ceiling. Owner decision 2026-12-09 14:22 (quoted in the pull request):
 # allow composite ReadyToRun up to 100 MB, and return to 80 MB after all
 # refactoring is done. Restore to 80000000 here and in
@@ -256,7 +252,7 @@ $MaximumPackageBytes = 134217728
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'
     role = 'capabilityPolicy'
-    sha256 = '2df90d4a915cf6973e96938326ac21cac4c70896b40852661288e75127ebc3c1'
+    sha256 = '82f36aa94a08ba01e8cad53b157b4703d7c67d226475cbd4f67fef41f8de83b9'
 }
 
 $ApprovedCanonicalCapabilityPolicyPackagePath =
@@ -344,44 +340,6 @@ function Get-ExternalToolManifestEntries {
     )
 }
 
-function Get-BuiltInProfilePackagePaths {
-    param([Parameter(Mandatory = $true)][string]$PublishedRoot)
-
-    $BuiltInRoot = Join-Path $PublishedRoot 'profiles/built-in'
-    if (-not (Test-Path -LiteralPath $BuiltInRoot -PathType Container)) {
-        throw "Published application has no built-in runtime catalog root at $BuiltInRoot"
-    }
-    $PublishedDirectories = @(Get-ChildItem -LiteralPath $BuiltInRoot -Directory | ForEach-Object Name | Sort-Object)
-    if (Compare-Object -ReferenceObject $ApprovedRuntimeCatalogDirectories -DifferenceObject $PublishedDirectories) {
-        throw 'Published built-in profile directories differ from the runtime-catalog allowlist.'
-    }
-    $ActualRuntimeCatalogPaths = @(
-        Get-ChildItem -LiteralPath $BuiltInRoot -File -Recurse |
-            ForEach-Object { [IO.Path]::GetRelativePath($PublishedRoot, $_.FullName).Replace('\', '/') } |
-            Sort-Object
-    )
-    if (Compare-Object -ReferenceObject $ApprovedRuntimeCatalogPackagePaths -DifferenceObject $ActualRuntimeCatalogPaths) {
-        throw 'Published runtime catalog files differ from the approved allowlist.'
-    }
-    return $ApprovedRuntimeCatalogPackagePaths
-}
-
-function Copy-BuiltInProfilePackageFiles {
-    param(
-        [Parameter(Mandatory = $true)][string]$PublishedRoot,
-        [Parameter(Mandatory = $true)][string]$DestinationRoot
-    )
-
-    $PackagePaths = @(Get-BuiltInProfilePackagePaths -PublishedRoot $PublishedRoot)
-    foreach ($PackagePath in $PackagePaths) {
-        Copy-PackageFileFromRoot `
-            -SourceRoot $PublishedRoot `
-            -RelativePath $PackagePath `
-            -DestinationRoot $DestinationRoot
-    }
-    return $PackagePaths
-}
-
 function Copy-CanonicalCapabilityPolicyPackageFile {
     param(
         [Parameter(Mandatory = $true)][string]$PublishedRoot,
@@ -423,37 +381,6 @@ function Get-CanonicalCapabilityPolicyManifestEntry {
         sha256 = [string]$Contract.sha256
         role = [string]$Contract.role
     }
-}
-
-function Get-BuiltInProfileManifestEntries {
-    param(
-        [Parameter(Mandatory = $true)][string]$PackageRoot,
-        [Parameter(Mandatory = $true)][string[]]$PackagePaths
-    )
-
-    return @(
-        $PackagePaths | Sort-Object | ForEach-Object {
-            $Path = Join-Path $PackageRoot $_.Replace('/', [IO.Path]::DirectorySeparatorChar)
-            [ordered]@{
-                path = $_
-                size = (Get-Item -LiteralPath $Path).Length
-                sha256 = (Get-LowerSha256 -Path $Path)
-                role = 'builtInProfile'
-            }
-        }
-    )
-}
-
-function New-BuiltInProfilePolicyDryRunFixture {
-    param([Parameter(Mandatory = $true)][string]$PublishedRoot)
-
-    foreach ($RuntimeCatalogPath in $ApprovedRuntimeCatalogPackagePaths) {
-        Copy-PackageFileFromRoot `
-            -SourceRoot $RepoRoot `
-            -RelativePath $RuntimeCatalogPath `
-            -DestinationRoot $PublishedRoot
-    }
-
 }
 
 function Invoke-ExternalToolPolicyDryRun {
@@ -510,30 +437,10 @@ function Invoke-ExternalToolPolicyDryRun {
         finally { [IO.File]::WriteAllBytes($PackagedRuntime, $RuntimeBytes) }
         if (-not $Rejected) { throw 'Combiner runtime substitution entered manifest generation.' }
         Write-Host 'Combiner runtime policy dry-run passed: missing and tampered source rejected; manifest substitution rejected.'
-        New-BuiltInProfilePolicyDryRunFixture -PublishedRoot $DryRunPublishedRoot
         Copy-PackageFileFromRoot `
             -SourceRoot $RepoRoot `
             -RelativePath $ApprovedCanonicalCapabilityPolicyPackagePath `
             -DestinationRoot $DryRunPublishedRoot
-        $DryRunProfilePaths = @(Copy-BuiltInProfilePackageFiles `
-            -PublishedRoot $DryRunPublishedRoot `
-            -DestinationRoot $DryRunPackageRoot)
-        $DryRunProfileEntries = @(Get-BuiltInProfileManifestEntries `
-            -PackageRoot $DryRunPackageRoot `
-            -PackagePaths $DryRunProfilePaths)
-        if ($DryRunProfileEntries.Count -eq 0 -or
-            @($DryRunProfileEntries | Where-Object { $_.role -ne 'builtInProfile' }).Count -ne 0) {
-            throw 'Built-in profile policy dry-run did not produce role-pinned manifest entries.'
-        }
-        $DryRunRuntimeCatalogPaths = @(
-            $DryRunProfileEntries |
-                Where-Object { $_.path -in $ApprovedRuntimeCatalogPackagePaths } |
-                ForEach-Object path |
-                Sort-Object
-        )
-        if (Compare-Object -ReferenceObject $ApprovedRuntimeCatalogPackagePaths -DifferenceObject $DryRunRuntimeCatalogPaths) {
-            throw 'Runtime catalog policy dry-run did not produce the approved manifest entries.'
-        }
         Copy-CanonicalCapabilityPolicyPackageFile `
             -PublishedRoot $DryRunPublishedRoot `
             -DestinationRoot $DryRunPackageRoot
@@ -544,7 +451,6 @@ function Invoke-ExternalToolPolicyDryRun {
         [ordered]@{
             files =
                 @($DryRunEntries) +
-                @($DryRunProfileEntries) +
                 @($DryRunCapabilityPolicyEntry)
         } |
             ConvertTo-Json -Depth 4 |
@@ -578,22 +484,6 @@ function Invoke-ExternalToolPolicyDryRun {
             $PersistedCapabilityPolicyEntries[0].sha256 -ne
                 $ApprovedCanonicalCapabilityPolicyPackageContract.sha256) {
             throw 'Persisted release manifest does not pin the approved canonical capability policy.'
-        }
-
-        $UnexpectedRuntimeCatalogPath = Join-Path $DryRunPublishedRoot 'profiles/built-in/ctrlram-postbuild-v2/unexpected.json'
-        '{}' | Set-Content -LiteralPath $UnexpectedRuntimeCatalogPath -Encoding ascii
-        $UnexpectedRuntimeCatalogRejected = $false
-        try {
-            Get-BuiltInProfilePackagePaths -PublishedRoot $DryRunPublishedRoot | Out-Null
-        }
-        catch {
-            if ($_.Exception.Message -notlike '*runtime catalog files differ from the approved allowlist*') {
-                throw
-            }
-            $UnexpectedRuntimeCatalogRejected = $true
-        }
-        if (-not $UnexpectedRuntimeCatalogRejected) {
-            throw 'Unexpected runtime catalog file was not rejected by the package allowlist.'
         }
 
         $GoldenPaths = @(Get-DeclaredCanonicalGoldenPaths)
@@ -854,8 +744,6 @@ function Invoke-ExternalToolPolicyDryRun {
         )
         Write-Host 'Package relative-path budget passed: at most 140 UTF-16 code units.'
         Write-Host 'External-tool package policy dry-run passed: probe excluded from staging and manifest.'
-        Write-Host 'Built-in runtime catalog package policy dry-run passed: exact approved inventory included and unexpected file rejected.'
-        Write-Host 'Runtime catalog package policy dry-run passed: approved files included and unexpected file rejected.'
         Write-Host 'Retired support publication policy package dry-run passed: no parallel publicationPolicy payload entered staging or manifest.'
         Write-Host 'Canonical golden package policy dry-run passed: 25 direct Goldens, three owner-certified input-only evidence cases, twelve self-contained aliases, 177 declarations, 167 public artifact paths, and seven excluded provenance references selected.'
         Write-Host 'Canonical golden package policy identity, direct/input/alias drift, retired-IC, and strict-type rejection passed.'
@@ -1319,9 +1207,6 @@ if ($IncludeManagedLauncher) {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $LauncherExe) | Out-Null
     Copy-Item -LiteralPath $PublishedLauncher -Destination $LauncherExe
 }
-$BuiltInProfilePackagePaths = @(Copy-BuiltInProfilePackageFiles `
-    -PublishedRoot $AppPublish `
-    -DestinationRoot $PackageRoot)
 Copy-CanonicalCapabilityPolicyPackageFile `
     -PublishedRoot $AppPublish `
     -DestinationRoot $PackageRoot
@@ -1420,7 +1305,7 @@ Contents:
 - NvtFwCombiner.exe: self-contained Windows x64 desktop application
 - launcher/NvtFwCombiner.Launcher.exe: release-coupled managed launcher (stable packages only)
 - external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe: constrained external checksum/header worker
-- profiles/built-in/: reviewed flash-map.json; the embedded IC receipt binds firmware declarations
+- The application embeds TP flash maps and postbuild profiles bound by the IC receipt.
 - external-tools/: generated CRC Worker and approved legacy Combiner runtime packages
 - reference/: owner-approved flash-map, postbuild, flash-header, and golden fixture evidence
 - RELEASE-MANIFEST.json: source and file integrity metadata
@@ -1446,9 +1331,6 @@ Assert-IcReceiptDigest -ExpectedDigest $IcReceiptDigest -ActualDigest $Executabl
 $ExternalToolEntries = @(Get-ExternalToolManifestEntries `
     -PackageRoot $PackageRoot `
     -ExternalToolsRoot $ExternalToolsDestination)
-$BuiltInProfileEntries = @(Get-BuiltInProfileManifestEntries `
-    -PackageRoot $PackageRoot `
-    -PackagePaths $BuiltInProfilePackagePaths)
 $CanonicalCapabilityPolicyEntry = Get-CanonicalCapabilityPolicyManifestEntry `
     -PackageRoot $PackageRoot
 $ReferencePayloadEntries = @()
@@ -1483,7 +1365,7 @@ $FileEntries = @(
     [ordered]@{ path = 'LICENSE.txt'; size = (Get-Item $LicensePath).Length; sha256 = (Get-LowerSha256 $LicensePath); role = 'license' },
     [ordered]@{ path = 'licenses/Nvt.Core/LICENSE'; size = (Get-Item $CoreLicensePath).Length; sha256 = (Get-LowerSha256 $CoreLicensePath); role = 'license' },
     [ordered]@{ path = 'README.txt'; size = (Get-Item $ReadmePath).Length; sha256 = (Get-LowerSha256 $ReadmePath); role = 'readme' }
-) + $BuiltInProfileEntries + @($CanonicalCapabilityPolicyEntry) +
+) + @($CanonicalCapabilityPolicyEntry) +
     $ExternalToolEntries + $ReferencePayloadEntries
 if ($IncludeManagedLauncher) {
     $LauncherEntry = [ordered]@{
@@ -1602,7 +1484,7 @@ $Expected = (@(
     'SHA256SUMS.txt',
     'THIRD-PARTY-NOTICES.txt'
 ) + $(if ($IncludeManagedLauncher) { @('launcher/NvtFwCombiner.Launcher.exe') } else { @() }) +
-    @($BuiltInProfileEntries.path) + @($CanonicalCapabilityPolicyEntry.path) +
+    @($CanonicalCapabilityPolicyEntry.path) +
     @($ExternalToolEntries.path) +
     @($ReferencePayloadEntries | ForEach-Object { $_.path })) | Sort-Object
 $Actual = @(

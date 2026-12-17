@@ -20,10 +20,10 @@ public sealed class BuiltInTpFlashMapCatalogSelectionTests
     [InlineData(null, null)]
     public void TwoEntrySelectionRespectsVersionBoundaries(string? version, string? expectedVersion)
     {
-        IReadOnlyList<TpFlashMapProfile> profiles = TpFlashMapCatalogTestData.Load(
+        IReadOnlyList<TpFlashMapProfile> profiles = [
             TpFlashMapCatalogTestData.Profile(version: "2.0.0"),
-            TpFlashMapCatalogTestData.Profile(version: "1.0.0"));
-        var catalog = new BuiltInTpFlashMapCatalog.Catalog(profiles);
+            TpFlashMapCatalogTestData.Profile(version: "1.0.0")];
+        BuiltInTpFlashMapCatalog.Catalog catalog = new(profiles);
 
         AssertSelection(catalog, profiles, version, expectedVersion);
     }
@@ -35,11 +35,11 @@ public sealed class BuiltInTpFlashMapCatalogSelectionTests
     [InlineData("2.5.1", "2.5.0")]
     public void ThirdEntrySelectionUsesTheLatestApplicableBoundary(string version, string expectedVersion)
     {
-        IReadOnlyList<TpFlashMapProfile> profiles = TpFlashMapCatalogTestData.Load(
+        IReadOnlyList<TpFlashMapProfile> profiles = [
             TpFlashMapCatalogTestData.Profile(version: "2.5.0"),
             TpFlashMapCatalogTestData.Profile(version: "1.0.0"),
-            TpFlashMapCatalogTestData.Profile(version: "2.0.0"));
-        var catalog = new BuiltInTpFlashMapCatalog.Catalog(profiles);
+            TpFlashMapCatalogTestData.Profile(version: "2.0.0")];
+        BuiltInTpFlashMapCatalog.Catalog catalog = new(profiles);
 
         AssertSelection(catalog, profiles, version, expectedVersion);
     }
@@ -53,9 +53,9 @@ public sealed class BuiltInTpFlashMapCatalogSelectionTests
     [InlineData("0.9.9", null)]
     public void SoleEntryUsesTheSameFallbackAsPostbuildSelection(string? version, string? expectedVersion)
     {
-        IReadOnlyList<TpFlashMapProfile> profiles = TpFlashMapCatalogTestData.Load(
-            TpFlashMapCatalogTestData.Profile());
-        var catalog = new BuiltInTpFlashMapCatalog.Catalog(profiles);
+        IReadOnlyList<TpFlashMapProfile> profiles = [
+            TpFlashMapCatalogTestData.Profile()];
+        BuiltInTpFlashMapCatalog.Catalog catalog = new(profiles);
 
         AssertSelection(catalog, profiles, version, expectedVersion);
     }
@@ -68,13 +68,10 @@ public sealed class BuiltInTpFlashMapCatalogSelectionTests
     [InlineData("2.0.0")]
     public void MissingIcIsRejected(string? version)
     {
-        foreach (IReadOnlyList<TpFlashMapProfile> profiles in new[]
-                 {
-                     TpFlashMapCatalogTestData.Load(),
-                     TpFlashMapCatalogTestData.Load(TpFlashMapCatalogTestData.Profile()),
-                 })
+        IReadOnlyList<TpFlashMapProfile>[] cases = [[], [TpFlashMapCatalogTestData.Profile()]];
+        foreach (IReadOnlyList<TpFlashMapProfile> profiles in cases)
         {
-            var catalog = new BuiltInTpFlashMapCatalog.Catalog(profiles);
+            BuiltInTpFlashMapCatalog.Catalog catalog = new(profiles);
             Assert.False(catalog.TrySelect("TEST-IC-MISSING", version, out TpFlashMapProfile? profile, out string? issue));
             Assert.Null(profile);
             Assert.False(string.IsNullOrWhiteSpace(issue));
@@ -143,10 +140,10 @@ public sealed class BuiltInTpFlashMapCatalogSelectionTests
     [InlineData("3.0.0", null)]
     public void PendingMapAboveSeveralEntriesOnlyBlocksItsOwnRange(string version, string? expectedVersion)
     {
-        IReadOnlyList<TpFlashMapProfile> profiles = TpFlashMapCatalogTestData.Load(
+        IReadOnlyList<TpFlashMapProfile> profiles = [
             TpFlashMapCatalogTestData.Profile(version: "2.0.0"),
-            TpFlashMapCatalogTestData.Profile(version: "1.0.0"));
-        var catalog = new BuiltInTpFlashMapCatalog.Catalog(profiles,
+            TpFlashMapCatalogTestData.Profile(version: "1.0.0")];
+        BuiltInTpFlashMapCatalog.Catalog catalog = new(profiles,
             [new BuiltInTpFlashMapCatalog.PendingTpFlashMap("TEST-IC-A", new(3, 0, 0), "the 3.0.0 map is missing")]);
 
         AssertSelection(catalog, profiles, version, expectedVersion);
@@ -185,7 +182,7 @@ public sealed class BuiltInTpFlashMapCatalogSelectionTests
     [Fact]
     public void SoleNotProvidedSlotIsRefusedAndHasNoByIcMap()
     {
-        var catalog = new BuiltInTpFlashMapCatalog.Catalog(
+        BuiltInTpFlashMapCatalog.Catalog catalog = new(
             [],
             [new BuiltInTpFlashMapCatalog.PendingTpFlashMap("TEST-IC-P", new(1, 0, 0), "the map is missing")]);
 
@@ -211,10 +208,10 @@ public sealed class BuiltInTpFlashMapCatalogSelectionTests
     [Fact]
     public void ChosenEntryOfAMultiEntryIcHasItsOwnRegions()
     {
-        IReadOnlyList<TpFlashMapProfile> profiles = TpFlashMapCatalogTestData.Load(
+        IReadOnlyList<TpFlashMapProfile> profiles = [
             TpFlashMapCatalogTestData.Profile(version: "1.0.0", regionId: "region-v1"),
-            TpFlashMapCatalogTestData.Profile(version: "2.0.0", regionId: "region-v2"));
-        var catalog = new BuiltInTpFlashMapCatalog.Catalog(profiles);
+            TpFlashMapCatalogTestData.Profile(version: "2.0.0", regionId: "region-v2")];
+        BuiltInTpFlashMapCatalog.Catalog catalog = new(profiles);
 
         Assert.False(catalog.TryFind("TEST-IC-A", out TpFlashMapProfile? unselected));
         Assert.Empty(BuiltInTpFlashMapCatalog.GetRegionsOf(unselected, null, null));
@@ -227,7 +224,7 @@ public sealed class BuiltInTpFlashMapCatalogSelectionTests
 
     private static BuiltInTpFlashMapCatalog.Catalog CreatePendingCatalog(out IReadOnlyList<TpFlashMapProfile> profiles)
     {
-        profiles = TpFlashMapCatalogTestData.Load(TpFlashMapCatalogTestData.Profile());
+        profiles = [TpFlashMapCatalogTestData.Profile()];
         return new BuiltInTpFlashMapCatalog.Catalog(profiles,
             [new BuiltInTpFlashMapCatalog.PendingTpFlashMap("TEST-IC-A", new(2, 0, 0), "the 2.0.0 map is missing")]);
     }

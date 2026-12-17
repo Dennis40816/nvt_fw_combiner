@@ -69,19 +69,25 @@ plans:
         diagnostic: "TP_UNIFORM_CONTENT_WARNING"
     steps:
       -
-        kind: "overlay"
-        id: "overlay-selected-inputs"
+        kind: "copy"
+        id: "copy-dp-container"
         overlap: "reject"
         from:
-          -
-            space: "dp-input"
-          -
-            space: "tp-input"
-            region: "slice-steps-overlay-tp-from-tp-input"
+          space: "dp-input"
+          region: "dp-container"
         to:
           space: "output-image"
           region: "dp-container"
-        from-fields: []
+      -
+        kind: "copy"
+        id: "overlay-tp"
+        overlap: "replace-existing"
+        from:
+          space: "tp-input"
+          region: "slice-steps-overlay-tp-from-tp-input"
+        to:
+          space: "output-image"
+          region: "slice-steps-overlay-tp-from-tp-input"
     post: []
 contracts:
   -

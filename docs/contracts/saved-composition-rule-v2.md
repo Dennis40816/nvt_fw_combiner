@@ -87,7 +87,7 @@ ordinary user-owned/imported authoring path, never to Catalog storage.
 
 Customized Merge additionally closes over one `imageInitialization` object. It declares
 `kind = blank`, one exact positive `capacity` in the supported in-memory range, and an optional
-`fillByte` in `0..255`; omitted fill is exactly `0`.
+`fillByte` in `0..255`; omitted fill is exactly `255` (`0xFF`).
 Normal rule consumption uses the closed-over value and cannot accept an out-of-band capacity or
 fill override. Changing capacity or fill changes the rule and compiled output identity.
 
@@ -144,11 +144,11 @@ the parent profile remains the sole output naming policy.
 
 A reproducible Customized Merge saved rule owns one exact logical-output capacity,
 one blank fill byte, and its mapping fragments as one reviewed unit. The fill
-defaults to `0x00` only when the versioned rule declaration omits it under a
+defaults to `0xFF` only when the versioned rule declaration omits it under a
 schema rule that explicitly defines that default; an explicit value may be any
 byte in `0x00..0xFF`. Rule consumers cannot supply a hidden capacity or fill
 override. Either change creates a new rule revision and changes its canonical identity.
 
 The pinned v2 JSON schema carries this initializer as
-`imageInitialization`. Inspection defaults an omitted `fillByte` to `0x00`.
+`imageInitialization`. Inspection defaults an omitted `fillByte` to `0xFF`.
 Manual Customized Merge commands supply their own initializer independently.

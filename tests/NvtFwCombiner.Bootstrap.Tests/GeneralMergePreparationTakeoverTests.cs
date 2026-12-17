@@ -110,6 +110,7 @@ public sealed class GeneralMergePreparationTakeoverTests
             source => source.OriginalFileName == Path.GetFileName(selectedPath));
         Assert.Equal(FileStamp.FromBytes(selectedBytes).Sha256, source.Sha256);
         byte[] expected = new byte[outputLength];
+        Array.Fill(expected, (byte)0xFF);
         selectedBytes.CopyTo(expected, targetStart);
         await File.WriteAllBytesAsync(selectedPath, [9, 9, 9, 9], TestContext.Current.CancellationToken);
         CompositionRunResult preview = await host.CompositionExecution.ExecuteAsync(

@@ -40,7 +40,7 @@ public sealed class CustomizedMergeScriptRunTests
 
         Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.Reports.LoadedReportJson);
         Assert.True(File.Exists(workspace.PathFor("ran")));
-        Assert.Equal<byte>([0, 0, 0, 0, 0x55, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
+        Assert.Equal<byte>([0xFF, 0xFF, 0xFF, 0xFF, 0x55, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
         Assert.Equal<byte>([1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("source.bin")));
         Assert.False(Assert.Single((await SnapshotAsync(host)).Entries).Approved);
         Assert.Equal(0, lengthConfirmations);
@@ -100,7 +100,7 @@ public sealed class CustomizedMergeScriptRunTests
         await shell.ConfirmLooseBuildAsync(workspace.PathFor("output.bin"));
 
         Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
-        Assert.Equal<byte>([0, 0, 0, 0, 1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
+        Assert.Equal<byte>([0xFF, 0xFF, 0xFF, 0xFF, 1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
         Assert.False(File.Exists(workspace.PathFor("ran")));
     }
 
@@ -200,7 +200,7 @@ public sealed class CustomizedMergeScriptRunTests
         {
             string output = bundle ? Path.Combine(bundlePath, shell.OutputDelivery.OutputFileName)
                 : workspace.PathFor("output.bin");
-            Assert.Equal<byte>([0, 0, 0, 0, 0x55, 2, 3, 4, 0], File.ReadAllBytes(output));
+            Assert.Equal<byte>([0xFF, 0xFF, 0xFF, 0xFF, 0x55, 2, 3, 4, 0], File.ReadAllBytes(output));
         }
         else
         {

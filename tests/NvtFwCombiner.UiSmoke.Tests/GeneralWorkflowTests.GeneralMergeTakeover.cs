@@ -44,7 +44,7 @@ public sealed partial class GeneralWorkflowTests
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
         await viewModel.ConfirmLooseBuildAsync(outputPath);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-        byte[] expected = new byte[16];
+        byte[] expected = [.. Enumerable.Repeat((byte)0xFF, 16)];
         selectedBytes.CopyTo(expected, 4);
         Assert.Equal(expected, await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken));
     }

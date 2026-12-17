@@ -10,14 +10,14 @@ public sealed class BuiltInTpFlashMapCatalogQueryTests
     [Fact]
     public void PlanAdjustedQueriesRejectMultipleEntries()
     {
-        IReadOnlyList<TpFlashMapProfile> profiles = TpFlashMapCatalogTestData.Load(
+        IReadOnlyList<TpFlashMapProfile> profiles = [
             TpFlashMapCatalogTestData.Profile("TEST-IC-A", "1.0.0"),
             TpFlashMapCatalogTestData.Profile("TEST-IC-A", "2.0.0"),
-            TpFlashMapCatalogTestData.Profile("TEST-IC-B"));
-        var catalog = new BuiltInTpFlashMapCatalog.Catalog(profiles);
-        var command = new LegacyCombinerPostbuildCommand(
+            TpFlashMapCatalogTestData.Profile("TEST-IC-B")];
+        BuiltInTpFlashMapCatalog.Catalog catalog = new(profiles);
+        LegacyCombinerPostbuildCommand command = new(
             "test-command", LegacyCombinerCommandFamily.CrcOnlyMode, "synthetic-mode", "synthetic-crc", []);
-        var postbuildProfile = new LegacyCombinerPostbuildProfile(
+        LegacyCombinerPostbuildProfile postbuildProfile = new(
             "synthetic-processor", "TEST-IC-A", "synthetic-tool", "synthetic-image",
             [command], [command], "synthetic");
         LegacyCombinerPostbuildCommandPlan plan = postbuildProfile.ResolvePlan(icNumberSelection: null);
@@ -35,11 +35,11 @@ public sealed class BuiltInTpFlashMapCatalogQueryTests
     [Fact]
     public void VersionlessQueriesRejectMultipleEntriesAndListEachIcOnce()
     {
-        IReadOnlyList<TpFlashMapProfile> profiles = TpFlashMapCatalogTestData.Load(
+        IReadOnlyList<TpFlashMapProfile> profiles = [
             TpFlashMapCatalogTestData.Profile("TEST-IC-B"),
             TpFlashMapCatalogTestData.Profile("TEST-IC-A", "2.0.0"),
-            TpFlashMapCatalogTestData.Profile("TEST-IC-A", "1.0.0"));
-        var catalog = new BuiltInTpFlashMapCatalog.Catalog(profiles);
+            TpFlashMapCatalogTestData.Profile("TEST-IC-A", "1.0.0")];
+        BuiltInTpFlashMapCatalog.Catalog catalog = new(profiles);
 
         Assert.Collection(catalog.IcIds,
             icId => Assert.Equal("TEST-IC-A", icId),
@@ -58,22 +58,15 @@ public sealed class BuiltInTpFlashMapCatalogQueryTests
 
     /// <summary>NT51925 has two versioned maps; all other shipped ICs retain their sole maps.</summary>
     [Fact]
-    public void ShippedCatalogRetainsPinnedHashAndSingleEntrySelection()
+    public void ShippedCatalogRetainsVersionedAndSingleEntrySelection()
     {
-        byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,
-            "profiles/built-in/ctrlram-postbuild-v2/flash-map.json".Replace('/', Path.DirectorySeparatorChar)));
-        BuiltInTpFlashMapCatalog.LoadedCatalog loaded = BuiltInTpFlashMapCatalog.LoadCatalog(bytes,
-            "78d7dca68fdb8baa1bee3acc0871dfdfb71407988f6eda0a281a37c1d97ecd4c");
-        IReadOnlyList<TpFlashMapProfile> profiles = loaded.Profiles;
-
-        Assert.Equal(BuiltInTpFlashMapCatalog.IcIds,
-            profiles.Select(profile => profile.IcId).Concat(loaded.PendingMaps.Select(map => map.IcId))
-                .Distinct().Order(StringComparer.Ordinal));
-        Assert.All(profiles.Where(profile => profile.IcId != "NT51925").GroupBy(profile => profile.IcId),
-            group => Assert.Single(group));
-        Assert.Equal(["1.0.0", "2.0.0"], profiles.Where(profile => profile.IcId == "NT51925")
-            .Select(profile => profile.EffectiveCommonFwVersion.ToString()));
-        Assert.Empty(loaded.PendingMaps);
+        Assert.False(BuiltInTpFlashMapCatalog.TryFind("NT51925", out _));
+        string[] versions = ["1.0.0", "2.0.0"];
+        foreach (string version in versions)
+        {
+            Assert.True(BuiltInTpFlashMapCatalog.TrySelect("NT51925", version, out TpFlashMapProfile? map, out _));
+            Assert.Equal(version, map!.EffectiveCommonFwVersion.ToString());
+        }
         foreach (string icId in BuiltInTpFlashMapCatalog.IcIds.Where(static id => id != "NT51925"))
         {
             Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? found));

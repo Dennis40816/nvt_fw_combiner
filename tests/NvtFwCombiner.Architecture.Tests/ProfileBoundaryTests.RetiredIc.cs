@@ -20,11 +20,10 @@ public sealed partial class ProfileBoundaryTests
             "src/NvtFwCombiner.Application/Composition/CompositionRunService.ReportMetadata.cs",
             "src/NvtFwCombiner.Application/ExternalTools/LegacyCombinerPostbuildPlanCompiler.IntegrityRanges.cs",
             "src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs",
-            "src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog.Loader.cs",
-            "profiles/built-in/ctrlram-postbuild-v2/flash-map.json",
+            "src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog.Ic.cs",
         ];
 
-        foreach (string source in productionOwners.Select(ReadText).Append(ReadPostbuildCatalog()))
+        foreach (string source in productionOwners.Select(ReadText).Append(ReadPostbuildCatalog()).Append(ReadFlashMapCatalogPartials()))
         {
             Assert.All(retiredIds, retiredId =>
                 Assert.DoesNotContain(retiredId, source, StringComparison.Ordinal));
@@ -43,12 +42,9 @@ public sealed partial class ProfileBoundaryTests
             "FlashMaps",
             "GenFlashVersionCatalog.cs")));
 
-        string builtInRoot = Path.Combine(Root.FullName, "profiles", "built-in");
-        Assert.DoesNotContain(
-            Directory.EnumerateFiles(builtInRoot, "*", SearchOption.AllDirectories),
-            path => retiredIds.Any(retiredId =>
-                Path.GetRelativePath(builtInRoot, path)
-                    .StartsWith($"nt{retiredId}-", StringComparison.Ordinal)));
+        Assert.False(Directory.Exists(Path.Combine(Root.FullName, "profiles", "built-in")));
+        string icRoot = Path.Combine(Root.FullName, "profiles", "ic-files", "ic");
+        Assert.All(retiredIds, retiredId => Assert.False(File.Exists(Path.Combine(icRoot, $"nt{retiredId}.yaml"))));
 
         Assert.True(File.Exists(Path.Combine(Root.FullName, "profiles", "ic-files", "ic", "nt51923.yaml")));
         Assert.True(File.Exists(Path.Combine(Root.FullName, "profiles", "ic-files", "ic", "nt51926.yaml")));

@@ -30,8 +30,6 @@ public sealed class IcRulePlacedWriteTests
 
         CompositionOperation processor = Assert.Single(compiled.Plan.OrderedOperations,
             static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor);
-        // profiles/built-in/*-ctrlram-replace-candidate/profiles/*-cascade.json
-        // declares stagedArtifactBindings: [] for these five product profiles.
         // V2 runtime Replace projects DiffDLM from output-image, preserving the
         // reference-owned Diff NF tails without a separate complete-file artifact.
         Assert.Empty(processor.ExternalProcessorInvocation!.StagedArtifactBindings);

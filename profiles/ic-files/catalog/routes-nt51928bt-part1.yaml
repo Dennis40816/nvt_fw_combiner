@@ -97,9 +97,13 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-container"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy the selected full DP container into the output image."
+            -
+              operation-id: "overlay-tp"
+              sequence: 200
+              reason: "Replace the declared TP range with the selected TP firmware."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -120,7 +124,7 @@ routes:
           ic-count: 1
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "2f086485cd2674ba07210e2fb40cda445b154e88c475a5000ee39cff6a42fcbb"
+        v2-plan-fingerprint: "154f7776fdea5a73d3f3ae84a9ee55b1cf6761552ceff2244255370e7429675a"
   -
     route-id: "route-9-nt51928bt-14-standard-merge-13-selector-free-29-nt51928bt-standard-merge-512k"
     ic: "NT51928BT"
@@ -218,9 +222,13 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-container"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy the selected full DP container into the output image."
+            -
+              operation-id: "overlay-tp"
+              sequence: 200
+              reason: "Replace the declared TP range with the selected TP firmware."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -241,7 +249,7 @@ routes:
           ic-count: 1
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "5caa1ee2b251d4f30bc6fb58243058969b6adbd20557e8de8af1b1f80d4e7e90"
+        v2-plan-fingerprint: "40c4bc26ba12db358ff5867bc666008b60aacf7320af24eaf622865802f9005e"
   -
     route-id: "route-9-nt51928bt-14-standard-merge-13-selector-free-30-nt51928bt-standard-merge-1024k"
     ic: "NT51928BT"
@@ -339,9 +347,13 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-container"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy the selected full DP container into the output image."
+            -
+              operation-id: "overlay-tp"
+              sequence: 200
+              reason: "Replace the declared TP range with the selected TP firmware."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -362,4 +374,4 @@ routes:
           ic-count: 1
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "6dd4245a11e56b59a662bb997e0760dd36e7e5d3b2ee7ccab8f037e069b87477"
+        v2-plan-fingerprint: "d22c696483d988b7f6a981e9930f454f741f5d128be3838e90028485fd2ea9d1"
