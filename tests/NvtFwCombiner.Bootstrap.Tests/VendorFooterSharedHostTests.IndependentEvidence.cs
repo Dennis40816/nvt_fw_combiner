@@ -16,6 +16,7 @@ public sealed partial class VendorFooterSharedHostTests
         // and uses struct.pack('<I'), zlib.crc32 and hashlib. No production calculator is used.
         // Local instant: 2026-12-06T23:59:59+08:00. For 1024K only, append 512K of FF
         // to both the 51951-dp-512k DP input and expected output. This is synthetic evidence.
+        // Item 45 updates only the NT51928 vectors from the independently derived FF golden.
         // Methods are in declared order: checksum32, crc32, md5, sha1, sha256.
         (string CaseId, int Capacity, string[] Hex)[] vectors =
         [
@@ -29,8 +30,8 @@ public sealed partial class VendorFooterSharedHostTests
                 ["20261206235959009A5566F200000000", "2026120623595901B8B66BB900000000",
                     "20261206235959021D1F9D4F00000000", "2026120623595903725CD0B700000000", "2026120623595904B7B50CD300000000"]),
             ("nt51928-gen-flash", 0x80000,
-                ["20261206235959009F38C6FD00000000", "20261206235959015345E90700000000",
-                    "20261206235959021AA72A5200000000", "2026120623595903DB740BC000000000", "20261206235959045064B31300000000"]),
+                ["20261206235959009F8878FB00000000", "202612062359590163B4ED0E00000000",
+                    "20261206235959028C5482F100000000", "2026120623595903F42E44FF00000000", "2026120623595904628F0BE500000000"]),
         ];
         string[] algorithms = ["checksum32", "crc32", "md5", "sha1", "sha256"];
         TheoryData<string, int, string, string> rows = [];
@@ -74,11 +75,11 @@ public sealed partial class VendorFooterSharedHostTests
 
     /// <summary>Changing one selected LDC byte changes each complete footer to its independent Python value.</summary>
     [Theory]
-    [InlineData("checksum32", "20261206235959009E38C6FD00000000")]
-    [InlineData("crc32", "2026120623595901BCA0E1F800000000")]
-    [InlineData("md5", "20261206235959029002665B00000000")]
-    [InlineData("sha1", "20261206235959035437E6EE00000000")]
-    [InlineData("sha256", "2026120623595904C0EA60FC00000000")]
+    [InlineData("checksum32", "20261206235959009E8878FB00000000")]
+    [InlineData("crc32", "20261206235959018C51E5F100000000")]
+    [InlineData("md5", "2026120623595902EDB57FC800000000")]
+    [InlineData("sha1", "20261206235959039174DAE100000000")]
+    [InlineData("sha256", "202612062359590445B7F77200000000")]
     public async Task IndependentFooterCoversSelectedLdcByte(string algorithm, string expectedHex)
     {
         ArgumentNullException.ThrowIfNull(algorithm);

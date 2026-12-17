@@ -163,7 +163,7 @@ def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, la
         assert [step["id"] for step in steps
                 if step["kind"] not in ("initialize", "check-non-uniform")] == ["overlay-selected-inputs"]
         expected = [("overlay-selected-inputs", 100,
-                     "Overlay all selected immutable inputs at their own addresses.")]
+                     "Exclusive merge of all selected immutable inputs at their own addresses.")]
         # Copy steps of an optional input stay in the published trace although the default facts
         # omit that input. The built-in profile has no such operation, so only their order is pinned.
         optional = [step["id"] for step in optional_input_steps(plan, facts)]
@@ -174,6 +174,8 @@ def test_standard_publication_trace_matches_each_compiled_layout(sources, ic, la
     else:
         expected = [(step["id"], operations[step["id"]]["sequence"], operations[step["id"]]["reason"])
                     for step in steps if step["kind"] not in ("initialize", "check-non-uniform")]
+        expected += [(step["id"], 300 + 100 * index, "Replace the optional primary LDC window after DP and TP.")
+                     for index, step in enumerate(optional_input_steps(plan, facts))]
     assert actual == expected
     validations = {item["issueCode"]: item for item in source.get("validations", [])}
     expected_validations = [

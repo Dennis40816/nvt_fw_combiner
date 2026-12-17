@@ -2,9 +2,9 @@
 
 - Status: Accepted
 - Date: 2026-11-30
-- Owner decision amendments: 2026-12-06, 2026-12-09, 2026-12-10, 2026-12-11
+- Owner decision amendments: 2026-12-06, 2026-12-09, 2026-12-10, 2026-12-11, 2026-12-15, 2026-12-16
 - Amends: ADR 0031, Build-plan authority, decision 9, for NT51951 only
-- Depends on: ADR 0089
+- Amends: ADR 0089 Standard Merge adoption (partially superseded 2026-12-15)
 
 ## Context
 
@@ -13,20 +13,27 @@ separate optional LDC input for 1.3.0. No standalone production LDC fixture has
 been supplied. Existing DP/TP Golden cases do not certify a selected LDC.
 Acceptance of this ADR grants no certification.
 
-The 2026-12-10 decision replaces the earlier whole-file LDC exclusive overlay
+The 2026-12-10 decision replaces the earlier whole-file LDC exclusive step
 with same-address primary-window pastes for 512k and 1024k. The owner requested the 950 paste
 mechanism at 18:07 and confirmed at 20:07 that the map's LDC segments are pasted
 onto DP. The 20:14 correction reserves the 8M backup windows for AB Merge.
 
 ## Accepted Standard Merge rules
 
-Keep the existing whole-DP plus TP overlay, then copy selected LDC windows using
-`copy` and `replace-existing`. TP remains flash `[0xA000, 0x37000)`; the page
-`[0x37000, 0x38000)` stays DP. Primary LDC windows are disjoint from TP, so
-DP+TP followed by LDC produces exactly the requested DP then LDC then TP bytes.
-DP/TP conflict handling remains governed by ADR 0089. Within an LDC window,
-every source byte replaces DP, including `0xFF` and differing non-FF bytes.
+Except for the 256k plan described below, make an absolute copy of the whole DP onto the blank `0xFF` output first with `overlap: reject`,
+then overwrite TP flash `[0xA000, 0x37000)` with `copy` and `replace-existing`.
+Copy selected LDC ranges last with `replace-existing`. Later input bytes win,
+including `0xFF`, equal values and differing non-FF values; overlaps produce
+neither a conflict failure nor a conflict warning. The page `[0x37000, 0x38000)`
+stays DP on the 512k/1024k routes. Their primary LDC windows are disjoint from TP.
 LDC bytes outside the selected windows do not participate.
+The 2026-12-15 17:2x owner decision required DP to be the longest input and set the
+output to the DP length; the owner superseded it on 2026-12-16 13:01.
+Output length is unchanged: the initializer retains `length.inputs: longest`,
+so a TP longer than DP extends the `0xFF` output to the TP length. TP bytes
+outside the TP window are not copied, and no DP-versus-TP length check or
+warning applies. The selected whole-file 256k LDC may also extend output. The
+bounded 512k/1024k LDC input does not extend output.
 
 | TP IC count | Standard LDC input and output flash windows | Layouts |
 | --- | --- | --- |
@@ -60,9 +67,8 @@ do not extend the output. Standard Merge has no LDC plausibility pre-check.
 The 256k (2M) route keeps the 1.2.1 LDC rule exactly, including 256k with
 LDC: the map has no 2M column and its primary windows cannot fit that layout.
 The plan `standard-merge-for-nt51951-256k-with-ldc` is the trunk 1.2.1 plan
-under a 256k-only id. A selected LDC joins the whole-DP plus TP overlay as a
-complete file of at least `0x5D000` bytes, keeps its uniform-content warning,
-can extend the output and needs no TP IC count. Every NT51951 Standard
+under a 256k-only id, using one exclusive step for the whole DP, the TP slice and the whole selected LDC. LDC must cover at least `0x5D000` bytes, keeps its uniform-content warning,
+can extend the output and needs no TP IC count. It remains exclusive until the owner decides how to paste 256k LDC: replacing the whole capture would erase DP bytes with `0xFF` outside the LDC windows. Every NT51951 Standard
 capacity therefore still offers the same DP, TP and LDC input slots.
 For 1024k, bytes at and beyond `0x5E000` remain DP except where TP writes;
 Standard Merge does not paste the 8M backup windows.
@@ -70,12 +76,13 @@ Standard Merge does not paste the 8M backup windows.
 ## Integrity and evidence
 
 The raw header/CRC fact remains `unknown`. A rule-scoped `preserve` declaration
-proves immutable provenance through the existing FF-initialized overlay and
-bounded optional copies. The existing proof owner admits copies only after
-one overlay, with an optional-input presence condition, optional equality
-conditions on other facts, `replace-existing`, complete minimum source
-coverage and in-layout output bounds. A copy must not overwrite declared
-preserved locations. Preservation sources are the union of overlay and copy
+proves immutable provenance through the FF-initialized absolute DP copy and subsequent
+replace copies, or the 256k exclusive step. The existing proof owner admits the required DP copy followed by TP
+and optional LDC copies, with optional-input presence conditions and the existing
+IC-count equality conditions. Copies use `replace-existing`, complete minimum
+source coverage and declared output bounds. The 256k exclusive sources follow their
+captured lengths within the longest-input output. A copy must not overwrite
+declared preserved locations. Preservation sources are the union of exclusive and copy
 sources; only selected optional inputs appear in effective provenance.
 C# and Python enforce the same rule. No CRC correctness, header location,
 verification or recalculation is claimed. The optional footer is separate
@@ -100,7 +107,7 @@ of the changed route pins before integration.
 At 20:45 the owner accepted the map's AB 1024k columns. AB Merge pastes the
 same primary windows, chosen by the TP IC count, plus the backup windows
 `[0xC0000, 0xD8000)` and `[0xDF000, 0xE1000)`. These copies run after the TP-A
-and TP-B overlays and replace the former whole-file `copy-ldc`/`copy-ldc-b`
+and TP-B replace steps and replace the former whole-file `copy-ldc`/`copy-ldc-b`
 steps. TP-A and TP-B must declare the same readable count. An AB LDC must cover
 `0xE1000` bytes; AB Merge has no LDC plausibility check. Without an LDC the AB
 plan and output are unchanged. The Desay format still admits no LDC.

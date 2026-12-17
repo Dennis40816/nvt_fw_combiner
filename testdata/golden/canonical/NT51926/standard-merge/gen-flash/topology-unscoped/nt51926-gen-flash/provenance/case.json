@@ -13,7 +13,7 @@
     ]
   },
   "sourceClassification": "private-owner-approved-golden",
-  "ownerApproval": "Repository owner requested gen_flash_bin_v2 test BIN files be tracked as golden fixtures on 2026-06-30.",
+  "ownerApproval": "Repository owner requested gen_flash_bin_v2 test BIN files be tracked as golden fixtures on 2026-06-30. Item 45 (blank fill 0x00 to 0xFF for all ICs) was decided by the owner on 2026-12-09 12:30 and included in 1.3.0 by the owner on 2026-12-15 14:25. The derived expected output was verified by PC-Commander under the owner's 2026-12-15 11:44 delegation for nvt-testdata.",
   "profileId": "nt51926-standard-merge-gen-flash",
   "artifacts": [
     {
@@ -45,12 +45,27 @@
       "role": "expected",
       "path": "NT51926/standard-merge/gen-flash/topology-unscoped/nt51926-gen-flash/expected/nt51926-expected-output.bin",
       "size": 262144,
-      "sha256": "910c302495ef037bad232b6c8e50fca58db643540bf0e5871a34a33ea907c305",
+      "sha256": "d8d0bd9e87e699eb7cf4b251246fcabacac1584816a17b3a0c6c70e342cf1654",
       "legacyPaths": [
         "testdata/golden/standard-merge-gen-flash/expected/51926/flash.bin"
       ],
-      "sourcePath": "testdata/reference/FlashCodeGenerator/gen_flash_bin_v2/test/Expected/NT51926_FlashCode_D01T01_20251027.bin",
-      "sourceBlobSha": "30eb9a1c1d9f1aa087dc408b8b29d87816d78a1a"
+      "derivation": {
+        "decision": "Item 45, owner-approved for 1.3.0: Standard Merge blank fill changes from 0x00 to 0xFF for all ICs.",
+        "method": "Derived independently from the previous golden: assert every byte in the declared output-image ranges is 0x00, set exactly those bytes to 0xFF, and preserve every other byte. This is not a new capture from an external tool.",
+        "previousGolden": {
+          "sha256": "910c302495ef037bad232b6c8e50fca58db643540bf0e5871a34a33ea907c305",
+          "size": 262144,
+          "sourcePath": "testdata/reference/FlashCodeGenerator/gen_flash_bin_v2/test/Expected/NT51926_FlashCode_D01T01_20251027.bin",
+          "sourceBlobSha": "30eb9a1c1d9f1aa087dc408b8b29d87816d78a1a"
+        },
+        "addressSpace": "output-image",
+        "ranges": [
+          {
+            "start": "0x3C000",
+            "endExclusive": "0x3E000"
+          }
+        ]
+      }
     }
   ]
 }

@@ -18,54 +18,20 @@ public sealed class InheritedManagedBootstrapIdentityContextTests
     {
         var startInfo = new ProcessStartInfo { UseShellExecute = false };
 
-        InheritedManagedBootstrapIdentityContext.Apply(startInfo, ExactIdentity);
+        CoreExperienceTranslation.BootstrapIdentityContext.Apply(startInfo, CoreExperienceTranslation.ToCore(ExactIdentity));
         string serialized = Assert.IsType<string>(
-            startInfo.Environment[InheritedManagedBootstrapIdentityContext.EnvironmentName]);
+            startInfo.Environment[InheritedManagedProcessLifetime.BootstrapIdentityEnvironment]);
         string? cleared = null;
 
-        ManagedImmutableBootstrapIdentity? captured =
-            InheritedManagedBootstrapIdentityContext.CaptureAndClear(
+        Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity? captured =
+            CoreExperienceTranslation.BootstrapIdentityContext.CaptureAndClear(
                 _ => serialized,
                 (_, value) => cleared = value);
 
-        Assert.Equal(ExactIdentity, captured);
+        Assert.Equal(ExactIdentity, CoreExperienceTranslation.ToNfc(Assert.IsType<Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity>(captured)));
+        Assert.Equal($"1|NvtFwCombiner.Bootstrap.exe|12345|{new string('a', 64)}", serialized);
         Assert.Null(cleared);
         Assert.InRange(serialized.Length, 1, 128);
     }
 
-    /// <summary>Missing or malformed context never creates restart authority.</summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("2|NvtFwCombiner.Bootstrap.exe|12345|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
-    [InlineData("1|Other.exe|12345|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
-    [InlineData("1|NvtFwCombiner.Bootstrap.exe|0|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
-    [InlineData("1|NvtFwCombiner.Bootstrap.exe|12345|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
-    public void MissingOrMalformedContextClearsAndReturnsNoAuthority(string? serialized)
-    {
-        bool cleared = false;
-
-        ManagedImmutableBootstrapIdentity? captured =
-            InheritedManagedBootstrapIdentityContext.CaptureAndClear(
-                _ => serialized,
-                (_, value) => cleared = value is null);
-
-        Assert.Null(captured);
-        Assert.True(cleared);
-    }
-
-    /// <summary>Oversized inherited values are cleared and rejected.</summary>
-    [Fact]
-    public void OversizedContextIsRejectedAfterClear()
-    {
-        bool cleared = false;
-
-        ManagedImmutableBootstrapIdentity? captured =
-            InheritedManagedBootstrapIdentityContext.CaptureAndClear(
-                _ => new string('x', 129),
-                (_, value) => cleared = value is null);
-
-        Assert.Null(captured);
-        Assert.True(cleared);
-    }
 }

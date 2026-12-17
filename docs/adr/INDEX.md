@@ -85,7 +85,7 @@ Archived records are retained for historical tracing.
 | 0084 | [Prepare isolated NT51925 Standard Merge and CtrlRAM Replace candidates](0084-restore-nt51925-standard-merge-and-ctrlram-replace.md) | Partially superseded | 0099 | IC support |
 | 0086 | [User scripts in Saved Rules through the staged host](0086-user-scripts-in-saved-rules.md) | Proposed | — | Saved Rules |
 | 0088 | [Bind embedded IC files to the reviewed executable release](0088-embedded-ic-file-receipt.md) | Accepted | — | IC custody |
-| 0089 | [Exclusive merge step](0089-exclusive-merge-step.md) | Accepted | — | Standard Merge |
+| 0089 | [Exclusive merge step](0089-exclusive-merge-step.md) | Partially superseded | 0090 | Standard Merge |
 | 0090 | [Separate NT51951 LDC slot](0090-nt51951-separate-ldc-slot.md) | Accepted | — | Standard Merge |
 | 0092 | [Generic vendor options port](0092-generic-vendor-options-port.md) | Partially superseded | 0100 | UI |
 | 0093 | [Aggregate source size, one shared evaluation, same-batch retirement](0093-source-size-shared-evaluation-and-retirement.md) | Accepted | — | governance |

@@ -1,3 +1,4 @@
+using ManagedProcessLifetimeLease = Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
@@ -17,8 +18,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
         }
         using TempWorkspace workspace = TempWorkspace.Create();
         string statePath = workspace.PathFor("state/version-manager.v1.json");
-        using ManagedProcessLifetimeLease? held = ManagedProcessLifetimeLease.TryAcquire(
-            statePath, ManagedProcessLifetimeKind.Launcher);
+        using ManagedProcessLifetimeLease? held = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)ManagedProcessLifetimeKind.Launcher);
         Assert.NotNull(held);
         ManagedLauncherIdentity identity = ManagedLauncherIdentity.Create(
             ManagedAppVersion.Parse("1.0.0"), "admission", new string('a', 64),
@@ -103,7 +103,7 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
             Assert.False(File.Exists(processMarker));
             Assert.Equal(
                 ManagedProcessLifetimeStatus.Exited,
-                ManagedProcessLifetimeLease.GetStatus(statePath, ManagedProcessLifetimeKind.Launcher));
+                (ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)ManagedProcessLifetimeKind.Launcher));
             LauncherProcessStartResult rollback = await new AnonymousPipeManagedLauncherProcess(
                     ManagedProcessTermination.Instance, admission)
                 .StartUntilReadyAsync(workspace.Root, statePath, identity, executableLease,

@@ -107,7 +107,7 @@ public sealed class CanonicalV2StandardMergeGoldenTests
         Assert.Equal(CompositionAddressSpaceIds.OutputImage, plan.OutputSpaceId);
         Assert.Equal(ImageInitializationKind.Blank, plan.OutputInitialization.Kind);
         Assert.Equal(expectedCapacity, plan.OutputInitialization.Capacity);
-        Assert.Equal(0, plan.OutputInitialization.FillByte);
+        Assert.Equal(0xFF, plan.OutputInitialization.FillByte);
 
         string[] expectedOperationIds = expectsLdc
             ? ["copy-tp", "copy-dp", "copy-ldc"]

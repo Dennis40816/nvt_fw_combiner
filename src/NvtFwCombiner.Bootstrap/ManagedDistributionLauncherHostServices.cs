@@ -1,6 +1,7 @@
 using System.Reflection;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Recovery = Nvt.Core.Launcher.Recovery;
 
 namespace NvtFwCombiner.Bootstrap;
 
@@ -17,7 +18,7 @@ public sealed record ManagedDistributionLauncherHostResult(
 
 /// <summary>One explicit recovery result and the canonical entry rerun after completion.</summary>
 public sealed record ManagedDistributionLauncherRecoveryExecutionResult(
-    ManagedSetupRecoveryExecutionResult Execution,
+    Recovery.ManagedSetupRecoveryExecutionResult Execution,
     ManagedDistributionLauncherHostResult? RefreshedHost);
 
 /// <summary>Root-bound access to the existing recovery diagnosis and execution owners.</summary>
@@ -26,21 +27,21 @@ public sealed class ManagedDistributionLauncherRecoverySession
     private readonly Func<
         string,
         CancellationToken,
-        ValueTask<ManagedSetupRecoveryDiagnosis>> _diagnose;
+        ValueTask<Recovery.ManagedSetupRecoveryDiagnosis>> _diagnose;
     private readonly Func<
-        ManagedSetupRecoveryPlan,
-        ManagedSetupRecoveryAction?,
+        Recovery.ManagedSetupRecoveryPlan,
+        Recovery.ManagedSetupRecoveryAction?,
         TimeSpan,
         CancellationToken,
-        ValueTask<ManagedSetupRecoveryExecutionResult>> _execute;
+        ValueTask<Recovery.ManagedSetupRecoveryExecutionResult>> _execute;
     private readonly Func<
         CancellationToken,
         ValueTask<ManagedDistributionLauncherHostResult>> _rerunEntry;
 
     internal ManagedDistributionLauncherRecoverySession(
         string managedRoot,
-        ManagedInstallationRecoveryExperience diagnosis,
-        ManagedSetupRecoveryExecutionCoordinator execution,
+        Recovery.ManagedInstallationRecoveryExperience diagnosis,
+        Recovery.ManagedSetupRecoveryExecutionCoordinator execution,
         Func<CancellationToken, ValueTask<ManagedDistributionLauncherHostResult>> rerunEntry)
         : this(
             managedRoot,
@@ -52,13 +53,13 @@ public sealed class ManagedDistributionLauncherRecoverySession
 
     internal ManagedDistributionLauncherRecoverySession(
         string managedRoot,
-        Func<string, CancellationToken, ValueTask<ManagedSetupRecoveryDiagnosis>> diagnose,
+        Func<string, CancellationToken, ValueTask<Recovery.ManagedSetupRecoveryDiagnosis>> diagnose,
         Func<
-            ManagedSetupRecoveryPlan,
-            ManagedSetupRecoveryAction?,
+            Recovery.ManagedSetupRecoveryPlan,
+            Recovery.ManagedSetupRecoveryAction?,
             TimeSpan,
             CancellationToken,
-            ValueTask<ManagedSetupRecoveryExecutionResult>> execute,
+            ValueTask<Recovery.ManagedSetupRecoveryExecutionResult>> execute,
         Func<CancellationToken, ValueTask<ManagedDistributionLauncherHostResult>> rerunEntry)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(managedRoot);
@@ -76,7 +77,7 @@ public sealed class ManagedDistributionLauncherRecoverySession
     public string ManagedRoot { get; }
 
     /// <summary>Runs the sole read-only Application recovery diagnosis.</summary>
-    public ValueTask<ManagedSetupRecoveryDiagnosis> DiagnoseAsync(
+    public ValueTask<Recovery.ManagedSetupRecoveryDiagnosis> DiagnoseAsync(
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -85,19 +86,19 @@ public sealed class ManagedDistributionLauncherRecoverySession
 
     /// <summary>Executes an explicit plan and reruns canonical entry only after completion.</summary>
     public async ValueTask<ManagedDistributionLauncherRecoveryExecutionResult> ExecuteAsync(
-        ManagedSetupRecoveryPlan plan,
-        ManagedSetupRecoveryAction? confirmedAction,
+        Recovery.ManagedSetupRecoveryPlan plan,
+        Recovery.ManagedSetupRecoveryAction? confirmedAction,
         TimeSpan writerLeaseTimeout,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ManagedSetupRecoveryExecutionResult execution = await _execute(
+        Recovery.ManagedSetupRecoveryExecutionResult execution = await _execute(
             plan,
             confirmedAction,
             writerLeaseTimeout,
             cancellationToken).ConfigureAwait(false);
         ManagedDistributionLauncherHostResult? refreshed =
-            execution.Outcome == ManagedSetupRecoveryExecutionOutcome.Completed
+            execution.Outcome == Recovery.ManagedSetupRecoveryExecutionOutcome.Completed
                 ? await _rerunEntry(cancellationToken).ConfigureAwait(false)
                 : null;
         return new(execution, refreshed);
@@ -131,8 +132,8 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
         VersionManagementExperience versionManagement,
         FileSystemManagedFirstInstallationRootMaterializer rootMaterializer,
         StableLauncherHandoff handoff,
-        ManagedInstallationRecoveryExperience recoveryExperience,
-        ManagedSetupRecoveryExecutionCoordinator recoveryExecution,
+        Recovery.ManagedInstallationRecoveryExperience recoveryExperience,
+        Recovery.ManagedSetupRecoveryExecutionCoordinator recoveryExecution,
         ManagedAppVersion runningLauncherVersion,
         TimeProvider timeProvider)
     {
@@ -171,9 +172,9 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
 
     private ManagedFirstInstallationExperience SetupExperience { get; }
 
-    private ManagedInstallationRecoveryExperience RecoveryExperience { get; }
+    private Recovery.ManagedInstallationRecoveryExperience RecoveryExperience { get; }
 
-    private ManagedSetupRecoveryExecutionCoordinator RecoveryExecution { get; }
+    private Recovery.ManagedSetupRecoveryExecutionCoordinator RecoveryExecution { get; }
 
     /// <summary>Creates the production graph from the exact running executable and entry assembly.</summary>
     public static ManagedDistributionLauncherHostServices Create()
@@ -243,24 +244,17 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             exactStatePath);
         var markerProbe = new FileSystemManagedSetupRecoveryProbe();
         var lifetimeProbe = new FileSystemManagedProcessLifetimeProbe();
-        var recoveryAdapter = new FileSystemManagedSetupRecoveryExecution(
-            exactStatePath,
-            repository,
-            new FileSystemInstalledLauncherRepository(),
-            new JsonLauncherBootstrapStateStore(exactStatePath));
-        var recoveryExperience = new ManagedInstallationRecoveryExperience(
-            stateStore,
-            rootProbe,
-            markerProbe,
-            lifetimeProbe,
-            recoveryAdapter);
-        var recoveryExecution = new ManagedSetupRecoveryExecutionCoordinator(
-            stateStore,
-            rootProbe,
-            markerProbe,
-            lifetimeProbe,
-            recoveryAdapter,
-            recoveryAdapter);
+        CoreExperienceTranslation recoveryTranslation = new();
+        CoreExperienceDependencies.StateStore recoveryState =
+            CoreExperienceDependencies.CreateRecoveryStateStore(stateStore, recoveryTranslation);
+        CoreExperienceDependencies.RecoveryRootProbe recoveryRoot = new(rootProbe);
+        CoreExperienceDependencies.RecoveryLifetimeProbe recoveryLifetime = new(lifetimeProbe);
+        Recovery.FileSystemManagedSetupRecoveryExecution recoveryAdapter =
+            CoreExperienceDependencies.CreateRecoveryExecution(exactStatePath);
+        Recovery.ManagedInstallationRecoveryExperience recoveryExperience = new(
+            recoveryState, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter);
+        Recovery.ManagedSetupRecoveryExecutionCoordinator recoveryExecution = new(
+            recoveryState, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter, recoveryAdapter);
         return new(
             managedRoot,
             exactStatePath,

@@ -628,21 +628,25 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-container"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy the selected NT51951 full DP Perspective container into the output image."
+            -
+              operation-id: "overlay-tp"
+              sequence: 200
+              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
             -
               operation-id: "copy-ldc-1ic-lsgn"
-              sequence: 200
-              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+              sequence: 300
+              reason: "Replace the optional primary LDC window after DP and TP."
             -
               operation-id: "copy-ldc-1ic-main"
-              sequence: 300
-              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+              sequence: 400
+              reason: "Replace the optional primary LDC window after DP and TP."
             -
               operation-id: "copy-ldc-2ic-main"
-              sequence: 400
-              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+              sequence: 500
+              reason: "Replace the optional primary LDC window after DP and TP."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -664,7 +668,7 @@ routes:
           reference-base.length: 1048576
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "6e425a4e4c2d90f7561a3c9d228e89e5141bd6250c41951274d2ba9a8f4e5cf6"
+        v2-plan-fingerprint: "a925d65b4a030998b6f9ef0c6b2f6a5de54bcda6dae93f6c15ba1984269bd148"
       -
         file: "ic/nt51951.yaml"
         binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k"
@@ -678,7 +682,7 @@ routes:
           tp-input: "present"
           dp-input: "present"
           ldc-input: "selected"
-        v2-plan-fingerprint: "cc07b82fd8399132f5edb24f1a3530c3dd2d7a11aa34c6ac0e05375b7fc6361f"
+        v2-plan-fingerprint: "144f560dfaa600b31cd0d12cf4b5cf126193e201f3b786beb37998b0fcba36b5"
   -
     route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k"
     ic: "NT51951"
@@ -810,7 +814,7 @@ routes:
             -
               operation-id: "overlay-selected-inputs"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Exclusive merge of all selected immutable inputs at their own addresses."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -994,21 +998,25 @@ routes:
         static-trace:
           operations:
             -
-              operation-id: "overlay-selected-inputs"
+              operation-id: "copy-dp-container"
               sequence: 100
-              reason: "Overlay all selected immutable inputs at their own addresses."
+              reason: "Copy the selected NT51951 full DP Perspective container into the output image."
+            -
+              operation-id: "overlay-tp"
+              sequence: 200
+              reason: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
             -
               operation-id: "copy-ldc-1ic-lsgn"
-              sequence: 200
-              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+              sequence: 300
+              reason: "Replace the optional primary LDC window after DP and TP."
             -
               operation-id: "copy-ldc-1ic-main"
-              sequence: 300
-              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+              sequence: 400
+              reason: "Replace the optional primary LDC window after DP and TP."
             -
               operation-id: "copy-ldc-2ic-main"
-              sequence: 400
-              reason: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+              sequence: 500
+              reason: "Replace the optional primary LDC window after DP and TP."
           validations:
             -
               rule-id: "dp-content-plausibility"
@@ -1030,7 +1038,7 @@ routes:
           reference-base.length: 524288
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "053fd8bfc69dd3979bf24fb3b4b01a0beff86b745ca2c90fe764f208d0fc38b9"
+        v2-plan-fingerprint: "2f147b6cc47e888b9554aa1f5d113b71a62378bfcfadd1ef3ff0958a897aaf7e"
       -
         file: "ic/nt51951.yaml"
         binding: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k"
@@ -1044,7 +1052,7 @@ routes:
           tp-input: "present"
           dp-input: "present"
           ldc-input: "selected"
-        v2-plan-fingerprint: "8aeb0d0702dabb2ffa397c7d5ad01880081a453e303e45da2d2eb3636aa7cc3f"
+        v2-plan-fingerprint: "8dc219da03d576a1f4d7bc42c62cc145aa31e40746378c1b7c57e98c3d5550a3"
   -
     route-id: "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k"
     ic: "NT51951"

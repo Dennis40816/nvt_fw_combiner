@@ -1,3 +1,4 @@
+using ManagedProcessLifetimeLease = Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -17,6 +18,39 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
 {
     private const string BehaviorEnvironment = "NVT_READY_PROBE_BEHAVIOR";
 
+    /// <summary>Core advertises the exact installed NFC lifetime protocol and writer-derived job identity.</summary>
+    [Theory]
+    [InlineData(ManagedProcessLifetimeKind.Application, ".application-lifetime.v1.lock")]
+    [InlineData(ManagedProcessLifetimeKind.Launcher, ".launcher-lifetime.v1.lock")]
+    [InlineData(ManagedProcessLifetimeKind.Bootstrap, ".bootstrap-lifetime.v1.lock")]
+    public void ProductLifetimeAdvertisementKeepsInstalledProtocol(ManagedProcessLifetimeKind kind, string suffix)
+    {
+        if (!OperatingSystem.IsWindows()) { return; }
+        using var workspace = TempWorkspace.Create();
+        string state = workspace.PathFor("state/version-manager.v1.json");
+        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(
+            InheritedManagedProcessLifetime.Protocol, state, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)kind);
+        Assert.NotNull(lease);
+        var info = new ProcessStartInfo();
+        lease.ApplyInheritedContext(info);
+        Assert.Equal("v1", info.Environment["NVT_FW_COMBINER_PROCESS_LIFETIME_CONTEXT"]);
+        Assert.Equal(lease.InheritedHandleValue.ToInt64().ToString(CultureInfo.InvariantCulture),
+            info.Environment["NVT_FW_COMBINER_PROCESS_LIFETIME_HANDLE"]);
+        Assert.Equal(state, info.Environment["NVT_FW_COMBINER_PROCESS_LIFETIME_STATE_PATH"]);
+        Assert.Equal(kind.ToString(), info.Environment["NVT_FW_COMBINER_PROCESS_LIFETIME_KIND"]);
+        string digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(FileSystemVersionManagerWriteLease.GetLockPath(state) + suffix)));
+        string expectedJob = @"Local\NvtFwCombiner.ManagedTree." + digest[..32];
+        string job = Assert.IsType<string>(info.Environment["NVT_FW_COMBINER_PROCESS_LIFETIME_JOB"]);
+        if (kind == ManagedProcessLifetimeKind.Bootstrap)
+        {
+            Assert.StartsWith(expectedJob + ".Invocation.", job, StringComparison.Ordinal);
+            Assert.True(Guid.TryParseExact(job[(expectedJob.Length + ".Invocation.".Length)..], "N", out _));
+        }
+        else { Assert.Equal(expectedJob, job); }
+        Assert.True(File.Exists(state + suffix));
+    }
+
     /// <summary>The OS-owned lifetime lease blocks overlap and releases authoritatively on exit.</summary>
     [Fact]
     public void ChildOwnedLifetimeLeaseTransitionsFromActiveToExited()
@@ -27,18 +61,16 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         }
         using var workspace = TempWorkspace.Create();
         string statePath = workspace.PathFor("state/version-manager.v1.json");
-        ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(
-            statePath,
-            ManagedProcessLifetimeLease.ApplicationSuffix);
+        ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix);
 
         Assert.NotNull(lease);
         Assert.Equal(
             ManagedProcessLifetimeStatus.Active,
-            ManagedProcessLifetimeLease.GetStatus(statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
+            (ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
         lease.Dispose();
         Assert.Equal(
             ManagedProcessLifetimeStatus.Exited,
-            ManagedProcessLifetimeLease.GetStatus(statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
+            (ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
     }
 
     /// <summary>Only total absence is unmanaged; every advertised partial or malformed context fails closed.</summary>
@@ -65,28 +97,28 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         {
             handle = DuplicateLifetimeClientHandle(pipe);
         }
-        string? priorContext = Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment);
-        string? priorHandle = Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.HandleEnvironment);
-        string? priorJob = Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.JobEnvironment);
-        string? priorStatePath = Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.StatePathEnvironment);
-        string? priorKind = Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.KindEnvironment);
+        string? priorContext = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment);
+        string? priorHandle = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.HandleEnvironment);
+        string? priorJob = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.JobEnvironment);
+        string? priorStatePath = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.StatePathEnvironment);
+        string? priorKind = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.KindEnvironment);
         try
         {
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment, context);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.HandleEnvironment, handle);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.JobEnvironment, job);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.StatePathEnvironment, null);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.KindEnvironment, null);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment, context);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.HandleEnvironment, handle);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.JobEnvironment, job);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.StatePathEnvironment, null);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.KindEnvironment, null);
             using IInheritedManagedProcessLifetimeCapture capture = InheritedManagedProcessLifetime.Capture(
                 Path.GetFullPath("managed-state.json"),
                 ManagedProcessLifetimeKind.Application,
                 managedContextAdvertised: false);
             Assert.Equal(expected, capture.Outcome);
-            Assert.Null(Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment));
-            Assert.Null(Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.HandleEnvironment));
-            Assert.Null(Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.JobEnvironment));
-            Assert.Null(Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.StatePathEnvironment));
-            Assert.Null(Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.KindEnvironment));
+            Assert.Null(Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment));
+            Assert.Null(Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.HandleEnvironment));
+            Assert.Null(Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.JobEnvironment));
+            Assert.Null(Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.StatePathEnvironment));
+            Assert.Null(Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.KindEnvironment));
             if (pipe is not null)
             {
                 pipe.DisposeLocalCopyOfClientHandle();
@@ -97,11 +129,11 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment, priorContext);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.HandleEnvironment, priorHandle);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.JobEnvironment, priorJob);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.StatePathEnvironment, priorStatePath);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.KindEnvironment, priorKind);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment, priorContext);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.HandleEnvironment, priorHandle);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.JobEnvironment, priorJob);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.StatePathEnvironment, priorStatePath);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.KindEnvironment, priorKind);
         }
     }
 
@@ -132,18 +164,18 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
             PipeDirection.In,
             HandleInheritability.Inheritable);
         string inheritedDuplicate = DuplicateLifetimeClientHandle(pipe);
-        string? priorContext = Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment);
-        string? priorHandle = Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.HandleEnvironment);
-        string? priorJob = Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.JobEnvironment);
-        string? priorStatePath = Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.StatePathEnvironment);
-        string? priorKind = Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.KindEnvironment);
+        string? priorContext = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment);
+        string? priorHandle = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.HandleEnvironment);
+        string? priorJob = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.JobEnvironment);
+        string? priorStatePath = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.StatePathEnvironment);
+        string? priorKind = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.KindEnvironment);
         try
         {
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment, context);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.HandleEnvironment, inheritedDuplicate);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.JobEnvironment, null);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.StatePathEnvironment, null);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.KindEnvironment, null);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment, context);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.HandleEnvironment, inheritedDuplicate);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.JobEnvironment, null);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.StatePathEnvironment, null);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.KindEnvironment, null);
 
             using IInheritedManagedProcessLifetimeCapture capture = InheritedManagedProcessLifetime.Capture(
                 Path.GetFullPath("managed-state.json"),
@@ -159,19 +191,19 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
                 InheritedManagedProcessLifetimeOutcome.InvalidInheritedContext,
                 capture.Outcome);
             Assert.Empty(await reader.ReadToEndAsync(timeout.Token));
-            Assert.Null(Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment));
-            Assert.Null(Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.HandleEnvironment));
-            Assert.Null(Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.JobEnvironment));
-            Assert.Null(Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.StatePathEnvironment));
-            Assert.Null(Environment.GetEnvironmentVariable(ManagedProcessLifetimeLease.KindEnvironment));
+            Assert.Null(Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment));
+            Assert.Null(Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.HandleEnvironment));
+            Assert.Null(Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.JobEnvironment));
+            Assert.Null(Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.StatePathEnvironment));
+            Assert.Null(Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.KindEnvironment));
         }
         finally
         {
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.ContextEnvironment, priorContext);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.HandleEnvironment, priorHandle);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.JobEnvironment, priorJob);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.StatePathEnvironment, priorStatePath);
-            Environment.SetEnvironmentVariable(ManagedProcessLifetimeLease.KindEnvironment, priorKind);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment, priorContext);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.HandleEnvironment, priorHandle);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.JobEnvironment, priorJob);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.StatePathEnvironment, priorStatePath);
+            Environment.SetEnvironmentVariable(InheritedManagedProcessLifetime.KindEnvironment, priorKind);
         }
     }
 
@@ -212,9 +244,7 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         ManagedProcessLifetimeKind inheritedKind = wrongRole
             ? ManagedProcessLifetimeKind.Launcher
             : ManagedProcessLifetimeKind.Application;
-        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(
-            statePath,
-            inheritedKind);
+        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)inheritedKind);
         Assert.NotNull(lease);
         var startInfo = new ProcessStartInfo
         {
@@ -229,7 +259,7 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         using Process process = ProcessLaunchGate.StartContained(
             startInfo,
             [new ProcessInheritedHandle(
-                ManagedProcessLifetimeLease.HandleEnvironment,
+                InheritedManagedProcessLifetime.HandleEnvironment,
                 lease.InheritedHandleValue)]) ??
             throw new InvalidOperationException("Probe did not start.");
 
@@ -251,9 +281,7 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         string marker = workspace.PathFor("tree/grandchild.txt");
         _ = Directory.CreateDirectory(Path.GetDirectoryName(marker)!);
         string probe = Path.Combine(AppContext.BaseDirectory, "ready-probe", "NvtFwCombiner.ReadyProbe.exe");
-        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(
-            statePath,
-            ManagedProcessLifetimeLease.ApplicationSuffix);
+        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix);
         Assert.NotNull(lease);
         var startInfo = new ProcessStartInfo
         {
@@ -271,7 +299,7 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         using Process root = ProcessLaunchGate.StartContained(
             startInfo,
             [new ProcessInheritedHandle(
-                ManagedProcessLifetimeLease.HandleEnvironment,
+                InheritedManagedProcessLifetime.HandleEnvironment,
                 lease.InheritedHandleValue)]) ??
             throw new InvalidOperationException("Tree probe did not start.");
         long startDeadline = Environment.TickCount64 + 5_000;
@@ -284,24 +312,20 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         Assert.True(File.Exists(marker));
         Assert.Equal(
             ManagedProcessLifetimeStatus.Active,
-            ManagedProcessLifetimeLease.GetStatus(statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
+            (ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
         Assert.True(lease.TerminateTreeAndConfirmEmpty(TimeSpan.FromSeconds(5)));
         lease.Dispose();
 
         long deadline = Environment.TickCount64 + 5_000;
-        while (ManagedProcessLifetimeLease.GetStatus(
-                   statePath,
-                   ManagedProcessLifetimeLease.ApplicationSuffix) != ManagedProcessLifetimeStatus.Exited &&
+        while ((ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix) != ManagedProcessLifetimeStatus.Exited &&
                Environment.TickCount64 < deadline)
         {
             await Task.Delay(25, TestContext.Current.CancellationToken);
         }
         Assert.Equal(
             ManagedProcessLifetimeStatus.Exited,
-            ManagedProcessLifetimeLease.GetStatus(statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
-        using ManagedProcessLifetimeLease? restarted = ManagedProcessLifetimeLease.TryAcquire(
-            statePath,
-            ManagedProcessLifetimeLease.ApplicationSuffix);
+            (ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
+        using ManagedProcessLifetimeLease? restarted = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix);
         Assert.NotNull(restarted);
     }
 

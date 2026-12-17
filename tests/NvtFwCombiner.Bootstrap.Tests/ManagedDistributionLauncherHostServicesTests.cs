@@ -1,3 +1,4 @@
+using Nvt.Core.Launcher.Recovery;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.TestSupport;

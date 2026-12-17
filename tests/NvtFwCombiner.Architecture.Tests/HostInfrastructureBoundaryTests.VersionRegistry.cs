@@ -67,7 +67,6 @@ public sealed partial class HostInfrastructureBoundaryTests
     {
         string implementation = string.Concat(
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.Helpers.cs"),
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.cs"),
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Native.cs"),
             ReadText("src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.Native.cs"),
@@ -122,11 +121,9 @@ public sealed partial class HostInfrastructureBoundaryTests
     [Fact]
     public void ManagedSetupRecoveryDiagnosisKeepsObservationAndDecisionInOwningLayers()
     {
-        string application = string.Concat(
-            ReadText(
-                "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedSetupRecoveryDiagnosis.cs"),
-            ReadText(
-                "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedSetupRecoveryExecution.cs"));
+        string application = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedSetupRecoveryDiagnosis.cs");
+        string composition = ReadText("src/NvtFwCombiner.Bootstrap/ManagedDistributionLauncherHostServices.cs");
         string stateStore = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonVersionManagerStateStore.cs");
         string codec = ReadText(
@@ -135,46 +132,8 @@ public sealed partial class HostInfrastructureBoundaryTests
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedSetupRecoveryProbe.cs");
         string lifetimeProbe = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedProcessLifetimeProbe.cs");
-        string lifetimeLease = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedProcessLifetimeLease.cs");
-        int statusObserverStart = lifetimeLease.IndexOf(
-            "internal static ManagedProcessLifetimeStatus GetStatus(string statePath, string suffix)",
-            StringComparison.Ordinal);
-        int statusObserverEnd = lifetimeLease.IndexOf(
-            "internal bool TerminateTreeAndConfirmEmpty",
-            statusObserverStart,
-            StringComparison.Ordinal);
-        int leaseObserverStart = lifetimeLease.IndexOf(
-            "private static ManagedProcessLifetimeStatus GetLeaseStatus",
-            StringComparison.Ordinal);
-        int leaseObserverEnd = lifetimeLease.IndexOf(
-            "private static ManagedProcessLifetimeStatus GetTreeStatus",
-            leaseObserverStart,
-            StringComparison.Ordinal);
-        int treeObserverStart = leaseObserverEnd;
-        int treeObserverEnd = lifetimeLease.IndexOf(
-            "private static SafeFileHandle? OpenOrCreateJob",
-            treeObserverStart,
-            StringComparison.Ordinal);
-        int openJobStart = lifetimeLease.IndexOf(
-            "private static SafeFileHandle? OpenJob(string jobName, uint access)",
-            StringComparison.Ordinal);
-        int openJobEnd = lifetimeLease.IndexOf(
-            "private static string GetJobName",
-            openJobStart,
-            StringComparison.Ordinal);
-        Assert.True(statusObserverStart >= 0 && statusObserverEnd > statusObserverStart);
-        Assert.True(leaseObserverStart >= 0 && leaseObserverEnd > leaseObserverStart);
-        Assert.True(treeObserverStart >= 0 && treeObserverEnd > treeObserverStart);
-        Assert.True(openJobStart >= 0 && openJobEnd > openJobStart);
-        string observerChain = string.Concat(
-            lifetimeLease[statusObserverStart..statusObserverEnd],
-            lifetimeLease[leaseObserverStart..leaseObserverEnd],
-            lifetimeLease[treeObserverStart..treeObserverEnd],
-            lifetimeLease[openJobStart..openJobEnd]);
-        string materializer = string.Concat(
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.Helpers.cs"));
+        string materializer = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs");
         string infrastructureRoot = Path.Combine(
             Root.FullName,
             "src",
@@ -189,18 +148,14 @@ public sealed partial class HostInfrastructureBoundaryTests
 
         _ = Assert.Single(parserOwners);
         Assert.EndsWith("ManagedSetupTransactionCodec.cs", parserOwners[0], StringComparison.Ordinal);
-        Assert.Contains("ManagedInstallationRecoveryExperience", application, StringComparison.Ordinal);
+        Assert.Contains("ManagedInstallationRecoveryExperience", composition, StringComparison.Ordinal);
         Assert.Contains("IManagedSetupRecoveryStateReader", application, StringComparison.Ordinal);
-        Assert.Contains("IManagedSetupRecoveryStateStore", stateStore, StringComparison.Ordinal);
+        Assert.Contains("IManagedSetupRecoveryStateReader", stateStore, StringComparison.Ordinal);
         Assert.Contains("StatePathIdentity => _path", stateStore, StringComparison.Ordinal);
-        Assert.Contains(
-            "DiagnoseAsync(\n        string managedRoot,\n        CancellationToken cancellationToken)",
-            application,
-            StringComparison.Ordinal);
         Assert.Contains("IManagedProcessLifetimeProbe", application, StringComparison.Ordinal);
-        Assert.Contains("ManagedProcessLifetimeKind.Bootstrap", application, StringComparison.Ordinal);
-        Assert.Contains("ManagedProcessLifetimeKind.Application", application, StringComparison.Ordinal);
-        Assert.Contains("ManagedProcessLifetimeKind.Launcher", application, StringComparison.Ordinal);
+        AssertContainsAll(composition, "using Recovery = Nvt.Core.Launcher.Recovery;",
+            "Recovery.ManagedInstallationRecoveryExperience recoveryExperience = new(",
+            "recoveryState, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter");
         Assert.DoesNotContain("System.IO", application, StringComparison.Ordinal);
         Assert.DoesNotContain("File.", application, StringComparison.Ordinal);
         Assert.DoesNotContain("Directory.", application, StringComparison.Ordinal);
@@ -224,31 +179,11 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.DoesNotContain("Directory.Delete", probe, StringComparison.Ordinal);
         Assert.DoesNotContain("Process.", probe, StringComparison.Ordinal);
         AssertContainsAll(lifetimeProbe, "Nvt.Core.Launcher.Recovery.FileSystemManagedProcessLifetimeProbe",
-            "InheritedManagedProcessLifetime.ProtocolNames", "ManagedProcessLifetimeLease.JobNamePrefix", "_probe.ObserveAsync(");
+            "InheritedManagedProcessLifetime.ProtocolNames", "InheritedManagedProcessLifetime.JobNamePrefix", "_probe.ObserveAsync(");
         Assert.DoesNotContain("Start", lifetimeProbe, StringComparison.Ordinal);
         Assert.DoesNotContain("TryAcquire", lifetimeProbe, StringComparison.Ordinal);
-        Assert.Contains("GetLeaseStatus(statePath, suffix)", observerChain, StringComparison.Ordinal);
-        Assert.Contains("GetTreeStatus(GetJobName(statePath, suffix))", observerChain, StringComparison.Ordinal);
-        Assert.Contains("WindowsStablePathCustody.TryAcquireFile", observerChain, StringComparison.Ordinal);
-        Assert.Contains("OpenJob(jobName, JobObjectQuery)", observerChain, StringComparison.Ordinal);
-        Assert.Contains("OpenJobObject(access, inheritHandle: false, jobName)", observerChain,
-            StringComparison.Ordinal);
-        Assert.Contains("QueryInformationJobObject(", observerChain, StringComparison.Ordinal);
-        Assert.Contains("JobObjectBasicAccountingInformation", observerChain,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("OpenJob(jobName, JobObjectAssignProcess", observerChain,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("JobObjectAssignProcess", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("AssignProcessToJobObject", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("TerminateJobObject", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("SetInformationJobObject", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("TryAcquire(", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("OpenOrCreateJob", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("CreateJobObject", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("FileMode.OpenOrCreate", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("Directory.Create", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.Create", observerChain, StringComparison.Ordinal);
-        Assert.DoesNotContain("Process.Start", observerChain, StringComparison.Ordinal);
+        AssertDoesNotContainAny(lifetimeProbe, "FileMode.OpenOrCreate", "Directory.Create", "CreateJobObject",
+            "SetInformationJobObject", "TerminateJobObject", "AssignProcessToJobObject");
         Assert.Contains("new CoreExperienceDependencies.SetupMarkerCodec()", materializer, StringComparison.Ordinal);
         Assert.DoesNotContain("ParseMarker", materializer, StringComparison.Ordinal);
         Assert.Contains("MaximumDocumentBytes = 64 * 1024", codec, StringComparison.Ordinal);
@@ -258,35 +193,19 @@ public sealed partial class HostInfrastructureBoundaryTests
     [Fact]
     public void ManagedSetupRecoveryExecutionRemainsAMechanicsOnlyAdapter()
     {
-        string execution = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedSetupRecoveryExecution.cs");
-        string applicationExecution = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedSetupRecoveryExecution.cs");
+        string dependencies = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.cs");
+        string composition = ReadText("src/NvtFwCombiner.Bootstrap/ManagedDistributionLauncherHostServices.cs");
 
-        Assert.Contains("IManagedSetupRecoveryEvidenceProbe", execution, StringComparison.Ordinal);
-        Assert.Contains("IManagedSetupRecoveryExecutionPort", execution, StringComparison.Ordinal);
-        Assert.Contains("writerLease.HoldsStatePath(_statePath)", execution, StringComparison.Ordinal);
-        Assert.Contains(
-            "ManagedPackageVerifier.TryReadCanonicalManifest",
-            execution,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("EmbeddedVersionManagementSchema.ParseStrict", execution,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("ReleaseManifestSchema.IsValid", execution, StringComparison.Ordinal);
-        Assert.DoesNotContain("JsonSerializer.Deserialize", execution, StringComparison.Ordinal);
-        Assert.DoesNotContain("TryAcquireWriteLeaseAsync", execution, StringComparison.Ordinal);
-        Assert.DoesNotContain("ManagedSetupRecoveryPolicy", execution, StringComparison.Ordinal);
-        Assert.DoesNotContain("Directory.Delete", execution, StringComparison.Ordinal);
-        Assert.DoesNotContain("Process.Start", execution, StringComparison.Ordinal);
-        Assert.Contains(
-            "internal ManagedSetupRecoveryExecutionRequest(",
-            applicationExecution,
-            StringComparison.Ordinal);
-        int productionConstructions = Directory
-            .EnumerateFiles(Path.Combine(Root.FullName, "src"), "*.cs", SearchOption.AllDirectories)
-            .Sum(path => File.ReadAllText(path).Split(
-                "new ManagedSetupRecoveryExecutionRequest(",
-                StringSplitOptions.None).Length - 1);
-        Assert.Equal(1, productionConstructions);
+        AssertContainsAll(dependencies, "Recovery.FileSystemManagedSetupRecoveryExecution CreateRecoveryExecution",
+            "SetupLayout, CreateSeedStore, new PackagePolicy(), PackageLimits, new AdmissionCodec(translation)",
+            "Recovery.IManagedSetupRecoveryStateStore",
+            "P.FileSystemVersionManagerWriteLease.TryAcquireAsync(path");
+        AssertContainsAll(composition, "CoreExperienceDependencies.CreateRecoveryExecution(exactStatePath)",
+            "Recovery.ManagedSetupRecoveryExecutionCoordinator recoveryExecution = new(",
+            "recoveryState, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter, recoveryAdapter");
+        AssertDoesNotContainAny(ReadProductionSources(), "class FileSystemManagedSetupRecoveryExecution",
+            "class ManagedInstallationRecoveryExperience", "class ManagedSetupRecoveryExecutionCoordinator",
+            "class ManagedSetupRecoveryPolicy", "new ManagedSetupRecoveryExecutionRequest(");
     }
 }

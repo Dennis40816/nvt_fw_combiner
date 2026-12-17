@@ -421,7 +421,7 @@ internal static class IcRuleBinder
         return new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference, layout.Mark, id));
     }
 
-    // Empty locations retain immutable input provenance through the overlay and bounded optional copies.
+    // Empty locations retain immutable input provenance through the DP base and replace copies or exclusive step.
     // This does not claim CRC correctness or assign header locations.
     private static void ProveEmptyPreservation(IcLayout layout, IcRulePlan? plan, IcIntegrity preservation,
         IReadOnlyDictionary<string, IcInvocation>? invocations)
@@ -438,23 +438,26 @@ internal static class IcRuleBinder
             } ||
             !layout.Inputs.TryGetValue(seed, out IcInput? seedInput) || !seedInput.Required ||
             plan.Pre.Any(static step => step.Kind != IcStepKind.CheckNonUniform) ||
-            plan.Steps is not [IcStep { Kind: IcStepKind.Overlay } overlay, ..] ||
+            plan.Steps is not [IcStep overlay, ..] ||
+            (overlay.Kind != IcStepKind.Overlay && overlay.Kind != IcStepKind.Copy) ||
             !overlay.When.Conditions.IsEmpty || !overlay.FromFields.IsEmpty ||
             overlay.Overlap != OverlapPolicy.Reject ||
             overlay.To is not IcEndpoint.Region { Space: CompositionAddressSpaceIds.OutputImage, Offset: 0, Length: null } target ||
             target.RegionId != root ||
             IcRuleRanges.Resolve(layout, target).Range != new ByteRange(0, length) ||
-            overlay.OverlaySources.Count(endpoint => endpoint is IcEndpoint.WholeInput &&
-                endpoint.Space == seed) != 1 ||
+            (overlay.Kind == IcStepKind.Overlay
+                ? overlay.OverlaySources.Count(endpoint => endpoint is IcEndpoint.WholeInput && endpoint.Space == seed) != 1
+                : overlay.From is not IcEndpoint.Region { Offset: 0, Length: null } first || first.Space != seed || first.RegionId != root) ||
             !preservation.Sources.Order(StringComparer.Ordinal).SequenceEqual(
-                overlay.OverlaySources.Select(static source => source.Space)
+                (overlay.Kind == IcStepKind.Overlay ? overlay.OverlaySources.Select(static source => source.Space) : [seed])
                     .Concat(plan.Steps.Skip(1).Select(static step => step.From?.Space ?? string.Empty))
                     .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)))
         {
             throw ErrorAt(layout, preservation.Id);
         }
 
-        foreach (IcEndpoint source in overlay.OverlaySources)
+        foreach (IcEndpoint source in overlay.Kind == IcStepKind.Overlay
+            ? overlay.OverlaySources : [new IcEndpoint.WholeInput(seed, overlay.Mark)])
         {
             if (!layout.Inputs.TryGetValue(source.Space, out IcInput? input) ||
                 input.Padding is not null || !plan.UsesInputs.Contains(source.Space, StringComparer.Ordinal))
@@ -475,9 +478,10 @@ internal static class IcRuleBinder
         {
             if (copy.Kind != IcStepKind.Copy || copy.Overlap != OverlapPolicy.ReplaceExisting ||
                 copy.From is not { } source || copy.To is not { Space: CompositionAddressSpaceIds.OutputImage } destination ||
-                !layout.Inputs.TryGetValue(source.Space, out IcInput? input) || input.Required || input.MinimumCount != 0 ||
+                !layout.Inputs.TryGetValue(source.Space, out IcInput? input) ||
                 input.Padding is not null || !plan.UsesInputs.Contains(source.Space, StringComparer.Ordinal) ||
-                !copy.When.Conditions.Any(condition => condition is WhenCondition<IcFactValue>.Present present && present.FactId == source.Space) ||
+                (input.Required ? overlay.Kind != IcStepKind.Copy || !copy.When.Conditions.IsEmpty : input.MinimumCount != 0 ||
+                    !copy.When.Conditions.Any(condition => condition is WhenCondition<IcFactValue>.Present present && present.FactId == source.Space)) ||
                 copy.When.Conditions.Any(condition => condition switch
                 {
                     WhenCondition<IcFactValue>.Present present => present.FactId != source.Space,

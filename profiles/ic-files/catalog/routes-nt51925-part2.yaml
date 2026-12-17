@@ -353,7 +353,7 @@ routes:
           fields.common-fw-version: "1.0.0"
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "661c5c5a583e6dbf1186ead8eab2275e0d910b281b8ec815d42dbc9391b217d9"
+        v2-plan-fingerprint: "344ed18c8f90265845728dcf4d857e4c748187973cf839174d815c1c5a1affd9"
       -
         file: "ic/nt51925.yaml"
         binding: "nt51925-standard-merge-gen-flash@nt51925-standard-merge-fw2-256k"
@@ -366,4 +366,4 @@ routes:
           fields.common-fw-version: "2.0.0"
           tp-input: "present"
           dp-input: "present"
-        v2-plan-fingerprint: "661c5c5a583e6dbf1186ead8eab2275e0d910b281b8ec815d42dbc9391b217d9"
+        v2-plan-fingerprint: "344ed18c8f90265845728dcf4d857e4c748187973cf839174d815c1c5a1affd9"

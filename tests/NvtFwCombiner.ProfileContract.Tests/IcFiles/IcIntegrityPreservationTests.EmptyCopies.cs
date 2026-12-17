@@ -24,6 +24,30 @@ public sealed partial class IcIntegrityPreservationTests
         return cases;
     }
 
+    /// <summary>A required unconditional replace copy is proved only behind the DP base copy.</summary>
+    [Fact]
+    public void EmptyPreservationRejectsRequiredReplaceCopyAfterExclusiveStep()
+    {
+        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        IcFacts facts = catalog.Ics["ic/nt51951.yaml"];
+        IcRuleBinding binding = facts.Bindings["nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"];
+        IcPlanBinding link = Assert.Single(binding.Plans);
+        IcLayout layout = facts.Layouts[link.LayoutId];
+        IcRule rule = catalog.Rules[binding.RuleId];
+        IcRulePlan plan = rule.Plans[link.PlanId];
+        IcStep exclusive = Assert.Single(plan.Steps);
+        Assert.Equal(IcStepKind.Overlay, exclusive.Kind);
+        _ = IcRuleBinder.IntegrityLayout(layout, link with { LayoutId = layout.Id }, rule, facts, catalog.Invocations);
+        IcStep replace = rule.Plans["standard-merge-for-nt51950-standard-merge-256k"].Steps[1];
+        rule = rule with { Plans = rule.Plans.SetItem(plan.Id, plan with { Steps = [exclusive, replace] }) };
+
+        IcBindingException error = Assert.Throws<IcBindingException>(() =>
+            IcRuleBinder.IntegrityLayout(layout, link with { LayoutId = layout.Id }, rule, facts, catalog.Invocations));
+
+        Assert.Equal(IcFileErrorCode.InvalidField, error.Error.Code);
+        Assert.Equal("integrity.header-crc", error.Error.Subject);
+    }
+
     /// <summary>Missing coverage and unsupported writers fail with the typed integrity refusal.</summary>
     [Theory]
     [MemberData(nameof(UnprovedStandardMergeCopies))]
@@ -47,7 +71,9 @@ public sealed partial class IcIntegrityPreservationTests
             "missing-seed" => plan with { Steps = [.. plan.Steps.Skip(1)] },
             "mutable-source" => plan with
             {
-                Steps = [seed with { OverlaySources = seed.OverlaySources.SetItem(0, seed.To!) }],
+                Steps = [seed.Kind == IcStepKind.Overlay
+                    ? seed with { OverlaySources = seed.OverlaySources.SetItem(0, seed.To!) }
+                    : seed with { From = seed.To }],
             },
             "scalar-write" => plan with
             {

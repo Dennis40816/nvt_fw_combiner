@@ -329,6 +329,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
                 {
                     Dictionary<string, string> paths = CreateStandardInputs(workspace);
                     byte[] expected = new byte[0x40000];
+                    Array.Fill(expected, (byte)0xFF);
                     CreateStandardImage(0x31).AsSpan(0, 0x3C000).CopyTo(expected);
                     expected.AsSpan(0x3E000, 0x2000).Fill(0x21);
                     return new BuildFileCase(await AcceptStandardSessionAsync(paths), null, expected,

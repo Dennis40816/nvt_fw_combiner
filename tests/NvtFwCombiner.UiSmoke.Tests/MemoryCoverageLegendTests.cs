@@ -73,9 +73,9 @@ public sealed class MemoryCoverageLegendTests
         Assert.Empty(host.Panel.FindControl<Canvas>("LayoutIssueHighlights")!.Children);
     }
 
-    /// <summary>One TP display share retains both contributors to the Standard overlay.</summary>
+    /// <summary>One TP display share retains the final TP source and both Standard write operations.</summary>
     [AvaloniaFact]
-    public async Task StandardSharedWindowCountsOnceAndKeepsBothSources()
+    public async Task StandardTpWindowCountsOnceAndKeepsFinalSource()
     {
         using var workspace = TempWorkspace.Create("standard-shared-window");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
@@ -85,14 +85,14 @@ public sealed class MemoryCoverageLegendTests
         Assert.Same(layout.InputAreas, model.InputAreas);
         Assert.Equal([("dp-input", 0L, 0x13000L), ("tp-input", 0x13000L, 0x2D000L)],
             model.DisplayAreas.Select(static area => (area.Input.SourceSlotId, area.DisplayOffset, area.Length)));
-        MemoryLayoutSegment shared = Assert.Single(layout.AfterSegments, static segment => segment.Range.Contains(0xA000));
-        Assert.Null(shared.ContentSource);
-        Assert.Equal(["dp-input", "tp-input"], shared.ContributingOperations
-            .SelectMany(static step => step.ExclusiveMergeSlots).Select(static slot => slot.SourceSpaceId));
+        MemoryLayoutSegment tp = Assert.Single(layout.AfterSegments, static segment => segment.Range.Contains(0xA000));
+        Assert.Equal("tp-input", tp.ContentSource?.SourceSpaceId);
+        Assert.Equal(["dp-input", "tp-input"], tp.ContributingOperations.Select(static step => step.SourceSpaceId));
+        Assert.Empty(tp.ContributingOperations.SelectMany(static step => step.ExclusiveMergeSlots));
         (Domain.Firmware.FirmwareAddressedRange? Output, long DisplayOffset, IReadOnlyList<MemoryCoverageSegmentViewModel>? Members) = Assert.Single(model.DisplayAreas[1].Ranges);
-        MemoryCoverageSegmentViewModel member = Assert.Single(Members, segment => segment.RangeStart == shared.Range.Start);
-        Assert.Same(Assert.Single(model.Segments, segment => segment.RangeStart == shared.Range.Start), member);
-        Assert.Equal("DP BIN + TP BIN", member.SourceLabel);
+        MemoryCoverageSegmentViewModel member = Assert.Single(Members, segment => segment.RangeStart == tp.Range.Start);
+        Assert.Same(Assert.Single(model.Segments, segment => segment.RangeStart == tp.Range.Start), member);
+        Assert.Equal("TP BIN", member.SourceLabel);
         Assert.Equal(layout.Capacity, model.DisplayAreas.Sum(static area => area.Length));
     }
 

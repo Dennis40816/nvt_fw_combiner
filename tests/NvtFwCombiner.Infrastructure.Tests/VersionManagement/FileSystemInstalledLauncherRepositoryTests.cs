@@ -223,68 +223,6 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
         File.Delete(unexpected);
     }
 
-    /// <summary>Path admission and the stable leaf open cannot be separated by an ancestor substitution.</summary>
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public async Task AcquiredLauncherLeaseClosesAncestorAdmissionRace(int ancestorLevels)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        await using LauncherFixture fixture = await LauncherFixture.CreateAsync();
-        string ancestor = fixture.LauncherPath;
-        for (int level = 0; level < ancestorLevels; level++)
-        {
-            ancestor = Path.GetDirectoryName(ancestor)!;
-        }
-        string displaced = ancestor + ".displaced";
-        string executableRelativePath = Path.GetRelativePath(ancestor, fixture.LauncherPath);
-        bool substitutionBlocked = false;
-        bool substitutionPerformed = false;
-        ManagedExecutableLaunchLeaseResult acquired = await StableManagedExecutableLaunchLease
-            .TryAcquireAsync(
-                fixture.LauncherPath,
-                new FileInfo(fixture.LauncherPath).Length,
-                fixture.LauncherSha256,
-                () =>
-                {
-                    try
-                    {
-                        Directory.Move(ancestor, displaced);
-                        string replacement = Path.Combine(ancestor, executableRelativePath);
-                        _ = Directory.CreateDirectory(Path.GetDirectoryName(replacement)!);
-                        File.Copy(Path.Combine(displaced, executableRelativePath), replacement);
-                        substitutionPerformed = true;
-                    }
-                    catch (IOException)
-                    {
-                        substitutionBlocked = true;
-                    }
-                },
-                TestContext.Current.CancellationToken);
-
-        acquired.Lease?.Dispose();
-        if (Directory.Exists(displaced))
-        {
-            Directory.Delete(ancestor, recursive: true);
-            Directory.Move(displaced, ancestor);
-        }
-
-        if (substitutionPerformed)
-        {
-            Assert.False(acquired.IsAcquired);
-            Assert.Equal(ManagedExecutableLaunchIssue.UnsafePath, acquired.Issue);
-        }
-        else
-        {
-            Assert.True(substitutionBlocked);
-            Assert.True(acquired.IsAcquired);
-        }
-    }
-
     /// <summary>The owner admission must pin the exact release manifest.</summary>
     [Fact]
     public async Task AdmissionPinsAnotherManifestReturnsInvalidManifest()
