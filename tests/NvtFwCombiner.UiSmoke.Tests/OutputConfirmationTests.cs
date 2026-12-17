@@ -504,7 +504,8 @@ public sealed partial class OutputConfirmationTests
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             CheckBox offer = modal.FindControl<CheckBox>("AdditionalToggle")!;
-            Assert.Equal(ic != "NT51950", offer.IsEffectivelyVisible);
+            Assert.True(offer.IsEffectivelyVisible);
+            Assert.Equal(ic != "NT51950", offer.IsEnabled);
             if (additional)
             {
                 Assert.Equal(chineseDark ? "同時匯出純 A code" : "Also export A code only", offer.Content);

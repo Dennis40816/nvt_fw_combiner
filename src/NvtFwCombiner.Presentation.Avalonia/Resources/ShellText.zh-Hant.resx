@@ -2041,6 +2041,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="OutputConfirmationTpFirmwareLabel" xml:space="preserve">
     <value>TP 韌體（TPFW）</value>
   </data>
+  <data name="OutputDeliveryAdditionalUnavailable" xml:space="preserve">
+    <value>{0} 不支援單獨匯出 A code。</value>
+  </data>
   <data name="OutputDeliveryAdditionalLabel" xml:space="preserve">
     <value>同時匯出純 A code</value>
   </data>

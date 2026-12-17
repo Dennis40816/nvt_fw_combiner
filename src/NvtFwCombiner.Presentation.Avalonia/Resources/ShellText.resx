@@ -2041,6 +2041,9 @@ Trailing {2} will be ignored.</value>
   <data name="OutputConfirmationTpFirmwareLabel" xml:space="preserve">
     <value>TP firmware (TPFW)</value>
   </data>
+  <data name="OutputDeliveryAdditionalUnavailable" xml:space="preserve">
+    <value>{0} does not support exporting the A code by itself.</value>
+  </data>
   <data name="OutputDeliveryAdditionalLabel" xml:space="preserve">
     <value>Also export A code only</value>
   </data>
