@@ -276,19 +276,25 @@ plans:
         diagnostic: "TP_UNIFORM_CONTENT_WARNING"
     steps:
       -
-        kind: "overlay"
-        id: "overlay-selected-inputs"
+        kind: "copy"
+        id: "copy-dp-container"
         overlap: "reject"
         from:
-          -
-            space: "dp-input"
-          -
-            space: "tp-input"
-            region: "slice-steps-overlay-tp-from-tp-input"
+          space: "dp-input"
+          region: "dp-container"
         to:
           space: "output-image"
           region: "dp-container"
-        from-fields: []
+      -
+        kind: "copy"
+        id: "overlay-tp"
+        overlap: "replace-existing"
+        from:
+          space: "tp-input"
+          region: "slice-steps-overlay-tp-from-tp-input"
+        to:
+          space: "output-image"
+          region: "slice-steps-overlay-tp-from-tp-input"
     post:
       -
         kind: "integrity"
@@ -334,19 +340,25 @@ plans:
         diagnostic: "TP_UNIFORM_CONTENT_WARNING"
     steps:
       -
-        kind: "overlay"
-        id: "overlay-selected-inputs"
+        kind: "copy"
+        id: "copy-dp-container"
         overlap: "reject"
         from:
-          -
-            space: "dp-input"
-          -
-            space: "tp-input"
-            region: "slice-steps-overlay-tp-from-tp-input"
+          space: "dp-input"
+          region: "dp-container"
         to:
           space: "output-image"
           region: "dp-container"
-        from-fields: []
+      -
+        kind: "copy"
+        id: "overlay-tp"
+        overlap: "replace-existing"
+        from:
+          space: "tp-input"
+          region: "slice-steps-overlay-tp-from-tp-input"
+        to:
+          space: "output-image"
+          region: "slice-steps-overlay-tp-from-tp-input"
       -
         kind: "copy"
         id: "copy-ldc-1ic-lsgn"
@@ -835,7 +847,7 @@ contracts:
       -
         region: "dp-container"
         access: "explicit-range"
-        reason: "Owner-approved DP Perspective merge writes the full DP container, then the declared TP overlay only."
+        reason: "Owner-approved DP Perspective merge writes the full DP container, then replaces only the declared TP range."
     views:
       -
         id: "dp-container-source"
@@ -914,7 +926,7 @@ contracts:
       -
         region: "dp-container"
         access: "explicit-range"
-        reason: "Overlay the whole DP and declared TP window, then paste optional primary LDC windows at the same flash addresses. TP [0xA000, 0x37000) and LDC windows are disjoint, so this equals DP then LDC then TP; the 0x37000 page stays DP."
+        reason: "Copy the whole DP, overwrite TP [0xA000, 0x37000), then overwrite optional primary LDC windows at the same flash addresses without conflict errors or warnings; the 0x37000 page stays DP."
     views:
       -
         id: "dp-container-source"
@@ -997,7 +1009,7 @@ contracts:
       -
         region: "dp-container"
         access: "explicit-range"
-        reason: "Owner-approved DP Perspective merge writes the full DP container, then the declared TP overlay only."
+        reason: "Owner-approved DP Perspective merge writes the full DP container, then replaces only the declared TP range."
     views:
       -
         id: "dp-container-source"

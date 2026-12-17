@@ -12,7 +12,7 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs comparison cases through the existing shared helper owner.</summary>
     public sealed partial class Group06
     {
-        /// <summary>Standard display coverage belongs to bounded copies after one overlay, with no new scalar or processor writes.</summary>
+        /// <summary>Standard display coverage belongs to DP, TP and bounded LDC copies, with no new scalar or processor writes.</summary>
         [Theory]
         [InlineData(LdcStandard512Layout, true)]
         [InlineData(LdcStandard1024Layout, true)]
@@ -22,11 +22,11 @@ public sealed partial class IcRuleRouteComparisonTests
             (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true, includeDp);
             IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
             CompositionOperation overlay = compiled.Plan.OrderedOperations[0];
-            Assert.Equal(CompositionOperationKind.ExclusiveMerge, overlay.Kind);
+            Assert.Equal(CompositionOperationKind.CopyRange, overlay.Kind);
             Assert.Equal([new ByteRange(0, compiled.Plan.OutputInitialization.Capacity)], overlay.DeclaredWriteRanges);
             Assert.Equal([new ByteRange(0x41000, 0x1000), new ByteRange(0x43000, 0x1B000)],
-                compiled.Plan.OrderedOperations.Skip(1).Select(static operation => operation.TargetRange));
-            Assert.All(compiled.Plan.OrderedOperations.Skip(1), static operation =>
+                compiled.Plan.OrderedOperations.Skip(2).Select(static operation => operation.TargetRange));
+            Assert.All(compiled.Plan.OrderedOperations.Skip(2), static operation =>
             {
                 Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind);
                 Assert.Equal("ldc-input", operation.SourceSpaceId);

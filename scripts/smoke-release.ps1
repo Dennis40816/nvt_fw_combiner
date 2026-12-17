@@ -37,7 +37,7 @@ $ApprovedPackageTrustIndexSha256 = 'eb0bd1df5517cdac8b84fe4a00bdba56123dab4f5ec8
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'
     role = 'capabilityPolicy'
-    sha256 = 'fd082345c9735b8f9e2e08fa69611b28ca639ff7b198a16780f08bc41b2cd2c9'
+    sha256 = 'ac24ac324a1f2fa92bd300fc9c77e0e08e25cda7dd3464f271beba705ab5d284'
 }
 $ApprovedCanonicalGoldenAllowlistPath = Join-Path $PSScriptRoot '../testdata/golden/release-canonical-v1.json'
 $ApprovedCanonicalGoldenAllowlistSha256 = '3bf9c1befdfa6518acac60f6e77656868290a12cd0194aa632968460a49cd6bf'

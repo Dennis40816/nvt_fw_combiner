@@ -24,6 +24,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 ### Product changes
 
 - Standard Merge now fills blank output bytes with `0xFF` for every IC; Customized Merge, AB Merge and Replace retain their existing behavior.
+- Fixed: NT51950 and NT51951 Standard Merge use absolute DP and replace TP/primary LDC steps without conflict failures or warnings. NT51951 256k with LDC alone retains the exclusive step, also when LDC is omitted, until the owner decides its paste rule: a whole-file LDC replace would erase DP bytes with `0xFF`. Output length is unchanged: a TP longer than DP, or a longer selected whole-file 256k LDC, extends the output; TP bytes outside the TP range are not copied.
 
 #### 1. NT51925 can be used for experimental builds
 

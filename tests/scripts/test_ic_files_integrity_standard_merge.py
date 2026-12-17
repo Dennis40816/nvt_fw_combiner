@@ -49,7 +49,8 @@ def test_missing_dp_seed_refuses_blank_output_bytes(route_checker, standard_rout
 def test_mutable_source_refuses_preservation(route_checker, standard_route):
     tree, file, binding, link = standard_route
     plan = next(p for p in tree.rules[binding['rule']]['plans'] if p['id'] == link['plan'])
-    plan['steps'][0]['from'][0]['space'] = 'output-image'
+    source = plan['steps'][0]['from']
+    (source[0] if isinstance(source, list) else source)['space'] = 'output-image'
     with pytest.raises(ValueError, match='IC header has an unproved writer'):
         route_checker.integrity_checks.effective_layout(route_checker, tree, file, binding, link)
 

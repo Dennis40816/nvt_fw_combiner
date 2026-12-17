@@ -901,7 +901,7 @@ rules:
           -
             id: "header-crc"
             kind: "preserve"
-            reason: "Rule-scoped Standard Merge preservation for every selected immutable DP, TP and optional LDC source through the FF-initialized overlay, including extended output. Differing overlaps refuse atomically. No header/CRC verification or recalculation is claimed."
+            reason: "Rule-scoped Standard Merge preservation for every selected immutable DP, TP and optional LDC source through the FF-initialized DP base, then TP and whole-file LDC copies, including extended output. Later bytes overwrite without conflict errors or warnings. No header/CRC verification or recalculation is claimed."
             sources: ["dp-input", "ldc-input", "tp-input"]
             processor-stages: []
             write-locations: []
@@ -929,7 +929,7 @@ rules:
           -
             id: "header-crc"
             kind: "preserve"
-            reason: "Rule-scoped Standard Merge provenance through the DP/TP overlay followed by optional same-address primary LDC copies selected by observed TP IC count. TP and LDC windows are disjoint, so this equals DP then LDC then TP. No header/CRC verification or recalculation is claimed."
+            reason: "Rule-scoped Standard Merge provenance through the whole-DP base, then TP overwrite and optional same-address primary LDC overwrite selected by observed TP IC count. Overlaps produce no conflict error or warning. No header/CRC verification or recalculation is claimed."
             sources: ["dp-input", "ldc-input", "tp-input"]
             processor-stages: []
             write-locations: []
@@ -957,7 +957,7 @@ rules:
           -
             id: "header-crc"
             kind: "preserve"
-            reason: "Rule-scoped Standard Merge provenance through the DP/TP overlay followed by optional same-address primary LDC copies selected by observed TP IC count. TP and LDC windows are disjoint, so this equals DP then LDC then TP. No header/CRC verification or recalculation is claimed."
+            reason: "Rule-scoped Standard Merge provenance through the whole-DP base, then TP overwrite and optional same-address primary LDC overwrite selected by observed TP IC count. Overlaps produce no conflict error or warning. No header/CRC verification or recalculation is claimed."
             sources: ["dp-input", "ldc-input", "tp-input"]
             processor-stages: []
             write-locations: []

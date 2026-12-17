@@ -59,7 +59,7 @@ def test_optional_copy_preservation_extends_existing_owner(checker, fault):
     plan = copy.deepcopy(next(plan for plan in tree.rules["standard-merge"]["plans"] if plan["id"] == link["plan"]))
     declaration = copy.deepcopy(link["integrity"][0])
     if fault == "missing-present":
-        plan["steps"][1]["when"] = plan["steps"][1]["when"][1:]
+        plan["steps"][2]["when"] = plan["steps"][2]["when"][1:]
     if fault == "preserved-byte":
         declaration["read-locations"] = [{"space": "output-image", "start": "0x41000", "end": "0x41001"}]
     if fault == "valid":
@@ -67,6 +67,21 @@ def test_optional_copy_preservation_extends_existing_owner(checker, fault):
     else:
         with pytest.raises(ValueError, match="unproved writer"):
             checker.integrity_checks.overlay_proof(layout, plan, declaration, "")
+
+
+def test_required_replace_copy_after_exclusive_step_is_unproved(checker):
+    tree = checker.Tree(ROOT / "profiles/ic-files")
+    binding = next(binding for binding in tree.documents["ic/nt51951.yaml"]["rules"]
+                   if binding["id"] == "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k")
+    link = binding["plan-bindings"][0]
+    layout = tree.layout("ic/nt51951.yaml", link["layout"])
+    plans = {plan["id"]: plan for plan in tree.rules["standard-merge"]["plans"]}
+    plan = copy.deepcopy(plans[link["plan"]])
+    declaration = link["integrity"][0]
+    checker.integrity_checks.overlay_proof(layout, plan, declaration, "")
+    plan["steps"].append(plans["standard-merge-for-nt51950-standard-merge-256k"]["steps"][1])
+    with pytest.raises(ValueError, match="unproved writer"):
+        checker.integrity_checks.overlay_proof(layout, plan, declaration, "")
 
 
 @pytest.mark.parametrize("count", [1, 2])
