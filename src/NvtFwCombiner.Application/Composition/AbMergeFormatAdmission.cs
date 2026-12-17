@@ -72,10 +72,19 @@ internal static partial class AbMergeFormatAdmission
         if (!HasUniqueArtifacts(payloads) ||
             !family.TryResolveAbPrimaryFirmwareConfig(memberId,
                 payloads.Select(static artifact => new FirmwareArtifactPayload(artifact.ArtifactId, artifact.Bytes)),
-                selectedTopology, out FirmwareMetadataStructureResolution? primaryA, out FirmwareMetadataStructureResolution? primaryB) ||
-            !TryGetDecodedPrimary(primaryA, policy.PrimaryBindings, out byte rawA) ||
-            !TryGetDecodedPrimary(primaryB, policy.PrimaryBindings, out byte rawB) ||
-            FindMatchingArtifact(payloads, primaryA.Resolved!.ArtifactIdentity) is not { } tpA ||
+                selectedTopology, out FirmwareMetadataStructureResolution? primaryA, out FirmwareMetadataStructureResolution? primaryB))
+        {
+            return InvalidPrimary();
+        }
+        if (!TryGetDecodedPrimary(primaryA, policy.PrimaryBindings, out byte rawA))
+        {
+            return InvalidPrimary(primaryA, policy.PrimaryBindings);
+        }
+        if (!TryGetDecodedPrimary(primaryB, policy.PrimaryBindings, out byte rawB))
+        {
+            return InvalidPrimary(primaryB, policy.PrimaryBindings);
+        }
+        if (FindMatchingArtifact(payloads, primaryA.Resolved!.ArtifactIdentity) is not { } tpA ||
             FindMatchingArtifact(payloads, primaryB.Resolved!.ArtifactIdentity) is not { } tpB)
         {
             return InvalidPrimary();

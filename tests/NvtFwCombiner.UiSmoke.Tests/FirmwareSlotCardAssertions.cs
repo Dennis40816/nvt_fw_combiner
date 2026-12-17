@@ -25,6 +25,28 @@ internal static class FirmwareSlotCardAssertions
         Assert.True(slot.IsSemanticStateError);
         Assert.Contains("error", marker.Classes);
         Assert.True(marker.IsEffectivelyVisible);
+        if (slot.ListedMessage is { } message)
+        {
+            Assert.False(detail.IsVisible);
+            Assert.DoesNotContain(marker.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible);
+            Assert.True(ToolTip.GetServiceEnabled(marker));
+            ToolTip compact = Assert.IsType<ToolTip>(ToolTip.GetTip(marker));
+            Assert.True(marker.Focus(NavigationMethod.Tab));
+            render();
+            Assert.True(ToolTip.GetIsOpen(marker));
+            Assert.Contains(compact.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == message.Tooltip);
+            window.MouseMove(new Point(1, 1), RawInputModifiers.None);
+            Point point = marker.TranslatePoint(new(marker.Bounds.Width / 2, marker.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(point, RawInputModifiers.None);
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+            render();
+            Assert.True(marker.IsPointerOver);
+            Assert.True(ToolTip.GetIsOpen(marker));
+            Assert.Contains(compact.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == message.Tooltip);
+            window.MouseMove(new Point(1, 1), RawInputModifiers.None);
+            ToolTip.SetIsOpen(marker, false);
+            return;
+        }
         string? markerText = Assert.Single(marker.GetVisualDescendants().OfType<TextBlock>(),
             text => text.Classes.Contains("firmwareSlotStatus")).Text;
         // A Chinese window must not show the English marker.

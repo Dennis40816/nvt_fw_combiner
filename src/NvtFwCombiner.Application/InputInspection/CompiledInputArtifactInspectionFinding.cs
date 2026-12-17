@@ -30,6 +30,9 @@ public sealed record CompiledInputArtifactInspectionFinding(
     InputDiagnosticEvidence? DiagnosticEvidence,
     CompositionIssue? Issue = null)
 {
+    /// <summary>Observed primary version relation, retained by its admission owner.</summary>
+    public FirmwareVersionComplementEvidence? VersionComplement { get; init; }
+
     /// <summary>Retains one producer issue and its exact source evidence without changing admission.</summary>
     public static CompiledInputArtifactInspectionFinding FromIssue(
         CompositionIssue issue, string slotId, string addressSpaceId, InputDiagnosticEvidence? evidence = null)
@@ -71,4 +74,11 @@ public sealed record CompiledInputArtifactInspectionFinding(
             (Issue is { } issue ? issue.OperationId == operationId :
                 Identity.SubjectId == (operationId ?? inspection.AddressSpaceId));
     }
+}
+
+/// <summary>Two decoded input bytes and their absolute source addresses.</summary>
+public sealed record FirmwareVersionComplementEvidence(byte Version, byte Complement, long VersionAddress, long ComplementAddress)
+{
+    /// <summary>Complement computed from the observed version.</summary>
+    public byte ExpectedComplement => unchecked((byte)~Version);
 }

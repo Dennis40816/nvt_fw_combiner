@@ -3913,6 +3913,12 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="WorkflowUnavailable" xml:space="preserve">
     <value>尚未開放</value>
   </data>
+  <data name="AbPrimaryMismatch" xml:space="preserve"><value>{0} 的 FW 版本與反碼對不上</value></data>
+  <data name="AbPrimaryUnreadable" xml:space="preserve"><value>無法讀取 {0} 的 FWConfig</value></data>
+  <data name="AbPrimaryValuePrefix" xml:space="preserve"><value>版本是 {0:X2}，反碼應為 {1:X2}，讀到 </value></data>
+  <data name="AbPrimaryAction" xml:space="preserve"><value>請確認選對 TP BIN，或重新產生這個檔案。</value></data>
+  <data name="AbPrimaryVersionMark" xml:space="preserve"><value>0x{0:X}  FW 版本 {1:X2}</value></data>
+  <data name="AbPrimaryComplementMark" xml:space="preserve"><value>0x{0:X}  反碼 {1:X2}，應為 {2:X2}</value></data>
   <data name="ScriptConsentWarning" xml:space="preserve"><value>這些 scripts 會在 Customized Merge 映射完成後執行，可存取其他檔案、網路及程序。請只同意可信任的程式。本次同意僅適用於這一次 Build。</value></data>
   <data name="ScriptConsentSummary" xml:space="preserve"><value>允許這次執行 {0} 支全域腳本（可存取檔案與網路）</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>指令碼變更了輸出長度</value></data>
