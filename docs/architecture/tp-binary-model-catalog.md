@@ -31,8 +31,8 @@ Evidence sources, identified by IDs in the
 
 - `flashmap-2026-07-25` for flash-layout review;
 - `tddi-flash-header-sheet` for header-layout review;
-- documented owner aliases already recorded in hash-pinned
-  `profiles/built-in/ctrlram-postbuild-v2/flash-map.json`.
+- documented owner aliases already recorded in the
+  `flash-maps` declarations in `profiles/ic-files/ic/`.
 
 All ranges below use half-open notation. For example, `[0x0000, 0x0004)` means bytes `0x0000` through `0x0003`.
 

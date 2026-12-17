@@ -1658,8 +1658,8 @@ def general_merge_checks(tree):
         )
         require(
             int(result["initial"]["length"], 16) == recipe["size"]
-            and int(result["initial"]["fill"], 16) == recipe["fill"],
-            "Customized Merge baseline output extent/fill changed",
+            and int(result["initial"]["fill"], 16) == 0xFF,
+            "Customized Merge default output extent/fill changed",
         )
         require(
             recipe["size"]
@@ -3233,13 +3233,26 @@ def check_publications(tree, rows, policy, envelopes):
             require(mid in ab_routes.get((variant["memberId"], topologies[mid]), set()), "Missing A/B variant route")
 
 
-def check_flash_maps(profiles):
-    for profile in profiles:
-        prefix = profile["tpPrefixLength"]
-        require(prefix > 0, "Invalid TP prefix")
-        require(profile["fullFlashCapacities"] and min(profile["fullFlashCapacities"]) >= prefix,
-                "Flash capacity shorter than TP prefix")
-        require(profile["regions"], "Flash map needs regions")
+def check_flash_maps(tree):
+    for owner, document in tree.documents.items():
+        for overview in document.get("flash-maps", []):
+            for member in overview["members"]:
+                ic = member["ic"]
+                require(ic in tree.ics, "Unknown flash-map member " + ic)
+                file = tree.ics[ic]
+                layout = tree.layout(file, member["layout"])
+                sizes = [int(tree.layout(file, link["layout"])["size"], 16)
+                         for binding in tree.documents[file]["rules"] if ic in binding["ic-refs"]
+                         for link in binding["plan-bindings"]
+                         if index(tree.rules[binding["rule"]]["plans"])[link["plan"]]["kind"] == "ctrlram-replace"]
+                require(sizes and 0 < min(sizes) <= int(layout["size"], 16), "Invalid TP prefix or capacity: " + ic)
+                for row in overview["regions"]:
+                    source = tree.layout(owner, row["layout"]) if "layout" in row else layout
+                    regions = index(source["regions"])
+                    space, start, end = reference_range(row["at"], regions, ic)
+                    region = regions[row["at"]["region"]]
+                    require(space == "flash" and int(region["start"], 16) <= start < end <= int(region["end"], 16),
+                            "Flash-map row outside region: " + ic)
 
 
 def check_banks(tree, file, layout):
@@ -3344,7 +3357,7 @@ def main(argv=None):
                     check_banks(tree, file, layout)
     print("PASS IC layout, metadata and naming contracts")
     check_postbuild(tree.postbuild_catalog)
-    check_flash_maps(read(ROOT / "profiles/built-in/ctrlram-postbuild-v2/flash-map.json")["profiles"])
+    check_flash_maps(tree)
     rows = [row for path, doc in tree.documents.items() if path.startswith("catalog/") for row in doc["routes"]]
     check_publications(tree, rows, read(ROOT / "docs/contracts/canonical-capability-policy-v1.json")["routes"], families)
     print("PASS postbuild and publication contracts:", len(rows), "routes")

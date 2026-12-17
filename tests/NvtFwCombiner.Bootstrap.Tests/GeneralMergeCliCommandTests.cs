@@ -157,7 +157,7 @@ public sealed partial class GeneralMergeCliCommandTests
         Assert.Contains("Experience: customized-merge", result.Output, StringComparison.Ordinal);
         Assert.DoesNotContain("Issues:", result.Error, StringComparison.Ordinal);
         Assert.Equal(
-            [0, 0, 0, 0, 0x11, 0x12, 0x13, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0xFF, 0xFF, 0xFF, 0xFF, 0x11, 0x12, 0x13, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF],
             await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
 
         using var document = JsonDocument.Parse(await File.ReadAllTextAsync(
@@ -308,7 +308,7 @@ public sealed partial class GeneralMergeCliCommandTests
             output);
 
         Assert.True(result.Succeeded);
-        Assert.Equal([0x10, 0x11, 0x00, 0x00], await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
+        Assert.Equal([0x10, 0x11, 0xFF, 0xFF], await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Rejects overlapping Customized Merge targets through Application admission.</summary>
@@ -474,7 +474,7 @@ public sealed partial class GeneralMergeCliCommandTests
         Assert.True(result.Succeeded);
         Assert.Equal(candidateProfileId, result.ProfileId);
         Assert.Equal(
-            [0x11, 0x12, 0x13, 0, 0, 0, 0x20, 0x21, 0x10, 0, 0, 0, 0, 0, 0, 0],
+            [0x11, 0x12, 0x13, 0xFF, 0xFF, 0xFF, 0x20, 0x21, 0x10, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF],
             await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
 
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));

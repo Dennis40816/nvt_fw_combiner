@@ -15,6 +15,7 @@
       "folder": "ic", "schema": "ic.schema.json",
       "identities": {"ic": ["/ic/*"]}, "requiredIdentities": ["ic"],
       "references": {
+        "ic": ["/flash-maps/*/members/*/ic"],
         "definition": ["/layouts/*/fields/*/definition", "/version-info/dp/*/format"],
         "rule": ["/rules/*/rule"],
         "invocation": ["/layouts/*/integrity/*/run", "/layouts/*/bank-processing/*/finalize"],

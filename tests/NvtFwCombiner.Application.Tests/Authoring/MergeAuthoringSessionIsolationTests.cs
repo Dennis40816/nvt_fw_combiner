@@ -191,7 +191,7 @@ public sealed class MergeAuthoringSessionIsolationTests
         ActiveSessionSnapshot zero = SetDraft(
             merge,
             new GeneralMergeDraftState(
-                new GeneralMergeOutputInitializer(0x10),
+                new GeneralMergeOutputInitializer(0x10, 0x00),
                 mappings));
         AuthoringPublicationLease lease = merge.CapturePublicationLease(
             AuthoringDerivedResultKind.Preview);

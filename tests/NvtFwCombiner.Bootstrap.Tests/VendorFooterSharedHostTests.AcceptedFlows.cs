@@ -63,6 +63,7 @@ public sealed partial class VendorFooterSharedHostTests
             new AcceptedCompositionExecutionRequest(accepted, false, actionReadiness: preparation.Readiness)
             { FooterIntent = new VendorFooterIntent("inx", "inx-footer", "checksum32") }, new(), TestContext.Current.CancellationToken);
         byte[] expected = new byte[16];
+        Array.Fill(expected, (byte)0xFF);
         source.CopyTo(expected, 3);
         Assert.True(off.Succeeded, CompositionExecutionTestSupport.FormatIssues(off.Report.Issues));
         Assert.True(on.Succeeded, CompositionExecutionTestSupport.FormatIssues(on.Report.Issues));

@@ -11,3 +11,18 @@ regions:
     owner: "dp"
     parent: "flash-image"
     access: "whole"
+  -
+    id: "initial-code-region"
+    space: "flash"
+    start: "0x3C000"
+    end: "0x40000"
+    kind: "code"
+    owner: "dp"
+    access: "whole"
+    origin: "operation"
+  -
+    id: "dp-region"
+    space: "dp-input"
+    start: "0x3C000"
+    end: "0x40000"
+    origin: "operation"

@@ -2854,3 +2854,75 @@ disclosure:
         route-id: "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k"
         selection-id: "nt51932-ab-merge@nt51932-ab-merge-512k"
         summary-kind: "compiled"
+flash-maps:
+  -
+    members:
+      -
+        ic: "NT51919"
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
+        base-shape-evidence: "Owner-declared NT51929 perfect-family alias plus canonical Standard Merge fixture shape."
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming. Owner confirmation: NT51919 follows NT51929."
+      -
+        ic: "NT51929"
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2"
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming. Owner confirmation: NT51929 follows NT51932 postbuild."
+      -
+        ic: "NT51932"
+        layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming."
+    overview-source: "51929 & 51932"
+    base-shape-evidence: "Owner-approved canonical Standard Merge TP input and expected Flash output."
+    regions:
+      -
+        layout: "nt51929-standard-merge-256k"
+        at:
+          space: "flash"
+          region: "dp-code"
+        alias: "dp"
+        display-name: "DP Region"
+        kind: "dp"
+      -
+        layout: "nt51929-standard-merge-256k"
+        at:
+          space: "flash"
+          region: "unmapped-gap"
+        alias: "customer-info"
+        display-name: "Customer information"
+        kind: "customer-info"
+        tags: ["preserve"]
+      -
+        at:
+          space: "flash"
+          region: "nf-ctrlram"
+        display-name: "NF CtrlRAM"
+        artifact: "postbuild-nf-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "normal-ctrlram"
+        display-name: "Normal CtrlRAM"
+        artifact: "postbuild-normal-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "vn-ctrlram"
+        display-name: "VN CtrlRAM"
+        artifact: "postbuild-vn-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "diff-ctrlram"
+        display-name: "DIFF CtrlRAM"
+        visibility: "multi-chip-only"
+        artifact: "postbuild-diffdlm"
+        tags: ["diff"]
+      -
+        layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
+        at:
+          space: "flash"
+          region: "gap-tail-offset3f000"
+          length: "0xFFC"
+        alias: "fw-information"
+        display-name: "FW Information"
+        kind: "other"
+        tags: ["fw-information", "protected"]

@@ -42,7 +42,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             ArgumentNullException.ThrowIfNull(ic);
             using var workspace = TempWorkspace.Create("g5-customized-merge-bundle");
-            string[] options = RemainingDeliveryArguments(workspace, ExperienceIds.GeneralMerge, ic, "");
+            string[] options = [.. RemainingDeliveryArguments(workspace, ExperienceIds.GeneralMerge, ic, ""), "--fill", "0x00"];
             var inputs = Directory.EnumerateFiles(workspace.Root, "*.bin", SearchOption.AllDirectories)
                 .ToDictionary(static path => path, IcRuleGoldenExecutionTests.ReadPath, StringComparer.Ordinal);
             Comparison.CapturedOutput.WriteLine($"synthetic mappings, not Golden | {ic} | automatic={automatic}");

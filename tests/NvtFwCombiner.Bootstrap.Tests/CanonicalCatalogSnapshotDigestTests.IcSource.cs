@@ -16,14 +16,14 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     // 2026-12-13 item 44 (ADR 0099): General Replace retired. One dynamic route and its disclosure and
     // selector rows leave; the other sections re-pin only through IC-tree capability fingerprints.
     // 2026-12-14: merged with 1.3.0 #902 (INX vendor options). Values measured on the merged tree.
-    private const string IcPinnedSha256 = "0c667eeb0868e080ffa754f7f622b32cf516b6f8fe3b43e7f6c18eac68cfd8f4";
+    private const string IcPinnedSha256 = "602012d87007323a10efeae7d9a04c6068d2e1e6e734a4e2af54e0584a9c5c02";
     private const int IcPinnedLength = 655_400;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 341, "15c04db2311b011b42bdeaa7709d014438792b310c81804be0a5ff390f7c7159"),
-        ("static-routes", 220_733, "f19e9dcd0916c3dec027a74e44bae84d9be149a1a62d9128d334c25e9f31eefe"),
-        ("dynamic-routes", 296_566, "05628d5d3c0bad35e475f9208e280b28ae1ebf26d3a928d558b823754406be19"),
-        ("full-image-plans", 106_364, "3ee0ced09c56f326500e568e522ddad044af23878aa8203daa7fc48824d6dca2"),
+        ("catalog", 341, "94579caa3a27acdbdee37f187a3d72ad0ab105560c6f949ff04a2495776f3ae0"),
+        ("static-routes", 220_733, "40932a466837e1486922c86534bf5e036aa66275ba9b8b47c311543205769ba5"),
+        ("dynamic-routes", 296_566, "6d8e253a31bb47ed4c9f8a318383ecfb229d3872203dca5fe2e629877d1c709a"),
+        ("full-image-plans", 106_364, "7eaa11c6ef087732293adbe27f71cf80c14583fe3e03b10c47f0b8651a066808"),
         ("disclosure", 19_963, "861d149844d65715e1a415faa822a652e46b9ebbbdbd8dbf41b9aafd407bca66"),
         ("selector", 11_409, "e6955b2b076fe68e3fc53ed65f069f5194ca074c0466f37a70044cfbd17ff031"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),

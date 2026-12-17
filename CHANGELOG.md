@@ -23,7 +23,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 ### Product changes
 
-- Standard Merge now fills blank output bytes with `0xFF` for every IC; Customized Merge, AB Merge and Replace retain their existing behavior.
+- Standard Merge fills blank output bytes with `0xFF` for every IC. Customized Merge now also defaults unmapped bytes to `0xFF`; an explicit UI, CLI or Saved Rule fill value, including `0x00`, is preserved. AB Merge and Replace retain their existing behavior.
 - Fixed: NT51950 and NT51951 Standard Merge paste the TP BIN and the primary LDC windows over the DP BIN without a conflict check. NT51951 256k still checks DP, TP and LDC data for conflicts, also when no LDC BIN is selected. A TP BIN longer than the DP BIN, or a longer LDC BIN on 256k, extends the output. TP bytes outside the TP area are not copied.
 
 #### 1. NT51925 can be used for experimental builds
@@ -148,7 +148,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Affected: The default filename changes from `nt51950-general-merge.bin` to `nt51950-customized-merge.bin` for NT51950. Other ICs follow the same pattern.
 - Desktop numbers the mappings and hides range fields until you select a file. It pads addresses with leading zeros when you leave a field. You can swap in a file of the same length or clear the last source. Size and fill errors appear beneath their fields.
 - Support status: A Saved Rule cannot add support for an IC or operation. General Replace rules are rejected.
-- Compatibility: Replace `--rule` and `--slot` with `--size` and one or more `--mapping source-start+target-start+length=path` arguments. Use `--fill` to override the default `0x00`. Update automated comparisons for the new workflow and composition identifiers and the AB format source hash.
+- Compatibility: Replace `--rule` and `--slot` with `--size` and one or more `--mapping source-start+target-start+length=path` arguments. Use `--fill` to override the default `0xFF`. Update automated comparisons for the new workflow and composition identifiers and the AB format source hash.
 - Verification: Tests cover manual builds, the default filename and opening older reports from history.
 - Limitations: `saved-rule validate` and `saved-rule mappings` only inspect documents. For a 2.0 Saved Rule, they recognize the old General Merge name but still check the referenced built-in definitions. A Saved Rule from 1.2.1 fails this check, so both commands refuse it. `saved-rule mappings` prints the rule's `--mapping` arguments, and you fill in each file path. NFC does not build from a 2.0 Saved Rule. A 3.0 Saved Rule builds with `run`.
 

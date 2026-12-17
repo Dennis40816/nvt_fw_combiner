@@ -265,6 +265,21 @@ fact-sets:
         owner: "unknown"
         access: "hidden"
         origin: "map"
+      -
+        id: "initial-code-region"
+        space: "flash"
+        start: "0x3C000"
+        end: "0x40000"
+        kind: "code"
+        owner: "dp"
+        access: "hidden"
+        origin: "operation"
+      -
+        id: "dp-region"
+        space: "flash"
+        start: "0x3C000"
+        end: "0x40000"
+        origin: "operation"
   -
     id: "shared-inputs-reference-base-for-nt51928-standard-merge-256k"
     inputs:

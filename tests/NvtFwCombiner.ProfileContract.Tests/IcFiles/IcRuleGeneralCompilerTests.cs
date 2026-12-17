@@ -29,7 +29,7 @@ public sealed partial class IcRuleGeneralCompilerTests
         Assert.Equal(4, Assert.Single(compiled.Plan.AddressSpaces,
             static space => space.AddressSpaceId == "source-1").Length);
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.Equal<byte>([0, 0x20, 0x30, 0], result.OutputBytes.ToArray());
+        Assert.Equal<byte>([0xFF, 0x20, 0x30, 0xFF], result.OutputBytes.ToArray());
     }
 
     /// <summary>Rejects a target beyond the explicit logical output.</summary>

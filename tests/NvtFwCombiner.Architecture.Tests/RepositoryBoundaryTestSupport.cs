@@ -244,7 +244,12 @@ internal static partial class RepositoryBoundaryTestSupport
 
     internal static string ReadFlashMapCatalogPartials()
     {
-        return ReadText("profiles/built-in/ctrlram-postbuild-v2/flash-map.json");
+        string directory = Path.Combine(Root.FullName, "profiles", "ic-files", "ic");
+        return string.Join(Environment.NewLine, Directory.EnumerateFiles(directory, "*.yaml")
+            .SelectMany(static path => File.ReadLines(path)
+                .SkipWhile(static line => line != "flash-maps:")
+                .Skip(1)
+                .TakeWhile(static line => line.StartsWith("  ", StringComparison.Ordinal))));
     }
 
     internal static (int Line, string[] Cells) FindMarkdownTableRow(string relativePath, string firstCell)

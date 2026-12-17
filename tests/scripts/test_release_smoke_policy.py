@@ -162,6 +162,23 @@ def test_prebuilt_pack_corresponds_to_packaged_json(tmp_path: Path, mutation: st
         assert "Prebuilt catalog" in output, output
 
 
+@pytest.mark.parametrize("loose_profile", [False, True])
+def test_embedded_catalog_inventory_excludes_loose_profiles(loose_profile: bool) -> None:
+    entries = [{"path": "NvtFwCombiner.exe", "role": "application"}]
+    if loose_profile:
+        entries.append({"path": "profiles/built-in/catalog.json", "role": "builtInProfile"})
+    result = run_release_functions(
+        "smoke-release.ps1",
+        ("Get-ExpectedCatalogProbeAdmissionSource",),
+        "$ExpectedAdmissionSource = Get-ExpectedCatalogProbeAdmissionSource -ProductVersion ([version]'1.3.0')\n"
+        f"$manifest = ConvertFrom-Json '{json.dumps({'files': entries})}'\n"
+        "$start = $ast.Extent.Text.IndexOf('$DeclaredBuiltInProfileEntries =')\n"
+        "$end = $ast.Extent.Text.IndexOf('$RequiresCanonicalGoldenReference =', $start)\n"
+        ". ([scriptblock]::Create($ast.Extent.Text.Substring($start, $end - $start)))",
+    )
+    assert (result.returncode == 0) == (not loose_profile), result.stdout + result.stderr
+
+
 @pytest.mark.parametrize(
     ("version", "expected"),
     [("1.1.13", "prebuilt"), ("1.2.1", "prebuilt"), ("1.2.2", "prebuilt"), ("1.3.0", "embedded-ic"), ("1.4.0", "embedded-ic")],

@@ -35,7 +35,7 @@ $ApprovedPackageTrustIndexSha256 = 'eb0bd1df5517cdac8b84fe4a00bdba56123dab4f5ec8
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'
     role = 'capabilityPolicy'
-    sha256 = 'ea12c3d2f8b62c5c8ad669608051d2f0c59ff4c506b874ee0aac33cfaf113ee3'
+    sha256 = 'a35eda49415c89369b6bca3f98505786a18eb689f4306ab7dea3044f6d3e7d32'
 }
 $ApprovedCanonicalGoldenAllowlistPath = Join-Path $PSScriptRoot '../testdata/golden/release-canonical-v1.json'
 $ApprovedCanonicalGoldenAllowlistSha256 = 'dd02900f816d447e100879dcfa824d9ea6422b96eaea64bf08b7fc05dfdc8b1b'
@@ -949,14 +949,14 @@ try {
     }
     else { $null }
     $RequiresCombinerRuntime = $false
-    $RequiresPrebuiltCatalog = $false
-    $RequiresCatalogProbe = $false
+    $ExpectedAdmissionSource = $null
     $ProductVersion = $null
     if ($null -ne $ManifestVersion -or $manifest.PSObject.Properties.Name -contains 'sourceTag') {
         $ProductVersion = Get-ReleaseProductVersion $manifest
         $RequiresCombinerRuntime = $ProductVersion -ge [version]'1.1.8'
-        $RequiresCatalogProbe = $ProductVersion -ge [version]'1.1.13'
-        $RequiresPrebuiltCatalog = $RequiresCatalogProbe -and $ProductVersion -lt [version]'1.3.0'
+        if ($ProductVersion -ge [version]'1.1.13') {
+            $ExpectedAdmissionSource = Get-ExpectedCatalogProbeAdmissionSource -ProductVersion $ProductVersion
+        }
         # Every published package (up to 1.2.1) predates the public confidential-reference manifest.
         if ($ProductVersion -ge [version]'1.2.2') {
             Assert-PublicReferenceInventory -Manifest $manifest -ProductVersion $ProductVersion
@@ -1082,22 +1082,27 @@ try {
             $_.role -eq 'builtInProfile'
         }
     )
-    if ($DeclaredBuiltInProfileEntries.Count -eq 0) {
-        throw 'Release manifest has no materialized built-in profile files.'
-    }
-    $InvalidBuiltInProfileEntries = @(
-        $DeclaredBuiltInProfileEntries | Where-Object {
-            -not ([string]$_.path).StartsWith('profiles/built-in/', [StringComparison]::Ordinal) -or
-            $_.role -ne 'builtInProfile'
+    if ($ExpectedAdmissionSource -eq 'embedded-ic') {
+        if ($DeclaredBuiltInProfileEntries.Count -ne 0) {
+            throw 'Embedded IC packages cannot contain loose built-in profiles.'
         }
-    )
-    if ($InvalidBuiltInProfileEntries.Count -ne 0) {
-        throw 'Release manifest built-in profile paths and roles are inconsistent.'
     }
-    if ($RequiresPrebuiltCatalog) {
-        Assert-PrebuiltCatalogManifestEntry -Entries @($manifest.files)
-    }
-    if ($null -eq $ProductVersion -or $ProductVersion -lt [version]'1.3.0') {
+    else {
+        if ($DeclaredBuiltInProfileEntries.Count -eq 0) {
+            throw 'Release manifest has no materialized built-in profile files.'
+        }
+        $InvalidBuiltInProfileEntries = @(
+            $DeclaredBuiltInProfileEntries | Where-Object {
+                -not ([string]$_.path).StartsWith('profiles/built-in/', [StringComparison]::Ordinal) -or
+                $_.role -ne 'builtInProfile'
+            }
+        )
+        if ($InvalidBuiltInProfileEntries.Count -ne 0) {
+            throw 'Release manifest built-in profile paths and roles are inconsistent.'
+        }
+        if ($ExpectedAdmissionSource -eq 'prebuilt') {
+            Assert-PrebuiltCatalogManifestEntry -Entries @($manifest.files)
+        }
         $PackageTrustIndexEntries = @(
             $DeclaredBuiltInProfileEntries | Where-Object {
                 ([string]$_.path) -eq $PackageTrustIndexPackagePath
@@ -1164,7 +1169,7 @@ try {
                 }
             }
         }
-        if ($RequiresPrebuiltCatalog) {
+        if ($ExpectedAdmissionSource -eq 'prebuilt') {
             Assert-PackagedPrebuiltCatalog `
                 -PackageRoot $packageRoot `
                 -ApprovedTrustIndexSha256 $ApprovedPackageTrustIndexSha256
@@ -1179,12 +1184,6 @@ try {
         )
         if (Compare-Object -ReferenceObject $LegacyCatalogPaths -DifferenceObject $DeclaredRuntimeCatalogPaths) {
             throw 'Release manifest runtime catalog files differ from the approved allowlist.'
-        }
-    }
-    else {
-        $DeclaredProfilePaths = @($DeclaredBuiltInProfileEntries | ForEach-Object { [string]$_.path } | Sort-Object)
-        if (Compare-Object -ReferenceObject @($FlashMapPath) -DifferenceObject $DeclaredProfilePaths) {
-            throw 'Release manifest built-in runtime catalog files differ from the approved allowlist.'
         }
     }
     $RequiresCanonicalGoldenReference = -not $IsManualOnlyManifest
@@ -1239,7 +1238,7 @@ try {
         -Provenance (Get-Content -LiteralPath $receiptProvenancePath -Raw | ConvertFrom-Json) `
         -ApplicationPath $applicationPath -StagingRoot $smokeRoot
 
-    if ($RequiresCatalogProbe) {
+    if ($null -ne $ExpectedAdmissionSource) {
         $ProbeOutputPath = Join-Path $smokeRoot 'profile-catalog-probe.stdout'
         $ProbeErrorPath = Join-Path $smokeRoot 'profile-catalog-probe.stderr'
         $ProbeProcess = Start-Process -FilePath $applicationPath `
@@ -1260,7 +1259,6 @@ try {
                 throw 'Prebuilt catalog headless probe did not return exactly one JSON line.'
             }
             $Probe = $ProbeLines[0] | ConvertFrom-Json -ErrorAction Stop
-            $ExpectedAdmissionSource = Get-ExpectedCatalogProbeAdmissionSource -ProductVersion $ProductVersion
             if ($Probe.schemaVersion -cne 'nfc-profile-catalog-probe-v1' -or
                 $Probe.admissionSource -cne $ExpectedAdmissionSource -or
                 $Probe.catalogLoaded -ne $true -or

@@ -28,10 +28,12 @@ def test_complete_copied_inventory_matches_declared_v2_facts(documents):
     envelopes.validate(documents, ROOT)
 
 
-@pytest.mark.parametrize("chip", ["nt51950", "nt51951", "nt51929", "nt51932"])
+@pytest.mark.parametrize("chip", ["nt51923", "nt51925", "nt51926", "nt51927", "nt51928",
+                                  "nt51950", "nt51951", "nt51929", "nt51932"])
 def test_ctrlram_envelope_geometry_matches_accepted_layouts(documents, chip):
     tree = checker.Tree(BASE)
-    file = "ic/nt51929.yaml" if chip == "nt51932" else f"ic/{chip}.yaml"
+    holder = {"nt51932": "nt51929", "nt51927": "nt51917"}.get(chip, chip)
+    file = f"ic/{holder}.yaml"
     document = documents[file]
     aliases = {row["current-id"]: row["previous-id"] for row in document.get("aliases", [])}
     envelope = next(row for row in document["metadata-families"]

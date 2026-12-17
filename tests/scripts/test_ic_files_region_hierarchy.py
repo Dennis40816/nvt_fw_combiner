@@ -10,6 +10,53 @@ from test_ic_files_profile_checks import IC_FILES, checker as checker
 CTRLRAMS = ("nf-ctrlram", "normal-ctrlram", "vn-ctrlram")
 
 
+def test_region_graph_keeps_all_bound_endpoint_references(checker):
+    tree = checker.Tree(IC_FILES)
+    tree.validate_links()
+
+
+@pytest.mark.parametrize(("chip", "initial_range"), [
+    ("nt51917", (0x3C000, 0x40000)), ("nt51927", (0x3C000, 0x40000)),
+    ("nt51928", (0x3C000, 0x40000)), ("nt51923", (0x3E000, 0x40000)),
+    ("nt51925", (0x3E000, 0x40000)), ("nt51926", (0x3E000, 0x40000)),
+    ("nt51929", (0, 0x6000)), ("nt51950", (0, 0xA000)), ("nt51951", (0, 0xA000)),
+])
+def test_initial_code_uses_declared_dp_ranges_without_new_write_authority(checker, chip, initial_range):
+    tree = checker.Tree(IC_FILES)
+    file = f"ic/{chip}.yaml"
+    for raw in tree.documents[file]["layouts"]:
+        if "standard-merge" not in raw["id"]:
+            continue
+        regions = {region["id"]: region for region in tree.layout(file, raw["id"])["regions"]}
+        initial = regions["initial-code-region"]
+        assert initial["space"] == "flash"
+        assert (int(initial["start"], 16), int(initial["end"], 16)) == initial_range
+        assert (initial["kind"], initial["owner"]) == ("code", "dp")
+        assert initial["access"] == ("hidden" if chip in ("nt51950", "nt51951") else "whole")
+        assert regions["dp-region"]["origin"] == "operation"
+
+
+@pytest.mark.parametrize("chip", ["nt51950", "nt51951"])
+def test_initial_code_after_tp_exists_only_in_nt51950_256k_maps(checker, chip):
+    tree = checker.Tree(IC_FILES)
+    file = f"ic/{chip}.yaml"
+    for raw in tree.documents[file]["layouts"]:
+        layout = tree.layout(file, raw["id"])
+        regions = {region["id"]: region for region in layout["regions"]}
+        initial = regions.get("initial-code-region-after-tp")
+        expected = chip == "nt51950" and layout["size"] == "0x40000" and (
+            "standard-merge" in layout["id"] or "full-flash" in layout["id"]
+        )
+        assert (initial is not None) == expected, layout["id"]
+        if initial is not None:
+            assert (initial["space"], initial["start"], initial["end"]) == (
+                "flash", "0x38000", "0x3E000"
+            )
+            assert (initial["kind"], initial["owner"], initial["origin"]) == (
+                "code", "dp", "operation"
+            )
+
+
 @pytest.mark.parametrize(
     ("chip", "tp_range", "standard_root", "standard_tp", "ctrlrams"),
     [
