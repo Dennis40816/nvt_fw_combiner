@@ -624,6 +624,21 @@ fact-sets:
         owner: "dp"
         access: "hidden"
         origin: "map"
+      -
+        id: "initial-code-region"
+        space: "flash"
+        start: "0x3E000"
+        end: "0x40000"
+        kind: "code"
+        owner: "dp"
+        access: "hidden"
+        origin: "operation"
+      -
+        id: "dp-region"
+        space: "flash"
+        start: "0x3E000"
+        end: "0x40000"
+        origin: "operation"
   -
     copy-from: ["parts/nt51917.facts.yaml", "shared-inputs-reference-base-for-nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"]
     rename:
@@ -1430,6 +1445,21 @@ fact-sets:
       -
         id: "slice-steps-copy-dp-to-output-image"
         space: "output-image"
+        start: "0x3E000"
+        end: "0x40000"
+        origin: "operation"
+      -
+        id: "initial-code-region"
+        space: "flash"
+        start: "0x3E000"
+        end: "0x40000"
+        kind: "code"
+        owner: "dp"
+        access: "whole"
+        origin: "operation"
+      -
+        id: "dp-region"
+        space: "dp-input"
         start: "0x3E000"
         end: "0x40000"
         origin: "operation"

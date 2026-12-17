@@ -881,6 +881,21 @@ fact-sets:
         parent: "tp-region"
         access: "hidden"
         origin: "map"
+      -
+        id: "initial-code-region"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        kind: "code"
+        owner: "dp"
+        access: "hidden"
+        origin: "operation"
+      -
+        id: "dp-region"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        origin: "operation"
     fields:
       -
         id: "nt51950-fwconfig-backup-envelope"
@@ -1119,6 +1134,15 @@ fact-sets:
         owner: "unknown"
         access: "hidden"
         origin: "map"
+      -
+        id: "initial-code-region-after-tp"
+        space: "flash"
+        start: "0x38000"
+        end: "0x3E000"
+        kind: "code"
+        owner: "dp"
+        access: "hidden"
+        origin: "operation"
   -
     id: "shared-regions-nf-ctrlram-for-nt51950-ctrlram-fw200-single-tp-work"
     regions:
@@ -1317,6 +1341,15 @@ fact-sets:
         space: "tp-input"
         start: "0xA000"
         end: "0x37000"
+        origin: "operation"
+      -
+        id: "initial-code-region"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        kind: "code"
+        owner: "dp"
+        access: "hidden"
         origin: "operation"
     fields:
       -

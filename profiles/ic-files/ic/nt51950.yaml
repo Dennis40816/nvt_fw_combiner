@@ -330,6 +330,21 @@ layouts:
         parent: "dp-container"
         access: "hidden"
         origin: "map"
+      -
+        id: "dp-region"
+        space: "dp-input"
+        start: "0x0"
+        end: "0x40000"
+        origin: "operation"
+      -
+        id: "initial-code-region-after-tp"
+        space: "flash"
+        start: "0x38000"
+        end: "0x3E000"
+        kind: "code"
+        owner: "dp"
+        access: "explicit"
+        origin: "operation"
     fields: []
     inputs:
       -
@@ -384,6 +399,12 @@ layouts:
         parent: "dp-container"
         access: "hidden"
         origin: "map"
+      -
+        id: "dp-region"
+        space: "dp-input"
+        start: "0x0"
+        end: "0x80000"
+        origin: "operation"
     fields: []
     inputs:
       -
@@ -429,6 +450,12 @@ layouts:
         parent: "dp-container"
         access: "hidden"
         origin: "map"
+      -
+        id: "dp-region"
+        space: "dp-input"
+        start: "0x0"
+        end: "0x100000"
+        origin: "operation"
     fields: []
     inputs:
       -

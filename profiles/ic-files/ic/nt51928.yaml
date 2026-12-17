@@ -141,7 +141,7 @@ layouts:
     include:
       -
         file: "parts/nt51927.dp-code.yaml"
-        region-refs: ["dp-code"]
+        region-refs: ["dp-code", "initial-code-region", "dp-region"]
       -
         file: "parts/nt51927.tp-code.yaml"
         region-refs: ["tp-code"]
@@ -219,7 +219,7 @@ layouts:
     include:
       -
         file: "parts/nt51927.dp-code.yaml"
-        region-refs: ["dp-code"]
+        region-refs: ["dp-code", "initial-code-region", "dp-region"]
       -
         file: "parts/nt51927.tp-code.yaml"
         region-refs: ["tp-code"]

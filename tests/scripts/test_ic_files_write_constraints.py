@@ -53,6 +53,8 @@ def test_ic_files_physical_constraints_match_complete_family_geometry():
             regions = [region for region in tree.layout(file, raw["id"])["regions"]
                        if region.get("origin", "map") == "map"]
             signature = frozenset(_source_key(region, aliases) for region in regions)
+            if "standard-merge" in raw["id"]:
+                assert signature in canonical, (file, raw["id"])
             for region in regions:
                 if "write-constraint" not in region:
                     continue
