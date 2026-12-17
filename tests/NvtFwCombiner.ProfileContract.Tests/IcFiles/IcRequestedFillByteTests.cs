@@ -8,7 +8,7 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Locks fill request defaults and typed selector refusal at the byte boundary.</summary>
 public sealed class IcRequestedFillByteTests
 {
-    /// <summary>Omitting fill selects the shared zero default before compilation.</summary>
+    /// <summary>Omitting fill selects the shared FF default before compilation.</summary>
     [Fact]
     public void GeneralMergeInheritsSharedFillDefault()
     {
@@ -16,8 +16,8 @@ public sealed class IcRequestedFillByteTests
         IcRuleSelection selection = IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51926", "customized-merge",
             ImmutableDictionary<string, IcFactValue>.Empty.Add("ic-count", IcFactValue.Integer(1))
                 .Add("setting.requested-output-length", IcFactValue.String("0x4"))));
-        Assert.Equal(IcFactValue.Integer(0), selection.Facts["setting.requested-fill-byte"]);
-        Assert.Equal((byte)0, selection.Plan.Initial.Fill);
+        Assert.Equal(IcFactValue.Integer(255), selection.Facts["setting.requested-fill-byte"]);
+        Assert.Equal((byte)0xFF, selection.Plan.Initial.Fill);
     }
 
     /// <summary>The selector refuses out-of-range integers and hexadecimal text without coercion.</summary>

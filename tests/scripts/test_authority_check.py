@@ -134,7 +134,7 @@ PROFILE = "".join(
     for index in range(24)
 ).encode()
 CODE = change("M", "src/NvtFwCombiner.Cli/Program.cs")
-FIRMWARE = change("M", "profiles/built-in/example/profile.json")
+FIRMWARE = change("M", "profiles/ic-files/example/profile.json")
 WORKFLOW = change("A", ".github/workflows/authority.yml")
 PROSE = change("M", "docs/handoff/1.1.13/WS-GOV.md")
 
@@ -242,19 +242,19 @@ class EvaluationTests(unittest.TestCase):
                 self.assert_fails(verdict, "case-sensitive CODEOWNERS")
 
     def test_unchanged_copy_source_does_not_make_r1_destination_code_owned(self) -> None:
-        copied = change("C", "profiles/built-in/p.json", "docs/x.json")
+        copied = change("C", "profiles/ic-files/p.json", "docs/x.json")
         text = description(risk="R3", roles=["firmware-owner"])
         verdict = check.evaluate(inputs([copied], text, (review(),)))
         self.assert_fails(verdict, "no code-owned path")
 
     def test_rename_from_owned_path_to_r1_path_needs_owner_approval_or_split(self) -> None:
-        moved = change("R", "profiles/built-in/p.json", "docs/x.json")
+        moved = change("R", "profiles/ic-files/p.json", "docs/x.json")
         text = description(risk="R3", roles=["firmware-owner"])
         verdict = check.evaluate(inputs([moved], text, (review(),)))
         self.assert_fails(verdict, "owner approval or split the rename into deletion and addition")
 
     def test_owned_to_r1_rename_fails_even_with_another_owned_change(self) -> None:
-        moved = change("R", "profiles/built-in/p.json", "docs/x.json")
+        moved = change("R", "profiles/ic-files/p.json", "docs/x.json")
         text = description(risk="R3", roles=["firmware-owner"])
         verdict = check.evaluate(inputs([moved, FIRMWARE], text, (review(),)))
         self.assert_fails(verdict, "owner approval or split the rename into deletion and addition")
@@ -365,12 +365,12 @@ class EvaluationTests(unittest.TestCase):
         )
 
     def test_rename_from_code_into_firmware_path_needs_the_firmware_role(self) -> None:
-        moved = change("R", "src/NvtFwCombiner.Cli/Range.cs", "profiles/built-in/example/ranges.json")
+        moved = change("R", "src/NvtFwCombiner.Cli/Range.cs", "profiles/ic-files/example/ranges.json")
         verdict = check.evaluate(inputs([moved], description(risk="R3"), (review(),)))
         self.assert_fails(verdict, "required roles are not declared: ['firmware-owner']")
 
     def test_deletion_of_a_firmware_file_needs_the_firmware_role(self) -> None:
-        deleted = change("D", "profiles/built-in/example/profile.json")
+        deleted = change("D", "profiles/ic-files/example/profile.json")
         verdict = check.evaluate(inputs([deleted], description(risk="R3"), (review(),)))
         self.assert_fails(verdict, "required roles are not declared: ['firmware-owner']")
 
@@ -890,7 +890,7 @@ class GitRunTests(unittest.TestCase):
         self.write(check.POLICY_PATH, POLICY)
         self.write(check.SCHEMA_PATH, SCHEMA)
         self.write("src/NvtFwCombiner.Cli/Range.cs", b"class Range {}\n")
-        self.write("profiles/built-in/p.json", PROFILE)
+        self.write("profiles/ic-files/p.json", PROFILE)
         self.base = self.commit("base")
         self.git("checkout", "-q", "-b", "feature/x")
 
@@ -1058,7 +1058,7 @@ class GitRunTests(unittest.TestCase):
 
     def test_rename_into_and_deletion_of_firmware_paths_are_both_checked(self) -> None:
         self.git("mv", "src/NvtFwCombiner.Cli/Range.cs", "profiles/ranges.json")
-        self.git("rm", "-q", "profiles/built-in/p.json")
+        self.git("rm", "-q", "profiles/ic-files/p.json")
         head = self.commit("move")
         changes = check.Git(self.repo).changes(self.base, head)
         paths = {path for item in changes for path in item.paths}
@@ -1066,7 +1066,7 @@ class GitRunTests(unittest.TestCase):
             {
                 "src/NvtFwCombiner.Cli/Range.cs",
                 "profiles/ranges.json",
-                "profiles/built-in/p.json",
+                "profiles/ic-files/p.json",
             }
             <= paths
         )
@@ -1107,13 +1107,13 @@ class GitRunTests(unittest.TestCase):
         head = self.commit("copy")
         changes = check.Git(self.repo).changes(self.base, head)
         self.assertIn(
-            ("profiles/built-in/p.json", "src/NvtFwCombiner.Cli/regions.json"),
+            ("profiles/ic-files/p.json", "src/NvtFwCombiner.Cli/regions.json"),
             [item.paths for item in changes if item.status == "C"],
         )
         code, summary = self.run_main(self.routes(head, description(), self.reviewed(head)))
         self.assertEqual(code, 1)
         self.assertIn("required roles are not declared: ['firmware-owner']", summary)
-        self.assertIn("paths: profiles/built-in/p.json", summary)
+        self.assertIn("paths: profiles/ic-files/p.json", summary)
 
     def test_changed_submodule_commit_is_reported_whatever_the_submodule_settings(self) -> None:
         # A head that sets "ignore = all" in .gitmodules, or a runner with
@@ -1139,7 +1139,7 @@ class GitRunTests(unittest.TestCase):
     def test_added_and_removed_submodules_are_reported_under_an_ignoring_configuration(self) -> None:
         # The configuration alone hides them too, with no "ignore" entry in .gitmodules.
         self.git("config", "diff.ignoreSubmodules", "all")
-        removed, added = "third-party/removed", "profiles/built-in/added"
+        removed, added = "third-party/removed", "profiles/ic-files/added"
         self.git("update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},{removed}")
         self.git("commit", "-q", "-m", "submodule")
         base = self.git("rev-parse", "HEAD")

@@ -95,6 +95,21 @@ layouts:
         start: "0x3E000"
         end: "0x40000"
         origin: "operation"
+      -
+        id: "initial-code-region"
+        space: "flash"
+        start: "0x3E000"
+        end: "0x40000"
+        kind: "code"
+        owner: "dp"
+        access: "whole"
+        origin: "operation"
+      -
+        id: "dp-region"
+        space: "dp-input"
+        start: "0x3E000"
+        end: "0x40000"
+        origin: "operation"
     fields:
       -
         id: "nt51926-normal-tp-flash-header"
@@ -758,3 +773,76 @@ disclosure:
         route-id: "route-7-nt51926-14-standard-merge-13-selector-free-27-nt51926-standard-merge-256k"
         selection-id: "nt51926-standard-merge-gen-flash@nt51926-standard-merge-256k"
         summary-kind: "compiled"
+flash-maps:
+  -
+    members:
+      -
+        ic: "NT51926"
+        layout: "nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count2"
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming."
+    overview-source: "51926"
+    base-shape-evidence: "Owner-approved canonical Standard Merge fixture plus direct CtrlRAM TP/full-Flash candidate parity."
+    regions:
+      -
+        at:
+          space: "flash"
+          region: "normal-ctrlram"
+        display-name: "Normal CtrlRAM"
+        artifact: "postbuild-normal-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "mp-ctrlram"
+        display-name: "MP CtrlRAM"
+        artifact: "postbuild-mp-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "diff-ctrlram"
+        display-name: "DIFF CtrlRAM"
+        visibility: "multi-chip-only"
+        artifact: "postbuild-diffdlm"
+        tags: ["diff"]
+      -
+        at:
+          space: "flash"
+          region: "nf-ctrlram"
+        display-name: "NF CtrlRAM"
+        artifact: "postbuild-nf-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "vn-ctrlram-fw200"
+        display-name: "VN CtrlRAM"
+        artifact: "postbuild-vn-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "fw-config-backup"
+        display-name: "FW Config Backup"
+        kind: "other"
+        tags: ["backup", "postbuild"]
+      -
+        at:
+          space: "flash"
+          region: "full-flash-unmapped-gap"
+          length: "0x1000"
+        alias: "project-id"
+        display-name: "Project ID"
+        kind: "project-id"
+      -
+        at:
+          space: "flash"
+          region: "full-flash-unmapped-gap"
+          offset: "0x1000"
+        alias: "customer-info"
+        display-name: "Customer information"
+        kind: "customer-info"
+        tags: ["preserve"]
+      -
+        at:
+          space: "flash"
+          region: "full-flash-dp-code"
+        alias: "dp"
+        display-name: "DP Region"
+        kind: "dp"

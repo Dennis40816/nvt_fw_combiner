@@ -1,17 +1,12 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.FlashMaps;
 
-/// <summary>Tests strict loading and TP/full-Flash shape facts for the built-in TP flash map.</summary>
+/// <summary>Tests TP/full-Flash shape facts for the built-in TP flash map.</summary>
 public sealed class BuiltInTpFlashMapCatalogLoaderTests
 {
-    private const string RelativePath = "profiles/built-in/ctrlram-postbuild-v2/flash-map.json";
-
-    /// <summary>Every selectable Postbuild IC has exactly one hash-pinned map profile.</summary>
+    /// <summary>The shipped catalog lists each selectable IC once.</summary>
     [Fact]
     public void LoadReadsEveryBuiltInProfile()
     {
@@ -60,50 +55,5 @@ public sealed class BuiltInTpFlashMapCatalogLoaderTests
             Assert.Equal(tpLength, profile!.TpPrefixLength);
             Assert.Contains(flashLength, profile.FullFlashCapacities);
         }
-    }
-
-    /// <summary>A map byte change cannot pass under the release-pinned hash.</summary>
-    [Fact]
-    public void LoadRejectsHashDrift()
-    {
-        byte[] bytes = ReadCatalog();
-
-        _ = Assert.Throws<InvalidDataException>(() =>
-            BuiltInTpFlashMapCatalog.Load(bytes, new string('0', 64)));
-    }
-
-    /// <summary>Unknown config fields fail closed after their exact bytes are explicitly trusted.</summary>
-    [Fact]
-    public void LoadRejectsUnknownFields()
-    {
-        JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
-        root["unexpected"] = true;
-        byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
-
-        _ = Assert.Throws<InvalidDataException>(() => BuiltInTpFlashMapCatalog.Load(bytes, Hash(bytes)));
-    }
-
-    /// <summary>A full-Flash capacity shorter than the TP prefix is not a valid container declaration.</summary>
-    [Fact]
-    public void LoadRejectsContainerShorterThanTpPrefix()
-    {
-        JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
-        JsonObject profile = Assert.IsType<JsonObject>(root["profiles"]![0]);
-        profile["fullFlashCapacities"] = new JsonArray(1);
-        byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
-
-        _ = Assert.Throws<ArgumentException>(() => BuiltInTpFlashMapCatalog.Load(bytes, Hash(bytes)));
-    }
-
-    private static byte[] ReadCatalog()
-    {
-        return File.ReadAllBytes(Path.Combine(
-            AppContext.BaseDirectory,
-            RelativePath.Replace('/', Path.DirectorySeparatorChar)));
-    }
-
-    private static string Hash(ReadOnlySpan<byte> bytes)
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(bytes));
     }
 }

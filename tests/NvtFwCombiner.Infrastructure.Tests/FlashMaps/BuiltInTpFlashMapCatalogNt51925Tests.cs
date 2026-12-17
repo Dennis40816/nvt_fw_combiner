@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Infrastructure.Composition;
@@ -117,17 +116,15 @@ public sealed class BuiltInTpFlashMapCatalogNt51925Tests
 
     /// <summary>Get Regions Chip Visibility Shows Only Declared Topology.</summary>
     [Theory]
-    [InlineData("single-chip-only", "1", true)]
-    [InlineData("single-chip-only", "2", false)]
-    [InlineData("single-chip-only", "3", false)]
-    [InlineData("multi-chip-only", "1", false)]
-    [InlineData("multi-chip-only", "2", true)]
-    [InlineData("multi-chip-only", "3", true)]
-    public void GetRegionsChipVisibilityShowsOnlyDeclaredTopology(string visibility, string count, bool visible)
+    [InlineData(TpFlashMapRegionVisibility.SingleChipOnly, "1", true)]
+    [InlineData(TpFlashMapRegionVisibility.SingleChipOnly, "2", false)]
+    [InlineData(TpFlashMapRegionVisibility.SingleChipOnly, "3", false)]
+    [InlineData(TpFlashMapRegionVisibility.MultiChipOnly, "1", false)]
+    [InlineData(TpFlashMapRegionVisibility.MultiChipOnly, "2", true)]
+    [InlineData(TpFlashMapRegionVisibility.MultiChipOnly, "3", true)]
+    public void GetRegionsChipVisibilityShowsOnlyDeclaredTopology(TpFlashMapRegionVisibility visibility, string count, bool visible)
     {
-        JsonObject document = TpFlashMapCatalogTestData.Profile();
-        document["regions"]![0]!["visibility"] = visibility;
-        TpFlashMapProfile map = Assert.Single(TpFlashMapCatalogTestData.Load(document));
+        TpFlashMapProfile map = TpFlashMapCatalogTestData.Profile(visibility: visibility);
         Assert.Equal(visible, BuiltInTpFlashMapCatalog.GetRegionsOf(map, IcNumberSelection.FromToken(count), null).Count == 1);
     }
 

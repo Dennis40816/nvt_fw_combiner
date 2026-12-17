@@ -31,9 +31,9 @@ Repository evidence used:
 
 - [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml`
 - `src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs`
-- `profiles/built-in/ctrlram-postbuild-v2/flash-map.json`
+- `flash-maps` declarations in `profiles/ic-files/ic/`
 - `src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog*.cs`
-- `profiles/built-in/*-standard-merge/` and `src/NvtFwCombiner.Bootstrap/CanonicalCapabilityResolution.StandardMerge.cs`
+- Standard Merge rule bindings in `profiles/ic-files/ic/`
 - `testdata/golden/canonical/manifest.json`
 - `testdata/diagnostics/golden-evidence/standard-merge-gen-flash/test_ic_config.json`
 - `external-tools/legacy-combiner/1.13.0/Combiner.exe`
@@ -197,7 +197,7 @@ LDC/LD is Display/DP-side data, not CtrlRAM:
 - `test_ic_config.json` declares `extra_bins` item `LD`;
 - range is `[0x40000, 0x62000)`;
 - Standard Merge profile declares `ldc-input`;
-- hash-pinned `flash-map.json` classifies `dp-ldc-51928` as `TpFlashMapRegionKind.Dp`;
+- the NT51928 `flash-maps` declaration classifies `dp-ldc-51928` as `TpFlashMapRegionKind.Dp`;
 - UI exposes NT51928 LDC under DP Replace, not CtrlRAM Replace.
 
 Conclusion: NT51928 LDC belongs to Display/DP merge/replace handling.

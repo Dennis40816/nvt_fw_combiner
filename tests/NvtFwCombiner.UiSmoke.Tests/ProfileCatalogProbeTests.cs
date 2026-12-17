@@ -15,7 +15,7 @@ public sealed class ProfileCatalogProbeTests
     [Fact]
     public async Task InvalidManagedHostValuesFailControllably()
     {
-        using var workspace = TempWorkspace.Create("managed-host-arguments");
+        using TempWorkspace workspace = TempWorkspace.Create("managed-host-arguments");
         string host = CopyHost(workspace);
         string[][] cases =
         [
@@ -35,24 +35,15 @@ public sealed class ProfileCatalogProbeTests
     }
 
     /// <summary>Catalog-only launch neither resolves user state nor creates trace/UI/configuration output.</summary>
-    [Theory]
-    [InlineData("intact")]
-    [InlineData("index")]
-    [InlineData("missing-pack")]
-    public async Task ShippedProbeIsReadOnlyAndReportsActualCatalogPublication(string variant)
+    [Fact]
+    public async Task ShippedProbeIsReadOnlyAndReportsActualCatalogPublication()
     {
-        using var workspace = TempWorkspace.Create("profile-catalog-probe");
+        using TempWorkspace workspace = TempWorkspace.Create("profile-catalog-probe");
         string host = CopyHost(workspace);
         string config = Path.Combine(host, "NvtFwCombiner.Desktop.runtimeconfig.json");
         JsonNode runtime = JsonNode.Parse(File.ReadAllBytes(config))!;
         runtime["runtimeOptions"]!["configProperties"]!["NvtFwCombiner.LocalState.CurrentUserFolderForbidden"] = true;
         File.WriteAllText(config, runtime.ToJsonString());
-        bool damaged = variant == "index";
-        if (damaged)
-        {
-            File.WriteAllText(Path.Combine(host, "profiles", "built-in", "package-trust-index.json"), "{}");
-        }
-        if (variant == "missing-pack") { File.Delete(Path.Combine(host, "profiles", "built-in", "prebuilt-profile-catalog.pack")); }
         Dictionary<string, string> before = Inventory(workspace.Root);
         (int exit, string output, string error) = await RunAsync(host, workspace, "--profile-catalog-probe-v1");
         Assert.Equal(string.Empty, error);
@@ -77,7 +68,7 @@ public sealed class ProfileCatalogProbeTests
     [InlineData("--internal-runtime-trust-v1", "--profile-catalog-probe-v1")]
     public async Task ShippedProbeRejectsExtraArgumentsBeforeOrdinaryStartup(string first, string second)
     {
-        using var workspace = TempWorkspace.Create("profile-catalog-probe-arguments");
+        using TempWorkspace workspace = TempWorkspace.Create("profile-catalog-probe-arguments");
         string host = CopyHost(workspace);
         (int exit, string output, string error) = await RunAsync(host, workspace, first, second);
         Assert.Equal(2, exit);
@@ -139,7 +130,7 @@ public sealed class ProfileCatalogProbeTests
         using Process process = Process.Start(start)!;
         Task<string> output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
         Task<string> error = process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(60));
         try
         {

@@ -90,7 +90,7 @@ public sealed class GeneralMergeDraftPreparationTests
 
     /// <summary>Valid text produces the same initializer and mapping draft as the original API.</summary>
     [Theory]
-    [InlineData(null, 0)]
+    [InlineData(null, 255)]
     [InlineData("0xFF", 255)]
     public void ValidPreparationPreservesDraftAndLegacyDecisions(string? fill, int expectedFill)
     {

@@ -912,20 +912,24 @@ def test_shipped_route_contracts(checker, shipped, envelopes, fault, message):
         checker.check_publications(tree, rows, policy, envelopes)
 
 
-@pytest.mark.parametrize("fault, message", [
-    ("empty", "regions"), ("prefix", "prefix"), ("capacity", "capacity"),
-])
-def test_flash_map_contracts(checker, fault, message):
-    profiles = checker.read(REPOSITORY / "profiles/built-in/ctrlram-postbuild-v2/flash-map.json")["profiles"]
-    profile = profiles[0]
-    if fault == "empty":
-        profile["regions"].clear()
-    elif fault == "prefix":
-        profile["tpPrefixLength"] = 0
+@pytest.mark.parametrize("fault", ["member", "region", "capacity"])
+def test_flash_map_contracts(checker, shipped, fault):
+    tree = copy.copy(shipped)
+    tree.documents = shipped.documents.copy()
+    tree.layout_cache = shipped.layout_cache.copy()
+    file = "ic/nt51923.yaml"
+    tree.documents[file] = copy.deepcopy(shipped.documents[file])
+    overview = tree.documents[file]["flash-maps"][0]
+    member = overview["members"][0]
+    if fault == "member":
+        member["ic"] = "unknown"
+    elif fault == "region":
+        overview["regions"][0]["at"]["region"] = "missing"
     else:
-        profile["fullFlashCapacities"][0] = profile["tpPrefixLength"] - 1
-    with pytest.raises(ValueError, match=message):
-        checker.check_flash_maps(profiles)
+        key = (file, member["layout"])
+        tree.layout_cache[key] = {**tree.layout(*key), "size": "0x0"}
+    with pytest.raises(ValueError):
+        checker.check_flash_maps(tree)
 
 
 @pytest.mark.parametrize("fault, message", [
@@ -1084,7 +1088,6 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         "docs/references/g0-output-baseline/recipes.json",
         # The checker reads the V2 bank identity literals from this owner.
         "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs",
-        "profiles/built-in/ctrlram-postbuild-v2/flash-map.json",
     ):
         destination = clone / relative
         destination.parent.mkdir(parents=True, exist_ok=True)

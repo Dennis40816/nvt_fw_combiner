@@ -481,7 +481,7 @@ routes:
         facts:
           ic-count: 1
           setting.requested-output-length: "0x4"
-        v2-plan-fingerprint: "e5510ab1d21bfe907a61451e38209406ecd41b7c64b4eeaa196999d6911858ca"
+        v2-plan-fingerprint: "8d5bb3ab76255fc9229e3f32532bd49701a65ce36f865c2fcf444113e53a5e6d"
     dynamic-publication:
       logical-family-id: "nt51950-nt51951-dp-perspective"
   -

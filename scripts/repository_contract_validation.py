@@ -668,10 +668,10 @@ def _validate_saved_rule(saved_rule: dict[str, Any], errors: list[str]) -> None:
     if (
         fill.get("minimum") != 0
         or fill.get("maximum") != 255
-        or fill.get("default") != 0
+        or fill.get("default") != 255
     ):
         errors.append(
-            "saved-composition-rule-v2 fill byte must cover 0..255 with default 0"
+            "saved-composition-rule-v2 fill byte must cover 0..255 with default 255"
         )
     parent_required = set(definitions.get("parentBinding", {}).get("required", []))
     parent_hashes = {"bundleContentHash", "profileContentHash", "familyContentHash"}

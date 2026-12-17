@@ -134,7 +134,7 @@ class ConfidentialReferenceStructureTests(unittest.TestCase):
             "docs/references/confidential-references.json",
             "refcode/ab_code_combiner/README.txt",
             "tests/Example.Tests/Fixtures/canonical-route-axes-v1.txt",
-            "profiles/built-in/example/flash-map.json",
+            "profiles/ic-files/ic/nt51925.yaml",
             "src/Example.Application/FlashMaps/FlashMapTypes.cs",
         ):
             with self.subTest(path=path):

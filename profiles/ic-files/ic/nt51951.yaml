@@ -179,6 +179,12 @@ layouts:
         parent: "dp-container"
         access: "hidden"
         origin: "map"
+      -
+        id: "dp-region"
+        space: "dp-input"
+        start: "0x0"
+        end: "0x40000"
+        origin: "operation"
     fields: []
     inputs:
       -
@@ -244,6 +250,12 @@ layouts:
         parent: "dp-container"
         access: "hidden"
         origin: "map"
+      -
+        id: "dp-region"
+        space: "dp-input"
+        start: "0x0"
+        end: "0x80000"
+        origin: "operation"
     fields: []
     inputs:
       -
@@ -299,6 +311,12 @@ layouts:
         parent: "dp-container"
         access: "hidden"
         origin: "map"
+      -
+        id: "dp-region"
+        space: "dp-input"
+        start: "0x0"
+        end: "0x100000"
+        origin: "operation"
     fields: []
     inputs:
       -

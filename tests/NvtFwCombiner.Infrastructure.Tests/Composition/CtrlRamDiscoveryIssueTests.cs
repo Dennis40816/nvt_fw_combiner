@@ -1,5 +1,5 @@
-using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.Tests.FlashMaps;
 
@@ -12,9 +12,8 @@ public sealed class CtrlRamDiscoveryIssueTests
     [Fact]
     public void CreateDisplayMarkerSlotCarriesMarkerReason()
     {
-        BuiltInTpFlashMapCatalog.LoadedCatalog loaded = TpFlashMapCatalogTestData.LoadCatalog(
-            [], TpFlashMapCatalogTestData.Pending("NT00001", "1.0.0", "Owner map is pending"));
-        var catalog = new BuiltInTpFlashMapCatalog.Catalog(loaded.Profiles, loaded.PendingMaps);
+        BuiltInTpFlashMapCatalog.Catalog catalog = new([],
+            [new BuiltInTpFlashMapCatalog.PendingTpFlashMap("NT00001", new(1, 0, 0), "Owner map is pending")]);
         CtrlRamInspectionDisplay display = BuiltInCtrlRamAuthoringAdapter.CreateDisplay(
             "NT00001", "1", null, "1.0.0", false, catalog);
         Assert.Equal("Owner map is pending", display.Issue);
@@ -25,9 +24,8 @@ public sealed class CtrlRamDiscoveryIssueTests
     [Fact]
     public void CreateDisplayMapSlotLeavesIssueNull()
     {
-        JsonObject profile = TpFlashMapCatalogTestData.Profile("NT00001");
-        profile["regions"]![0]!["kind"] = "ctrlram";
-        var catalog = new BuiltInTpFlashMapCatalog.Catalog(TpFlashMapCatalogTestData.Load(profile));
+        BuiltInTpFlashMapCatalog.Catalog catalog = new(
+            [TpFlashMapCatalogTestData.Profile("NT00001", kind: TpFlashMapRegionKind.CtrlRam)]);
         CtrlRamInspectionDisplay display = BuiltInCtrlRamAuthoringAdapter.CreateDisplay(
             "NT00001", "1", null, "1.0.0", false, catalog);
         Assert.Null(display.Issue);

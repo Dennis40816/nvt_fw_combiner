@@ -50,7 +50,7 @@ public sealed partial class GeneralMergeCliCommandTests
 
         Assert.Equal(0, result.ExitCode);
         Assert.True(File.Exists(workspace.PathFor("ran")));
-        Assert.Equal<byte>(resize ? [0, 0, 0, 0, 0x55, 2, 3, 4, 0] : [0, 0, 0, 0, 0x55, 2, 3, 4],
+        Assert.Equal<byte>(resize ? [0xFF, 0xFF, 0xFF, 0xFF, 0x55, 2, 3, 4, 0] : [0xFF, 0xFF, 0xFF, 0xFF, 0x55, 2, 3, 4],
             File.ReadAllBytes(workspace.PathFor("output.bin")));
         Assert.Equal<byte>([1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("source.bin")));
         CliRunResult retry = await RunScriptBuildAsync(workspace, state, []);

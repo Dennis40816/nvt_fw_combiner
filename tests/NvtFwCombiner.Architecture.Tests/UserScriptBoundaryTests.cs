@@ -14,11 +14,8 @@ public sealed partial class UserScriptBoundaryTests
     public void BuiltInDefinitionsCannotReferenceUserScripts()
     {
         string root = RepositoryPaths.FindRepositoryRoot();
-        string[] definitionRoots = ["built-in", "ic-files"];
-        string[] definitions = [.. definitionRoots
-            .Select(directory => Path.Combine(root, "profiles", directory))
-            .Where(Directory.Exists)
-            .SelectMany(directory => Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+        string directory = Path.Combine(root, "profiles", "ic-files");
+        string[] definitions = [.. Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
             .Where(path => Path.GetExtension(path) is ".json" or ".yaml" or ".yml")];
 
         Assert.NotEmpty(definitions);

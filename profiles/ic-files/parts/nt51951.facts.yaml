@@ -323,6 +323,15 @@ fact-sets:
         start: "0xA000"
         end: "0x37000"
         origin: "operation"
+      -
+        id: "initial-code-region"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        kind: "code"
+        owner: "dp"
+        access: "hidden"
+        origin: "operation"
     fields:
       -
         id: "firmware-config-general-parameters"

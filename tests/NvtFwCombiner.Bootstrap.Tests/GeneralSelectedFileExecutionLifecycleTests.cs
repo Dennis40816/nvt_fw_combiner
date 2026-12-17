@@ -112,7 +112,7 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
 
         Assert.True(build.Succeeded, CompositionRunReportJson.Serialize(build));
         Assert.Equal(
-            [0x10, 0x11, 0x12, 0x13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0x10, 0x11, 0x12, 0x13, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF],
             await File.ReadAllBytesAsync(
                 outputPath,
                 TestContext.Current.CancellationToken));

@@ -74,7 +74,10 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         if (includeProductionContractPayload)
         {
             files["docs/contracts/canonical-capability-policy-v1.json"] = Encoding.UTF8.GetBytes("{}");
-            files["profiles/built-in/package-trust-index.json"] = Encoding.UTF8.GetBytes("{}");
+            if (ManagedAppVersion.Parse(version) < ManagedAppVersion.Parse("1.3.0"))
+            {
+                files["profiles/built-in/package-trust-index.json"] = Encoding.UTF8.GetBytes("{}");
+            }
         }
         if (includeCoreLicense)
         {
