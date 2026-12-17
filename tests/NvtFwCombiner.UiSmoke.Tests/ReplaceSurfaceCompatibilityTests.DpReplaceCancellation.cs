@@ -167,11 +167,11 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
                     progress);
             }
 
-            using CancellationTokenRegistration registration = cancellationToken.Register(
-                () => Volatile.Write(ref _observedCancellation, 1));
             Volatile.Write(ref _blockedInputs, [.. inputs]);
             _ = Entered.TrySetResult();
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            await CancellationProbe.WaitForCancellationAsync(
+                () => Volatile.Write(ref _observedCancellation, 1),
+                cancellationToken);
             throw new InvalidOperationException(
                 "An infinite inspection delay completed without cancellation.");
         }

@@ -2041,11 +2041,8 @@ Trailing {2} will be ignored.</value>
   <data name="OutputConfirmationTpFirmwareLabel" xml:space="preserve">
     <value>TP firmware (TPFW)</value>
   </data>
-  <data name="OutputDeliveryAdditionalInBundleLabel" xml:space="preserve">
-    <value>Include A FlashCode in the bundle</value>
-  </data>
   <data name="OutputDeliveryAdditionalLabel" xml:space="preserve">
-    <value>Also export A FlashCode as a loose BIN</value>
+    <value>Also export A code only</value>
   </data>
   <data name="OutputDeliveryBundleLabel" xml:space="preserve">
     <value>Bundle output and sources</value>

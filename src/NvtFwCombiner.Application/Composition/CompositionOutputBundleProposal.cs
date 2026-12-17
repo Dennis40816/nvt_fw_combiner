@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
 
@@ -49,6 +50,9 @@ public sealed class CompositionOutputBundleProposal
     /// <summary>Accepted facts captured by asynchronous confirmation preparation; legacy naming-only proposals omit this.</summary>
     public CompositionOutputConfirmationSummary? Confirmation { get; internal init; }
 
+    /// <summary>Fresh vendor choices for this output confirmation; never reused for another output.</summary>
+    public IVendorOptionsSession? VendorOptions { get; internal init; }
+
     internal ActiveSessionSnapshot? ConfirmationSession { get; init; }
 
     internal CompositionOutputBundleAdmission Admission { get; }
@@ -79,7 +83,8 @@ internal static class CompositionOutputBundleProposer
         ActiveSessionSnapshot session,
         CompositionOutputPreparation outputPreparation,
         ICompositionArtifactIdentityPolicy identityPolicy,
-        (AbMergeFormatSelection? Format, CompositionIssueSnapshot? Issues)? confirmation = null)
+        (AbMergeFormatSelection? Format, CompositionIssueSnapshot? Issues)? confirmation = null,
+        IVendorOptionsSession? vendorOptions = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(outputPreparation);
@@ -102,6 +107,7 @@ internal static class CompositionOutputBundleProposer
                     captured.Format, captured.Issues)
                 : null,
             ConfirmationSession = confirmation is null ? null : session,
+            VendorOptions = vendorOptions,
         };
     }
 

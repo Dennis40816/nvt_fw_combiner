@@ -2,12 +2,14 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.UiPorts;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.VendorOptions;
 
 /// <summary>Run-local vendor authoring from declared facts; no persistence, profile loading or firmware execution.</summary>
 internal sealed class VendorOptionsSession : IVendorOptionsSession
 {
+    private readonly Func<string, VendorFooterIntent, string>? _resolveOutputFileName;
     private ImmutableDictionary<string, ImmutableArray<VendorCapability>> _capabilities =
         [];
     // The host serializes calls on its authoring thread; observers see adopted immutable snapshots.
@@ -17,9 +19,19 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
 
     /// <summary>Starts a new context at None with disabled capabilities and declared checksum32 defaults.</summary>
     internal VendorOptionsSession(string icId, string modeId, IReadOnlyList<VendorChoice> vendors,
-        IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> capabilities)
+        IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> capabilities,
+        Func<string, VendorFooterIntent, string>? resolveOutputFileName = null)
     {
+        _resolveOutputFileName = resolveOutputFileName;
         SetContext(icId, modeId, vendors, capabilities);
+    }
+
+    /// <inheritdoc />
+    public string ResolveOutputFileName(string fileName)
+    {
+        return !string.IsNullOrWhiteSpace(fileName) &&
+            ((IVendorOptionsSession)this).FooterIntent is { } footer && _resolveOutputFileName is not null
+            ? _resolveOutputFileName(fileName, footer) : fileName;
     }
 
     /// <inheritdoc />

@@ -124,6 +124,13 @@ public sealed partial class CtrlRamBlockingLocationTests
             return _source.CreateCatalogBindings();
         }
 
+        public (IReadOnlyList<Application.UiPorts.VendorChoice> Vendors,
+            IReadOnlyDictionary<string, IReadOnlyList<Application.UiPorts.VendorCapability>> Capabilities)
+            ReadVendorOptions(string routeId)
+        {
+            return _source.ReadVendorOptions(routeId);
+        }
+
         public BuiltInFirmwareSourceResult<ICanonicalDynamicCompilationAdapter> CreateDynamicCompiler()
         {
             return _source.CreateDynamicCompiler();

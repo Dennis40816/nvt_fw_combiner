@@ -33,13 +33,17 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
         int width = 1280, int height = 1000, bool dark = false, bool chinese = false,
         IFileRevealService? fileReveal = null,
         IVendorOptionsSession? vendorOptionsSession = null,
-        Func<IFirmwareInspection, IFirmwareInspection>? firmwareInspectionDecorator = null)
+        Func<IFirmwareInspection, IFirmwareInspection>? firmwareInspectionDecorator = null,
+        Func<ICompositionExecution, ICompositionExecution>? executionDecorator = null)
     {
         PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(workspace, fileReveal);
-        if (vendorOptionsSession is not null || firmwareInspectionDecorator is not null)
+        if (vendorOptionsSession is not null || firmwareInspectionDecorator is not null || executionDecorator is not null)
         {
             PresentationCompositionServices composition = firmwareInspectionDecorator is null ? services.Composition
                 : services.Composition.WithFirmwareInspection(firmwareInspectionDecorator(services.Composition.FirmwareInspection));
+            composition = new PresentationCompositionServices(composition.Capabilities, composition.StandardMergeAuthoring,
+                composition.AbMergeAuthoring, composition.GeneralAuthoring, composition.CtrlRamAuthoring,
+                composition.FirmwareInspection, composition.OutputNaming, executionDecorator?.Invoke(composition.Execution) ?? composition.Execution);
             services = new PresentationHostServices(composition, services.FileReveal, services.SupportMatrix,
                 services.SystemInformation, services.SystemDiagnosticsExporter, services.RawBinaryEditorFileSessions,
                 services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader, services.LocalFiles,
@@ -110,6 +114,17 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
             return CanonicalGoldenTestData.ArtifactPath(fixture.GetProperty("artifacts").EnumerateArray()
             .Single(artifact => artifact.GetProperty("artifactId").GetString() == id));
         }
+    }
+
+    /// <summary>Loads the default inputs of one Merge mode.</summary>
+    internal Task LoadAsync(TempWorkspace workspace, string mode)
+    {
+        return mode switch
+        {
+            ExperienceIds.GeneralMerge => LoadGeneralAsync(workspace),
+            ExperienceIds.AbMerge => LoadAbAsync(),
+            _ => LoadStandardAsync(),
+        };
     }
 
     /// <summary>Authors a synthetic General mapping through the real input and inspection path.</summary>

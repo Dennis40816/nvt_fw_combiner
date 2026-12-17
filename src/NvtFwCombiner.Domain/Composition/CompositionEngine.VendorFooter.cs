@@ -21,7 +21,7 @@ public static partial class CompositionEngine
         byte[] before = ReadSlice(output, operation.TargetRange);
         CompositionIssue? issue = ApplyVendorFooter(operation, output, startedAtLocal, cancellationToken);
         return issue is not null
-            ? CompositionExecutionResult.Failed([.. payload.Issues, issue])
+            ? CompositionExecutionResult.Failed([.. payload.Issues, issue], payload.CompletedOperationIds)
             : CompositionExecutionResult.Succeeded(output,
                 [.. payload.Mutations, CreateMutationRecord(operation, before, ReadSlice(output, operation.TargetRange))], payload.Issues);
     }
