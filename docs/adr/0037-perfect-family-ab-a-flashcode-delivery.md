@@ -102,16 +102,14 @@ They keep an empty additional-delivery list, and a request for the A file is
 refused.
 
 A standalone A file is only valid where the A part of the AB flash map is the
-same as the Standard Merge flash map. The comparison below is from the sheet
-`51950 DP Perspective` of the owner's flash map workbook
-`IC_FlashMap_20261216.xlsx`. The workbook is not part of this repository.
+same as the Standard Merge flash map.
 
-| Selection | A part of the AB flash map, compared with the Standard Merge flash map |
+| Selection | Reason |
 | --- | --- |
-| NT51950, 1 IC | Same positions. The owner still decided not to support NT51950 as a whole. |
-| NT51950, 2 IC (Cascade) | Different. PRAM+DRAM is at `0x38000` in the Standard Merge map and at `0x41000` in the A bank of the AB map. |
-| NT51951, 1 IC | Different. The A bank of the AB map has an additional DP Header-BK at `0x40000`, and the OSD image data moves from `0x5E000` to after `0xE1000`. |
-| NT51951, 2 IC | Different, in the same two ways as NT51951, 1 IC. |
+| NT51950, 1 IC | The owner decided not to support NT51950 as a whole. |
+| NT51950, 2 IC (Cascade) | The A bank layout of the AB flash map differs from the Standard Merge flash map. |
+| NT51951, 1 IC | The A bank layout of the AB flash map differs from the Standard Merge flash map. |
+| NT51951, 2 IC | The A bank layout of the AB flash map differs from the Standard Merge flash map. |
 
 A test that the A file equals its slice of the finished AB output is not a
 basis for enabling a selection. Such a test shows how the file was cut. It
