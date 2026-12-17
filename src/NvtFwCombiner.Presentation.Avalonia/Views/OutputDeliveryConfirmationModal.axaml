@@ -296,7 +296,7 @@
               </Grid>
               <CheckBox x:Name="AdditionalToggle" Classes="buildSettingChoice"
                         AutomationProperties.Name="{Binding Text.OutputDeliveryAdditionalLabel}"
-                        Content="{Binding AdditionalDeliveryLabel}" IsChecked="{Binding AdditionalDeliveryEnabled}"
+                        Content="{Binding Text.OutputDeliveryAdditionalLabel}" IsChecked="{Binding AdditionalDeliveryEnabled}"
                         IsVisible="{Binding OffersAdditionalDelivery}"
                         IsCheckedChanged="AdditionalToggle_OnIsCheckedChanged" />
               <StackPanel x:Name="DeliveredItemsSummary" Spacing="{DynamicResource NfcSpace8}">

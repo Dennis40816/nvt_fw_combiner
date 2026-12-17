@@ -65,10 +65,6 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     public bool HasCtrlRamOptions => CtrlRamOptions is not null;
 
-    public string AdditionalDeliveryLabel => BundleEnabled
-        ? Text.OutputDeliveryAdditionalInBundleLabel
-        : Text.OutputDeliveryAdditionalLabel;
-
     public string OutputFileName { get; private set; } = string.Empty;
 
     public string CanonicalOutputFileName =>
@@ -218,7 +214,6 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(CanEditOutputFileName));
         OnPropertyChanged(nameof(CanEditBundleDestination));
         OnPropertyChanged(nameof(IsBundleDestinationEditing));
-        OnPropertyChanged(nameof(AdditionalDeliveryLabel));
         NotifySummary();
         OnPropertyChanged(nameof(CanConfirm));
     }
@@ -480,7 +475,6 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(IsReplaceOutput));
         OnPropertyChanged(nameof(CtrlRamOptions));
         OnPropertyChanged(nameof(HasCtrlRamOptions));
-        OnPropertyChanged(nameof(AdditionalDeliveryLabel));
         OnPropertyChanged(nameof(OutputFileName));
         OnPropertyChanged(nameof(CanonicalOutputFileName));
         OnPropertyChanged(nameof(IsOutputFileNameEditing));
