@@ -19,6 +19,8 @@ internal sealed class OutputLayoutBar : Panel
         Nodes = nodes;
         _height = indexPath.Length == 0 ? 36 : 28;
         ClipToBounds = false;
+        // The lifted segment and its shadow draw over the rows and the open card below the bar.
+        ZIndex = selectedIndex >= 0 ? 2 : 0;
         Classes.Add("layoutNodeBar");
         Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://NvtFwCombiner.Presentation.Avalonia/"))
         { Source = new Uri("avares://NvtFwCombiner.Presentation.Avalonia/Resources/MainWindowSharedTemplates.axaml") });

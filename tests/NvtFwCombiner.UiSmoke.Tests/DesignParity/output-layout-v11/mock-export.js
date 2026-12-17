@@ -19,17 +19,11 @@
     }
     return width;
   };
-  // The drop shadow's reach: offset, Gaussian sigma (CSS: blur / 2) and alpha percent. Empty when there is none.
-  const reach = s => {
-    for (const shadow of s.boxShadow.split(/,(?![^(]*\))/)) {
-      const n = (shadow.replace(/(rgba?|color)\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat);
-      if (n.length >= 3 && n[2] > 0 && !shadow.includes('inset')) {
-        const c = (shadow.match(/rgba?\(([^)]*)\)/) || [, ''])[1].split(',').map(Number);
-        return [n[1], n[2] / 2, Math.round((c.length === 4 ? c[3] : 1) * 100)];
-      }
-    }
-    return [];
-  };
+  // Elements with a drop shadow get its depth measured on a screenshot by the script.
+  const shadowed = s => s.boxShadow.split(/,(?![^(]*\))/).some(shadow => {
+    const n = (shadow.replace(/(rgba?|color)\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat);
+    return n.length >= 3 && n[2] > 0 && !shadow.includes('inset');
+  });
   // Segoe UI has no Medium face; Edge draws weight 500 with Segoe UI Semibold.
   const weight = s => { const w = parseInt(s.fontWeight, 10); return w === 500 ? 600 : w; };
   const rgba = v => { const n = (v.match(/[\d.]+/g) || []).map(Number); return n.length === 3 ? [...n, 1] : n; };
@@ -80,7 +74,7 @@
       const item = { kind: 'part', text: shown ? label.textContent : '', hatch,
         dimmed: getComputedStyle(part, '::after').content !== 'none',
         bounds: box(part.getBoundingClientRect()), border: ring(s), radius: radius(s),
-        separator: parseFloat(s.borderRightWidth) || 0, shadow: reach(s) };
+        separator: parseFloat(s.borderRightWidth) || 0, shadowed: shadowed(s) };
       if (hatch) {
         const m = s.backgroundImage.match(/repeating-linear-gradient\(([\d.]+)deg/);
         const stops = [...s.backgroundImage.matchAll(/([\d.]+)px/g)].map(x => parseFloat(x[1]));
@@ -107,7 +101,7 @@
       const open = item.classList.contains('open');
       if (open) {
         out.push({ kind: 'open-frame', bounds: box(item.getBoundingClientRect()), border: ring(is), radius: radius(is),
-          shadow: reach(is) });
+          shadowed: shadowed(is) });
       }
       // A row without a surface of its own shows the corners of the borderless list around it.
       const bare = !rows.border && !open && rgba(s.backgroundColor)[3] === 0;

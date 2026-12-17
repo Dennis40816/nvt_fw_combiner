@@ -165,10 +165,11 @@
   <Style Selector="Button.layoutNodeSegment.dimmed TextBlock.layoutNodeBarLabel"><Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" /></Style>
   <Style Selector="Button.layoutNodeSegment.selected /template/ Border#NodeSelectionRing">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" /><Setter Property="BorderThickness" Value="2" /><Setter Property="Margin" Value="-2" />
-    <!-- The ring's outer corner is the reference's 7 px plus the ring. The shadow belongs to the segment
-         inside it, and 15.6 is the reference's 10 px blur in Avalonia units. -->
+    <!-- The ring's outer corner is the reference's 7 px plus the ring. Avalonia casts the shadow from the
+         border's centre line, so -1 gives the segment's size. Offset and blur are the reference's 3 px and
+         10 px, enlarged for its vertical 1.24 scale and fitted by the design parity depth probes. -->
     <Setter Property="CornerRadius" Value="9" />
-    <Setter Property="BoxShadow" Value="0 3 15.6 -2 #610F172A" />
+    <Setter Property="BoxShadow" Value="0 3.7 17.3 -1 #610F172A" />
   </Style>
   <Style Selector="Button.layoutNodeSegment:pointerover /template/ Border#NodeOutline, Button.layoutNodeSegment:pressed /template/ Border#NodeOutline">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcTextStrongBrush}" /><Setter Property="BorderThickness" Value="1" />

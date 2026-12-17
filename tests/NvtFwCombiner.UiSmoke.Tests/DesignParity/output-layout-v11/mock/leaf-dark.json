@@ -129,12 +129,16 @@
    7
   ],
   "separator": 0,
-  "shadow": [
-   3,
-   5,
-   38
-  ],
-  "weight": 600
+  "weight": 600,
+  "depth": [
+   1,
+   1,
+   0,
+   2,
+   2,
+   2,
+   1
+  ]
  },
  {
   "kind": "part",
@@ -155,7 +159,6 @@
    0
   ],
   "separator": 1,
-  "shadow": [],
   "weight": 600
  },
  {
@@ -177,7 +180,6 @@
    0
   ],
   "separator": 1,
-  "shadow": [],
   "weight": 600
  },
  {
@@ -199,7 +201,6 @@
    0
   ],
   "separator": 0,
-  "shadow": [],
   "weight": 600
  },
  {
@@ -232,8 +233,7 @@
    0,
    0,
    0
-  ],
-  "shadow": []
+  ]
  },
  {
   "kind": "row",
@@ -435,8 +435,7 @@
    0,
    6
   ],
-  "separator": 1,
-  "shadow": []
+  "separator": 1
  },
  {
   "kind": "part",
@@ -457,12 +456,16 @@
    7
   ],
   "separator": 0,
-  "shadow": [
-   3,
+  "weight": 600,
+  "depth": [
    5,
-   38
-  ],
-  "weight": 600
+   2,
+   0,
+   5,
+   2,
+   1,
+   1
+  ]
  },
  {
   "kind": "part",
@@ -483,7 +486,6 @@
    0
   ],
   "separator": 1,
-  "shadow": [],
   "hatchAngle": 45,
   "hatchFill": "repeating-gradient",
   "hatchLine": 1,
@@ -507,8 +509,7 @@
    0,
    0
   ],
-  "separator": 1,
-  "shadow": []
+  "separator": 1
  },
  {
   "kind": "part",
@@ -529,7 +530,6 @@
    0
   ],
   "separator": 1,
-  "shadow": [],
   "hatchAngle": 45,
   "hatchFill": "repeating-gradient",
   "hatchLine": 1,
@@ -553,8 +553,7 @@
    0,
    0
   ],
-  "separator": 1,
-  "shadow": []
+  "separator": 1
  },
  {
   "kind": "part",
@@ -574,8 +573,7 @@
    0,
    0
   ],
-  "separator": 1,
-  "shadow": []
+  "separator": 1
  },
  {
   "kind": "part",
@@ -596,7 +594,6 @@
    0
   ],
   "separator": 1,
-  "shadow": [],
   "hatchAngle": 45,
   "hatchFill": "repeating-gradient",
   "hatchLine": 1,
@@ -621,7 +618,6 @@
    0
   ],
   "separator": 1,
-  "shadow": [],
   "hatchAngle": 45,
   "hatchFill": "repeating-gradient",
   "hatchLine": 1,
@@ -646,7 +642,6 @@
    0
   ],
   "separator": 0,
-  "shadow": [],
   "hatchAngle": 45,
   "hatchFill": "repeating-gradient",
   "hatchLine": 1,
@@ -773,10 +768,10 @@
    10,
    10
   ],
-  "shadow": [
-   8,
-   11,
-   22
+  "depth": [
+   3,
+   2,
+   1
   ]
  },
  {

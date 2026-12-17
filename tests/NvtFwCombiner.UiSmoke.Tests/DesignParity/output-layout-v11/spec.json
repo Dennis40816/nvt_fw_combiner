@@ -3,6 +3,11 @@
   "data": "tests/NvtFwCombiner.UiSmoke.Tests/DesignParity/output-layout-v11/fixture.json",
   "mockExporter": "mock-export.js",
   "themes": ["light", "dark"],
+  "shadowProbes": {
+    "part": [[0, 0.5, -4, 0], [0.5, 0, 0, -4], [0.5, 1, 0, 1], [0.5, 1, 0, 3.5], [0.5, 1, 0, 6], [0.5, 1, 0, 10], [0.5, 1, 0, 14]],
+    "open-frame": [[0, 0.5, -4, 0], [0.5, 1, 0, 6], [0.5, 1, 0, 14]]
+  },
+  "mockShadowsOff": ".bar>.part.on,.bar>.part.sel{box-shadow:0 0 0 2px var(--panel)!important}.item.open:not(:has(.item.open)){box-shadow:0 0 0 2px var(--accent)!important}",
   "states": [
     { "name": "collapsed", "mockHash": "s=ab", "view": "file", "open": [] },
     { "name": "expanded", "mockHash": "s=ab&p=0", "view": "file", "open": [0] },

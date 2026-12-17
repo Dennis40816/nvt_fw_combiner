@@ -108,14 +108,62 @@ public sealed class OutputLayoutDesignParityTests
                 await SettleAsync(window);
                 using Bitmap frame = Assert.IsType<Bitmap>(window.CaptureRenderedFrame(), exactMatch: false);
                 Save(frame, window, panel, Path.Combine(directory, name + ".png"));
+                List<Dictionary<string, object?>> elements = Export(panel);
+                await MeasureShadowsAsync(window, panel, frame, elements, spec.RootElement.GetProperty("shadowProbes"));
                 await File.WriteAllTextAsync(Path.Combine(directory, name + ".json"),
-                    JsonSerializer.Serialize(Export(panel), Json) + "\n", TestContext.Current.CancellationToken);
+                    JsonSerializer.Serialize(elements, Json) + "\n", TestContext.Current.CancellationToken);
             }
             finally
             {
                 window.Close();
             }
         }
+    }
+
+    /// <summary>How much darker each drop shadow makes the spec's probe points: the frame without shadows minus the drawn frame.</summary>
+    private static async Task MeasureShadowsAsync(Window window, OutputLayoutPanel panel, Bitmap drawn,
+        List<Dictionary<string, object?>> elements, JsonElement probes)
+    {
+        Border card = panel.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("outputLayoutFrame"));
+        Point origin = card.Child!.TranslatePoint(default, window)!.Value;
+        foreach (Border border in panel.GetVisualDescendants().OfType<Border>().Where(border => HasDrop(border.BoxShadow)).ToArray())
+        {
+            border.BoxShadow = default;
+        }
+        await SettleAsync(window);
+        using Bitmap flat = Assert.IsType<Bitmap>(window.CaptureRenderedFrame(), exactMatch: false);
+        byte[] on = Pixels(drawn), off = Pixels(flat);
+        foreach (Dictionary<string, object?> element in elements)
+        {
+            if (!element.Remove("shadowed", out object? value) || value is not true) { continue; }
+            double[] bounds = (double[])element["bounds"]!;
+            element["depth"] = probes.GetProperty((string)element["kind"]!).EnumerateArray().Select(probe =>
+            {
+                int x = (int)(origin.X + bounds[0] + (bounds[2] * probe[0].GetDouble()) + probe[2].GetDouble());
+                int y = (int)(origin.Y + bounds[1] + (bounds[3] * probe[1].GetDouble()) + probe[3].GetDouble());
+                int at = ((y * drawn.PixelSize.Width) + x) * 4;
+                return Math.Round((off[at] + off[at + 1] + off[at + 2] - on[at] - on[at + 1] - on[at + 2]) / 3.0);
+            }).ToArray();
+        }
+    }
+
+    private static byte[] Pixels(Bitmap frame)
+    {
+        using var image = new WriteableBitmap(frame.PixelSize, frame.Dpi, frame.Format, frame.AlphaFormat);
+        using Avalonia.Platform.ILockedFramebuffer buffer = image.Lock();
+        byte[] bytes = new byte[buffer.RowBytes * buffer.Size.Height];
+        frame.CopyPixels(new PixelRect(frame.PixelSize), buffer.Address, bytes.Length, buffer.RowBytes);
+        System.Runtime.InteropServices.Marshal.Copy(buffer.Address, bytes, 0, bytes.Length);
+        return bytes;
+    }
+
+    private static bool HasDrop(BoxShadows shadows)
+    {
+        for (int i = 0; i < shadows.Count; i++)
+        {
+            if (shadows[i].Blur > 0) { return true; }
+        }
+        return false;
     }
 
     private static async Task SettleAsync(Window window)
@@ -265,7 +313,7 @@ public sealed class OutputLayoutDesignParityTests
                             ["bounds"] = Own(border),
                             ["border"] = outline.BorderThickness.Top,
                             ["radius"] = Radius(border.CornerRadius),
-                            ["shadow"] = Shadow(border.BoxShadow),
+                            ["shadowed"] = HasDrop(border.BoxShadow),
                         });
                     }
                     break;
@@ -350,7 +398,7 @@ public sealed class OutputLayoutDesignParityTests
                     ["border"] = Math.Max(ring.BorderThickness.Top, outline.BorderThickness.Top),
                     ["radius"] = Radius(content.CornerRadius),
                     ["separator"] = content.BorderThickness.Right,
-                    ["shadow"] = Shadow(ring.BoxShadow),
+                    ["shadowed"] = button.GetVisualDescendants().OfType<Border>().Any(border => HasDrop(border.BoxShadow)),
                 };
                 if (node.IsHatched)
                 {
@@ -387,20 +435,6 @@ public sealed class OutputLayoutDesignParityTests
             return row.Classes.Contains("open") ? list.CornerRadius : row.CornerRadius;
         }
         return [Shown(frames[0]).TopLeft, Shown(frames[^1]).BottomLeft];
-    }
-
-    /// <summary>The drop shadow's reach: offset, Gaussian sigma and alpha percent. Empty when there is none.</summary>
-    private static double[] Shadow(BoxShadows shadows)
-    {
-        for (int i = 0; i < shadows.Count; i++)
-        {
-            BoxShadow shadow = shadows[i];
-            if (shadow.Blur > 0)
-            {
-                return [shadow.OffsetY, Math.Round((0.288675 * shadow.Blur) + 0.5, 1), Math.Round(shadow.Color.A / 2.55)];
-            }
-        }
-        return [];
     }
 
     private static double Ring(TemplatedControl control)

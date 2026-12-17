@@ -1,9 +1,10 @@
 """Compare a rendered screen with its HTML design mock, element by element.
 
 Both sides export the same flat list: kind, text, bounds relative to the card,
-hatch, font weight, border width, corner radii and drop-shadow reach. Colours are not compared.
+hatch, font weight, border width and corner radii. A drop shadow is compared as drawn: how much
+darker it makes the spec's probe points on a screenshot. Colours are not compared.
 
-  export-mock  <mock.html> <spec.json> <out-dir>   read the mock DOM in headless Edge
+  export-mock  <mock.html> <spec.json> <out-dir>   read the mock in headless Edge (needs Pillow)
   compare      <spec.json> <mock-dir> <app-dir> <report.md> [--head SHA] [--tree SHA]
 
 The app side is written by the UiSmoke design-parity test into <app-dir>.
@@ -22,6 +23,10 @@ import tempfile
 from pathlib import Path
 
 TOLERANCE = 2.0
+# Grey levels out of 255.
+SHADOW_TOLERANCE = 6
+# Where the screenshot run pins the card.
+CARD_AT = 21
 
 
 def edge_path() -> str:
@@ -33,6 +38,40 @@ def edge_path() -> str:
         if candidate and Path(candidate).is_file():
             return candidate
     sys.exit("Microsoft Edge was not found. Set NFC_DESIGN_PARITY_EDGE to its executable.")
+
+
+def screenshot(edge: str, temp: str, source: str, style: str, fragment: str):
+    from PIL import Image
+
+    pin = ("*,*::before,*::after{animation:none!important;transition:none!important}"
+           "html,body{overflow:hidden!important}"
+           f".card{{position:fixed!important;left:{CARD_AT}px!important;top:{CARD_AT}px!important;"
+           "width:430px!important;box-sizing:border-box!important;margin:0!important;z-index:99999!important}")
+    file = Path(temp) / "shot.html"
+    file.write_text(source.replace("</body>", "<style>" + pin + style + "</style></body>"), encoding="utf-8")
+    shot = Path(temp) / "shot.png"
+    subprocess.run(
+        [edge, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+         "--window-size=900,2000", "--force-prefers-reduced-motion", f"--user-data-dir={Path(temp) / 'profile'}",
+         "--virtual-time-budget=3000", f"--screenshot={shot}", f"{file.as_uri()}#{fragment}"],
+        check=True, capture_output=True, timeout=120)
+    with Image.open(shot) as image:
+        return image.convert("RGB")
+
+
+def measure_shadows(data: list[dict], spec: dict, edge: str, temp: str, source: str, fragment: str) -> None:
+    shadowed = [element for element in data if element.pop("shadowed", False)]
+    if not shadowed:
+        return
+    on = screenshot(edge, temp, source, "", fragment)
+    off = screenshot(edge, temp, source, spec["mockShadowsOff"], fragment)
+    for element in shadowed:
+        x, y, width, height = element["bounds"]
+        depth = []
+        for fx, fy, dx, dy in spec["shadowProbes"][element["kind"]]:
+            at = (int(CARD_AT + x + width * fx + dx), int(CARD_AT + y + height * fy + dy))
+            depth.append(round((sum(off.getpixel(at)) - sum(on.getpixel(at))) / 3))
+        element["depth"] = depth
 
 
 def export_mock(args: argparse.Namespace) -> None:
@@ -60,6 +99,7 @@ def export_mock(args: argparse.Namespace) -> None:
                 if not found:
                     sys.exit(f"The mock exporter produced nothing for {state['name']}-{theme}.")
                 data = json.loads(html.unescape(found.group(1)))
+                measure_shadows(data, spec, edge, temp, source, f"{state['mockHash']}&t={theme}")
                 target = out / f"{state['name']}-{theme}.json"
                 target.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
                 print(f"{target.name}: {len(data)} elements")
@@ -84,6 +124,10 @@ def compare_pair(mock: dict, app: dict) -> tuple[list[str], list[str]]:
             if len(expected) != len(actual) or any(
                     abs(a - b) > tolerance for a, b in zip(expected, actual)):
                 wrong.append(f"{describe(mock)}: {key} mock {fmt(expected)} app {fmt(actual)}")
+        elif key == "depth":
+            if len(expected) != len(actual) or any(
+                    abs(a - b) > SHADOW_TOLERANCE for a, b in zip(expected, actual)):
+                wrong.append(f"{describe(mock)}: shadow depth mock {expected} app {actual}")
         elif key == "border":
             if abs(expected - actual) > 0.25:
                 wrong.append(f"{describe(mock)}: border mock {expected:g} app {actual:g}")
