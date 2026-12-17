@@ -59,6 +59,7 @@ public sealed class PresentationHostServices
         Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null,
         IUserScriptCatalog? userScriptCatalog = null,
         IUserScriptInterpreterSettingsRepository? userScriptInterpreterSettings = null,
+        IUserScriptRunPreparation? userScriptRunPreparation = null,
         IVendorOptionsSession? vendorOptionsSession = null)
         : this(composition, fileReveal, supportMatrix, systemInformation, systemDiagnosticsExporter,
             rawBinaryEditorFileSessions, canonicalCatalogLoader, externalEnvironmentLoader,
@@ -69,6 +70,7 @@ public sealed class PresentationHostServices
         StableLauncherHandoff = stableLauncherHandoff;
         EventBufferFormatConfigurationSessionFactory = eventBufferFormatConfigurationSessionFactory;
         ToolchainRuntimeConfigurationSessionFactory = toolchainRuntimeConfigurationSessionFactory;
+        UserScriptRunPreparation = userScriptRunPreparation;
         UserScriptCatalog = userScriptCatalog;
         UserScriptInterpreterSettings = userScriptInterpreterSettings;
     }
@@ -106,6 +108,7 @@ public sealed class PresentationHostServices
     internal Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? EventBufferFormatConfigurationSessionFactory { get; }
     internal Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? ToolchainRuntimeConfigurationSessionFactory { get; }
 
+    internal IUserScriptRunPreparation? UserScriptRunPreparation { get; }
     internal IUserScriptCatalog? UserScriptCatalog { get; }
     internal IUserScriptInterpreterSettingsRepository? UserScriptInterpreterSettings { get; }
 }

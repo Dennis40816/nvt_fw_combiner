@@ -120,7 +120,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         using StringWriter output = new();
         using StringWriter error = new();
 
-        int exitCode = await MergeCliCommandHandler.RunAsync(cli, args, output, error,
+        int exitCode = await MergeCliCommandHandler.RunAsync(cli, services.UserScriptRunPreparation, args, output, error,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(conflict ? 1 : 0, exitCode);

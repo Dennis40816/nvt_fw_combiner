@@ -26,14 +26,23 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
         _seams = seams;
     }
 
-    public async ValueTask<UserScriptCatalogResult> ReadCatalogAsync(ImmutableHashSet<UserScriptIdentity> skippedGlobals,
+    public ValueTask<UserScriptCatalogResult> ReadCatalogAsync(ImmutableHashSet<UserScriptIdentity> skippedGlobals,
         CancellationToken cancellationToken)
+    {
+        return ReadCatalogAsync(skippedGlobals, forRun: false, cancellationToken);
+    }
+
+    private async ValueTask<UserScriptCatalogResult> ReadCatalogAsync(ImmutableHashSet<UserScriptIdentity> skippedGlobals,
+        bool forRun, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(skippedGlobals);
         try
         {
             using FileStream custody = await _folder.LockAsync(cancellationToken).ConfigureAwait(false);
-            return new UserScriptCatalogResult.Ready(await ReadUnderLockAsync(skippedGlobals, cancellationToken).ConfigureAwait(false));
+            // A run without globals starts no interpreter, so stale interpreter settings must not refuse it.
+            return new UserScriptCatalogResult.Ready(forRun && (await ReadGlobalsAsync(cancellationToken).ConfigureAwait(false)).IsEmpty
+                ? new([], [], skippedGlobals, null, await _folder.ReadRevisionAsync(cancellationToken).ConfigureAwait(false), [], RuleUsageComplete: false)
+                : await ReadUnderLockAsync(skippedGlobals, cancellationToken).ConfigureAwait(false));
         }
         catch (Exception exception) when (IsStoreFailure(exception))
         {

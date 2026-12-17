@@ -25,6 +25,9 @@ public sealed class AcceptedCompositionExecutionRequest(
     /// <summary>Run-local footer selection, absent for an unchanged output.</summary>
     public VendorFooterIntent? FooterIntent { get; init; }
 
+    /// <summary>Per-Build confirmation of mapping and final script lengths before publication; never persisted.</summary>
+    public Func<long, long, CancellationToken, ValueTask<bool>>? ConfirmScriptOutputLengthAsync { get; init; }
+
     /// <summary>Exact immutable authoring session admitted for this run.</summary>
     public ActiveSessionSnapshot AcceptedSession { get; } = CompositionSummaryValue.NotNull(
         acceptedSession,

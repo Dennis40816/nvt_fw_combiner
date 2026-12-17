@@ -10,7 +10,7 @@ internal sealed partial class UserScriptCatalog
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        UserScriptCatalogResult catalog = await ReadCatalogAsync([], cancellationToken).ConfigureAwait(false);
+        UserScriptCatalogResult catalog = await ReadCatalogAsync([], forRun: true, cancellationToken).ConfigureAwait(false);
         return catalog switch
         {
             UserScriptCatalogResult.Ready ready => UserScriptRunPreparation.FromCatalog(ready.Snapshot, request),

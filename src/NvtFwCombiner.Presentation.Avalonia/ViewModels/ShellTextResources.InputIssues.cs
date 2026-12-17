@@ -94,6 +94,10 @@ internal sealed partial class ShellTextResources
             },
             "error" => code switch
             {
+                "composition.script.output-length-changed" => (
+                    Get("ScriptOutputLengthChanged"), Get("ScriptOutputLengthChangedDetail")),
+                "composition.script.preparation-required" or "composition.script.settings-changed" or
+                    "composition.script.sequence-refused" => (Get("ScriptRunRefused"), Get("ScriptRunRefusedDetail")),
                 InputArtifactInspectionIssueCodes.TpChipCountRequired => (
                     Get("InputIssueTpChipCountRequired"),
                     Get("InputIssueTpChipCountRequiredDetail")),

@@ -55,7 +55,7 @@ internal static class CliTestHarness
         {
             ExperienceIds.StandardMerge => await CliApplication.RunStandardMergeAsync(services, host.LocalFiles, args, output, error, cancellationToken),
             ExperienceIds.AbMerge => await AbMergeCliCommandHandler.RunAsync(services, host.LocalFiles, args, output, error, cancellationToken),
-            ExperienceIds.GeneralMerge => await MergeCliCommandHandler.RunAsync(services, args, output, error, cancellationToken),
+            ExperienceIds.GeneralMerge => await MergeCliCommandHandler.RunAsync(services, host.UserScriptRunPreparation, args, output, error, cancellationToken),
             ExperienceIds.CtrlRamReplace => await ReplaceCliCommandHandler.RunAsync(services, host.LocalFiles, args, output, error, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(workflow)),
         };

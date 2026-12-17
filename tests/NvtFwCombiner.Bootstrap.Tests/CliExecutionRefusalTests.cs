@@ -185,6 +185,7 @@ public sealed class CliExecutionRefusalTests
 
         int exitCode = await MergeCliCommandHandler.RunAsync(
             CreateServices(host, execution),
+            host.UserScriptRunPreparation,
             [
                 "build", "--profile", "NT51950", "--size", "0x4",
                 "--mapping", $"0x0+0x1+0x2={workspace.Write("source.bin", [0x10, 0x11])}",
@@ -252,6 +253,7 @@ public sealed class CliExecutionRefusalTests
         InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             MergeCliCommandHandler.RunAsync(
                 CreateServices(host, execution),
+                host.UserScriptRunPreparation,
                 [
                     "build", "--profile", "NT51950", "--size", "0x4",
                     "--mapping", $"0x0+0x1+0x2={workspace.Write("source.bin", [0x10, 0x11])}",

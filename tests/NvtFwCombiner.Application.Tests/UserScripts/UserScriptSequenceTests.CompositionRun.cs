@@ -15,22 +15,43 @@ namespace NvtFwCombiner.Application.Tests.UserScripts;
 
 public sealed partial class UserScriptSequenceTests
 {
-    /// <summary>The engine runs once and ordered globals feed the exact validated, hashed and committed final bytes.</summary>
-    [Fact]
-    public async Task CompositionRunPublishesOnlyTheOrderedSequenceOutput()
+    /// <summary>Ordered globals execute once; resized final bytes publish only after this run's confirmation.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task CompositionRunPublishesOrderedSequenceOnlyAfterLengthConfirmation(bool? confirm)
     {
         UserScriptSequenceStep first = Step("first.py");
         UserScriptSequenceStep second = Step("second.py");
         Host host = new();
+        int confirmations = 0;
         (CompositionRunService service, CompositionRunRequest request,
-            RecordingOutputWriter writer, CompositionProcessor processor, Preparation preparation) = CompositionRun(host, [first, second]);
+            RecordingOutputWriter writer, CompositionProcessor processor, Preparation preparation) = CompositionRun(host, [first, second],
+                confirmLength: confirm is null ? null : (before, after, token) =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    confirmations++;
+                    Assert.Equal(4, before);
+                    Assert.Equal(6, after);
+                    return ValueTask.FromResult(confirm.Value);
+                });
 
         CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded);
+        Assert.Equal(confirm == true, result.Succeeded);
         Assert.Equal(1, processor.CallCount);
         Assert.Equal(2, preparation.Calls);
-        Assert.True(writer.WasCalled);
+        Assert.Equal(confirm is null ? 0 : 1, confirmations);
+        Assert.Equal(confirm == true, writer.WasCalled);
+        if (confirm != true)
+        {
+            Assert.Empty(result.OutputBytes.ToArray());
+            Assert.False(result.Report.Output.Committed);
+            Assert.Contains(result.Report.Issues, static issue => issue.Code == "composition.script.output-length-changed");
+            Assert.Equal(2, host.Requests.Count);
+            return;
+        }
         Assert.Equal<byte>([0, 3, 4, 0, 1, 2], result.OutputBytes.ToArray());
         Assert.Equal(CanonicalSha256.Compute(result.OutputBytes.Span), result.OutputSha256);
         Assert.Equal(6, result.Report.Output.Size);
@@ -215,7 +236,8 @@ public sealed partial class UserScriptSequenceTests
     public async Task CompositionRunShowsGlobalsTheBundleOutputName(bool bundleOverride)
     {
         Host host = new();
-        (CompositionRunService service, CompositionRunRequest request, _, _, _) = CompositionRun(host, [Step("first.py")]);
+        (CompositionRunService service, CompositionRunRequest request, _, _, _) = CompositionRun(host, [Step("first.py")],
+            confirmLength: static (_, _, _) => ValueTask.FromResult(true));
         string expected = request.OutputFileName;
         if (bundleOverride)
         {
@@ -362,7 +384,8 @@ public sealed partial class UserScriptSequenceTests
         CompositionProcessor Processor, Preparation Preparation) CompositionRun(
         Host host, UserScriptSequenceStep[] steps, UserScriptRunPreparationRequest? intent = null,
         Preparation? preparation = null, Library? library = null, string experience = ExperienceIds.GeneralMerge,
-        CompositionProcessor? processor = null, byte[]? payload = null)
+        CompositionProcessor? processor = null, byte[]? payload = null,
+        Func<long, long, CancellationToken, ValueTask<bool>>? confirmLength = null)
     {
         int capacity = payload?.Length ?? 4;
         byte[] input = payload ?? [3, 4];
@@ -381,7 +404,10 @@ public sealed partial class UserScriptSequenceTests
             nvtEndFlagStart: payload is null ? null : 0x1000);
         CompositionRunRequest request = new("script-run", compiled,
             [new InputArtifactBinding("source", "payload", "payload", "payload.bin", CompiledInputArtifactClass.Auxiliary)],
-            "output.bin", userScriptRequest: intent ?? new(7, steps.Select(static step => step.Script.Sha256)));
+            "output.bin", userScriptRequest: intent ?? new(7, steps.Select(static step => step.Script.Sha256)))
+        {
+            ConfirmScriptOutputLengthAsync = confirmLength,
+        };
         RecordingOutputWriter writer = new();
         CompositionProcessor selectedProcessor = processor ?? new(static invocation => ExternalProcessorResult.Success(invocation.InputBytes, [], []));
         Preparation selectedPreparation = preparation ?? new(steps);
