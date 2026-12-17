@@ -12,6 +12,7 @@ are rejected. This is an authoring formatter, not a firmware/schema validator.
 
 Source loader version 2 expands to the same runtime schema and loader identity.
 A copy-from pair names a file and a literal record ID in the same section.
+A catalog profile uses [file, route-id, profile-id] to copy a complete literal profile.
 rename substitutes strings in declaration order. for-ic-count emits one record
 per listed count, replacing {count} and including rows from since-ic-count on.
 An include with fact-sets selects every ID in declaration order. Partial includes
@@ -279,6 +280,19 @@ def expand_sources(documents: dict[str, YamlDocument]) -> dict[str, bytes]:
     records = {}
     sections = ("fact-sets", "layouts", "rules", "plans", "contracts", "invocations",
                 "read-views", "physical-maps")
+
+    def record_lists(root):
+        for key in sections:
+            if key in root:
+                yield (key,), "id", root[key]
+        for route in root.get("routes", Node([])).value:
+            if "route-id" in route.value and "profiles" in route.value:
+                yield (
+                    ("profiles", route.value["route-id"].value),
+                    "profile-id",
+                    route.value["profiles"],
+                )
+
     for path, doc in documents.items():
         root = doc.root.value
         if "loader-version" in root:
@@ -286,37 +300,35 @@ def expand_sources(documents: dict[str, YamlDocument]) -> dict[str, bytes]:
             version = root.pop("loader-version")
             if version.value != 2:
                 raise FormatError(path, version.line, "unsupported IC source loader version")
-        for key in sections:
-            for item in root.get(key, Node([])).value:
-                if isinstance(item.value, dict) and "id" in item.value:
-                    records[path, key, item.value["id"].value] = item
+        for key, id_field, entries in record_lists(root):
+            for item in entries.value:
+                if isinstance(item.value, dict) and id_field in item.value:
+                    records[path, *key, item.value[id_field].value] = item
 
     # References address literal records in the same section, never another copy.
     for path in compact:
         root = documents[path].root.value
-        for key in sections:
-            if key not in root:
-                continue
+        for key, _, entries in record_lists(root):
             rows = []
-            for item in root[key].value:
+            for item in entries.value:
                 if "copy-from" not in item.value and "for-ic-count" not in item.value:
                     rows.append(item)
                     continue
                 row = item.plain()
                 names = {}
                 if "copy-from" in row:
-                    source, identity = row.pop("copy-from")
+                    source, *identity = row.pop("copy-from")
                     names = row.pop("rename", {})
                     if row:
                         raise FormatError(path, item.line, "a copy cannot override fields")
-                    original = records.get((source, key, identity))
+                    original = records.get((source, key[0], *identity))
                     if original is None:
                         raise FormatError(path, item.line,
-                                          f"unknown {key} record in {source}: {identity}")
+                                          f"unknown {key[0]} record in {source}: {' / '.join(identity)}")
                     row = original.plain()
                 for count in row.get("for-ic-count", [0]):
                     rows.append(node_from(expand_record(row, names, count), item.line))
-            root[key].value = rows
+            entries.value = rows
 
     facts = {(path, item.value["id"].value): item.value
              for path, doc in documents.items() if "fact-sets" in doc.root.value
