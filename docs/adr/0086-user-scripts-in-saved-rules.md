@@ -15,9 +15,10 @@ changes user-rule blocks into warnings except where no output can be produced:
 
 The owner decision of 2026-12-04 supersedes the outside-write warning policy:
 pre, post and global results are refused when changed bytes within the common
-original/result length lie outside declared work ranges. The length rule was
-reopened and is still undecided; this change preserves its existing behavior
-for all three phases, including appended/removed tails and empty results.
+original/result length lie outside declared work ranges. That decision reopened
+the length rule while preserving host behavior for all three phases, including
+appended/removed tails and empty results. N-44 (2026-12-16, final section below)
+now permits global-script length changes with per-Build confirmation before publication.
 
 These lanes prepare the protocol, user-data stores and dormant sequence only. Existing AGENTS.md, SPEC.md and built-in
 processing policy remain unchanged. They must be amended under their own gates
@@ -42,8 +43,9 @@ output/result makes output unusable. In pre, post and global, an outside write
 within `work:[0, min(originalLength, resultLength))` returns
 `OutputMutationNotAllowed` and no reusable bytes. The audit retains imported
 lengths, hashes, ranges, warnings and notes even on refusal; later scripts and
-publication stop. Length changes retain their existing warning/delivery behavior;
-the length rule remains open. Appended/removed tails alone do not refuse output.
+publication stop. Length changes retain the host's warning behavior; the active
+global-script Build route requires N-44 confirmation before publishing a changed
+final length. Appended/removed tails alone do not cause host refusal.
 Built-in processors retain fail-closed write authority.
 
 The coordinating decision of 2026-12-06 requires reliable staged-file custody
@@ -357,7 +359,8 @@ location/value; no new marker decoder or firmware algorithm is invented.
 Check runs after the final usable script. Outside writes within the common
 length are refused before Check. Tail-only outside ranges, changed lengths,
 ignored input-copy edits and script messages keep their existing warnings in
-the classifier; this does not decide the open length rule. Known final integrity mismatches or carriers made unreadable by a length change
+the classifier; that historical integration did not decide length authority.
+N-44 below now governs global-script Build publication. Known final integrity mismatches or carriers made unreadable by a length change
 are warnings; unavailable coverage
 or unsupported calculators remain typed refusals. The existing pure calculator
 owns checksum/digest bytes. Explicit validation requirements retain their
@@ -407,3 +410,31 @@ is implied.
 - Required review: independent R2 architecture/contract review, affected tests,
   scoped Polytail and the host's build/analyzer checks. This Proposed ADR and
   unexecuted tests do not certify integration or release readiness.
+
+## Customized Merge Build activation (owner-authorized slice, 2026-12-16)
+
+The owner-authorized activation covers Customized Merge Build in the GUI and CLI.
+It reuses the run preparation, catalog, sequence, staged runner, progress and output
+publication owners. The existing Build Settings dialog lists exact names and hashes,
+warns that scripts are not sandboxed, and requires explicit consent for each Build.
+Cancel or missing consent executes nothing; a settings revision change refuses the
+attempt. Consent is never stored. No globals means no script intent. Preview and
+other workflows retain their existing paths; Skip is a subsequent UI slice.
+
+N-44 owner decision (2026-12-16): global scripts may change the output length.
+When the final script output length differs from the mapping output length, the
+existing Build Settings modal warns with both lengths and requires confirmation
+before publication. Missing confirmation or Cancel publishes nothing and leaves
+no output file or bundle. Equal lengths require no additional step. This grant is
+per Build and is never stored. Final validation, range auditing and the existing
+atomic publisher remain authoritative; scripts are not rerun to confirm publication.
+The CLI uses the same preparation, sequence, runner and publication owners.
+Configured globals require `--allow-global-scripts` on each `customized-merge build`
+invocation. Without it, the CLI lists every script name and SHA-256, names the flag,
+exits non-zero, starts no script and publishes nothing. If final and mapping lengths
+differ, publication additionally requires `--allow-script-length-change`; otherwise
+the CLI reports both lengths and the flag, exits non-zero and publishes nothing.
+Both flags are invocation-local and never stored. No globals retains the existing
+CLI bytes and messages. Preview and other CLI workflows do not acquire script intent.
+This decision does not accept any other Proposed policy in this ADR.
+Existing named-artifact examples are reused.

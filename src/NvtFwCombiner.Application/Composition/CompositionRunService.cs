@@ -63,6 +63,15 @@ public sealed partial class CompositionRunService
         _userScripts = userScripts;
     }
 
+    /// <summary>Reuses the sequence owner with the accepted run's configured script host and library.</summary>
+    internal CompositionRunService(IArtifactReader reader, ISystemClock clock,
+        ICompositionOutputWriter? writer, IExternalProcessor? processor, ICompositionDeliveryWriter? delivery,
+        IUserScriptRunPreparation? preparation, IUserScriptHost? host, IUserScriptLibrary? library)
+        : this(reader, clock, writer, processor, delivery, preparation,
+            host is null ? null : new UserScriptSequence(host, library!))
+    {
+    }
+
     /// <summary>
     /// Resolves an automatic output filename from the same immutable accepted input snapshots as execution,
     /// without executing composition, processors, staging, or output publication.
@@ -260,6 +269,20 @@ public sealed partial class CompositionRunService
             finalOutputAccepted && outputDifferencesAccepted
             ? CompositionExecutionStatus.Succeeded
             : CompositionExecutionStatus.Failed;
+
+        if (commitOutput && runStatus == CompositionExecutionStatus.Succeeded && mappingExecution is not null &&
+            mappingExecution.OutputBytes.Length != execution.OutputBytes.Length)
+        {
+            bool confirmed = request.ConfirmScriptOutputLengthAsync is { } confirm &&
+                await confirm(mappingExecution.OutputBytes.Length, execution.OutputBytes.Length, cancellationToken)
+                    .ConfigureAwait(false);
+            if (!confirmed)
+            {
+                runStatus = CompositionExecutionStatus.Failed;
+                runIssues.Add(new CompositionIssue("composition.script.output-length-changed",
+                    $"Global scripts changed the output length from {mappingExecution.OutputBytes.Length} to {execution.OutputBytes.Length} bytes. Publication requires confirmation for this Build."));
+            }
+        }
 
         CompositionExecutionResult payload = execution;
         if (runStatus == CompositionExecutionStatus.Succeeded)

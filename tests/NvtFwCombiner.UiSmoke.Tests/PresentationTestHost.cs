@@ -259,7 +259,8 @@ internal static class PresentationTestHost
             versionManagement: null,
             managedApplicationStartup: null,
             stableLauncherHandoff: null,
-            eventBufferFormatConfigurationSessionFactory: host.GetEventBufferFormatConfigurationAsync);
+            eventBufferFormatConfigurationSessionFactory: host.GetEventBufferFormatConfigurationAsync,
+            userScriptRunPreparation: host.UserScriptRunPreparation);
     }
 
     private static ExternalProcessorRuntimeEnvironment LoadExternalEnvironment()

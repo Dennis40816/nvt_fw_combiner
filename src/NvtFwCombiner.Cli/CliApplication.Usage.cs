@@ -13,7 +13,8 @@ public static partial class CliApplication
     private const string AbPreviewUsage = "nvt_fw_combiner ab-merge preview --profile <id|ic> (--dp-ab <path> [--dp-mode normal] | --dp-mode dummy --acknowledge-non-tp-ff) --tp-a <path> --tp-b <path> [--ldc <path>] [--ab-topology <single|cascade>] [--output <path>] [--report <path>]";
     private const string AbBuildUsage = "nvt_fw_combiner ab-merge build --profile <id|ic> (--dp-ab <path> [--dp-mode normal] | --dp-mode dummy --acknowledge-non-tp-ff) --tp-a <path> --tp-b <path> [--ldc <path>] [--ab-topology <single|cascade>] [--bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--include-a-flashcode] [--loose-files [--output <path>]] [--report <path>]";
     private const string GeneralPreviewUsage = $"nvt_fw_combiner {ExperienceIds.GeneralMerge} preview --profile <ic> --size <length> [--fill <0x00..0xFF>] --mapping <source-start+target-start+length=path> [--mapping ...] [--report <path>]";
-    private const string GeneralBuildUsage = $"nvt_fw_combiner {ExperienceIds.GeneralMerge} build --profile <ic> --size <length> [--fill <0x00..0xFF>] --mapping <source-start+target-start+length=path> [--mapping ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--report <path>]";
+    private const string GeneralBuildUsage = $"nvt_fw_combiner {ExperienceIds.GeneralMerge} build --profile <ic> --size <length> [--fill <0x00..0xFF>] --mapping <source-start+target-start+length=path> [--mapping ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--report <path>] [--allow-global-scripts] [--allow-script-length-change]";
+    private const string GeneralScriptConsentUsage = "  Customized Merge Build: --allow-global-scripts consents to configured globals; --allow-script-length-change also permits resized output. Without required consent, nothing is published. Both flags apply only to this invocation and are never saved.";
     private const string ValidateRuleUsage = "nvt_fw_combiner saved-rule validate <rule.json>";
     private const string RuleMappingsUsage = "nvt_fw_combiner saved-rule mappings <rule.json>";
     private const string RunUsage = "nvt_fw_combiner run <rule.json> --slot <name>=<path> [--slot ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--report <path>]";
@@ -32,6 +33,7 @@ public static partial class CliApplication
             await output.WriteLineAsync(
                 $"usage: {GeneralPreviewUsage}\n       {GeneralBuildUsage}")
                 .ConfigureAwait(false);
+            await output.WriteLineAsync(GeneralScriptConsentUsage).ConfigureAwait(false);
             return;
         }
 
@@ -49,6 +51,10 @@ public static partial class CliApplication
         foreach (string line in lines)
         {
             await output.WriteLineAsync($"  {line}").ConfigureAwait(false);
+        }
+        if (command is null)
+        {
+            await output.WriteLineAsync(GeneralScriptConsentUsage).ConfigureAwait(false);
         }
 
         if (command is null or ExperienceIds.AbMerge)

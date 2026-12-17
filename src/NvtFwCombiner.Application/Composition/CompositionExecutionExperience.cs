@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
@@ -19,6 +20,9 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
     private readonly ISystemClock _clock;
     private readonly AbMergeAuthoringExperience _abMergeAuthoring;
     private readonly ISelectedFileContentInspector _contentInspector;
+    private readonly IUserScriptRunPreparation? _scriptPreparation;
+    private readonly IUserScriptLibrary? _scriptLibrary;
+    private readonly Func<CancellationToken, ValueTask<IUserScriptHost>>? _createScriptHost;
 
     internal CompositionExecutionExperience(
         ICanonicalCapabilityQuery capabilities,
@@ -28,9 +32,15 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         ISystemClock clock,
         AbMergeAuthoringExperience abMergeAuthoring,
         ISelectedFileContentInspector contentInspector,
-        Lazy<ICanonicalDynamicCompilationAdapter>? compiler = null)
+        Lazy<ICanonicalDynamicCompilationAdapter>? compiler = null,
+        IUserScriptRunPreparation? scriptPreparation = null,
+        IUserScriptLibrary? scriptLibrary = null,
+        Func<CancellationToken, ValueTask<IUserScriptHost>>? createScriptHost = null)
     {
         _compiler = compiler;
+        _scriptPreparation = scriptPreparation;
+        _scriptLibrary = scriptLibrary;
+        _createScriptHost = createScriptHost;
         _capabilities = capabilities ?? throw new ArgumentNullException(nameof(capabilities));
         _destinations = destinations ?? throw new ArgumentNullException(nameof(destinations));
         _acquireExternalProcessor = acquireExternalProcessor ??
@@ -382,6 +392,11 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalDelivery,
                 bundleDelivery,
                 intermediate));
+        UserScriptRunPreparationRequest? scripts = request.UserScriptSettingsRevision is { } revision &&
+            request.Build && request.AcceptedSession.WorkflowId == ExperienceIds.GeneralMerge
+            ? new(revision, request.AllowedScriptHashes) : null;
+        IUserScriptHost? scriptHost = scripts is not null && _createScriptHost is not null
+            ? await _createScriptHost(cancellationToken).ConfigureAwait(false) : null;
         return await AcceptedSessionCompositionExecution.ExecuteAsync(
                 admitted,
                 CreateRunId(runIdPrefix, request.Build),
@@ -404,7 +419,8 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 abMergeFormat,
                 intermediate,
                 namingInstant,
-                footer)
+                footer,
+                scripts, _scriptPreparation, scriptHost, _scriptLibrary, request.ConfirmScriptOutputLengthAsync)
             .ConfigureAwait(false);
     }
 

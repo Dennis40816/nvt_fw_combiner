@@ -17,6 +17,11 @@ All workflows compile to one checked `CompositionEngine`:
   Use `nvt_fw_combiner workflows list --workflow customized-merge` to list eligible ICs.
   For example, `nvt_fw_combiner customized-merge preview --profile NT51929 --size 0x100 --mapping 0x0+0x0+0x20=source.bin`
   previews a 32-byte copy into a 256-byte blank image. Use `build` in place of `preview` to write the image.
+  Configured global scripts require `--allow-global-scripts` for each CLI Build.
+  Without it, the command lists their names/hashes and publishes nothing. Scripts
+  that change the output length additionally require `--allow-script-length-change`;
+  otherwise both lengths are reported and nothing is published. Consent is never
+  stored. See the [script protocol](docs/user-scripts/README.md).
 
 The three Merge workflows are **Standard Merge**, **AB Merge**, and **Customized Merge**.
 **DP/CtrlRAM Replace** permits only named physical TP CtrlRAM regions and approved groups of those regions.

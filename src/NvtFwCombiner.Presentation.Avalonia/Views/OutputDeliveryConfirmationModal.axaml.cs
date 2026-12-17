@@ -303,6 +303,13 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
             return;
         }
 
+        // The original Build is awaiting this decision, so do not enter another Build or picker.
+        if (viewModel.IsScriptLengthConfirmation)
+        {
+            viewModel.ConfirmScriptOutputLength();
+            return;
+        }
+
         if (!TryBeginConfirmation())
         {
             return;

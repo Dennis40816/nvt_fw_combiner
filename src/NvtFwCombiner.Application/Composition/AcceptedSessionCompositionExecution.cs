@@ -1,4 +1,5 @@
 using System.Globalization;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Ports;
@@ -44,7 +45,12 @@ internal static partial class AcceptedSessionCompositionExecution
         AbMergeFormatRunSummary? abMergeFormat = null,
         CompositionOutputBundleCommitArtifact? intermediate = null,
         DateTimeOffset? namingInstant = null,
-        VendorFooterDefinition? footer = null)
+        VendorFooterDefinition? footer = null,
+        UserScriptRunPreparationRequest? scriptRequest = null,
+        IUserScriptRunPreparation? scriptPreparation = null,
+        IUserScriptHost? scriptHost = null,
+        IUserScriptLibrary? scriptLibrary = null,
+        Func<long, long, CancellationToken, ValueTask<bool>>? confirmScriptOutputLengthAsync = null)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
@@ -64,7 +70,8 @@ internal static partial class AcceptedSessionCompositionExecution
             generalAdmission: generalAdmission,
             outputNamingInspection: outputNaming?.Inspection,
             outputNamingAdmission: outputNaming?.Admission,
-            resolvedCapability: inputs.Capability)
+            resolvedCapability: inputs.Capability,
+            userScriptRequest: scriptRequest)
         {
             PreparedOutputName = bundleDelivery?.PreparedOutputName,
             BundleDelivery = bundleDelivery,
@@ -72,6 +79,7 @@ internal static partial class AcceptedSessionCompositionExecution
             NamingInstant = namingInstant,
             AcceptedGeneralMappingDraft = acceptedGeneralMappingDraft,
             AbMergeFormat = abMergeFormat,
+            ConfirmScriptOutputLengthAsync = confirmScriptOutputLengthAsync,
             IssueSnapshotIdentity = new CompositionIssueSnapshotIdentity(
                 inputs.Session.WorkflowId, inputs.Session.SelectedRouteId,
                 inputs.Session.AuthoringRevision, inputs.Session.ResolutionToken,
@@ -86,7 +94,7 @@ internal static partial class AcceptedSessionCompositionExecution
             clock,
             outputWriter,
             inputs.Processor,
-            deliveryWriter);
+            deliveryWriter, scriptPreparation, scriptHost, scriptLibrary);
         return await service
             .PreviewOrBuildAsync(request, build, progress, cancellationToken)
             .ConfigureAwait(false);
