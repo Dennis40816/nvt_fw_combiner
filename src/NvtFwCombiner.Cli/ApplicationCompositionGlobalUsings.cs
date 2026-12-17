@@ -5,6 +5,8 @@ global using NvtFwCombiner.Bootstrap;
 global using ProtectedPathGuard =
     NvtFwCombiner.Infrastructure.Files.ProtectedPathGuard;
 
+using NvtFwCombiner.Application.UiPorts;
+
 namespace NvtFwCombiner.Cli;
 
 internal sealed record CliCompositionServices(
@@ -12,4 +14,6 @@ internal sealed record CliCompositionServices(
     IStandardMergeAuthoring StandardMergeAuthoring, IAbMergeAuthoring AbMergeAuthoring,
     ICtrlRamAuthoring CtrlRamAuthoring,
     IGeneralAuthoring GeneralAuthoring, ICompositionOutputNaming OutputNaming,
-    ICompositionExecution Execution);
+    ICompositionExecution Execution,
+    Func<string, (IReadOnlyList<VendorChoice> Vendors,
+        IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> Capabilities)> ReadVendorOptions);

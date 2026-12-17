@@ -19,7 +19,7 @@ public sealed partial class AbMergeCliCommandTests
         var execution = new CliChoiceRecordingExecution(host.CompositionExecution);
         var services = new CliCompositionServices(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, host.CtrlRamAuthoring,
-            host.GeneralAuthoring, host.CompositionOutputNaming, execution);
+            host.GeneralAuthoring, host.CompositionOutputNaming, execution, host.ReadVendorOptions);
         string outputPath = workspace.PathFor("dummy.bin");
         string[] modeOptions = dummy
             ? ["--dp-mode", modeToken, "--acknowledge-non-tp-ff"]

@@ -22,7 +22,7 @@ def documents():
 
 def validate(documents):
     rules = {doc["rule"]: doc for path, doc in documents.items() if path.startswith("rules/")}
-    disclosure.validate(documents, ROOT, checker.resolve_view_contracts(rules))
+    disclosure.validate(documents, ROOT, checker.resolve_view_contracts(rules), disclosure.postbuild_catalog(documents))
 
 
 def test_complete_disclosure_declarations_match_migration_owners(documents):

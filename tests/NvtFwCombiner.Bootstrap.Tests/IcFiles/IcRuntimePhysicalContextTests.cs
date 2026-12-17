@@ -53,7 +53,7 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
     [Fact]
     public void PostbuildProfilesReuseTheCompleteCatalogValues()
     {
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance);
+        IcBuiltInFirmwareSource source = IcBuiltInFirmwareSource.Instance;
 
         Assert.All(BuiltInPostbuildProfileCatalog.All, profile =>
             Assert.Same(profile, source.ReadPostbuildProfile(profile.ProcessorId).Require()));

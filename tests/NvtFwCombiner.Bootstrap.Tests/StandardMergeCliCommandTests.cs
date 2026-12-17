@@ -66,7 +66,7 @@ public sealed class StandardMergeCliCommandTests
         var services = new CliCompositionServices(
             capabilities, host.SavedRuleAuthoring, authoring,
             host.AbMergeAuthoring, host.CtrlRamAuthoring, host.GeneralAuthoring,
-            host.CompositionOutputNaming, host.CompositionExecution);
+            host.CompositionOutputNaming, host.CompositionExecution, host.ReadVendorOptions);
         using var output = new StringWriter();
         using var error = new StringWriter();
 

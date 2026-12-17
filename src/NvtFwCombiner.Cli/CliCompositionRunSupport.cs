@@ -4,7 +4,9 @@ using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using static NvtFwCombiner.Cli.CliApplication;
 
 namespace NvtFwCombiner.Cli;
@@ -73,6 +75,7 @@ internal static class CliCompositionRunSupport
             actionReadiness: readiness, outputBundle: bundle,
             allowedScriptHashes: scripts?.AllowedScriptHashes, userScriptSettingsRevision: scripts?.ExpectedRevision)
         {
+            FooterIntent = ResolveFooterIntent(services, session, options),
             ConfirmScriptOutputLengthAsync = scripts is not null && options.Flags.Contains(MergeCliCommandHandler.AllowScriptLengthChangeOption)
                 ? static (_, _, _) => ValueTask.FromResult(true) : null,
         };
@@ -134,6 +137,30 @@ internal static class CliCompositionRunSupport
             await WriteReportJsonAsync(path, CompositionRunReportJson.Serialize(result), output, cancellationToken)
                 .ConfigureAwait(false);
         }
+    }
+
+    private static VendorFooterIntent? ResolveFooterIntent(
+        CliCompositionServices services, ActiveSessionSnapshot session, ParsedCliOptions options)
+    {
+        if (!options.Values.TryGetValue("--inx-footer", out string? method))
+        {
+            return null;
+        }
+
+        (IReadOnlyList<VendorChoice> vendors, IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> capabilities) =
+            services.ReadVendorOptions(session.SelectedRouteId);
+        foreach (VendorChoice vendor in vendors)
+        {
+            VendorCapability? footer = capabilities[vendor.Id].FirstOrDefault(static capability =>
+                capability.TypeId == VendorFooterOptionIds.TypeId && capability.IsAvailable);
+            if (footer is not null)
+            {
+                return new VendorFooterIntent(vendor.Id, footer.Id, method);
+            }
+        }
+
+        // The shared resolver owns the refusal for a route without a declared footer.
+        return new VendorFooterIntent(string.Empty, string.Empty, method);
     }
 
     /// <summary>

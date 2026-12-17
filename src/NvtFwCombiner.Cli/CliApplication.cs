@@ -82,7 +82,7 @@ public static partial class CliApplication
                 host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
                 host.StandardMergeAuthoring, host.AbMergeAuthoring,
                 host.CtrlRamAuthoring,
-                host.GeneralAuthoring, host.CompositionOutputNaming, host.CompositionExecution);
+                host.GeneralAuthoring, host.CompositionOutputNaming, host.CompositionExecution, host.ReadVendorOptions);
 
             _ = await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
                 progress: null,

@@ -104,7 +104,7 @@ public sealed partial class IcFileDeclarationBoundaryTests
         Assert.False(ViolatesBoundary(path, reduced, NumericLimitBudget(path) - 1));
     }
 
-    /// <summary>Only the factory, IC source and typed port consume the captured tree outside its adapter.</summary>
+    /// <summary>Only the IC source, publication and typed port consume the captured tree outside its adapter.</summary>
     [Fact]
     public void BuiltInTreeCaptureHasOnlyDeclaredSourceConsumers()
     {
@@ -117,8 +117,7 @@ public sealed partial class IcFileDeclarationBoundaryTests
             .Order(StringComparer.Ordinal)];
 
         Assert.Equal(
-            ["NvtFwCombiner.Bootstrap/CompositionHostServices.FirmwareSource.cs",
-                "NvtFwCombiner.Infrastructure/Composition/IBuiltInFirmwareSource.cs",
+            ["NvtFwCombiner.Infrastructure/Composition/IBuiltInFirmwareSource.cs",
                 "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.Dynamic.cs",
                 "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.Static.cs",
                 "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.cs",
