@@ -118,6 +118,14 @@ basis for enabling a selection. Such a test shows how the file was cut. It
 passes whether or not the A part of the AB flash map matches the Standard Merge
 flash map, so it does not show that the file can be used on its own.
 
+## NT51928BT and NT51928JT: A-code-only only without LDC (2026-12-17)
+
+The owner decided on 2026-12-17 to support A-code-only delivery for NT51928BT
+and NT51928JT only in AB Merge without LDC, for 1 IC and 2 IC. AB Merge with LDC
+will not support it, because the A bank of that AB flash map differs from the
+Standard Merge flash map. This section records the decision. It does not
+implement or enable the delivery.
+
 ## Consequences
 
 - The A-only file is byte-identical to the declared range of the one AB image
