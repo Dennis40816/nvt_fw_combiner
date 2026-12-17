@@ -3923,4 +3923,14 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
   <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
   <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve"><value>此欄位尚無法選取檔案。</value></data>
+  <data name="MemoryEndFlagTitle" xml:space="preserve"><value>FWConfig Backup + end flag</value></data>
+  <data name="MemoryEndFlagExpectedTitle" xml:space="preserve"><value>預期位置</value></data>
+  <data name="MemoryEndFlagPending" xml:space="preserve"><value>待定位</value></data>
+  <data name="MemoryEndFlagSearchRange" xml:space="preserve"><value>TP 搜尋範圍</value></data>
+  <data name="MemoryEndFlagExpected" xml:space="preserve"><value>預期 end flag {0}</value></data>
+  <data name="MemoryEndFlagActual" xml:space="preserve"><value>end flag {0}</value></data>
+  <data name="MemoryEndFlagDifference" xml:space="preserve"><value>預期 {0}，差 {1} bytes</value></data>
+  <data name="MemoryEndFlagRuleMissing" xml:space="preserve"><value>規則位置未提供</value></data>
+  <data name="MemoryEndFlagMatches" xml:space="preserve"><value>符合規則位置</value></data>
+  <data name="MemoryEndFlagSource" xml:space="preserve"><value>來源檔位置</value></data>
 </root>

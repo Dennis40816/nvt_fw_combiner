@@ -14,7 +14,7 @@ internal sealed record MemoryLayoutProjectedFacts(
     MemoryLayoutFactSet<MemoryLayoutVersionLocation> DpVersionLocations,
     MemoryLayoutFactSet<CompositionOperation> Steps,
     MemoryLayoutFactSet<MemoryLayoutOutputWrite> OutputWrites,
-    MemoryLayoutFactSet<MemoryLayoutInputArea>? InputAreas = null);
+    MemoryLayoutFactSet<MemoryLayoutInputArea>? InputAreas = null, IReadOnlyList<MemoryLayoutEndFlag>? EndFlags = null);
 
 /// <summary>Read-only translation of compiled access, operations and already-resolved metadata facts.</summary>
 internal static class MemoryLayoutFactProjection

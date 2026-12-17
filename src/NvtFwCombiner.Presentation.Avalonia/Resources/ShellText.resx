@@ -3923,4 +3923,14 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
   <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
   <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve"><value>File selection is unavailable for this slot.</value></data>
+  <data name="MemoryEndFlagTitle" xml:space="preserve"><value>FWConfig Backup + end flag</value></data>
+  <data name="MemoryEndFlagExpectedTitle" xml:space="preserve"><value>Expected position</value></data>
+  <data name="MemoryEndFlagPending" xml:space="preserve"><value>position pending</value></data>
+  <data name="MemoryEndFlagSearchRange" xml:space="preserve"><value>TP search range</value></data>
+  <data name="MemoryEndFlagExpected" xml:space="preserve"><value>expected end flag {0}</value></data>
+  <data name="MemoryEndFlagActual" xml:space="preserve"><value>end flag {0}</value></data>
+  <data name="MemoryEndFlagDifference" xml:space="preserve"><value>expected {0}, difference {1} bytes</value></data>
+  <data name="MemoryEndFlagRuleMissing" xml:space="preserve"><value>rule position not provided</value></data>
+  <data name="MemoryEndFlagMatches" xml:space="preserve"><value>matches rule position</value></data>
+  <data name="MemoryEndFlagSource" xml:space="preserve"><value>source file position</value></data>
 </root>

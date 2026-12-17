@@ -74,7 +74,7 @@ internal sealed class MemoryCoverageSegmentViewModel
         long? totalLength = null,
         IReadOnlyList<ByteRange>? displayRanges = null,
         bool isDeclaredRegion = false,
-        IReadOnlyList<MemoryCoverageSegmentViewModel>? declaredChildren = null)
+        IReadOnlyList<MemoryCoverageSegmentViewModel>? declaredChildren = null, MemoryLayoutEndFlag? endFlag = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rangeLabel);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceLabel);
@@ -97,6 +97,7 @@ internal sealed class MemoryCoverageSegmentViewModel
 
         RangeLabel = rangeLabel;
         ContentArtifactIdentity = contentArtifactIdentity;
+        EndFlag = endFlag;
         DisplayParts = displayParts ?? [];
         DisplayRanges = displayRanges;
         IsDeclaredRegion = isDeclaredRegion;
@@ -124,6 +125,7 @@ internal sealed class MemoryCoverageSegmentViewModel
         CtrlRamRegionRole = ctrlRamRegionRole;
         UsesKeptPattern = usesBaseFirmwarePattern;
         text ??= ShellTextResources.For(ShellLanguage.English);
+        EndFlagStripLabel = endFlag?.Marker is { } marker ? text.FormatMemoryEndFlagAddress(marker) : string.Empty;
         SourceFieldLabel = sourceFieldLabel ?? text.MemorySourceLabel;
         DisplayTitle = displayTitle ?? (contentRole == MemoryContentRole.CustomerInformation ? text.MemoryCustomerInformationLabel : sourceLabel);
         SourceCaption = contentRole == MemoryContentRole.CustomerInformation ? text.FormatMemorySourceCaption(sourceLabel) : string.Empty;
@@ -190,6 +192,8 @@ internal sealed class MemoryCoverageSegmentViewModel
     /// <summary>Original physical parts used only to retain partial-fill geometry in a focus cell.</summary>
     public IReadOnlyList<MemoryCoverageSegmentViewModel> DisplayParts { get; }
     internal IReadOnlyList<ByteRange>? DisplayRanges { get; }
+    internal string EndFlagStripLabel { get; }
+    internal MemoryLayoutEndFlag? EndFlag { get; }
     internal bool IsDeclaredRegion { get; }
     internal IReadOnlyList<MemoryCoverageSegmentViewModel> DeclaredChildren { get; }
     internal IReadOnlyList<MemoryCoverageSegmentViewModel> ExpandableParts =>
@@ -235,7 +239,9 @@ internal sealed class MemoryCoverageSegmentViewModel
     public MemoryCoverageFillRole FillRole { get; }
 
     /// <summary>Shared theme foreground for text drawn directly on this range's fill.</summary>
-    public string FillLabelForegroundResourceKey => FillRole is MemoryCoverageFillRole.Neutral or MemoryCoverageFillRole.Kept
+    public string FillLabelForegroundResourceKey => EndFlag is { IsMismatch: true } ? "NfcWarningTextBrush" :
+        EndFlag is { IsPending: true } or { IsExpected: true } ? "NfcTextStrongBrush" :
+        FillRole is MemoryCoverageFillRole.Neutral or MemoryCoverageFillRole.Kept
         ? "NfcTextStrongBrush" : "NfcSurfaceBrush";
 
     public double BarWidth { get; }

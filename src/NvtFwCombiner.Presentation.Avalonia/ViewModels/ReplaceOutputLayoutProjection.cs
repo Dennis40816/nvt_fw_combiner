@@ -24,7 +24,8 @@ internal static class ReplaceOutputLayoutProjection
             .. items.SelectMany(static item => item.Ranges),
             .. segments.Where(static segment => !segment.IsPrimaryContent),
         ]);
-        IReadOnlyList<MemoryCoverageSegmentViewModel> visibleRows = useFocusLayout ? coverageRows : segments;
+        IReadOnlyList<MemoryCoverageSegmentViewModel> visibleRows = useFocusLayout
+            ? [.. coverageRows, .. overview.Where(static section => section.DeclaredChildren.Count > 0)] : segments;
         if (context.Viewport is { } viewport)
         {
             visibleRows = [.. visibleRows.Where(segment => segment.IsWithin(viewport))];

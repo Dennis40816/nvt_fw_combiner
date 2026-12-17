@@ -496,6 +496,9 @@ public sealed class MemoryLayoutSnapshot
             MemoryLayoutFactUnavailableReason.CompiledPlanNotResolved);
     }
 
+    /// <summary>Source-inspected end flags and declared pending search areas; display only.</summary>
+    public IReadOnlyList<MemoryLayoutEndFlag> EndFlags => _facts.EndFlags ?? [];
+
     /// <summary>Exact canonical route identity.</summary>
     public string RouteId { get; }
     /// <summary>Workflow owning this exact layout publication.</summary>

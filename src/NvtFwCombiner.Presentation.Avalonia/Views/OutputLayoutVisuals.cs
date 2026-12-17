@@ -96,6 +96,12 @@ internal static class OutputLayoutVisuals
         StackPanel labels = Stack("NfcSpace2");
         labels.Children.Add(Text(title, "bodyEmphasisText"));
         labels.Children.Add(Text(address, "technicalValue"));
+        if (segment.EndFlag is { IsPending: false, IsExpected: false } flag)
+        {
+            var strip = new Border { Child = Text(segment.EndFlagStripLabel, "technicalValue") };
+            Resource(strip, Border.BackgroundProperty, flag.IsMismatch ? "NfcWarningSurfaceBrush" : "NfcSurfaceSubtleBrush");
+            labels.Children.Add(strip);
+        }
         global::Avalonia.Controls.Grid.SetColumn(labels, 1);
         grid.Children.Add(labels);
         StackPanel status = Stack("NfcSpace2");
@@ -115,12 +121,21 @@ internal static class OutputLayoutVisuals
     internal static Border RowFrame(Control content, object context)
     {
         var mask = new Border { Classes = { "outputLayoutMask" }, IsHitTestVisible = false, IsVisible = false };
-        return new Border
+        var panel = new Panel { Children = { content, mask } };
+        var frame = new Border { Classes = { "outputLayoutRow" }, DataContext = context, Child = panel };
+        if (context is MemoryCoverageSegmentViewModel { EndFlag: { } flag })
         {
-            Classes = { "outputLayoutRow" },
-            DataContext = context,
-            Child = new Panel { Children = { content, mask } },
-        };
+            if (flag.IsPending || flag.IsExpected)
+            {
+                panel.Children.Insert(0, Outline(flag.IsMismatch ? "NfcWarningAccentStrongBrush" : "NfcMemoryPanelBorderBrush"));
+            }
+            else
+            {
+                Resource(frame, Border.BackgroundProperty, flag.IsMismatch ? "NfcWarningSurfaceBrush" : "NfcSurfaceSubtleBrush");
+                Resource(frame, Border.BorderBrushProperty, flag.IsMismatch ? "NfcWarningAccentStrongBrush" : "NfcMemoryTpFillBrush");
+            }
+        }
+        return frame;
     }
 
     internal static void Mask(Border frame, bool masked)
@@ -160,6 +175,24 @@ internal static class OutputLayoutVisuals
 
     internal static Control Fill(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
     {
+        if (segment.EndFlag is { } flag)
+        {
+            var background = new Border { DataContext = segment, IsHitTestVisible = false };
+            var paint = new Panel { DataContext = segment, Children = { background } };
+            if (flag.IsPending || flag.IsExpected)
+            {
+                paint.Children.Add(Outline(flag.IsMismatch ? "NfcWarningAccentStrongBrush" : "NfcMemoryPanelBorderBrush"));
+            }
+            else
+            {
+                Resource(background, Border.BackgroundProperty, flag.IsMismatch ? "NfcWarningSurfaceBrush" : "NfcMemoryTpFillBrush");
+                var strip = new Border { VerticalAlignment = VerticalAlignment.Bottom };
+                Resource(strip, Layoutable.HeightProperty, "NfcSpace4");
+                Resource(strip, Border.BackgroundProperty, flag.IsMismatch ? "NfcWarningAccentStrongBrush" : "NfcMemoryTpBackupFillBrush");
+                paint.Children.Add(strip);
+            }
+            return paint;
+        }
         if (segment.ContentRole == MemoryContentRole.Unmapped)
         {
             var hatch = new Border { DataContext = segment, IsHitTestVisible = false };
@@ -180,6 +213,13 @@ internal static class OutputLayoutVisuals
             Resource(fill, Border.BackgroundProperty, brush);
         }
         return fill;
+    }
+
+    internal static global::Avalonia.Controls.Shapes.Rectangle Outline(string brush)
+    {
+        var outline = new global::Avalonia.Controls.Shapes.Rectangle { IsHitTestVisible = false, StrokeThickness = 2, StrokeDashArray = [3, 3] };
+        Resource(outline, global::Avalonia.Controls.Shapes.Shape.StrokeProperty, brush);
+        return outline;
     }
 
     internal static Border Swatch(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)

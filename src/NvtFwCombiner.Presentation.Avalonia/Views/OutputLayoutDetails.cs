@@ -232,7 +232,7 @@ internal sealed class OutputLayoutDetails
         target.Children.Add(OutputLayoutVisuals.Fact(target.Classes.Contains("outputLayoutFacts") && segment.SourceFieldLabel == text.MemorySourceLabel
             ? text.OutputLayoutFromLabel : segment.SourceFieldLabel, segment.SourceLabel));
         if (segment.HasChangeState) { target.Children.Add(OutputLayoutVisuals.Text(segment.ChangeLabel, "captionText")); }
-        target.Children.Add(OutputLayoutVisuals.Text(segment.PreservationSummary, "captionText"));
+        if (segment.PreservationSummary != segment.SourceLabel) { target.Children.Add(OutputLayoutVisuals.Text(segment.PreservationSummary, "captionText")); }
     }
 
     private static void AddTechnical(StackPanel target, MemoryCoverageSegmentViewModel segment, ShellTextResources text)

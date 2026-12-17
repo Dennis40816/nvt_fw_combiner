@@ -18,7 +18,7 @@ public static partial class MemoryLayoutProjector
         public ContentSourceProjection(
             CompiledComposition composition,
             Dictionary<string, string> slotsBySpace,
-            Dictionary<string, AuthoringSlotState> statesById)
+            Dictionary<string, AuthoringSlotState> statesById, bool declarationsOnly = false)
         {
             _plan = composition.Plan;
             _abMerge = composition.V2Details.ExperienceId == ExperienceIds.AbMerge &&
@@ -32,6 +32,11 @@ public static partial class MemoryLayoutProjector
             var identities = new Dictionary<string, Dictionary<FileStamp, string>>(pathComparer);
             foreach ((string spaceId, string slotId) in slotsBySpace.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
             {
+                if (declarationsOnly)
+                {
+                    _inputs.Add(spaceId, new MemoryLayoutContentSource(spaceId, slotId, slotId));
+                    continue;
+                }
                 AuthoringSlotState state = statesById[slotId];
                 if (!IsAdmitted(state) || state.SelectedPath is null || state.FileStamp is not { } stamp)
                 {
@@ -58,7 +63,8 @@ public static partial class MemoryLayoutProjector
             {
                 foreach (CompiledReferenceBank bank in banks.Banks)
                 {
-                    _inputs.Add(bank.Reference.ArtifactId, reference);
+                    _inputs.Add(bank.Reference.ArtifactId, declarationsOnly
+                        ? new MemoryLayoutContentSource(bank.Reference.ArtifactId, reference.SourceSlotId, reference.ArtifactIdentity) : reference);
                 }
             }
         }
@@ -79,9 +85,16 @@ public static partial class MemoryLayoutProjector
 
         public System.Collections.ObjectModel.ReadOnlyCollection<ByteRange> FindOutputLocations(
             string sourceSpaceId, ByteRange sourceRange, IReadOnlyList<MemoryLayoutSegment> segments,
-            int operationCount)
+            int operationCount, bool sourcePosition = false)
         {
             List<ByteRange> locations = [];
+            if (sourcePosition)
+            {
+                locations.AddRange(_plan.OrderedOperations.Where(operation => operation.TargetSpaceId == _plan.OutputSpaceId)
+                    .SelectMany(static operation => operation.ExclusiveMergeSlots)
+                    .Where(slot => slot.SourceSpaceId == sourceSpaceId && slot.SourceWindow.Contains(sourceRange))
+                    .Select(slot => new ByteRange(checked(slot.DestinationRange.Start + sourceRange.Start - slot.SourceWindow.Start), sourceRange.Length)));
+            }
             foreach (MemoryLayoutSegment segment in segments)
             {
                 ResolvedContentSlice? slice = Resolve(_plan.OutputSpaceId, segment.Range, operationCount,
@@ -94,7 +107,7 @@ public static partial class MemoryLayoutProjector
                 var outputRange = new ByteRange(
                     checked(segment.Range.Start + sourceRange.Start - slice.Range.Start), sourceRange.Length);
                 ResolvedContentSlice? exact = Resolve(_plan.OutputSpaceId, outputRange, operationCount,
-                    allowRoundTrip: false, traceKind: ContentTraceKind.ExactLocation);
+                    allowRoundTrip: false, traceKind: sourcePosition ? ContentTraceKind.Provenance : ContentTraceKind.ExactLocation);
                 if (exact is not null && exact.Source.SourceSpaceId == sourceSpaceId && exact.Range == sourceRange)
                 {
                     locations.Add(outputRange);

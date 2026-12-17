@@ -42,12 +42,8 @@ internal sealed partial class OutputLayoutPanelPresenter
         StackPanel reason = OutputLayoutVisuals.Stack();
         reason.Children.Add(OutputLayoutVisuals.Text(notice.Reason, "captionText"));
         var frame = new Panel { MinHeight = 34, Children = { OutputLayoutVisuals.Inset(reason, "NfcSpace8") } };
-        var outline = new global::Avalonia.Controls.Shapes.Rectangle
-        {
-            IsHitTestVisible = false,
-            StrokeThickness = 2,
-            StrokeDashArray = notice.Kind == OutputLayoutNoticeKind.Unavailable ? null : [3, 3],
-        };
+        global::Avalonia.Controls.Shapes.Rectangle outline = OutputLayoutVisuals.Outline("NfcMemoryPanelBorderBrush");
+        if (notice.Kind == OutputLayoutNoticeKind.Unavailable) { outline.StrokeDashArray = null; }
         OutputLayoutVisuals.Resource(outline, global::Avalonia.Controls.Shapes.Shape.StrokeProperty,
             notice.Kind switch
             {

@@ -70,12 +70,16 @@ public sealed class CompiledInputArtifactObservationResult
     internal CompiledInputArtifactObservationResult(
         IEnumerable<CompiledInputVersionObservation> versions,
         IEnumerable<CompiledInputArtifactInspectionAdvisory> advisories,
-        IEnumerable<CompiledReferenceBankObservation>? referenceBanks = null)
+        IEnumerable<CompiledReferenceBankObservation>? referenceBanks = null, FirmwareConfigMetadata? backup = null)
     {
+        Backup = backup;
         Versions = Array.AsReadOnly([.. versions]);
         Advisories = Array.AsReadOnly([.. advisories]);
         ReferenceBanks = Array.AsReadOnly([.. referenceBanks ?? []]);
     }
+
+    /// <summary>Backup located by this same Reference observation, in source coordinates.</summary>
+    public FirmwareConfigMetadata? Backup { get; }
 
     /// <summary>No role-specific observations or advisories.</summary>
     public static CompiledInputArtifactObservationResult Empty { get; } = new([], []);
@@ -139,7 +143,9 @@ internal static class CompiledInputArtifactObservationService
         FirmwareNvtEndFlagResolution endFlag = DeclaredNvtEndFlag(composition);
         if (slot.Role == ReferenceBaseRole)
         {
-            return new([DecodeTp(CompiledInputVersionKind.TpReferenceFirmwareConfig, acceptedSnapshot, endFlag)], []);
+            CompiledInputVersionObservation version = DecodeTp(CompiledInputVersionKind.TpReferenceFirmwareConfig,
+                acceptedSnapshot, endFlag, out FirmwareConfigMetadata? backup);
+            return new([version], [], backup: backup);
         }
 
         CompiledOutputNamingRequirement naming = composition.V2Details.OutputNamingRequirement;
@@ -211,8 +217,15 @@ internal static class CompiledInputArtifactObservationService
         ReadOnlyMemory<byte> snapshot,
         FirmwareNvtEndFlagResolution declaredEndFlag)
     {
-        return ProjectTp(kind, FirmwareConfigMetadataReader.TryReadBackup(snapshot.Span, declaredEndFlag,
-            out FirmwareConfigMetadata metadata, out _) ? metadata : null);
+        return DecodeTp(kind, snapshot, declaredEndFlag, out _);
+    }
+
+    private static CompiledInputVersionObservation DecodeTp(CompiledInputVersionKind kind,
+        ReadOnlyMemory<byte> snapshot, FirmwareNvtEndFlagResolution declaredEndFlag, out FirmwareConfigMetadata? backup)
+    {
+        backup = FirmwareConfigMetadataReader.TryReadBackup(snapshot.Span, declaredEndFlag,
+            out FirmwareConfigMetadata metadata, out _) ? metadata : null;
+        return ProjectTp(kind, backup);
     }
 
     private static CompiledInputVersionObservation ProjectTp(

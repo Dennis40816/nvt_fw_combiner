@@ -161,8 +161,15 @@ public static partial class MemoryLayoutProjector
             compiledOverlay is null ? null : MemoryLayoutFactProjection.ProjectInputAreas(
                 details.ExperienceId, after, contentSources.Inputs));
 
+        IReadOnlyList<MemoryLayoutSectionLocator> sections = ProjectSections(capability, addressSpaceId, capacity, bankLocators);
+        var displaySources = new ContentSourceProjection(composition, slotsBySpace, statesById, declarationsOnly: true);
+        facts = facts with
+        {
+            EndFlags = ProjectEndFlags(composition, authoring, map, addressSpaceId, sections,
+            (space, range) => displaySources.FindOutputLocations(space, range, after, plan.OrderedOperations.Count, sourcePosition: true))
+        };
         return new MemoryLayoutSnapshot(capability, authoring, capacity, before, after, pendingItems,
-            ProjectSections(capability, addressSpaceId, capacity, bankLocators), bankLocators, facts);
+            sections, bankLocators, facts);
     }
 
     private static void ValidateIdentity(

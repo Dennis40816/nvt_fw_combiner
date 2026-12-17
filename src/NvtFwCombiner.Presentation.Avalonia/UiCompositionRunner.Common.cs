@@ -13,10 +13,10 @@ internal static partial class UiCompositionRunner
         string parentTitle, string parentRoleTitle)
     {
         IReadOnlyList<MemoryLayoutRegion> nodes = MemoryLayoutProjector.ProjectRegions(layout, windows, parent);
-        return Convert(nodes, parentTitle, parentRoleTitle);
+        return Convert(nodes, parentTitle, parentRoleTitle, parent);
 
         IReadOnlyList<MemoryCoverageSegmentViewModel> Convert(IReadOnlyList<MemoryLayoutRegion> regions,
-            string title, string roleTitle)
+            string title, string roleTitle, string? parentId)
         {
             int ordinal = 0;
             return [.. regions.Select(region =>
@@ -26,9 +26,22 @@ internal static partial class UiCompositionRunner
                 string ownRoleTitle = text.GetMemoryContentTitle(region.ContentRole, parts[0].CtrlRamRegionRole);
                 string regionTitle = ownRoleTitle == roleTitle
                     ? MemoryCoverageSegmentViewModel.FormatDisplayTitle(title, ++ordinal) : ownRoleTitle;
-                IReadOnlyList<MemoryCoverageSegmentViewModel> children = Convert(region.Children, regionTitle, ownRoleTitle);
+                IReadOnlyList<MemoryCoverageSegmentViewModel> children = Convert(region.Children, regionTitle, ownRoleTitle, region.Declaration.RegionId);
                 return MemoryCoverageBarProjection.ContentRun(parts, text, region, children, regionTitle);
-            })];
+            }).Concat(layout.EndFlags.Where(flag => flag.ParentRegionId == parentId &&
+                windows.Any(window => window.Contains(flag.OutputRange.Range))).Select(flag =>
+            {
+                ByteRange range = flag.OutputRange.Range;
+                string label = text.GetMemoryEndFlagTitle(flag);
+                string detail = text.FormatMemoryEndFlag(flag);
+                return new MemoryCoverageSegmentViewModel(FormatMemoryRange(range).Label, detail, detail,
+                    MemoryCoverageFillRole.Tp, range.Length, text: text,
+                    rangeStart: range.Start, rangeEndExclusive: range.EndExclusive,
+                    addressRangeLabel: FormatMemoryRange(range).Address, displayTitle: label,
+                    addressSpaceId: flag.OutputRange.AddressSpaceId, sourceSlotId: flag.SlotId,
+                    logicalCoverageGroupId: $"end-flag:{flag.SlotId}:{flag.IsExpected}",
+                    contentRole: MemoryContentRole.Tp, endFlag: flag);
+            })).OrderBy(static node => node.RangeStart)];
         }
     }
 
@@ -103,6 +116,8 @@ internal static partial class UiCompositionRunner
                 text: text, rangeStart: range.Start, rangeEndExclusive: range.EndExclusive,
                 addressRangeLabel: Address,
                 contentRole: section.ContentRole, displayTitle: title, addressSpaceId: section.AddressSpaceId,
+                declaredChildren: section.ContentRole == MemoryContentRole.Tp ? GetMemoryRegions(layout, [range], text,
+                    section.CanonicalRegion?.RegionId, title, title) : null,
                 processingFacts: [.. section.Fields.Select(field => new MemoryRegionFact(field.CanonicalRegion.RegionId,
                     FormattableString.Invariant($"{field.AddressSpaceId} [0x{field.Range.Start:X},0x{field.Range.EndExclusive:X})")))]));
         }
