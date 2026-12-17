@@ -31,7 +31,50 @@ _END_FLAG_READ_REVISIONS = {
 }
 
 
+def apply_tp_region_graph(expected: dict) -> None:
+    """Hangs the TP areas of the four CtrlRAM families under tp-region, in place."""
+    family = (expected.get("familyId"), expected.get("familyVersion"))
+    # These families share the accepted NT51919/NT51929/NT51932 TP graph.
+    if family in (("nt51929-ctrlram-replace", "0.5.1"), ("nt51932-ctrlram-replace", "0.4.1")):
+        for region_set in expected["regionSets"]:
+            regions = region_set["regions"]
+            regions[1]["range"]["length"] = 0x7000
+            regions.insert(2, {
+                "regionId": "tp-region", "parentRegionId": "flash-image", "owner": "tp", "kind": "image",
+                "range": {"start": 0x7000, "length": 0x39000},
+                "writeConstraint": "explicit-range", "alignment": 1,
+            })
+            regions.insert(3, {
+                **regions[1], "regionId": "gap-7000", "parentRegionId": "tp-region",
+                "range": {"start": 0x7000, "length": 0x100},
+            })
+            for region in regions[4:]:
+                region["parentRegionId"] = "tp-region"
+    # The accepted two-layer graph reparents TP leaves and splits the old prefix.
+    # Keep the frozen source and all existing leaf bytes/constraints unchanged.
+    elif family in (("nt51950-ctrlram-replace", "0.6.2"), ("nt51951-ctrlram-replace", "0.6.2")):
+        regions = expected["regionSets"][0]["regions"]
+        regions.insert(1, {
+            "regionId": "tp-region", "parentRegionId": "flash-image", "owner": "tp", "kind": "image",
+            "range": {"start": 0xA000, "length": 0x2D000},
+            "writeConstraint": "explicit-range", "alignment": 1,
+        })
+        regions[2]["range"]["length"] = 0xA000
+        regions.insert(3, {
+            **regions[2], "regionId": "gap-a000", "parentRegionId": "tp-region",
+            "range": {"start": 0xA000, "length": 0x11C},
+        })
+        for region in regions[4:]:
+            region["parentRegionId"] = "tp-region"
+
+
 def _expected_read_revision(retained: dict) -> dict:
+    if (retained["familyId"], retained["familyVersion"]) in (
+        ("nt51929-ctrlram-replace", "0.5.1"), ("nt51932-ctrlram-replace", "0.4.1")
+    ):
+        expected = copy.deepcopy(retained)
+        apply_tp_region_graph(expected)
+        return expected
     revision = _END_FLAG_READ_REVISIONS.get((retained["familyId"], retained["familyVersion"]))
     if revision is None:
         return retained
@@ -52,6 +95,7 @@ def _expected_read_revision(retained: dict) -> dict:
             if "tpReadArea" in image_map:
                 raise AssertionError("Retained V2 map already declares a TP read area")
             image_map["tpReadArea"] = {"addressSpaceId": "flash", "start": start, "length": end - start}
+    apply_tp_region_graph(expected)
     return expected
 
 
