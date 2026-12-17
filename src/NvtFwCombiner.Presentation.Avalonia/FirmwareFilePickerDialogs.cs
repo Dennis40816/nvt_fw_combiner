@@ -52,21 +52,21 @@ internal static class FirmwareFilePickerDialogs
     }
 
     public static Task<string?> PickMergedFirmwareOutputPathAsync(
-        IStorageProvider storageProvider, string suggestedFileName)
+        IStorageProvider storageProvider, string suggestedFileName, Func<string, string>? resolveName = null)
     {
-        return PickFirmwareBinOutputPathAsync(storageProvider, ShellTextResources.Neutral.Get("SaveMergedFirmwareTitle"), suggestedFileName);
+        return PickFirmwareBinOutputPathAsync(storageProvider, ShellTextResources.Neutral.Get("SaveMergedFirmwareTitle"), suggestedFileName, resolveName);
     }
 
     public static Task<string?> PickAbAFlashCodeOutputPathAsync(
-        IStorageProvider storageProvider, string suggestedFileName)
+        IStorageProvider storageProvider, string suggestedFileName, Func<string, string>? resolveName = null)
     {
-        return PickFirmwareBinOutputPathAsync(storageProvider, ShellTextResources.Neutral.Get("SaveAFlashCodeTitle"), suggestedFileName);
+        return PickFirmwareBinOutputPathAsync(storageProvider, ShellTextResources.Neutral.Get("SaveAFlashCodeTitle"), suggestedFileName, resolveName);
     }
 
     public static Task<string?> PickReplacedFirmwareOutputPathAsync(
-        IStorageProvider storageProvider, string suggestedFileName)
+        IStorageProvider storageProvider, string suggestedFileName, Func<string, string>? resolveName = null)
     {
-        return PickFirmwareBinOutputPathAsync(storageProvider, ShellTextResources.Neutral.Get("SaveReplacedFirmwareTitle"), suggestedFileName);
+        return PickFirmwareBinOutputPathAsync(storageProvider, ShellTextResources.Neutral.Get("SaveReplacedFirmwareTitle"), suggestedFileName, resolveName);
     }
 
     public static Task<string?> PickEditedFirmwareOutputPathAsync(
@@ -78,16 +78,25 @@ internal static class FirmwareFilePickerDialogs
     private static async Task<string?> PickFirmwareBinOutputPathAsync(
         IStorageProvider storageProvider,
         string title,
-        string suggestedFileName)
+        string suggestedFileName,
+        Func<string, string>? resolveName = null)
     {
-        IStorageFile? file = await storageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        while (true)
         {
-            Title = title,
-            SuggestedFileName = suggestedFileName,
-            FileTypeChoices = CreateFirmwareBinChoices(),
-        });
-
-        return file?.TryGetLocalPath();
+            using IStorageFile? file = await storageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = title,
+                SuggestedFileName = suggestedFileName,
+                FileTypeChoices = CreateFirmwareBinChoices(),
+            });
+            string? path = file?.TryGetLocalPath();
+            if (path is null) { return null; }
+            string name = Path.GetFileName(path);
+            string deliveryName = resolveName?.Invoke(name) ?? name;
+            if (StringComparer.Ordinal.Equals(name, deliveryName)) { return path; }
+            // Ask the native picker to confirm the actual name and check its existing destination.
+            suggestedFileName = deliveryName;
+        }
     }
 
     public static Task<IStorageFile?> PickRunReportSaveFileAsync(

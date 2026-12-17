@@ -351,13 +351,13 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
             () => viewModel.IsReplaceOutput
                 ? FirmwareFilePickerDialogs.PickReplacedFirmwareOutputPathAsync(
                     storageProvider,
-                    viewModel.OutputFileName)
+                    viewModel.DeliveryOutputFileName, viewModel.VendorOptions.ResolveOutputFileName)
                 : FirmwareFilePickerDialogs.PickMergedFirmwareOutputPathAsync(
                     storageProvider,
-                    viewModel.OutputFileName),
+                    viewModel.DeliveryOutputFileName, viewModel.VendorOptions.ResolveOutputFileName),
             () => FirmwareFilePickerDialogs.PickAbAFlashCodeOutputPathAsync(
                 storageProvider,
-                viewModel.AdditionalOutputFileName));
+                viewModel.DeliveryAdditionalOutputFileName, viewModel.VendorOptions.ResolveOutputFileName));
     }
 
     internal static async Task ConfirmPreparedLooseWithPickersAsync(
@@ -390,11 +390,11 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
 
         bool primaryAutomatic =
             viewModel.OutputFileNameUsesAutomaticName &&
-            StringComparer.Ordinal.Equals(Path.GetFileName(outputPath), viewModel.OutputFileName);
+            StringComparer.Ordinal.Equals(Path.GetFileName(outputPath), viewModel.DeliveryOutputFileName);
         bool additionalAutomatic = additionalPath is not null && viewModel.AdditionalOutputFileNameUsesAutomaticName &&
             StringComparer.Ordinal.Equals(
                 Path.GetFileName(additionalPath),
-                viewModel.AdditionalOutputFileName);
+                viewModel.DeliveryAdditionalOutputFileName);
         await viewModel.ConfirmLooseAsync(
             outputPath,
             additionalPath,

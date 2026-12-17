@@ -112,7 +112,8 @@ public sealed partial class CompositionHostServices
             artifactIdentityPolicy,
             bundleDestinationValidator,
             abMergeAuthoring.ResolveTpFirmwareFileName,
-            abMergeAuthoring.AssessAcceptedFormatAsync);
+            abMergeAuthoring.AssessAcceptedFormatAsync,
+            CreateVendorOptionsSession);
         string userScriptsDirectory = Path.Combine(localStateDirectory, "user-scripts");
         SystemExternalProcessRunner scriptProcessRunner = new();
         StagedExternalProcessorHost scriptProbeHost = new(new ExternalCombinerToolRegistry([]),
