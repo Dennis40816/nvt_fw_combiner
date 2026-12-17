@@ -42,10 +42,10 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
     /// pastes that count's primary windows; an unreadable count refuses instead of using a default.
     /// </summary>
     [Theory]
-    [InlineData(0x80000, 1, "overlay-selected-inputs,copy-ldc-1ic-lsgn,copy-ldc-1ic-main")]
-    [InlineData(0x80000, 2, "overlay-selected-inputs,copy-ldc-2ic-main")]
-    [InlineData(0x100000, 1, "overlay-selected-inputs,copy-ldc-1ic-lsgn,copy-ldc-1ic-main")]
-    [InlineData(0x100000, 2, "overlay-selected-inputs,copy-ldc-2ic-main")]
+    [InlineData(0x80000, 1, "copy-dp-container,overlay-tp,copy-ldc-1ic-lsgn,copy-ldc-1ic-main")]
+    [InlineData(0x80000, 2, "copy-dp-container,overlay-tp,copy-ldc-2ic-main")]
+    [InlineData(0x100000, 1, "copy-dp-container,overlay-tp,copy-ldc-1ic-lsgn,copy-ldc-1ic-main")]
+    [InlineData(0x100000, 2, "copy-dp-container,overlay-tp,copy-ldc-2ic-main")]
     [InlineData(0x80000, 3, null)]
     public void StandardLdcSessionUsesTheSelectedTpIcCount(int length, byte count, string? operations)
     {

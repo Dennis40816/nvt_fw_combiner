@@ -13,8 +13,8 @@ internal static class VendorFooterBuilder
     private const int MinuteOffset = 5;
     private const int SecondOffset = 6;
     private const int MethodOffset = 7;
-    private const int ValueOffset = MethodOffset + 1;
-    private const int ValueLength = 4;
+    internal const int ValueOffset = MethodOffset + 1;
+    internal const int ValueLength = 4;
     private const int ZeroOffset = ValueOffset + ValueLength;
     internal const int Length = ZeroOffset + 4;
 

@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.UserScripts;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Domain.Composition;
@@ -8,16 +9,18 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed partial class MergePresentationViewModel : ObservableObject
 {
     private readonly PresentationCompositionServices _compositionServices;
+    private readonly IUserScriptRunPreparation? _scriptPreparation;
     private readonly Func<ShellTextResources> _textProvider;
 
     internal MergePresentationViewModel(
         PresentationCompositionServices compositionServices,
         Func<ShellTextResources> textProvider,
-        MergeStateBindings stateBindings)
+        MergeStateBindings stateBindings, IUserScriptRunPreparation? scriptPreparation = null)
     {
         _compositionServices = compositionServices ?? throw new ArgumentNullException(nameof(compositionServices));
         _textProvider = textProvider ?? throw new ArgumentNullException(nameof(textProvider));
         _stateBindings = stateBindings ?? throw new ArgumentNullException(nameof(stateBindings));
+        _scriptPreparation = scriptPreparation;
         Issues = new MergeIssuePresentationViewModel(this, () => _generalMergeDraft);
         InspectionLifecycles = new(NotifyCommandStateChanged, NormalMergeMode, AbCodeMergeMode, GeneralMergeMode);
         ToggleAbSameTpCommand = new AsyncRelayCommand(ToggleAbSameTpAsync);

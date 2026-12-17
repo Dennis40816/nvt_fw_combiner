@@ -104,7 +104,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         CliCompositionServices cli = new(services.CompositionCapabilityExperience, services.SavedRuleAuthoring,
             services.StandardMergeAuthoring, services.AbMergeAuthoring, services.CtrlRamAuthoring,
             CreateConflictingCaptureAuthoring(host, workspace, conflict), services.CompositionOutputNaming,
-            services.CompositionExecution);
+            services.CompositionExecution, services.ReadVendorOptions);
         string[] deliveryOptions = bundle
             ? ["--bundle-parent", workspace.Root, "--bundle-name", "bundle"]
             : build ? ["--output", outputPath] : [];
@@ -120,7 +120,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         using StringWriter output = new();
         using StringWriter error = new();
 
-        int exitCode = await MergeCliCommandHandler.RunAsync(cli, args, output, error,
+        int exitCode = await MergeCliCommandHandler.RunAsync(cli, services.UserScriptRunPreparation, args, output, error,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(conflict ? 1 : 0, exitCode);

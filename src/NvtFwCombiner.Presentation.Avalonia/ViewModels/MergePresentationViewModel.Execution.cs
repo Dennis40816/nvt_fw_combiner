@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 
@@ -13,9 +14,20 @@ internal sealed partial class MergePresentationViewModel
             "Build output confirmation requires one accepted Merge session.");
         long preparation = _stateBindings.OutputDelivery.BeginPreparation();
         CompositionOutputBundleProposal proposal;
+        UserScriptRunPreparationResult.ConfirmationRequired? scripts = null;
         try
         {
             proposal = await Issues.PrepareConfirmationAsync(_compositionServices.OutputNaming, session);
+            if (context.Mode == GeneralMergeMode && _scriptPreparation is not null)
+            {
+                UserScriptRunPreparationResult result = await _scriptPreparation.PrepareRunAsync(new(), CancellationToken.None);
+                if (result is UserScriptRunPreparationResult.Refused refused)
+                {
+                    throw new CompositionPreRunRefusalException([new CompositionIssue("composition.script.preparation-required",
+                        new ScriptTextResources(Text.Language).Failure(refused.Failure))]);
+                }
+                scripts = result as UserScriptRunPreparationResult.ConfirmationRequired;
+            }
         }
         catch (CompositionPreRunRefusalException exception)
         {
@@ -48,7 +60,10 @@ internal sealed partial class MergePresentationViewModel
                 decision.AdditionalOutputPath,
                 decision.OutputPathUsesAutomaticName,
                 decision.AdditionalOutputPathUsesAutomaticName,
-                decision.BundleIntent)));
+                decision.BundleIntent,
+                scripts is null ? null : new UserScriptRunPreparationRequest(scripts.Preparation.Revision,
+                    scripts.Confirmation.Confirmations.Select(static item => item.Sha256!))),
+            scripts?.Confirmation));
     }
 
     private bool IsAcceptedMergeSessionCurrent(CompositionRunContext context)
@@ -63,7 +78,8 @@ internal sealed partial class MergePresentationViewModel
         string? aFlashCodeOutputPath = null,
         bool outputPathUsesAutomaticName = false,
         bool aFlashCodeOutputPathUsesAutomaticName = false,
-        CompositionOutputBundleIntent? outputBundle = null)
+        CompositionOutputBundleIntent? outputBundle = null,
+        UserScriptRunPreparationRequest? scripts = null)
     {
         return SelectedMergeMode switch
         {
@@ -83,7 +99,7 @@ internal sealed partial class MergePresentationViewModel
                 build,
                 outputPath,
                 outputPathUsesAutomaticName,
-                outputBundle),
+                outputBundle, scripts),
             _ => Task.CompletedTask,
         };
     }
@@ -128,7 +144,8 @@ internal sealed partial class MergePresentationViewModel
         bool build,
         string? outputPath,
         bool outputPathUsesAutomaticName,
-        CompositionOutputBundleIntent? outputBundle = null)
+        CompositionOutputBundleIntent? outputBundle = null,
+        UserScriptRunPreparationRequest? scripts = null)
     {
         CompositionRunContext context = CaptureRunContext(GeneralMergeMode, build);
         string icId = context.Ic;
@@ -151,7 +168,12 @@ internal sealed partial class MergePresentationViewModel
                             build,
                             outputPath: outputPath,
                             outputPathUsesAutomaticName: outputPathUsesAutomaticName,
-                            outputBundle: outputBundle),
+                            outputBundle: outputBundle,
+                            allowedScriptHashes: scripts?.AllowedScriptHashes,
+                            userScriptSettingsRevision: scripts?.ExpectedRevision)
+                        {
+                            ConfirmScriptOutputLengthAsync = _stateBindings.OutputDelivery.ConfirmScriptOutputLengthAsync,
+                        },
                         progress,
                         cancellationToken)
                     .ConfigureAwait(false);

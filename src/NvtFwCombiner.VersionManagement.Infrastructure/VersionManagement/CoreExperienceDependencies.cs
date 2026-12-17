@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using R = Nvt.Core.Launcher.Repository;
 using Recovery = Nvt.Core.Launcher.Recovery;
 using S = Nvt.Core.Launcher.Setup;
+using T = Nvt.Core.Launcher.Transport;
 using A = NvtFwCombiner.Application.VersionManagement;
 using C = Nvt.Core.Launcher.Contracts;
 using M = Nvt.Core.Launcher.Activation;
@@ -16,7 +17,7 @@ using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTransl
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
 /// <summary>Retains NFC trust and persistence ports while supplying Core-typed dependencies.</summary>
-internal static class CoreExperienceDependencies
+internal static partial class CoreExperienceDependencies
 {
     internal static Recovery.FileSystemManagedSetupRecoveryExecution CreateRecoveryExecution(string statePath)
     {
@@ -132,12 +133,39 @@ internal static class CoreExperienceDependencies
     // Core borrows this projection through startup; the NFC caller retains the source lease's lifetime.
     internal sealed class ExecutableLease(A.IManagedExecutableLaunchLease source) : C.IManagedExecutableLaunchLease
     {
-        public string ExecutablePath => source.ExecutablePath;
-        public string WorkingDirectory => source.WorkingDirectory;
+        internal A.IManagedExecutableLaunchLease Source { get; } = source;
+        public string ExecutablePath => Source.ExecutablePath;
+        public string WorkingDirectory => Source.WorkingDirectory;
 
         public bool TryValidateForStart()
         {
-            return source.TryValidateForStart();
+            return Source.TryValidateForStart();
+        }
+
+        public void Dispose()
+        {
+            Source.Dispose();
+        }
+    }
+
+    internal sealed class BootstrapLaunch(T.IImmutableBootstrapLaunch source) : A.IImmutableBootstrapLaunch
+    {
+        public async ValueTask<A.ImmutableBootstrapAdmissionResult> WaitForAdmissionAsync(
+            A.ImmutableBootstrapWaitBudget budget, CancellationToken cancellationToken)
+        {
+            T.ImmutableBootstrapAdmissionResult result = await source.WaitForAdmissionAsync(
+                new(budget.RemainingOperation, budget.RemainingTotal), cancellationToken).ConfigureAwait(false);
+            return new((A.ImmutableBootstrapAdmissionOutcome)result.Outcome, result.ExitCode,
+                (A.ImmutableBootstrapExitIssue)result.ExitIssue);
+        }
+
+        public async ValueTask<A.ImmutableBootstrapCompletionResult> WaitForCompletionAsync(
+            A.ImmutableBootstrapWaitBudget budget, CancellationToken cancellationToken)
+        {
+            T.ImmutableBootstrapCompletionResult result = await source.WaitForCompletionAsync(
+                new(budget.RemainingOperation, budget.RemainingTotal), cancellationToken).ConfigureAwait(false);
+            return new((A.ImmutableBootstrapCompletionOutcome)result.Outcome, result.ExitCode,
+                (A.ImmutableBootstrapExitIssue)result.ExitIssue);
         }
 
         public void Dispose()

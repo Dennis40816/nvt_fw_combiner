@@ -116,6 +116,9 @@ public sealed class IcPublicationSharingTests
         Assert.NotSame(firstProfiles, secondProfiles);
         Assert.NotSame(firstProfiles.Require(), secondProfiles.Require());
         Assert.Equivalent(firstProfiles.Require(), secondProfiles.Require(), strict: true);
+        LegacyCombinerPostbuildProfile profile = firstProfiles.Require()[0];
+        Assert.Same(profile, first.ReadPostbuildProfile(profile.ProcessorId).Require());
+        Assert.Same(secondProfiles.Require()[0], second.ReadPostbuildProfile(profile.ProcessorId).Require());
     }
 
     /// <summary>Explicit diagnostic publications retain their policy-independent association behavior.</summary>

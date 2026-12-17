@@ -1,8 +1,24 @@
 # User-script protocol (draft for 1.3.0)
 
-This protocol is implemented but is not selected by a production route yet.
+This protocol is selected by Customized Merge Build in the GUI and CLI.
 [ADR 0086](../adr/0086-user-scripts-in-saved-rules.md) is Proposed. Integration must
-accept its policy changes before enabling scripts.
+accept any further policy changes before enabling additional script routes.
+The owner-authorized Customized Merge Build slice collects consent for each Build
+in the existing Build Settings dialog. N-44 (owner decision 2026-12-16) allows
+global scripts to change the output length: when final and mapping lengths differ,
+the same modal warns with both lengths and requires confirmation before publication.
+Cancel or missing confirmation publishes nothing and leaves no output file or bundle.
+Equal lengths add no step. Confirmation is per Build and never stored; scripts do
+not rerun when publication is confirmed. Skip remains a subsequent slice.
+
+For CLI `customized-merge build`, `--allow-global-scripts` grants consent for the
+configured globals for this invocation only. Scripts are not sandboxed: use it
+only after reviewing the exact names and SHA-256 values listed by a refused run.
+Without the flag, the command exits non-zero before running scripts or publishing.
+If scripts change the length, the command reports the mapping and final lengths
+and publishes nothing unless `--allow-script-length-change` is also present.
+Both flags together permit resized output; neither flag is saved. With no global
+scripts, bytes and messages are unchanged. Preview does not run scripts.
 
 `CompositionRunService` runs ordered globals for Customized Merge when
 script preparation and execution are configured. Built-in profiles and IC
@@ -125,9 +141,10 @@ returned for reuse, later scripts do not run, and Composition publishes no outpu
 The refused audit retains both lengths, hashes, exact changed/outside ranges,
 warnings and notes (owner decision of 2026-12-04).
 
-The length rule is unchanged and remains open for owner decision. Longer,
-shorter and empty work.bin results retain their existing warning and delivery
-behavior in every phase, including global. Appended or removed tails alone do
+Longer, shorter and empty work.bin results retain the host's warning behavior.
+For the active global-script Build route, N-44 requires confirmation with both
+mapping and final lengths before publishing any changed-length result.
+Appended or removed tails alone do
 not cause refusal; a simultaneous outside write within the common length does.
 The report gives old/new lengths and exact uncovered changed ranges. A removed
 tail uses original work addresses; an appended tail uses resulting work
@@ -223,16 +240,21 @@ by binding name, reads the already built image by the output keyword `work`,
 and XORs two bytes in the declared writable `work` range `[2, 4)`. Its indexed
 writes keep the image length. Import this file through the existing script
 library, select it as a global script and confirm its exact hash for that run
-when the Customized Merge route is connected. This is an experimental helper
-example; the process test does not prove page dispatch, consent or publication.
-The production-route integration gap described above remains.
+in Customized Merge Build Settings. Before importing, replace `payload` in your
+copy with the mapping name (`customized-merge-map-1` for the first row in a fresh
+window). Set that row's target start to `2` with length at least `2` so `[2, 4)`
+is writable, and select an input with at least two bytes. The output length must
+be at least `4`. The helper process test checks named
+artifact access; `CustomizedMergeScriptRunTests` separately covers the production
+page, consent and publication with synthetic data. Preview does not run globals.
 
 Names are exact and case-sensitive:
 
 - **Original input:** `input_bytes("payload")` looks up `inputs[].slot` and reads
   that entry's staged `path`. For a Customized Merge mapping, use its existing
-  `InputArtifactBinding.BindingId`, which is the row's `MappingId` (for example,
-  `payload`). The planner's separate source address-space name is
+  retained execution plan's input binding ID, which is the row's `MappingId` (for example,
+  `customized-merge-map-1`). The accepted-session script request uses the existing
+  retained General execution plan; it does not expose the report binding's address-space ID. The planner's separate source address-space name is
   `<MappingId>-input` (for example, `payload-input`); it is **not** the binding
   name. Neither the selected filename nor a guessed firmware type is a binding.
   See [General Merge mapping construction](../../src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralMerge.Mapping.cs).
@@ -246,7 +268,7 @@ Names are exact and case-sensitive:
   edits the same buffer that `region()` and `save()` use. It cannot resize that
   buffer, but it does not constrain writes to `writable`; the host independently
   refuses changed bytes outside the declared union. Raw file writes still have
-  the existing, unresolved length policy.
+  the same host audit and per-Build length-change confirmation policy.
 
 An unknown input raises `KeyError: 'Unknown input binding: <name>'`; an unknown
 output raises `KeyError: 'Unknown output keyword: <name>; expected work'`.

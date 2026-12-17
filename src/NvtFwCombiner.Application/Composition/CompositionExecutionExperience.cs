@@ -1,9 +1,11 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Composition;
 
@@ -18,6 +20,9 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
     private readonly ISystemClock _clock;
     private readonly AbMergeAuthoringExperience _abMergeAuthoring;
     private readonly ISelectedFileContentInspector _contentInspector;
+    private readonly IUserScriptRunPreparation? _scriptPreparation;
+    private readonly IUserScriptLibrary? _scriptLibrary;
+    private readonly Func<CancellationToken, ValueTask<IUserScriptHost>>? _createScriptHost;
 
     internal CompositionExecutionExperience(
         ICanonicalCapabilityQuery capabilities,
@@ -27,9 +32,15 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         ISystemClock clock,
         AbMergeAuthoringExperience abMergeAuthoring,
         ISelectedFileContentInspector contentInspector,
-        Lazy<ICanonicalDynamicCompilationAdapter>? compiler = null)
+        Lazy<ICanonicalDynamicCompilationAdapter>? compiler = null,
+        IUserScriptRunPreparation? scriptPreparation = null,
+        IUserScriptLibrary? scriptLibrary = null,
+        Func<CancellationToken, ValueTask<IUserScriptHost>>? createScriptHost = null)
     {
         _compiler = compiler;
+        _scriptPreparation = scriptPreparation;
+        _scriptLibrary = scriptLibrary;
+        _createScriptHost = createScriptHost;
         _capabilities = capabilities ?? throw new ArgumentNullException(nameof(capabilities));
         _destinations = destinations ?? throw new ArgumentNullException(nameof(destinations));
         _acquireExternalProcessor = acquireExternalProcessor ??
@@ -276,7 +287,11 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         TopologySelection? abMergeTopologySelection = null,
         AbMergeFormatRunSummary? abMergeFormat = null)
     {
+        VendorFooterDefinition? footer = request.FooterIntent is not { } intent ? null
+            : AcceptedSessionCompositionExecution.ResolveVendorFooter(request.AcceptedSession.SelectedRouteId,
+                composition, intent, _compiler?.Value);
         CompositionOutputBundleIntent? bundleDelivery = CreateBundleDelivery(request);
+        if (footer is not null) { bundleDelivery = bundleDelivery?.WithVendorFooter(footer); }
         if (request.OutputPathUsesAutomaticName &&
             (string.IsNullOrWhiteSpace(request.OutputPath) ||
              request.PreviewOutputFileName is not null))
@@ -314,6 +329,22 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             }
 
             outputFileName = request.PreviewOutputFileName;
+        }
+
+        string executionOutputFileName = bundleDelivery is null
+            ? outputFileName
+            : composition.V2Details.OutputNamingRequirement.FileNameTemplate;
+        if (footer is not null)
+        {
+            outputFileName = VendorFooterOutputNaming.Apply(outputFileName, footer);
+            if (additionalDelivery is { UsesAutomaticFileName: false } additional)
+            {
+                additionalDelivery = additional with
+                {
+                    OutputPath = Path.Combine(Path.GetDirectoryName(additional.OutputPath)!,
+                        VendorFooterOutputNaming.Apply(Path.GetFileName(additional.OutputPath), footer)),
+                };
+            }
         }
 
         if (request.Build && request.AcceptedSession.WorkflowId is
@@ -361,9 +392,11 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalDelivery,
                 bundleDelivery,
                 intermediate));
-        string executionOutputFileName = bundleDelivery is null
-            ? outputFileName
-            : composition.V2Details.OutputNamingRequirement.FileNameTemplate;
+        UserScriptRunPreparationRequest? scripts = request.UserScriptSettingsRevision is { } revision &&
+            request.Build && request.AcceptedSession.WorkflowId == ExperienceIds.GeneralMerge
+            ? new(revision, request.AllowedScriptHashes) : null;
+        IUserScriptHost? scriptHost = scripts is not null && _createScriptHost is not null
+            ? await _createScriptHost(cancellationToken).ConfigureAwait(false) : null;
         return await AcceptedSessionCompositionExecution.ExecuteAsync(
                 admitted,
                 CreateRunId(runIdPrefix, request.Build),
@@ -386,8 +419,8 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 abMergeFormat,
                 intermediate,
                 namingInstant,
-                request.FooterIntent,
-                request.FooterIntent is null ? null : _compiler?.Value)
+                footer,
+                scripts, _scriptPreparation, scriptHost, _scriptLibrary, request.ConfirmScriptOutputLengthAsync)
             .ConfigureAwait(false);
     }
 

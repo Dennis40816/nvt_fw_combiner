@@ -14,6 +14,7 @@ using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.Configuration;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Diagnostics;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
@@ -112,6 +113,13 @@ public sealed partial class CompositionHostServices
             bundleDestinationValidator,
             abMergeAuthoring.ResolveTpFirmwareFileName,
             abMergeAuthoring.AssessAcceptedFormatAsync);
+        string userScriptsDirectory = Path.Combine(localStateDirectory, "user-scripts");
+        SystemExternalProcessRunner scriptProcessRunner = new();
+        StagedExternalProcessorHost scriptProbeHost = new(new ExternalCombinerToolRegistry([]),
+            AppContext.BaseDirectory, Path.Combine(userScriptsDirectory, "staging"),
+            scriptProcessRunner, []);
+        _userScripts = scriptProbeHost.CreateUserScriptCatalog(userScriptsDirectory, TimeProvider.System,
+            static (_, _) => ValueTask.FromResult(ImmutableArray<UserScriptRule>.Empty));
         CompositionExecution = new CompositionExecutionExperience(
             catalog,
             new ProtectedCompositionDestinationProvider(),
@@ -124,15 +132,17 @@ public sealed partial class CompositionHostServices
               new SystemClock(),
               abMergeAuthoring,
               contentInspector,
-              compiler.DynamicCompiler);
+              compiler.DynamicCompiler,
+              _userScripts, _userScripts, async cancellationToken =>
+              {
+                  UserScriptInterpreterSettingsResult settings = await _userScripts.ReadInterpreterSettingsAsync(cancellationToken).ConfigureAwait(false);
+                  return settings is UserScriptInterpreterSettingsResult.Ready ready
+                      ? new UserScriptRunner(Path.Combine(userScriptsDirectory, "staging"), scriptProcessRunner, ready.Settings)
+                      : throw new CompositionPreRunRefusalException([new CompositionIssue("composition.script.settings-unavailable",
+                          "Script interpreter settings are unavailable.")]);
+              });
         RawBinaryEditorFileSessions = new RawBinaryEditorFileSessionFactory();
         LocalFiles = localFiles ?? new LocalFileStore();
-        string userScriptsDirectory = Path.Combine(localStateDirectory, "user-scripts");
-        StagedExternalProcessorHost scriptProbeHost = new(new ExternalCombinerToolRegistry([]),
-            AppContext.BaseDirectory, Path.Combine(userScriptsDirectory, "staging"),
-            new SystemExternalProcessRunner(), []);
-        _userScripts = scriptProbeHost.CreateUserScriptCatalog(userScriptsDirectory, TimeProvider.System,
-            static (_, _) => ValueTask.FromResult(ImmutableArray<UserScriptRule>.Empty));
     }
 
     /// <summary>Gets the one directory this host graph reads and writes its per-user local-state files under.</summary>
@@ -309,6 +319,9 @@ public sealed partial class CompositionHostServices
     /// <summary>Gets the dormant script catalog over this host's local-state directory.</summary>
     public IUserScriptCatalog UserScriptCatalog => _userScripts;
 
+    /// <summary>Prepares the same catalog for one Customized Merge Build without executing scripts.</summary>
+    public IUserScriptRunPreparation UserScriptRunPreparation => _userScripts;
+
     /// <summary>Gets language-level settings backed by the same catalog and revision.</summary>
     public IUserScriptInterpreterSettingsRepository UserScriptInterpreterSettings => _userScripts;
 
@@ -448,7 +461,7 @@ public sealed partial class CompositionHostServices
         InheritedManagedProcessLifetimeOutcome lifetimeOutcome)
     {
         return lifetimeOutcome == InheritedManagedProcessLifetimeOutcome.Captured
-            ? InheritedManagedBootstrapIdentityContext.CaptureAndClear()
+            ? InheritedManagedProcessLifetime.CaptureBootstrapIdentity()
             : null;
     }
 

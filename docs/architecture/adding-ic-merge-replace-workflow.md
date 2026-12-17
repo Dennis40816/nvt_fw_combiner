@@ -10,8 +10,8 @@ For 1.3.0, canonical physical facts and workflow declarations enter the admitted
 in [ADR 0088](../adr/0088-embedded-ic-file-receipt.md) replaces V2 bundles,
 registries and their materializer under [ADR 0093](../adr/0093-source-size-shared-evaluation-and-retirement.md).
 Support exposure remains a separately reviewed policy and must not be inferred
-from runtime admission. The two `ctrlram-postbuild-v2` runtime catalogs remain;
-their historical directory name does not restore the retired compiler path.
+from runtime admission. The embedded IC tree includes the CtrlRAM postbuild catalog.
+Only `flash-map.json` remains in `ctrlram-postbuild-v2`.
 
 ## Non-negotiable model rules
 
@@ -111,7 +111,7 @@ Update only the rows that are relevant to the new IC/mode.
 | TP Header metadata and behavior | Versioned family/profile contracts | Declare the common `tp-flash-header` definition once, then reference exact resolved spans, fields, series, or groups from read-only or execution behavior bindings. Do not add a parallel C# layout or report catalog. |
 | FWConfig metadata reader/catalog | `src/NvtFwCombiner.Application/FlashMaps/FirmwareConfigLayout.cs`, `FirmwareConfigMetadataReader.cs`, and hash-pinned `flash-map.json` | Retain the IC's primary FWConfig flash address only for TP Overview/evidence. Every runtime FWConfig value must come from the unique NVT Backup at terminal `T - 0xFFF`; record it in `docs/references/nvt-fwconfig-copy-validation.md` and cross-check exposed primary/Backup fields in golden tests. Do not add a primary fallback. Change layout offsets only through the reviewed layout catalog. |
 | Output naming metadata | Versioned family/profile metadata bindings plus `src/NvtFwCombiner.Bootstrap/CompositionOutputNaming.cs` and `FirmwareInspectionAdapter.Metadata.cs` | Add DPCMI and FWConfig typed fields, target purposes, and FlashCode naming metadata only from owner-approved evidence. UI passes selected slot roles and paths; it must not decide DP/TP version offsets, CMI branches, metadata priority, or date/name format. |
-| CtrlRAM postbuild catalog | `profiles/built-in/ctrlram-postbuild-v2/catalog.json` plus `BuiltInPostbuildProfileCatalog` | Add structured command sequences, branch rules, staged-file names, firmware block ranges, evidence source, and Common FW rule metadata. Update the pinned SHA-256 and parity tests; never assemble one shell command string. |
+| CtrlRAM postbuild catalog | [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml` | Add structured command sequences, branch rules, staged-file names, firmware block ranges, evidence source, and Common FW rule metadata. Update the pinned SHA-256 and parity tests; never assemble one shell command string. |
 | External tool manifest | `external-tools/legacy-combiner/.../manifest.json` | Add or update only when a new exact `combiner.exe` binding/version is approved. |
 | Golden manifest | `testdata/golden/canonical/manifest.json` | Add owner-approved direct cases or explicit fact-scoped aliases only. Keep diagnostics outside canonical expected evidence. |
 | Golden test disposition | canonical case `provenance/case.json` | Declare one typed disposition and exact test-symbol evidence; allowed differences require named, bounded `output-image` half-open ranges. |
@@ -170,7 +170,7 @@ Minimum tests:
 
 1. Add or confirm TP/full-Flash shapes and TP flash-map CtrlRAM rows in hash-pinned `profiles/built-in/ctrlram-postbuild-v2/flash-map.json`.
 2. Add or reference the canonical TP Header definition and declare exact behavior bindings for header copy, backup, CRC, processor, or report consumers. When the same-IC Standard profile declares report classification, every admitted CtrlRAM runtime registration names that exact map through `reportMetadataMapId`; when it declares none, the field is absent. Do not infer the map from capacity or input length, and do not add a parallel geometry or report authority.
-3. Add postbuild structured commands in `profiles/built-in/ctrlram-postbuild-v2/catalog.json` from owner-approved postbuild/mmap evidence and update its pinned SHA-256.
+3. Use owner-approved postbuild/mmap evidence to update [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml` and refresh the envelope’s `source-content-hash` (SHA-256 of the UTF-8 JSON).
 4. Declare only owner-provided runtime postbuild revisions. One runtime profile covers Common FW
    `[1.0.0, infinity)`; multiple profiles form ordered effective-version intervals whose next entry
    starts the next range. Evidence-only entries create no runtime boundary. Test interval edges and

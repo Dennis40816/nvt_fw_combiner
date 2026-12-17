@@ -28,16 +28,14 @@ $ApprovedExternalToolPackagePaths = @(
     'external-tools/legacy-combiner/1.14.0/vcruntime140.dll'
 ) | Sort-Object
 
-$ApprovedRuntimeCatalogPackagePaths = @(
-    'profiles/built-in/ctrlram-postbuild-v2/catalog.json',
-    'profiles/built-in/ctrlram-postbuild-v2/flash-map.json'
-) | Sort-Object
+$RuntimeCatalogRoot = 'profiles/built-in/ctrlram-postbuild-v2/'
+$FlashMapPath = $RuntimeCatalogRoot + 'flash-map.json'
 $PackageTrustIndexPackagePath = 'profiles/built-in/package-trust-index.json'
 $ApprovedPackageTrustIndexSha256 = 'eb0bd1df5517cdac8b84fe4a00bdba56123dab4f5ec82128d36f4cda9a9e5873'
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'
     role = 'capabilityPolicy'
-    sha256 = '0bad748394f66534c8ed6bbc8a7b559d1d72bcc8958a387c5c2abf3bfd15e5ff'
+    sha256 = '6449714b83ed79d772391625fc0f5e68bb53a3848eb60dd216934f84e3736739'
 }
 $ApprovedCanonicalGoldenAllowlistPath = Join-Path $PSScriptRoot '../testdata/golden/release-canonical-v1.json'
 $ApprovedCanonicalGoldenAllowlistSha256 = '3bf9c1befdfa6518acac60f6e77656868290a12cd0194aa632968460a49cd6bf'
@@ -1171,23 +1169,23 @@ try {
                 -PackageRoot $packageRoot `
                 -ApprovedTrustIndexSha256 $ApprovedPackageTrustIndexSha256
         }
+        # Published pre-1.3.0 packages shipped both loose catalogs.
+        $LegacyCatalogPaths = @(($RuntimeCatalogRoot + 'catalog.json'), $FlashMapPath)
+        $DeclaredRuntimeCatalogPaths = @(
+            $DeclaredBuiltInProfileEntries |
+                Where-Object { ([string]$_.path).StartsWith($RuntimeCatalogRoot, [StringComparison]::Ordinal) } |
+                ForEach-Object { [string]$_.path } |
+                Sort-Object
+        )
+        if (Compare-Object -ReferenceObject $LegacyCatalogPaths -DifferenceObject $DeclaredRuntimeCatalogPaths) {
+            throw 'Release manifest runtime catalog files differ from the approved allowlist.'
+        }
     }
     else {
         $DeclaredProfilePaths = @($DeclaredBuiltInProfileEntries | ForEach-Object { [string]$_.path } | Sort-Object)
-        if (Compare-Object -ReferenceObject $ApprovedRuntimeCatalogPackagePaths -DifferenceObject $DeclaredProfilePaths) {
+        if (Compare-Object -ReferenceObject @($FlashMapPath) -DifferenceObject $DeclaredProfilePaths) {
             throw 'Release manifest built-in runtime catalog files differ from the approved allowlist.'
         }
-    }
-    $DeclaredRuntimeCatalogPaths = @(
-        $DeclaredBuiltInProfileEntries |
-            Where-Object {
-                ([string]$_.path).StartsWith('profiles/built-in/ctrlram-postbuild-v2/', [StringComparison]::Ordinal)
-            } |
-            ForEach-Object { [string]$_.path } |
-            Sort-Object
-    )
-    if (Compare-Object -ReferenceObject $ApprovedRuntimeCatalogPackagePaths -DifferenceObject $DeclaredRuntimeCatalogPaths) {
-        throw 'Release manifest runtime catalog files differ from the approved allowlist.'
     }
     $RequiresCanonicalGoldenReference = -not $IsManualOnlyManifest
     if ($RequiresCanonicalGoldenReference -and

@@ -44,13 +44,35 @@ public sealed class IcFeatureCatalogTests
                 static state => state.Definition.Id == "NfcInxFooter");
             Assert.Same(footer, Assert.Single(publication.For(ic, FeatureScope.FlashOutput),
                 static state => state.Definition.Id == "NfcInxFooter"));
-            Assert.False(footer.Enabled);
+            Assert.Equal(catalog.PublishedRoutes.Any(route => route.Publication.Axes.IcId == ic), footer.Enabled);
             Assert.Equal("INX", footer.Definition.Owner);
             Assert.Equal(new InxFooterPolicy(true, false, true, "INX", true), footer.Definition.Footer);
         }
         Assert.Empty(publication.For("NT51999", FeatureScope.Input));
         Assert.Empty(publication.For("NT51950", FeatureScope.Naming));
         Assert.Equal("NfcLdcVersionNaming", Assert.Single(publication.For("NT51951", FeatureScope.Naming)).Definition.Id);
+    }
+
+    /// <summary>Production options require both feature eligibility and a vendor-declared workflow.</summary>
+    [Theory]
+    [InlineData("NT51929", "standard-merge", true)]
+    [InlineData("NT51929", "ab-merge", true)]
+    [InlineData("NT51929", ExperienceIds.GeneralMerge, true)]
+    [InlineData("NT51929", "ctrlram-replace", true)]
+    [InlineData("NT51925", ExperienceIds.GeneralMerge, false)]
+    public void VendorSectionFollowsDeclaredFlowAndFeature(string ic, string workflow, bool declared)
+    {
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance);
+        // A combination that publishes no route has nothing to offer.
+        string route = source.Catalog.Require().PublishedRoutes.FirstOrDefault(item =>
+            item.Publication.Axes.IcId == ic && item.Publication.Axes.WorkflowId == workflow &&
+            !item.RouteId.Contains("-tp-work", StringComparison.Ordinal))?.RouteId ?? "route-not-published";
+        Assert.Equal(declared, source.ReadVendorOptions(route).Vendors.Count > 0);
+        IcTreeResourceFixture fixture = new();
+        string table = Encoding.UTF8.GetString(fixture.Resources[BuiltInIcTreeSource.ResourcePrefix + Table]);
+        fixture.ReplaceAndResealTree(Table, table.Replace(ic + ": true", ic + ": false", StringComparison.Ordinal));
+        IcBuiltInFirmwareSource disabled = new(fixture.Source());
+        Assert.Empty(disabled.ReadVendorOptions(route).Vendors);
     }
 
     /// <summary>IC defaults affect only optional features on the named member, including members sharing a file.</summary>
@@ -97,7 +119,7 @@ public sealed class IcFeatureCatalogTests
     [InlineData("\"flash-output\"", "\"unknown\"", (int)IcFileErrorCode.InvalidField, "$.features[0].scopes[1]")]
     [InlineData("NfcTpSvnDisplay", "NfcEventBufferNames", (int)IcFileErrorCode.DuplicateId, "NfcEventBufferNames")]
     [InlineData("NT51928", "NT51999", (int)IcFileErrorCode.DanglingReference, "NT51999")]
-    [InlineData("default: false", "default: false\n    by-ic:\n      NT51999: true", (int)IcFileErrorCode.DanglingReference, "NT51999")]
+    [InlineData("NT51917: true", "NT51999: true", (int)IcFileErrorCode.DanglingReference, "NT51999")]
     [InlineData("default: \"required\"", "default: \"required\"\n    by-ic:\n      NT51929: false", (int)IcFileErrorCode.InvalidField, "NfcTpHeaderRelocation")]
     public void InvalidDeclarationIsLocated(string before, string after, int code, string subject)
     {

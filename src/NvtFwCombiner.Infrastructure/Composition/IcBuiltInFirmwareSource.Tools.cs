@@ -5,7 +5,6 @@ using System.Globalization;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
@@ -26,7 +25,13 @@ internal sealed partial class IcBuiltInFirmwareSource
         {
             return new BuiltInFirmwareSourceResult<LegacyCombinerPostbuildProfile>.Refused(refused.Refusal);
         }
-        LegacyCombinerPostbuildProfile[] matches = [.. BuiltInPostbuildProfileCatalog.All
+        BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>> projected =
+            Publication.ReadPostbuildProfiles();
+        if (projected is BuiltInFirmwareSourceResult<IReadOnlyList<LegacyCombinerPostbuildProfile>>.Refused invalid)
+        {
+            return new BuiltInFirmwareSourceResult<LegacyCombinerPostbuildProfile>.Refused(invalid.Refusal);
+        }
+        LegacyCombinerPostbuildProfile[] matches = [.. projected.Require()
             .Where(profile => profile.ProcessorId == processorId)];
         return matches is [LegacyCombinerPostbuildProfile profile]
             ? new BuiltInFirmwareSourceResult<LegacyCombinerPostbuildProfile>.Available(profile)

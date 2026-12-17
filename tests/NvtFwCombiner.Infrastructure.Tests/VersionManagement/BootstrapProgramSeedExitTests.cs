@@ -112,15 +112,15 @@ public sealed class BootstrapProgramSeedExitTests
         startInfo.ArgumentList.Add(statePath);
         foreach (string key in new[]
         {
-            ManagedProcessLifetimeLease.ContextEnvironment,
-            ManagedProcessLifetimeLease.HandleEnvironment,
-            ManagedProcessLifetimeLease.JobEnvironment,
-            ManagedProcessLifetimeLease.StatePathEnvironment,
-            ManagedProcessLifetimeLease.KindEnvironment,
+            InheritedManagedProcessLifetime.ContextEnvironment,
+            InheritedManagedProcessLifetime.HandleEnvironment,
+            InheritedManagedProcessLifetime.JobEnvironment,
+            InheritedManagedProcessLifetime.StatePathEnvironment,
+            InheritedManagedProcessLifetime.KindEnvironment,
             BootstrapStartGate.ContextEnvironment,
             BootstrapStartGate.HandleEnvironment,
             AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment,
-            InheritedManagedBootstrapIdentityContext.EnvironmentName,
+            InheritedManagedProcessLifetime.BootstrapIdentityEnvironment,
         })
         {
             _ = startInfo.Environment.Remove(key);

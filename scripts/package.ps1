@@ -242,9 +242,8 @@ $ApprovedExternalToolPackagePaths = @(
 ) | Sort-Object
 
 $ApprovedRuntimeCatalogPackagePaths = @(
-    'profiles/built-in/ctrlram-postbuild-v2/catalog.json',
     'profiles/built-in/ctrlram-postbuild-v2/flash-map.json'
-) | Sort-Object
+)
 $ApprovedRuntimeCatalogDirectories = @('ctrlram-postbuild-v2')
 # Temporary ceiling. Owner decision 2026-12-09 14:22 (quoted in the pull request):
 # allow composite ReadyToRun up to 100 MB, and return to 80 MB after all
@@ -257,7 +256,7 @@ $MaximumPackageBytes = 134217728
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'
     role = 'capabilityPolicy'
-    sha256 = '0bad748394f66534c8ed6bbc8a7b559d1d72bcc8958a387c5c2abf3bfd15e5ff'
+    sha256 = '6449714b83ed79d772391625fc0f5e68bb53a3848eb60dd216934f84e3736739'
 }
 
 $ApprovedCanonicalCapabilityPolicyPackagePath =
@@ -1421,7 +1420,7 @@ Contents:
 - NvtFwCombiner.exe: self-contained Windows x64 desktop application
 - launcher/NvtFwCombiner.Launcher.exe: release-coupled managed launcher (stable packages only)
 - external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe: constrained external checksum/header worker
-- profiles/built-in/: exact reviewed runtime catalogs; the embedded IC receipt binds firmware declarations
+- profiles/built-in/: reviewed flash-map.json; the embedded IC receipt binds firmware declarations
 - external-tools/: generated CRC Worker and approved legacy Combiner runtime packages
 - reference/: owner-approved flash-map, postbuild, flash-header, and golden fixture evidence
 - RELEASE-MANIFEST.json: source and file integrity metadata

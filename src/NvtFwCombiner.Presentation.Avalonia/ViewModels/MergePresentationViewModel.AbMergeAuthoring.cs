@@ -161,6 +161,7 @@ internal sealed partial class MergePresentationViewModel
                                 InputSlotStatus = blocked ?? previous.InputSlotStatus,
                                 InputSlotCatalog = result.Inspection?.Catalog ?? previous.InputSlotCatalog,
                                 AuthoringCompilationIssues = result.Issues,
+                                AuthoringCompilationFindings = blocked?.InspectionFindings ?? [],
                             });
                         }
                         FirmwareInspectionProjection.ApplyAuthoringIssues(slot, result.Issues, Text);
@@ -187,6 +188,7 @@ internal sealed partial class MergePresentationViewModel
                     AbMergeFacts = result.AbMergeFacts.GetValueOrDefault(slot.SlotId) ??
                         new(status.AddressSpaceId, status.Observation.Versions),
                     AuthoringCompilationIssues = [],
+                    AuthoringCompilationFindings = [],
                 };
                 slot.SetCurrentInspectionProjection(updated);
                 FirmwareInspectionProjection.ApplyFirmwareFacts(slot, updated, Text);

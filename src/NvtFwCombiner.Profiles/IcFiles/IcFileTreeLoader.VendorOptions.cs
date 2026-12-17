@@ -1,16 +1,22 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
 using System.Collections.Immutable;
-using NvtFwCombiner.Domain.Composition;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal sealed record IcFooterMethod(string Code, string Algorithm, long DigestLength, string DigestEncoding);
 
+internal sealed record IcFooterVerification(string IcId, string WorkflowId, ImmutableArray<string> Methods);
+
 internal sealed record IcVendorCapability(
     string Id, string VendorId, string Run,
-    ImmutableArray<string> RouteIds, ImmutableArray<IcFooterMethod> Methods);
+    ImmutableArray<string> RouteIds, ImmutableArray<IcFooterMethod> Methods)
+{
+    internal string VendorKind { get; init; } = string.Empty;
+    internal string VendorDisplayName { get; init; } = string.Empty;
+    internal ImmutableArray<IcFooterVerification> VerifiedCombinations { get; init; } = [];
+}
 
 internal static partial class IcFileTreeLoader
 {
@@ -41,23 +47,27 @@ internal static partial class IcFileTreeLoader
             ImmutableArray<string> routeIds = Strings(node, "route-refs");
             foreach (string routeId in routeIds)
             {
-                IcPublishedRoute route = catalog.PublishedRoutes.FirstOrDefault(route => route.RouteId == routeId)
+                _ = catalog.PublishedRoutes.FirstOrDefault(route => route.RouteId == routeId)
                     ?? throw Error(node, IcFileErrorCode.DanglingReference, routeId);
-                if (route.Publication.Axes.WorkflowId != ExperienceIds.StandardMerge)
+            }
+            ImmutableArray<IcFooterVerification> verified = [.. Items(node, "verified-combinations").Select(row =>
+                new IcFooterVerification(Text(row, "ic"), Text(row, "workflow"), Strings(row, "methods")))];
+            foreach (IcFooterVerification combination in verified)
+            {
+                if (!catalog.PublishedRoutes.Any(route => routeIds.Contains(route.RouteId) &&
+                    route.Publication.Axes.IcId == combination.IcId && route.Publication.Axes.WorkflowId == combination.WorkflowId) ||
+                    combination.Methods.Any(algorithm => !methods.Any(method => method.Algorithm == algorithm)))
                 {
-                    throw Error(node, IcFileErrorCode.InvalidField, routeId);
-                }
-                foreach (IcCatalogSelectionDeclaration declaration in route.Publication.Selections)
-                {
-                    IcRuleSelection selection = Value(IcRuleSelector.Select(catalog, route.Publication.Axes.IcId,
-                        declaration.BindingId, declaration.Facts));
-                    if (!selection.Plan.Post.Any(step => step.Kind == IcStepKind.Integrity && step.Run == run))
-                    {
-                        throw Error(node, IcFileErrorCode.DanglingReference, run);
-                    }
+                    throw Error(node, IcFileErrorCode.DanglingReference, "verified-combinations");
                 }
             }
-            capabilities.Add(new IcVendorCapability(Text(node, "id"), vendorId, run, routeIds, methods));
+            YamlNode vendor = Find(vendors, vendorId, node);
+            capabilities.Add(new IcVendorCapability(Text(node, "id"), vendorId, run, routeIds, methods)
+            {
+                VendorKind = Text(vendor, "kind"),
+                VendorDisplayName = Text(vendor, "display-name"),
+                VerifiedCombinations = verified,
+            });
         }
         return capabilities.ToImmutable();
     }

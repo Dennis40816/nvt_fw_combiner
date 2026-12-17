@@ -7,10 +7,10 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
-/// <summary>Measures declared overlay routes against independent full-output expectations.</summary>
+/// <summary>Measures declared absolute/replace and exclusive routes against independent full-output expectations.</summary>
 public sealed partial class IcRuleOverlayTests
 {
-    /// <summary>All six canonical capacities and dynamic lengths use the same operation and independent byte oracle.</summary>
+    /// <summary>All six canonical capacities and dynamic lengths match complete independent byte expectations.</summary>
     [Theory]
     [InlineData("NT51950", 0x40000, 0x37000, 0)]
     [InlineData("NT51950", 0x80000, 0x37000, 0)]
@@ -20,12 +20,21 @@ public sealed partial class IcRuleOverlayTests
     [InlineData("NT51951", 0x100000, 0x37000, 0)]
     [InlineData("NT51950", 0x40001, 0x80000, 0)]
     [InlineData("NT51951", 0x40001, 0x80000, 0)]
+    [InlineData("NT51950", 0x40000, 0x40000, 0)]
+    [InlineData("NT51950", 0x80000, 0x80000, 0)]
+    [InlineData("NT51950", 0x100000, 0x100000, 0)]
+    [InlineData("NT51951", 0x40000, 0x40000, 0)]
+    [InlineData("NT51951", 0x80000, 0x80000, 0)]
+    [InlineData("NT51951", 0x100000, 0x100000, 0)]
+    [InlineData("NT51951", 0x40000, 0x37000, 0x5D000)]
     public void StandardOverlayCandidateMatchesCompleteIndependentOracle(string icId, int dpLength, int tpLength, int ldcLength)
     {
         ArgumentNullException.ThrowIfNull(icId);
         (IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request) = RouteExample(icId, dpLength, tpLength, ldcLength);
         Dictionary<string, byte[]> inputs = request.Inputs.ToDictionary(static input => input.BindingId,
             static input => EmptyBytes(checked((int)input.Length)), StringComparer.Ordinal);
+        // Only NT51951 256k (every DP length outside 512k and 1024k) keeps the exclusive plan.
+        bool exclusive = icId == "NT51951" && dpLength is not (0x80000 or 0x100000);
         inputs["dp-input"][0] = 0;
         inputs["dp-input"][^1] = 7;
         inputs["tp-input"][0xA000] = 1;
@@ -46,15 +55,36 @@ public sealed partial class IcRuleOverlayTests
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(expected, result.OutputBytes.ToArray());
-        Assert.Equal(CompositionOperationKind.ExclusiveMerge, Assert.Single(compiled.Plan.OrderedOperations).Kind);
+        if (exclusive)
+        {
+            Assert.Equal(CompositionOperationKind.ExclusiveMerge, Assert.Single(compiled.Plan.OrderedOperations).Kind);
+        }
+        else
+        {
+            Assert.Equal(2, compiled.Plan.OrderedOperations.Count);
+            Assert.All(compiled.Plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
+        }
         Assert.Equal(dpLength, compiled.SourceEnvelope?.ActualSourceLength ?? dpLength);
         Assert.Equal(expected.Length, compiled.SourceEnvelope?.ActualOutputLength ?? expected.Length);
+        if (!exclusive)
+        {
+            // Differing bytes across the whole TP window: TP wins, and nothing outside the window comes from TP.
+            Array.Fill(inputs["dp-input"], (byte)0x11);
+            Array.Fill(inputs["tp-input"], (byte)0x22);
+            inputs["dp-input"].CopyTo(expected, 0);
+            inputs["tp-input"].AsSpan(0xA000, 0x2D000).CopyTo(expected.AsSpan(0xA000));
+            CompositionExecutionResult replaced = CompositionEngine.Execute(compiled.Plan, new CompositionExecutionInput(inputs));
+            Assert.Equal(CompositionExecutionStatus.Succeeded, replaced.Status);
+            Assert.Equal(expected, replaced.OutputBytes.ToArray());
+            Assert.DoesNotContain(replaced.Issues, static issue =>
+                issue.Code is CompositionIssueCodes.ExecutionExclusiveMergeOverlap or CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
+        }
         Assert.DoesNotContain(compiled.Plan.OrderedOperations, static operation =>
             operation.Kind == CompositionOperationKind.RunExternalProcessor);
     }
 
     /// <summary>
-    /// The 512k and 1024k LDC route overlays DP and the TP window, then pastes only the declared primary
+    /// The 512k and 1024k LDC route copies DP and replaces the TP window, then replaces only the declared primary
     /// LDC windows at the same flash addresses; a pasted window replaces DP bytes, blank bytes included.
     /// </summary>
     [Theory]
@@ -88,7 +118,9 @@ public sealed partial class IcRuleOverlayTests
         (int Start, int Length)[] ldcWindows = tpIcCount == 1
             ? [(0x41000, 0x1000), (0x43000, 0x1B000)]
             : [(0x41000, 0x1D000)];
-        byte[] expected = ExclusiveMergeByteOracle.Evaluate(dpLength, 0xFF, [(dp, 0, 0, dpLength), (tp, 0xA000, 0xA000, 0x2D000)]);
+        dp.AsSpan(0xA000, 0x2D000).Fill(0x11);
+        byte[] expected = [.. dp];
+        tp.AsSpan(0xA000, 0x2D000).CopyTo(expected.AsSpan(0xA000));
         foreach ((int start, int length) in ldcWindows)
         {
             Array.Copy(ldc, start, expected, start, length);
@@ -100,8 +132,10 @@ public sealed partial class IcRuleOverlayTests
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(expected, result.OutputBytes.ToArray());
         Assert.Equal(tpIcCount == 1 ? (byte)6 : (byte)8, expected[0x42000]);
-        Assert.Equal(1 + ldcWindows.Length, compiled.Plan.OrderedOperations.Count);
-        Assert.Equal(CompositionOperationKind.ExclusiveMerge, compiled.Plan.OrderedOperations[0].Kind);
+        Assert.Equal(2 + ldcWindows.Length, compiled.Plan.OrderedOperations.Count);
+        Assert.All(compiled.Plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
+        Assert.DoesNotContain(result.Issues, static issue =>
+            issue.Code is CompositionIssueCodes.ExecutionExclusiveMergeOverlap or CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
         Assert.DoesNotContain(compiled.Plan.OrderedOperations, static operation =>
             operation.Kind == CompositionOperationKind.RunExternalProcessor);
     }

@@ -21,7 +21,7 @@ public sealed class AnonymousPipeManagedApplicationProcess : IManagedApplication
     {
         _process = new(CoreExperienceTranslation.Product, 128,
             Path.GetFullPath(statePath ?? JsonVersionManagerStateStore.GetDefaultPath()),
-            ManagedProcessLifetimeLease.JobNamePrefix);
+            InheritedManagedProcessLifetime.JobNamePrefix);
     }
 
     /// <inheritdoc />

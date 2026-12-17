@@ -4,7 +4,6 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
-using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -25,7 +24,7 @@ public sealed partial class VendorFooterSharedHostTests
         fixture = fixture with { Started = fixture.Started.AddSeconds(advanceSeconds) };
         CompositionRunResult result = await BuildAsync(fixture, workspace, Bind(fixture));
 
-        Assert.EndsWith("_" + date + ".bin", result.Report.Output.FileName, StringComparison.Ordinal);
+        Assert.EndsWith("_" + date + "_INX.bin", result.Report.Output.FileName, StringComparison.Ordinal);
         OutputNamingSummary naming = Assert.IsType<OutputNamingSummary>(result.Report.OutputNaming);
         Assert.Equal(result.Report.StartedAtUtc, naming.ResolvedAtUtc);
         Assert.Equal(date, Assert.Single(naming.Tokens, static token => token.TokenId == "date").Value);
@@ -68,29 +67,6 @@ public sealed partial class VendorFooterSharedHostTests
         string otherRoute = Source.Catalog.Require().PublishedRoutes.First(route => route.RouteId != namedRoute &&
             route.Publication.Axes.WorkflowId == ExperienceIds.StandardMerge).RouteId;
         AssertBlocked(fixture with { RouteId = otherRoute }, "rule.vendor-footer.route-identity-mismatch", workspace);
-    }
-
-    /// <summary>An actual AB selection refuses the footer with its stable compilation error.</summary>
-    [Fact]
-    public void AbFooterRouteReturnsTypedRefusalBeforeExecution()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", false);
-        IcPublishedRoute route = Source.Catalog.Require().PublishedRoutes.First(static route => route.Publication.Axes.WorkflowId == ExperienceIds.AbMerge);
-        IcCatalogSelectionDeclaration declaration = route.Publication.Selections[0];
-        IcRuleSelection selection = Require(IcRuleSelector.Select(Source.Catalog.Require(), route.Publication.Axes.IcId,
-            declaration.BindingId, declaration.Facts));
-
-        IcFileResult<IcCompiledRulePlan>.Failure failure = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(
-            IcRuleCompiler.Compile(Source.Catalog.Require(), selection, new IcRuleCompileRequest([], [], [])
-            {
-                RouteId = route.RouteId,
-                FooterIntent = fixture.Intent,
-            }));
-
-        Assert.Equal(IcFileErrorCode.InvalidCompilation, failure.Error.Code);
-        Assert.Equal("profile.ic.vendor-footer.route-not-declared", failure.Error.Subject);
-        Assert.False(Directory.Exists(workspace.PathFor("output")));
     }
 
     private static CompositionRunRequest WithDeclaredFooterNaming(CompositionRunRequest original,

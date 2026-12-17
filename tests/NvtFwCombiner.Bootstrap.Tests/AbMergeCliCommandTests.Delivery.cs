@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -231,5 +232,36 @@ public sealed partial class AbMergeCliCommandTests
     {
         return new CliChoiceRecordingExecution(host.CompositionExecution,
             static () => throw new CompositionPreRunRefusalException([new CompositionIssue("test.capture", "Captured before writing.")]));
+    }
+
+    /// <summary>AB Build forwards optional intent through the same execution as the other commands.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BuildWithOptionalFooterMatchesSharedExecution(bool enabled)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
+        ICompositionExecution execution = CliFooterOptionTests.CreateExecution(host);
+        CliChoiceRecordingExecution recording = new(execution);
+        string[] footer = enabled ? ["--inx-footer", "checksum32"] : [];
+        CliRunResult run = await CliTestHarness.RunAbAsync(host,
+            ["build", "--profile", "NT51929", "--loose-files", "--output", workspace.PathFor("out.bin"),
+                "--dp-ab", workspace.Write("dp.bin", new byte[0x80000]),
+                "--tp-a", workspace.Write("a.bin", CreateTp(0x80, 1)),
+                "--tp-b", workspace.Write("b.bin", CreateTp(0x81, 2)), .. footer],
+            TestContext.Current.CancellationToken, recording);
+
+        Assert.True(run.ExitCode == 0, run.Error);
+        AcceptedCompositionExecutionRequest request = Assert.Single(recording.Requests);
+        Assert.Equal(enabled ? new VendorFooterIntent("inx", "inx-footer", "checksum32") : null, request.FooterIntent);
+        CompositionRunResult expected = await execution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(request.AcceptedSession, false, actionReadiness: request.ActionReadiness)
+            {
+                FooterIntent = request.FooterIntent,
+            }, new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        Assert.True(expected.Succeeded, CompositionExecutionTestSupport.FormatIssues(expected.Report.Issues));
+        Assert.Equal(expected.OutputBytes.ToArray(), File.ReadAllBytes(workspace.PathFor(enabled ? "out_INX.bin" : "out.bin")));
+        Assert.Equal(enabled ? 0x80010 : 0x80000, expected.OutputSize);
     }
 }

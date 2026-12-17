@@ -26,7 +26,7 @@ public sealed partial class SavedRuleCliCommandTests
         // 2026-12-13 item 44 (ADR 0099): the General Replace declarations leave the source union.
         // 2026-12-14: merged with 1.3.0 #902 (INX vendor options). Measured on the merged tree.
         // Item 46 renames the logical rules, bindings and route IDs.
-        const string treeDigest = "9fca381e69cb8ee568835e31cbec028e686625359b38e7a95369720a4a263db4";
+        const string treeDigest = "3037459cbe33717ada8c5b587db89fa6e1ba6f499762bfd344767091622defd5";
         SavedRuleParentIdentity expected = new(bundleId, "1.0.0", treeDigest, profileId, "0.1.0", treeDigest,
             "nt51950-nt51951-dp-perspective", "1.0.0", treeDigest, "logical-output");
 

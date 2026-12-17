@@ -1,3 +1,4 @@
+using ManagedProcessLifetimeLease = Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -35,9 +36,7 @@ public sealed partial class ManagedProcessLifetimeHandleIdentityTests
             FileMode.Open,
             FileAccess.Read,
             FileShare.Read);
-        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(
-            statePath,
-            ManagedProcessLifetimeKind.Application);
+        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)ManagedProcessLifetimeKind.Application);
         Assert.NotNull(lease);
         using var readyPipe = new AnonymousPipeServerStream(
             PipeDirection.In,
@@ -58,7 +57,7 @@ public sealed partial class ManagedProcessLifetimeHandleIdentityTests
         startInfo.Environment[AnonymousPipeManagedApplicationProcess.ExpectedVersionEnvironment] = "0.10.6";
         lease.ApplyInheritedContext(startInfo);
         MakeInheritable(arbitrary.SafeFileHandle);
-        startInfo.Environment[ManagedProcessLifetimeLease.HandleEnvironment] =
+        startInfo.Environment[InheritedManagedProcessLifetime.HandleEnvironment] =
             arbitrary.SafeFileHandle.DangerousGetHandle().ToInt64().ToString(CultureInfo.InvariantCulture);
 
         try

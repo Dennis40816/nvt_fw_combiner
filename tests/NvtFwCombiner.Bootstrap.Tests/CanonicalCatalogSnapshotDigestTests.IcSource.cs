@@ -17,14 +17,14 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     // selector rows leave; the other sections re-pin only through IC-tree capability fingerprints.
     // 2026-12-14: merged with 1.3.0 #902 (INX vendor options). Values measured on the merged tree.
     // 2026-12-17 N-106: NT51950 and NT51951 declare the A FlashCode delivery. Section lengths are unchanged.
-    private const string IcPinnedSha256 = "dcd1bc763bba07e8c35b3389ae72183b5f4abeb7dcbac5fb40ca5482176b5a46";
+    private const string IcPinnedSha256 = "b0c157b37ae4aae87181d28aacb28892f948ee8a460a4e28234938e7a4927ea4";
     private const int IcPinnedLength = 655_400;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 341, "cfad169ac95f8302fb985d58194218c34d9e02274b5f968d6fdd1da97a61cff3"),
-        ("static-routes", 220_733, "f09e117cda8047a84cbb6943a0544c9e2048e6afc220c5cc00b64cbecce16332"),
-        ("dynamic-routes", 296_566, "98ccda30dad7b6a184c7f9cf042473d4567a27eef96f2b5de62f5e3e1c71de00"),
-        ("full-image-plans", 106_364, "1a21e31cb83bd0a5496f464150ab15dc17e7aea5820ea9b52cc560f673c7d35a"),
+        ("catalog", 341, "f252925a9d15a00f698364519bc5c0224abd1104e97b48e36151ee6a3e063e18"),
+        ("static-routes", 220_733, "866900caa48e7f4353b1d4391a871ae46b5a480b956e64e8642ef50c2f163012"),
+        ("dynamic-routes", 296_566, "566d6f3a13788e43b4070b73bdd80f485379c0f97377bb2b24258346d8c81549"),
+        ("full-image-plans", 106_364, "7c3232afa3eaf9ab199d023b9f4ae5c3a959a250d5b4e00bae2c49e36eb154fa"),
         ("disclosure", 19_963, "861d149844d65715e1a415faa822a652e46b9ebbbdbd8dbf41b9aafd407bca66"),
         ("selector", 11_409, "e6955b2b076fe68e3fc53ed65f069f5194ca074c0466f37a70044cfbd17ff031"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),

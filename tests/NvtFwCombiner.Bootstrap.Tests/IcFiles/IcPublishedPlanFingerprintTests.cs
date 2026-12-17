@@ -47,6 +47,35 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
                 (row.RouteId, row.SelectionIndex, row.Binding, row.Layout, row.Plan, row.OriginalFingerprint)));
     }
 
+    // Owner-decided plan changes (2026-12-15, ADR 0090: NT51950/NT51951 Standard Merge copies DP and replaces
+    // the TP window; NT51951 256k keeps its exclusive plan). The frozen rows stay as captured. Each entry names
+    // the frozen value it succeeds and pins the current one independently of the loader, as SourceRebinds does
+    // for the frozen V2 policy.
+    private static readonly Dictionary<(string RouteId, int SelectionIndex), (string Frozen, string Current)> Successors = new()
+    {
+        [("route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k", 0)] = (
+            "6e425a4e4c2d90f7561a3c9d228e89e5141bd6250c41951274d2ba9a8f4e5cf6",
+            "a925d65b4a030998b6f9ef0c6b2f6a5de54bcda6dae93f6c15ba1984269bd148"),
+        [("route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k", 0)] = (
+            "81d6cc6e9e08299149c48a3a68fc7095d8bdc5d016db0bccda044c8e6718578a",
+            "4f8af6c8773a3cca71766145a33a1f359d9b087ae3d2c535c4f714ca717ebec8"),
+        [("route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k", 0)] = (
+            "053fd8bfc69dd3979bf24fb3b4b01a0beff86b745ca2c90fe764f208d0fc38b9",
+            "2f147b6cc47e888b9554aa1f5d113b71a62378bfcfadd1ef3ff0958a897aaf7e"),
+        [("route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k", 0)] = (
+            "6e425a4e4c2d90f7561a3c9d228e89e5141bd6250c41951274d2ba9a8f4e5cf6",
+            "a925d65b4a030998b6f9ef0c6b2f6a5de54bcda6dae93f6c15ba1984269bd148"),
+        [("route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k", 1)] = (
+            "cc07b82fd8399132f5edb24f1a3530c3dd2d7a11aa34c6ac0e05375b7fc6361f",
+            "144f560dfaa600b31cd0d12cf4b5cf126193e201f3b786beb37998b0fcba36b5"),
+        [("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k", 0)] = (
+            "053fd8bfc69dd3979bf24fb3b4b01a0beff86b745ca2c90fe764f208d0fc38b9",
+            "2f147b6cc47e888b9554aa1f5d113b71a62378bfcfadd1ef3ff0958a897aaf7e"),
+        [("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k", 1)] = (
+            "8aeb0d0702dabb2ffa397c7d5ad01880081a453e303e45da2d2eb3636aa7cc3f",
+            "8dc219da03d576a1f4d7bc42c62cc145aa31e40746378c1b7c57e98c3d5550a3"),
+    };
+
     // The baseline keeps the original 94 routes and 118 plans for good. A plan leaves the in-use list
     // only through an entry in "retired" that names the approval. Never edit or delete an original row.
     private static FrozenBaseline LoadBaseline()
@@ -66,6 +95,8 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
             Assert.False(string.IsNullOrWhiteSpace(plan.Approval));
             _ = Assert.Single(original, row => row.RouteId == plan.RouteId && row.SelectionIndex == plan.SelectionIndex);
         });
+        Assert.All(Successors, successor => Assert.Equal(successor.Value.Frozen,
+            Assert.Single(original, row => (row.RouteId, row.SelectionIndex) == successor.Key).Fingerprint));
         return new FrozenBaseline(original, retired);
     }
 
@@ -128,6 +159,9 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
                 RouteId = CanonicalCapabilityCatalogMigrationTests.ProjectFrozenIds(row.RouteId),
                 Binding = CanonicalCapabilityCatalogMigrationTests.ProjectFrozenIds(row.Binding),
                 Plan = CanonicalCapabilityCatalogMigrationTests.ProjectFrozenIds(row.Plan),
+                Fingerprint = Successors.TryGetValue((row.RouteId, row.SelectionIndex), out (string Frozen, string Current) successor)
+                    ? successor.Current
+                    : row.Fingerprint,
             })];
     }
 

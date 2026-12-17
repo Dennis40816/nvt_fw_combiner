@@ -11,7 +11,9 @@ import subprocess
 import pytest
 
 from scripts import check_ic_files as checker
+from scripts import ic_files_metadata_envelopes as envelopes
 from scripts import ic_files_vendor_options as vendors
+from scripts.ic_files import node_from
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,6 +24,130 @@ RETIRED_WORKFLOW = "general-replace"
 # Item 46 renamed General Merge to Customized Merge after BASE was frozen. The route ID carries the name length.
 RENAMED = (("13-general-merge", "16-customized-merge"), ("general-merge", "customized-merge"),
            ("General Merge", "Customized Merge"))
+# Item 55 enables the INX footer after BASE was frozen.
+ENABLED_AFTER_BASE = "NfcInxFooter"
+
+
+# Apply only the 2026-12-15 owner-decided differences to an in-memory frozen row, then compare it in full.
+REPLACED_PLANS = ("standard-merge-for-nt51950-standard-merge-256k", "standard-merge-for-nt51951-with-ldc")
+REPLACED_CONTRACTS = ("nt51950-standard-merge-dp-perspective", "nt51951-standard-merge-with-ldc",
+                      "nt51951-standard-merge-256k-with-ldc")
+REASONS = {
+    "Rule-scoped Standard Merge preservation for DP and TP only: retain immutable input content through the FF-initialized overlay, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed.":
+        "Rule-scoped Standard Merge preservation for DP and TP only: copy the whole DP onto the FF-initialized output, then overwrite the TP window, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed.",
+    "Rule-scoped Standard Merge preservation for every selected immutable DP, TP and optional LDC source through the FF-initialized overlay, including extended output. Differing overlaps refuse atomically. No header/CRC verification or recalculation is claimed.":
+        "Rule-scoped Standard Merge preservation for every selected immutable DP, TP and optional LDC source through the FF-initialized DP base, then TP and whole-file LDC copies, including extended output. Later bytes overwrite without conflict errors or warnings. No header/CRC verification or recalculation is claimed.",
+    "Rule-scoped Standard Merge provenance through the DP/TP overlay followed by optional same-address primary LDC copies selected by observed TP IC count. TP and LDC windows are disjoint, so this equals DP then LDC then TP. No header/CRC verification or recalculation is claimed.":
+        "Rule-scoped Standard Merge provenance through the whole-DP base, then TP overwrite and optional same-address primary LDC overwrite selected by observed TP IC count. Overlaps produce no conflict error or warning. No header/CRC verification or recalculation is claimed.",
+    "Owner-approved DP Perspective merge writes the full DP container, then the declared TP overlay only.":
+        "Owner-approved DP Perspective merge writes the full DP container, then replaces only the declared TP range.",
+    "Overlay the whole DP and declared TP window, then paste optional primary LDC windows at the same flash addresses. TP [0xA000, 0x37000) and LDC windows are disjoint, so this equals DP then LDC then TP; the 0x37000 page stays DP.":
+        "Copy the whole DP, overwrite TP [0xA000, 0x37000), then overwrite optional primary LDC windows at the same flash addresses without conflict errors or warnings; the 0x37000 page stays DP.",
+}
+FINGERPRINTS = {
+    "6e425a4e4c2d90f7561a3c9d228e89e5141bd6250c41951274d2ba9a8f4e5cf6": "a925d65b4a030998b6f9ef0c6b2f6a5de54bcda6dae93f6c15ba1984269bd148",
+    "81d6cc6e9e08299149c48a3a68fc7095d8bdc5d016db0bccda044c8e6718578a": "4f8af6c8773a3cca71766145a33a1f359d9b087ae3d2c535c4f714ca717ebec8",
+    "053fd8bfc69dd3979bf24fb3b4b01a0beff86b745ca2c90fe764f208d0fc38b9": "2f147b6cc47e888b9554aa1f5d113b71a62378bfcfadd1ef3ff0958a897aaf7e",
+    "cc07b82fd8399132f5edb24f1a3530c3dd2d7a11aa34c6ac0e05375b7fc6361f": "144f560dfaa600b31cd0d12cf4b5cf126193e201f3b786beb37998b0fcba36b5",
+    "8aeb0d0702dabb2ffa397c7d5ad01880081a453e303e45da2d2eb3636aa7cc3f": "8dc219da03d576a1f4d7bc42c62cc145aa31e40746378c1b7c57e98c3d5550a3",
+}
+
+
+def expected_standard_merge(path, document):
+    if path in ("ic/nt51950.yaml", "ic/nt51951.yaml"):
+        for binding in document["rules"]:
+            if "-standard-merge-dp-perspective@" in binding["id"]:
+                for link in binding["plan-bindings"]:
+                    for declaration in link.get("integrity", []):
+                        if declaration["id"] == "header-crc":
+                            declaration["reason"] = REASONS[declaration["reason"]]
+    elif path == "rules/standard-merge.yaml":
+        for plan in document["plans"]:
+            if plan["id"] in REPLACED_PLANS:
+                assert plan["steps"][0] == {
+                    "kind": "overlay", "id": "overlay-selected-inputs", "overlap": "reject",
+                    "from": [{"space": "dp-input"},
+                             {"space": "tp-input", "region": "slice-steps-overlay-tp-from-tp-input"}],
+                    "to": {"space": "output-image", "region": "dp-container"}, "from-fields": [],
+                }
+                plan["steps"][:1] = [
+                    {"kind": "copy", "id": "copy-dp-container", "overlap": "reject",
+                     "from": {"space": "dp-input", "region": "dp-container"},
+                     "to": {"space": "output-image", "region": "dp-container"}},
+                    {"kind": "copy", "id": "overlay-tp", "overlap": "replace-existing",
+                     "from": {"space": "tp-input", "region": "slice-steps-overlay-tp-from-tp-input"},
+                     "to": {"space": "output-image", "region": "slice-steps-overlay-tp-from-tp-input"}},
+                ]
+        for contract in document["contracts"]:
+            if contract["id"] in REPLACED_CONTRACTS:
+                for access in contract["access"]:
+                    if access["region"] == "dp-container":
+                        access["reason"] = REASONS[access["reason"]]
+    elif path.startswith("catalog/"):
+        for route in document["routes"]:
+            if route["ic"] not in ("NT51950", "NT51951") or route["workflow"] != "standard-merge":
+                continue
+            operations = route["profiles"][0]["static-trace"]["operations"]
+            assert operations[0] == {"operation-id": "overlay-selected-inputs", "sequence": 100,
+                                     "reason": "Overlay all selected immutable inputs at their own addresses."}
+            if route["selections"][0]["plan"] not in REPLACED_PLANS:
+                operations[0]["reason"] = "Exclusive merge of all selected immutable inputs at their own addresses."
+                continue
+            for selection in route["selections"]:
+                selection["v2-plan-fingerprint"] = FINGERPRINTS[selection["v2-plan-fingerprint"]]
+            for operation in operations[1:]:
+                assert operation["reason"] == "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+                operation["sequence"] += 100
+                operation["reason"] = "Replace the optional primary LDC window after DP and TP."
+            operations[:1] = [
+                {"operation-id": "copy-dp-container", "sequence": 100,
+                 "reason": f"Copy the selected {route['ic']} full DP Perspective container into the output image."},
+                {"operation-id": "overlay-tp", "sequence": 200,
+                 "reason": "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."},
+            ]
+    return document
+
+
+# Item 93 hangs the TP areas under tp-region after BASE was frozen:
+# file -> (TP start, TP end, prefix gap, new first TP gap, old prefix end, tp-region precedes the prefix gap).
+TP_REGION_PARTS = {
+    "parts/nt51929.facts.yaml": (0x7000, 0x40000, "gap-prefix-offset0000", "gap-7000", "0x7100", False),
+    "parts/nt51950.facts.yaml": (0xA000, 0x37000, "gap-prefix-offset00000", "gap-a000", "0xA11C", True),
+}
+
+
+def expect_tp_region_facts(path, source):
+    """Applies only the declared TP region move to a frozen facts file, before its includes are expanded."""
+    start, end, prefix, first_gap, prefix_end, tp_first = TP_REGION_PARTS[path]
+    document = source.root.plain()
+    # tp-code is the whole-area region of the DP layouts and keeps its parent.
+    moved = added = 0
+    for fact_set in document["fact-sets"]:
+        regions = fact_set.get("regions", [])
+        for region in regions:
+            if (region.get("parent") == "flash-image" and region["id"] not in (prefix, "tp-code")
+                    and start <= int(region["start"], 16) and int(region["end"], 16) <= end):
+                region["parent"] = "tp-region"
+                moved += 1
+        for at, region in enumerate(regions):
+            if region["id"] == prefix and region["end"] == prefix_end:
+                region["end"] = f"0x{start:X}"
+                parent = {**region, "id": "tp-region", "start": f"0x{start:X}", "end": f"0x{end:X}",
+                          "kind": "image", "owner": "tp", "write-constraint": "explicit-range"}
+                gap = {**region, "id": first_gap, "start": f"0x{start:X}", "end": prefix_end, "parent": "tp-region"}
+                regions[at:at + 1] = [parent, region, gap] if tp_first else [region, parent, gap]
+                added += 1
+                break
+    assert moved and added == 1, path
+    source.root = node_from(document, 1)
+
+
+def expected_tp_families(document):
+    for family in document.get("metadata-families", []):
+        declared = json.loads(family["document-json"])
+        envelopes.apply_tp_region_graph(declared)
+        family["document-json"] = json.dumps(declared)
+    return document
 
 
 def renamed(raw):
@@ -59,15 +185,17 @@ def tree():
     return checker.Tree(checker.HERE)
 
 
-def test_declared_routes_are_exactly_standard_merge(tree):
+def test_declared_routes_are_every_retained_flashcode_route(tree):
     assert vendors.validate(tree, checker.require) == 1
     declaration = tree.documents[DECLARATION]
     capability, = declaration["vendor-capabilities"]
     assert declaration["vendors"] == [{"id": "inx", "kind": "panel-maker", "display-name": "INX"}]
     routes = [route for path, document in tree.documents.items()
               if path.startswith("catalog/") for route in document["routes"]]
-    assert set(capability["route-refs"]) == {route["route-id"] for route in routes if route["workflow"] == "standard-merge"}
-    assert len(capability["route-refs"]) == 15
+    # A TP-only work route writes no FlashCode, so it declares no footer.
+    assert set(capability["route-refs"]) == {
+        route["route-id"] for route in routes if "-tp-work" not in route["route-id"]}
+    assert len(capability["route-refs"]) == 70
 
 
 @pytest.mark.parametrize("field,value,message", [
@@ -80,16 +208,6 @@ def test_unknown_references_fail_closed(tree, field, value, message):
     changed = copy.deepcopy(tree)
     changed.documents[DECLARATION]["vendor-capabilities"][0][field] = value
     with pytest.raises(ValueError, match=message):
-        vendors.validate(changed, checker.require)
-
-
-@pytest.mark.parametrize("workflow", ["ab-merge", "ctrlram-replace"])
-def test_unsupported_workflows_fail_closed(tree, workflow):
-    changed = copy.deepcopy(tree)
-    route = next(route for path, document in tree.documents.items() if path.startswith("catalog/")
-                 for route in document["routes"] if route["workflow"] == workflow)
-    changed.documents[DECLARATION]["vendor-capabilities"][0]["route-refs"] = [route["route-id"]]
-    with pytest.raises(ValueError, match="must be Standard Merge"):
         vendors.validate(changed, checker.require)
 
 
@@ -129,11 +247,14 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
     frozen = {}
     for path in baseline.documents:
         frozen_path = path.replace("customized-merge", "general-merge")
-        raw = subprocess.run(["git", "show", f"{BASE}:profiles/ic-files/{frozen_path}"], cwd=ROOT,
+        raw = subprocess.run(["git", "--no-pager", "show", f"{BASE}:profiles/ic-files/{frozen_path}"], cwd=ROOT,
                              capture_output=True, check=True).stdout
         frozen[path] = checker.YamlDocument(path, renamed(raw))
+    for path in TP_REGION_PARTS:
+        expect_tp_region_facts(path, frozen[path])
     checker.expand_sources(frozen)
-    frozen = {path: document.root.plain() for path, document in frozen.items()}
+    frozen = {path: expected_tp_families(expected_standard_merge(path, document.root.plain()))
+              for path, document in frozen.items()}
     # Item 45 changes only Standard Merge blank fill; frozen V2 data stays immutable.
     fill_pins = {
         "4e92a4ee286b6dbd3aa000bacfd199e750cd2576a92b08b2ec7577ac20eb3eae":
@@ -161,15 +282,42 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
                 selection["v2-plan-fingerprint"] = fill_pins[selection["v2-plan-fingerprint"]]
                 changed_pins += 1
     assert changed_pins == 11
+    # Item 55 appends the footer in the shared finishing step, so no Standard Merge plan keeps its own footer step.
+    footer_plans = [plan for plan in standard["plans"] if plan["settings"]]
+    assert len(footer_plans) == 6
+    for plan in footer_plans:
+        assert plan["settings"] == [{"id": "vendor-footer", "type": "boolean", "default": False}]
+        assert [step["run"] for step in plan["post"]] == ["vendor-footer-for-nt51951-ab-desay-1024k"]
+        plan["settings"], plan["post"] = [], []
+    features = baseline.documents["catalog/customizations.yaml"]["features"]
+    [enabled] = [feature for feature in features if feature["id"] == ENABLED_AFTER_BASE]
+    assert set(enabled.pop("by-ic").values()) == {True}
     for path, document in frozen.items():
-        assert removal_only(comparable(baseline.documents[path]), comparable(document)), path
+        if path.startswith("rules/"):
+            assert baseline.documents[path] == document, path
+        else:
+            assert removal_only(comparable(baseline.documents[path]), comparable(document)), path
     routes = catalog_routes(baseline.documents)
     retired = [route for route in catalog_routes(frozen) if route["workflow"] == RETIRED_WORKFLOW]
     assert [route for route in catalog_routes(frozen) if route["workflow"] != RETIRED_WORKFLOW] == routes
     assert len(retired) == 1
     baseline.layout_cache = {}
+    baseline.documents = frozen
+    baseline.defs = {document["definition"]: document for path, document in frozen.items() if path.startswith("definitions/")}
+    baseline.parts = {path: document for path, document in frozen.items() if path.startswith("parts/")}
+    baseline.rules = {document["rule"]: document for path, document in frozen.items() if path.startswith("rules/")}
     assert len(routes) == 93
     for route in routes:
         for selection in route["selections"]:
             arguments = (selection["file"], selection["binding"], selection["facts"])
-            assert baseline.resolve(*arguments) == tree.resolve(*arguments), route["route-id"]
+            expected = baseline.resolve(*arguments)
+            actual = tree.resolve(*arguments)
+            # ADR 0099 removed the unused General Replace source declaration from shared layouts.
+            # Require its absence, then restore its exact frozen value on the current side for full comparison.
+            if route["workflow"] != "customized-merge" and "source" in expected[0]["inputs"]:
+                assert "source" not in actual[0]["inputs"], route["route-id"]
+                actual[0]["inputs"]["source"] = {
+                    "kind": "source", "required": True, "min-length": "0x1",
+                    "too-short": "reject", "too-long": "coverage-warning", "count": {"min": 1},
+                }
+            assert expected == actual, route["route-id"]

@@ -225,9 +225,6 @@ public sealed class BuiltInV2StandardMergeRoutingTests
                 .Order(StringComparer.Ordinal));
     }
 
-    // The NT51951 512k and 1024k plans paste the optional LDC windows. Their access reason is the one declared
-    // difference from the V2 bundle (IcRuleRouteComparisonTests.LdcPasteAccessReason); every other field matches.
-
     private static void StampValidSingleIcFirmwareConfig(byte[] tp)
     {
         const int backupStart = 0x1000;

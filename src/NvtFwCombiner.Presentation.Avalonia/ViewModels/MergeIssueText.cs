@@ -11,14 +11,16 @@ internal static class MergeIssueText
 {
     internal static IssueListItem Format(string key, CompositionIssue issue,
         ShellTextResources text, Func<string, string?> locationName, IEnumerable<string>? affectedInputs = null,
-        bool inputRefusal = false)
+        bool inputRefusal = false, IEnumerable<CompositionIssueLocation>? locations = null)
     {
         string? input = issue.OperationId is { } id ? locationName(id) : null;
         return new(key, issue.Severity == CompositionIssueSeverity.Error ? IssueListSeverity.Error : IssueListSeverity.Warning,
             AuthoringIssueText.FindPublished(text.Language, issue) ?? (inputRefusal
                 ? text.GetInputIssueHelp(issue.Code, issue.Severity)?.Title ?? UnnamedInputSentence(issue.Severity, text)
                 : AbMergeIssueText.Sentence(issue.Code, text.Language)),
-            affectedInputs ?? (input is null ? [] : [input]), 1, [issue.Code]);
+            (affectedInputs ?? (input is null ? [] : [input])).Concat(
+                (locations ?? []).Where(static location => location.SourceRange is not null)
+                    .Select(location => Location(location, text, locationName))).Distinct(StringComparer.Ordinal), 1, [issue.Code]);
     }
 
     internal static IssueListItem Format(string key, CompiledInputArtifactInspectionFinding finding,

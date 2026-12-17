@@ -58,7 +58,7 @@ CAPABILITY_POLICY_RELATIVE_PATH = Path(
 )
 CAPABILITY_POLICY_ROLE = "capabilityPolicy"
 CAPABILITY_POLICY_SHA256 = (
-    "0bad748394f66534c8ed6bbc8a7b559d1d72bcc8958a387c5c2abf3bfd15e5ff"
+    "6449714b83ed79d772391625fc0f5e68bb53a3848eb60dd216934f84e3736739"
 )
 RUNTIME_CAPABILITY_POLICY = (
     ROOT
@@ -79,7 +79,6 @@ HISTORICAL_EXTERNAL_TOOL_PATHS = tuple(
     path for path in APPROVED_EXTERNAL_TOOL_PATHS if not path.endswith("/vcruntime140.dll")
 )
 APPROVED_RUNTIME_CATALOG_PATHS = (
-    "profiles/built-in/ctrlram-postbuild-v2/catalog.json",
     "profiles/built-in/ctrlram-postbuild-v2/flash-map.json",
 )
 RETIRED_PRODUCTION_IC_IDS = ("NT51920", "NT51930", "NT51931")

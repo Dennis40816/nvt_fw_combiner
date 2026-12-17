@@ -43,7 +43,7 @@ public sealed partial class AbMergeCliCommandTests
         });
         var services = new CliCompositionServices(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, host.CtrlRamAuthoring,
-            host.GeneralAuthoring, host.CompositionOutputNaming, changingExecution);
+            host.GeneralAuthoring, host.CompositionOutputNaming, changingExecution, host.ReadVendorOptions);
         using var output = new StringWriter();
         using var error = new StringWriter();
         int exitCode = await AbMergeCliCommandHandler.RunAsync(services, host.LocalFiles, args,
