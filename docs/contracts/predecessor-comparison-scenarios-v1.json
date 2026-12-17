@@ -1127,16 +1127,45 @@
         "date": "2026-12-10"
       },
       "declarationEntryId": "RP-1.3.0-01"
+    },
+    {
+      "routeId": "route-9-nt51928bt-14-standard-merge-13-selector-free-29-nt51928bt-standard-merge-256k",
+      "approvedInVersion": "1.3.0",
+      "reason": "No earlier release can run this route: v1.2.1 and the v0.9.16 reference build have no route for this IC, so no scenario compares it with the baseline. The owner accepts the gap for this release only.",
+      "approval": {
+        "boardDecision": "1.3.0 board decision 351",
+        "role": "firmware-owner",
+        "date": "2026-12-18"
+      },
+      "declarationEntryId": "RP-1.3.0-03"
+    },
+    {
+      "routeId": "route-9-nt51928bt-14-standard-merge-13-selector-free-29-nt51928bt-standard-merge-512k",
+      "approvedInVersion": "1.3.0",
+      "reason": "No earlier release can run this route: v1.2.1 and the v0.9.16 reference build have no route for this IC, so no scenario compares it with the baseline. The owner accepts the gap for this release only.",
+      "approval": {
+        "boardDecision": "1.3.0 board decision 351",
+        "role": "firmware-owner",
+        "date": "2026-12-18"
+      },
+      "declarationEntryId": "RP-1.3.0-03"
+    },
+    {
+      "routeId": "route-9-nt51928bt-14-standard-merge-13-selector-free-30-nt51928bt-standard-merge-1024k",
+      "approvedInVersion": "1.3.0",
+      "reason": "No earlier release can run this route: v1.2.1 and the v0.9.16 reference build have no route for this IC, so no scenario compares it with the baseline. The owner accepts the gap for this release only.",
+      "approval": {
+        "boardDecision": "1.3.0 board decision 351",
+        "role": "firmware-owner",
+        "date": "2026-12-18"
+      },
+      "declarationEntryId": "RP-1.3.0-03"
     }
   ],
   "pendingAcceptedGaps": {
     "decision": "1.1.12 board decision 60",
     "status": "awaiting-owner-approval",
-    "routeIds": [
-      "route-9-nt51928bt-14-standard-merge-13-selector-free-29-nt51928bt-standard-merge-256k",
-      "route-9-nt51928bt-14-standard-merge-13-selector-free-29-nt51928bt-standard-merge-512k",
-      "route-9-nt51928bt-14-standard-merge-13-selector-free-30-nt51928bt-standard-merge-1024k"
-    ]
+    "routeIds": []
   },
   "retiredScenarios": []
 }
