@@ -13,7 +13,7 @@ public sealed partial class XamlControlStyleContractTests
 
         Assert.Contains("OutputDeliveryConfirmationModalHost", shell, StringComparison.Ordinal);
         Assert.Contains("RequestBuildOutputDeliveryAsync", buildCodeBehind, StringComparison.Ordinal);
-        Assert.Contains("AdditionalDeliveryLabel", buildSettings, StringComparison.Ordinal);
+        Assert.Contains("Content=\"{Binding Text.OutputDeliveryAdditionalLabel}\"", buildSettings, StringComparison.Ordinal);
         Assert.Contains("request.AdditionalDelivery?.DeliveryKind", viewModel, StringComparison.Ordinal);
         Assert.DoesNotMatch(
             "if \\(enabled\\)\\s*\\{\\s*AdditionalDeliveryEnabled = false",

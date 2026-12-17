@@ -78,7 +78,6 @@ internal sealed partial class ShellTextResources
     public string OutputDeliveryBundleLabel => Get(nameof(OutputDeliveryBundleLabel));
     public string OutputDeliverySectionLabel => Get(nameof(OutputDeliverySectionLabel));
     public string OutputDeliveryAdditionalLabel => Get(nameof(OutputDeliveryAdditionalLabel));
-    public string OutputDeliveryAdditionalInBundleLabel => Get(nameof(OutputDeliveryAdditionalInBundleLabel));
     public string OutputDeliveryOutputLabel => Get("OutputLabel");
     public string OutputDeliveryEditOutputNameLabel => Get(nameof(OutputDeliveryEditOutputNameLabel));
     public string OutputDeliverySourcesLabel => Get(nameof(OutputDeliverySourcesLabel));
