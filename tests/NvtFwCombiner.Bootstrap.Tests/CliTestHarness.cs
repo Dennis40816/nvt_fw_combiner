@@ -48,7 +48,7 @@ internal static class CliTestHarness
     {
         CliCompositionServices services = new(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, host.CtrlRamAuthoring,
-            host.GeneralAuthoring, host.CompositionOutputNaming, execution ?? host.CompositionExecution);
+            host.GeneralAuthoring, host.CompositionOutputNaming, execution ?? host.CompositionExecution, host.ReadVendorOptions);
         using StringWriter output = new();
         using StringWriter error = new();
         int exitCode = workflow switch

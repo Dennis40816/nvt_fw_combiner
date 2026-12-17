@@ -25,7 +25,7 @@ internal static class CliOptionParser
         }
 
         bool general = command == ExperienceIds.GeneralMerge;
-        List<string> names = ["--profile", "--report", CliBundleOptions.ParentOption, CliBundleOptions.NameOption,
+        List<string> names = ["--profile", "--report", "--inx-footer", CliBundleOptions.ParentOption, CliBundleOptions.NameOption,
             .. values, .. repeatable];
         if (!general || action == "build")
         {
