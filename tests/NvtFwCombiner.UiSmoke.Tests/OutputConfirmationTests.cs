@@ -546,8 +546,17 @@ public sealed partial class OutputConfirmationTests
                 Assert.True(checks.TranslatePoint(default, modal)!.Value.Y >=
                     files.TranslatePoint(default, modal)!.Value.Y + files.Bounds.Height);
             }
-            Assert.True(viewport.Extent.Height <= viewport.Viewport.Height + 1,
-                $"The approved four states must show the complete destination panel: extent={viewport.Extent.Height}, viewport={viewport.Viewport.Height}." +
+            // The optional Vendor section is last and may need a scroll; everything above it must still fit.
+            Control vendorSection = Assert.IsType<VendorOptionsSection>(modal.FindControl<VendorOptionsSection>("VendorSection"));
+            Assert.Equal(vm.VendorOptions.IsVisible, vendorSection.IsEffectivelyVisible);
+            double vendorHeight = 0;
+            if (vendorSection.IsEffectivelyVisible)
+            {
+                vendorHeight = vendorSection.Bounds.Height;
+                Assert.True(vendorSection.Bounds.Y >= modal.FindControl<Border>("DeliverySettingSection")!.Bounds.Bottom);
+            }
+            Assert.True(viewport.Extent.Height - vendorHeight <= viewport.Viewport.Height + 1,
+                $"The approved four states must show the complete destination panel: extent={viewport.Extent.Height}, vendor={vendorHeight}, viewport={viewport.Viewport.Height}." +
                 Environment.NewLine + string.Join(Environment.NewLine,
                     Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(modal).OfType<TextBlock>()
                         .Where(block => block.IsEffectivelyVisible)
