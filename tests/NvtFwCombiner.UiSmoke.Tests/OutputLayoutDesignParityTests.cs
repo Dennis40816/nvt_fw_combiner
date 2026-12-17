@@ -21,7 +21,7 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 
-namespace NvtFwCombiner.UiSmoke.Tests.DesignParity;
+namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>
 /// Opt-in app side of scripts/design_parity.py: renders the real output-layout panel with the
