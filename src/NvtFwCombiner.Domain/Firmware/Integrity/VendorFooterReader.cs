@@ -7,6 +7,9 @@ namespace NvtFwCombiner.Domain.Firmware.Integrity;
 /// <summary>Recognizes declared INX footers in supplied bytes without changing the input.</summary>
 public static class VendorFooterReader
 {
+    /// <summary>Complete appended footer length in bytes.</summary>
+    public const int Length = VendorFooterBuilder.Length;
+
     /// <summary>A formatted, declared footer does not match the payload calculation.</summary>
     public const string ValueMismatchIssueCode = "input.vendor-footer.value-mismatch";
 

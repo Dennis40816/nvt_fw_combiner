@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
@@ -37,7 +38,7 @@ internal sealed partial class CtrlRamAuthoringExperience
                 AuthoringSessionIssueCodes.StaleInspection,
                 "CtrlRAM requires one exact current accepted authoring compilation.")]);
         }
-        IReadOnlyDictionary<string, byte[]> acceptedInputBytes = GetAcceptedInputBytes(current);
+        Dictionary<string, byte[]> acceptedInputBytes = GetAcceptedInputBytes(current);
         bool acceptedCapability = _adapter.IsAcceptedCapability(
             icId,
             number,
@@ -104,6 +105,13 @@ internal sealed partial class CtrlRamAuthoringExperience
                 "The CtrlRAM authoring transition resolved different capability authority.")]);
         }
 
+        CtrlRamBaseInspection baseInspection = _artifactClassification.ResolveCtrlRamBase(
+            icId, transitioned, acceptedInputBytes[CompositionSlotIds.ReplaceBase], desiredDraft, _adapter);
+        if (baseInspection.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error))
+        {
+            return Failed(baseInspection.Issues);
+        }
+
         var catalog =
             AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(transitioned);
         AuthoringSlotInspectionBatchStartResult started =
@@ -121,7 +129,7 @@ internal sealed partial class CtrlRamAuthoringExperience
                 started.Snapshot!.AuthoringRevision,
                 inputBytes,
                 selectedPaths,
-                selectedPaths.Keys);
+                selectedPaths.Keys, pair: null, baseInspection);
         AuthoringSessionTransitionResult completed =
             session.TryCompleteSlotFileInspectionBatch(
                 catalog,

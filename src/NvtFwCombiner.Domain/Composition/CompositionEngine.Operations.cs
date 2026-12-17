@@ -154,13 +154,4 @@ public static partial class CompositionEngine
     {
         return [.. buffer.AsSpan((int)range.Start, (int)range.Length)];
     }
-
-    private static CompositionExecutionResult PrependIssues(
-        CompositionExecutionResult result,
-        List<CompositionIssue> issues)
-    {
-        return issues.Count == 0
-            ? result
-            : CompositionExecutionResult.Failed([.. issues, .. result.Issues]);
-    }
 }

@@ -9,12 +9,14 @@ public sealed class CompositionExecutionResult
         CompositionExecutionStatus status,
         byte[] outputBytes,
         IReadOnlyList<MutationRecord> mutations,
-        IReadOnlyList<CompositionIssue> issues)
+        IReadOnlyList<CompositionIssue> issues,
+        IEnumerable<string> completedOperationIds)
     {
         Status = status;
         _outputBytes = [.. outputBytes];
         Mutations = mutations;
         Issues = issues;
+        CompletedOperationIds = Array.AsReadOnly(completedOperationIds.ToArray());
     }
 
     /// <summary>Overall execution status.</summary>
@@ -29,6 +31,9 @@ public sealed class CompositionExecutionResult
     /// <summary>Structured issues collected during execution.</summary>
     public IReadOnlyList<CompositionIssue> Issues { get; }
 
+    /// <summary>Operation ids completed before execution ended, including when no output was committed.</summary>
+    public IReadOnlyList<string> CompletedOperationIds { get; }
+
     /// <summary>Creates a successful result.</summary>
     public static CompositionExecutionResult Succeeded(
         byte[] outputBytes,
@@ -37,13 +42,16 @@ public sealed class CompositionExecutionResult
     {
         ArgumentNullException.ThrowIfNull(outputBytes);
         ArgumentNullException.ThrowIfNull(mutations);
-        return new CompositionExecutionResult(CompositionExecutionStatus.Succeeded, outputBytes, mutations, issues ?? []);
+        return new CompositionExecutionResult(CompositionExecutionStatus.Succeeded, outputBytes, mutations, issues ?? [],
+            mutations.Select(static mutation => mutation.OperationId));
     }
 
     /// <summary>Creates a failed result with no committed output bytes.</summary>
-    public static CompositionExecutionResult Failed(IReadOnlyList<CompositionIssue> issues)
+    public static CompositionExecutionResult Failed(
+        IReadOnlyList<CompositionIssue> issues,
+        IEnumerable<string>? completedOperationIds = null)
     {
         ArgumentNullException.ThrowIfNull(issues);
-        return new CompositionExecutionResult(CompositionExecutionStatus.Failed, [], [], issues);
+        return new CompositionExecutionResult(CompositionExecutionStatus.Failed, [], [], issues, completedOperationIds ?? []);
     }
 }

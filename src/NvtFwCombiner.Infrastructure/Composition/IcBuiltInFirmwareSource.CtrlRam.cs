@@ -5,6 +5,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.Profiles.Composition;
 
@@ -12,6 +13,11 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class IcBuiltInFirmwareSource
 {
+    public (VendorFooterReadResult Payload, VendorFooterIntent? Intent) ReadCtrlRamBaseFooter(string icId, ReadOnlySpan<byte> bytes)
+    {
+        return IcContractProjector.ReadCtrlRamBaseFooter(Catalog.Require(), IcIdentifier.Normalize(icId), bytes);
+    }
+
     public bool HasCtrlRamBranch(LegacyCombinerPostbuildCommandPlan plan)
     {
         return ReadCtrlRamCandidates(plan) is BuiltInFirmwareSourceResult<List<(CapabilityRouteIdentity,
