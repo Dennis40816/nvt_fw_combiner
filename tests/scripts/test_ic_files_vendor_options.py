@@ -235,6 +235,13 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
                 selection["v2-plan-fingerprint"] = fill_pins[selection["v2-plan-fingerprint"]]
                 changed_pins += 1
     assert changed_pins == 11
+    # Item 55 appends the footer in the shared finishing step, so no Standard Merge plan keeps its own footer step.
+    footer_plans = [plan for plan in standard["plans"] if plan["settings"]]
+    assert len(footer_plans) == 6
+    for plan in footer_plans:
+        assert plan["settings"] == [{"id": "vendor-footer", "type": "boolean", "default": False}]
+        assert [step["run"] for step in plan["post"]] == ["vendor-footer-for-nt51951-ab-desay-1024k"]
+        plan["settings"], plan["post"] = [], []
     features = baseline.documents["catalog/customizations.yaml"]["features"]
     [enabled] = [feature for feature in features if feature["id"] == ENABLED_AFTER_BASE]
     assert set(enabled.pop("by-ic").values()) == {True}
