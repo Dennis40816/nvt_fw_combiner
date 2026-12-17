@@ -456,6 +456,55 @@ public sealed partial class CompositionRunServiceTests
         Assert.NotEqual(first.Report.CompilationFingerprint, second.Report.CompilationFingerprint);
     }
 
+    /// <summary>A later processor failure preserves completed copy status and skips the following copy.</summary>
+    [Fact]
+    public async Task PreviewReportsCompletedCopyAsSucceededWhenLaterProcessorFails()
+    {
+        CompositionRunRequest original = CreateExternalProcessorRequest();
+        CompositionPlan originalPlan = original.CompiledComposition.Plan;
+        CompositionPlan plan = new(
+            originalPlan.OutputInitialization,
+            originalPlan.AddressSpaces,
+            [
+                CompositionOperation.CopyRange(
+                    "copy-before", 0, "external-input", new ByteRange(0, 1),
+                    "output-image", new ByteRange(0, 1), OverlapPolicy.Reject, "Copy before the processor."),
+                .. originalPlan.OrderedOperations,
+                CompositionOperation.CopyRange(
+                    "copy-after", 20, "external-input", new ByteRange(0, 1),
+                    "output-image", new ByteRange(2, 1), OverlapPolicy.Reject, "Copy after the processor."),
+            ]);
+        CompositionRunRequest request = new(
+            original.RunId,
+            CompiledComposition.CreateV2RuntimeExecutable(plan, original.CompiledComposition.V2Details),
+            original.ArtifactBindings.Values,
+            original.OutputFileName);
+        FakeExternalProcessor processor = new(processorRequest =>
+        {
+            Assert.Equal([0xA5, 0, 0, 0], processorRequest.InputBytes.ToArray());
+            return ExternalProcessorResult.Failed(
+                [new CompositionIssue("external-tool.process.failed", "Synthetic processor failure.", "run-crc")],
+                [new ExternalProcessInvocation("C:\\tools\\Combiner.exe", "C:\\staging\\run-external.run-crc", ["CRC_Enable"])]);
+        });
+        CompositionRunService service = new(
+            new FakeArtifactReader(new Dictionary<string, byte[]>
+            {
+                ["external-input-artifact"] = [0xA5],
+            }),
+            new FakeClock([FirstTimestamp, SecondTimestamp]),
+            null,
+            processor);
+
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
+
+        Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
+        Assert.Equal("external-tool.process.failed", Assert.Single(result.Report.Issues).Code);
+        Assert.Equal(1, processor.CallCount);
+        Assert.Equal(OperationRunStatus.Failed, result.Report.Operations[1].Status);
+        Assert.Equal(OperationRunStatus.Skipped, result.Report.Operations[2].Status);
+        Assert.Equal(OperationRunStatus.Succeeded, result.Report.Operations[0].Status);
+    }
+
     /// <summary>Verifies external processor failures are returned as structured run issues.</summary>
     [Fact]
     public async Task PreviewPropagatesExternalProcessorFailure()

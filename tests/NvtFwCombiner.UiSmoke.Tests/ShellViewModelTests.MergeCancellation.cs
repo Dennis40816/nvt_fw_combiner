@@ -168,10 +168,10 @@ public sealed partial class FirmwareInspectionSlotTests
                     progress);
             }
 
-            using CancellationTokenRegistration registration = cancellationToken.Register(
-                () => Volatile.Write(ref _observedCancellation, 1));
             _ = Entered.TrySetResult();
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            await CancellationProbe.WaitForCancellationAsync(
+                () => Volatile.Write(ref _observedCancellation, 1),
+                cancellationToken);
             throw new InvalidOperationException(
                 "An infinite inspection delay completed without cancellation.");
         }

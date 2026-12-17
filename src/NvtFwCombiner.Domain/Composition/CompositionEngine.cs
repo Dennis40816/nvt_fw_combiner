@@ -51,7 +51,8 @@ public static partial class CompositionEngine
                     .ConfigureAwait(false);
                 if (externalFailure is not null)
                 {
-                    return PrependIssues(externalFailure, issues);
+                    return CompositionExecutionResult.Failed([.. issues, .. externalFailure.Issues],
+                        mutations.Select(static mutation => mutation.OperationId));
                 }
             }
             else
@@ -66,7 +67,8 @@ public static partial class CompositionEngine
                     issues.Add(hostIssue);
                     if (hostIssue.Severity == CompositionIssueSeverity.Error)
                     {
-                        return CompositionExecutionResult.Failed(issues);
+                        return CompositionExecutionResult.Failed(issues,
+                            mutations.Select(static mutation => mutation.OperationId));
                     }
                 }
             }
