@@ -19,7 +19,7 @@ public sealed class Nt51925CanonicalGoldenTests
     // This scoped inventory keeps the private-only subtree out of the shared mirror inventory.
     internal static string CaseRoot => Path.Combine(CanonicalGoldenTestData.Root, "NT51925");
 
-    /// <summary>FW2 Standard Merge equals every byte and the SHA-256 of the independent owner output.</summary>
+    /// <summary>FW2 Standard Merge matches the complete independent output after the item 45 blank-fill mapping.</summary>
     [Fact]
     public async Task Fw200StandardMergeMatchesTheCompleteOwnerOutput()
     {
@@ -165,6 +165,7 @@ public sealed class Nt51925CanonicalGoldenTests
             return;
         }
 
+        actual = StandardMergeTestSupport.PreviousBlankFill("NT51925", actual);
         Assert.Equal(expected, actual);
         Assert.Equal(CanonicalSha256.Compute(expected), CanonicalSha256.Compute(actual));
     }

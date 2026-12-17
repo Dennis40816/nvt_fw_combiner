@@ -45,7 +45,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         CompositionPlan plan = accepted.ExactCapability!.CompiledComposition.Plan;
         Assert.Equal(expectedMapId, accepted.ExactCapability.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
         Assert.Equal(ImageInitializationKind.Blank, plan.OutputInitialization.Kind);
-        Assert.Equal((byte)0, plan.OutputInitialization.FillByte);
+        Assert.Equal((byte)0xFF, plan.OutputInitialization.FillByte);
         Assert.Equal([new ByteRange(0, 0x30000), new ByteRange(0x3E000, 0x2000)],
             plan.OrderedOperations.SelectMany(static operation => operation.DeclaredWriteRanges));
         Assert.All(plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
@@ -57,7 +57,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         byte[] actual = AssertCommitted(result, workspace, checked((int)map.CapacityBytes));
         AssertRangeEqual(tp, actual, tpRange);
         AssertRangeEqual(dp, actual, dpRange);
-        AssertOutsideRangesEqual(dp, actual, [tpRange, dpRange]);
+        Assert.All(actual[0x30000..0x3E000], static value => Assert.Equal((byte)0xFF, value));
         Assert.Equal(tp, ReadBytes(paths["tp-input"]));
         Assert.Equal(dp, ReadBytes(paths["dp-input"]));
     }

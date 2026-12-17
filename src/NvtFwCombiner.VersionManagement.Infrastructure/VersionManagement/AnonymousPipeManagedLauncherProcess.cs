@@ -1,3 +1,4 @@
+using ManagedProcessLifetimeLease = Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Pipes;
@@ -93,9 +94,10 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(statePath);
         cancellationToken.ThrowIfCancellationRequested();
-        return ValueTask.FromResult(ManagedProcessLifetimeLease.GetStatus(
+        return ValueTask.FromResult((ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(
+            InheritedManagedProcessLifetime.Protocol,
             statePath,
-            kind));
+            (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)kind));
     }
 
     public async ValueTask<LauncherProcessStartResult> StartUntilReadyAsync(
@@ -138,8 +140,9 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
                 return Failure(LauncherProcessStartOutcome.StartFailed);
             }
             lifetime = ManagedProcessLifetimeLease.TryAcquire(
+                InheritedManagedProcessLifetime.Protocol,
                 statePath,
-                ManagedProcessLifetimeKind.Launcher);
+                Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind.Launcher);
             _afterLifetimeAcquisition?.Invoke();
             if (lifetime is null)
             {
@@ -163,12 +166,12 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
             startInfo.Environment[ExpectedReadyEnvironment] = expected;
             lifetime.ApplyInheritedContext(startInfo);
             _ = startInfo.Environment.Remove(
-                InheritedManagedBootstrapIdentityContext.EnvironmentName);
+                InheritedManagedProcessLifetime.BootstrapIdentityEnvironment);
             if (_inheritedBootstrapIdentity is not null)
             {
-                InheritedManagedBootstrapIdentityContext.Apply(
+                CoreExperienceTranslation.BootstrapIdentityContext.Apply(
                     startInfo,
-                    _inheritedBootstrapIdentity);
+                    CoreExperienceTranslation.ToCore(_inheritedBootstrapIdentity));
             }
             try
             {
@@ -179,7 +182,7 @@ internal sealed class AnonymousPipeManagedLauncherProcess : IManagedLauncherProc
                             ReadyPipeHandleEnvironment,
                             pipe.GetClientHandleAsString()),
                         new ProcessInheritedHandle(
-                            ManagedProcessLifetimeLease.HandleEnvironment,
+                            InheritedManagedProcessLifetime.HandleEnvironment,
                             lifetime.InheritedHandleValue),
                     ],
                     () =>

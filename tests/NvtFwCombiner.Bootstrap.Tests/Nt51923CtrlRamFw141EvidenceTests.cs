@@ -81,7 +81,8 @@ public sealed class Nt51923CtrlRamFw141EvidenceTests
             Assert.Equal("nt51923-standard-merge-gen-flash", ReadProfileId(standardMergeReport.RootElement));
         }
 
-        Assert.Equal(ownerCase.Expected.Bytes, File.ReadAllBytes(referencePath));
+        Assert.Equal(ownerCase.Expected.Bytes, StandardMergeTestSupport.PreviousBlankFill("NT51923", File.ReadAllBytes(referencePath)));
+        File.WriteAllBytes(referencePath, ownerCase.Expected.Bytes);
         IReadOnlyDictionary<string, string> slots = CreateSlotPaths(ownerCase, referencePath);
         string v2OutputPath = workspace.PathFor("v2-output.bin");
         CompositionRunResult v2 = await CtrlRamReplaceTestSupport.RunAsync(BootstrapTestHost.Canonical,

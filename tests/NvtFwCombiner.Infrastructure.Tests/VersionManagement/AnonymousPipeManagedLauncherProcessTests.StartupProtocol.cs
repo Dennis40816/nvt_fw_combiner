@@ -112,11 +112,11 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
         startInfo.ArgumentList.Add(statePath);
         foreach (string key in new[]
         {
-            ManagedProcessLifetimeLease.ContextEnvironment,
-            ManagedProcessLifetimeLease.HandleEnvironment,
-            ManagedProcessLifetimeLease.JobEnvironment,
-            ManagedProcessLifetimeLease.StatePathEnvironment,
-            ManagedProcessLifetimeLease.KindEnvironment,
+            InheritedManagedProcessLifetime.ContextEnvironment,
+            InheritedManagedProcessLifetime.HandleEnvironment,
+            InheritedManagedProcessLifetime.JobEnvironment,
+            InheritedManagedProcessLifetime.StatePathEnvironment,
+            InheritedManagedProcessLifetime.KindEnvironment,
             BootstrapStartGate.ContextEnvironment,
             BootstrapStartGate.HandleEnvironment,
             AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment,
@@ -223,29 +223,6 @@ public sealed partial class AnonymousPipeManagedLauncherProcessTests
             pipe.WriteByte(1);
             pipe.Flush();
         });
-    }
-
-    /// <summary>Once timeout aborts Pending, a late start worker can never write START.</summary>
-    [Fact]
-    public void BootstrapStartAuthorizationCannotAuthorizeAfterAbort()
-    {
-        using var authorization = new BootstrapStartAuthorization();
-
-        Assert.True(authorization.TryAbort());
-        Assert.False(authorization.TryAuthorize());
-    }
-
-    /// <summary>Concurrent worker completion and timeout produce one terminal gate decision.</summary>
-    [Fact]
-    public async Task BootstrapStartAuthorizationRaceHasExactlyOneWinner()
-    {
-        using var authorization = new BootstrapStartAuthorization();
-        Task<bool> authorize = Task.Run(authorization.TryAuthorize);
-        Task<bool> abort = Task.Run(authorization.TryAbort);
-
-        bool[] results = await Task.WhenAll(authorize, abort);
-
-        _ = Assert.Single(results, static value => value);
     }
 
     /// <summary>A competing exact-path writer prevents nested READY from observing two journal generations.</summary>

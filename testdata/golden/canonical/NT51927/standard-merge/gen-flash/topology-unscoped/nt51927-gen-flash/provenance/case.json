@@ -13,7 +13,7 @@
     ]
   },
   "sourceClassification": "private-owner-approved-golden",
-  "ownerApproval": "Repository owner requested gen_flash_bin_v2 test BIN files be tracked as golden fixtures on 2026-06-30.",
+  "ownerApproval": "Repository owner requested gen_flash_bin_v2 test BIN files be tracked as golden fixtures on 2026-06-30. Item 45 (blank fill 0x00 to 0xFF for all ICs) was decided by the owner on 2026-12-09 12:30 and included in 1.3.0 by the owner on 2026-12-15 14:25. The derived expected output was verified by PC-Commander under the owner's 2026-12-15 11:44 delegation for nvt-testdata.",
   "profileId": "nt51927-standard-merge-gen-flash",
   "artifacts": [
     {
@@ -45,12 +45,27 @@
       "role": "expected",
       "path": "NT51927/standard-merge/gen-flash/topology-unscoped/nt51927-gen-flash/expected/nt51927-expected-output.bin",
       "size": 262144,
-      "sha256": "8e0d362b74ba65dfd8eb2d33a8ae6c1359b99ce2994d64d878bfdb393855cf80",
+      "sha256": "55e8f5ba3dc728954506160d52490f0d446cd4b99357da53fd41e76c3405669d",
       "legacyPaths": [
         "testdata/golden/standard-merge-gen-flash/expected/51927/flash.bin"
       ],
-      "sourcePath": "testdata/reference/FlashCodeGenerator/gen_flash_bin_v2/test/Expected/NT51927_FlashCode_TM_1025_TE103UVKS01_D54T02_20251023.bin",
-      "sourceBlobSha": "47fdc6e3fb1cd9e71cad0911a62d207cc85e6b46"
+      "derivation": {
+        "decision": "Item 45, owner-approved for 1.3.0: Standard Merge blank fill changes from 0x00 to 0xFF for all ICs.",
+        "method": "Derived independently from the previous golden: assert every byte in the declared output-image ranges is 0x00, set exactly those bytes to 0xFF, and preserve every other byte. This is not a new capture from an external tool.",
+        "previousGolden": {
+          "sha256": "8e0d362b74ba65dfd8eb2d33a8ae6c1359b99ce2994d64d878bfdb393855cf80",
+          "size": 262144,
+          "sourcePath": "testdata/reference/FlashCodeGenerator/gen_flash_bin_v2/test/Expected/NT51927_FlashCode_TM_1025_TE103UVKS01_D54T02_20251023.bin",
+          "sourceBlobSha": "47fdc6e3fb1cd9e71cad0911a62d207cc85e6b46"
+        },
+        "addressSpace": "output-image",
+        "ranges": [
+          {
+            "start": "0x35000",
+            "endExclusive": "0x3C000"
+          }
+        ]
+      }
     }
   ]
 }

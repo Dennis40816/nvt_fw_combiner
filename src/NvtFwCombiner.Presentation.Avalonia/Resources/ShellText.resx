@@ -2918,10 +2918,10 @@ Trailing {2} will be ignored.</value>
     <value>No global scripts.</value>
   </data>
   <data name="ScriptExecutionDisabled" xml:space="preserve">
-    <value>Scripts do not run yet.</value>
+    <value>Global scripts run only from Customized Merge Build, after consent for each Build.</value>
   </data>
   <data name="ScriptExplanation" xml:space="preserve">
-    <value>Run in this order after every custom rule. Built-in rules never run them.</value>
+    <value>Run in this order after Customized Merge mappings. Each Build requires consent.</value>
   </data>
   <data name="ScriptFailureDuplicateScript" xml:space="preserve">
     <value>The script is already in this list.</value>
@@ -3919,6 +3919,13 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="AbPrimaryAction" xml:space="preserve"><value>Check that you selected the right TP BIN, or generate this file again.</value></data>
   <data name="AbPrimaryVersionMark" xml:space="preserve"><value>0x{0:X}  FW version {1:X2}</value></data>
   <data name="AbPrimaryComplementMark" xml:space="preserve"><value>0x{0:X}  Complement {1:X2}, should be {2:X2}</value></data>
+  <data name="ScriptConsentWarning" xml:space="preserve"><value>These scripts run after Customized Merge mappings. Scripts can access other files, the network and processes. Approve only source you trust. Consent applies to this Build only.</value></data>
+  <data name="ScriptConsentSummary" xml:space="preserve"><value>Allow {0} global script(s) to run for this Build (they can access files and the network)</value></data>
+  <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length</value></data>
+  <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published. Start a new Build and confirm the length change to publish the script output.</value></data>
+  <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>Global scripts changed the output length from {0} bytes (mapping output) to {1} bytes. Confirm to publish this output, or cancel to publish nothing.</value></data>
+  <data name="ScriptRunRefused" xml:space="preserve"><value>Global scripts did not complete</value></data>
+  <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>No output was published. Check the scripts and interpreter settings, then start a new Build and confirm the current versions.</value></data>
   <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
   <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
   <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>

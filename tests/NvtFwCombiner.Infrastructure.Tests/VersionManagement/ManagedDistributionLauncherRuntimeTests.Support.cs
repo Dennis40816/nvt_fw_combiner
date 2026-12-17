@@ -41,22 +41,6 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         return Assert.IsType<IManagedDistributionPayloadCapture>(captured.Capture, exactMatch: false);
     }
 
-    private static ManagedDistributionPayloadIdentity PayloadIdentity(
-        string bootstrapFileName = "NvtFwCombiner.Bootstrap.exe")
-    {
-        return new(
-            ManagedAppVersion.Parse("1.0.4"),
-            new string('c', 40),
-            "distribution-launcher"u8.Length,
-            Hash("distribution-launcher"u8),
-            512,
-            HashA,
-            new ManagedImmutableBootstrapIdentity(
-                bootstrapFileName,
-                "immutable-bootstrap"u8.Length,
-                Hash("immutable-bootstrap"u8)));
-    }
-
     private static byte[] PayloadDescriptor(byte[] bootstrap)
     {
         return PayloadDescriptor(bootstrap.LongLength, Hash(bootstrap));

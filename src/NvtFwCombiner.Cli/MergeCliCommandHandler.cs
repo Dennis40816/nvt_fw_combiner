@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 using static NvtFwCombiner.Cli.CliApplication;
 
@@ -6,8 +7,12 @@ namespace NvtFwCombiner.Cli;
 
 internal static partial class MergeCliCommandHandler
 {
+    internal const string AllowGlobalScriptsOption = "--allow-global-scripts";
+    internal const string AllowScriptLengthChangeOption = "--allow-script-length-change";
+
     internal static async Task<int> RunAsync(
         CliCompositionServices services,
+        IUserScriptRunPreparation scriptPreparation,
         string[] args,
         TextWriter output,
         TextWriter error,
@@ -15,7 +20,8 @@ internal static partial class MergeCliCommandHandler
     {
         ArgumentNullException.ThrowIfNull(services);
         (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
-            ExperienceIds.GeneralMerge, args, ["--size", "--fill"], ["--mapping"], [],
+            ExperienceIds.GeneralMerge, args, ["--size", "--fill"], ["--mapping"],
+            args.FirstOrDefault() == "build" ? [AllowGlobalScriptsOption, AllowScriptLengthChangeOption] : [],
             output, error).ConfigureAwait(false);
         if (options is null)
         {
@@ -35,15 +41,42 @@ internal static partial class MergeCliCommandHandler
 
         return !TryCreateGeneralMergeDraft(options, error, out GeneralMergeDraftState? draft)
             ? UsageError
-            : await ExecuteDraftAsync(services, icId, draft, options, args[0] == "build", rulePath: null,
+            : await ExecuteDraftAsync(services, scriptPreparation, icId, draft, options, args[0] == "build", rulePath: null,
                 output, error, cancellationToken).ConfigureAwait(false);
     }
 
     internal static async Task<int> ExecuteDraftAsync(
-        CliCompositionServices services, string icId, GeneralMergeDraftState draft,
+        CliCompositionServices services, IUserScriptRunPreparation scriptPreparation, string icId,
+        GeneralMergeDraftState draft,
         ParsedCliOptions options, bool build, string? rulePath,
         TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
+        UserScriptRunPreparationRequest? scripts = null;
+        if (build)
+        {
+            UserScriptRunPreparationResult preparation = await scriptPreparation.PrepareRunAsync(new(), cancellationToken)
+                .ConfigureAwait(false);
+            if (preparation is UserScriptRunPreparationResult.Refused refused)
+            {
+                await CliCompositionRunSupport.PrintIssuesAsync(error, [new CompositionIssue(
+                    "composition.script.preparation-required", $"Global script preparation failed: {refused.Failure}.")])
+                    .ConfigureAwait(false);
+                return CompositionFailed;
+            }
+            if (preparation is UserScriptRunPreparationResult.ConfirmationRequired confirmation)
+            {
+                if (!options.Flags.Contains(AllowGlobalScriptsOption))
+                {
+                    await CliCompositionRunSupport.PrintIssuesAsync(error,
+                        [.. confirmation.Confirmation.Confirmations.Select(item => new CompositionIssue(item.Code,
+                            $"Global script '{item.Subject}' (SHA-256 {item.Sha256}) requires {AllowGlobalScriptsOption} for this invocation."))])
+                        .ConfigureAwait(false);
+                    return CompositionFailed;
+                }
+                scripts = new(confirmation.Preparation.Revision,
+                    confirmation.Preparation.Globals.Select(static step => step.Script.Sha256));
+            }
+        }
         CliOutputTarget outputTarget = CliCompositionRunSupport.ResolveOutputTarget(
             options.Values.GetValueOrDefault("--output"), GeneralMergeAuthoringUseCase.GetDefaultOutputFileName(icId));
         List<ProtectedPathGuard.ProtectedPath> protectedPaths =
@@ -93,6 +126,6 @@ internal static partial class MergeCliCommandHandler
             ? UsageError
             : await CliCompositionRunSupport.ExecuteAsync(services, prepared.AcceptedSession!,
             options, build, outputTarget, bundle, bindings: null,
-            output, error, cancellationToken).ConfigureAwait(false);
+            output, error, cancellationToken, scripts: scripts).ConfigureAwait(false);
     }
 }

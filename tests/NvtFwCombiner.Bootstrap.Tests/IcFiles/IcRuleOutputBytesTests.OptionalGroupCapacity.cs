@@ -40,7 +40,7 @@ public sealed partial class IcRuleOutputBytesTests
 
         Assert.Equal("nt51928-standard-merge-256k", candidate.Composition.V2Details.Provenance.PhysicalContext.MapId);
         Assert.Equal(0x40000, actual.Length);
-        Assert.StartsWith("6de4aba047e5fa96", Hash(actual), StringComparison.Ordinal);
+        Assert.StartsWith("6de4aba047e5fa96", Hash(StandardMergeTestSupport.PreviousBlankFill("NT51928", actual)), StringComparison.Ordinal);
         Assert.Equal(shortOutput, actual);
     }
 

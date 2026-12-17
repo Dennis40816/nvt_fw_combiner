@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 using static NvtFwCombiner.Cli.CliApplication;
 
@@ -53,7 +54,7 @@ internal static class CliCompositionRunSupport
         ParsedCliOptions options, bool build, CliOutputTarget target, CompositionOutputBundleIntent? bundle,
         IReadOnlyList<InputArtifactBinding>? bindings, TextWriter output, TextWriter error,
         CancellationToken cancellationToken, CapabilityActionReadinessSnapshot? readiness = null,
-        string? additionalPath = null)
+        string? additionalPath = null, UserScriptRunPreparationRequest? scripts = null)
     {
         bool replace = session.WorkflowId == ExperienceIds.CtrlRamReplace;
         bool looseBuild = build && bundle is null;
@@ -69,7 +70,12 @@ internal static class CliCompositionRunSupport
             additionalDeliveryOutputPathUsesAutomaticName: additionalPath is not null,
             automaticOutputDirectory: looseBuild && !explicitOutput && !automaticPair ? target.OutputDirectory : null,
             reportPath: build && !replace ? reportPath : null,
-            actionReadiness: readiness, outputBundle: bundle);
+            actionReadiness: readiness, outputBundle: bundle,
+            allowedScriptHashes: scripts?.AllowedScriptHashes, userScriptSettingsRevision: scripts?.ExpectedRevision)
+        {
+            ConfirmScriptOutputLengthAsync = scripts is not null && options.Flags.Contains(MergeCliCommandHandler.AllowScriptLengthChangeOption)
+                ? static (_, _, _) => ValueTask.FromResult(true) : null,
+        };
         CompositionRunResult result;
         try
         {

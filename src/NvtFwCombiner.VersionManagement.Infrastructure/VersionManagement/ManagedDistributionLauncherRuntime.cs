@@ -60,69 +60,16 @@ public sealed class FileSystemManagedInstallationRootProbe : IManagedInstallatio
 {
     internal const string TransactionMarkerSuffix = ".managed-setup-transaction.v1.json";
     internal const string StagingContainerSuffix = ".managed-setup-staging";
-    private readonly Func<string, ManagedInstallationRootObservation> _observe;
-
-    /// <summary>Creates the production bounded local filesystem probe.</summary>
-    public FileSystemManagedInstallationRootProbe()
-        : this(ObserveCore)
-    {
-    }
-
-    internal FileSystemManagedInstallationRootProbe(
-        Func<string, ManagedInstallationRootObservation> observe)
-    {
-        _observe = observe ?? throw new ArgumentNullException(nameof(observe));
-    }
+    private readonly Nvt.Core.Launcher.Recovery.FileSystemManagedInstallationRootProbe _probe = new();
 
     /// <inheritdoc />
     public async ValueTask<ManagedInstallationRootObservation> ObserveAsync(
         string managedRoot,
         CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        Task<ManagedInstallationRootObservation> observation = Task.Factory.StartNew(
-            () => _observe(managedRoot),
-            CancellationToken.None,
-            TaskCreationOptions.DenyChildAttach,
-            TaskScheduler.Default);
-        return await observation.WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    private static ManagedInstallationRootObservation ObserveCore(string managedRoot)
-    {
-        ManagedInstallationRootStatus admission = AdmitRoot(managedRoot, out string root);
-        if (admission != ManagedInstallationRootStatus.Absent)
-        {
-            return new(admission);
-        }
-
-        try
-        {
-            FileSystemEntryState marker = ObserveExactEntry(GetTransactionMarkerPath(root));
-            FileSystemEntryState staging = ObserveExactEntry(GetStagingContainerPath(root));
-            if (marker != FileSystemEntryState.Absent || staging != FileSystemEntryState.Absent)
-            {
-                return new(ManagedInstallationRootStatus.Residue);
-            }
-
-            FileSystemEntryState destination = ObserveExactEntry(root);
-            return new(destination switch
-            {
-                FileSystemEntryState.Absent => ManagedInstallationRootStatus.Absent,
-                FileSystemEntryState.Directory => ManagedInstallationRootStatus.Present,
-                FileSystemEntryState.File or FileSystemEntryState.Unsafe =>
-                    ManagedInstallationRootStatus.InvalidDestination,
-                _ => throw new InvalidOperationException("Undefined filesystem entry state."),
-            });
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return new(ManagedInstallationRootStatus.PermissionDenied);
-        }
-        catch (Exception exception) when (exception is IOException or NotSupportedException)
-        {
-            return new(ManagedInstallationRootStatus.Unavailable);
-        }
+        Nvt.Core.Launcher.Setup.ManagedInstallationRootObservation result = await _probe.ObserveAsync(
+            managedRoot, cancellationToken).ConfigureAwait(false);
+        return new((ManagedInstallationRootStatus)result.Status);
     }
 
     internal static string GetTransactionMarkerPath(string managedRoot)
@@ -201,37 +148,9 @@ public sealed class FileSystemManagedInstallationRootProbe : IManagedInstallatio
         }
     }
 
-    private static FileSystemEntryState ObserveExactEntry(string path)
-    {
-        try
-        {
-            FileAttributes attributes = File.GetAttributes(path);
-            return (attributes & FileAttributes.ReparsePoint) != 0
-                ? FileSystemEntryState.Unsafe
-                : (attributes & FileAttributes.Directory) != 0
-                    ? FileSystemEntryState.Directory
-                    : FileSystemEntryState.File;
-        }
-        catch (FileNotFoundException)
-        {
-            return FileSystemEntryState.Absent;
-        }
-        catch (DirectoryNotFoundException)
-        {
-            return FileSystemEntryState.Absent;
-        }
-    }
-
     private static string NormalizeRoot(string managedRoot)
     {
         return Path.TrimEndingDirectorySeparator(Path.GetFullPath(managedRoot));
     }
 
-    private enum FileSystemEntryState
-    {
-        Absent,
-        File,
-        Directory,
-        Unsafe,
-    }
 }

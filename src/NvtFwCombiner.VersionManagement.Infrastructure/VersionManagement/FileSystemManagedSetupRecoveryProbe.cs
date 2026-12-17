@@ -1,4 +1,4 @@
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Recovery;
 using CoreProbe = Nvt.Core.Launcher.Recovery.FileSystemManagedSetupRecoveryProbe;
 using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation;
 
@@ -14,6 +14,6 @@ public sealed class FileSystemManagedSetupRecoveryProbe : IManagedSetupRecoveryP
     public async ValueTask<ManagedSetupRecoveryFact> ObserveAsync(
         string managedRoot, string statePathIdentity, CancellationToken cancellationToken)
     {
-        return ToNfc(await _probe.ObserveAsync(managedRoot, statePathIdentity, cancellationToken).ConfigureAwait(false));
+        return await _probe.ObserveAsync(managedRoot, statePathIdentity, cancellationToken).ConfigureAwait(false);
     }
 }

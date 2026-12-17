@@ -1,3 +1,4 @@
+using Nvt.Core.Launcher.Recovery;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -178,7 +179,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                     .ExecuteAsync(
                         recovery,
                         recovery.Action,
-                        ManagedSetupRecoveryExecutionCoordinator.WriterLeaseTimeout,
+                        TimeSpan.FromSeconds(5),
                         _lifetime.Token);
                 if (result.Execution.Outcome == ManagedSetupRecoveryExecutionOutcome.Completed)
                 {

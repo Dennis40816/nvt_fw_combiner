@@ -73,7 +73,9 @@ public sealed class Nt51926CtrlRamFw200GoldenTests
         Assert.Equal("2.0.0", metadata.CommonFwVersion);
         Assert.Equal(expectedChipCount, metadata.ChipNumber);
         Assert.Equal(0x1309, metadata.ProjectId);
+        reference = StandardMergeTestSupport.PreviousBlankFill("NT51926", reference);
         Assert.Equal(ownerExpectedSha256, Hash(reference));
+        File.WriteAllBytes(referencePath, reference);
 
         var slotPaths = new Dictionary<string, string>(StringComparer.Ordinal)
         {

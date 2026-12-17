@@ -1,11 +1,9 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
-using Nvt.Core.Processes;
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
 internal enum BootstrapAdmissionInheritanceOutcome
@@ -114,71 +112,6 @@ internal sealed partial class BootstrapStartGate : IDisposable
     [LibraryImport("kernel32.dll", EntryPoint = "SetHandleInformation", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetHandleInformation(IntPtr handle, uint mask, uint flags);
-}
-
-/// <summary>Parent-owned one-use START authority. Pending may become Authorized or Aborted once.</summary>
-internal sealed class BootstrapStartAuthorization : IDisposable
-{
-    private readonly AnonymousPipeServerStream _pipe;
-    private int _state;
-
-    internal BootstrapStartAuthorization()
-    {
-        _pipe = new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.None);
-    }
-
-    internal string ClientHandle => _pipe.GetClientHandleAsString();
-
-    internal ProcessInheritedHandle InheritedHandle => ProcessInheritedHandle.Parse(
-        BootstrapStartGate.HandleEnvironment,
-        ClientHandle);
-
-    internal void ApplyInheritedContext(ProcessStartInfo startInfo)
-    {
-        startInfo.Environment[BootstrapStartGate.ContextEnvironment] = BootstrapStartGate.ContextVersion;
-        startInfo.Environment[BootstrapStartGate.HandleEnvironment] = ClientHandle;
-    }
-
-    internal bool TryAuthorize()
-    {
-        if (Interlocked.CompareExchange(ref _state, 1, 0) != 0)
-        {
-            return false;
-        }
-        try
-        {
-            byte[] message = "START\n"u8.ToArray();
-            _pipe.Write(message);
-            _pipe.Flush();
-            _pipe.Dispose();
-            return true;
-        }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException)
-        {
-            return false;
-        }
-    }
-
-    internal bool TryAbort()
-    {
-        if (Interlocked.CompareExchange(ref _state, 2, 0) != 0)
-        {
-            return false;
-        }
-        _pipe.Dispose();
-        return true;
-    }
-
-    internal void DisposeLocalClientHandle()
-    {
-        ManagedProcessTransport.DisposeLocalClientHandle(_pipe);
-    }
-
-    public void Dispose()
-    {
-        _ = TryAbort();
-        _pipe.Dispose();
-    }
 }
 
 internal sealed partial class BootstrapAdmissionSignal : IDisposable

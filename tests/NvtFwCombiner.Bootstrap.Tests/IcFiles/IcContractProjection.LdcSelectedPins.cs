@@ -30,6 +30,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [
             .. inputs,
             new("InputContract.Slots[0].LengthRequirement.$type", "CompiledExactResolvedMapCapacityInputLengthRequirement", "CompiledExactBytesInputLengthRequirement"),
+            ReplaceTpAccessReason,
             new("RegionAccessContract.ResolvedViews.Count", "5", "3"),
             new("RegionAccessContract.ResolvedViews[0].AddressSpaceId", "output-image", "dp-input"),
             new("RegionAccessContract.ResolvedViews[0].GoverningRegionChain.Count", "1", "2"),

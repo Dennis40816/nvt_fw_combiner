@@ -101,34 +101,6 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         Assert.Equal(ManagedInstallationRootStatus.InvalidDestination, fileDestination.Status);
     }
 
-    /// <summary>A blocked read-only filesystem observation cannot extend the caller's hard deadline.</summary>
-    [Fact]
-    public async Task RootProbeCallerCanAbandonBlockedReadOnlyObservation()
-    {
-        using var release = new ManualResetEventSlim(initialState: false);
-        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var probe = new FileSystemManagedInstallationRootProbe(_ =>
-        {
-            entered.SetResult();
-            release.Wait();
-            return new(ManagedInstallationRootStatus.Present);
-        });
-        using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
-        try
-        {
-            Task observation = probe.ObserveAsync(
-                Path.Combine(Path.GetTempPath(), "blocked-probe"),
-                deadline.Token).AsTask();
-            await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
-
-            _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await observation);
-        }
-        finally
-        {
-            release.Set();
-        }
-    }
-
     /// <summary>The healthy entry projects Bootstrap identity without touching either payload binary.</summary>
     [Fact]
     public async Task BootstrapIdentityProjectionUsesDescriptorOnly()

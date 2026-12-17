@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using R = Nvt.Core.Launcher.Repository;
 using Recovery = Nvt.Core.Launcher.Recovery;
 using S = Nvt.Core.Launcher.Setup;
+using T = Nvt.Core.Launcher.Transport;
 using A = NvtFwCombiner.Application.VersionManagement;
 using C = Nvt.Core.Launcher.Contracts;
 using M = Nvt.Core.Launcher.Activation;
@@ -18,6 +19,54 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 /// <summary>Retains NFC trust and persistence ports while supplying Core-typed dependencies.</summary>
 internal static class CoreExperienceDependencies
 {
+    internal static Recovery.FileSystemManagedSetupRecoveryExecution CreateRecoveryExecution(string statePath)
+    {
+        CoreExperienceTranslation translation = new();
+        return new(CreateRecoveryStateStore(new JsonVersionManagerStateStore(statePath), translation),
+            ".launcher-bootstrap.v1.json", new RecoveryLauncherStateStore(new JsonLauncherBootstrapStateStore(statePath), translation),
+            SetupLayout, CreateSeedStore, new PackagePolicy(), PackageLimits, new AdmissionCodec(translation));
+    }
+
+    internal static StateStore CreateRecoveryStateStore(JsonVersionManagerStateStore source, CoreExperienceTranslation translation)
+    {
+        string path = ((A.IManagedSetupRecoveryStateReader)source).StatePathIdentity;
+        return new(source, translation, path,
+            (timeout, token) => P.FileSystemVersionManagerWriteLease.TryAcquireAsync(path, timeout, token));
+    }
+
+    internal sealed class RecoveryRootProbe(A.IManagedInstallationRootProbe source) : S.IManagedInstallationRootProbe
+    {
+        public async ValueTask<S.ManagedInstallationRootObservation> ObserveAsync(string managedRoot, CancellationToken cancellationToken)
+        {
+            A.ManagedInstallationRootObservation result = await source.ObserveAsync(managedRoot, cancellationToken).ConfigureAwait(false);
+            return new((S.ManagedInstallationRootStatus)result.Status);
+        }
+    }
+
+    internal sealed class RecoveryLifetimeProbe(A.IManagedProcessLifetimeProbe source) : Recovery.IManagedProcessLifetimeProbe
+    {
+        public async ValueTask<Q.ManagedProcessLifetimeStatus> ObserveAsync(
+            string statePath, Q.ManagedProcessLifetimeKind kind, CancellationToken cancellationToken)
+        {
+            return (Q.ManagedProcessLifetimeStatus)await source.ObserveAsync(
+                statePath, (A.ManagedProcessLifetimeKind)kind, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    internal sealed class RecoveryLauncherStateStore(A.ILauncherBootstrapStateStore source, CoreExperienceTranslation translation)
+        : M.ILauncherBootstrapStateStore
+    {
+        public async ValueTask<M.LauncherBootstrapStateLoadResult> LoadAsync(CancellationToken cancellationToken)
+        {
+            return translation.ToCore(await source.LoadAsync(cancellationToken).ConfigureAwait(false));
+        }
+
+        public ValueTask<M.LauncherBootstrapStateSaveResult> TrySaveAsync(M.LauncherBootstrapState state, CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException("Recovery only reads launcher state.");
+        }
+    }
+
     internal sealed class PackagePolicy : C.IProductPackagePolicy
     {
         public bool IsSafeRelativePayloadPath(string path)
@@ -98,11 +147,39 @@ internal static class CoreExperienceDependencies
         }
     }
 
-    internal sealed class StateStore(
-        A.IVersionManagerStateStore source, CoreExperienceTranslation translation,
-        Func<TimeSpan, CancellationToken, ValueTask<P.VersionManagerWriteLeaseResult>> acquireWriter)
-        : P.IVersionManagerStateStore
+    internal sealed class BootstrapLaunch(T.IImmutableBootstrapLaunch source) : A.IImmutableBootstrapLaunch
     {
+        public async ValueTask<A.ImmutableBootstrapAdmissionResult> WaitForAdmissionAsync(
+            A.ImmutableBootstrapWaitBudget budget, CancellationToken cancellationToken)
+        {
+            T.ImmutableBootstrapAdmissionResult result = await source.WaitForAdmissionAsync(
+                new(budget.RemainingOperation, budget.RemainingTotal), cancellationToken).ConfigureAwait(false);
+            return new((A.ImmutableBootstrapAdmissionOutcome)result.Outcome, result.ExitCode,
+                (A.ImmutableBootstrapExitIssue)result.ExitIssue);
+        }
+
+        public async ValueTask<A.ImmutableBootstrapCompletionResult> WaitForCompletionAsync(
+            A.ImmutableBootstrapWaitBudget budget, CancellationToken cancellationToken)
+        {
+            T.ImmutableBootstrapCompletionResult result = await source.WaitForCompletionAsync(
+                new(budget.RemainingOperation, budget.RemainingTotal), cancellationToken).ConfigureAwait(false);
+            return new((A.ImmutableBootstrapCompletionOutcome)result.Outcome, result.ExitCode,
+                (A.ImmutableBootstrapExitIssue)result.ExitIssue);
+        }
+
+        public void Dispose()
+        {
+            source.Dispose();
+        }
+    }
+
+    internal sealed class StateStore(
+        A.IVersionManagerStateStore source, CoreExperienceTranslation translation, string statePath,
+        Func<TimeSpan, CancellationToken, ValueTask<P.VersionManagerWriteLeaseResult>> acquireWriter)
+        : Recovery.IManagedSetupRecoveryStateStore
+    {
+        public string StatePathIdentity => statePath;
+
         public ValueTask<P.VersionManagerWriteLeaseResult> TryAcquireWriteLeaseAsync(
             TimeSpan waitTimeout, CancellationToken cancellationToken)
         {
@@ -235,7 +312,7 @@ internal static class CoreExperienceDependencies
 
     internal static P.IVersionManagerStateStore CreateSeedStore(string path)
     {
-        return new StateStore(new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true), new CoreExperienceTranslation(),
+        return new StateStore(new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true), new CoreExperienceTranslation(), path,
             (timeout, token) => P.FileSystemVersionManagerWriteLease.TryAcquireAsync(path, timeout, token));
     }
 

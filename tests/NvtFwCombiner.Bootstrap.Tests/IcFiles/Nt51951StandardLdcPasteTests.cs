@@ -72,8 +72,10 @@ public sealed class Nt51951StandardLdcPasteTests(IcRuleComparisonProducts produc
         Assert.Equal(inputs["dp-input"].AsSpan(0x5E000).ToArray(), after.OutputBytes.Span[0x5E000..].ToArray());
         IReadOnlyList<ByteRange> expectedChanges = ByteDiff.FindChangedRanges(baselineExpected, expected);
         Assert.Equal(expectedChanges, ByteDiff.FindChangedRanges(before.OutputBytes.Span, after.OutputBytes.Span));
-        Assert.Equal(count == 1 ? 3 : 2, selected.Composition.Plan.OrderedOperations.Count);
-        Assert.DoesNotContain(selected.Composition.Plan.OrderedOperations[0].ExclusiveMergeSlots, static slot => slot.SlotId == "ldc-input");
+        // Owner decision 2026-12-15: DP base copy, TP replace, then only the primary LDC windows replace on top.
+        Assert.Equal(count == 1 ? 4 : 3, selected.Composition.Plan.OrderedOperations.Count);
+        Assert.Equal(["copy-dp-container", "overlay-tp"], selected.Composition.Plan.OrderedOperations.Take(2).Select(static operation => operation.OperationId));
+        Assert.DoesNotContain(selected.Composition.Plan.OrderedOperations.Take(2), static operation => operation.SourceSpaceId == "ldc-input");
         output.WriteLine($"LDC evidence | source={label} | capacity=0x{capacity:X} | count={count} | before={CanonicalSha256.Compute(before.OutputBytes.Span)} | after={CanonicalSha256.Compute(after.OutputBytes.Span)} | changed={string.Join(", ", expectedChanges.Select(static range => $"[0x{range.Start:X}, 0x{range.EndExclusive:X})"))} | bytes={expectedChanges.Sum(static range => range.Length)}");
     }
 
@@ -101,15 +103,16 @@ public sealed class Nt51951StandardLdcPasteTests(IcRuleComparisonProducts produc
     }
 
     /// <summary>
-    /// 256k keeps the 1.2.1 whole-file LDC overlay: no TP IC count gate, output extends to the LDC length,
+    /// 256k keeps the 1.2.1 whole-file LDC exclusive step: no TP IC count gate, output extends to the LDC length,
     /// and every byte equals the independent exclusive-merge oracle. Without LDC the output stays DP plus TP.
     /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Map256kKeepsTheWholeFileLdcOverlay(bool readableTpCount)
+    public void Map256kKeepsTheWholeFileLdcExclusiveMerge(bool readableTpCount)
     {
         Dictionary<string, byte[]> inputs = Inputs(0x40000, 1);
+        inputs["dp-input"].AsSpan(0xA000, 0x2D000).Fill(0xFF);
         if (!readableTpCount)
         {
             inputs["tp-input"].AsSpan(0x36FFC, 4).Clear();
@@ -148,7 +151,7 @@ public sealed class Nt51951StandardLdcPasteTests(IcRuleComparisonProducts produc
         Assert.Equal(CompositionOperationKind.ExclusiveMerge, overlay.Kind);
         Assert.Equal(new ByteRange(0, 0x5D000), Assert.Single(overlay.ExclusiveMergeSlots,
             static slot => slot.SlotId == "ldc-input").SourceWindow);
-        output.WriteLine($"LDC evidence | source=synthetic | capacity=0x40000 | whole-file overlay | before={CanonicalSha256.Compute(before.OutputBytes.Span)} | after={CanonicalSha256.Compute(after.OutputBytes.Span)}");
+        output.WriteLine($"LDC evidence | source=synthetic | capacity=0x40000 | whole-file exclusive | before={CanonicalSha256.Compute(before.OutputBytes.Span)} | after={CanonicalSha256.Compute(after.OutputBytes.Span)}");
     }
 
     /// <summary>The preservation owner accepts optional bounded copies and rejects an unguarded or preserved-byte writer.</summary>
@@ -166,10 +169,10 @@ public sealed class Nt51951StandardLdcPasteTests(IcRuleComparisonProducts produc
         IcLayout layout = ic.Layouts[link.LayoutId];
         IcRule rule = catalog.Rules[binding.RuleId];
         IcRulePlan plan = rule.Plans[link.PlanId];
-        IcStep copy = plan.Steps[1];
+        IcStep copy = plan.Steps[2];
         if (fault == "missing-present")
         {
-            plan = plan with { Steps = plan.Steps.SetItem(1, copy with { When = new IcWhen([copy.When.Conditions[1]]) }) };
+            plan = plan with { Steps = plan.Steps.SetItem(2, copy with { When = new IcWhen([copy.When.Conditions[1]]) }) };
             rule = rule with { Plans = rule.Plans.SetItem(plan.Id, plan) };
         }
         if (fault == "preserved-byte")
@@ -201,7 +204,6 @@ public sealed class Nt51951StandardLdcPasteTests(IcRuleComparisonProducts produc
     {
         byte[] dp = new byte[capacity];
         Array.Fill(dp, (byte)0x11);
-        dp.AsSpan(0xA000, 0x2D000).Fill(0xFF);
         byte[] tp = new byte[0x37000];
         Array.Fill(tp, (byte)0x22);
         NvtEndFlagTestData.WriteBackup(tp, 0x36FFC);

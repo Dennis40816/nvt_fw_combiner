@@ -131,6 +131,7 @@ internal static class Program
                 bootstrapIdentity),
             host.GetEventBufferFormatConfigurationAsync,
             host.GetToolchainRuntimeConfigurationAsync,
+            userScriptRunPreparation: host.UserScriptRunPreparation,
             userScriptCatalog: host.UserScriptCatalog,
             userScriptInterpreterSettings: host.UserScriptInterpreterSettings);
     }

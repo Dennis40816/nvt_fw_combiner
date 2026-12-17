@@ -81,6 +81,34 @@ public sealed class UserScriptRunPreparationTests
         Assert.Equal(configured ? "3.13" : null, result.Preparation.Interpreters[0].Version);
     }
 
+    /// <summary>A configured interpreter that no longer exists refuses a run only while a global script needs one.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task MissingConfiguredInterpreterRefusesOnlyWithGlobals(int globals)
+    {
+        using ScriptCatalogFixture fixture = new();
+        _ = await fixture.SeedAsync(globals);
+        ScriptCatalogFixture.SeedInterpreterSettings(fixture.Workspace, new(fixture.Workspace.PathFor("python3"), null));
+        UserScriptCatalogSeams seams = new(TimeProvider.System,
+            static (_, _) => ValueTask.FromResult<ImmutableArray<UserScriptRule>>([]),
+            static (_, _) => ValueTask.FromResult<string?>(null));
+        UserScriptCatalog catalog = new(fixture.Workspace.PathFor("user"), seams,
+            new UserScriptInterpreterResolver(false, static _ => null));
+
+        UserScriptRunPreparationResult result = await catalog.PrepareRunAsync(new(), TestContext.Current.CancellationToken);
+
+        if (globals == 0)
+        {
+            Assert.Empty(Assert.IsType<UserScriptRunPreparationResult.Ready>(result).Preparation.Globals);
+        }
+        else
+        {
+            Assert.Equal(UserScriptStoreFailure.InterpreterNotFound, Assert.IsType<UserScriptRunPreparationResult.Refused>(result).Failure);
+        }
+        _ = Assert.IsType<UserScriptCatalogResult.Refused>(await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken));
+    }
+
     /// <summary>Invalid stored globals remain a typed catalog refusal without a partial preparation.</summary>
     [Fact]
     public async Task CatalogFailureIsPreserved()

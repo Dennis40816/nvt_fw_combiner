@@ -1,11 +1,73 @@
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Recovery = Nvt.Core.Launcher.Recovery;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
 /// <summary>Verifies real-package Setup admission and root-custody boundaries.</summary>
 public sealed partial class ManagedDistributionLauncherRuntimeTests
 {
+    /// <summary>Recovery preserves a READY installation interrupted before its Setup marker was cleared.</summary>
+    [Fact]
+    public async Task CoreRecoveryConvergesReadyWithoutChangingInstallationOrState()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Managed setup requires Windows filesystem custody.");
+        await using TemporaryRoot temporary = new();
+        CancellationToken token = TestContext.Current.CancellationToken;
+        (ManagedFirstInstallationMaterializationResult promoted, string marker) =
+            await MaterializePromotedInstallationAsync(temporary.Path);
+        IManagedPromotedFirstInstallation installation = Assert.IsType<IManagedPromotedFirstInstallation>(
+            promoted.Installation, exactMatch: false);
+        string root = installation.ManagedRoot;
+        string statePath = Path.Combine(temporary.Path, "state", "version-manager.v1.json");
+        JsonVersionManagerStateStore stateStore = new(statePath);
+        using (installation)
+        {
+            Assert.Equal(ManagedFirstInstallationTransactionIssue.None,
+                await installation.RecordBootstrapLaunchAsync(token));
+            await stateStore.SaveAsync(
+                ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(installation.Admission).BindToManagedRoot(root), token);
+            InstalledLauncherResult launcher = await new FileSystemInstalledLauncherRepository()
+                .VerifyAsync(root, installation.Admission, token);
+            ManagedLauncherIdentity identity = Assert.IsType<ManagedLauncherIdentity>(launcher.Identity);
+            LauncherBootstrapStateSaveResult saved = await new JsonLauncherBootstrapStateStore(statePath)
+                .TrySaveAsync(LauncherBootstrapState.Create(root, identity, identity, pending: null, failed: null), token);
+            Assert.True(saved.IsSuccess);
+        }
+        byte[] applicationState = await File.ReadAllBytesAsync(statePath, token);
+        string launcherStatePath = JsonLauncherBootstrapStateStore.DerivePath(statePath);
+        byte[] launcherState = await File.ReadAllBytesAsync(launcherStatePath, token);
+        Dictionary<string, (long Length, string Sha256)> members = await ReadInstalledMembersAsync(root);
+        CoreExperienceTranslation translation = new();
+        CoreExperienceDependencies.StateStore recoveryState =
+            CoreExperienceDependencies.CreateRecoveryStateStore(stateStore, translation);
+        CoreExperienceDependencies.RecoveryRootProbe rootProbe = new(new FileSystemManagedInstallationRootProbe());
+        FileSystemManagedSetupRecoveryProbe markerProbe = new();
+        CoreExperienceDependencies.RecoveryLifetimeProbe lifetime = new(new FileSystemManagedProcessLifetimeProbe());
+        Recovery.FileSystemManagedSetupRecoveryExecution adapter = CoreExperienceDependencies.CreateRecoveryExecution(statePath);
+        Recovery.ManagedInstallationRecoveryExperience diagnosis = new(recoveryState, rootProbe, markerProbe, lifetime, adapter);
+        Recovery.ManagedSetupRecoveryExecutionCoordinator execution = new(
+            recoveryState, rootProbe, markerProbe, lifetime, adapter, adapter);
+
+        Assert.True(File.Exists(marker));
+        Recovery.ManagedSetupRecoveryDiagnosis plan = await diagnosis.DiagnoseAsync(root, token);
+        Assert.Equal(Recovery.ManagedSetupRecoveryOutcome.ActionAvailable, plan.Outcome);
+        Assert.NotNull(plan.Plan);
+        Assert.Equal(Recovery.ManagedSetupRecoveryAction.ConvergeReady, plan.Plan.Action);
+        Recovery.ManagedSetupRecoveryExecutionResult result = await execution.ExecuteAsync(
+            plan.Plan, plan.Plan.Action, TimeSpan.FromSeconds(5), token);
+
+        Assert.Equal(Recovery.ManagedSetupRecoveryExecutionOutcome.Completed, result.Outcome);
+        Assert.False(File.Exists(marker));
+        Assert.True(Directory.Exists(root));
+        Assert.Equal(applicationState, await File.ReadAllBytesAsync(statePath, token));
+        Assert.Equal(launcherState, await File.ReadAllBytesAsync(launcherStatePath, token));
+        Assert.Equal(members.OrderBy(item => item.Key, StringComparer.Ordinal),
+            (await ReadInstalledMembersAsync(root)).OrderBy(item => item.Key, StringComparer.Ordinal));
+        Assert.Equal(Recovery.ManagedSetupRecoveryOutcome.NoRecoveryNeeded,
+            (await diagnosis.DiagnoseAsync(root, token)).Outcome);
+    }
+
     /// <summary>Promoted Setup custody still permits the immutable installed Launcher read lease.</summary>
     [Fact]
     public async Task PromotedRealPackageCustodyAllowsInstalledLauncherLease()
@@ -153,53 +215,4 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         installation.Dispose();
         Assert.False(File.Exists(marker));
     }
-
-    /// <summary>Setup reserves only its three files, two directories, and exact payload bytes.</summary>
-    [Fact]
-    public async Task SetupTreeLimitsAdmitExactOverheadAndRejectEveryOneOverDimension()
-    {
-        await using TemporaryRoot temporary = new();
-        string root = Path.Combine(temporary.Path, "setup-root");
-        _ = Directory.CreateDirectory(root);
-        byte[] seed = new byte[37];
-        await File.WriteAllBytesAsync(
-            Path.Combine(root, FileSystemManagedFirstInstallationRootMaterializer.SeedFileName),
-            seed,
-            TestContext.Current.CancellationToken);
-        ManagedDistributionPayloadIdentity payload = PayloadIdentity();
-
-        WindowsStableTreeLimits limits =
-            FileSystemManagedFirstInstallationRootMaterializer.CreateSetupTreeLimits(root, payload);
-        long expectedBytes = checked(
-            FileSystemManagedVersionRepository.MaximumInstalledBytes +
-            payload.LauncherSize +
-            payload.Bootstrap.Length +
-            seed.LongLength);
-        Assert.Equal(FileSystemManagedVersionRepository.MaximumInstalledFiles + 3, limits.MaximumFiles);
-        Assert.Equal(
-            FileSystemManagedVersionRepository.MaximumInstalledDirectories + 2,
-            limits.MaximumDirectories);
-        Assert.Equal(expectedBytes, limits.MaximumBytes);
-        Assert.True(new WindowsStableTreeReservation(
-            limits.MaximumFiles,
-            limits.MaximumDirectories,
-            limits.MaximumBytes,
-            limits).IsWithinLimits);
-        Assert.False(new WindowsStableTreeReservation(
-            limits.MaximumFiles + 1,
-            limits.MaximumDirectories,
-            limits.MaximumBytes,
-            limits).IsWithinLimits);
-        Assert.False(new WindowsStableTreeReservation(
-            limits.MaximumFiles,
-            limits.MaximumDirectories + 1,
-            limits.MaximumBytes,
-            limits).IsWithinLimits);
-        Assert.False(new WindowsStableTreeReservation(
-            limits.MaximumFiles,
-            limits.MaximumDirectories,
-            limits.MaximumBytes + 1,
-            limits).IsWithinLimits);
-    }
-
 }

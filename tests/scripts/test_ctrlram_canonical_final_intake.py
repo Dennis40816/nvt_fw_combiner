@@ -124,15 +124,15 @@ class CtrlRamCanonicalFinalIntakeTests(unittest.TestCase):
             return hashlib.sha256(payload).hexdigest()
 
         # Includes the approved OSD AB case and the NT51927 preload slot bindings.
-        # Previously retained artifact identities and hashes are unchanged.
+        # Item 45 re-derived six Standard Merge expected outputs (blank fill 00 to FF).
         self.assertEqual(41, len(cases))
         self.assertEqual(
-            "2112541559b2ff608a183d788657effabac7e5fcdfaba3513d610de34f62124e",
+            "7f14141d3b92facda5c784406cdb59f11196e1530722d18b26c4c4c53a0b68fd",
             normalized_sha256(cases),
         )
         self.assertEqual(181, len(artifact_facts))
         self.assertEqual(
-            "1ef491f1915fca6d46dd92238ffab44f3c1388205584d8d1ad4293bdf87e5309",
+            "9444c6f182e9244762565a0a25b3ff9e502ff1c37554b7dfe22d4c1c99b33da6",
             normalized_sha256(artifact_facts),
         )
 

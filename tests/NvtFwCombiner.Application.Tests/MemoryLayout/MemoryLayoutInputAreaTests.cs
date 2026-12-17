@@ -16,7 +16,7 @@ public sealed class MemoryLayoutInputAreaTests
 {
     private static readonly CanonicalCapabilityCompilerAdapter Compiler = CreateCompiler();
 
-    /// <summary>The Standard TP window is a display share even when both inputs contribute.</summary>
+    /// <summary>TP is the final source of the Standard TP window, written over the DP base copy.</summary>
     [Theory]
     [InlineData("NT51950", "51950-dp-256k", "nt51950-standard-merge-256k", 1)]
     [InlineData("NT51950", "51950-dp-256k", "nt51950-standard-merge-256k", 2)]
@@ -38,10 +38,10 @@ public sealed class MemoryLayoutInputAreaTests
             paths.Add("ldc-input", LdcPath());
         }
         MemoryLayoutSnapshot layout = Project(new(ic, ExperienceIds.StandardMerge, "selector-free", map), paths, count);
-        MemoryLayoutSegment shared = Assert.Single(layout.AfterSegments, static segment => segment.Range.Contains(0xA000));
-        Assert.Null(shared.ContentSource);
-        Assert.Equal(["dp-input", "tp-input"], shared.ContributingOperations
-            .SelectMany(static step => step.ExclusiveMergeSlots).Select(static slot => slot.SourceSpaceId));
+        MemoryLayoutSegment tpRange = Assert.Single(layout.AfterSegments, static segment => segment.Range.Contains(0xA000));
+        Assert.Equal("tp-input", tpRange.ContentSource?.SourceSpaceId);
+        Assert.Equal(["dp-input", "tp-input"], tpRange.ContributingOperations.Select(static step => step.SourceSpaceId));
+        Assert.Empty(tpRange.ContributingOperations.SelectMany(static step => step.ExclusiveMergeSlots));
 
         // Independent endpoints from the Standard overlay and ldc-primary-1ic/2ic declarations.
         if (ic == "NT51950")

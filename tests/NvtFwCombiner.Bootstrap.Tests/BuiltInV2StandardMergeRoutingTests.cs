@@ -161,6 +161,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         byte[] expected = new byte[expectedCapacity];
+        Array.Fill(expected, (byte)0xFF);
         tp.AsSpan(0, 0x35000).CopyTo(expected.AsSpan(0, 0x35000));
         dp.AsSpan(0x3C000, 0x4000).CopyTo(expected.AsSpan(0x3C000, 0x4000));
         if (selectLdc)
@@ -223,9 +224,6 @@ public sealed class BuiltInV2StandardMergeRoutingTests
                 .Select(static input => input.GetProperty("OriginalFileName").GetString())
                 .Order(StringComparer.Ordinal));
     }
-
-    // The NT51951 512k and 1024k plans paste the optional LDC windows. Their access reason is the one declared
-    // difference from the V2 bundle (IcRuleRouteComparisonTests.LdcPasteAccessReason); every other field matches.
 
     private static void StampValidSingleIcFirmwareConfig(byte[] tp)
     {
