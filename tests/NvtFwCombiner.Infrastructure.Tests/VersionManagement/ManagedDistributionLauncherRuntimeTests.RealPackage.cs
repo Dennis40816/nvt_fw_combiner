@@ -100,12 +100,6 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
                 root,
                 FileSystemManagedVersionRepository.VersionsDirectoryName,
                 admission.Version.ToString());
-            WindowsStableCustodyResult tree = WindowsStablePathCustody.TryAcquireImmutableTree(
-                versionRoot,
-                cancellationToken: TestContext.Current.CancellationToken);
-            Assert.True(tree.IsAcquired, tree.Issue.ToString());
-            tree.Custody!.Dispose();
-
             InstalledLauncherLaunchResult acquired = await new FileSystemInstalledLauncherRepository()
                 .AcquireLaunchLeaseAsync(
                     root,

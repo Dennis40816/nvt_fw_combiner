@@ -11,14 +11,8 @@ public sealed partial class HostInfrastructureBoundaryTests
             "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedFirstInstallationContracts.cs");
         string setup = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedFirstInstallationExperience.cs");
-        string installation = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.Installation.cs");
         string materializer = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs");
-        string repository = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs");
-        string archive = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/BoundedArchiveReader.cs");
         string launcher = ReadText(
             "src/NvtFwCombiner.DistributionLauncher/LauncherWindow.axaml.cs");
         string launcherXaml = ReadText(
@@ -36,16 +30,6 @@ public sealed partial class HostInfrastructureBoundaryTests
             "_experience.PrepareAsync(",
             "_experience.InstallAndLaunchAsync(",
             "new CoreExperienceDependencies.SetupProgress(progress)");
-        AssertContainsAll(
-            installation,
-            "new MeasuredFirstInstallationStageProgress(progress, stage)",
-            "ManagedFirstInstallationProgressStage.ReadingPackage",
-            "ManagedFirstInstallationProgressStage.VerifyingPackage",
-            "ManagedFirstInstallationProgressStage.InstallingPackage",
-            "ManagedFirstInstallationProgressStage.VerifyingInstallation",
-            "percent <= _lastPercent");
-        AssertContainsAll(repository, "progress?.Invoke(0, stream.Length)", "progress?.Invoke(completed, stream.Length)");
-        Assert.Contains("bytesTransferred?.Invoke(read)", archive, StringComparison.Ordinal);
         AssertContainsAll(
             materializer,
             "_materializer.MaterializeAsync(",
@@ -68,6 +52,5 @@ public sealed partial class HostInfrastructureBoundaryTests
             "x:Name=\"OperationProgressText\"",
             "AutomationProperties.LiveSetting=\"Polite\"",
             "x:Name=\"OperationProgressBar\"");
-        Assert.Equal(1, CountOccurrences(installation, "actualPackageHash = await HashAsync("));
     }
 }

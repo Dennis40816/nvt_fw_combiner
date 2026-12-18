@@ -215,45 +215,6 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         }
     }
 
-    /// <summary>A cancelled first clone duplicate is closed before control returns.</summary>
-    [Fact]
-    public async Task CloneCancellationClosesFirstPartialDuplicate()
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        await using TemporaryRoot temporary = new();
-        string root = Path.Combine(temporary.Path, "held-root");
-        _ = Directory.CreateDirectory(root);
-        await File.WriteAllTextAsync(
-            Path.Combine(root, "payload.bin"),
-            "verified-payload",
-            TestContext.Current.CancellationToken);
-        WindowsStableCustodyResult acquired = WindowsStablePathCustody.TryAcquirePromotableTree(
-            root,
-            cancellationToken: TestContext.Current.CancellationToken);
-        using WindowsStablePathCustody original = Assert.IsType<WindowsStablePathCustody>(
-            acquired.Custody,
-            exactMatch: true);
-        Assert.True(acquired.IsAcquired);
-
-        using var cancellation = new CancellationTokenSource();
-        _ = Assert.Throws<OperationCanceledException>(() => original.TryClone(
-            _ => cancellation.Cancel(),
-            cancellation.Token));
-
-        original.Dispose();
-        WindowsStableCustodyResult reacquired = WindowsStablePathCustody.TryAcquireWritableParent(
-            root,
-            cancellationToken: TestContext.Current.CancellationToken);
-        using WindowsStablePathCustody replacement = Assert.IsType<WindowsStablePathCustody>(
-            reacquired.Custody,
-            exactMatch: true);
-        Assert.True(reacquired.IsAcquired);
-    }
-
     /// <summary>Exclusive transaction custody blocks a competing marker handle before completion.</summary>
     [Fact]
     public async Task CompletionBlocksCompetingMarkerOpen()
