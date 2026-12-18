@@ -174,11 +174,11 @@
           <Border x:Name="FillByteSettingSection" Padding="0,16" BorderBrush="{DynamicResource NfcBorderMutedBrush}"
                   BorderThickness="0,0,0,1" IsVisible="{Binding HasFillByteOptions}">
             <Grid ColumnDefinitions="*,34" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="3">
-              <TextBlock Classes="fieldLabel" LineHeight="16" Text="{Binding Text.OutputFillByteLabel}" />
+              <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputFillByteLabel}" />
               <StackPanel x:Name="FillByteValueRow" Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}"
                           VerticalAlignment="Center" MinHeight="34" IsVisible="{Binding FillByteOptions.IsDisplayed}">
                 <!-- One text block with two runs, so the value and the Default mark share one baseline. -->
-                <TextBlock x:Name="FillByteValue" VerticalAlignment="Center" Classes="versionValue"
+                <TextBlock x:Name="FillByteValue" VerticalAlignment="Center" MinHeight="24" Classes="versionValue"
                            FontFamily="{DynamicResource NfcTechnicalFontFamily}" FontWeight="Normal"
                            AutomationProperties.Name="{Binding Text.OutputFillByteLabel}">
                   <Run Text="{Binding FillByteOptions.AcceptedValue}" /><Run Text="{Binding FillByteOptions.DefaultNote}"

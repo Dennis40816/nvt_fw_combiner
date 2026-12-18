@@ -203,6 +203,11 @@ public sealed class BuildSettingsFillByteTests
         Assert.False(tick.IsVisible);
         Assert.Equal(outputNamePen.Bounds.Width, pen.Bounds.Width);
         Assert.Equal(outputNamePen.Classes.OrderBy(static c => c), pen.Classes.OrderBy(static c => c));
+        // The value sits against its pen the way the file name sits against its pen (the owner reads both rows as one pattern).
+        Control nameDisplay = Assert.IsType<Control>(modal.FindControl<Control>("OutputFileNameDisplay"), exactMatch: false);
+        double nameOffset = nameDisplay.TranslatePoint(default, window)!.Value.Y - outputNamePen.TranslatePoint(default, window)!.Value.Y;
+        double valueOffset = value.TranslatePoint(default, window)!.Value.Y - pen.TranslatePoint(default, window)!.Value.Y;
+        Assert.Equal(nameOffset, valueOffset, 0.5);
         Capture(window, dark, "default");
 
         section.IsVisible = false;
