@@ -224,6 +224,8 @@ public sealed class BuildSettingsFillByteTests
         // The box is as tall as the file name box (34), so the two rows feel the same.
         Assert.Equal(34, Assert.IsType<TextBox>(modal.FindControl<Control>("FillByteInput")).Bounds.Height);
         Assert.Equal(pen.Bounds.Height, editRow.Bounds.Height);
+        // The 0x prefix outside the box uses the digit font size, so the two share one baseline (measured: both bottoms on one pixel row).
+        Assert.Equal(modal.FindControl<TextBox>("FillByteInput")!.FontSize, Assert.IsType<TextBlock>(editRow.Children[0]).FontSize);
         Assert.False(valueRow.IsVisible);
         Assert.True(tick.IsVisible);
         Assert.True(tick.IsEnabled);

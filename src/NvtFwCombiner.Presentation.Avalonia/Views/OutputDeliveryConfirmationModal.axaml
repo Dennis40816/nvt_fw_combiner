@@ -194,8 +194,8 @@
               </StackPanel>
               <StackPanel x:Name="FillByteEditRow" Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace4}"
                           VerticalAlignment="Center" IsVisible="{Binding FillByteOptions.IsEditing}">
-                <TextBlock VerticalAlignment="Center" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
-                           FontSize="{DynamicResource NfcFontSize13}" Foreground="{DynamicResource NfcTextMutedBrush}"
+                <TextBlock VerticalAlignment="Center" Padding="0,1,0,0" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
+                           FontSize="{DynamicResource NfcFontSize14}" Foreground="{DynamicResource NfcTextMutedBrush}"
                            Text="{Binding FillByteOptions.HexPrefix}" />
                 <TextBox x:Name="FillByteInput" Classes="technicalCenteredInput hexByteInput" MinHeight="34" MaxHeight="34"
                          Classes.invalid="{Binding FillByteOptions.HasValidation}"
