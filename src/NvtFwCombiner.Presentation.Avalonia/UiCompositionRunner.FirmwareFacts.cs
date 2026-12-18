@@ -2,6 +2,7 @@ using NvtFwCombiner.Application.MemoryLayout;
 using System.Globalization;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
@@ -34,7 +35,7 @@ internal static partial class UiCompositionRunner
                 FormattableString.Invariant($"{footer.Date.Year:D4}-{footer.Date.Month:D2}-{footer.Date.Day:D2}")),
             new(text.FirmwareFooterTimeLabel,
                 FormattableString.Invariant($"{footer.Time.Hour:D2}:{footer.Time.Minute:D2}:{footer.Time.Second:D2}")),
-            new(text.FirmwareFooterValueLabel, "0x" + Convert.ToHexString(footer.Value.Span)),
+            new(text.FirmwareFooterValueLabel, "0x" + new FirmwareMetadataBytes(footer.Value.Span).Hex.ToUpperInvariant()),
         ];
     }
 
