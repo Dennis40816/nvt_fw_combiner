@@ -20,6 +20,7 @@ def test_region_graph_keeps_all_bound_endpoint_references(checker):
     ("nt51928", (0x3C000, 0x40000)), ("nt51923", (0x3E000, 0x40000)),
     ("nt51925", (0x3E000, 0x40000)), ("nt51926", (0x3E000, 0x40000)),
     ("nt51929", (0, 0x6000)), ("nt51950", (0, 0xA000)), ("nt51951", (0, 0xA000)),
+    ("nt51928bt", (0, 0xD000)),
 ])
 def test_initial_code_uses_declared_dp_ranges_without_new_write_authority(checker, chip, initial_range):
     tree = checker.Tree(IC_FILES)
@@ -32,7 +33,7 @@ def test_initial_code_uses_declared_dp_ranges_without_new_write_authority(checke
         assert initial["space"] == "flash"
         assert (int(initial["start"], 16), int(initial["end"], 16)) == initial_range
         assert (initial["kind"], initial["owner"]) == ("code", "dp")
-        assert initial["access"] == ("hidden" if chip in ("nt51950", "nt51951") else "whole")
+        assert initial["access"] == ("hidden" if chip in ("nt51950", "nt51951", "nt51928bt") else "whole")
         assert regions["dp-region"]["origin"] == "operation"
 
 
