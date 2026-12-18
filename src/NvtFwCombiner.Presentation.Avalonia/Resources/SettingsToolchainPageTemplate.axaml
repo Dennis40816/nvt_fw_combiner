@@ -12,7 +12,7 @@
           <TextBlock Classes="supportingText" Text="/" />
           <TextBlock Classes="supportingText" Text="{Binding Text.ToolchainTitle}" />
         </StackPanel>
-        <TextBlock Classes="pageTitle" Text="{Binding Text.ToolchainTitle}" />
+        <TextBlock Classes="pageTitle modalPageTitle" Text="{Binding Text.ToolchainTitle}" />
         <TextBlock Classes="pageSubtitle" Text="{Binding Text.ToolchainSubtitle}" TextWrapping="Wrap" />
       </StackPanel>
       <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">

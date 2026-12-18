@@ -436,6 +436,9 @@
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
   </Style>
+  <Style Selector="TextBlock.modalPageTitle">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize16}" />
+  </Style>
   <Style Selector="TextBlock.cardTitle">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize14}" />
     <Setter Property="FontWeight" Value="SemiBold" />

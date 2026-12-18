@@ -15,11 +15,11 @@
   <Border
       x:Name="SettingsSurface"
       Classes="modalSurface"
-      Margin="14,10,14,12"
+      Margin="24,16"
       Padding="0"
       HorizontalAlignment="Stretch"
       VerticalAlignment="Stretch">
-    <Grid RowDefinitions="60,*">
+    <Grid RowDefinitions="64,*">
       <Grid
           x:Name="SettingsHeader"
           Margin="20,0,14,0"
@@ -35,7 +35,7 @@
         <TextBlock
             Grid.Column="1"
             VerticalAlignment="Center"
-            FontSize="22"
+            FontSize="24"
             FontWeight="SemiBold"
             Foreground="{DynamicResource NfcTextStrongBrush}"
             Text="{Binding SettingsPreview.Title}" />
