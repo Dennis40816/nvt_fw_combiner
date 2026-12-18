@@ -30,6 +30,17 @@ public sealed partial class CtrlRamIssueTests
         Assert.Contains(host.Shell.Replace.Issues.Projection.Model!.Issues, item => item.Sentence == sentence);
     }
 
+    /// <summary>A DP too short for the selected LDC data is named in both UI languages.</summary>
+    [Theory]
+    [InlineData(false, "The DP file is too short to hold the LDC data for NT51951, which ends at 0x5E000.")]
+    [InlineData(true, "DP 檔案太短，放不下 NT51951 的 LDC 資料（LDC 資料結束於 0x5E000）。")]
+    public void DpTooShortForLdcShowsLocalizedRefusal(bool chinese, string sentence)
+    {
+        var issue = new CompositionIssue("STANDARD_LDC_DP_TOO_SHORT", "short", arguments: ["NT51951", "0x5E000"]);
+
+        Assert.Equal(sentence, AuthoringIssueText.FindPublished(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English, issue));
+    }
+
     /// <summary>An AB refusal keeps its bank in front of the localized sentence.</summary>
     [Fact]
     public void BelowMinimumCommonFwSentenceKeepsTheAbBank()

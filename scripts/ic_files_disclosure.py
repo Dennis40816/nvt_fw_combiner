@@ -97,8 +97,10 @@ def validate(documents: dict, repository: Path, contracts: dict, postbuild: dict
                 else:
                     envelope = profiles[summary["profile-id"]].get("sourceEnvelopeBinding")
                 if envelope is not None:
+                    # Q291 retired this map, so its envelope template is 512k. The frozen V2 source stays intact.
+                    template = envelope["layoutTemplateMapId"].replace("nt51951-standard-merge-256k", "nt51951-standard-merge-512k")
                     require(unfrozen or
-                            layout.get("source-envelope", {}).get("template-map") == envelope["layoutTemplateMapId"],
+                            layout.get("source-envelope", {}).get("template-map") == template,
                             "Disclosure.ProfileSummaryDeclarations.Representative")
                 else:
                     candidates = [s for r in routes.values() if r["ic"] == ic and

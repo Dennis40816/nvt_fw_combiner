@@ -102,58 +102,6 @@ public sealed class Nt51951StandardLdcPasteTests(IcRuleComparisonProducts produc
         Assert.Contains(result.GetIssues(), issue => issue.Code == code);
     }
 
-    /// <summary>
-    /// 256k keeps the 1.2.1 whole-file LDC exclusive step: no TP IC count gate, output extends to the LDC length,
-    /// and every byte equals the independent exclusive-merge oracle. Without LDC the output stays DP plus TP.
-    /// </summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Map256kKeepsTheWholeFileLdcExclusiveMerge(bool readableTpCount)
-    {
-        Dictionary<string, byte[]> inputs = Inputs(0x40000, 1);
-        inputs["dp-input"].AsSpan(0xA000, 0x2D000).Fill(0xFF);
-        if (!readableTpCount)
-        {
-            inputs["tp-input"].AsSpan(0x36FFC, 4).Clear();
-        }
-        byte[] ldc = new byte[0x5D000];
-        Array.Fill(ldc, (byte)0xFF);
-        ldc.AsSpan(0x40000).Fill(0x33);
-        ldc[0x41000] = 0x61;
-        ldc[0x100] = 0x11;
-        inputs["ldc-input"] = ldc;
-        FirmwareArtifactPayload[] captures = [.. inputs.Select(static pair => new FirmwareArtifactPayload(pair.Key, pair.Value))];
-        IcBuiltInFirmwareRouteCompilation compiler = new(products.DynamicSource);
-        CapabilityRouteIdentity identity = new("NT51951", ExperienceIds.StandardMerge, "selector-free", "nt51951-standard-merge-256k");
-        CanonicalCompiledRoute baseline = compiler.CompileMapBoundPublication(identity, 0x40000, captures[..2],
-            ["dp-input", "tp-input"], null, null).Require();
-        CanonicalCompiledRoute selected = compiler.CompileMapBoundPublication(identity, 0x40000, captures,
-            ["dp-input", "tp-input", "ldc-input"], null, null).Require();
-        Dictionary<string, byte[]> baselineInputs = new(inputs, StringComparer.Ordinal);
-        _ = baselineInputs.Remove("ldc-input");
-
-        CompositionExecutionResult before = CompositionEngine.Execute(baseline.Composition.Plan, new CompositionExecutionInput(baselineInputs));
-        CompositionExecutionResult after = CompositionEngine.Execute(selected.Composition.Plan, new CompositionExecutionInput(inputs));
-
-        byte[] baselineExpected = [.. inputs["dp-input"]];
-        inputs["tp-input"].AsSpan(0xA000, 0x2D000).CopyTo(baselineExpected.AsSpan(0xA000));
-        byte[] expected = ExclusiveMergeByteOracle.Evaluate(0x5D000, 0xFF,
-            [(inputs["dp-input"], 0, 0, 0x40000), (inputs["tp-input"], 0xA000, 0xA000, 0x2D000), (ldc, 0, 0, ldc.Length)]);
-        Assert.Equal(CompositionExecutionStatus.Succeeded, before.Status);
-        Assert.Equal(CompositionExecutionStatus.Succeeded, after.Status);
-        Assert.Equal(baselineExpected, before.OutputBytes.ToArray());
-        Assert.Equal(0x5D000, expected.Length);
-        Assert.Equal(expected, after.OutputBytes.ToArray());
-        Assert.Equal(baselineExpected, after.OutputBytes.Span[..0x40000].ToArray());
-        Assert.Equal(ldc.AsSpan(0x40000).ToArray(), after.OutputBytes.Span[0x40000..].ToArray());
-        CompositionOperation overlay = Assert.Single(selected.Composition.Plan.OrderedOperations);
-        Assert.Equal(CompositionOperationKind.ExclusiveMerge, overlay.Kind);
-        Assert.Equal(new ByteRange(0, 0x5D000), Assert.Single(overlay.ExclusiveMergeSlots,
-            static slot => slot.SlotId == "ldc-input").SourceWindow);
-        output.WriteLine($"LDC evidence | source=synthetic | capacity=0x40000 | whole-file exclusive | before={CanonicalSha256.Compute(before.OutputBytes.Span)} | after={CanonicalSha256.Compute(after.OutputBytes.Span)}");
-    }
-
     /// <summary>The preservation owner accepts optional bounded copies and rejects an unguarded or preserved-byte writer.</summary>
     [Theory]
     [InlineData("valid")]

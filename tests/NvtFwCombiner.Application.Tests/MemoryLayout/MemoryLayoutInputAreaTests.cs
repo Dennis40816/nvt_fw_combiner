@@ -62,29 +62,6 @@ public sealed partial class MemoryLayoutInputAreaTests
         }
     }
 
-    /// <summary>The narrowest covering window gets the display share, so a whole-file LDC keeps DP and TP visible.</summary>
-    [Fact]
-    public void Nt51951Standard256kKeepsDpAndTpUnderWholeFileLdc()
-    {
-        JsonElement standard = LoadDirectCase(ExperienceIds.StandardMerge, "51950-dp-256k");
-        MemoryLayoutSnapshot layout = Project(new("NT51951", ExperienceIds.StandardMerge, "selector-free", "nt51951-standard-merge-256k"),
-            new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["dp-input"] = PathOf(standard, "dp-input"),
-                ["tp-input"] = PathOf(standard, "tp-input"),
-                ["ldc-input"] = LdcPath(),
-            });
-
-        MemoryLayoutSegment shared = Assert.Single(layout.AfterSegments, static segment => segment.Range.Contains(0xA000));
-        Assert.Null(shared.ContentSource);
-        Assert.Equal(["dp-input", "tp-input", "ldc-input"], shared.ContributingOperations
-            .SelectMany(static step => step.ExclusiveMergeSlots).Select(static slot => slot.SourceSpaceId));
-        AssertAreas(layout,
-            ("dp-input", MemoryArtifactKind.Dp, [0, 0xA000, 0x37000, 0x40000]),
-            ("tp-input", MemoryArtifactKind.Tp, [0xA000, 0x37000]),
-            ("ldc-input", MemoryArtifactKind.Ldc, [0x40000, 0x80000]));
-    }
-
     /// <summary>The 1024k map keeps the declared LDC windows; DP keeps the rest of the larger output.</summary>
     [Fact]
     public void Nt51951Standard1024kKeepsSelectedLdcWindows()

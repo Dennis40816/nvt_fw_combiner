@@ -16,14 +16,14 @@ public sealed partial class IcRuleRouteInventoryTests
         string[] actual = SelectionKeys(document);
         string[] expected = ReadLines("RouteSelectionInventory.txt");
 
-        Assert.Equal(116, document.RootElement.GetProperty("routes").GetArrayLength());
-        Assert.Equal(120, document.RootElement.GetProperty("combinations").GetArrayLength());
-        Assert.Equal(126, document.RootElement.GetProperty("routes").EnumerateArray()
+        Assert.Equal(115, document.RootElement.GetProperty("routes").GetArrayLength());
+        Assert.Equal(119, document.RootElement.GetProperty("combinations").GetArrayLength());
+        Assert.Equal(124, document.RootElement.GetProperty("routes").EnumerateArray()
             .Sum(static row => row.GetProperty("selections").GetArrayLength()));
-        Assert.Equal(98, IcRuleRouteComparisonFixture.LoadFrozenRoutes().Sum(static route => route.Selections.Length));
-        Assert.Equal(145, actual.Length);
+        Assert.Equal(97, IcRuleRouteComparisonFixture.LoadFrozenRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(142, actual.Length);
         Assert.Equal(expected, actual);
-        Assert.Equal(117, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
+        Assert.Equal(115, IcRuleRouteComparisonFixture.LoadRoutes().Sum(static route => route.Selections.Length));
         Assert.All(IcRuleRouteComparisonFixture.LoadRoutes(), static route => Assert.NotEmpty(route.Selections));
     }
 

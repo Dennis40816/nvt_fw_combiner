@@ -104,7 +104,12 @@ public sealed class WorkbenchCatalogProjectionTests
 
         foreach (CapabilityProfileSummary summary in summaries)
         {
-            long? dpLength = summary.IcId is "NT51928BT" or "NT51950" or "NT51951" ? 0x40000 : null;
+            long? dpLength = summary.IcId switch
+            {
+                "NT51928BT" or "NT51950" => 0x40000,
+                "NT51951" => 0x80000,
+                _ => null,
+            };
             (bool compiled, CompiledComposition? composition, IReadOnlyList<CompositionIssue> issues) =
                 CompileSummary(summary.IcId, dpLength);
             Assert.True(compiled,

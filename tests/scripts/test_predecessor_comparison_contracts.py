@@ -38,6 +38,9 @@ PLAN_PATH = CONTRACTS / "v0916-parity-certification-v1.json"
 POLICY_PATH = CONTRACTS / "canonical-capability-policy-v1.json"
 MANIFEST_PATH = resolve_testdata_root() / "golden" / "canonical" / "manifest.json"
 CANDIDATE_EXECUTOR_PATH = CONTRACTS / "v100-candidate-source-executor-v1.json"
+PLAN_FINGERPRINT_BASELINE_PATH = (
+    ROOT / "tests" / "NvtFwCombiner.Bootstrap.Tests" / "IcFiles" / "IcPublishedPlanFingerprintBaseline.json"
+)
 UNIVERSE_PUBLICATION = {"supported", "candidate"}
 SEED_RENAMES = {
     ("NT51950", "ab-merge", "1-ic", "nt51950-ab-merge-512k"): (
@@ -49,6 +52,7 @@ SEED_RENAMES = {
 }
 DECISION_64_CASES = {"nt51950-ab-hiway-d82t80", "nt51950-ab-osd-d03t02-20260924"}
 SUCCESSOR_ROUTE = "route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps"
+SUPERSEDED_DEBT_ROUTE = "route-7-nt51950-8-ab-merge-9-2-plus-ic-22-nt51950-ab-merge-1024k"
 # The release the committed ledger and its declaration cover, and that release's predecessor baseline.
 DECLARED_RELEASE = "1.3.0"
 DECLARED_BASELINE = {"tag": "v1.2.1", "tagObject": "2a638546a072910a9ae94e2686e9231b155c0c90"}
@@ -395,9 +399,16 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         debt = set(self.ledger["debtSet"]["routeIds"])
         pending = set(self.ledger["pendingAcceptedGaps"]["routeIds"])
         accepted = {row["routeId"] for row in self.ledger["acceptedGaps"]}
-        self.assertEqual(86, len(self.universe))
+        # The debt set is historical: it keeps the ids of the superseded route and of the route that owner
+        # decision Q291 removed. The retirement itself is recorded in the plan fingerprint baseline.
+        retired = {row["RouteId"] for row in load_json(PLAN_FINGERPRINT_BASELINE_PATH)["retired"]
+                   if row["Approval"].startswith("Owner decision Q291 ")}
+        self.assertEqual(1, len(retired))
+        self.assertTrue(retired.isdisjoint(route["routeId"] for route in self.policy["routes"]))
+        self.assertEqual(retired | {SUPERSEDED_DEBT_ROUTE}, debt - self.universe)
+        self.assertEqual(85, len(self.universe))
         self.assertEqual(37, len(covered))
-        self.assertEqual(26, len(debt & self.universe))
+        self.assertEqual(25, len(debt & self.universe))
         self.assertEqual(23, len(accepted))
         self.assertEqual(set(), pending)
         self.assertEqual({DECLARED_RELEASE}, {row["approvedInVersion"] for row in self.ledger["acceptedGaps"]})
@@ -479,7 +490,7 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         accepted = {row["routeId"] for row in self.ledger["acceptedGaps"]}
         self.assertNotIn(SUCCESSOR_ROUTE, debt)
         self.assertIn(SUCCESSOR_ROUTE, accepted)
-        self.assertNotIn("route-7-nt51950-8-ab-merge-9-2-plus-ic-22-nt51950-ab-merge-1024k", self.universe)
+        self.assertNotIn(SUPERSEDED_DEBT_ROUTE, self.universe)
 
     def test_a_dropped_scenario_cannot_become_silently_uncovered(self) -> None:
         by_binding = {row["binding"]: row for row in self.ledger["scenarios"]}

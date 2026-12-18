@@ -307,7 +307,7 @@ def add_rejections(reject):
     reject(
         "version selected anchor",
         move_selected,
-        lambda t: t.layout("ic/nt51951.yaml", "nt51951-standard-merge-256k"),
+        lambda t: t.layout("ic/nt51951.yaml", "nt51951-standard-merge-512k"),
         "Version outside selected anchor",
     )
 

@@ -7,7 +7,7 @@ bank operations and needs separate admission and output evidence.
 
 ## Standard overwrite amendment, 2026-12-15
 
-The owner cancelled broad ADR 0089 adoption at 16:02. Except for NT51951 256k with LDC, use absolute DP and replace TP/LDC steps. Initialize output-image
+The owner cancelled broad ADR 0089 adoption at 16:02. Use absolute DP and replace TP/LDC steps; the NT51951 256 KiB route is removed (Q291). No route uses exclusive merge; only the mechanism remains. Initialize output-image
 to `0xFF`, with the length of the longest captured DP or TP file. A TP longer
 than DP extends the output; TP bytes outside the TP window are not copied, and
 no length check or warning applies.
@@ -19,47 +19,42 @@ integrity step is introduced; AB Merge remains outside this change.
 
 [ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md) retains the same-address
 primary LDC windows chosen by TP IC count for 512k and 1024k. That bounded
-LDC input does not extend the output, and its tail is ignored. The 256k plan retains one exclusive step for whole DP, the TP slice and whole selected LDC, including when LDC is omitted. It can extend output to the captured
-LDC length. Replacing the whole LDC capture would erase DP bytes with its `0xFF`;
-the paste decision remains with the owner. The existing `length.inputs: longest`
-token is retained: it spans DP, TP and the selected whole-file 256k LDC.
+LDC input does not extend the output, and its tail is ignored. The existing `length.inputs: longest`
+token is retained: it spans DP and TP.
 
-The three canonical DP capacities, nonstandard-DP template selection, input
+The remaining canonical DP capacities, nonstandard-DP template selection, input
 checks, naming and length warnings remain. The source envelope must distinguish
-captured DP length from actual output length: a longer TP or selected
-whole-file 256k LDC does not make the DP longer. Necessary source reads must fit
+captured DP length from actual output length: a longer TP does not make the DP longer. Necessary source reads must fit
 their own sources; output writes must fit the actual output extent. DP must
 cover its required source views; another input cannot supply missing DP coverage.
 
 For 512k and 1024k, a selected LDC must cover `0x5E000` bytes and has no
-uniform-content check; ADR 0090 records the windows and the refusals. The
-256k route keeps the 1.2.1 `0x5D000` minimum and fixed-window uniform check.
+uniform-content check; ADR 0090 records the windows and the refusals.
 All four real NT51950/NT51951 Golden cases require
 complete comparisons with unchanged expected bytes. Other capacities,
 nonstandard lengths, admitted TP, selected LDC and N-input tests use independent
 complete-output oracles and confer no Golden certification. Closed public
 gates stay closed. Public authoring forwards the complete captured input batch
-to the same compiler after selecting its existing exact route. All six Standard
+to the same compiler after selecting its existing exact route. All five Standard
 routes without LDC carry the binding-scoped DP/TP preservation proof of
 [ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md), and keep the input header
 and CRC content, including output extended by a longer TP. The proof creates no verification or recomputation duty and claims no verified CRC. Raw layouts stay
 `unknown`. A selected LDC joins the same preservation proof through its bounded
-same-address replace copies or the 256k exclusive step and is disclosed as unverified
+same-address replace copies and is disclosed as unverified
 ([ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md)). Metadata admission and
 the complete template plan pin remain mandatory. A DP that does not cover its required source views is
 still refused, whatever length the other inputs add to the output.
 
-The following retains the DP-bound template policy; a longer TP or selected
-whole-file 256k LDC qualifies its output-extent statements as described above. The map selection,
+The following retains the DP-bound template policy; a longer TP qualifies its output-extent statements as described above. The map selection,
 advisory, metadata and evidence rules continue to apply.
 
 ## DP-bound template policy
 
-The canonical Standard maps retain the three confirmed DP container sizes
-`0x40000`, `0x80000`, and `0x100000` for each member. When the captured DP length
+The canonical Standard maps retain DP container sizes
+`0x40000`, `0x80000`, and `0x100000` for NT51950, and `0x80000` and `0x100000` for NT51951. When the captured DP length
 matches one of these sizes, compilation selects its exact map first. Existing
 owner Golden output bytes and map identities remain the comparison authority.
-The six published exact route identities stay separate for map and evidence
+The five published exact route identities stay separate for map and evidence
 traceability. For each Application request, one publication-bound Standard
 route selection maps trusted capacities to those routes. Build, preview, and
 metadata consume its selected result; classification enumerates candidates from
@@ -67,9 +62,9 @@ the same route set when the file type is still unknown. No consumer repeats the
 capacity-to-route decision. A length-only request cannot select the layout
 template, and any incomplete, ambiguous, or stale route set fails closed.
 
-For another captured DP length, the profile explicitly selects that member's
-`256k` map as a **layout template**. The template supplies canonical region
-anchors; it does not limit the output to `0x40000`. The complete selected DP is
+For another captured DP length, the profile explicitly selects NT51950's
+`256k` map or NT51951's `512k` map as a **layout template**. The template supplies canonical region
+anchors; it does not limit the output to the template capacity. The complete selected DP is
 copied to an output of the same actual length. Only TP `[0xA000, 0x37000)` is
 overlaid from the TP input. Customer information starting at `0x37000` and any
 DP tail remain from the DP. Neither padding nor truncation is allowed. The
@@ -90,7 +85,7 @@ The Application report's optional `SourceEnvelope` records the actual output
 length and the template map/capacity separately. Its `MapId` remains the
 canonical map identity and must not be read as the actual output extent. The
 report property is absent for exact-map runs. Nonstandard lengths do not inherit
-Golden certification from the three exact capacities; they require their own
+Golden certification from the exact capacities; they require their own
 output evidence before a support claim.
 
 General Merge has a separate authoring capacity choice. Its initial default for
@@ -116,7 +111,7 @@ surviving declared experiences. See the
   every byte outside TP `[0xA000, 0x37000)` equals that DP; TP bytes equal the
   selected TP source. Include both members and lengths just beyond exact maps.
 - Equal or shorter TP must keep the complete DP-length output; a longer TP
-  extends it. Verify the extending 256k LDC and bounded 512k/1024k LDC separately.
+  extends it. Verify the bounded 512k/1024k LDC separately.
 - Reject a DP shorter than a necessary source/output range. Verify captured
   nonstandard inputs show the warning before Build and exact inputs remain Ready.
 - Verify automatic naming with missing optional DPCMI, report provenance, and

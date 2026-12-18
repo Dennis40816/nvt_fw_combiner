@@ -31,7 +31,7 @@ public sealed partial class IcMetadataProjectionComparisonTests(IcMetadataCompar
             .Where(static id => id != "logical-output").Select(id => (pair.Key, id)))];
         (string File, string Layout)[] paired = [.. IcMetadataComparisonInventory.Rows().Select(static row => (row.File, row.Layout)).Distinct()];
 
-        Assert.Equal(107, declared.Length);
+        Assert.Equal(106, declared.Length);
         Assert.Equal(declared.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal),
             paired.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal));
     }

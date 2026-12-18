@@ -62,8 +62,8 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
     unfrozen = metadata_checks.ICS_WITHOUT_V2
     frozen_rows = [row for row in declared if row["ic"] not in unfrozen]
     frozen_ids = [row["route-id"] for row in frozen_rows]
-    require(set(ids) == set(policies) and len(frozen_ids) == 93,
-            "IC declaration must cover 93 exact canonical routes")
+    require(set(ids) == set(policies) and len(frozen_ids) == 92,
+            "IC declaration must cover 92 exact canonical routes")
     require({row["ic"] for row in declared if row["ic"] in unfrozen} == unfrozen,
             "Every IC listed without V2 data must declare a route")
     copied = {row["routeId"]: row for row in checked_copy["routes"] if "routeId" in row}
@@ -131,15 +131,11 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
                     del omitted["facts"]["dp-ab-input"]
                     expected_selections.append(omitted)
         if row['ic'] == 'NT51951' and row['workflow'] == 'standard-merge':
-            # 256k keeps the 1.2.1 whole-file LDC overlay; larger maps paste primary windows.
-            primary_ldc = row['map-variant'] != 'nt51951-standard-merge-256k'
             for original in expected_selections[:]:
-                original['plan'] = ('standard-merge-for-nt51951-with-ldc' if primary_ldc
-                                    else 'standard-merge-for-nt51951-256k-with-ldc')
+                original['plan'] = 'standard-merge-for-nt51951-with-ldc'
                 selected_ldc = copy.deepcopy(original)
                 selected_ldc['facts']['ldc-input'] = 'selected'
-                if primary_ldc:
-                    selected_ldc['facts']['tp-ic-count'] = 1
+                selected_ldc['facts']['tp-ic-count'] = 1
                 expected_selections.append(selected_ldc)
             for combination in result['combinations']:
                 if combination['binding'] == expected_selections[0]['binding']:

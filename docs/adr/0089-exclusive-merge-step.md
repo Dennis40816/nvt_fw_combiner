@@ -10,8 +10,8 @@
 
 The owner cancelled broad exclusive adoption for Standard Merge on 2026-12-15 at 16:02.
 The Domain and engine `ExclusiveMerge` operation, `IcStepKind.Overlay`, YAML `overlay` kind and their mechanism tests remain available.
-NT51951 256k with LDC is the sole route that retains the exclusive step by default, including when LDC is omitted, until the owner decides how to paste 256k LDC. Its whole-file LDC capture contains `0xFF` outside the LDC windows; replacing it would erase DP bytes.
-The other NT51950/NT51951 Standard Merge routes use an absolute DP copy, then replace TP and selected primary LDC windows without conflict errors or warnings; [ADR 0090](0090-nt51951-separate-ldc-slot.md) retains the ranges.
+The owner removed the NT51951 256 KiB route, including its LDC selection, on 2026-12-15 (Q291). No route now uses exclusive merge; only the mechanism and its tests remain.
+The remaining NT51950/NT51951 Standard Merge routes use an absolute DP copy, then replace TP and selected primary LDC windows without conflict errors or warnings; [ADR 0090](0090-nt51951-separate-ldc-slot.md) retains the ranges.
 Here absolute means `CopyRange` with `reject`, replace means `ReplaceRange` or `replace-existing`, and exclusive means `ExclusiveMerge`. Published operation and region ids, and YAML `kind: overlay`, remain unchanged. The remaining sections record the earlier decisions and implementation history.
 
 ## Context

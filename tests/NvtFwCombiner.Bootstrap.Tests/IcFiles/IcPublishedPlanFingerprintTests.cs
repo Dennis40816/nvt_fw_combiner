@@ -54,7 +54,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     }
 
     // Owner-decided plan changes (2026-12-15, ADR 0090: NT51950/NT51951 Standard Merge copies DP and replaces
-    // the TP window; NT51951 256k keeps its exclusive plan). The frozen rows stay as captured. Each entry names
+    // the TP window; the NT51951 256k route was removed by owner decision Q291). The frozen rows stay as captured. Each entry names
     // the frozen value it succeeds and pins the current one independently of the loader, as SourceRebinds does
     // for the frozen V2 policy.
     private static readonly Dictionary<(string RouteId, int SelectionIndex), (string Frozen, string Current)> Successors = new()

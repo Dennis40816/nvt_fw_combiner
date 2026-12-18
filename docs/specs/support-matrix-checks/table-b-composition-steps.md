@@ -799,13 +799,6 @@ Update with NFC_UPDATE_CHECK_TABLES=1 and the SupportMatrixChecksReportTests fil
 
 ## NT51951
 
-### route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k
-
-| IC | Mode | Route | Map | When | Order | Step | Input | From | Target | To | Rule | Conflict | Source | Test |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| NT51951 | Standard Merge | route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k | nt51951-standard-merge-256k | selection=0; file=ic/nt51951.yaml; binding=nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k; plan=standard-merge-for-nt51951-256k-with-ldc; facts=[dp-input=String:"present", ic-count=Integer:"1", reference-base.length=Integer:"262144", tp-input=String:"present"] &#124; when=always | 100 | ExclusiveMerge: selected-inputs |  |  | output-image | [0, 262144)/262144 | exclusive | Reject | profiles/ic-files/rules/standard-merge.yaml |  |
-| NT51951 | Standard Merge | route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k | nt51951-standard-merge-256k | selection=1; file=ic/nt51951.yaml; binding=nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k; plan=standard-merge-for-nt51951-256k-with-ldc; facts=[dp-input=String:"present", ic-count=Integer:"1", ldc-input=String:"selected", reference-base.length=Integer:"262144", tp-input=String:"present"] &#124; when=always | 100 | ExclusiveMerge: selected-inputs |  |  | output-image | [0, 380928)/380928 | exclusive | Reject | profiles/ic-files/rules/standard-merge.yaml |  |
-
 ### route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k
 
 | IC | Mode | Route | Map | When | Order | Step | Input | From | Target | To | Rule | Conflict | Source | Test |

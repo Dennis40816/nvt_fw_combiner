@@ -16,9 +16,9 @@ public sealed partial class IcVendorOptionsDeclarationTests
         IcVendorCapability capability = Assert.Single(catalog.VendorCapabilities);
 
         Assert.Equal("inx", capability.VendorId);
-        Assert.Equal(96, catalog.PublishedRoutes.Length);
+        Assert.Equal(95, catalog.PublishedRoutes.Length);
         // A TP-only CtrlRAM work route writes no FlashCode, so it declares no footer.
-        Assert.Equal(73, capability.RouteIds.Length);
+        Assert.Equal(72, capability.RouteIds.Length);
         Assert.Equal(catalog.PublishedRoutes
             .Select(static route => route.RouteId)
             .Where(static id => !id.EndsWith("-tp-work", StringComparison.Ordinal) && !id.Contains("-tp-work-", StringComparison.Ordinal))
@@ -34,7 +34,7 @@ public sealed partial class IcVendorOptionsDeclarationTests
             Snapshot().Where(static source => source.Path != "catalog/vendor-options.yaml")));
 
         Assert.Empty(catalog.VendorCapabilities);
-        Assert.Equal(96, catalog.PublishedRoutes.Length);
+        Assert.Equal(95, catalog.PublishedRoutes.Length);
     }
 
     /// <summary>Unknown references and unsupported workflows fail with a typed source issue.</summary>

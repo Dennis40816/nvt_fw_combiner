@@ -13,7 +13,6 @@ public sealed partial class IcCatalogCompatibilityTests
     [Theory]
     [InlineData("NT51926", "nt51926-standard-merge-256k")]
     [InlineData("NT51950", "nt51950-standard-merge-256k")]
-    [InlineData("NT51951", "nt51951-standard-merge-256k")]
     public void PreservedHeaderJoinsOnlyItsSelectedRulePlan(string icId, string mapId)
     {
         IcCatalogProjection projection = Project();

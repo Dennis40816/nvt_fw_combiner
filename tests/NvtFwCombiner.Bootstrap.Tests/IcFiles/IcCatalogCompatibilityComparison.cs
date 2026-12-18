@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 internal static class IcCatalogCompatibilityComparison
 {
-    // All six no-LDC Standard bindings now have a proven preservation disposition.
+    // All five no-LDC Standard bindings now have a proven preservation disposition.
     internal static ImmutableArray<IcCatalogIssue> BaselineIssues => [];
 
     internal static void AssertIssues(IEnumerable<IcCatalogIssue> expected, IEnumerable<IcCatalogIssue> actual)

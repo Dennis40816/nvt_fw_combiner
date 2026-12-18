@@ -17,14 +17,15 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     // selector rows leave; the other sections re-pin only through IC-tree capability fingerprints.
     // 2026-12-14: merged with 1.3.0 #902 (INX vendor options). Values measured on the merged tree.
     // 2026-12-18: three NT51928BT Standard Merge candidate routes join the catalog.
-    private const string IcPinnedSha256 = "4d7af6e3949cfd3c594fff5c53e9e0cf02171af85b396e27045ef75b680ea33d";
-    private const int IcPinnedLength = 702_645;
+    // 2026-12-18: the NT51951 256 KiB Standard Merge route leaves the catalog (item 92).
+    private const string IcPinnedSha256 = "c221048bd087ea6c172aa485f2a8850f3e0162deec1913b02322b35ea82acf3d";
+    private const int IcPinnedLength = 692_261;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 342, "2f80bbeacb8cbaaa09c70eec6b513243ce180d1785f049d4e5cd7cf595a3541e"),
-        ("static-routes", 266_622, "ce220599a3865407a444149383a108513a1adb34e7435325c90a4b9d1279e2a7"),
-        ("dynamic-routes", 296_566, "d138c6842742dc58539bc61cc15c8bc2f43880a89db8d6534b5ad5d91569ce4a"),
-        ("full-image-plans", 106_364, "cc285a7e97d389fa63fe58d62289fd7e2cd0b81a977fd0cf0919d9004c00dc92"),
+        ("catalog", 342, "1d82d7f885108417d5edb62f6d15deaa7a5c2c41ca16c7d29fde746e74333fde"),
+        ("static-routes", 266_622, "950b7ec45a873967901973b0b04557ca06fadb5c3d39ea38c22ced3996db9f1d"),
+        ("dynamic-routes", 294_143, "20b59a0b45e99d0136ab23414bfc9c68b8d14f260d313fe45b974770a6b2fc4f"),
+        ("full-image-plans", 98_403, "13a962944b735b90f5c0718352054d91e9c0e236a0891a26c5bdfb125c9e54f8"),
         ("disclosure", 21_012, "11864d05c820295ea0e9c8de287d0ad404bfac51519604c7a9e0f089017afe0c"),
         ("selector", 11_715, "f017a7f3650da57421042e662dbbd3d90a141fd8fb73767a67761c4f64bc48c5"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),
