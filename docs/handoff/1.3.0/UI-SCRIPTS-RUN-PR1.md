@@ -356,3 +356,31 @@ If those scripts change length, explicitly permit that change for the invocation
 ```text
 nvt_fw_combiner customized-merge build --profile NT51926 --size 8 --mapping 0+4+4=source.bin --output output.bin --allow-global-scripts --allow-script-length-change
 ```
+
+## N-45 backend: run-local Skip (2026-12-18)
+
+State: Application and CLI backend only. No screen, no persistence, no schema, profile,
+Golden or testdata change. Risk R2. The screen belongs to PC-NFC-UI.
+
+What the screen can use:
+
+- `UserScriptRunPreparationRequest(expectedRevision, allowedScriptHashes, skippedScripts)`
+  and `AcceptedCompositionExecutionRequest(..., skippedScripts)` take exact name/hash
+  identities for one run.
+- `PrepareRunAsync(new(skippedScripts: ...))` leaves skipped globals out of
+  `ConfirmationRequired` and out of the interpreter check, and keeps them in
+  `Preparation.Globals` so the audit lists them as `SkippedByRule`.
+- If every configured global is skipped, preparation returns `Ready` with a non-empty
+  `Globals`. `MergePresentationViewModel.RequestBuildOutputDeliveryAsync` today treats
+  only `ConfirmationRequired` as script intent. A run with no script request runs no
+  script and gives the same bytes. Pass the revision and the skips to the run only if
+  the screen needs the audit and the stale-settings check.
+- Skips are checked against configured globals in the CLI only. A screen that builds the
+  skip list from the configured globals cannot name a missing one.
+- Pass the same skips to the first preparation, to the confirmation list and to the
+  run request. The run prepares again with them, so a mismatch refuses the run.
+- A skip never matches another hash or name. A global whose hash changed is not skipped.
+
+Decision still open (not made here): where the user's skip choice is stored. This change
+stores nothing. The documented port says run-local skips do not change the settings
+revision, so a stored choice that changes the revision needs its own decision.

@@ -166,7 +166,8 @@ internal sealed partial class MergePresentationViewModel
                             outputPathUsesAutomaticName: outputPathUsesAutomaticName,
                             outputBundle: outputBundle,
                             allowedScriptHashes: scripts?.AllowedScriptHashes,
-                            userScriptSettingsRevision: scripts?.ExpectedRevision)
+                            userScriptSettingsRevision: scripts?.ExpectedRevision,
+                            skippedScripts: scripts?.SkippedScripts)
                         {
                             FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
                             ConfirmScriptOutputLengthAsync = _stateBindings.OutputDelivery.ConfirmScriptOutputLengthAsync,

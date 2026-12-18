@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
@@ -9,6 +10,7 @@ internal static partial class MergeCliCommandHandler
 {
     internal const string AllowGlobalScriptsOption = "--allow-global-scripts";
     internal const string AllowScriptLengthChangeOption = "--allow-script-length-change";
+    internal const string SkipGlobalScriptOption = "--skip-global-script";
 
     internal static async Task<int> RunAsync(
         CliCompositionServices services,
@@ -20,7 +22,8 @@ internal static partial class MergeCliCommandHandler
     {
         ArgumentNullException.ThrowIfNull(services);
         (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
-            ExperienceIds.GeneralMerge, args, ["--size", "--fill"], ["--mapping"],
+            ExperienceIds.GeneralMerge, args, ["--size", "--fill"],
+            args.FirstOrDefault() == "build" ? ["--mapping", SkipGlobalScriptOption] : ["--mapping"],
             args.FirstOrDefault() == "build" ? [AllowGlobalScriptsOption, AllowScriptLengthChangeOption] : [],
             output, error).ConfigureAwait(false);
         if (options is null)
@@ -54,14 +57,28 @@ internal static partial class MergeCliCommandHandler
         UserScriptRunPreparationRequest? scripts = null;
         if (build)
         {
-            UserScriptRunPreparationResult preparation = await scriptPreparation.PrepareRunAsync(new(), cancellationToken)
-                .ConfigureAwait(false);
+            if (!TryReadSkippedScripts(options, error, out List<UserScriptIdentity> skipped))
+            {
+                return UsageError;
+            }
+            UserScriptRunPreparationResult preparation = await scriptPreparation.PrepareRunAsync(
+                new(skippedScripts: skipped), cancellationToken).ConfigureAwait(false);
             if (preparation is UserScriptRunPreparationResult.Refused refused)
             {
                 await CliCompositionRunSupport.PrintIssuesAsync(error, [new CompositionIssue(
                     "composition.script.preparation-required", $"Global script preparation failed: {refused.Failure}.")])
                     .ConfigureAwait(false);
                 return CompositionFailed;
+            }
+            ImmutableArray<UserScriptSequenceStep> configuredGlobals = preparation switch
+            {
+                UserScriptRunPreparationResult.Ready r => r.Preparation.Globals,
+                UserScriptRunPreparationResult.ConfirmationRequired c => c.Preparation.Globals,
+                _ => [],
+            };
+            if (await ReportUnmatchedSkipAsync(skipped, configuredGlobals, error).ConfigureAwait(false))
+            {
+                return UsageError;
             }
             if (preparation is UserScriptRunPreparationResult.ConfirmationRequired confirmation)
             {
@@ -73,8 +90,8 @@ internal static partial class MergeCliCommandHandler
                         .ConfigureAwait(false);
                     return CompositionFailed;
                 }
-                scripts = new(confirmation.Preparation.Revision,
-                    confirmation.Preparation.Globals.Select(static step => step.Script.Sha256));
+                scripts = new(confirmation.Preparation.Revision, confirmation.Confirmation.Confirmations.Select(static item => item.Sha256!),
+                    skipped);
             }
         }
         CliOutputTarget outputTarget = CliCompositionRunSupport.ResolveOutputTarget(

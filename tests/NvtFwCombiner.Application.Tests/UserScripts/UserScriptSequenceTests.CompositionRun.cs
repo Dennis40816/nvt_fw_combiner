@@ -77,6 +77,58 @@ public sealed partial class UserScriptSequenceTests
         Assert.False(json.RootElement.GetProperty("UserScripts").TryGetProperty("Sequence", out _));
     }
 
+    /// <summary>A skipped global is never read, run or consented; the others still run and the audit keeps the skip.</summary>
+    [Fact]
+    public async Task CompositionRunSkipsOnlyTheSkippedGlobal()
+    {
+        UserScriptSequenceStep first = Step("first.py");
+        UserScriptSequenceStep second = Step("second.py");
+        Host host = new();
+        Library library = new(second);
+        (CompositionRunService service, CompositionRunRequest request,
+            RecordingOutputWriter writer, CompositionProcessor processor, Preparation preparation) = CompositionRun(host, [first, second],
+                new(7, [second.Script.Sha256], [first.Script]), library: library,
+                confirmLength: static (_, _, _) => ValueTask.FromResult(true));
+
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.True(writer.WasCalled);
+        Assert.Equal(1, processor.CallCount);
+        Assert.Equal(2, preparation.Calls);
+        Assert.Equal(1, library.Reads);
+        Assert.Equal(second.Script, Assert.Single(host.Requests).Script);
+        Assert.Equal<byte>([0, 3, 4, 0, 2], result.OutputBytes.ToArray());
+        CompositionUserScriptRunSummary audit = Assert.IsType<CompositionUserScriptRunSummary>(result.Report.UserScripts);
+        Assert.Equal([UserScriptSequenceDisposition.SkippedByRule, UserScriptSequenceDisposition.Ran],
+            audit.Audit.Select(static item => item.Disposition));
+        Assert.Equal([first.Script, second.Script], audit.Audit.Select(static item => item.Script));
+    }
+
+    /// <summary>When every global is skipped the run needs no consent and no length confirmation, and runs no script.</summary>
+    [Fact]
+    public async Task CompositionRunWithEveryGlobalSkippedRunsNoScript()
+    {
+        UserScriptSequenceStep first = Step("first.py");
+        UserScriptSequenceStep second = Step("second.py");
+        Host host = new();
+        Library library = new();
+        (CompositionRunService service, CompositionRunRequest request,
+            RecordingOutputWriter writer, CompositionProcessor processor, Preparation _) = CompositionRun(host, [first, second],
+                new(7, skippedScripts: [first.Script, second.Script]), library: library);
+
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.True(writer.WasCalled);
+        Assert.Equal(1, processor.CallCount);
+        Assert.Equal(0, library.Reads);
+        Assert.Empty(host.Requests);
+        Assert.Equal<byte>([0, 3, 4, 0], result.OutputBytes.ToArray());
+        CompositionUserScriptRunSummary audit = Assert.IsType<CompositionUserScriptRunSummary>(result.Report.UserScripts);
+        Assert.All(audit.Audit, static item => Assert.Equal(UserScriptSequenceDisposition.SkippedByRule, item.Disposition));
+    }
+
     /// <summary>Missing consent returns the complete confirmation and revision without engine or host execution.</summary>
     [Fact]
     public async Task CompositionRunReturnsAllMissingConfirmationsBeforeMapping()

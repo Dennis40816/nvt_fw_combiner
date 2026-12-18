@@ -76,7 +76,108 @@ public sealed partial class GeneralMergeCliCommandTests
         Assert.Contains("--allow-script-length-change", result.Error, StringComparison.Ordinal);
     }
 
-    private static async Task<(string State, UserScriptIdentity Script)> ConfigureScriptAsync(
+    /// <summary>A skipped global is not run and needs no consent; the run is still reported and nothing is saved.</summary>
+    [Fact]
+    public async Task SkippedGlobalScriptNeedsNoConsentAndRunsNothing()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        (string state, UserScriptIdentity script) = await ConfigureScriptAsync(workspace, resize: false);
+        string[] settings = Directory.GetFiles(Path.Combine(state, "user-scripts"), "*.json");
+        byte[][] before = [.. settings.Select(File.ReadAllBytes)];
+
+        CliRunResult result = await RunScriptBuildAsync(workspace, state, ["--skip-global-script", $"{script.Name}={script.Sha256}"]);
+
+        Assert.True(result.ExitCode == 0, result.Error);
+        Assert.False(File.Exists(workspace.PathFor("ran")));
+        Assert.Equal<byte>([0xFF, 0xFF, 0xFF, 0xFF, 1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
+        for (int i = 0; i < settings.Length; i++) { Assert.Equal(before[i], File.ReadAllBytes(settings[i])); }
+    }
+
+    /// <summary>Skipping one global does not consent to the other: only the unskipped one is listed.</summary>
+    [Fact]
+    public async Task SkippingOneGlobalStillRequiresConsentForTheOther()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        (string state, UserScriptIdentity script) = await ConfigureScriptAsync(workspace, resize: false);
+        CompositionHostServices host = CompositionHostServices.Create(state);
+        UserScriptLibraryResult second = await host.UserScriptCatalog.ImportAsync(
+            "second.ps1", workspace.PathFor("example.ps1"), TestContext.Current.CancellationToken);
+        Assert.Null(second.Failure);
+        UserScriptCatalogSnapshot snapshot = Assert.IsType<UserScriptCatalogResult.Ready>(
+            await host.UserScriptCatalog.ReadCatalogAsync([], TestContext.Current.CancellationToken)).Snapshot;
+        _ = Assert.IsType<UserScriptCatalogResult.Ready>(await host.UserScriptCatalog.SaveGlobalsAsync(
+            new([new(script), new(second.Identity!)], snapshot.Revision), TestContext.Current.CancellationToken));
+
+        CliRunResult result = await RunScriptBuildAsync(workspace, state, ["--skip-global-script", $"{script.Name}={script.Sha256}"]);
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains(second.Identity!.Name, result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain($"Global script '{script.Name}'", result.Error, StringComparison.Ordinal);
+        Assert.Contains("--allow-global-scripts", result.Error, StringComparison.Ordinal);
+        Assert.False(File.Exists(workspace.PathFor("ran")));
+        Assert.False(File.Exists(workspace.PathFor("output.bin")));
+    }
+
+    /// <summary>With consent, a skip of one global leaves the other global to run alone.</summary>
+    [Fact]
+    public async Task SkippingOneGlobalWithConsentRunsOnlyTheOther()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        (string state, UserScriptIdentity script) = await ConfigureScriptAsync(workspace, resize: false);
+        CompositionHostServices host = CompositionHostServices.Create(state);
+        UserScriptLibraryResult second = await host.UserScriptCatalog.ImportAsync(
+            "second.ps1", workspace.PathFor("example.ps1"), TestContext.Current.CancellationToken);
+        Assert.Null(second.Failure);
+        UserScriptCatalogSnapshot snapshot = Assert.IsType<UserScriptCatalogResult.Ready>(
+            await host.UserScriptCatalog.ReadCatalogAsync([], TestContext.Current.CancellationToken)).Snapshot;
+        _ = Assert.IsType<UserScriptCatalogResult.Ready>(await host.UserScriptCatalog.SaveGlobalsAsync(
+            new([new(script), new(second.Identity!)], snapshot.Revision), TestContext.Current.CancellationToken));
+
+        CliRunResult result = await RunScriptBuildAsync(workspace, state,
+            ["--allow-global-scripts", "--skip-global-script", $"{script.Name}={script.Sha256}"]);
+
+        Assert.True(result.ExitCode == 0, result.Error);
+        Assert.Equal("ran", File.ReadAllText(workspace.PathFor("ran")));
+        Assert.Equal<byte>([0xFF, 0xFF, 0xFF, 0xFF, 0x55, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
+    }
+
+    /// <summary>A stale skip must not let the consent flag run the script it was meant to hold back.</summary>
+    [Theory]
+    [InlineData("example.ps1", "0000000000000000000000000000000000000000000000000000000000000000")]
+    [InlineData("other.ps1", null)]
+    public async Task SkipThatMatchesNoGlobalIsAUsageErrorEvenWithConsent(string name, string? sha256)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        (string state, UserScriptIdentity script) = await ConfigureScriptAsync(workspace, resize: false);
+
+        CliRunResult result = await RunScriptBuildAsync(workspace, state,
+            ["--allow-global-scripts", "--skip-global-script", $"{name}={sha256 ?? script.Sha256}"]);
+
+        Assert.Equal(64, result.ExitCode);
+        Assert.Contains("matches no configured global script", result.Error, StringComparison.Ordinal);
+        Assert.False(File.Exists(workspace.PathFor("ran")));
+        Assert.False(File.Exists(workspace.PathFor("output.bin")));
+    }
+
+    /// <summary>A skip needs the exact name and a full digest, so a malformed value is a usage error before any run.</summary>
+    [Theory]
+    [InlineData("example.ps1")]
+    [InlineData("example.ps1=abc")]
+    [InlineData("=0000000000000000000000000000000000000000000000000000000000000000")]
+    public async Task MalformedSkipIsAUsageError(string value)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        (string state, _) = await ConfigureScriptAsync(workspace, resize: false);
+
+        CliRunResult result = await RunScriptBuildAsync(workspace, state, ["--skip-global-script", value]);
+
+        Assert.Equal(64, result.ExitCode);
+        Assert.Contains("--skip-global-script expects name=sha256", result.Error, StringComparison.Ordinal);
+        Assert.False(File.Exists(workspace.PathFor("ran")));
+        Assert.False(File.Exists(workspace.PathFor("output.bin")));
+    }
+
+    internal static async Task<(string State, UserScriptIdentity Script)> ConfigureScriptAsync(
         TempWorkspace workspace, bool resize)
     {
         string state = workspace.PathFor("state");
