@@ -8,10 +8,17 @@ internal sealed partial class MergeIssuePresentationViewModel
 {
     internal string? RuleIssueCode { get; private set; }
     private Func<ShellTextResources, string>? _ruleMessage;
-    private string? InitializerMessage { get; set; }
+    private string? InitializerCode { get; set; }
     public string RuleIssueMessage => _ruleMessage?.Invoke(Text) ?? string.Empty;
     public bool HasRuleIssue => _ruleMessage is not null;
-    public string GeneralMergeInitializerIssueMessage => InitializerMessage ?? string.Empty;
+    public string GeneralMergeInitializerIssueMessage => InitializerCode switch
+    {
+        null => string.Empty,
+        GeneralMergeInitializerIssueCodes.CapacityInvalid => Text.Get("InitializerCapacityInvalid"),
+        GeneralMergeInitializerIssueCodes.CapacityUnsupported => Text.Get("InitializerCapacityUnsupported"),
+        GeneralMergeInitializerIssueCodes.FillByteInvalid => Text.Get("InitializerFillByteInvalid"),
+        _ => Text.Get("InitializerCapacityInvalid"),
+    };
 
     public bool HasGeneralMergeInitializerIssue => !string.IsNullOrEmpty(GeneralMergeInitializerIssueMessage);
 
@@ -31,6 +38,7 @@ internal sealed partial class MergeIssuePresentationViewModel
     internal void RefreshRuleText()
     {
         NotifyRuleMessage();
+        OnPropertyChanged(nameof(GeneralMergeInitializerIssueMessage));
         foreach (GeneralMergeMappingViewModel mapping in _merge?.GeneralMergeMappings ?? [])
         {
             if (mapping.NeedsSlotFile) { ApplyMissingSlot(mapping); }
@@ -44,7 +52,7 @@ internal sealed partial class MergeIssuePresentationViewModel
 
     internal void AcceptGeneralDraft(GeneralMergeDraftPreparation? preparation)
     {
-        InitializerMessage = preparation?.Initializer.Issue?.Message;
+        InitializerCode = preparation?.Initializer.Issue?.Code;
         OnPropertyChanged(nameof(GeneralMergeInitializerIssueMessage));
         OnPropertyChanged(nameof(HasGeneralMergeInitializerIssue));
         SetRuleMessage(null, null);

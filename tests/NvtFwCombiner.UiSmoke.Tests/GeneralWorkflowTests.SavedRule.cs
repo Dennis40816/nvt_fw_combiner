@@ -325,4 +325,20 @@ public sealed partial class GeneralWorkflowTests
         Assert.False(merge.CanSaveRule);
         Assert.Null(merge.CurrentRuleName);
     }
+
+    /// <summary>A destination that cannot be written shows one fixed sentence and no operating system text.</summary>
+    [AvaloniaFact]
+    public async Task FailedWriteShowsTheFixedSentenceWithoutSystemText()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        MainWindowViewModel shell = CreateRulePage();
+        MergePresentationViewModel merge = shell.Merge;
+        Assert.True(await merge.OpenRuleAsync(workspace.Write("layout.json", Encoding.UTF8.GetBytes(RuleJson))));
+        await BindRuleRowAsync(shell, 0, workspace.Write("selected.bin", [9, 8, 7]));
+        string folder = Path.Combine(Path.GetDirectoryName(workspace.Write("probe.bin", [0]))!, "occupied");
+        _ = Directory.CreateDirectory(folder);
+        Assert.False(await merge.SaveRuleAsAsync(folder));
+        Assert.Equal("saved-rule.write.failed", merge.Issues.RuleIssueCode);
+        Assert.Equal(merge.Text.Get("RuleWriteFailed"), merge.Issues.RuleIssueMessage);
+    }
 }

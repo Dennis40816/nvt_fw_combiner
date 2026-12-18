@@ -152,6 +152,7 @@ internal sealed partial class ShellTextResources
         {
             GeneralSelectedFileInspectionIssueCodes.InspectionFailed => Get("SelectedFileInspectionFailed"),
             GeneralSelectedFileInspectionIssueCodes.SnapshotRequired => Get("SelectedFileSnapshotRequired"),
+            GeneralAuthoringIssueCodes.FileSizeExceeded => Get("MappingFileSizeExceeded"),
             _ => issue.Message,
         };
     }

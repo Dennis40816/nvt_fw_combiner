@@ -148,7 +148,7 @@ internal static class MergeIssueText
         };
     }
 
-    private static string GeneralSentence(string code, ShellTextResources text)
+    internal static string GeneralSentence(string code, ShellTextResources text)
     {
         return code switch
         {
@@ -156,6 +156,14 @@ internal static class MergeIssueText
             GeneralAuthoringIssueCodes.TargetOutOfBounds => text.Get("MappingTargetOutOfBounds"),
             GeneralAuthoringIssueCodes.SourceOutOfBounds => text.Get("MappingSourceOutOfBounds"),
             GeneralAuthoringIssueCodes.InputResourceMissing => text.Get("MappingInputResourceMissing"),
+            GeneralAuthoringIssueCodes.MappingCountExceeded => text.Get("MappingCountExceeded"),
+            GeneralAuthoringIssueCodes.TotalWriteBytesExceeded or
+                GeneralAuthoringIssueCodes.TotalWriteBytesOverflow => text.Get("MappingTotalWriteExceeded"),
+            GeneralAuthoringIssueCodes.FileSizeExceeded => text.Get("MappingFileSizeExceeded"),
+            GeneralAuthoringIssueCodes.TrustedParentSlotMissing => text.Get("MappingSlotMissing"),
+            GeneralAuthoringIssueCodes.InputResourceDuplicate => text.Get("MappingInputDuplicate"),
+            GeneralAuthoringIssueCodes.SlotLengthRejected => text.Get("MappingSlotLengthRejected"),
+            GeneralAuthoringIssueCodes.EffectiveLimitsEmpty => text.Get("MappingLimitsEmpty"),
             _ => text.Get("MergeIssueMappingRefused"),
         };
     }

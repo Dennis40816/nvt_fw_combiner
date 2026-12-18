@@ -34,8 +34,7 @@ public sealed partial class FirmwareInspectionSlotTests
 
         Assert.False(vm.IsBundleDestinationValid);
         Assert.False(vm.CanConfirm);
-        Assert.Equal("Bundle folder name must be one plain name without path or control syntax. (Parameter 'folderName')",
-            vm.ValidationMessage);
+        Assert.Equal(shell.Merge.Text.Get("OutputDeliveryFolderNameInvalid"), vm.ValidationMessage);
     }
 
     /// <summary>Reopening an uncommitted valid draft does not promote it to the recovery baseline.</summary>
