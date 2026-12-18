@@ -34,6 +34,44 @@ public sealed class CtrlRamBaseFactsTests
         Assert.Equal("AUTO_PRJ-576", Assert.Single(facts, static fact => fact.Label == "DPB Jira Index").Value);
     }
 
+    /// <summary>A Base that carries a declared INX footer shows all four of its fields, as stored (Q304).</summary>
+    [Theory]
+    [InlineData(CtrlRamBaseKind.StandardFlash, false)]
+    [InlineData(CtrlRamBaseKind.StandardFlash, true)]
+    [InlineData(CtrlRamBaseKind.AbFlash, false)]
+    public void BaseShowsEveryDeclaredFooterField(CtrlRamBaseKind kind, bool chinese)
+    {
+        var footer = new CtrlRamBaseFooterFields(
+            0, "checksum32", (2026, 12, 8), (7, 5, 9), new byte[] { 0x1A, 0x2B, 0x3C, 0x4D });
+        var inspection = new FirmwareInspectionSnapshot(null, null, null, null, null, null)
+        {
+            CtrlRamBaseInspection = new(kind, null, [], [], new ResolutionToken("test-current-publication"),
+                FileStamp.FromBytes([]), vendorFooterFields: footer),
+        };
+        ShellTextResources text = ShellTextResources.For(
+            chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+
+        IReadOnlyList<FirmwareSlotFactViewModel> facts = UiCompositionRunner.GetFirmwareSlotFacts(inspection, true, text);
+
+        string[] labels = chinese
+            ? ["Footer 方法", "Footer 日期", "Footer 時間", "Footer 值"]
+            : ["Footer method", "Footer date", "Footer time", "Footer value"];
+        string[] values = ["0x0 checksum32", "2026-12-08", "07:05:09", "0x1A2B3C4D"];
+        for (int i = 0; i < labels.Length; i++)
+        {
+            FirmwareSlotFactViewModel fact = Assert.Single(facts, fact => fact.Label == labels[i]);
+            Assert.Equal(values[i], fact.Value);
+            Assert.True(fact.IsPrimary);
+        }
+
+        Assert.DoesNotContain(UiCompositionRunner.GetFirmwareSlotFacts(
+            new FirmwareInspectionSnapshot(null, null, null, null, null, null)
+            {
+                CtrlRamBaseInspection = new(kind, null, [], [], new ResolutionToken("test-current-publication"),
+                    FileStamp.FromBytes([])),
+            }, true, text), static fact => fact.Label.StartsWith("Footer", StringComparison.Ordinal));
+    }
+
     /// <summary>Standard TP and Base format the one typed raw byte without adding a DP fact.</summary>
     [Theory]
     [InlineData(false)]

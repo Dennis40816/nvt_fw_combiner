@@ -940,6 +940,15 @@
   <data name="FirmwareFactNotProvidedLabel" xml:space="preserve">
     <value>Not provided</value>
   </data>
+  <data name="FirmwareFooterDateLabel" xml:space="preserve">
+    <value>Footer date</value>
+  </data>
+  <data name="FirmwareFooterTimeLabel" xml:space="preserve">
+    <value>Footer time</value>
+  </data>
+  <data name="FirmwareFooterValueLabel" xml:space="preserve">
+    <value>Footer value</value>
+  </data>
   <data name="FirmwareInspectionCancelLabel" xml:space="preserve">
     <value>Cancel inspection</value>
   </data>
