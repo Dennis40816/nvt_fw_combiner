@@ -250,12 +250,13 @@ original input of the first mapping row by its binding name
 `customized-merge-map-1`, reads the already built image (`work` in Python,
 `work.bin` in PowerShell), and XORs two bytes in the declared writable `work`
 range `[2, 4)`. Their indexed writes keep the image length. Both run unchanged
-on the Customized Merge page of a fresh window. The number in the name comes from
-a counter in the window: after you load a Saved Rule or remove the first of several
-rows, the first row is `customized-merge-map-2` or higher, and the example stops with
-`Unknown input binding: customized-merge-map-1`. The Operations tab of the Report page
-titles each mapping with its binding name, for example `1. customized-merge-map-2`.
-Change the name in your copy to the binding name of the row you want to read.
+on the Customized Merge page. The number in the name is the row's place in the list:
+the first row is `customized-merge-map-1`, the second is `customized-merge-map-2`.
+A loaded Saved Rule numbers its rows from 1. When you remove a row, the rows below it
+move up and take the lower numbers. So the names always run from 1 to the number of
+rows. The Operations tab of the Report page titles each mapping with its binding name,
+for example `2. customized-merge-map-2`. To read another row, change the name in your
+copy to the name of that row's place.
 Import one file through the
 existing script library, select it as a global script and confirm its exact hash
 for that run in Customized Merge Build Settings. Set the first row's target start

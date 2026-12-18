@@ -220,10 +220,12 @@ internal sealed partial class MergePresentationViewModel
             return true;
         }
 
+        // A script reads a source by its binding name, so the names follow the new order: always 1 to n.
         int index = 1;
         foreach (GeneralMergeMappingViewModel row in GeneralMergeMappings)
         {
-            row.SetIndex(index++);
+            row.SetPosition(index, GeneralMergeIds.MappingId(index));
+            index++;
         }
 
         RefreshMergeMemoryMapState();
