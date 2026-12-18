@@ -73,7 +73,8 @@ internal static class CliCompositionRunSupport
             automaticOutputDirectory: looseBuild && !explicitOutput && !automaticPair ? target.OutputDirectory : null,
             reportPath: build && !replace ? reportPath : null,
             actionReadiness: readiness, outputBundle: bundle,
-            allowedScriptHashes: scripts?.AllowedScriptHashes, userScriptSettingsRevision: scripts?.ExpectedRevision)
+            allowedScriptHashes: scripts?.AllowedScriptHashes, userScriptSettingsRevision: scripts?.ExpectedRevision,
+            skippedScripts: scripts?.SkippedScripts)
         {
             FooterIntent = ResolveFooterIntent(services, session, options),
             ConfirmScriptOutputLengthAsync = scripts is not null && options.Flags.Contains(MergeCliCommandHandler.AllowScriptLengthChangeOption)

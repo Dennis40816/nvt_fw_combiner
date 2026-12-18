@@ -71,6 +71,60 @@ public sealed class UserScriptRunPreparationTests
         Assert.Equal([snapshot.Globals[0].Script, alias], result.Preparation.Globals.Select(static step => step.Script));
     }
 
+    /// <summary>A skipped global needs no consent and no interpreter, but stays in the ordered sequence for the audit.</summary>
+    [Fact]
+    public async Task SkippedGlobalsNeedNeitherConsentNorInterpreter()
+    {
+        UserScriptCatalogSnapshot snapshot = await SnapshotAsync();
+        UserScriptIdentity first = snapshot.Globals[0].Script;
+        UserScriptIdentity second = snapshot.Globals[1].Script;
+
+        UserScriptRunPreparationResult.ConfirmationRequired partial = Assert.IsType<UserScriptRunPreparationResult.ConfirmationRequired>(
+            UserScriptRunPreparation.FromCatalog(snapshot, new(skippedScripts: [first])));
+        UserScriptRunPreparationResult.Ready all = Assert.IsType<UserScriptRunPreparationResult.Ready>(
+            UserScriptRunPreparation.FromCatalog(snapshot with { Interpreters = [] }, new(skippedScripts: [first, second])));
+        UserScriptRunPreparationResult noInterpreter = UserScriptRunPreparation.FromCatalog(snapshot with { Interpreters = [] },
+            new(skippedScripts: [first]));
+
+        Assert.Equal(second.Sha256, Assert.Single(partial.Confirmation.Confirmations).Sha256);
+        Assert.Equal([first, second], partial.Preparation.Globals.Select(static step => step.Script));
+        Assert.Equal([first, second], all.Preparation.Globals.Select(static step => step.Script));
+        Assert.Equal(UserScriptStoreFailure.InterpreterNotFound, Assert.IsType<UserScriptRunPreparationResult.Refused>(noInterpreter).Failure);
+    }
+
+    /// <summary>A skip is an exact name and hash identity: a changed hash or another name for the same bytes is not skipped.</summary>
+    [Fact]
+    public async Task SkipMatchesTheExactIdentityOnly()
+    {
+        UserScriptCatalogSnapshot snapshot = await SnapshotAsync();
+        UserScriptIdentity first = snapshot.Globals[0].Script;
+        UserScriptIdentity changedHash = new(first.Name, new string('a', 64));
+        UserScriptIdentity otherName = new("other-" + first.Name, first.Sha256);
+
+        UserScriptRunPreparationResult.ConfirmationRequired result = Assert.IsType<UserScriptRunPreparationResult.ConfirmationRequired>(
+            UserScriptRunPreparation.FromCatalog(snapshot, new(skippedScripts: [changedHash, otherName])));
+
+        Assert.Equal(snapshot.Globals.Select(static global => global.Script.Sha256),
+            result.Confirmation.Confirmations.Select(static item => item.Sha256));
+    }
+
+    /// <summary>The accepted request owns a copy of the skip identities for this run only.</summary>
+    [Fact]
+    public void AcceptedExecutionOwnsRunSkips()
+    {
+        UserScriptIdentity script = new("prepare.py", new string('a', 64));
+        List<UserScriptIdentity> skips = [script];
+        UserScriptRunPreparationRequest preparation = new(7, skippedScripts: skips);
+        ActiveSessionSnapshot session = new(ExperienceIds.GeneralMerge, default, default, "route", "fingerprint", true,
+            "IC", "single", "map", [], [], [], null, null, []);
+        AcceptedCompositionExecutionRequest request = new(session, true, userScriptSettingsRevision: 7, skippedScripts: skips);
+        skips.Clear();
+
+        Assert.Equal(script, Assert.Single(request.SkippedScripts));
+        Assert.Equal(script, Assert.Single(preparation.SkippedScripts));
+        Assert.Empty(new AcceptedCompositionExecutionRequest(session, true).SkippedScripts);
+    }
+
     /// <summary>A stale revision refuses preparation even when every hash is allowed.</summary>
     [Fact]
     public async Task StaleRevisionCannotBeConfirmed()

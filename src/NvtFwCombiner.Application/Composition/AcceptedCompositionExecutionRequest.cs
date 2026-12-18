@@ -20,7 +20,8 @@ public sealed class AcceptedCompositionExecutionRequest(
     CapabilityActionReadinessSnapshot? actionReadiness = null,
     CompositionOutputBundleIntent? outputBundle = null,
     IEnumerable<string>? allowedScriptHashes = null,
-    long? userScriptSettingsRevision = null)
+    long? userScriptSettingsRevision = null,
+    IEnumerable<UserScriptIdentity>? skippedScripts = null)
 {
     /// <summary>Run-local footer selection, absent for an unchanged output.</summary>
     public VendorFooterIntent? FooterIntent { get; init; }
@@ -72,4 +73,7 @@ public sealed class AcceptedCompositionExecutionRequest(
 
     /// <summary>Global settings revision confirmed for this run; execution must reject a stale revision.</summary>
     public long? UserScriptSettingsRevision { get; } = userScriptSettingsRevision;
+
+    /// <summary>Exact global identities skipped for this run only; a new Build must choose again.</summary>
+    public FrozenSet<UserScriptIdentity> SkippedScripts { get; } = (skippedScripts ?? []).ToFrozenSet();
 }

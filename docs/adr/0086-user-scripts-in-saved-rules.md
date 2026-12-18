@@ -437,4 +437,10 @@ the CLI reports both lengths and the flag, exits non-zero and publishes nothing.
 Both flags are invocation-local and never stored. No globals retains the existing
 CLI bytes and messages. Preview and other CLI workflows do not acquire script intent.
 This decision does not accept any other Proposed policy in this ADR.
+
+N-45 backend (2026-12-18, no new policy): the existing exact-identity skip set is now
+reachable from a Build. Preparation, the accepted execution request and the run carry
+it per run, and the CLI exposes it as `--skip-global-script <name>=<sha256>`. A skip
+removes the consent requirement only for that exact name and hash. It is not stored by
+any of these owners. Where the choice is stored remains undecided.
 Existing named-artifact examples are reused.

@@ -9,7 +9,7 @@ global scripts to change the output length: when final and mapping lengths diffe
 the same modal warns with both lengths and requires confirmation before publication.
 Cancel or missing confirmation publishes nothing and leaves no output file or bundle.
 Equal lengths add no step. Confirmation is per Build and never stored; scripts do
-not rerun when publication is confirmed. Skip remains a subsequent slice.
+not rerun when publication is confirmed. The Build Settings screen for Skip remains a subsequent slice.
 
 For CLI `customized-merge build`, `--allow-global-scripts` grants consent for the
 configured globals for this invocation only. Scripts are not sandboxed: use it
@@ -19,6 +19,14 @@ If scripts change the length, the command reports the mapping and final lengths
 and publishes nothing unless `--allow-script-length-change` is also present.
 Both flags together permit resized output; neither flag is saved. With no global
 scripts, bytes and messages are unchanged. Preview does not run scripts.
+
+`--skip-global-script <name>=<sha256>` (repeatable) skips one configured global for
+this invocation only. Use the exact imported name and the full SHA-256 that a refused
+run lists. A skipped global is not read or run and needs no `--allow-global-scripts`
+consent. If every configured global is skipped, the build needs no consent flag. A name
+or hash that matches no configured global is a usage error (exit 64), so a script whose
+hash changed is never run by `--allow-global-scripts` behind a stale skip. The option is
+not saved. Saved `customized-merge` settings are unchanged.
 
 `CompositionRunService` runs ordered globals for Customized Merge when
 script preparation and execution are configured. Built-in profiles and IC
