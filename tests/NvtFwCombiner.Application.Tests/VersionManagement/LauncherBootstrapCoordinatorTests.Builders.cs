@@ -1,4 +1,6 @@
 using NvtFwCombiner.Application.VersionManagement;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 

@@ -3,6 +3,8 @@ using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -62,10 +64,9 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             TestContext.Current.CancellationToken);
         Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
         using CancellationTokenSource cancellation = new();
-        CoreExperienceTranslation translation = new();
         Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository repository = new(
             CoreExperienceTranslation.Product, new CoreExperienceDependencies.PackagePolicy(),
-            CoreExperienceTranslation.PackageLimits, new CoreExperienceDependencies.AdmissionCodec(translation),
+            CoreExperienceTranslation.PackageLimits, new CoreExperienceDependencies.AdmissionCodec(),
             new Nvt.Core.Launcher.Repository.RepositoryOperations
             {
                 BeforeLeaseCreation = cancellation.Cancel,
@@ -74,7 +75,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
             await repository.AcquireApplicationLaunchLeaseAsync(
                 managedRoot,
-                translation.ToCore(installed.Admission!),
+                installed.Admission!,
                 cancellation.Token));
 
         string executable = Path.Combine(managedRoot, "versions", "0.10.6", "NvtFwCombiner.exe");
@@ -106,10 +107,9 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             TestContext.Current.CancellationToken);
         Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
         string unexpected = Path.Combine(managedRoot, "versions", "0.10.6", "unexpected.dll");
-        CoreExperienceTranslation translation = new();
         Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository repository = new(
             CoreExperienceTranslation.Product, new CoreExperienceDependencies.PackagePolicy(),
-            CoreExperienceTranslation.PackageLimits, new CoreExperienceDependencies.AdmissionCodec(translation),
+            CoreExperienceTranslation.PackageLimits, new CoreExperienceDependencies.AdmissionCodec(),
             new Nvt.Core.Launcher.Repository.RepositoryOperations
             {
                 BeforeLeaseCreation = () => File.WriteAllText(unexpected, "foreign"),
@@ -118,7 +118,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchLeaseResult acquired = await repository
             .AcquireApplicationLaunchLeaseAsync(
                 managedRoot,
-                translation.ToCore(installed.Admission!),
+                installed.Admission!,
                 TestContext.Current.CancellationToken);
         ManagedVersionInventory inventory = RequireInventory(await installer.InventoryAsync(
             managedRoot,

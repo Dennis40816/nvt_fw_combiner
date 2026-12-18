@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

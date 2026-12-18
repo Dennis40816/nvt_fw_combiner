@@ -2,6 +2,17 @@ using System.IO.Compression;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPackageVerificationResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionDamageReason = Nvt.Core.Launcher.Activation.ManagedVersionDamageReason;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using ManagedVersionInstallResult = Nvt.Core.Launcher.Contracts.ManagedVersionInstallResult;
+using ManagedVersionIntegrity = Nvt.Core.Launcher.Activation.ManagedVersionIntegrity;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -209,7 +220,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
         UpdateCatalogVersionSnapshot package = CreatePackage(sourceRoot, "0.10.6");
-        string packagePath = Path.Combine(sourceRoot, package.PackagePath.Value.Replace('/', Path.DirectorySeparatorChar));
+        string packagePath = Path.Combine(sourceRoot, package.PackagePath.Value!.Replace('/', Path.DirectorySeparatorChar));
         if (mutation == "length")
         {
             await File.AppendAllTextAsync(packagePath, "x", TestContext.Current.CancellationToken);

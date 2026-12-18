@@ -109,9 +109,9 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.DoesNotContain("ManagedPackageVerifier", materializer, StringComparison.Ordinal);
         string dependencies = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.cs");
-        AssertContainsAll(materializer, "CoreExperienceDependencies.CreateVersionRepository(_translation, PackageLimits)");
+        AssertContainsAll(materializer, "CoreExperienceDependencies.CreateVersionRepository(PackageLimits)");
         AssertContainsAll(dependencies, "R.FileSystemManagedVersionRepository CreateVersionRepository(",
-            "new(Product, new PackagePolicy(), limits, new AdmissionCodec(translation))");
+            "new(Product, new PackagePolicy(), limits, new AdmissionCodec())");
     }
 
     /// <summary>Recovery diagnosis has one codec, one typed decision owner, and no second writer.</summary>
@@ -195,7 +195,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         string composition = ReadText("src/NvtFwCombiner.Bootstrap/ManagedDistributionLauncherHostServices.cs");
 
         AssertContainsAll(dependencies, "Recovery.FileSystemManagedSetupRecoveryExecution CreateRecoveryExecution",
-            "SetupLayout, CreateSeedStore, new PackagePolicy(), PackageLimits, new AdmissionCodec(translation)",
+            "SetupLayout, CreateSeedStore, new PackagePolicy(), PackageLimits, new AdmissionCodec()",
             "Recovery.IManagedSetupRecoveryStateStore",
             "P.FileSystemVersionManagerWriteLease.TryAcquireAsync(path");
         AssertContainsAll(composition, "CoreExperienceDependencies.CreateRecoveryExecution(exactStatePath)",

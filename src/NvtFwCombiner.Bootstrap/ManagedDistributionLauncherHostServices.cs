@@ -1,6 +1,7 @@
 using System.Reflection;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
 using Recovery = Nvt.Core.Launcher.Recovery;
 
 namespace NvtFwCombiner.Bootstrap;

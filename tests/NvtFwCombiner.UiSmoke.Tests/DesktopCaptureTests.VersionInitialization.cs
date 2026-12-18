@@ -4,6 +4,7 @@ using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 

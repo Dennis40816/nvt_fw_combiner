@@ -211,7 +211,7 @@ internal static class PresentationTestHost
             host.LocalStateDirectory,
             versionManagement,
             new Application.VersionManagement.ManagedApplicationStartupCoordinator(
-                Application.VersionManagement.ManagedAppVersion.Parse(applicationVersion),
+                Nvt.Core.Launcher.Contracts.ManagedAppVersion.Parse(applicationVersion),
                 new UnmanagedApplicationReadySignal(),
                 versionManagement),
             stableLauncherHandoff);
@@ -288,7 +288,7 @@ internal static class PresentationTestHost
         : Application.VersionManagement.IApplicationReadySignal
     {
         public ValueTask<Application.VersionManagement.ApplicationReadySignalOutcome> ReportReadyAsync(
-            Application.VersionManagement.ManagedAppVersion version,
+            Nvt.Core.Launcher.Contracts.ManagedAppVersion version,
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();

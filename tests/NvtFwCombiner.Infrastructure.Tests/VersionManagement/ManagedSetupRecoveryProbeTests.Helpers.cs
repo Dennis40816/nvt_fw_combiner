@@ -4,6 +4,7 @@ using System.Text.Json;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -116,7 +117,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         string root = Path.Combine(temporary.Path, "NvtFwCombiner");
         string state = Path.Combine(temporary.Path, "state", "version-manager.v1.json");
         FreshInstallationCandidate candidate = ManagedDistributionLauncherRuntimeTests.RealPackageCandidate(temporary.Path);
-        File.Delete(Path.Combine(candidate.Identity.SourceRoot, candidate.Package.PackagePath.Value.Replace('/', Path.DirectorySeparatorChar)));
+        File.Delete(Path.Combine(candidate.Identity.SourceRoot, candidate.Package.PackagePath.Value!.Replace('/', Path.DirectorySeparatorChar)));
         using IManagedDistributionPayloadCapture payload = await ManagedDistributionLauncherRuntimeTests.CapturePayloadAsync(temporary.Path);
         ManagedVersionAdmission admission = new(candidate.Package.Version, candidate.Package.Identity, candidate.Package.ReleaseManifestSha256);
         ManagedFirstInstallationMaterializationResult result = await new FileSystemManagedFirstInstallationRootMaterializer().MaterializeAsync(

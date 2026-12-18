@@ -2,6 +2,7 @@ using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 
 namespace NvtFwCombiner.Desktop;
 

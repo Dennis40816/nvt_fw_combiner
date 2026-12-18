@@ -1,3 +1,5 @@
+using Nvt.Core.Launcher.Contracts;
+
 namespace NvtFwCombiner.Application.VersionManagement;
 
 /// <summary>Managed-child startup handoff plus its durable version snapshot.</summary>

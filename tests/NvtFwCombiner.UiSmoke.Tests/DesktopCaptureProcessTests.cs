@@ -7,6 +7,7 @@ using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Contracts.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 

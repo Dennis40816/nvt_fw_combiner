@@ -1,3 +1,5 @@
+using Nvt.Core.Launcher.Contracts;
+
 namespace NvtFwCombiner.Application.VersionManagement;
 
 /// <summary>Complete local observation of the selected first-install root.</summary>

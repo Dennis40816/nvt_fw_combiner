@@ -24,7 +24,7 @@ internal static partial class CoreExperienceDependencies
         CoreExperienceTranslation translation = new();
         return new(CreateRecoveryStateStore(new JsonVersionManagerStateStore(statePath), translation),
             ".launcher-bootstrap.v1.json", new LauncherStateStore(new JsonLauncherBootstrapStateStore(statePath), translation),
-            SetupLayout, CreateSeedStore, new PackagePolicy(), PackageLimits, new AdmissionCodec(translation));
+            SetupLayout, CreateSeedStore, new PackagePolicy(), PackageLimits, new AdmissionCodec());
     }
 
     internal static StateStore CreateRecoveryStateStore(JsonVersionManagerStateStore source, CoreExperienceTranslation translation)
@@ -80,19 +80,18 @@ internal static partial class CoreExperienceDependencies
         return new(CreateRecoveryStateStore(new JsonVersionManagerStateStore(statePath), translation),
             CreateStateStore(new JsonVersionManagerStateStore(seedPath), seedPath, translation),
             new LauncherStateStore(new JsonLauncherBootstrapStateStore(statePath), translation),
-            CreateVersionRepository(translation, PackageLimits),
-            CreateInstalledLauncherRepository(translation));
+            CreateVersionRepository(PackageLimits),
+            CreateInstalledLauncherRepository());
     }
 
-    internal static R.FileSystemInstalledLauncherRepository CreateInstalledLauncherRepository(CoreExperienceTranslation translation)
+    internal static R.FileSystemInstalledLauncherRepository CreateInstalledLauncherRepository()
     {
-        return new(Product, new PackagePolicy(), PackageLimits, new AdmissionCodec(translation));
+        return new(Product, new PackagePolicy(), PackageLimits, new AdmissionCodec());
     }
 
-    internal static R.FileSystemManagedVersionRepository CreateVersionRepository(
-        CoreExperienceTranslation translation, C.PackageVerificationLimits limits)
+    internal static R.FileSystemManagedVersionRepository CreateVersionRepository(C.PackageVerificationLimits limits)
     {
-        return new(Product, new PackagePolicy(), limits, new AdmissionCodec(translation));
+        return new(Product, new PackagePolicy(), limits, new AdmissionCodec());
     }
 
     internal sealed class PackagePolicy : C.IProductPackagePolicy
@@ -105,15 +104,14 @@ internal static partial class CoreExperienceDependencies
         public bool TryReadManifest(ReadOnlyMemory<byte> exactBytes, C.ManagedAppVersion expectedVersion,
             IReadOnlyCollection<string>? archivePaths, out C.PackageManifest? manifest)
         {
-            A.ManagedAppVersion version = ToNfc(expectedVersion);
             bool accepted = ManagedPackageVerifier.TryReadCanonicalManifest(
-                exactBytes.ToArray(), version, archivePaths, out ReleaseManifestDocument? parsed);
-            manifest = accepted ? ToCore(parsed!, version) : null;
+                exactBytes.ToArray(), expectedVersion, archivePaths, out ReleaseManifestDocument? parsed);
+            manifest = accepted ? ToCore(parsed!, expectedVersion) : null;
             return accepted;
         }
     }
 
-    internal sealed class AdmissionCodec(CoreExperienceTranslation translation) : R.IManagedVersionAdmissionCodec
+    internal sealed class AdmissionCodec : R.IManagedVersionAdmissionCodec
     {
         // Reuse NFC's wire document and generated metadata; generic identity checks remain in Core.
         private static readonly VersionManagementJsonContext JsonContext = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
@@ -135,44 +133,10 @@ internal static partial class CoreExperienceDependencies
         {
             ManagedVersionAdmissionFileDocument? document = JsonSerializer.Deserialize(
                 exactBytes.Span, JsonContext.ManagedVersionAdmissionFileDocument);
-            admission = document is not null && A.ManagedAppVersion.TryParse(document.Version, out A.ManagedAppVersion version)
-                ? translation.ToCore(new A.ManagedVersionAdmission(version, document.AdmissionIdentity, document.ReleaseManifestSha256))
+            admission = document is not null && C.ManagedAppVersion.TryParse(document.Version, out C.ManagedAppVersion version)
+                ? new C.ManagedVersionAdmission(version, document.AdmissionIdentity, document.ReleaseManifestSha256)
                 : null;
             return admission is not null;
-        }
-    }
-
-    internal sealed class InstalledLauncherLease(C.IManagedExecutableLaunchLease source) : A.IManagedExecutableLaunchLease
-    {
-        public string ExecutablePath => source.ExecutablePath;
-        public string WorkingDirectory => source.WorkingDirectory;
-
-        public bool TryValidateForStart()
-        {
-            return source.TryValidateForStart();
-        }
-
-        public void Dispose()
-        {
-            source.Dispose();
-        }
-    }
-
-    // Core borrows this projection through startup; the NFC caller retains the source lease's lifetime.
-    internal sealed class ExecutableLease(A.IManagedExecutableLaunchLease source) : C.IManagedExecutableLaunchLease
-    {
-        internal A.IManagedExecutableLaunchLease Source { get; } = source;
-        public string ExecutablePath => Source.ExecutablePath;
-        public string WorkingDirectory => Source.WorkingDirectory;
-
-        public bool TryValidateForStart()
-        {
-            return Source.TryValidateForStart();
-        }
-
-        public void Dispose()
-        {
-            Source.Dispose();
         }
     }
 
@@ -236,72 +200,6 @@ internal static partial class CoreExperienceDependencies
         }
     }
 
-    internal sealed class Catalog(A.IUpdateCatalogSource source, CoreExperienceTranslation translation)
-        : I.IUpdateCatalogSource
-    {
-        public async ValueTask<I.UpdateCatalogLoadResult> LoadAsync(string sourceRoot, CancellationToken cancellationToken)
-        {
-            return translation.ToCore(await source.LoadAsync(sourceRoot, cancellationToken).ConfigureAwait(false));
-        }
-
-        public async ValueTask<I.UpdateCatalogLoadResult> LoadCatalogAsync(string catalogPath, CancellationToken cancellationToken)
-        {
-            return translation.ToCore(await source.LoadCatalogAsync(catalogPath, cancellationToken).ConfigureAwait(false));
-        }
-    }
-
-    internal sealed class Repository(A.IManagedVersionRepository source, CoreExperienceTranslation translation)
-        : M.IManagedVersionRepository
-    {
-        public async ValueTask<C.ManagedPackageVerificationResult> VerifyPackageAsync(
-            string sourceRoot, C.UpdateCatalogVersionSnapshot package, CancellationToken cancellationToken)
-        {
-            return translation.ToCore(await source.VerifyPackageAsync(
-                sourceRoot, translation.ToNfc(package), cancellationToken).ConfigureAwait(false));
-        }
-
-        public async ValueTask<C.ManagedVersionInstallResult> InstallAsync(
-            string managedRoot, string sourceRoot, C.UpdateCatalogVersionSnapshot package, CancellationToken cancellationToken)
-        {
-            return translation.ToCore(await source.InstallAsync(
-                managedRoot, sourceRoot, translation.ToNfc(package), cancellationToken).ConfigureAwait(false));
-        }
-
-        public async ValueTask<M.ManagedVersionInventoryReadResult> InventoryAsync(
-            string managedRoot, IReadOnlyList<C.ManagedVersionAdmission> admissions,
-            C.ManagedAppVersion? activeVersion, C.ManagedAppVersion? lastKnownGoodVersion,
-            C.ManagedAppVersion? failedActivationVersion, CancellationToken cancellationToken)
-        {
-            return translation.ToCore(await source.InventoryAsync(managedRoot,
-                [.. admissions.Select(translation.ToNfc)], ToNfc(activeVersion), ToNfc(lastKnownGoodVersion),
-                ToNfc(failedActivationVersion), cancellationToken).ConfigureAwait(false));
-        }
-
-        public async ValueTask<M.ManagedVersionDeleteIssue> DeleteAsync(
-            string managedRoot, C.ManagedVersionAdmission admission, C.ManagedAppVersion? activeVersion,
-            CancellationToken cancellationToken)
-        {
-            return (M.ManagedVersionDeleteIssue)await source.DeleteAsync(
-                managedRoot, translation.ToNfc(admission), ToNfc(activeVersion), cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    internal sealed class Fence(A.ILauncherMutationFence source, CoreExperienceTranslation translation)
-        : M.ILauncherMutationFence
-    {
-        public async ValueTask<M.LauncherMutationProtection> LoadAsync(CancellationToken cancellationToken)
-        {
-            return translation.ToCore(await source.LoadAsync(cancellationToken).ConfigureAwait(false));
-        }
-
-        public async ValueTask<M.LauncherMutationFenceIssue> RetireLastKnownGoodOwnerAsync(
-            C.ManagedVersionAdmission expectedOwner, CancellationToken cancellationToken)
-        {
-            return (M.LauncherMutationFenceIssue)await source.RetireLastKnownGoodOwnerAsync(
-                translation.ToNfc(expectedOwner), cancellationToken).ConfigureAwait(false);
-        }
-    }
-
     internal sealed class Registry(A.IUpdateSourceRegistry source, CoreExperienceTranslation translation)
         : I.IUpdateSourceRegistry
     {
@@ -311,16 +209,16 @@ internal static partial class CoreExperienceDependencies
         }
     }
 
-    internal sealed class Retention(CoreExperienceTranslation translation) : Q.IManagedRetentionPolicy
+    internal sealed class Retention : Q.IManagedRetentionPolicy
     {
         public bool ShouldOfferRetentionReview(M.ManagedVersionInventory inventory, bool updateSucceeded)
         {
-            return A.VersionManagementPolicy.ShouldOfferRetentionReview(translation.ToNfc(inventory), updateSucceeded);
+            return A.VersionRetentionPolicy.ShouldOfferRetentionReview(inventory, updateSucceeded);
         }
 
         public bool ShouldClearRetentionReview(M.ManagedVersionInventory inventory)
         {
-            return inventory.HealthyCount <= A.VersionManagementPolicy.DefaultHealthyVersionReminderThreshold;
+            return inventory.HealthyCount <= A.VersionRetentionPolicy.DefaultHealthyVersionReminderThreshold;
         }
     }
 
@@ -388,24 +286,20 @@ internal static partial class CoreExperienceDependencies
     }
 
     internal sealed class PromotedInstallation(
-        S.IManagedPromotedFirstInstallation source, CoreExperienceTranslation translation) : A.IManagedPromotedFirstInstallation
+        S.IManagedPromotedFirstInstallation source) : A.IManagedPromotedFirstInstallation
     {
         public string ManagedRoot => source.ManagedRoot;
-        public A.ManagedVersionAdmission Admission => translation.ToNfc(source.Admission);
+        public C.ManagedVersionAdmission Admission => source.Admission;
 
         public async ValueTask<A.ManagedFirstInstallationTransactionIssue> RecordBootstrapLaunchAsync(CancellationToken cancellationToken)
         {
             return (A.ManagedFirstInstallationTransactionIssue)await source.RecordBootstrapLaunchAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        public async ValueTask<A.ManagedExecutableLaunchLeaseResult> AcquireBootstrapLaunchLeaseAsync(
+        public ValueTask<C.ManagedExecutableLaunchLeaseResult> AcquireBootstrapLaunchLeaseAsync(
             A.ManagedImmutableBootstrapIdentity expectedIdentity, CancellationToken cancellationToken)
         {
-            C.ManagedExecutableLaunchLeaseResult result = await source.AcquireBootstrapLaunchLeaseAsync(
-                ToCore(expectedIdentity), cancellationToken).ConfigureAwait(false);
-#pragma warning disable CA2000 // The returned result transfers executable custody to the NFC caller.
-            return new(result.Lease is { } lease ? new InstalledLauncherLease(lease) : null, (A.ManagedExecutableLaunchIssue)result.Issue);
-#pragma warning restore CA2000
+            return source.AcquireBootstrapLaunchLeaseAsync(ToCore(expectedIdentity), cancellationToken);
         }
 
         public async ValueTask<A.ManagedFirstInstallationTransactionIssue> CompleteAsync(CancellationToken cancellationToken)

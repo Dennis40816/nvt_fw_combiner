@@ -1,5 +1,8 @@
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPackageVerificationResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionInstallResult = Nvt.Core.Launcher.Contracts.ManagedVersionInstallResult;
 using Recovery = Nvt.Core.Launcher.Recovery;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
@@ -165,7 +168,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         string installedVersion = Path.Combine(root, "versions", candidate.Package.Version.ToString());
         string packagePath = Path.Combine(
             candidate.Identity.SourceRoot,
-            candidate.Package.PackagePath.Value.Replace('/', Path.DirectorySeparatorChar));
+            candidate.Package.PackagePath.Value!.Replace('/', Path.DirectorySeparatorChar));
         Dictionary<string, (long Length, string Sha256)> expectedMembers =
             await ReadPackageMembersAsync(packagePath, candidate.Package.Version.ToString());
         Dictionary<string, (long Length, string Sha256)> actualMembers =

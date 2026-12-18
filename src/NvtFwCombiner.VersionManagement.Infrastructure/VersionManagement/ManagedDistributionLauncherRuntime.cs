@@ -28,7 +28,7 @@ public sealed class EmbeddedManagedDistributionPayloadSource : IManagedDistribut
     public async ValueTask<ManagedDistributionPayloadEntryAdmissionResult> AdmitEntryAsync(CancellationToken cancellationToken)
     {
         Nvt.Core.Launcher.Setup.ManagedDistributionPayloadEntryAdmissionResult result = await _source.AdmitEntryAsync(cancellationToken).ConfigureAwait(false);
-        return new(ToNfc(result.LauncherVersion), result.Bootstrap is { } bootstrap ? ToNfc(bootstrap) : null, (ManagedDistributionPayloadIssue)result.Issue);
+        return new(result.LauncherVersion, result.Bootstrap is { } bootstrap ? ToNfc(bootstrap) : null, (ManagedDistributionPayloadIssue)result.Issue);
     }
 
     /// <inheritdoc />

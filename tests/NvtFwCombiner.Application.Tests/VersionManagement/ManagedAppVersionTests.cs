@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Reflection.Emit;
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 

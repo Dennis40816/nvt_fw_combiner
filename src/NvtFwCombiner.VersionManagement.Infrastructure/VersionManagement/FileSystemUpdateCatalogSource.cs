@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Nvt.Core.Launcher.Repository;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using Nvt.Core.Launcher.Integration;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 

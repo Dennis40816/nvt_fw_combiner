@@ -1,3 +1,5 @@
+using Nvt.Core.Launcher.Contracts;
+
 namespace NvtFwCombiner.Application.VersionManagement;
 
 /// <summary>Single Application owner for Bootstrap launcher selection, readiness, and exact rollback.</summary>

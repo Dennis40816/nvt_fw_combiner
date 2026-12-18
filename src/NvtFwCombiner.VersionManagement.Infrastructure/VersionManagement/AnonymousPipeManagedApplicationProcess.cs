@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
 using CoreProcess = Nvt.Core.Launcher.Transport.AnonymousPipeManagedApplicationProcess;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
@@ -40,8 +41,8 @@ public sealed class AnonymousPipeManagedApplicationProcess : IManagedApplication
         ArgumentNullException.ThrowIfNull(executableLease);
 #pragma warning disable CA2000 // The caller owns the lease; Core only borrows this disposable projection through startup.
         Nvt.Core.Launcher.Coordination.ManagedProcessStartResult result = await _process.StartUntilReadyAsync(
-            managedRoot, CoreExperienceTranslation.ToCore(version),
-            new CoreExperienceDependencies.ExecutableLease(executableLease), readyDeadline, cancellationToken)
+            managedRoot, version,
+            executableLease, readyDeadline, cancellationToken)
             .ConfigureAwait(false);
 #pragma warning restore CA2000
         return new((ManagedProcessStartOutcome)result.Outcome, result.ExitCode);
@@ -163,9 +164,7 @@ public sealed class InheritedPipeApplicationReadySignal : IApplicationReadySigna
         ManagedAppVersion version,
         CancellationToken cancellationToken)
     {
-        Nvt.Core.Launcher.Contracts.ManagedAppVersion expected =
-            CoreExperienceTranslation.ToCore(version);
-        return (ApplicationReadySignalOutcome)await _signal.ReportReadyAsync(expected, cancellationToken).ConfigureAwait(false);
+        return (ApplicationReadySignalOutcome)await _signal.ReportReadyAsync(version, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

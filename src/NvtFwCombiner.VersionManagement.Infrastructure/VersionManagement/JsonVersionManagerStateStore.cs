@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
 using P = Nvt.Core.Launcher.Persistence;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;

@@ -1,4 +1,6 @@
 using NvtFwCombiner.Application.VersionManagement;
+using IManagedExecutableLaunchLease = Nvt.Core.Launcher.Contracts.IManagedExecutableLaunchLease;
+using ManagedExecutableLaunchIssue = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchIssue;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 

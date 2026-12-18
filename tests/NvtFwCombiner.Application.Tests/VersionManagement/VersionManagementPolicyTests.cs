@@ -1,4 +1,6 @@
 using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -47,10 +49,10 @@ public sealed class VersionManagementPolicyTests
             Row("0.10.4", ManagedVersionIntegrity.Healthy),
             Row("0.10.3", ManagedVersionIntegrity.Damaged));
 
-        Assert.False(VersionManagementPolicy.ShouldOfferRetentionReview(atThreshold, updateSucceeded: true));
-        Assert.False(VersionManagementPolicy.ShouldOfferRetentionReview(aboveThreshold, updateSucceeded: false));
-        Assert.True(VersionManagementPolicy.ShouldOfferRetentionReview(aboveThreshold, updateSucceeded: true));
-        Assert.Empty(VersionManagementPolicy.SuggestAutomaticDeletions(aboveThreshold));
+        Assert.False(VersionRetentionPolicy.ShouldOfferRetentionReview(atThreshold, updateSucceeded: true));
+        Assert.False(VersionRetentionPolicy.ShouldOfferRetentionReview(aboveThreshold, updateSucceeded: false));
+        Assert.True(VersionRetentionPolicy.ShouldOfferRetentionReview(aboveThreshold, updateSucceeded: true));
+        Assert.Empty(VersionRetentionPolicy.SuggestAutomaticDeletions(aboveThreshold));
     }
 
     /// <summary>Launcher fences and exact owner admissions retain their deletion protection and rollback warning.</summary>

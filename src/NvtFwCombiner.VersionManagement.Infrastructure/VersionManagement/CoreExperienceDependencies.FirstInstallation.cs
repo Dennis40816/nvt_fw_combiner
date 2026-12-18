@@ -17,7 +17,7 @@ internal static partial class CoreExperienceDependencies
         public async ValueTask<S.ManagedDistributionPayloadEntryAdmissionResult> AdmitEntryAsync(CancellationToken cancellationToken)
         {
             A.ManagedDistributionPayloadEntryAdmissionResult result = await source.AdmitEntryAsync(cancellationToken).ConfigureAwait(false);
-            return new(ToCore(result.LauncherVersion), result.Bootstrap is { } bootstrap ? ToCore(bootstrap) : null,
+            return new(result.LauncherVersion, result.Bootstrap is { } bootstrap ? ToCore(bootstrap) : null,
                 (S.ManagedDistributionPayloadIssue)result.Issue);
         }
 
@@ -94,7 +94,7 @@ internal static partial class CoreExperienceDependencies
                 translation.ToNfc(candidate), translation.ToNfc(seed),
                 progress is null ? null : new FirstInstallationProgress(progress), cancellationToken).ConfigureAwait(false);
 #pragma warning disable CA2000 // The returned typed result transfers custody to Core.
-            return new(result.Installation is { } installation ? new FirstInstallationPromoted(installation, translation) : null,
+            return new(result.Installation is { } installation ? new FirstInstallationPromoted(installation) : null,
                 (S.ManagedFirstInstallationMaterializationIssue)result.Issue);
 #pragma warning restore CA2000
         }
@@ -109,25 +109,21 @@ internal static partial class CoreExperienceDependencies
         }
     }
 
-    internal sealed class FirstInstallationPromoted(A.IManagedPromotedFirstInstallation source, CoreExperienceTranslation translation)
+    internal sealed class FirstInstallationPromoted(A.IManagedPromotedFirstInstallation source)
         : S.IManagedPromotedFirstInstallation
     {
         public string ManagedRoot => source.ManagedRoot;
-        public C.ManagedVersionAdmission Admission => translation.ToCore(source.Admission);
+        public C.ManagedVersionAdmission Admission => source.Admission;
 
         public async ValueTask<S.ManagedFirstInstallationTransactionIssue> RecordBootstrapLaunchAsync(CancellationToken cancellationToken)
         {
             return (S.ManagedFirstInstallationTransactionIssue)await source.RecordBootstrapLaunchAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        public async ValueTask<C.ManagedExecutableLaunchLeaseResult> AcquireBootstrapLaunchLeaseAsync(
+        public ValueTask<C.ManagedExecutableLaunchLeaseResult> AcquireBootstrapLaunchLeaseAsync(
             C.ManagedImmutableBootstrapIdentity expectedIdentity, CancellationToken cancellationToken)
         {
-            A.ManagedExecutableLaunchLeaseResult result = await source.AcquireBootstrapLaunchLeaseAsync(
-                ToNfc(expectedIdentity), cancellationToken).ConfigureAwait(false);
-#pragma warning disable CA2000 // The returned typed result transfers custody to Core.
-            return new(result.Lease is { } lease ? new ExecutableLease(lease) : null, (C.ManagedExecutableLaunchIssue)result.Issue);
-#pragma warning restore CA2000
+            return source.AcquireBootstrapLaunchLeaseAsync(ToNfc(expectedIdentity), cancellationToken);
         }
 
         public async ValueTask<S.ManagedFirstInstallationTransactionIssue> CompleteAsync(CancellationToken cancellationToken)
@@ -148,7 +144,7 @@ internal static partial class CoreExperienceDependencies
             C.IManagedExecutableLaunchLease ownedLease, CancellationToken cancellationToken)
         {
             A.ImmutableBootstrapStartResult result = await source.StartAsync(managedRoot, ToNfc(expectedIdentity),
-                ((ExecutableLease)ownedLease).Source, cancellationToken).ConfigureAwait(false);
+                ownedLease, cancellationToken).ConfigureAwait(false);
 #pragma warning disable CA2000 // The returned typed result transfers custody to Core.
             return new(result.Launch is { } launch ? new FirstInstallationLaunch(launch) : null, (T.ImmutableBootstrapStartIssue)result.Issue);
 #pragma warning restore CA2000

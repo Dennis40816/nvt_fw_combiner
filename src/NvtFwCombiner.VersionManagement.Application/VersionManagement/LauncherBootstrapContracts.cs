@@ -1,3 +1,5 @@
+using Nvt.Core.Launcher.Contracts;
+
 namespace NvtFwCombiner.Application.VersionManagement;
 
 /// <summary>Exact content identity of one release-coupled launcher.</summary>

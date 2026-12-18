@@ -1,7 +1,7 @@
 using System.Reflection;
 using NvtFwCombiner.Application.Diagnostics;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Domain.Composition;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Cli;
 

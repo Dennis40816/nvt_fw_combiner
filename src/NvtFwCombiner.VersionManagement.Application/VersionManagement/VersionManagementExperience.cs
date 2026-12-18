@@ -1,3 +1,7 @@
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Integration;
+
 namespace NvtFwCombiner.Application.VersionManagement;
 
 /// <summary>Visible configured-source connection state.</summary>
