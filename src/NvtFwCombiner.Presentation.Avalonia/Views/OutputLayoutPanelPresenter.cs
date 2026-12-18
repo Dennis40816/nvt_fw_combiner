@@ -55,6 +55,7 @@ internal sealed partial class OutputLayoutPanelPresenter
         }
         else
         {
+            device.Inlines!.Clear();
             device.Text = model?.DeviceLabel;
         }
         TextBlock issues = Find<TextBlock>("LayoutIssues");
