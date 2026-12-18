@@ -128,7 +128,7 @@ public sealed partial class MergeWorkflowTests
 
         Assert.True(viewModel.WorkflowSession.IsWorkflowContextModalOpen);
         Assert.Equal(
-            ["NT51919", "NT51929", "NT51932", "NT51950", "NT51951"],
+            ["NT51919", "NT51928BT", "NT51929", "NT51932", "NT51950", "NT51951"],
             viewModel.WorkflowSession.WorkflowContextSetup.IcChoices);
         Assert.Equal("NT51951", viewModel.WorkflowSession.WorkflowContextSetup.SelectedIc);
 
@@ -141,7 +141,7 @@ public sealed partial class MergeWorkflowTests
         Assert.True(viewModel.WorkflowSession.IsNumberSelectorPlaceholderVisible);
         Assert.Equal("NT51929", viewModel.WorkflowSession.SelectedIc);
         Assert.Equal(
-            ["NT51919", "NT51929", "NT51932", "NT51950", "NT51951"],
+            ["NT51919", "NT51928BT", "NT51929", "NT51932", "NT51950", "NT51951"],
             viewModel.WorkflowSession.IcChoices);
         Assert.Equal(
             [

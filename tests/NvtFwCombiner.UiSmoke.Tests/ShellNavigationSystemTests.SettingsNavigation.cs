@@ -147,7 +147,7 @@ public sealed partial class ShellNavigationSystemTests
             .. viewModel.Settings.SupportMatrix.Rows.Where(static row => row.IsAuthoringAvailable),
         ];
         Assert.Equal(
-            5,
+            6,
             availableRows
                 .Where(static row => row.WorkflowId == ExperienceIds.AbMerge)
                 .Select(static row => row.IcId)
