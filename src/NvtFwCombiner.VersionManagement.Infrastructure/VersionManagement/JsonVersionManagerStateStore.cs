@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Nvt.Core.IO;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using P = Nvt.Core.Launcher.Persistence;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -28,6 +28,7 @@ public sealed class JsonVersionManagerStateStore :
     };
     private static readonly VersionManagementJsonContext JsonContext = new(JsonOptions);
     private readonly bool _allowUnboundSeedTemplate;
+    private readonly P.VersionManagerStateFile _file;
     private readonly string _path;
 
     /// <summary>Creates a state store at an explicit executable-owned location.</summary>
@@ -35,8 +36,8 @@ public sealed class JsonVersionManagerStateStore :
     /// <param name="allowUnboundSeedTemplate">Whether this store is exclusively writing a packaged unbound seed template.</param>
     public JsonVersionManagerStateStore(string path, bool allowUnboundSeedTemplate = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        _path = Path.GetFullPath(path);
+        _file = new(path, MaximumStateBytes);
+        _path = _file.StatePathIdentity;
         _allowUnboundSeedTemplate = allowUnboundSeedTemplate;
     }
 
@@ -82,10 +83,7 @@ public sealed class JsonVersionManagerStateStore :
         }
         try
         {
-            byte[]? bytes = await ManagedPathSafety.ReadBoundedFileAsync(
-                _path,
-                MaximumStateBytes,
-                cancellationToken).ConfigureAwait(false);
+            byte[]? bytes = await _file.ReadAsync(cancellationToken).ConfigureAwait(false);
             if (bytes is null)
             {
                 return Failure(VersionManagerStateLoadIssue.Invalid);
@@ -138,11 +136,7 @@ public sealed class JsonVersionManagerStateStore :
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(
             document,
             JsonContext.VersionManagerStateDocument);
-        if (bytes.Length > MaximumStateBytes)
-        {
-            throw new InvalidOperationException("Version-manager state exceeds its bounded size.");
-        }
-        await AtomicOutput.WriteBytesAsync(_path, bytes, cancellationToken).ConfigureAwait(false);
+        await _file.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
     }
 
     private static VersionManagerState? Project(VersionManagerStateDocument document)

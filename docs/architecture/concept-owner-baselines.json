@@ -156,8 +156,7 @@
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/LauncherBootstrapLaunchOptions.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemVersionManagerWriteLease.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonLauncherBootstrapStateStore.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonVersionManagerStateStore.cs": 2,
+        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonVersionManagerStateStore.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedDistributionLauncherRuntime.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.Native.cs": 2,
         "src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.cs": 1
