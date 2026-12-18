@@ -117,3 +117,34 @@ def test_tp_parentage_preserves_flash_leaf_range_union(
         assert all(space == expected[0] and expected[1] <= start < end <= expected[2]
                    for space, start, end in leaves)
         assert checker.integrity_checks.covered(expected, leaves)
+
+
+@pytest.mark.parametrize(("region_id", "parent", "start", "end", "kind", "owner", "access"), [
+    ("a-customer-info", "a-dp-after-tp", 0x37000, 0x38000, "data", "customer", "explicit"),
+    ("a-dp-after-customer-info", "a-dp-after-tp", 0x38000, 0x40000, "unmapped", "unknown", "hidden"),
+    ("a-dp-header-backup", "a-dp-after-tp", 0x40000, 0x41000, "data", "dp", "hidden"),
+    ("a-dp-after-header-backup", "a-dp-after-tp", 0x41000, 0x80000, "unmapped", "unknown", "hidden"),
+    ("b-customer-info", "b-dp-after-tp", 0xB7000, 0xB8000, "data", "customer", "explicit"),
+    ("b-dp-after-customer-info", "b-dp-after-tp", 0xB8000, 0x100000, "unmapped", "unknown", "hidden"),
+])
+def test_nt51951_ab_dp_after_tp_is_partitioned_into_named_children(
+    checker, region_id, parent, start, end, kind, owner, access
+) -> None:
+    tree = checker.Tree(IC_FILES)
+    file = "ic/nt51951.yaml"
+    layouts = [raw["id"] for raw in tree.documents[file]["layouts"] if raw.get("banks")]
+    assert layouts
+    for layout_id in layouts:
+        regions = {region["id"]: region for region in tree.layout(file, layout_id)["regions"]}
+        region = regions[region_id]
+        assert region["parent"] == parent, layout_id
+        assert (region["space"], int(region["start"], 16), int(region["end"], 16)) == ("flash", start, end)
+        assert (region["kind"], region["owner"], region["access"], region["origin"]) == (
+            kind, owner, access, "map")
+        children = sorted((child for child in regions.values() if child.get("parent") == parent),
+                          key=lambda child: int(child["start"], 16))
+        cursor = int(regions[parent]["start"], 16)
+        for child in children:
+            assert int(child["start"], 16) == cursor, (layout_id, child["id"])
+            cursor = int(child["end"], 16)
+        assert cursor == int(regions[parent]["end"], 16), (layout_id, parent)
