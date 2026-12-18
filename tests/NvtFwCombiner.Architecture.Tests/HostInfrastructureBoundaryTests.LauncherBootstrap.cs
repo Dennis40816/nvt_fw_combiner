@@ -268,7 +268,13 @@ public sealed partial class HostInfrastructureBoundaryTests
             "T.LauncherBootstrapRuntimeServices CreateBootstrapServices(",
             "FileSystemManagedFirstInstallationRootMaterializer.SeedFileName",
             "new LauncherStateStore(new JsonLauncherBootstrapStateStore(statePath)",
-            "CreateInstalledLauncherRepository(");
+            "CreateInstalledLauncherRepository(",
+            "CreateRecoveryStateStore(new JsonVersionManagerStateStore(statePath), translation)",
+            "CreateStateStore(new JsonVersionManagerStateStore(seedPath), seedPath, translation)");
+        AssertContainsAll(bootstrapRuntime, "MaximumReadyLineCharacters = 4096", "InheritedManagedProcessLifetime.JobNamePrefix");
+        AssertContainsAll(
+            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceTranslation.cs"),
+            "MaximumBootstrapIdentityCharacters = 128");
         AssertContainsAll(bootstrapParser, "JsonVersionManagerStateStore.GetDefaultPath()", "--state-path");
         Assert.True(
             bootstrapParser.IndexOf("JsonVersionManagerStateStore.GetDefaultPath()", StringComparison.Ordinal) >
