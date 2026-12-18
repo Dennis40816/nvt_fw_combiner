@@ -46,7 +46,6 @@
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeCapture.cs": 1,
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs": 3,
         "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 2,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/BoundedArchiveReader.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemVersionManagerWriteLease.cs": 1,
@@ -95,7 +94,6 @@
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs": 3,
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.Digest.cs": 1,
         "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 2,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/BoundedArchiveReader.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemVersionManagerWriteLease.cs": 1,
@@ -164,7 +162,6 @@
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedLauncherProcess.cs": 4,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs": 3,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.Installation.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemVersionManagerWriteLease.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonLauncherBootstrapStateStore.cs": 1,
@@ -173,9 +170,7 @@
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedDistributionLauncherRuntime.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedPathSafety.cs": 7,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.Native.cs": 2,
-        "src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Promotion.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStableRelativeWriteTree.cs": 2
+        "src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.cs": 1
       }
     },
     "region-kind": {

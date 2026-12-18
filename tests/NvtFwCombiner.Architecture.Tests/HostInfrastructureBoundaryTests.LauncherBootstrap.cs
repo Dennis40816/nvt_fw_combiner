@@ -400,11 +400,6 @@ public sealed partial class HostInfrastructureBoundaryTests
             "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedVersionRepository.cs");
         string repository = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs");
-        string stableCustody = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.cs") +
-            ReadText(
-                "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Native.cs") +
-            ReadText("src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.Native.cs");
         string appProcess = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedApplicationProcess.cs");
         string launcherProcess = ReadText(
@@ -429,7 +424,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             "AcquireApplicationLaunchLeaseAsync",
             "TryValidateForStart");
         AssertContainsAll(repository, "Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository",
-            "_launchRepository.AcquireApplicationLaunchLeaseAsync(", "CoreExperienceTranslation.ToNfc(",
+            "_core.AcquireApplicationLaunchLeaseAsync(", "CoreExperienceTranslation.ToNfc(",
             "_translation.ToCore(admission)");
         string stableHandoff = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/StableLauncherHandoff.cs");
@@ -449,11 +444,6 @@ public sealed partial class HostInfrastructureBoundaryTests
             "class ManagedProcessLifetimeLease", "class StableManagedExecutableLaunchLease",
             "class InheritedManagedBootstrapIdentityContext", "class ImmutableBootstrapProcessLaunch",
             "class BootstrapStartAuthorization");
-        AssertContainsAll(
-            stableCustody,
-            "allowWriteShare: false",
-            "uint share = NativeMethods.ShareRead",
-            "share |= NativeMethods.ShareWrite");
         AssertContainsAll(
             stableLeaseTest,
             "AcquireApplicationLaunchLeaseAsync",

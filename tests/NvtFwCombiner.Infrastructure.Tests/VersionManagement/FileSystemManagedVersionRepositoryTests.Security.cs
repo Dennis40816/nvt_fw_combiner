@@ -132,51 +132,6 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         Assert.Equal(ManagedVersionInstallIssue.UnsafeArchive, result.Issue);
     }
 
-    /// <summary>Actual decompressed bytes, not a declared length hint, stop an entry immediately.</summary>
-    [Fact]
-    public async Task ActualEntryBytesCannotExceedDeclaredLength()
-    {
-        await using var source = new MemoryStream(new byte[1024]);
-        var budget = new ExpandedByteBudget(maximumBytes: 2048);
-
-        BoundedArchiveReadResult result = await BoundedArchiveReader.ReadAndHashAsync(
-            source,
-            declaredLength: 8,
-            budget,
-            TestContext.Current.CancellationToken);
-
-        Assert.False(result.IsSuccess);
-        Assert.Equal(BoundedArchiveReadIssue.EntryLengthExceeded, result.Issue);
-        Assert.Equal(9, budget.ConsumedBytes);
-        Assert.Equal(9, source.Position);
-    }
-
-    /// <summary>The aggregate limit is enforced by the same actual-byte counter across entries.</summary>
-    [Fact]
-    public async Task ActualExpandedBytesShareOneAggregateBudget()
-    {
-        var budget = new ExpandedByteBudget(maximumBytes: 10);
-        await using var first = new MemoryStream(new byte[6]);
-        await using var second = new MemoryStream(new byte[1024]);
-
-        BoundedArchiveReadResult accepted = await BoundedArchiveReader.ReadAndHashAsync(
-            first,
-            declaredLength: 6,
-            budget,
-            TestContext.Current.CancellationToken);
-        BoundedArchiveReadResult rejected = await BoundedArchiveReader.ReadAndHashAsync(
-            second,
-            declaredLength: 1024,
-            budget,
-            TestContext.Current.CancellationToken);
-
-        Assert.True(accepted.IsSuccess);
-        Assert.False(rejected.IsSuccess);
-        Assert.Equal(BoundedArchiveReadIssue.AggregateLengthExceeded, rejected.Issue);
-        Assert.Equal(11, budget.ConsumedBytes);
-        Assert.Equal(5, second.Position);
-    }
-
     /// <summary>Inner-manifest length is bounded before JSON parsing or payload trust.</summary>
     [Fact]
     public async Task OversizedInnerManifestNeverVerifies()

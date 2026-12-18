@@ -239,13 +239,27 @@ internal sealed class CoreExperienceTranslation
         };
     }
 
-    private A.ManagedVersionInstallResult ToNfc(C.ManagedVersionInstallResult value)
+    internal A.ManagedPackageVerificationResult ToNfc(C.ManagedPackageVerificationResult value)
+    {
+        return new(value.Candidate is { } candidate ? ToNfc(candidate) : null, (A.ManagedVersionInstallIssue)value.Issue)
+        {
+            HasSupportedManagedLauncher = value.HasSupportedManagedLauncher,
+        };
+    }
+
+    internal A.ManagedVersionInstallResult ToNfc(C.ManagedVersionInstallResult value)
     {
         return new(value.Admission is { } admission ? ToNfc(admission) : null,
             (A.ManagedVersionInstallIssue)value.Issue, value.WasAlreadyInstalled)
         {
             FailureDetail = value.FailureDetail,
         };
+    }
+
+    internal A.ManagedVersionInventoryReadResult ToNfc(M.ManagedVersionInventoryReadResult value)
+    {
+        return value.IsSuccess ? A.ManagedVersionInventoryReadResult.Success(ToNfc(value.Inventory!))
+            : A.ManagedVersionInventoryReadResult.Unavailable();
     }
 
     private M.ManagedVersionInventory ToCore(A.ManagedVersionInventory value)

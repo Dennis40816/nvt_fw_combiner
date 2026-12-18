@@ -67,16 +67,12 @@ public sealed partial class HostInfrastructureBoundaryTests
     {
         string implementation = string.Concat(
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Native.cs"),
-            ReadText("src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.Native.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Promotion.cs"));
+            ReadText("src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.Native.cs"));
 
         Assert.DoesNotContain("Directory.Move(", implementation, StringComparison.Ordinal);
         Assert.DoesNotContain("recursive: true", implementation, StringComparison.Ordinal);
         Assert.DoesNotContain("NtCreateFile", implementation, StringComparison.Ordinal);
         Assert.Contains("NtSetInformationFile", implementation, StringComparison.Ordinal);
-        Assert.Contains("RevalidateClosedTree", implementation, StringComparison.Ordinal);
 
         string materializer = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs");
@@ -103,14 +99,13 @@ public sealed partial class HostInfrastructureBoundaryTests
                     StringComparison.Ordinal)),
         ];
         string repository = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.Installation.cs");
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs");
         string materializer = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs");
 
         _ = Assert.Single(declarations);
-        Assert.Contains("ManagedPackageVerifier.CreatePlanAsync", repository, StringComparison.Ordinal);
-        Assert.Contains("ManagedPackageVerifier.ExtractAsync", repository, StringComparison.Ordinal);
-        Assert.Contains("ManagedPackageVerifier.VerifyInstalledAsync", repository, StringComparison.Ordinal);
+        AssertContainsAll(repository, "_core.VerifyPackageAsync(", "_core.InstallAsync(", "_core.InventoryAsync(");
+        AssertDoesNotContainAny(repository, "ManagedPackageVerifier", "ZipArchive");
         Assert.DoesNotContain("ManagedPackageVerifier", materializer, StringComparison.Ordinal);
         AssertContainsAll(materializer, "Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository",
             "new CoreExperienceDependencies.PackagePolicy(), PackageLimits",
