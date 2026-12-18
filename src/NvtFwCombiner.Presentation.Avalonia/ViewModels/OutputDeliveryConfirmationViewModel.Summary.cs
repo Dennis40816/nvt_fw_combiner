@@ -35,7 +35,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     public string AdditionalOutputSize => _request?.AdditionalDelivery is { } delivery ? FormatOutputBytes(delivery.SourceRange.Length) : string.Empty;
     public string? TpFirmwareFileName => _request?.Proposal.TpFirmwareFileName;
     public bool HasTpFirmware => TpFirmwareFileName is not null;
-    // Bundle-only delivery names TPFW in DeliveryDescription; the 720-high frame has no room for this row there.
+    // Bundle-only delivery names TPFW in DeliveryDescription; the 760-high frame has no room for this row there.
     public bool ShowsTpFirmwareRow => HasTpFirmware && (!BundleEnabled || ShowsBundleContents);
     public bool HasGeneratedInputs => Confirmation?.HasGeneratedInputs == true;
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);

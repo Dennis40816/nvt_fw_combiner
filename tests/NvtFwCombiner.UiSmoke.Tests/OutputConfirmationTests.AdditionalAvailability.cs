@@ -41,6 +41,9 @@ public sealed partial class OutputConfirmationTests
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             CheckBox option = modal.FindControl<CheckBox>("AdditionalToggle")!;
             Assert.True(option.IsEffectivelyVisible);
+            // Owner 12-18: the checkbox sits on its own row, not in the Delivery row with the Bundle toggle.
+            ToggleSwitch bundle = modal.FindControl<ToggleSwitch>("BundleToggle")!;
+            Assert.True(option.TranslatePoint(default, window)!.Value.Y >= bundle.TranslatePoint(new Point(0, bundle.Bounds.Height), window)!.Value.Y);
             Assert.Equal(supported, option.IsEnabled);
             Assert.False(option.IsChecked);
             Assert.Equal(supported ? null : reason, ToolTip.GetTip(option));
