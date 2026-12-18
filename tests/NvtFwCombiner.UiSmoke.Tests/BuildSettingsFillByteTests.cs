@@ -179,6 +179,39 @@ public sealed class BuildSettingsFillByteTests
         Capture(window, dark, "invalid");
     }
 
+    /// <summary>The Output layout device line adds the fill only when it is not 0xFF, and the 0x value uses the technical font.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OutputLayoutDeviceLineShowsTheFillOnlyWhenItIsNotFF(bool dark)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("fill-layout-chip");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, width: 1280, height: 900, dark: dark);
+        await host.LoadGeneralAsync(workspace);
+        host.Render();
+        TextBlock device = host.Panel.FindControl<TextBlock>("LayoutDevice")!;
+        Assert.DoesNotContain("Fill", device.Text!, StringComparison.Ordinal);
+        Capture(host.Window, dark, "layout-default");
+
+        host.Shell.Merge.GeneralMergeOutputFillByte = "0x00";
+        await host.SettleAsync();
+        host.Render();
+
+        Assert.EndsWith(" · Fill 0x00", string.Concat(device.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Select(static run => run.Text)), StringComparison.Ordinal);
+        Avalonia.Controls.Documents.Run value = Assert.IsType<Avalonia.Controls.Documents.Run>(device.Inlines![^1]);
+        Assert.Equal("0x00", value.Text);
+        Assert.Equal(10, value.FontSize);
+        Assert.True(string.IsNullOrEmpty(device.Text));
+        Capture(host.Window, dark, "layout-fill-00");
+
+        host.Shell.Merge.GeneralMergeOutputFillByte = "0xFF";
+        await host.SettleAsync();
+        host.Render();
+
+        Assert.DoesNotContain("Fill", device.Text!, StringComparison.Ordinal);
+        Assert.Empty(device.Inlines!);
+    }
+
     private static void Capture(Window window, bool dark, string state)
     {
         string? directory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
