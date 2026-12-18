@@ -221,12 +221,18 @@ public sealed class BuildSettingsFillByteTests
         row.CustomText = "00";
         host.Render();
         Assert.True(editRow.IsVisible);
+        // The box is as tall as the file name box (34), so the two rows feel the same.
+        Assert.Equal(34, Assert.IsType<TextBox>(modal.FindControl<Control>("FillByteInput")).Bounds.Height);
+        Assert.Equal(pen.Bounds.Height, editRow.Bounds.Height);
         Assert.False(valueRow.IsVisible);
         Assert.True(tick.IsVisible);
         Assert.True(tick.IsEnabled);
         Assert.False(pen.IsVisible);
         Assert.False(validation.IsVisible);
         IBrush? enabledStroke = tick.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single().Stroke;
+        Button confirm = Assert.IsType<Button>(modal.FindControl<Control>("ConfirmButton"));
+        double tickY = tick.TranslatePoint(default, window)!.Value.Y;
+        double confirmY = confirm.TranslatePoint(default, window)!.Value.Y;
         Capture(window, dark, "editing");
 
         row.CompleteEdit();
@@ -241,7 +247,10 @@ public sealed class BuildSettingsFillByteTests
         host.Render();
         Assert.True(validation.IsVisible);
         Assert.False(tick.IsEnabled);
-        Assert.False(Assert.IsType<Button>(modal.FindControl<Control>("ConfirmButton")).IsEnabled);
+        Assert.False(confirm.IsEnabled);
+        // The error line takes reserved room: nothing moves while the user types a wrong value.
+        Assert.Equal(tickY, tick.TranslatePoint(default, window)!.Value.Y, 0.5);
+        Assert.Equal(confirmY, confirm.TranslatePoint(default, window)!.Value.Y, 0.5);
         // A disabled tick must look disabled: its stroke differs from the enabled one.
         IBrush? disabledStroke = tick.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single().Stroke;
         Assert.NotEqual(Assert.IsType<ISolidColorBrush>(enabledStroke, exactMatch: false).Color, Assert.IsType<ISolidColorBrush>(disabledStroke, exactMatch: false).Color);

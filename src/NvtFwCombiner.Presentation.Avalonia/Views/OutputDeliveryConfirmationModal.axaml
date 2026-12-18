@@ -171,9 +171,15 @@
             <TextBlock x:Name="FlashOutputSizeValue" Grid.Row="3" Grid.Column="1" Text="{Binding FlashOutputSize}" TextWrapping="Wrap" />
           </Grid>
 
-          <Border x:Name="FillByteSettingSection" Padding="0,16" BorderBrush="{DynamicResource NfcBorderMutedBrush}"
+          <Border x:Name="FillByteSettingSection" Padding="0,16,0,6" BorderBrush="{DynamicResource NfcBorderMutedBrush}"
                   BorderThickness="0,0,0,1" IsVisible="{Binding HasFillByteOptions}">
-            <Grid ColumnDefinitions="*,34" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="3">
+            <!-- The last row keeps the room of the error line, so the dialog does not grow and re-center while the user types. -->
+            <Grid ColumnDefinitions="*,34" ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="3">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" MinHeight="16" />
+              </Grid.RowDefinitions>
               <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputFillByteLabel}" />
               <StackPanel x:Name="FillByteValueRow" Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}"
                           VerticalAlignment="Center" MinHeight="34" IsVisible="{Binding FillByteOptions.IsDisplayed}">
@@ -191,7 +197,7 @@
                 <TextBlock VerticalAlignment="Center" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
                            FontSize="{DynamicResource NfcFontSize13}" Foreground="{DynamicResource NfcTextMutedBrush}"
                            Text="{Binding FillByteOptions.HexPrefix}" />
-                <TextBox x:Name="FillByteInput" Classes="technicalCenteredInput hexByteInput"
+                <TextBox x:Name="FillByteInput" Classes="technicalCenteredInput hexByteInput" MinHeight="34" MaxHeight="34"
                          Classes.invalid="{Binding FillByteOptions.HasValidation}"
                          FontSize="{DynamicResource NfcFontSize14}" FontWeight="Normal"
                          AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
