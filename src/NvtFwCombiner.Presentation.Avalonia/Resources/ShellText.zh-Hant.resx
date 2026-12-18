@@ -2020,6 +2020,11 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="OutputConfirmationFlashMapLabel" xml:space="preserve">
     <value>Flash 配置</value>
   </data>
+  <data name="OutputConfirmationFlashMapHint" xml:space="preserve">
+    <value>Common 代表使用共用（通用）的 Flash 配置，不是專案專屬版本。
+顯示專案名稱代表使用該專案專屬的 Flash 配置。
+配置編號：{0}</value>
+  </data>
   <data name="OutputConfirmationGeneratedHint" xml:space="preserve">
     <value>將產生 Dummy DP；它不屬於輸入檔案。</value>
   </data>

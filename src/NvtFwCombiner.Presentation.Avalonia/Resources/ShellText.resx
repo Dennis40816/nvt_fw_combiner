@@ -2020,6 +2020,11 @@ Trailing {2} will be ignored.</value>
   <data name="OutputConfirmationFlashMapLabel" xml:space="preserve">
     <value>Flash map</value>
   </data>
+  <data name="OutputConfirmationFlashMapHint" xml:space="preserve">
+    <value>Common means the shared flash map, not a version made for one project.
+A project name means that project's own flash map.
+Map ID: {0}</value>
+  </data>
   <data name="OutputConfirmationGeneratedHint" xml:space="preserve">
     <value>Dummy DP will be generated; it is not an input file.</value>
   </data>
