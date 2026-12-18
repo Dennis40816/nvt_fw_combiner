@@ -196,7 +196,7 @@ public sealed class BuildSettingsFillByteTests
         Assert.True(section.TranslatePoint(default, window)!.Value.Y >= summary.TranslatePoint(default, window)!.Value.Y + summary.Bounds.Height - 0.5);
         Assert.True(valueRow.IsVisible);
         Assert.EndsWith(shell.OutputDelivery.Text.OutputFillByteDefaultLabel, value.Text ?? string.Concat(value.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Select(static r => r.Text)), StringComparison.Ordinal);
-        AssertValueAndNoteShareABaseline(window, valueRow);
+        AssertValueAndNoteShareABaseline(window, valueRow, value);
         Assert.False(editRow.IsVisible);
         Assert.False(validation.IsVisible);
         Assert.True(pen.IsVisible);
@@ -326,9 +326,22 @@ public sealed class BuildSettingsFillByteTests
         Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
         return shell;
     }
-    /// <summary>Reads the rendered row and checks that the value and the Default mark sit on one text baseline (0 or 1 px apart).</summary>
-    private static void AssertValueAndNoteShareABaseline(Window window, Control row)
+
+    /// <summary>The largest pixel gap between the two words that still counts as one baseline (font rounding).</summary>
+    private const int MaxBaselineGapPixels = 1;
+
+    /// <summary>
+    /// The value and the Default mark are two runs of one TextBlock, so the layout gives them one text baseline.
+    /// The rendered pixels are a second look only: the two words may differ by font rounding, not by a visible step.
+    /// </summary>
+    private static void AssertValueAndNoteShareABaseline(Window window, StackPanel row, TextBlock value)
     {
+        Assert.Same(value, Assert.Single(row.Children));
+        Assert.Equal(2, value.Inlines!.Count);
+        Avalonia.Controls.Documents.Run[] runs = [.. value.Inlines.OfType<Avalonia.Controls.Documents.Run>()];
+        Assert.Equal(2, runs.Length);
+        Assert.All(runs, static run => Assert.False(string.IsNullOrEmpty(run.Text)));
+
         using WriteableBitmap? frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);
         double scale = window.RenderScaling;
@@ -348,13 +361,64 @@ public sealed class BuildSettingsFillByteTests
             handle.Free();
         }
 
+        (int valueBottom, int noteBottom) = MeasureWordBaselines(pixels, width, height);
+        Assert.True(BaselinesAgree(valueBottom, noteBottom), $"Value baseline {valueBottom}, Default baseline {noteBottom}: they differ by {Math.Abs(valueBottom - noteBottom)} px.");
+    }
+
+    private static bool BaselinesAgree(int first, int second)
+    {
+        return Math.Abs(first - second) <= MaxBaselineGapPixels;
+    }
+
+    /// <summary>The pixel check must fail when the Default mark sits 2 px higher, and pass when the words line up.</summary>
+    [Fact]
+    public void BaselinePixelCheckCatchesAMisalignedWord()
+    {
+        (int lined, int linedNote) = MeasureWordBaselines(DrawTwoWords(valueBottom: 12, noteBottom: 12), 80, 24);
+        (int raised, int raisedNote) = MeasureWordBaselines(DrawTwoWords(valueBottom: 12, noteBottom: 10), 80, 24);
+
+        Assert.Equal((12, 12), (lined, linedNote));
+        Assert.Equal((12, 10), (raised, raisedNote));
+        Assert.True(BaselinesAgree(lined, linedNote));
+        Assert.False(BaselinesAgree(raised, raisedNote));
+    }
+
+    /// <summary>A white 80x24 buffer with two dark blocks, a gap of 10 px apart, whose bottom rows are the given values.</summary>
+    private static byte[] DrawTwoWords(int valueBottom, int noteBottom)
+    {
+        const int width = 80;
+        const int height = 24;
+        byte[] pixels = new byte[width * height * 4];
+        Array.Fill(pixels, (byte)255);
+        void Block(int x0, int x1, int top, int bottom)
+        {
+            for (int y = top; y <= bottom; y++)
+            {
+                for (int x = x0; x <= x1; x++)
+                {
+                    int i = ((y * width) + x) * 4;
+                    pixels[i] = 0;
+                    pixels[i + 1] = 0;
+                    pixels[i + 2] = 0;
+                }
+            }
+        }
+
+        Block(2, 30, valueBottom - 8, valueBottom);
+        Block(40, 70, noteBottom - 6, noteBottom);
+        return pixels;
+    }
+
+    /// <summary>Splits the ink columns into the value word and the Default word and returns the bottom row of each.</summary>
+    private static (int Value, int Note) MeasureWordBaselines(byte[] pixels, int width, int height)
+    {
         bool IsInk(int x, int y)
         {
             int i = ((y * width) + x) * 4;
             return Math.Abs(pixels[i] - pixels[0]) + Math.Abs(pixels[i + 1] - pixels[1]) + Math.Abs(pixels[i + 2] - pixels[2]) > 90;
         }
 
-        // Split the ink columns into words: a gap of 5 px or more starts a new one.
+        // A gap of 5 px or more between ink columns starts a new word.
         var words = new List<(int First, int Last)>();
         int gap = int.MaxValue;
         for (int x = 0; x < width; x++)
@@ -393,8 +457,6 @@ public sealed class BuildSettingsFillByteTests
             return bottoms.GroupBy(static b => b).OrderByDescending(static g => g.Count()).ThenByDescending(static g => g.Key).First().Key;
         }
 
-        int valueBottom = Baseline(words[0]);
-        int noteBottom = Baseline(words[1]);
-        Assert.True(Math.Abs(valueBottom - noteBottom) <= 0, $"Value baseline {valueBottom}, Default baseline {noteBottom}: baselines differ by {Math.Abs(valueBottom - noteBottom)} px.");
+        return (Baseline(words[0]), Baseline(words[1]));
     }
 }
