@@ -22,7 +22,6 @@
     "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.Install.cs": 81,
     "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.cs": 177,
     "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedApplicationProcess.cs": 220,
-    "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedLauncherProcess.cs": 220,
     "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.cs": 194
    }
   }

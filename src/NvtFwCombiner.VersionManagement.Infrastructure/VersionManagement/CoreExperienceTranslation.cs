@@ -28,8 +28,10 @@ internal sealed class CoreExperienceTranslation
         FileSystemManagedFirstInstallationRootMaterializer.BootstrapFileName,
         ArchiveRootName, InheritedManagedProcessLifetime.ProtocolNames);
 
+    internal const int MaximumBootstrapIdentityCharacters = 128;
+
     internal static Nvt.Core.Launcher.Transport.InheritedManagedBootstrapIdentityContext BootstrapIdentityContext { get; } =
-        new(Product, 128);
+        new(Product, MaximumBootstrapIdentityCharacters);
 
     internal static C.PackageVerificationLimits PackageLimits { get; } = new(
         FileSystemManagedVersionRepository.MaximumArchiveEntries,
@@ -75,6 +77,18 @@ internal sealed class CoreExperienceTranslation
                 pending.PreviousLastKnownGood is { } priorGood ? ToCore(priorGood) : null,
                 (M.LauncherActivationPhase)pending.Phase) : null,
             state.Failed is { } failed ? ToCore(failed) : null), (M.LauncherBootstrapStateLoadIssue)value.Issue);
+    }
+
+    internal A.LauncherBootstrapState ToNfc(M.LauncherBootstrapState value)
+    {
+        return A.LauncherBootstrapState.Create(value.ManagedRootIdentity,
+            value.Active is { } active ? ToNfc(active) : null,
+            value.LastKnownGood is { } previous ? ToNfc(previous) : null,
+            value.Pending is { } pending ? A.PendingLauncherActivation.Create(ToNfc(pending.Candidate),
+                pending.PreviousActive is { } priorActive ? ToNfc(priorActive) : null,
+                pending.PreviousLastKnownGood is { } priorGood ? ToNfc(priorGood) : null,
+                (A.LauncherActivationPhase)pending.Phase) : null,
+            value.Failed is { } failed ? ToNfc(failed) : null);
     }
 
     internal A.InstalledLauncherResult ToNfc(C.InstalledLauncherResult value)

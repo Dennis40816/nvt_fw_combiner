@@ -8,8 +8,8 @@ internal static class LauncherEntryEnvironment
     /// <summary>The local state root and every READY or lifetime variable the Launcher entry point reads.</summary>
     internal static readonly string[] InheritedNames = [
         "LOCALAPPDATA",
-        AnonymousPipeManagedLauncherProcess.ReadyPipeHandleEnvironment,
-        AnonymousPipeManagedLauncherProcess.ExpectedReadyEnvironment,
+        InheritedManagedProcessLifetime.LauncherReadyPipeHandleEnvironment,
+        InheritedManagedProcessLifetime.ExpectedLauncherReadyEnvironment,
         AnonymousPipeManagedApplicationProcess.ReadyPipeHandleEnvironment,
         AnonymousPipeManagedApplicationProcess.ExpectedVersionEnvironment,
         InheritedManagedProcessLifetime.ContextEnvironment,

@@ -107,9 +107,11 @@ public sealed partial class HostInfrastructureBoundaryTests
         AssertContainsAll(repository, "_core.VerifyPackageAsync(", "_core.InstallAsync(", "_core.InventoryAsync(");
         AssertDoesNotContainAny(repository, "ManagedPackageVerifier", "ZipArchive");
         Assert.DoesNotContain("ManagedPackageVerifier", materializer, StringComparison.Ordinal);
-        AssertContainsAll(materializer, "Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository",
-            "new CoreExperienceDependencies.PackagePolicy(), PackageLimits",
-            "new CoreExperienceDependencies.AdmissionCodec(_translation)");
+        string dependencies = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.cs");
+        AssertContainsAll(materializer, "CoreExperienceDependencies.CreateVersionRepository(_translation, PackageLimits)");
+        AssertContainsAll(dependencies, "R.FileSystemManagedVersionRepository CreateVersionRepository(",
+            "new(Product, new PackagePolicy(), limits, new AdmissionCodec(translation))");
     }
 
     /// <summary>Recovery diagnosis has one codec, one typed decision owner, and no second writer.</summary>

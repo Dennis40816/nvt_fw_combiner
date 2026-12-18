@@ -15,15 +15,20 @@ public static class InheritedManagedProcessLifetime
     internal const string LauncherSuffix = ".launcher-lifetime.v1.lock";
     internal const string BootstrapSuffix = ".bootstrap-lifetime.v1.lock";
     internal const string BootstrapIdentityEnvironment = "NVT_FW_COMBINER_ROOT_BOOTSTRAP_IDENTITY";
+    internal const string LauncherReadyPipeHandleEnvironment = "NVT_FW_COMBINER_LAUNCHER_READY_PIPE_HANDLE";
+    internal const string ExpectedLauncherReadyEnvironment = "NVT_FW_COMBINER_EXPECTED_LAUNCHER_READY";
+    internal const string BootstrapAdmissionPipeHandleEnvironment = "NVT_FW_COMBINER_BOOTSTRAP_ADMISSION_PIPE_HANDLE";
+    internal const string BootstrapStartContextEnvironment = "NVT_FW_COMBINER_BOOTSTRAP_START_CONTEXT";
+    internal const string BootstrapStartHandleEnvironment = "NVT_FW_COMBINER_BOOTSTRAP_START_PIPE_HANDLE";
 
     internal static Nvt.Core.Launcher.Contracts.LauncherProtocolNames ProtocolNames { get; } = new(
         AnonymousPipeManagedApplicationProcess.ReadyPipeHandleEnvironment,
         AnonymousPipeManagedApplicationProcess.ExpectedVersionEnvironment,
-        AnonymousPipeManagedLauncherProcess.ReadyPipeHandleEnvironment,
-        AnonymousPipeManagedLauncherProcess.ExpectedReadyEnvironment,
-        AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment,
-        BootstrapStartGate.ContextEnvironment,
-        BootstrapStartGate.HandleEnvironment,
+        LauncherReadyPipeHandleEnvironment,
+        ExpectedLauncherReadyEnvironment,
+        BootstrapAdmissionPipeHandleEnvironment,
+        BootstrapStartContextEnvironment,
+        BootstrapStartHandleEnvironment,
         ContextEnvironment,
         HandleEnvironment,
         JobEnvironment,

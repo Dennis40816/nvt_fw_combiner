@@ -60,7 +60,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             sourceRoot,
             package,
             TestContext.Current.CancellationToken);
-        Assert.True(installed.IsSuccess, installed.Issue.ToString());
+        Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
         using CancellationTokenSource cancellation = new();
         CoreExperienceTranslation translation = new();
         Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository repository = new(
@@ -104,7 +104,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             sourceRoot,
             package,
             TestContext.Current.CancellationToken);
-        Assert.True(installed.IsSuccess, installed.Issue.ToString());
+        Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
         string unexpected = Path.Combine(managedRoot, "versions", "0.10.6", "unexpected.dll");
         CoreExperienceTranslation translation = new();
         Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository repository = new(
@@ -151,7 +151,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             sourceRoot,
             CreatePackage(sourceRoot, "0.10.6", useReadyProbe: true),
             TestContext.Current.CancellationToken);
-        Assert.True(installed.IsSuccess, installed.Issue.ToString());
+        Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
         string versionRoot = Path.Combine(managedRoot, "versions", "0.10.6");
         string manifestPath = Path.Combine(versionRoot, "RELEASE-MANIFEST.json");
         JsonNode manifest = JsonNode.Parse(File.ReadAllBytes(manifestPath))!;
@@ -190,7 +190,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             sourceRoot,
             package,
             TestContext.Current.CancellationToken);
-        Assert.True(installed.IsSuccess, installed.Issue.ToString());
+        Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
         ManagedExecutableLaunchLeaseResult acquired = await repository.AcquireApplicationLaunchLeaseAsync(
             managedRoot,
             installed.Admission!,

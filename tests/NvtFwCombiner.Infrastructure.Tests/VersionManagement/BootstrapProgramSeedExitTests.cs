@@ -117,9 +117,9 @@ public sealed class BootstrapProgramSeedExitTests
             InheritedManagedProcessLifetime.JobEnvironment,
             InheritedManagedProcessLifetime.StatePathEnvironment,
             InheritedManagedProcessLifetime.KindEnvironment,
-            BootstrapStartGate.ContextEnvironment,
-            BootstrapStartGate.HandleEnvironment,
-            AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment,
+            InheritedManagedProcessLifetime.BootstrapStartContextEnvironment,
+            InheritedManagedProcessLifetime.BootstrapStartHandleEnvironment,
+            InheritedManagedProcessLifetime.BootstrapAdmissionPipeHandleEnvironment,
             InheritedManagedProcessLifetime.BootstrapIdentityEnvironment,
         })
         {

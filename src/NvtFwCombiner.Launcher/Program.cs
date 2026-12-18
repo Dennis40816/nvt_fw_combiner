@@ -1,5 +1,7 @@
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using LauncherReadyInheritance = Nvt.Core.Launcher.Transport.LauncherReadyInheritance;
+using LauncherReadyInheritanceOutcome = Nvt.Core.Launcher.Transport.LauncherReadyInheritanceOutcome;
 
 namespace NvtFwCombiner.Launcher;
 
