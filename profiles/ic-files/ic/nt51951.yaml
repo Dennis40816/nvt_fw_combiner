@@ -857,33 +857,9 @@ rules:
             write-locations: []
     contract: "nt51951-standard-merge-with-ldc"
   -
-    id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-1024k"
-    ic-refs: ["NT51951"]
-    rule: "standard-merge"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "dp-input"
-                kind: "present"
-            use: "nt51951-standard-merge-1024k"
-    plan-bindings:
-      -
-        layout: "nt51951-standard-merge-1024k"
-        plan: "standard-merge-for-nt51951-with-ldc"
-        naming-ref: "nt51917-standard-merge-gen-flash-alias"
-        integrity:
-          -
-            id: "header-crc"
-            kind: "preserve"
-            reason: "Rule-scoped Standard Merge provenance through the whole-DP base, then TP overwrite and optional same-address primary LDC overwrite selected by observed TP IC count. Overlaps produce no conflict error or warning. No header/CRC verification or recalculation is claimed."
-            sources: ["dp-input", "ldc-input", "tp-input"]
-            processor-stages: []
-            write-locations: []
-    contract: "nt51951-standard-merge-with-ldc"
+    copy-from: ["ic/nt51951.yaml", "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k"]
+    rename:
+      "512k": "1024k"
   -
     copy-from: ["ic/nt51950.yaml", "nt51950-ctrlram-replace-fw1x-cascade@nt51950-ctrlram-fw1x-cascade-tp-work"]
     rename:

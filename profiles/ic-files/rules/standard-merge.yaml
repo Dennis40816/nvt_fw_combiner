@@ -455,17 +455,10 @@ contracts:
         reason: "Owner-confirmed NT51919 alias inherits the NT51929 Standard Merge DP range."
     extends: "nt51917-standard-merge-gen-flash-alias"
   -
-    id: "nt51923-standard-merge-gen-flash"
-    access:
-      -
-        region: "tp-code"
-        access: "whole"
-        reason: "Owner-approved gen_flash_bin_v2 NT51923 Standard Merge TP range."
-      -
-        region: "dp-code"
-        access: "whole"
-        reason: "Owner-approved gen_flash_bin_v2 NT51923 Standard Merge DP range."
-    extends: "nt51917-standard-merge-gen-flash-alias"
+    copy-from: ["rules/standard-merge.yaml", "nt51927-standard-merge-gen-flash"]
+    rename:
+      nt51927: "nt51923"
+      NT51927: "NT51923"
   -
     id: "nt51925-standard-merge-gen-flash"
     access:
@@ -479,17 +472,10 @@ contracts:
         reason: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy the declared 0x2000-byte DP window at 0x3E000."
     extends: "nt51917-standard-merge-gen-flash-alias"
   -
-    id: "nt51926-standard-merge-gen-flash"
-    access:
-      -
-        region: "tp-code"
-        access: "whole"
-        reason: "Owner-approved gen_flash_bin_v2 NT51926 Standard Merge TP range."
-      -
-        region: "dp-code"
-        access: "whole"
-        reason: "Owner-approved gen_flash_bin_v2 NT51926 Standard Merge DP range."
-    extends: "nt51917-standard-merge-gen-flash-alias"
+    copy-from: ["rules/standard-merge.yaml", "nt51927-standard-merge-gen-flash"]
+    rename:
+      nt51927: "nt51926"
+      NT51927: "NT51926"
   -
     id: "nt51928-standard-merge-gen-flash"
     inputs:
@@ -659,29 +645,15 @@ contracts:
         space: "output-image"
         region: "ldc-code"
   -
-    id: "nt51929-standard-merge-gen-flash"
-    access:
-      -
-        region: "tp-code"
-        access: "whole"
-        reason: "Owner-approved gen_flash_bin_v2 NT51929 Standard Merge TP range."
-      -
-        region: "dp-code"
-        access: "whole"
-        reason: "Owner-approved gen_flash_bin_v2 NT51929 Standard Merge DP range."
-    extends: "nt51917-standard-merge-gen-flash-alias"
+    copy-from: ["rules/standard-merge.yaml", "nt51927-standard-merge-gen-flash"]
+    rename:
+      nt51927: "nt51929"
+      NT51927: "NT51929"
   -
-    id: "nt51932-standard-merge-gen-flash"
-    access:
-      -
-        region: "tp-code"
-        access: "whole"
-        reason: "Owner-approved gen_flash_bin_v2 NT51932 Standard Merge TP range."
-      -
-        region: "dp-code"
-        access: "whole"
-        reason: "Owner-approved gen_flash_bin_v2 NT51932 Standard Merge DP range."
-    extends: "nt51917-standard-merge-gen-flash-alias"
+    copy-from: ["rules/standard-merge.yaml", "nt51927-standard-merge-gen-flash"]
+    rename:
+      nt51927: "nt51932"
+      NT51927: "NT51932"
   -
     id: "nt51950-standard-merge-dp-perspective"
     inputs:
@@ -829,3 +801,4 @@ contracts:
         region: "ldc-2ic-main"
     extends: "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
 default-contract: "nt51950-standard-merge-dp-perspective"
+loader-version: 2
