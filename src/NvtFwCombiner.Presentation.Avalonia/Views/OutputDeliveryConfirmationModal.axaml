@@ -13,7 +13,7 @@
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
   </UserControl.Styles>
-  <Border x:Name="BuildSettingsSurface" Classes="modalSurface" Width="760" MaxHeight="720" Margin="16" Padding="0"
+  <Border x:Name="BuildSettingsSurface" Classes="modalSurface" Width="760" MaxHeight="760" Margin="16" Padding="0"
           HorizontalAlignment="Center" VerticalAlignment="Center">
     <Grid RowDefinitions="Auto,*,Auto,Auto">
       <Border Padding="22,18,14,16" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1">
@@ -294,10 +294,11 @@
                               IsChecked="{Binding BundleEnabled}" IsCheckedChanged="BundleToggle_OnIsCheckedChanged"
                               VerticalAlignment="Center" />
               </Grid>
-              <CheckBox x:Name="AdditionalToggle" Classes="buildSettingChoice"
+              <CheckBox x:Name="AdditionalToggle" Classes="buildSettingChoice" HorizontalAlignment="Left"
                         AutomationProperties.Name="{Binding Text.OutputDeliveryAdditionalLabel}"
                         Content="{Binding Text.OutputDeliveryAdditionalLabel}" IsChecked="{Binding AdditionalDeliveryEnabled}"
-                        IsVisible="{Binding OffersAdditionalDelivery}"
+                        IsVisible="{Binding ShowsAdditionalDelivery}" IsEnabled="{Binding OffersAdditionalDelivery}"
+                        ToolTip.Tip="{Binding AdditionalDeliveryReason}" ToolTip.ShowOnDisabled="True"
                         IsCheckedChanged="AdditionalToggle_OnIsCheckedChanged" />
               <StackPanel x:Name="DeliveredItemsSummary" Spacing="{DynamicResource NfcSpace8}">
                 <Grid x:Name="TpFirmwareDeliveryRow" ColumnDefinitions="188,*" ColumnSpacing="{DynamicResource NfcSpace12}" Margin="0,0,0,-4" IsVisible="{Binding ShowsTpFirmwareRow}">

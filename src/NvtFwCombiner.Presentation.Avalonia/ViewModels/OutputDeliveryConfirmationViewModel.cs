@@ -57,7 +57,12 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     public bool AdditionalDeliveryEnabled { get; private set; }
 
-    public bool OffersAdditionalDelivery => _request?.AdditionalDelivery is not null;
+    public bool ShowsAdditionalDelivery => _request?.Proposal.AbAFlashCode is not null;
+
+    public bool OffersAdditionalDelivery => _request?.Proposal.AbAFlashCode?.Delivery is not null;
+
+    public string? AdditionalDeliveryReason => _request?.Proposal.AbAFlashCode?.UnavailableReason is { } reason
+        ? Text.Format("OutputDeliveryAdditionalUnavailable", reason.Arguments[0]) : null;
 
     public bool IsReplaceOutput => _request?.IsReplaceOutput == true;
 
@@ -320,6 +325,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     {
         VendorOptions.Refresh();
         OnPropertyChanged(nameof(Text));
+        OnPropertyChanged(nameof(AdditionalDeliveryReason));
         OnPropertyChanged(nameof(ScriptOutputLengthWarning));
         OnPropertyChanged(nameof(ScriptConsentSummary));
         OnPropertyChanged(nameof(SourcesSummary));
@@ -472,6 +478,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     {
         OnPropertyChanged(nameof(IsOpen));
         OnPropertyChanged(nameof(OffersAdditionalDelivery));
+        OnPropertyChanged(nameof(ShowsAdditionalDelivery));
+        OnPropertyChanged(nameof(AdditionalDeliveryReason));
         OnPropertyChanged(nameof(IsReplaceOutput));
         OnPropertyChanged(nameof(CtrlRamOptions));
         OnPropertyChanged(nameof(HasCtrlRamOptions));

@@ -16,7 +16,7 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>Invalid bundle options distinguish a missing compiled delivery from a non-plain folder name.</summary>
         [Theory]
         [InlineData(true, "delivery",
-            "error: bundle.additional-delivery-unavailable: Bundle additional delivery 'ab-a-flashcode' is not declared by the exact prepared output. (Parameter 'additionalDeliveryKind')")]
+            "error: bundle.additional-delivery-unavailable: NT51950 does not support exporting the A code by itself.")]
         [InlineData(false, "release/output",
             "error: bundle-destination.name.invalid: Bundle folder name must be one plain name without path or control syntax. (Parameter 'folderName')")]
         public async Task BundleOptionsReportTheExactRejectedIntent(bool includeA, string folder, string expected)
