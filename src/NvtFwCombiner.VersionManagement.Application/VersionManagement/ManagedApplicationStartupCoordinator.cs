@@ -1,4 +1,5 @@
 using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
 
 namespace NvtFwCombiner.Application.VersionManagement;
 

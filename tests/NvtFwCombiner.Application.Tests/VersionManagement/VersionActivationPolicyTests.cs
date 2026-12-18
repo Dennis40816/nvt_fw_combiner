@@ -1,5 +1,5 @@
-using NvtFwCombiner.Application.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Activation;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 

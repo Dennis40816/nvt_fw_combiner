@@ -2,6 +2,8 @@ using NvtFwCombiner.Application.VersionManagement;
 using CoreHandoff = Nvt.Core.Launcher.Transport.StableLauncherHandoff;
 using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation;
 using IManagedExecutableLaunchLease = Nvt.Core.Launcher.Contracts.IManagedExecutableLaunchLease;
+using IStableLauncherHandoff = Nvt.Core.Launcher.Transport.IStableLauncherHandoff;
+using StableLauncherStartResult = Nvt.Core.Launcher.Transport.StableLauncherStartResult;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -35,10 +37,9 @@ public sealed class StableLauncherHandoff :
     }
 
     /// <inheritdoc />
-    public async ValueTask<StableLauncherStartResult> TryStartLauncherAsync(CancellationToken cancellationToken)
+    public ValueTask<StableLauncherStartResult> TryStartLauncherAsync(CancellationToken cancellationToken)
     {
-        Nvt.Core.Launcher.Transport.StableLauncherStartResult result = await _handoff.TryStartLauncherAsync(cancellationToken).ConfigureAwait(false);
-        return new((StableLauncherStartOutcome)result.Outcome, result.ExitCode);
+        return _handoff.TryStartLauncherAsync(cancellationToken);
     }
 
     /// <inheritdoc />

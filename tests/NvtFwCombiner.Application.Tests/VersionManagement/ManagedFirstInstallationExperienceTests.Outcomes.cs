@@ -1,4 +1,6 @@
 using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Persistence;
 using IManagedExecutableLaunchLease = Nvt.Core.Launcher.Contracts.IManagedExecutableLaunchLease;
 using ManagedExecutableLaunchIssue = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchIssue;
 

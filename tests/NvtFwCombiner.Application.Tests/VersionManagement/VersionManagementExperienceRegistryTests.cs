@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Activation;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
 using ManagedVersionInventoryReadIssue = Nvt.Core.Launcher.Activation.ManagedVersionInventoryReadIssue;

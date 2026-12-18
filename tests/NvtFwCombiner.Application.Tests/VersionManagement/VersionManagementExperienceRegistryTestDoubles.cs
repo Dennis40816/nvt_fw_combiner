@@ -1,5 +1,7 @@
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Persistence;
 using ILauncherMutationFence = Nvt.Core.Launcher.Activation.ILauncherMutationFence;
 using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
 using LauncherMutationFenceIssue = Nvt.Core.Launcher.Activation.LauncherMutationFenceIssue;

@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using Nvt.Core.Launcher.Activation;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
 using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;

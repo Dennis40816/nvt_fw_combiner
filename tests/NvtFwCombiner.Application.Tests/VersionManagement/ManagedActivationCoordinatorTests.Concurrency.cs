@@ -1,6 +1,8 @@
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Coordination;
+using Nvt.Core.Launcher.Persistence;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 

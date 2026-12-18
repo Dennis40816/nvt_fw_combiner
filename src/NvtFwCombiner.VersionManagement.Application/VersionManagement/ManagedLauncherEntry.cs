@@ -1,4 +1,6 @@
 using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Persistence;
 
 namespace NvtFwCombiner.Application.VersionManagement;
 
@@ -470,7 +472,9 @@ public sealed class ManagedLauncherEntryCoordinator
         TimeProvider? timeProvider = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(defaultManagedRoot);
-        _defaultManagedRoot = ManagedRootPathIdentity.Normalize(defaultManagedRoot);
+        // Core owns managed-root normalization; reading it back from a bound state avoids a second copy.
+        _defaultManagedRoot = VersionManagerState.Create(
+            null, null, null, [], null, null, retentionReviewDue: false, managedRootIdentity: defaultManagedRoot).ManagedRootIdentity!;
         _stateStore = stateStore ?? throw new ArgumentNullException(nameof(stateStore));
         _rootProbe = rootProbe ?? throw new ArgumentNullException(nameof(rootProbe));
         _payloadSource = payloadSource ?? throw new ArgumentNullException(nameof(payloadSource));
@@ -793,7 +797,7 @@ public sealed class ManagedLauncherEntryCoordinator
                 ManagedRoot: null,
                 Bootstrap: bootstrap);
         }
-        string rootIdentity = ManagedRootPathIdentity.Normalize(state.ManagedRootIdentity);
+        string rootIdentity = state.ManagedRootIdentity;
         ManagedInstallationRootObservation installedRoot = await _rootProbe.ObserveAsync(
             rootIdentity,
             cancellationToken).ConfigureAwait(false);

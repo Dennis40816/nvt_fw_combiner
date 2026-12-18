@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Text;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Persistence;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

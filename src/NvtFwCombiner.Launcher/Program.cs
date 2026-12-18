@@ -1,5 +1,8 @@
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using ManagedActivationCoordinator = Nvt.Core.Launcher.Coordination.ManagedActivationCoordinator;
+using ManagedLauncherOutcome = Nvt.Core.Launcher.Coordination.ManagedLauncherOutcome;
+using ManagedLauncherResult = Nvt.Core.Launcher.Coordination.ManagedLauncherResult;
 using LauncherReadyInheritance = Nvt.Core.Launcher.Transport.LauncherReadyInheritance;
 using LauncherReadyInheritanceOutcome = Nvt.Core.Launcher.Transport.LauncherReadyInheritanceOutcome;
 

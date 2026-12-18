@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Persistence;
 using S = Nvt.Core.Launcher.Setup;
 using P = Nvt.Core.Launcher.Persistence;
 using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation;
@@ -33,7 +34,7 @@ public sealed class ManagedFirstInstallationExperience : IManagedFirstInstallati
         Func<TimeSpan, CancellationToken, ValueTask<P.VersionManagerWriteLeaseResult>> acquireWriter)
     {
         _experience = new(statePathIdentity,
-            new CoreExperienceDependencies.StateStore(stateStore, _translation, statePathIdentity, acquireWriter),
+            new CoreExperienceDependencies.StateStore(stateStore, statePathIdentity, acquireWriter),
             new CoreExperienceDependencies.RecoveryRootProbe(rootProbe),
             new CoreExperienceDependencies.FirstInstallationPayloadSource(payloadSource),
             new CoreExperienceDependencies.FirstInstallationCandidateSource(candidateSource, _translation),

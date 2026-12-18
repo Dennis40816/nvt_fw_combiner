@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

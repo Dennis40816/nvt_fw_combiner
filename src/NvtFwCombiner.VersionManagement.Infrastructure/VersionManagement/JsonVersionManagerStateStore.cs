@@ -3,13 +3,15 @@ using System.Text.Json.Serialization;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Activation;
 using P = Nvt.Core.Launcher.Persistence;
+using Recovery = Nvt.Core.Launcher.Recovery;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
 /// <summary>Strict atomic JSON adapter for separate launcher state v1.</summary>
 public sealed class JsonVersionManagerStateStore :
-    IVersionManagerStateStore,
+    Recovery.IManagedSetupRecoveryStateStore,
     IManagedSetupRecoveryStateReader
 {
     /// <summary>The launcher-state file name under per-user local application data.</summary>
@@ -30,7 +32,6 @@ public sealed class JsonVersionManagerStateStore :
     private static readonly VersionManagementJsonContext JsonContext = new(JsonOptions);
     private readonly bool _allowUnboundSeedTemplate;
     private readonly P.VersionManagerStateFile _file;
-    private readonly string _path;
 
     /// <summary>Creates a state store at an explicit executable-owned location.</summary>
     /// <param name="path">Exact state-file path.</param>
@@ -38,7 +39,7 @@ public sealed class JsonVersionManagerStateStore :
     public JsonVersionManagerStateStore(string path, bool allowUnboundSeedTemplate = false)
     {
         _file = new(path, MaximumStateBytes);
-        _path = _file.StatePathIdentity;
+        StatePathIdentity = _file.StatePathIdentity;
         _allowUnboundSeedTemplate = allowUnboundSeedTemplate;
     }
 
@@ -62,15 +63,15 @@ public sealed class JsonVersionManagerStateStore :
     }
 
     /// <inheritdoc />
-    string IManagedSetupRecoveryStateReader.StatePathIdentity => _path;
+    public string StatePathIdentity { get; }
 
     /// <inheritdoc />
-    public ValueTask<VersionManagerWriteLeaseResult> TryAcquireWriteLeaseAsync(
+    public ValueTask<P.VersionManagerWriteLeaseResult> TryAcquireWriteLeaseAsync(
         TimeSpan waitTimeout,
         CancellationToken cancellationToken)
     {
-        return FileSystemVersionManagerWriteLease.TryAcquireAsync(
-            _path,
+        return P.FileSystemVersionManagerWriteLease.TryAcquireAsync(
+            StatePathIdentity,
             waitTimeout,
             cancellationToken);
     }
@@ -78,7 +79,7 @@ public sealed class JsonVersionManagerStateStore :
     /// <inheritdoc />
     public async ValueTask<VersionManagerStateLoadResult> LoadAsync(CancellationToken cancellationToken)
     {
-        if (!File.Exists(_path))
+        if (!File.Exists(StatePathIdentity))
         {
             return Failure(VersionManagerStateLoadIssue.Missing);
         }

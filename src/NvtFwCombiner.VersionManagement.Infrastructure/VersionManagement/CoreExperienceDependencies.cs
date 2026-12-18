@@ -21,21 +21,9 @@ internal static partial class CoreExperienceDependencies
 {
     internal static Recovery.FileSystemManagedSetupRecoveryExecution CreateRecoveryExecution(string statePath)
     {
-        CoreExperienceTranslation translation = new();
-        return new(CreateRecoveryStateStore(new JsonVersionManagerStateStore(statePath), translation),
-            ".launcher-bootstrap.v1.json", new LauncherStateStore(new JsonLauncherBootstrapStateStore(statePath), translation),
-            SetupLayout, CreateSeedStore, new PackagePolicy(), PackageLimits, new AdmissionCodec());
-    }
-
-    internal static StateStore CreateRecoveryStateStore(JsonVersionManagerStateStore source, CoreExperienceTranslation translation)
-    {
-        return CreateStateStore(source, ((A.IManagedSetupRecoveryStateReader)source).StatePathIdentity, translation);
-    }
-
-    private static StateStore CreateStateStore(JsonVersionManagerStateStore source, string path, CoreExperienceTranslation translation)
-    {
-        return new(source, translation, path,
-            (timeout, token) => P.FileSystemVersionManagerWriteLease.TryAcquireAsync(path, timeout, token));
+        return new(new JsonVersionManagerStateStore(statePath), ".launcher-bootstrap.v1.json",
+            new JsonLauncherBootstrapStateStore(statePath), SetupLayout, CreateSeedStore, new PackagePolicy(),
+            PackageLimits, new AdmissionCodec());
     }
 
     internal sealed class RecoveryRootProbe(A.IManagedInstallationRootProbe source) : S.IManagedInstallationRootProbe
@@ -49,38 +37,18 @@ internal static partial class CoreExperienceDependencies
 
     internal sealed class RecoveryLifetimeProbe(A.IManagedProcessLifetimeProbe source) : Recovery.IManagedProcessLifetimeProbe
     {
-        public async ValueTask<Q.ManagedProcessLifetimeStatus> ObserveAsync(
+        public ValueTask<Q.ManagedProcessLifetimeStatus> ObserveAsync(
             string statePath, Q.ManagedProcessLifetimeKind kind, CancellationToken cancellationToken)
         {
-            return (Q.ManagedProcessLifetimeStatus)await source.ObserveAsync(
-                statePath, (A.ManagedProcessLifetimeKind)kind, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    internal sealed class LauncherStateStore(A.ILauncherBootstrapStateStore source, CoreExperienceTranslation translation)
-        : M.ILauncherBootstrapStateStore
-    {
-        public async ValueTask<M.LauncherBootstrapStateLoadResult> LoadAsync(CancellationToken cancellationToken)
-        {
-            return translation.ToCore(await source.LoadAsync(cancellationToken).ConfigureAwait(false));
-        }
-
-        public async ValueTask<M.LauncherBootstrapStateSaveResult> TrySaveAsync(M.LauncherBootstrapState state, CancellationToken cancellationToken)
-        {
-            A.LauncherBootstrapStateSaveResult result = await source.TrySaveAsync(
-                translation.ToNfc(state), cancellationToken).ConfigureAwait(false);
-            return new((M.LauncherBootstrapStateSaveIssue)result.Issue);
+            return source.ObserveAsync(statePath, (A.ManagedProcessLifetimeKind)kind, cancellationToken);
         }
     }
 
     internal static T.LauncherBootstrapRuntimeServices CreateBootstrapServices(string managedRoot, string statePath)
     {
-        CoreExperienceTranslation translation = new();
         string seedPath = Path.Combine(managedRoot, FileSystemManagedFirstInstallationRootMaterializer.SeedFileName);
-        return new(CreateRecoveryStateStore(new JsonVersionManagerStateStore(statePath), translation),
-            CreateStateStore(new JsonVersionManagerStateStore(seedPath), seedPath, translation),
-            new LauncherStateStore(new JsonLauncherBootstrapStateStore(statePath), translation),
-            CreateVersionRepository(PackageLimits),
+        return new(new JsonVersionManagerStateStore(statePath), new JsonVersionManagerStateStore(seedPath),
+            new JsonLauncherBootstrapStateStore(statePath), CreateVersionRepository(PackageLimits),
             CreateInstalledLauncherRepository());
     }
 
@@ -167,7 +135,7 @@ internal static partial class CoreExperienceDependencies
     }
 
     internal sealed class StateStore(
-        A.IVersionManagerStateStore source, CoreExperienceTranslation translation, string statePath,
+        P.IVersionManagerStateStore source, string statePath,
         Func<TimeSpan, CancellationToken, ValueTask<P.VersionManagerWriteLeaseResult>> acquireWriter)
         : Recovery.IManagedSetupRecoveryStateStore
     {
@@ -179,24 +147,20 @@ internal static partial class CoreExperienceDependencies
             return acquireWriter(waitTimeout, cancellationToken);
         }
 
-        public async ValueTask<M.VersionManagerStateLoadResult> LoadAsync(CancellationToken cancellationToken)
+        public ValueTask<M.VersionManagerStateLoadResult> LoadAsync(CancellationToken cancellationToken)
         {
-            A.VersionManagerStateLoadResult result = await source.LoadAsync(cancellationToken).ConfigureAwait(false);
-            return new(result.State is { } state ? translation.ToCore(state) : null,
-                (M.VersionManagerStateLoadIssue)result.Issue);
+            return source.LoadAsync(cancellationToken);
         }
 
         public ValueTask SaveAsync(M.VersionManagerState state, CancellationToken cancellationToken)
         {
-            return source.SaveAsync(translation.ToNfc(state), cancellationToken);
+            return source.SaveAsync(state, cancellationToken);
         }
 
-        public async ValueTask<M.VersionManagerStateSaveResult> TrySaveAsync(
+        public ValueTask<M.VersionManagerStateSaveResult> TrySaveAsync(
             M.VersionManagerState state, CancellationToken cancellationToken)
         {
-            A.VersionManagerStateSaveResult result = await source.TrySaveAsync(
-                translation.ToNfc(state), cancellationToken).ConfigureAwait(false);
-            return new((M.VersionManagerStateSaveIssue)result.Issue);
+            return source.TrySaveAsync(state, cancellationToken);
         }
     }
 
@@ -239,7 +203,7 @@ internal static partial class CoreExperienceDependencies
 
     internal static P.IVersionManagerStateStore CreateSeedStore(string path)
     {
-        return CreateStateStore(new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true), path, new CoreExperienceTranslation());
+        return new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true);
     }
 
     internal sealed class SetupDescriptorReader : Recovery.IManagedSetupPayloadDescriptorReader

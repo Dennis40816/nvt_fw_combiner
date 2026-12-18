@@ -4,6 +4,8 @@ using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
+using VersionManagerStateLoadIssue = Nvt.Core.Launcher.Activation.VersionManagerStateLoadIssue;
+using ApplicationReadySignalOutcome = Nvt.Core.Launcher.Coordination.ApplicationReadySignalOutcome;
 using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
 
 namespace NvtFwCombiner.UiSmoke.Tests;

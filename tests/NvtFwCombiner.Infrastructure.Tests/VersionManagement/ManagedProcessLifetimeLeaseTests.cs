@@ -9,6 +9,7 @@ using Nvt.Core.Processes;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using ManagedProcessLifetimeStatus = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeStatus;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -39,7 +40,7 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         Assert.Equal(state, info.Environment["NVT_FW_COMBINER_PROCESS_LIFETIME_STATE_PATH"]);
         Assert.Equal(kind.ToString(), info.Environment["NVT_FW_COMBINER_PROCESS_LIFETIME_KIND"]);
         string digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
-            System.Text.Encoding.UTF8.GetBytes(FileSystemVersionManagerWriteLease.GetLockPath(state) + suffix)));
+            System.Text.Encoding.UTF8.GetBytes(Nvt.Core.Launcher.Persistence.FileSystemVersionManagerWriteLease.GetLockPath(state) + suffix)));
         string expectedJob = @"Local\NvtFwCombiner.ManagedTree." + digest[..32];
         string job = Assert.IsType<string>(info.Environment["NVT_FW_COMBINER_PROCESS_LIFETIME_JOB"]);
         if (kind == ManagedProcessLifetimeKind.Bootstrap)
@@ -66,11 +67,11 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         Assert.NotNull(lease);
         Assert.Equal(
             ManagedProcessLifetimeStatus.Active,
-            (ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
+            ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
         lease.Dispose();
         Assert.Equal(
             ManagedProcessLifetimeStatus.Exited,
-            (ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
+            ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
     }
 
     /// <summary>Only total absence is unmanaged; every advertised partial or malformed context fails closed.</summary>
@@ -312,19 +313,19 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         Assert.True(File.Exists(marker));
         Assert.Equal(
             ManagedProcessLifetimeStatus.Active,
-            (ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
+            ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
         Assert.True(lease.TerminateTreeAndConfirmEmpty(TimeSpan.FromSeconds(5)));
         lease.Dispose();
 
         long deadline = Environment.TickCount64 + 5_000;
-        while ((ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix) != ManagedProcessLifetimeStatus.Exited &&
+        while (ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix) != ManagedProcessLifetimeStatus.Exited &&
                Environment.TickCount64 < deadline)
         {
             await Task.Delay(25, TestContext.Current.CancellationToken);
         }
         Assert.Equal(
             ManagedProcessLifetimeStatus.Exited,
-            (ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
+            ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix));
         using ManagedProcessLifetimeLease? restarted = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix);
         Assert.NotNull(restarted);
     }

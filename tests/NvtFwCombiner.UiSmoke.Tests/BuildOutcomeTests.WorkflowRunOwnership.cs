@@ -1,12 +1,12 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia;
 using Avalonia.Headless.XUnit;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Transport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 

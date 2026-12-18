@@ -13,6 +13,11 @@ using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Contracts;
+using VersionManagerState = Nvt.Core.Launcher.Activation.VersionManagerState;
+using ApplicationReadySignalOutcome = Nvt.Core.Launcher.Coordination.ApplicationReadySignalOutcome;
+using IStableLauncherHandoff = Nvt.Core.Launcher.Transport.IStableLauncherHandoff;
+using StableLauncherStartOutcome = Nvt.Core.Launcher.Transport.StableLauncherStartOutcome;
+using StableLauncherStartResult = Nvt.Core.Launcher.Transport.StableLauncherStartResult;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 

@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using NvtFwCombiner.Application.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
 using CoreProcess = Nvt.Core.Launcher.Transport.AnonymousPipeManagedApplicationProcess;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
@@ -26,26 +26,19 @@ public sealed class AnonymousPipeManagedApplicationProcess : IManagedApplication
     }
 
     /// <inheritdoc />
-    public async ValueTask<ManagedProcessLifetimeStatus> GetLifetimeStatusAsync(
+    public ValueTask<ManagedProcessLifetimeStatus> GetLifetimeStatusAsync(
         string managedRoot, CancellationToken cancellationToken)
     {
-        return (ManagedProcessLifetimeStatus)await _process.GetLifetimeStatusAsync(
-            managedRoot, cancellationToken).ConfigureAwait(false);
+        return _process.GetLifetimeStatusAsync(managedRoot, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async ValueTask<ManagedProcessStartResult> StartUntilReadyAsync(
+    public ValueTask<ManagedProcessStartResult> StartUntilReadyAsync(
         string managedRoot, ManagedAppVersion version, IManagedExecutableLaunchLease executableLease,
         TimeSpan readyDeadline, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(executableLease);
-#pragma warning disable CA2000 // The caller owns the lease; Core only borrows this disposable projection through startup.
-        Nvt.Core.Launcher.Coordination.ManagedProcessStartResult result = await _process.StartUntilReadyAsync(
-            managedRoot, version,
-            executableLease, readyDeadline, cancellationToken)
-            .ConfigureAwait(false);
-#pragma warning restore CA2000
-        return new((ManagedProcessStartOutcome)result.Outcome, result.ExitCode);
+        return _process.StartUntilReadyAsync(managedRoot, version, executableLease, readyDeadline, cancellationToken);
     }
 }
 
@@ -160,11 +153,11 @@ public sealed class InheritedPipeApplicationReadySignal : IApplicationReadySigna
         new(InheritedManagedProcessLifetime.ProtocolNames);
 
     /// <inheritdoc />
-    public async ValueTask<ApplicationReadySignalOutcome> ReportReadyAsync(
+    public ValueTask<ApplicationReadySignalOutcome> ReportReadyAsync(
         ManagedAppVersion version,
         CancellationToken cancellationToken)
     {
-        return (ApplicationReadySignalOutcome)await _signal.ReportReadyAsync(version, cancellationToken).ConfigureAwait(false);
+        return _signal.ReportReadyAsync(version, cancellationToken);
     }
 
     /// <inheritdoc />

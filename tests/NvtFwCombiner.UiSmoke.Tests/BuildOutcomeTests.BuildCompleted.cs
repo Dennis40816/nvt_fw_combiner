@@ -1,10 +1,10 @@
 using Avalonia.Headless.XUnit;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Transport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 

@@ -148,11 +148,11 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.Contains("ManagedInstallationRecoveryExperience", composition, StringComparison.Ordinal);
         Assert.Contains("IManagedSetupRecoveryStateReader", application, StringComparison.Ordinal);
         Assert.Contains("IManagedSetupRecoveryStateReader", stateStore, StringComparison.Ordinal);
-        Assert.Contains("StatePathIdentity => _path", stateStore, StringComparison.Ordinal);
+        Assert.Contains("string StatePathIdentity { get; }", stateStore, StringComparison.Ordinal);
         Assert.Contains("IManagedProcessLifetimeProbe", application, StringComparison.Ordinal);
         AssertContainsAll(composition, "using Recovery = Nvt.Core.Launcher.Recovery;",
             "Recovery.ManagedInstallationRecoveryExperience recoveryExperience = new(",
-            "recoveryState, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter");
+            "stateStore, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter");
         Assert.DoesNotContain("System.IO", application, StringComparison.Ordinal);
         Assert.DoesNotContain("File.", application, StringComparison.Ordinal);
         Assert.DoesNotContain("Directory.", application, StringComparison.Ordinal);
@@ -195,12 +195,14 @@ public sealed partial class HostInfrastructureBoundaryTests
         string composition = ReadText("src/NvtFwCombiner.Bootstrap/ManagedDistributionLauncherHostServices.cs");
 
         AssertContainsAll(dependencies, "Recovery.FileSystemManagedSetupRecoveryExecution CreateRecoveryExecution",
-            "SetupLayout, CreateSeedStore, new PackagePolicy(), PackageLimits, new AdmissionCodec()",
-            "Recovery.IManagedSetupRecoveryStateStore",
-            "P.FileSystemVersionManagerWriteLease.TryAcquireAsync(path");
+            "SetupLayout, CreateSeedStore, new PackagePolicy(),", "PackageLimits, new AdmissionCodec()",
+            "Recovery.IManagedSetupRecoveryStateStore");
+        AssertContainsAll(
+            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonVersionManagerStateStore.cs"),
+            "P.FileSystemVersionManagerWriteLease.TryAcquireAsync(");
         AssertContainsAll(composition, "CoreExperienceDependencies.CreateRecoveryExecution(exactStatePath)",
             "Recovery.ManagedSetupRecoveryExecutionCoordinator recoveryExecution = new(",
-            "recoveryState, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter, recoveryAdapter");
+            "stateStore, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter, recoveryAdapter");
         AssertDoesNotContainAny(ReadProductionSources(), "class FileSystemManagedSetupRecoveryExecution",
             "class ManagedInstallationRecoveryExperience", "class ManagedSetupRecoveryExecutionCoordinator",
             "class ManagedSetupRecoveryPolicy", "new ManagedSetupRecoveryExecutionRequest(");

@@ -1,5 +1,13 @@
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using VersionManagerState = Nvt.Core.Launcher.Activation.VersionManagerState;
+using VersionManagerStateLoadIssue = Nvt.Core.Launcher.Activation.VersionManagerStateLoadIssue;
+using VersionManagerStateLoadResult = Nvt.Core.Launcher.Activation.VersionManagerStateLoadResult;
+using ApplicationReadySignalOutcome = Nvt.Core.Launcher.Coordination.ApplicationReadySignalOutcome;
+using IApplicationReadySignal = Nvt.Core.Launcher.Coordination.IApplicationReadySignal;
+using IVersionManagerStateStore = Nvt.Core.Launcher.Persistence.IVersionManagerStateStore;
+using VersionManagerWriteLeaseIssue = Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseIssue;
+using VersionManagerWriteLeaseResult = Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseResult;
 using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPackageVerificationResult;
