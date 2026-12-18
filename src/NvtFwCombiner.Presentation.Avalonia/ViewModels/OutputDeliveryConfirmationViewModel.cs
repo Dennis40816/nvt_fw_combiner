@@ -492,6 +492,9 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(IsBundleDestinationValid));
         OnPropertyChanged(nameof(ValidationMessage));
         OnPropertyChanged(nameof(HasValidationMessage));
+        OnPropertyChanged(nameof(HasFillByteFix));
+        OnPropertyChanged(nameof(FillByteFixMessage));
+        OnPropertyChanged(nameof(HasBlockingMessage));
         OnPropertyChanged(nameof(CanConfirm));
         NotifyVendorOptions();
     }

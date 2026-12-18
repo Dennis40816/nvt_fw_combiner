@@ -2,9 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Markup.Xaml.Styling;
-using Avalonia.Styling;
-using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -142,68 +140,43 @@ public sealed class BuildSettingsFillByteTests
     public async Task RowLayoutIsStableInBothThemes(bool dark)
     {
         using TempWorkspace workspace = TempWorkspace.Create("fill-row-layout");
-        MainWindowViewModel shell = await CreateAsync(workspace);
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, width: 980, height: 720, dark: dark);
+        await host.LoadGeneralAsync(workspace);
+        MainWindowViewModel shell = host.Shell;
+        Window window = host.Window;
         await shell.Merge.RequestBuildOutputDeliveryAsync();
-        OutputDeliveryConfirmationModal modal = new() { DataContext = shell.OutputDelivery, IsOpen = true };
-        Window window = new()
-        {
-            Width = 980,
-            Height = 720,
-            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
-            Content = modal,
-        };
-        foreach (string stylePath in new[] { "Styles/MainWindowStyles.axaml", "Styles/MainWindowButtonStyles.axaml", "Styles/MainWindowVisualStyles.axaml" })
-        {
-            Uri uri = new($"avares://NvtFwCombiner.Presentation.Avalonia/{stylePath}");
-            window.Styles.Add(new StyleInclude(uri) { Source = uri });
-        }
-        try
-        {
-            window.Show();
-            Render(window);
-            Control summary = Assert.IsType<Grid>(modal.FindControl<Control>("OutputConfirmationSummary"));
-            Border section = Assert.IsType<Border>(modal.FindControl<Control>("FillByteSettingSection"));
-            Grid modeRow = Assert.IsType<Grid>(modal.FindControl<Control>("FillByteModeRow"));
-            StackPanel custom = Assert.IsType<StackPanel>(modal.FindControl<Control>("FillByteCustomRow"));
-            TextBlock validation = Assert.IsType<TextBlock>(modal.FindControl<Control>("FillByteValidation"));
-            Assert.InRange(modeRow.Bounds.Width, 299.5, 300.5);
-            Assert.True(section.TranslatePoint(default, window)!.Value.Y >= summary.TranslatePoint(default, window)!.Value.Y + summary.Bounds.Height - 0.5);
-            Assert.False(custom.IsVisible);
-            Assert.False(validation.IsVisible);
-            Capture(window, dark, "default");
+        host.Render();
+        OutputDeliveryConfirmationModal modal = Assert.Single(window.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());
+        Control summary = Assert.IsType<Grid>(modal.FindControl<Control>("OutputConfirmationSummary"));
+        Border section = Assert.IsType<Border>(modal.FindControl<Control>("FillByteSettingSection"));
+        Grid modeRow = Assert.IsType<Grid>(modal.FindControl<Control>("FillByteModeRow"));
+        StackPanel custom = Assert.IsType<StackPanel>(modal.FindControl<Control>("FillByteCustomRow"));
+        TextBlock validation = Assert.IsType<TextBlock>(modal.FindControl<Control>("FillByteValidation"));
+        Assert.InRange(modeRow.Bounds.Width, 299.5, 300.5);
+        Assert.True(section.TranslatePoint(default, window)!.Value.Y >= summary.TranslatePoint(default, window)!.Value.Y + summary.Bounds.Height - 0.5);
+        Assert.False(custom.IsVisible);
+        Assert.False(validation.IsVisible);
+        Capture(window, dark, "default");
 
-            section.IsVisible = false;
-            Render(window);
-            Capture(window, dark, "without-row");
-            section.IsVisible = true;
-            Render(window);
+        section.IsVisible = false;
+        host.Render();
+        Capture(window, dark, "without-row");
+        section.IsVisible = true;
+        host.Render();
 
-            OutputFillByteOptionsViewModel row = shell.OutputDelivery.FillByteOptions!;
-            row.SelectCustomCommand.Execute(null);
-            row.CustomText = "00";
-            Render(window);
-            Assert.True(custom.IsVisible);
-            Assert.False(validation.IsVisible);
-            Capture(window, dark, "custom");
+        OutputFillByteOptionsViewModel row = shell.OutputDelivery.FillByteOptions!;
+        row.SelectCustomCommand.Execute(null);
+        row.CustomText = "00";
+        host.Render();
+        Assert.True(custom.IsVisible);
+        Assert.False(validation.IsVisible);
+        Capture(window, dark, "custom");
 
-            row.CustomText = "F";
-            Render(window);
-            Assert.True(validation.IsVisible);
-            Assert.False(Assert.IsType<Button>(modal.FindControl<Control>("ConfirmButton")).IsEnabled);
-            Capture(window, dark, "invalid");
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    private static void Render(Window window)
-    {
-        window.Measure(new Size(window.Width, window.Height));
-        window.Arrange(new Rect(0, 0, window.Width, window.Height));
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        row.CustomText = "F";
+        host.Render();
+        Assert.True(validation.IsVisible);
+        Assert.False(Assert.IsType<Button>(modal.FindControl<Control>("ConfirmButton")).IsEnabled);
+        Capture(window, dark, "invalid");
     }
 
     private static void Capture(Window window, bool dark, string state)
