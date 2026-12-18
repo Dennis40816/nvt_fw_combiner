@@ -39,9 +39,8 @@ public sealed class CustomizedMergeMappingTests
         });
         TextBox[] initializer = [.. host.Window.GetVisualDescendants().OfType<TextBox>().Where(editor =>
             editor.IsEffectivelyVisible &&
-            (AutomationProperties.GetName(editor) == host.Shell.Text.OutputLengthLabel ||
-             AutomationProperties.GetName(editor) == host.Shell.Text.OutputFillByteLabel))];
-        Assert.Equal(2, initializer.Length);
+            AutomationProperties.GetName(editor) == host.Shell.Text.OutputLengthLabel)];
+        _ = Assert.Single(initializer);
         Assert.All(initializer, static editor => Assert.Equal(FontWeight.Medium, editor.FontWeight));
 
         TextBox target = editors[1];

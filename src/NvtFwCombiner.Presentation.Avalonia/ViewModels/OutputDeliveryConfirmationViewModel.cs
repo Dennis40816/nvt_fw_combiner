@@ -20,7 +20,8 @@ internal sealed record OutputDeliveryRequest(
     Func<Task<bool>>? PrepareModeSpecificAsync,
     Action? Cancel,
     Func<OutputDeliveryDecision, Task> ExecuteAsync,
-    UserScriptConfirmations? Scripts = null);
+    UserScriptConfirmations? Scripts = null,
+    OutputFillByteOptionsViewModel? FillByte = null);
 
 /// <summary>Shared pre-delivery confirmation state for every GUI Build entry point.</summary>
 internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableObject
@@ -69,6 +70,10 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     public ReplacePresentationViewModel? CtrlRamOptions => _request?.CtrlRamOptions;
 
     public bool HasCtrlRamOptions => CtrlRamOptions is not null;
+
+    public OutputFillByteOptionsViewModel? FillByteOptions => _request?.FillByte;
+
+    public bool HasFillByteOptions => FillByteOptions is not null;
 
     public string OutputFileName { get; private set; } = string.Empty;
 
@@ -128,7 +133,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     public partial bool ScriptsConsented { get; set; }
 
     public bool CanConfirm => IsScriptLengthConfirmation ||
-        ((!HasScripts || ScriptsConsented) && ProposalIsCurrent && IsOutputNameValid && (!BundleEnabled || IsBundleDestinationValid));
+        ((!HasScripts || ScriptsConsented) && ProposalIsCurrent && IsOutputNameValid && (FillByteOptions?.IsValid ?? true) &&
+         (!BundleEnabled || IsBundleDestinationValid));
 
     public IRelayCommand CancelCommand { get; }
 
@@ -169,8 +175,10 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             previousRequest.AdditionalDelivery is { } previousDelivery && request.AdditionalDelivery is { } nextDelivery &&
             previousDelivery.ProfileId == nextDelivery.ProfileId && previousDelivery.DeliveryKind == nextDelivery.DeliveryKind &&
             previousDelivery.SourceRange == nextDelivery.SourceRange && !AdditionalOutputFileNameUsesAutomaticName;
+        // A successor of the same Build keeps the consent the user already gave.
+        bool keepConsent = _preparedSuccessorOf is { Scripts: { } before } && ReferenceEquals(before, request.Scripts) && ScriptsConsented;
         _request = request;
-        ScriptsConsented = false;
+        ScriptsConsented = keepConsent;
         AreScriptDetailsExpanded = false;
         OnPropertyChanged(nameof(HasScripts));
         OnPropertyChanged(nameof(ScriptIdentities));
@@ -220,6 +228,12 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(CanEditBundleDestination));
         OnPropertyChanged(nameof(IsBundleDestinationEditing));
         NotifySummary();
+        OnPropertyChanged(nameof(CanConfirm));
+    }
+
+    internal void RefreshFillByte()
+    {
+        _ = RefreshValidation();
         OnPropertyChanged(nameof(CanConfirm));
     }
 
@@ -394,6 +408,14 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         CompositionOutputBundleValidationIssue? nameIssue = _outputNaming.ValidateName(DeliveryOutputFileName) ??
             (AdditionalDeliveryEnabled ? _outputNaming.ValidateName(DeliveryAdditionalOutputFileName) : null);
         IsOutputNameValid = nameIssue is null;
+        if (FillByteOptions is { IsValid: false })
+        {
+            IsBundleDestinationValid = false;
+            ValidationMessage = Text.OutputFillByteFix;
+            NotifyValidation();
+            return null;
+        }
+
         if (!ProposalIsCurrent)
         {
             IsBundleDestinationValid = false;
@@ -483,6 +505,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(IsReplaceOutput));
         OnPropertyChanged(nameof(CtrlRamOptions));
         OnPropertyChanged(nameof(HasCtrlRamOptions));
+        OnPropertyChanged(nameof(FillByteOptions));
+        OnPropertyChanged(nameof(HasFillByteOptions));
         OnPropertyChanged(nameof(OutputFileName));
         OnPropertyChanged(nameof(CanonicalOutputFileName));
         OnPropertyChanged(nameof(IsOutputFileNameEditing));

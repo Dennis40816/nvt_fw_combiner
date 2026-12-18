@@ -2115,6 +2115,18 @@ Map ID: {0}</value>
   <data name="OutputFillByteLabel" xml:space="preserve">
     <value>Fill byte</value>
   </data>
+  <data name="OutputFillByteDefaultLabel" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="OutputFillByteCustomLabel" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="OutputFillByteValidation" xml:space="preserve">
+    <value>Enter two hex digits, 00 to FF.</value>
+  </data>
+  <data name="OutputFillByteFix" xml:space="preserve">
+    <value>Fix the fill byte to continue</value>
+  </data>
   <data name="OutputImpactLabel" xml:space="preserve">
     <value>Output impact</value>
   </data>

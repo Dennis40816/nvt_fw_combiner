@@ -9,16 +9,29 @@ internal sealed partial class MergePresentationViewModel
 {
     internal async Task RequestBuildOutputDeliveryAsync()
     {
+        _ = await OpenBuildOutputDeliveryAsync();
+    }
+
+    private async Task<bool> OpenBuildOutputDeliveryAsync(
+        ActiveSessionSnapshot? exactSession = null,
+        long? preparationGeneration = null,
+        UserScriptRunPreparationResult.ConfirmationRequired? carriedScripts = null,
+        OutputFillByteOptionsViewModel? carriedFill = null)
+    {
         CompositionRunContext context = CaptureRunContext(SelectedMergeMode, build: true);
-        ActiveSessionSnapshot session = context.AcceptedSession ?? throw new InvalidOperationException(
+        if (exactSession is not null && !ReferenceEquals(exactSession, context.AcceptedSession))
+        {
+            return false;
+        }
+        ActiveSessionSnapshot session = exactSession ?? context.AcceptedSession ?? throw new InvalidOperationException(
             "Build output confirmation requires one accepted Merge session.");
-        long preparation = _stateBindings.OutputDelivery.BeginPreparation();
+        long preparation = preparationGeneration ?? _stateBindings.OutputDelivery.BeginPreparation();
         CompositionOutputBundleProposal proposal;
-        UserScriptRunPreparationResult.ConfirmationRequired? scripts = null;
+        UserScriptRunPreparationResult.ConfirmationRequired? scripts = carriedScripts;
         try
         {
             proposal = await Issues.PrepareConfirmationAsync(_compositionServices.OutputNaming, session);
-            if (context.Mode == GeneralMergeMode && _scriptPreparation is not null)
+            if (context.Mode == GeneralMergeMode && _scriptPreparation is not null && carriedScripts is null)
             {
                 UserScriptRunPreparationResult result = await _scriptPreparation.PrepareRunAsync(new(), CancellationToken.None);
                 if (result is UserScriptRunPreparationResult.Refused refused)
@@ -36,19 +49,22 @@ internal sealed partial class MergePresentationViewModel
                 _stateBindings.PublishRunResult(context.Owner, new UiRunResultViewModel("Build blocked", exception.Message, "No output", succeeded: false));
                 await RefreshAbMergeActionReadinessAsync(CancellationToken.None);
             }
-            return;
+            return false;
         }
         if (!IsAcceptedMergeSessionCurrent(context) || !_stateBindings.OutputDelivery.IsPreparationCurrent(preparation))
         {
-            return;
+            return false;
         }
+        OutputFillByteOptionsViewModel? fill = context.Mode != GeneralMergeMode ? null : carriedFill ??
+            new OutputFillByteOptionsViewModel(() => Text, GeneralMergeOutputFillByte,
+                _compositionServices.GeneralAuthoring.GetDefaultOutputFillByte(context.Ic), _stateBindings.OutputDelivery.RefreshFillByte);
         _stateBindings.OutputDelivery.Open(new OutputDeliveryRequest(
             proposal,
             IsReplaceOutput: false,
             AdditionalDelivery: proposal.AbAFlashCode?.Delivery,
             () => IsAcceptedMergeSessionCurrent(context),
             CtrlRamOptions: null,
-            PrepareModeSpecificAsync: null,
+            PrepareModeSpecificAsync: fill is null ? null : () => ApplyFillByteAsync(fill, scripts),
             Cancel: null,
             decision => RunMergeAsync(
                 build: true,
@@ -59,7 +75,45 @@ internal sealed partial class MergePresentationViewModel
                 decision.BundleIntent,
                 scripts is null ? null : new UserScriptRunPreparationRequest(scripts.Preparation.Revision,
                     scripts.Confirmation.Confirmations.Select(static item => item.Sha256!))),
-            scripts?.Confirmation));
+            scripts?.Confirmation,
+            fill), preserveDeliveryState: exactSession is not null, preparedSuccessor: exactSession is not null);
+        return true;
+    }
+
+    /// <summary>
+    /// Applies the Fill byte chosen in Build settings. A changed value starts a new Customized Merge session,
+    /// so the confirmation continues on that session, as CtrlRAM does for its version edit.
+    /// </summary>
+    private async Task<bool> ApplyFillByteAsync(
+        OutputFillByteOptionsViewModel fill, UserScriptRunPreparationResult.ConfirmationRequired? scripts)
+    {
+        if (fill.Value is not { } value)
+        {
+            return false;
+        }
+        // Compare with the value this session was prepared with, so an unrelated change made behind the
+        // dialog still leaves the stale-session rejection to the normal check.
+        string previous = fill.AppliedValue;
+        if (StringComparer.OrdinalIgnoreCase.Equals(value, previous))
+        {
+            return true;
+        }
+        long preparation = _stateBindings.OutputDelivery.BeginPreparation();
+        GeneralMergeOutputFillByte = value;
+        fill.AppliedValue = value;
+        await InspectionLifecycles[GeneralMergeMode].ActiveTask;
+        CompositionRunContext context = CaptureRunContext(GeneralMergeMode, build: true);
+        if (context.AcceptedSession is { } accepted && _stateBindings.OutputDelivery.IsPreparationCurrent(preparation) &&
+            await OpenBuildOutputDeliveryAsync(accepted, preparation, scripts, fill))
+        {
+            return true;
+        }
+        if (_stateBindings.OutputDelivery.IsPreparationCurrent(preparation))
+        {
+            GeneralMergeOutputFillByte = previous;
+            fill.AppliedValue = previous;
+        }
+        return false;
     }
 
     private bool IsAcceptedMergeSessionCurrent(CompositionRunContext context)

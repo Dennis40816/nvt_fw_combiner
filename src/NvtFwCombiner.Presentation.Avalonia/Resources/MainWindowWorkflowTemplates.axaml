@@ -140,14 +140,6 @@
                   Text="{Binding GeneralMergeOutputLength, Mode=TwoWay}"
                   PlaceholderText="{Binding Text.OutputLengthPlaceholder}" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="{DynamicResource NfcSpace4}">
-              <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputFillByteLabel}" />
-              <TextBox
-                  Classes="technicalCenteredInput addressInput mergeHexInput"
-                  AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
-                  Text="{Binding GeneralMergeOutputFillByte, Mode=TwoWay}"
-                  PlaceholderText="{Binding Text.OutputFillBytePlaceholder}" />
-            </StackPanel>
           </Grid>
           <Border Classes="firmwareSlotFact error" Padding="8,6"
               IsVisible="{Binding Issues.HasGeneralMergeInitializerIssue}"

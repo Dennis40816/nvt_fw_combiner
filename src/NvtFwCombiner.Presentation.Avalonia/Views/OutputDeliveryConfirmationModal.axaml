@@ -162,6 +162,48 @@
             <TextBlock x:Name="FlashOutputSizeValue" Grid.Row="3" Grid.Column="1" Text="{Binding FlashOutputSize}" TextWrapping="Wrap" />
           </Grid>
 
+          <Border x:Name="FillByteSettingSection" Padding="0,16" BorderBrush="{DynamicResource NfcBorderMutedBrush}"
+                  BorderThickness="0,0,0,1" IsVisible="{Binding HasFillByteOptions}">
+            <Grid ColumnDefinitions="*,300" ColumnSpacing="{DynamicResource NfcSpace24}">
+              <StackPanel Spacing="5">
+                <TextBlock Classes="fieldLabel" FontWeight="Medium" Text="{Binding Text.OutputFillByteLabel}" />
+                <TextBlock x:Name="FillByteDefaultValue" Classes="versionValue"
+                           FontFamily="{DynamicResource NfcUiFontFamily}" FontWeight="Medium"
+                           IsVisible="{Binding FillByteOptions.IsDefaultSelected}"
+                           Text="{Binding FillByteOptions.DefaultValue}" />
+                <StackPanel x:Name="FillByteCustomRow" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}"
+                            IsVisible="{Binding FillByteOptions.IsCustomSelected}">
+                  <TextBlock Classes="detailText" VerticalAlignment="Center" Text="{Binding FillByteOptions.HexPrefix}" />
+                  <TextBox x:Name="FillByteInput" Classes="technicalCenteredInput hexByteInput"
+                           FontFamily="{DynamicResource NfcUiFontFamily}" FontWeight="Medium"
+                           AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
+                           Text="{Binding FillByteOptions.CustomText, Mode=TwoWay}" />
+                </StackPanel>
+                <TextBlock x:Name="FillByteValidation" Classes="warningText" IsVisible="{Binding FillByteOptions.HasValidation}"
+                           Text="{Binding Text.OutputFillByteValidation}" TextWrapping="Wrap" />
+              </StackPanel>
+              <Grid x:Name="FillByteModeRow" Grid.Column="1" Width="300" VerticalAlignment="Top"
+                    ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource NfcSpace4}">
+                <ToggleButton x:Name="FillByteDefaultChoice"
+                              AutomationProperties.Name="{Binding Text.OutputFillByteDefaultLabel}"
+                              Classes="segment versionChoice"
+                              FontFamily="{DynamicResource NfcUiFontFamily}" FontWeight="Medium"
+                              Command="{Binding FillByteOptions.SelectDefaultCommand}"
+                              IsChecked="{Binding FillByteOptions.IsDefaultSelected, Mode=OneWay}">
+                  <TextBlock Text="{Binding Text.OutputFillByteDefaultLabel}" />
+                </ToggleButton>
+                <ToggleButton x:Name="FillByteCustomChoice" Grid.Column="1"
+                              AutomationProperties.Name="{Binding Text.OutputFillByteCustomLabel}"
+                              Classes="segment versionChoice"
+                              FontFamily="{DynamicResource NfcUiFontFamily}" FontWeight="Medium"
+                              Command="{Binding FillByteOptions.SelectCustomCommand}"
+                              IsChecked="{Binding FillByteOptions.IsCustomSelected, Mode=OneWay}">
+                  <TextBlock Text="{Binding Text.OutputFillByteCustomLabel}" />
+                </ToggleButton>
+              </Grid>
+            </Grid>
+          </Border>
+
           <Border x:Name="CtrlRamVersionSettingSection" Padding="0,16" BorderBrush="{DynamicResource NfcBorderMutedBrush}"
                   BorderThickness="0,0,0,1" IsVisible="{Binding HasCtrlRamOptions}">
             <StackPanel>
