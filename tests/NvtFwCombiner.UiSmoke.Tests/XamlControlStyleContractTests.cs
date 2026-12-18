@@ -316,8 +316,8 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("IsVisible=\"{Binding HasCtrlRamOptions}\"", modal, StringComparison.Ordinal);
         Assert.Contains("SelectCtrlRamFirmwareVersionPreserveCommand", modal, StringComparison.Ordinal);
         Assert.Contains("SelectCtrlRamFirmwareVersionEditCommand", modal, StringComparison.Ordinal);
-        // Standard has one preserve/edit pair; the AB editor template has its own pair; Fill byte has Default/Custom.
-        Assert.Equal(6, modal.Split("Classes=\"segment versionChoice\"", StringSplitOptions.None).Length - 1);
+        // Standard has one preserve/edit pair; the AB editor template has its own pair. Fill byte uses the inline pen edit.
+        Assert.Equal(4, modal.Split("Classes=\"segment versionChoice\"", StringSplitOptions.None).Length - 1);
         Assert.Contains("Command=\"{Binding PreserveCommand}\"", modal, StringComparison.Ordinal);
         Assert.Contains("Command=\"{Binding EditCommand}\"", modal, StringComparison.Ordinal);
         Assert.Contains("CtrlRamOptions.Text.CtrlRamFirmwareVersionKeepLabel", modal, StringComparison.Ordinal);

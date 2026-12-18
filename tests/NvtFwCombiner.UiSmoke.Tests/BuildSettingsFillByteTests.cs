@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
@@ -11,10 +12,10 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>The Fill byte row of Build settings: Customized Merge only, applied at Continue, kept for the session.</summary>
+/// <summary>The Fill byte row of Build settings: a text value with a pen, Customized Merge only, applied at Continue, kept for the session.</summary>
 public sealed class BuildSettingsFillByteTests
 {
-    /// <summary>The row starts on Default and shows the profile default.</summary>
+    /// <summary>The row starts on the profile default, shown as text with the default mark.</summary>
     [AvaloniaFact]
     public async Task RowStartsOnDefaultForCustomizedMerge()
     {
@@ -24,12 +25,14 @@ public sealed class BuildSettingsFillByteTests
 
         OutputFillByteOptionsViewModel row = Assert.IsType<OutputFillByteOptionsViewModel>(shell.OutputDelivery.FillByteOptions);
         Assert.True(shell.OutputDelivery.HasFillByteOptions);
-        Assert.True(row.IsDefaultSelected);
+        Assert.True(row.UsesDefault);
+        Assert.False(row.IsEditing);
+        Assert.Equal("0xFF", row.AcceptedValue);
         Assert.Equal("0xFF", row.DefaultValue);
         Assert.True(shell.OutputDelivery.CanConfirm);
     }
 
-    /// <summary>Custom 00 changes the unmapped bytes and the choice is kept for the session.</summary>
+    /// <summary>An edited 00 changes the unmapped bytes and the value is kept for the session.</summary>
     [AvaloniaFact]
     public async Task CustomValueFillsUnmappedBytesAndIsKept()
     {
@@ -37,9 +40,13 @@ public sealed class BuildSettingsFillByteTests
         MainWindowViewModel shell = await CreateAsync(workspace);
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputFillByteOptionsViewModel row = shell.OutputDelivery.FillByteOptions!;
-        row.SelectCustomCommand.Execute(null);
+        row.BeginEdit();
         row.CustomText = "00";
         Assert.True(shell.OutputDelivery.CanConfirm);
+        row.CompleteEdit();
+        Assert.False(row.IsEditing);
+        Assert.False(row.UsesDefault);
+        Assert.Equal("0x00", row.AcceptedValue);
         Assert.Equal("0xFF", shell.Merge.GeneralMergeOutputFillByte);
 
         await shell.ConfirmLooseBuildAsync(workspace.PathFor("output.bin"));
@@ -50,11 +57,11 @@ public sealed class BuildSettingsFillByteTests
 
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputFillByteOptionsViewModel reopened = shell.OutputDelivery.FillByteOptions!;
-        Assert.True(reopened.IsCustomSelected);
-        Assert.Equal("00", reopened.CustomText);
+        Assert.False(reopened.UsesDefault);
+        Assert.Equal("0x00", reopened.AcceptedValue);
     }
 
-    /// <summary>Choosing Default again is the same as no override.</summary>
+    /// <summary>Typing the default value again is the same as no override and shows the default mark.</summary>
     [AvaloniaFact]
     public async Task DefaultAgainKeepsTheProfileValue()
     {
@@ -62,9 +69,13 @@ public sealed class BuildSettingsFillByteTests
         MainWindowViewModel shell = await CreateAsync(workspace);
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputFillByteOptionsViewModel row = shell.OutputDelivery.FillByteOptions!;
-        row.SelectCustomCommand.Execute(null);
+        row.BeginEdit();
         row.CustomText = "00";
-        row.SelectDefaultCommand.Execute(null);
+        row.CompleteEdit();
+        row.BeginEdit();
+        row.CustomText = "ff";
+        row.CompleteEdit();
+        Assert.True(row.UsesDefault);
 
         await shell.ConfirmLooseBuildAsync(workspace.PathFor("output.bin"));
 
@@ -80,11 +91,13 @@ public sealed class BuildSettingsFillByteTests
         MainWindowViewModel shell = await CreateAsync(workspace);
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputFillByteOptionsViewModel row = shell.OutputDelivery.FillByteOptions!;
-        row.SelectCustomCommand.Execute(null);
+        row.BeginEdit();
         row.CustomText = "F";
 
         Assert.True(row.HasValidation);
         Assert.False(shell.OutputDelivery.CanConfirm);
+        row.CompleteEdit();
+        Assert.True(row.IsEditing);
         Assert.Equal(shell.OutputDelivery.Text.OutputFillByteFix, shell.OutputDelivery.ValidationMessage);
         await shell.OutputDelivery.ConfirmLooseAsync(workspace.PathFor("output.bin"), null, false, false);
         Assert.False(File.Exists(workspace.PathFor("output.bin")));
@@ -95,6 +108,26 @@ public sealed class BuildSettingsFillByteTests
         Assert.Equal("0x0F", row.Value);
     }
 
+    /// <summary>Cancelling the edit drops the digits and keeps the last accepted value.</summary>
+    [AvaloniaFact]
+    public async Task CancelEditKeepsTheAcceptedValue()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("fill-row-cancel-edit");
+        MainWindowViewModel shell = await CreateAsync(workspace);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        OutputFillByteOptionsViewModel row = shell.OutputDelivery.FillByteOptions!;
+        row.BeginEdit();
+        row.CustomText = "F";
+        Assert.False(shell.OutputDelivery.CanConfirm);
+
+        row.CancelEdit();
+
+        Assert.False(row.IsEditing);
+        Assert.Equal("0xFF", row.AcceptedValue);
+        Assert.Equal("0xFF", row.Value);
+        Assert.True(shell.OutputDelivery.CanConfirm);
+    }
+
     /// <summary>Cancel leaves the authoring value untouched.</summary>
     [AvaloniaFact]
     public async Task CancelDoesNotApplyTheChoice()
@@ -103,8 +136,9 @@ public sealed class BuildSettingsFillByteTests
         MainWindowViewModel shell = await CreateAsync(workspace);
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputFillByteOptionsViewModel row = shell.OutputDelivery.FillByteOptions!;
-        row.SelectCustomCommand.Execute(null);
+        row.BeginEdit();
         row.CustomText = "00";
+        row.CompleteEdit();
 
         shell.OutputDelivery.CancelCommand.Execute(null);
 
@@ -122,8 +156,9 @@ public sealed class BuildSettingsFillByteTests
         shell.Merge.GeneralMergeOutputLength = "0x10";
         await shell.Merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
         OutputFillByteOptionsViewModel row = shell.OutputDelivery.FillByteOptions!;
-        row.SelectCustomCommand.Execute(null);
+        row.BeginEdit();
         row.CustomText = "00";
+        row.CompleteEdit();
 
         await shell.OutputDelivery.ConfirmLooseAsync(workspace.PathFor("output.bin"), null, false, false);
 
@@ -133,7 +168,7 @@ public sealed class BuildSettingsFillByteTests
         Assert.Equal("0xFF", shell.Merge.GeneralMergeOutputFillByte);
     }
 
-    /// <summary>The row sits below the summary, shares the CtrlRAM segment width, and renders in both themes.</summary>
+    /// <summary>The row sits below the summary, uses the output name pen, and renders in both themes.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -149,13 +184,22 @@ public sealed class BuildSettingsFillByteTests
         OutputDeliveryConfirmationModal modal = Assert.Single(window.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());
         Control summary = Assert.IsType<Grid>(modal.FindControl<Control>("OutputConfirmationSummary"));
         Border section = Assert.IsType<Border>(modal.FindControl<Control>("FillByteSettingSection"));
-        Grid modeRow = Assert.IsType<Grid>(modal.FindControl<Control>("FillByteModeRow"));
-        StackPanel custom = Assert.IsType<StackPanel>(modal.FindControl<Control>("FillByteCustomRow"));
+        StackPanel valueRow = Assert.IsType<StackPanel>(modal.FindControl<Control>("FillByteValueRow"));
+        StackPanel editRow = Assert.IsType<StackPanel>(modal.FindControl<Control>("FillByteEditRow"));
+        Button pen = Assert.IsType<Button>(modal.FindControl<Control>("EditFillByteButton"));
+        Button tick = Assert.IsType<Button>(modal.FindControl<Control>("CompleteFillByteEditButton"));
+        TextBlock note = Assert.IsType<TextBlock>(modal.FindControl<Control>("FillByteDefaultNote"));
         TextBlock validation = Assert.IsType<TextBlock>(modal.FindControl<Control>("FillByteValidation"));
-        Assert.InRange(modeRow.Bounds.Width, 299.5, 300.5);
+        Button outputNamePen = Assert.IsType<Button>(modal.FindControl<Control>("EditOutputFileNameButton"));
         Assert.True(section.TranslatePoint(default, window)!.Value.Y >= summary.TranslatePoint(default, window)!.Value.Y + summary.Bounds.Height - 0.5);
-        Assert.False(custom.IsVisible);
+        Assert.True(valueRow.IsVisible);
+        Assert.True(note.IsVisible);
+        Assert.False(editRow.IsVisible);
         Assert.False(validation.IsVisible);
+        Assert.True(pen.IsVisible);
+        Assert.False(tick.IsVisible);
+        Assert.Equal(outputNamePen.Bounds.Width, pen.Bounds.Width);
+        Assert.Equal(outputNamePen.Classes.OrderBy(static c => c), pen.Classes.OrderBy(static c => c));
         Capture(window, dark, "default");
 
         section.IsVisible = false;
@@ -165,18 +209,58 @@ public sealed class BuildSettingsFillByteTests
         host.Render();
 
         OutputFillByteOptionsViewModel row = shell.OutputDelivery.FillByteOptions!;
-        row.SelectCustomCommand.Execute(null);
+        row.BeginEdit();
         row.CustomText = "00";
         host.Render();
-        Assert.True(custom.IsVisible);
+        Assert.True(editRow.IsVisible);
+        Assert.False(valueRow.IsVisible);
+        Assert.True(tick.IsVisible);
+        Assert.True(tick.IsEnabled);
+        Assert.False(pen.IsVisible);
         Assert.False(validation.IsVisible);
+        IBrush? enabledStroke = tick.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single().Stroke;
+        Capture(window, dark, "editing");
+
+        row.CompleteEdit();
+        host.Render();
+        Assert.True(valueRow.IsVisible);
+        Assert.False(note.IsVisible);
+        Assert.False(editRow.IsVisible);
         Capture(window, dark, "custom");
 
+        row.BeginEdit();
         row.CustomText = "F";
         host.Render();
         Assert.True(validation.IsVisible);
+        Assert.False(tick.IsEnabled);
         Assert.False(Assert.IsType<Button>(modal.FindControl<Control>("ConfirmButton")).IsEnabled);
+        // A disabled tick must look disabled: its stroke differs from the enabled one.
+        IBrush? disabledStroke = tick.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single().Stroke;
+        Assert.NotEqual(Assert.IsType<ISolidColorBrush>(enabledStroke, exactMatch: false).Color, Assert.IsType<ISolidColorBrush>(disabledStroke, exactMatch: false).Color);
         Capture(window, dark, "invalid");
+    }
+
+    /// <summary>Esc in the box closes only the box. The build dialog stays open and the value stays as it was.</summary>
+    [AvaloniaFact]
+    public async Task EscapeInTheBoxClosesOnlyTheBox()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("fill-row-escape");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, width: 980, height: 720, dark: false);
+        await host.LoadGeneralAsync(workspace);
+        await host.Shell.Merge.RequestBuildOutputDeliveryAsync();
+        host.Render();
+        OutputDeliveryConfirmationModal modal = Assert.Single(host.Window.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());
+        OutputFillByteOptionsViewModel row = host.Shell.OutputDelivery.FillByteOptions!;
+        row.BeginEdit();
+        row.CustomText = "00";
+        host.Render();
+        TextBox input = Assert.IsType<TextBox>(modal.FindControl<Control>("FillByteInput"));
+
+        input.RaiseEvent(new Avalonia.Input.KeyEventArgs { RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = Avalonia.Input.Key.Escape });
+
+        Assert.True(host.Shell.OutputDelivery.IsOpen);
+        Assert.False(row.IsEditing);
+        Assert.Equal("0xFF", row.AcceptedValue);
     }
 
     /// <summary>The Output layout device line adds the fill only when it is not 0xFF, and the 0x value uses the technical font.</summary>

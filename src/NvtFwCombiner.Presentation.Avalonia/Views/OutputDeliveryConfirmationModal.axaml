@@ -173,46 +173,46 @@
 
           <Border x:Name="FillByteSettingSection" Padding="0,16" BorderBrush="{DynamicResource NfcBorderMutedBrush}"
                   BorderThickness="0,0,0,1" IsVisible="{Binding HasFillByteOptions}">
-            <Grid ColumnDefinitions="*,300" ColumnSpacing="{DynamicResource NfcSpace24}">
-              <StackPanel Spacing="{DynamicResource NfcSpace4}">
-                <TextBlock Classes="fieldLabel" LineHeight="16" Text="{Binding Text.OutputFillByteLabel}" />
-                <TextBlock x:Name="FillByteDefaultValue" Classes="versionValue" LineHeight="22"
+            <Grid ColumnDefinitions="*,34" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="3">
+              <TextBlock Classes="fieldLabel" LineHeight="16" Text="{Binding Text.OutputFillByteLabel}" />
+              <StackPanel x:Name="FillByteValueRow" Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}"
+                          VerticalAlignment="Center" MinHeight="34" IsVisible="{Binding FillByteOptions.IsDisplayed}">
+                <TextBlock x:Name="FillByteValue" VerticalAlignment="Center" Classes="versionValue"
                            FontFamily="{DynamicResource NfcTechnicalFontFamily}" FontWeight="Normal"
-                           IsVisible="{Binding FillByteOptions.IsDefaultSelected}"
-                           Text="{Binding FillByteOptions.DefaultValue}" />
-                <StackPanel x:Name="FillByteCustomRow" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace4}"
-                            IsVisible="{Binding FillByteOptions.IsCustomSelected}">
-                  <TextBlock VerticalAlignment="Center" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
-                             FontSize="{DynamicResource NfcFontSize13}" Foreground="{DynamicResource NfcTextMutedBrush}"
-                             Text="{Binding FillByteOptions.HexPrefix}" />
-                  <TextBox x:Name="FillByteInput" Classes="technicalCenteredInput hexByteInput"
-                           Classes.invalid="{Binding FillByteOptions.HasValidation}"
-                           FontSize="{DynamicResource NfcFontSize14}" FontWeight="Normal"
                            AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
-                           Text="{Binding FillByteOptions.CustomText, Mode=TwoWay}" />
-                </StackPanel>
-                <TextBlock x:Name="FillByteValidation" Margin="0,2,0,0" IsVisible="{Binding FillByteOptions.HasValidation}"
-                           Text="{Binding Text.OutputFillByteValidation}" TextWrapping="Wrap" />
+                           Text="{Binding FillByteOptions.AcceptedValue}" />
+                <TextBlock x:Name="FillByteDefaultNote" VerticalAlignment="Center" Classes="mutedText"
+                           IsVisible="{Binding FillByteOptions.UsesDefault}" Text="{Binding Text.OutputFillByteDefaultLabel}" />
               </StackPanel>
-              <Grid x:Name="FillByteModeRow" Grid.Column="1" Width="300" VerticalAlignment="Top"
-                    ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource NfcSpace4}">
-                <ToggleButton x:Name="FillByteDefaultChoice"
-                              AutomationProperties.Name="{Binding Text.OutputFillByteDefaultLabel}"
-                              Classes="segment versionChoice"
-                              FontFamily="{DynamicResource NfcUiFontFamily}" FontWeight="Medium"
-                              Command="{Binding FillByteOptions.SelectDefaultCommand}"
-                              IsChecked="{Binding FillByteOptions.IsDefaultSelected, Mode=OneWay}">
-                  <TextBlock Text="{Binding Text.OutputFillByteDefaultLabel}" />
-                </ToggleButton>
-                <ToggleButton x:Name="FillByteCustomChoice" Grid.Column="1"
-                              AutomationProperties.Name="{Binding Text.OutputFillByteCustomLabel}"
-                              Classes="segment versionChoice"
-                              FontFamily="{DynamicResource NfcUiFontFamily}" FontWeight="Medium"
-                              Command="{Binding FillByteOptions.SelectCustomCommand}"
-                              IsChecked="{Binding FillByteOptions.IsCustomSelected, Mode=OneWay}">
-                  <TextBlock Text="{Binding Text.OutputFillByteCustomLabel}" />
-                </ToggleButton>
-              </Grid>
+              <StackPanel x:Name="FillByteEditRow" Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace4}"
+                          VerticalAlignment="Center" IsVisible="{Binding FillByteOptions.IsEditing}">
+                <TextBlock VerticalAlignment="Center" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
+                           FontSize="{DynamicResource NfcFontSize13}" Foreground="{DynamicResource NfcTextMutedBrush}"
+                           Text="{Binding FillByteOptions.HexPrefix}" />
+                <TextBox x:Name="FillByteInput" Classes="technicalCenteredInput hexByteInput"
+                         Classes.invalid="{Binding FillByteOptions.HasValidation}"
+                         FontSize="{DynamicResource NfcFontSize14}" FontWeight="Normal"
+                         AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
+                         Text="{Binding FillByteOptions.CustomText, Mode=TwoWay}" KeyDown="FillByteInput_OnKeyDown" />
+              </StackPanel>
+              <Button x:Name="EditFillByteButton" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
+                      Classes="semanticAction inlineEdit outputNameEdit"
+                      AutomationProperties.Name="{Binding Text.OutputFillByteEditLabel}"
+                      Click="EditFillByteButton_OnClick" IsVisible="{Binding FillByteOptions.IsDisplayed}"
+                      ToolTip.Tip="{Binding Text.OutputFillByteEditLabel}">
+                <Path Width="16" Height="16" Data="{StaticResource NfcEditIconGeometry}"
+                      Fill="Transparent" StrokeThickness="1.5" Stretch="Uniform" />
+              </Button>
+              <Button x:Name="CompleteFillByteEditButton" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
+                      Classes="semanticAction inlineEdit outputNameEdit" IsVisible="{Binding FillByteOptions.IsEditing}"
+                      IsEnabled="{Binding FillByteOptions.IsValid}"
+                      AutomationProperties.Name="{Binding Text.OutputFillByteDoneLabel}"
+                      ToolTip.Tip="{Binding Text.OutputFillByteDoneLabel}" Click="CompleteFillByteEditButton_OnClick">
+                <Path Width="16" Height="16" Data="{StaticResource NfcDoneIconGeometry}"
+                      Fill="Transparent" StrokeThickness="1.5" Stretch="Uniform" />
+              </Button>
+              <TextBlock x:Name="FillByteValidation" Grid.Row="2" Grid.ColumnSpan="2" IsVisible="{Binding FillByteOptions.HasValidation}"
+                         Text="{Binding Text.OutputFillByteValidation}" TextWrapping="Wrap" />
             </Grid>
           </Border>
 

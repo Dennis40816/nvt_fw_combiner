@@ -2118,8 +2118,11 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="OutputFillByteDefaultLabel" xml:space="preserve">
     <value>預設</value>
   </data>
-  <data name="OutputFillByteCustomLabel" xml:space="preserve">
-    <value>自訂</value>
+  <data name="OutputFillByteEditLabel" xml:space="preserve">
+    <value>編輯填充位元組</value>
+  </data>
+  <data name="OutputFillByteDoneLabel" xml:space="preserve">
+    <value>完成編輯填充位元組</value>
   </data>
   <data name="OutputFillByteValidation" xml:space="preserve">
     <value>請輸入兩位十六進位數字，00 到 FF。</value>
