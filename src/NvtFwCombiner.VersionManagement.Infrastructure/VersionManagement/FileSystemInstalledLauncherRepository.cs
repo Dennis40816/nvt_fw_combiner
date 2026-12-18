@@ -1,6 +1,5 @@
 using NvtFwCombiner.Application.VersionManagement;
 using CoreRepository = Nvt.Core.Launcher.Repository.FileSystemInstalledLauncherRepository;
-using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -12,9 +11,7 @@ internal sealed class FileSystemInstalledLauncherRepository : IInstalledLauncher
 
     internal FileSystemInstalledLauncherRepository()
     {
-        _repository = new(Product,
-            new CoreExperienceDependencies.PackagePolicy(), PackageLimits,
-            new CoreExperienceDependencies.AdmissionCodec(_translation));
+        _repository = CoreExperienceDependencies.CreateInstalledLauncherRepository(_translation);
     }
 
     public async ValueTask<InstalledLauncherLaunchResult> AcquireLaunchLeaseAsync(

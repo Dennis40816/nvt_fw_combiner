@@ -23,13 +23,17 @@ internal static partial class CoreExperienceDependencies
     {
         CoreExperienceTranslation translation = new();
         return new(CreateRecoveryStateStore(new JsonVersionManagerStateStore(statePath), translation),
-            ".launcher-bootstrap.v1.json", new RecoveryLauncherStateStore(new JsonLauncherBootstrapStateStore(statePath), translation),
+            ".launcher-bootstrap.v1.json", new LauncherStateStore(new JsonLauncherBootstrapStateStore(statePath), translation),
             SetupLayout, CreateSeedStore, new PackagePolicy(), PackageLimits, new AdmissionCodec(translation));
     }
 
     internal static StateStore CreateRecoveryStateStore(JsonVersionManagerStateStore source, CoreExperienceTranslation translation)
     {
-        string path = ((A.IManagedSetupRecoveryStateReader)source).StatePathIdentity;
+        return CreateStateStore(source, ((A.IManagedSetupRecoveryStateReader)source).StatePathIdentity, translation);
+    }
+
+    private static StateStore CreateStateStore(JsonVersionManagerStateStore source, string path, CoreExperienceTranslation translation)
+    {
         return new(source, translation, path,
             (timeout, token) => P.FileSystemVersionManagerWriteLease.TryAcquireAsync(path, timeout, token));
     }
@@ -53,7 +57,7 @@ internal static partial class CoreExperienceDependencies
         }
     }
 
-    internal sealed class RecoveryLauncherStateStore(A.ILauncherBootstrapStateStore source, CoreExperienceTranslation translation)
+    internal sealed class LauncherStateStore(A.ILauncherBootstrapStateStore source, CoreExperienceTranslation translation)
         : M.ILauncherBootstrapStateStore
     {
         public async ValueTask<M.LauncherBootstrapStateLoadResult> LoadAsync(CancellationToken cancellationToken)
@@ -61,10 +65,34 @@ internal static partial class CoreExperienceDependencies
             return translation.ToCore(await source.LoadAsync(cancellationToken).ConfigureAwait(false));
         }
 
-        public ValueTask<M.LauncherBootstrapStateSaveResult> TrySaveAsync(M.LauncherBootstrapState state, CancellationToken cancellationToken)
+        public async ValueTask<M.LauncherBootstrapStateSaveResult> TrySaveAsync(M.LauncherBootstrapState state, CancellationToken cancellationToken)
         {
-            throw new NotSupportedException("Recovery only reads launcher state.");
+            A.LauncherBootstrapStateSaveResult result = await source.TrySaveAsync(
+                translation.ToNfc(state), cancellationToken).ConfigureAwait(false);
+            return new((M.LauncherBootstrapStateSaveIssue)result.Issue);
         }
+    }
+
+    internal static T.LauncherBootstrapRuntimeServices CreateBootstrapServices(string managedRoot, string statePath)
+    {
+        CoreExperienceTranslation translation = new();
+        string seedPath = Path.Combine(managedRoot, FileSystemManagedFirstInstallationRootMaterializer.SeedFileName);
+        return new(CreateRecoveryStateStore(new JsonVersionManagerStateStore(statePath), translation),
+            CreateStateStore(new JsonVersionManagerStateStore(seedPath), seedPath, translation),
+            new LauncherStateStore(new JsonLauncherBootstrapStateStore(statePath), translation),
+            CreateVersionRepository(translation, PackageLimits),
+            CreateInstalledLauncherRepository(translation));
+    }
+
+    internal static R.FileSystemInstalledLauncherRepository CreateInstalledLauncherRepository(CoreExperienceTranslation translation)
+    {
+        return new(Product, new PackagePolicy(), PackageLimits, new AdmissionCodec(translation));
+    }
+
+    internal static R.FileSystemManagedVersionRepository CreateVersionRepository(
+        CoreExperienceTranslation translation, C.PackageVerificationLimits limits)
+    {
+        return new(Product, new PackagePolicy(), limits, new AdmissionCodec(translation));
     }
 
     internal sealed class PackagePolicy : C.IProductPackagePolicy
@@ -313,8 +341,7 @@ internal static partial class CoreExperienceDependencies
 
     internal static P.IVersionManagerStateStore CreateSeedStore(string path)
     {
-        return new StateStore(new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true), new CoreExperienceTranslation(), path,
-            (timeout, token) => P.FileSystemVersionManagerWriteLease.TryAcquireAsync(path, timeout, token));
+        return CreateStateStore(new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true), path, new CoreExperienceTranslation());
     }
 
     internal sealed class SetupDescriptorReader : Recovery.IManagedSetupPayloadDescriptorReader

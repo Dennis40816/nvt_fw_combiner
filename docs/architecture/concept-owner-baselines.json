@@ -48,7 +48,6 @@
         "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemVersionManagerWriteLease.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/LauncherBootstrapRuntime.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedDistributionLauncherRuntime.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/UpdateSourceRegistryDocumentParser.cs": 1
       }
@@ -94,7 +93,6 @@
         "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemVersionManagerWriteLease.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/LauncherBootstrapRuntime.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedDistributionLauncherRuntime.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/UpdateSourceRegistryDocumentParser.cs": 1
       }
@@ -155,13 +153,11 @@
         "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedInstallationSetup.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionActivationPolicy.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedApplicationProcess.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedLauncherProcess.cs": 4,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs": 1,
+        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/LauncherBootstrapLaunchOptions.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemVersionManagerWriteLease.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonLauncherBootstrapStateStore.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonVersionManagerStateStore.cs": 2,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/LauncherBootstrapRuntime.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedDistributionLauncherRuntime.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.Native.cs": 2,
         "src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.cs": 1

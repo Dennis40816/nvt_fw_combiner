@@ -26,7 +26,7 @@ public sealed class StableLauncherHandoff :
         {
             throw new ArgumentException("Managed root must be an absolute path.", nameof(managedRoot));
         }
-        _handoff = new(Product, ManagedImmutableBootstrapIdentity.MaximumExecutableBytes, 128,
+        _handoff = new(Product, ManagedImmutableBootstrapIdentity.MaximumExecutableBytes, MaximumBootstrapIdentityCharacters,
             InheritedManagedProcessLifetime.JobNamePrefix, managedRoot,
             statePath ?? JsonVersionManagerStateStore.GetDefaultPath(),
             ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget,

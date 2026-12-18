@@ -20,9 +20,7 @@ public sealed class FileSystemManagedFirstInstallationRootMaterializer : IManage
     /// <summary>Creates the Core materializer with NFC's existing product policy and wire codecs.</summary>
     public FileSystemManagedFirstInstallationRootMaterializer()
     {
-        _materializer = new(new Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository(
-            Product, new CoreExperienceDependencies.PackagePolicy(), PackageLimits,
-            new CoreExperienceDependencies.AdmissionCodec(_translation)),
+        _materializer = new(CoreExperienceDependencies.CreateVersionRepository(_translation, PackageLimits),
             SetupLayout, CoreExperienceDependencies.CreateSeedStore, new CoreExperienceDependencies.SetupMarkerCodec(),
             ManagedSetupTransactionCodec.MaximumDocumentBytes, MaximumSetupDescriptorBytes,
             ManagedImmutableBootstrapIdentity.MaximumExecutableBytes);

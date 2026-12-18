@@ -191,9 +191,9 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
         File.AppendAllText(fixture.LibraryPath, "released");
     }
 
-    /// <summary>A real repository lease rejects a child added at the final Process.Start gate.</summary>
+    /// <summary>A real repository lease rejects a child added before the final Process.Start gate.</summary>
     [Fact]
-    public async Task RepositoryLeaseRejectsLateChildBeforeLauncherProcessStart()
+    public async Task RepositoryLeaseRejectsLateChildAtStartValidation()
     {
         await using LauncherFixture fixture = await LauncherFixture.CreateAsync(useRunnableLauncher: true);
         InstalledLauncherLaunchResult acquired = await new FileSystemInstalledLauncherRepository()
@@ -202,23 +202,12 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
                 fixture.Admission,
                 TestContext.Current.CancellationToken);
         Assert.True(acquired.IsAcquired, acquired.Issue.ToString());
+        Assert.True(acquired.Lease!.TryValidateForStart());
         string unexpected = fixture.VersionPath("late-child.dll");
-        using BootstrapAdmissionSignal admission = BootstrapAdmissionSignal.Capture();
-        var process = new AnonymousPipeManagedLauncherProcess(
-            ManagedProcessTermination.Instance,
-            admission,
-            beforeStartValidation: _ => File.WriteAllText(unexpected, "foreign"));
 
-        LauncherProcessStartResult started = await process.StartUntilReadyAsync(
-            fixture.ManagedRoot,
-            Path.Combine(fixture.Root, "state", "version-manager.v1.json"),
-            acquired.Identity!,
-            acquired.Lease!,
-            TimeSpan.FromSeconds(1),
-            TestContext.Current.CancellationToken);
+        File.WriteAllText(unexpected, "foreign");
 
-        Assert.Equal(LauncherProcessStartOutcome.StartFailed, started.Outcome);
-        Assert.True(File.Exists(unexpected));
+        Assert.False(acquired.Lease!.TryValidateForStart());
         acquired.Lease!.Dispose();
         File.Delete(unexpected);
     }

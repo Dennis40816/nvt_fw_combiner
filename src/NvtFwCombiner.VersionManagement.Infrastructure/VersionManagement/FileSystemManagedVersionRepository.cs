@@ -25,9 +25,8 @@ public sealed class FileSystemManagedVersionRepository : IManagedVersionReposito
     internal FileSystemManagedVersionRepository(long maximumExpandedBytes)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumExpandedBytes);
-        _core = new(CoreExperienceTranslation.Product, new CoreExperienceDependencies.PackagePolicy(),
-            CoreExperienceTranslation.PackageLimits with { MaximumExpandedBytes = maximumExpandedBytes },
-            new CoreExperienceDependencies.AdmissionCodec(_translation));
+        _core = CoreExperienceDependencies.CreateVersionRepository(
+            _translation, CoreExperienceTranslation.PackageLimits with { MaximumExpandedBytes = maximumExpandedBytes });
     }
 
     /// <inheritdoc />
