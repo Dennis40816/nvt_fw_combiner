@@ -494,15 +494,7 @@ fact-sets:
                 field: "svn-revision"
             uses: ["display"]
   -
-    id: "shared-fields-version-info"
-    fields:
-      -
-        id: "version-info"
-        definition: "field-version-info-empty"
-        at:
-          kind: "group"
-          locations: []
-        required: false
+    copy-from: ["parts/nt51950.facts.yaml", "shared-fields-version-info"]
   -
     copy-from: ["parts/nt51950.facts.yaml", "shared-regions-and-fields-gap-a120"]
     rename:
@@ -730,17 +722,7 @@ fact-sets:
     integrity: []
     checks: []
   -
-    id: "initial-code-version-regions"
-    regions:
-      -
-        id: "a-cmi-dp-version"
-        space: "flash"
-        kind: "command"
-        owner: "dp"
-        parent: "a-dp-before-tp"
-        access: "explicit"
-        origin: "map"
-        range-from: "dp.initial-code.a"
+    copy-from: ["parts/nt51950.facts.yaml", "initial-code-version-regions"]
   # LDC windows hold BKL segments (0xAC header, big-endian CRC, flag byte).
   # NFC never computes or rewrites these CRCs; each window keeps its owning
   # input's bytes. Observed format: docs/references/nt51951-bkl-segment-crc.md

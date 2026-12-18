@@ -319,24 +319,9 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51926-customized-merge-logical-candidate"
-        profile-version: "0.1.0"
-        promotion:
-          stage: "executable-candidate"
-          blockers:
-            -
-              blocker-id: "legacy-parity-review"
-              kind: "golden"
-              reason: "Direct Customized Merge legacy parity must be retained before this candidate can replace the default runtime route."
-              evidence-refs: ["customized-merge-v2-candidate-parity"]
-            -
-              blocker-id: "support-decision"
-              kind: "human-review"
-              reason: "This logical-output candidate makes no firmware support or physical-map claim."
-              evidence-refs: ["customized-merge-v2-candidate-parity"]
-        evidence-refs: ["customized-merge-v2-candidate-parity"]
-        source-envelope-scope: "none"
-        metadata-plan: []
+        copy-from: ["catalog/routes-nt51917-part1.yaml", "route-7-nt51917-16-customized-merge-14-not-applicable-7-generic", "nt51917-customized-merge-logical-candidate"]
+        rename:
+          nt51917: "nt51926"
     selections:
       -
         file: "ic/nt51926.yaml"

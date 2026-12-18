@@ -336,35 +336,15 @@ layouts:
         fact-sets: ["shared-regions-and-fields-and-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-mp-ctrlram", "shared-regions-full-flash-dp-code", "shared-regions-header-crc-18", "shared-regions-and-integrity-header-copy", "shared-regions-and-integrity-nt51926-fw200-cascade-runtime-combiner"]
     metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
   -
-    id: "nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
-    size: "0x3C000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-sets: ["shared-regions-and-fields-and-inputs-and-integrity-source", "shared-regions-and-fields-mp-ctrlram", "shared-inputs-reference-base-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count1", "shared-regions-header-crc-18", "shared-regions-and-integrity-header-copy", "shared-regions-and-integrity-nt51926-fw200-single-runtime-combiner"]
-    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
+    copy-from: ["ic/nt51926.yaml", "nt51926-ctrlram-fw200-tp-work-240k-ic-count2"]
+    rename:
+      count2: "count1"
+      cascade: "single"
   -
-    id: "nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count1"
-    size: "0x40000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51926.facts.yaml"
-        fact-sets: ["shared-regions-and-fields-and-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-mp-ctrlram", "shared-regions-full-flash-dp-code", "shared-regions-header-crc-18", "shared-regions-and-integrity-header-copy", "shared-regions-and-integrity-nt51926-fw200-single-runtime-combiner"]
-    metadata-membership: ["nt51926-fwconfig-backup-envelope", "tp-svn-header-copy"]
+    copy-from: ["ic/nt51926.yaml", "nt51926-ctrlram-fw200-full-flash-256k-ctrlram-replace-ic-count2"]
+    rename:
+      count2: "count1"
+      cascade: "single"
   -
     copy-from: ["ic/nt51917.yaml", "logical-output"]
 rules:
