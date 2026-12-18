@@ -30,7 +30,7 @@ public sealed partial class SupportMatrixChecksReportTests
                 [IcRuleRouteComparisonTests.GeneralMapping(ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 2))], []),
             _ when identity.IcId == "NT51951" && identity.WorkflowId == ExperienceIds.StandardMerge && rule.Facts.ContainsKey("ldc-input") =>
                 new([new IcResolvedInput("dp-input", "dp-input", length), new IcResolvedInput("tp-input", "tp-input", 0x37000),
-                    new IcResolvedInput("ldc-input", "ldc-input", length == 0x40000 ? 0x5D000 : 0x5E000)], [], []),
+                    new IcResolvedInput("ldc-input", "ldc-input", 0x5E000)], [], []),
             _ => DeclaredSizes(rule, IcRuleRouteComparisonTests.AbEnvelopeRequest(catalog, rule, checked((int)length))),
         };
         if (identity.WorkflowId == ExperienceIds.AbMerge && rule.Facts.ContainsKey("ldc-input"))

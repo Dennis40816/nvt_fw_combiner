@@ -17,7 +17,6 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [InlineData("NT51950", 0x40000)]
     [InlineData("NT51950", 0x80000)]
     [InlineData("NT51950", 0x100000)]
-    [InlineData("NT51951", 0x40000)]
     [InlineData("NT51951", 0x80000)]
     [InlineData("NT51951", 0x100000)]
     public void GenericStandardMetadataUsesOnlyPublishedExactCapacity(string icId, long capacity)
@@ -451,7 +450,6 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [InlineData("NT51950", 0x40000)]
     [InlineData("NT51950", 0x80000)]
     [InlineData("NT51950", 0x100000)]
-    [InlineData("NT51951", 0x40000)]
     [InlineData("NT51951", 0x80000)]
     [InlineData("NT51951", 0x100000)]
     public void StandardCapacityRoutesClassifyTheirExactBase(string icId, int capacity)

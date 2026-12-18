@@ -17,6 +17,7 @@ public sealed partial class IcRuleRouteComparisonTests
     // Equivalence is limited to DP/TP selections without the optional current ldc-input.
     // LDC declaration differences are pinned separately in IcContractProjection.LdcPins.cs.
     // End-flag TP-area fallback is a separate current behavior, outside historical equivalence.
+    // Q291 removes the exact 256k route; a captured 256k DP now uses the 512k template with a size warning.
     // Current Preview/Build agreement below does not establish historical output-byte parity.
 
     /// <summary>Exercises the historical input contract through the current public host.</summary>
@@ -26,7 +27,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [Theory]
         [InlineData("baseline", null)]
         [InlineData("uppercase-extension", null)]
-        [InlineData("dp-256k", null)]
+        [InlineData("dp-256k", "DP_NONSTANDARD_SIZE_WARNING")]
         [InlineData("dp-1024k", null)]
         [InlineData("dp-minimum", "DP_NONSTANDARD_SIZE_WARNING")]
         [InlineData("dp-nonstandard", "DP_NONSTANDARD_SIZE_WARNING")]

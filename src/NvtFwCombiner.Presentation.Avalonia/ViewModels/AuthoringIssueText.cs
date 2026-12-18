@@ -12,7 +12,7 @@ internal static class AuthoringIssueText
     }
 
     /// <summary>
-    /// Returns the sentence of the Common FW rejection that an issue publishes as its argument, or null. A CtrlRAM
+    /// Returns the sentence of an issue that publishes its own arguments (a short DP for LDC, or a Common FW rejection), or null. A CtrlRAM
     /// postbuild refusal keeps its own code, which also covers other refusals. An AB refusal also publishes its
     /// bank, which stays in front of the sentence.
     /// </summary>
@@ -20,6 +20,8 @@ internal static class AuthoringIssueText
     {
         return issue.Arguments switch
         {
+            [{ } ic, { } end] when issue.Code == "STANDARD_LDC_DP_TOO_SHORT" =>
+                ShellTextResources.For(language).FormatInvariant("StandardLdcDpTooShort", ic, end),
             [{ } reason] => CommonFwVersionText.Find(language, reason),
             [{ } reason, { } bank] => CommonFwVersionText.Find(language, reason) is { } sentence
                 ? $"{bank}: {sentence}"

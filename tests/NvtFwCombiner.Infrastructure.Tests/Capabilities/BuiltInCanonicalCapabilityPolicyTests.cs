@@ -38,7 +38,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
         Assert.Equal("selector-free", route.Identity.IcCountVariant);
         Assert.Equal("nt51929-standard-merge-256k", route.Identity.MapVariant);
         Assert.Equal(
-            "6081cff927b90402a9e063320592277a92b4e82e47fbab5f0b8c319ccddcf27c",
+            "dedb11342ec080c71f3cc39980479fb6114459fdda808dd3520503ad1444afe7",
             route.CapabilityFingerprint);
         Assert.Equal(CapabilityAuthoringAvailability.Available, route.Authoring.Value);
         Assert.Equal(CapabilityPublicationStatus.Supported, route.Publication.Value);
@@ -85,8 +85,8 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
                 route.Publication.Value == CapabilityPublicationStatus.Supported),
         ];
 
-        Assert.Equal(96, policy.Routes.Count);
-        Assert.Equal(63, formalRoutes.Length);
+        Assert.Equal(95, policy.Routes.Count);
+        Assert.Equal(62, formalRoutes.Length);
         Assert.All(formalRoutes, static route =>
         {
             Assert.True(route.Identity.WorkflowId is "standard-merge" or "ab-merge" or "ctrlram-replace");
@@ -98,7 +98,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
                 route.Publication.Value);
         });
         Assert.Equal(
-            96,
+            95,
             policy.Routes.Count(static route =>
                 route.Authoring.Value == CapabilityAuthoringAvailability.Available));
         Assert.Equal(
@@ -106,7 +106,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
             policy.Routes.Count(static route =>
                 route.Authoring.Value == CapabilityAuthoringAvailability.Unavailable));
         Assert.Equal(
-            63,
+            62,
             policy.Routes.Count(static route =>
                 route.Publication.Value == CapabilityPublicationStatus.Supported));
         Assert.Equal(
@@ -143,7 +143,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
             policy.Routes.Count(static route =>
                 route.Evidence.Value == CapabilityEvidenceStatus.ApprovedAlias));
         Assert.Equal(
-            4,
+            3,
             policy.Routes.Count(static route =>
                 route.Evidence.Value == CapabilityEvidenceStatus.SyntheticOracle));
         Assert.Equal(

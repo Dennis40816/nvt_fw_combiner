@@ -60,7 +60,7 @@ public sealed class StandardMergeSourceEnvelopeInspectionTests
             inspection.NextAction);
         Assert.Equal(length, inspection.AcceptedSnapshotRange?.Length);
         Assert.Null(inspection.IgnoredTrailingRange);
-        Assert.Equal([0x40000, 0x80000, 0x100000], inspection.ExpectedOuterLengths);
+        Assert.Equal<long>(icId == "NT51951" ? [0x80000, 0x100000] : [0x40000, 0x80000, 0x100000], inspection.ExpectedOuterLengths);
     }
 
 }

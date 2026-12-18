@@ -47,7 +47,6 @@ public sealed partial class IcPublishedPlanBindingTests
     [InlineData("NT51950", "nt51950-standard-merge-256k", 0x40000)]
     [InlineData("NT51950", "nt51950-standard-merge-512k", 0x80000)]
     [InlineData("NT51950", "nt51950-standard-merge-1024k", 0x100000)]
-    [InlineData("NT51951", "nt51951-standard-merge-256k", 0x40000)]
     [InlineData("NT51951", "nt51951-standard-merge-512k", 0x80000)]
     [InlineData("NT51951", "nt51951-standard-merge-1024k", 0x100000)]
     public void OverlayTemplatePinMatchesDeclaredCanonicalPlan(string icId, string mapId, long capacity)
@@ -77,7 +76,6 @@ public sealed partial class IcPublishedPlanBindingTests
     [InlineData("NT51950", "nt51950-standard-merge-256k", 0x40000)]
     [InlineData("NT51950", "nt51950-standard-merge-512k", 0x80000)]
     [InlineData("NT51950", "nt51950-standard-merge-1024k", 0x100000)]
-    [InlineData("NT51951", "nt51951-standard-merge-256k", 0x40000)]
     [InlineData("NT51951", "nt51951-standard-merge-512k", 0x80000)]
     [InlineData("NT51951", "nt51951-standard-merge-1024k", 0x100000)]
     public void LongTpOverlayRejectsWrongTemplatePin(string icId, string mapId, long capacity)

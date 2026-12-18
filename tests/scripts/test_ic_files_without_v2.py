@@ -55,12 +55,12 @@ def test_listed_ic_route_is_admitted_without_changing_the_v2_coverage(sources, l
     documents, _, policy = synthetic(sources)
     result = admit(sources, documents, policy)
     routes = [row for row in result["routes"] if "routeId" in row]
-    assert len(routes) == 93 and ROUTE_ID not in {row["routeId"] for row in routes}
+    assert len(routes) == 92 and ROUTE_ID not in {row["routeId"] for row in routes}
 
 
 def test_unlisted_ic_without_v2_data_is_rejected(sources):
     documents, _, policy = synthetic(sources)
-    with pytest.raises(ValueError, match="93 exact canonical routes"):
+    with pytest.raises(ValueError, match="92 exact canonical routes"):
         admit(sources, documents, policy)
 
 
@@ -71,7 +71,7 @@ def test_listing_an_ic_does_not_excuse_a_missing_v2_route(sources, listed):
         if removed in document.get("routes", []):
             document["routes"].remove(removed)
     policy = [row for row in policy if row["routeId"] != removed["route-id"]]
-    with pytest.raises(ValueError, match="93 exact canonical routes"):
+    with pytest.raises(ValueError, match="92 exact canonical routes"):
         admit(sources, documents, policy)
 
 

@@ -31,6 +31,29 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
     internal const string RetiredRouteId =
         "route-7-nt51926-15-general-replace-4-1-ic-39-nt51926-general-replace-full-flash-256k";
 
+    internal const string RetiredNt51951RouteId =
+        "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k";
+
+    internal const string RetiredNt51951RouteAxes =
+        "NT51951|standard-merge|selector-free|nt51951-standard-merge-256k";
+
+    internal static bool IsRetiredRoute(string routeId)
+    {
+        return routeId is RetiredRouteId or RetiredNt51951RouteId;
+    }
+
+    /// <summary>Every route the hash-verified frozen policy keeps is still in the active policy, and no retired route is.</summary>
+    [Fact]
+    public void FrozenV2PolicyRoutesAreRetainedAndRetiredRoutesAreAbsent()
+    {
+        HashSet<string> current = BuiltInCanonicalCapabilityPolicy.Load().Routes
+            .Select(static route => route.Identity.RouteId).ToHashSet(StringComparer.Ordinal);
+        string[] frozen = [.. LoadV2Policy().Routes.Select(static route => route.Identity.RouteId)];
+
+        Assert.All(frozen, routeId => Assert.Contains(routeId, current));
+        Assert.DoesNotContain(current, IsRetiredRoute);
+    }
+
     internal static CanonicalCapabilityPolicySnapshot LoadV2Policy()
     {
         // Frozen policy bytes from 13073b91b67a4d8542856747ca6310c6e5bb8833,
@@ -47,10 +70,15 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
             throw new InvalidDataException("The frozen V2 policy resource changed.");
         }
 
-        // Project the renamed workflow on the comparison copy only, after verifying the frozen bytes.
+        // Rename the workflow and exclude retired routes on the comparison copy after verifying the frozen bytes.
         JsonNode document = JsonNode.Parse(ProjectFrozenIds(System.Text.Encoding.UTF8.GetString(original)))!;
+        // The frozen bytes carry an older catalog version; the comparison copy takes the active one.
+        document["catalogVersion"] = BuiltInCanonicalCapabilityPolicy.Load().CatalogVersion;
         JsonArray routes = document["routes"]!.AsArray();
-        _ = routes.Remove(routes.Single(static route => route!["routeId"]!.GetValue<string>() == RetiredRouteId));
+        foreach (JsonNode? route in routes.Where(static route => IsRetiredRoute(route!["routeId"]!.GetValue<string>())).ToArray())
+        {
+            _ = routes.Remove(route);
+        }
         byte[] active = JsonSerializer.SerializeToUtf8Bytes(document);
         CanonicalCapabilityPolicySnapshot loaded = BuiltInCanonicalCapabilityPolicy.Load(
             active, PinnedJsonCatalogLoader.ComputeSha256(active));
@@ -236,8 +264,6 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
             "3608d37a556f96ba05f18a0ad2c75275e11858d92fb0ce07d321dfb5c4ff6eaf",
         ["route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps"] =
             "eecbffbb8f998e514e6374a555b6cc0c2ef85f7650692e7aa70b7791b7efbe76",
-        ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k"] =
-            "2069d0323d924398b00a904afa039641e1f389b5a19a7db2fd9f82a360171488",
         ["route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k"] =
             "73fcc0fe1afd11a35fd761ae94826b64401683d8523d548d6deb509b99767158",
         ["route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k"] =

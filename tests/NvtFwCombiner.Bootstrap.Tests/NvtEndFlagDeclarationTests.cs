@@ -74,7 +74,8 @@ public sealed class NvtEndFlagDeclarationTests
 
         foreach (string icId in MigratedIcIds)
         {
-            foreach (long capacity in new long[] { 0x40000, 0x80000, 0x100000 })
+            long[] capacities = icId == "NT51951" ? [0x80000, 0x100000] : [0x40000, 0x80000, 0x100000];
+            foreach (long capacity in capacities)
             {
                 MetadataPlanResolutionResult plan = host.Catalog.ResolveFullImageMetadataPlan(icId, capacity);
                 Assert.True(plan.Succeeded, $"{icId} {capacity:X}");

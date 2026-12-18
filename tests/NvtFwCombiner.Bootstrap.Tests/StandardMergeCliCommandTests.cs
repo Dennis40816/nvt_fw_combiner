@@ -764,8 +764,9 @@ public sealed class StandardMergeCliCommandTests
             reportPath, TestContext.Current.CancellationToken));
         JsonElement envelope = report.RootElement.GetProperty("SourceEnvelope");
         Assert.Equal(dpLength, envelope.GetProperty("ActualOutputLength").GetInt64());
-        Assert.Equal(0x40000, envelope.GetProperty("LayoutTemplateCapacity").GetInt64());
-        Assert.Equal($"nt{profileSelector}-standard-merge-256k",
+        int templateCapacity = profileSelector == "51951" ? 0x80000 : 0x40000;
+        Assert.Equal(templateCapacity, envelope.GetProperty("LayoutTemplateCapacity").GetInt64());
+        Assert.Equal($"nt{profileSelector}-standard-merge-{templateCapacity / 1024}k",
             envelope.GetProperty("LayoutTemplateMapId").GetString());
         Assert.Equal("DP_NONSTANDARD_SIZE_WARNING",
             envelope.GetProperty("UnexpectedLengthIssueCode").GetString());
@@ -795,6 +796,32 @@ public sealed class StandardMergeCliCommandTests
         Assert.True(result.ExitCode == 70, result.Error);
         Assert.Contains("profile.v2.plan.invalid-view", result.Error, StringComparison.Ordinal);
         Assert.Contains("tp-overlay", result.Error, StringComparison.Ordinal);
+    }
+
+    /// <summary>A DP that ends before the selected NT51951 LDC data is refused in one sentence and no BIN is written.</summary>
+    [Theory]
+    [InlineData(0x40000, 1)]
+    [InlineData(0x40001, 2)]
+    [InlineData(0x5DFFF, 1)]
+    public async Task StandardMergeBuildRejectsDpShorterThanSelectedLdcData(int dpLength, byte icCount)
+    {
+        using var workspace = TempWorkspace.Create();
+        Dictionary<string, byte[]> inputs = IcFiles.Nt51951StandardLdcPasteTests.Inputs(dpLength, icCount);
+        string dpPath = workspace.Write("dp.bin", inputs["dp-input"]);
+        string tpPath = workspace.Write("tp.bin", inputs["tp-input"]);
+        string ldcPath = workspace.Write("ldc.bin", inputs["ldc-input"]);
+
+        CliRunResult result = await RunCliAsync([
+            "standard-merge", "build", "--profile", "NT51951", "--dp", dpPath, "--tp", tpPath, "--ldc", ldcPath,
+            "--output", workspace.PathFor("must-not-exist.bin"),
+        ]);
+
+        Assert.True(result.ExitCode == 70, result.Error);
+        Assert.Contains(
+            "STANDARD_LDC_DP_TOO_SHORT [dp-input]: The DP file is too short to hold the LDC data for NT51951, which ends at 0x5E000.",
+            result.Error, StringComparison.Ordinal);
+        Assert.Equal([dpPath, ldcPath, tpPath],
+            Directory.GetFiles(workspace.Root, "*.bin", SearchOption.AllDirectories).Order(StringComparer.Ordinal));
     }
 
     /// <summary>An oversized sparse source is rejected from file metadata before the CLI can allocate its payload or create outputs.</summary>

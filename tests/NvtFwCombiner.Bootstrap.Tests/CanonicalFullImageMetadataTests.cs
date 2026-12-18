@@ -24,7 +24,7 @@ public sealed class CanonicalFullImageMetadataTests
     // ADR 0076 amends the fixed-layout FWConfig search ranges to exact end-flag declarations.
     // The 2026-12-05 amendment adds a separate TP read fallback without moving these declarations.
 
-    /// <summary>All fifteen old member/capacity cases retain selected targets, physical ranges and terminal display facts.</summary>
+    /// <summary>All fourteen remaining member/capacity cases retain selected targets, physical ranges and terminal display facts.</summary>
     [Theory]
     [InlineData("NT51923", 0x40000, 0x3E014, "firmware-config-general-parameters", 0x3BFFC, 4)]
     [InlineData("NT51926", 0x40000, 0x3E014, "firmware-config-general-parameters", 0x3BFFC, 4)]
@@ -38,7 +38,6 @@ public sealed class CanonicalFullImageMetadataTests
     [InlineData("NT51950", 0x40000, 0x3B016, "firmware-config-dp-replace", 0x36FFC, 4)]
     [InlineData("NT51950", 0x80000, 0x3B016, "firmware-config-dp-replace", 0x36FFC, 4)]
     [InlineData("NT51950", 0x100000, 0x3B016, "firmware-config-dp-replace", 0x36FFC, 4)]
-    [InlineData("NT51951", 0x40000, 0x05016, "firmware-config-dp-replace", 0x36FFC, 4)]
     [InlineData("NT51951", 0x80000, 0x05016, "firmware-config-dp-replace", 0x36FFC, 4)]
     [InlineData("NT51951", 0x100000, 0x05016, "firmware-config-dp-replace", 0x36FFC, 4)]
     public void FullImageViewsMatchFrozenPreMigrationCases(string ic, int capacity, int dpcmiStart,
@@ -114,7 +113,7 @@ public sealed class CanonicalFullImageMetadataTests
     public void FullImagePrerequisitesUseSameCapture(string ic, byte count, int expectedStart)
     {
         ResolvedMetadataPlan plan = Resolve(ic);
-        byte[] image = new byte[0x40000];
+        byte[] image = new byte[checked((int)plan.Definition.FullImageContext!.View.ImageMap.CapacityBytes)];
         WriteConfig(image, 0x36000, count);
         image[0x3B017] = 0x12;
         image[0x05017] = 0x56;
@@ -140,7 +139,8 @@ public sealed class CanonicalFullImageMetadataTests
     public void FullImagePrerequisiteFailuresAreTerminal(string ic, string mutation,
         FirmwareMetadataStructureResolutionFailure failure)
     {
-        byte[] image = new byte[0x40000];
+        ResolvedMetadataPlan plan = Resolve(ic);
+        byte[] image = new byte[checked((int)plan.Definition.FullImageContext!.View.ImageMap.CapacityBytes)];
         if (mutation != "missing")
         {
             WriteConfig(image, 0x36000, mutation == "unsupported" ? (byte)0 : (byte)1);
@@ -151,7 +151,7 @@ public sealed class CanonicalFullImageMetadataTests
         }
         image[0x3B017] = 0x12;
         image[0x05017] = 0x56;
-        MetadataInspectionSnapshot snapshot = FirmwareMetadataInspector.InspectFullImage(Resolve(ic), new("reference", image));
+        MetadataInspectionSnapshot snapshot = FirmwareMetadataInspector.InspectFullImage(plan, new("reference", image));
         MetadataInspectionResult dpcmi = Dpcmi(snapshot);
         Assert.Equal(failure, dpcmi.Resolution!.Failure);
         Assert.Equal(new FirmwareMetadataPrerequisite("reference-base", "firmware-config-dp-replace", "observed-ic-count"),
@@ -219,7 +219,7 @@ public sealed class CanonicalFullImageMetadataTests
     {
         CanonicalCapabilityCatalog catalog = new(CreateSource(
             CompositionHostServices.CreateBuiltInFirmwareSource().CreateFullImageMetadataPlans().Require));
-        return Assert.IsType<ResolvedMetadataPlan>(catalog.ResolveFullImageMetadataPlan(ic, 0x40000).MetadataPlan);
+        return Assert.IsType<ResolvedMetadataPlan>(catalog.ResolveFullImageMetadataPlan(ic, ic == "NT51951" ? 0x80000 : 0x40000).MetadataPlan);
     }
 
     private static MetadataInspectionResult Dpcmi(MetadataInspectionSnapshot snapshot)

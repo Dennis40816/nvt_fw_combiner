@@ -96,6 +96,22 @@ class OutputBaselineTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(baseline.compare(before, after), 1)
 
+    def test_compare_allows_only_the_retired_nt51951_256k_route_to_disappear(self):
+        before = json.loads(baseline.DEFAULT_BASELINE.read_bytes())
+        original = copy.deepcopy(before)
+        retired = "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k"
+        after = copy.deepcopy(before)
+        after["routes"] = [row for row in after["routes"] if row["route_id"] != retired]
+        self.assertEqual(len(before["routes"]) - len(after["routes"]), 1)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(baseline.compare(before, after), 0)
+        self.assertEqual(output.getvalue(), "")
+        self.assertEqual(before, original)
+        after["routes"].pop()
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(baseline.compare(before, after), 1)
+        self.assertIn("removed ", output.getvalue())
+
     def test_duplicate_route_ids_are_rejected(self):
         self.routes.append(self.routes[0])
         with self.assertRaisesRegex(ValueError, "Duplicate route"):
@@ -113,8 +129,8 @@ class OutputBaselineTests(unittest.TestCase):
         # ICs without V2 data have no V1/V2 output to compare, so the baseline lists no route for them.
         listed = [r for r in policy["routes"] if r["icId"] not in baseline.metadata_checks.ICS_WITHOUT_V2]
         self.assertEqual(routes, sorted(listed, key=lambda r: r["routeId"]))
-        self.assertEqual(len(routes), 93)
-        self.assertEqual(len({r["routeId"] for r in routes}), 93)
+        self.assertEqual(len(routes), 92)
+        self.assertEqual(len({r["routeId"] for r in routes}), 92)
 
     def test_canonical_standard_inputs_are_bound_by_route_evidence(self):
         catalog = baseline.CanonicalInputs()
@@ -210,7 +226,7 @@ class OutputBaselineTests(unittest.TestCase):
         routes = [r for r in baseline.load_routes()
                   if not recipes[r["routeId"]].get("missingInputs")
                   and not (r["icId"] == "NT51925" and r["workflowId"] == "ctrlram-replace")]
-        self.assertEqual(len(routes), 81)
+        self.assertEqual(len(routes), 80)
         executor = baseline.CliExecutor(Path("current.dll"), baseline.REPO.parent)
         work = baseline.REPO.parent / "fake-work"
         output_file = mock.Mock()
@@ -433,7 +449,7 @@ class BaselineRecipeTests(unittest.TestCase):
         self.assertEqual(set(recipes), set(self.routes))
         self.assertEqual({kind: sum(r["kind"] == kind for r in recipes.values())
                           for kind in baseline.INPUT_KINDS},
-                         {"native": 45, "derived": 22, "synthetic": 21, "private-native": 5})
+                         {"native": 45, "derived": 22, "synthetic": 20, "private-native": 5})
         for recipe in recipes.values():
             self.assertTrue(recipe["inventory"]["reason"])
             self.assertTrue(recipe["inventory"]["nativeReplacement"])
@@ -483,8 +499,8 @@ class BaselineRecipeTests(unittest.TestCase):
             return {"outputs": []}
 
         result = baseline.collect(list(self.routes.values()), self.catalog.prepare, capture, "a" * 40, "version")
-        self.assertEqual(result["header"]["counts"], {"ok": 81, "input-unavailable": 12, "failed": 0})
-        self.assertEqual(len(executed), 81)
+        self.assertEqual(result["header"]["counts"], {"ok": 80, "input-unavailable": 12, "failed": 0})
+        self.assertEqual(len(executed), 80)
         private = [row for row in result["routes"] if row["input_kind"] == "private-native"]
         self.assertTrue(all(row["input_kind"] == "private-native" and row["inputs"] == [] for row in private))
         self.assertTrue(all(self.routes[row["route_id"]]["icId"] == "NT51925" for row in private))
@@ -752,7 +768,7 @@ class BaselineRecipeTests(unittest.TestCase):
 
     def test_recipe_inventory_has_exact_policy_fingerprints_and_honest_evidence_bindings(self):
         recipes = self.catalog.recipes
-        self.assertEqual(len(recipes), 93)
+        self.assertEqual(len(recipes), 92)
         self.assertEqual(list(recipes), sorted(recipes))
         for route_id, recipe in recipes.items():
             with self.subTest(route=route_id):

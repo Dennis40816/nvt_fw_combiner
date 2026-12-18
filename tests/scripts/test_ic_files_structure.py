@@ -42,7 +42,7 @@ def registration_tree(checker):
 
 def test_standard_merge_requires_an_explicit_integrity_treatment(checker) -> None:
     tree = checker.Tree(IC_FILES)
-    layout = tree.layout("ic/nt51951.yaml", "nt51951-standard-merge-256k")
+    layout = tree.layout("ic/nt51951.yaml", "nt51951-standard-merge-512k")
     layout["integrity"] = [x for x in layout["integrity"] if x["id"] != "header-crc"]
     with pytest.raises(ValueError, match="Standard Merge requires an integrity treatment"):
         tree.validate_links()
@@ -143,7 +143,7 @@ def test_general_merge_rejects_runs_absent_from_linked_profile(checker) -> None:
 
 def test_standard_merge_refuses_none_even_with_an_unknown_record(checker) -> None:
     tree = checker.Tree(IC_FILES)
-    layout = tree.layout("ic/nt51951.yaml", "nt51951-standard-merge-256k")
+    layout = tree.layout("ic/nt51951.yaml", "nt51951-standard-merge-512k")
     layout["integrity"].append({"id": "unsupported-integrity", "kind": "none"})
     with pytest.raises(ValueError, match="Standard Merge none lacks built-in evidence"):
         tree.validate_links()
@@ -732,7 +732,7 @@ def test_shipped_layout_contracts(checker, shipped, fault, message):
     tree.defs = copy.deepcopy(shipped.defs)
     file = "ic/nt51951.yaml"
     doc = copy.deepcopy(tree.documents[file])
-    layout = copy.deepcopy(tree.layout(file, "nt51951-standard-merge-256k"))
+    layout = copy.deepcopy(tree.layout(file, "nt51951-standard-merge-512k"))
     definition = tree.defs["firmware-config-general-parameters"]
     if fault == "counts":
         doc["topology"].update({"min-count": 3, "max-count": 2})
@@ -970,9 +970,11 @@ def test_bank_geometry(checker, shipped, fault, message):
 def test_operation_source_view_fits_input(checker, shipped):
     tree = copy.copy(shipped)
     tree.layout_cache = shipped.layout_cache.copy()
-    key = "ic/nt51951.yaml", "nt51951-standard-merge-256k"
+    key = "ic/nt51951.yaml", "nt51951-standard-merge-512k"
     layout = copy.deepcopy(tree.layout(*key))
     tree.layout_cache[key] = layout
+    # No shipped layout reads an input-space operation region since Q291, so the fixture declares one.
+    next(r for r in layout["regions"] if r["id"] == "ldc-2ic-main")["space"] = "ldc-input"
     next(i for i in layout["inputs"] if i["id"] == "ldc-input")["min-length"] = "0x1"
     with pytest.raises(ValueError, match="Source view exceeds input"):
         checker.view_contract_checks(tree)
@@ -1004,9 +1006,9 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "80 documents / 6 document types" in result.stdout
-    assert "121 rule/layout pairs" in result.stdout
-    assert "93 canonical routeId values once; 23 exact expected IDs" in result.stdout
-    assert "PASS built-in processor stages: 78 bindings; 96 rule/layout pairs" in result.stdout
+    assert "120 rule/layout pairs" in result.stdout
+    assert "92 canonical routeId values once; 23 exact expected IDs" in result.stdout
+    assert "PASS built-in processor stages: 77 bindings; 95 rule/layout pairs" in result.stdout
     assert "PASS built-in stage coverage: 50 distinct invocations / 31 stage IDs" in result.stdout
     assert "NOT COMPARED (no same-id built-in profile): 21 bindings" in result.stdout
     assert result.stdout.count("  NOT COMPARED:") == 21
