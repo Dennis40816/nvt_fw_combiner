@@ -106,7 +106,6 @@ internal sealed partial class MergePresentationViewModel
                 build ? AuthoringDerivedResultKind.Build : AuthoringDerivedResultKind.Preview));
     }
 
-    private int _generalMergeMappingCounter;
     private string _selectedMergeMode = NormalMergeMode;
     private bool _isApplyingGeneralMergeInitializer;
     private string? _catalogReconciliationPreviousMode;

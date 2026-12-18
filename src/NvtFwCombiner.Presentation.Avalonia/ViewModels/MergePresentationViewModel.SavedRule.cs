@@ -72,8 +72,9 @@ internal sealed partial class MergePresentationViewModel
 
     private void AddGeneralMergeRow(GeneralMappingDraftRow? copy)
     {
-        var row = new GeneralMergeMappingViewModel(
-            GeneralMergeIds.MappingId(++_generalMergeMappingCounter), GeneralMergeMappings.Count + 1, Text);
+        // The names are always 1 to n, so a new row takes the next one.
+        int ordinal = GeneralMergeMappings.Count + 1;
+        var row = new GeneralMergeMappingViewModel(GeneralMergeIds.MappingId(ordinal), ordinal, Text);
         if (copy is not null)
         {
             row.SlotName = copy.Source.Reference;
