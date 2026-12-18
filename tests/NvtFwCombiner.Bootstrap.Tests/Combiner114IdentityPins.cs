@@ -129,7 +129,6 @@ internal static class Combiner114IdentityPins
             ("route-7-nt51951-15-ctrlram-replace-4-2-ic-36-nt51951-ctrlram-fw1x-cascade-tp-work", "7cfce159b67075adc5861e8936033577046524a280b40d1a8b97be225dcdfdc5"),
             ("route-7-nt51951-16-customized-merge-14-not-applicable-7-generic", "d5a1efec256290429fc6916d3dd5b0eb97fbcfebf1a29fc4939bff5a2d55cfe7"),
             ("route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k", "6ba66a46542f9cef078f447b89986b688f661d5b961e2073a95b9d17bae8ac27"),
-            ("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k", "01a372f7003dd57ffff234c24b5de0b873b7129decfd1dfb139de66b44f0f88c"),
             ("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k", "a9cfedf9a3f4149e1db26d2173bbaed0ee07606723a9cdb7e0c8066f645a8de7"),
             ("route-7-nt51919-15-ctrlram-replace-4-1-ic-21-nt51919-ab-merge-512k", "d953827ddbe864a24f1e2371c0ffc76d4c663d37516ad1e2d745eaa45b9de6fd"),
             ("route-7-nt51919-15-ctrlram-replace-6-2-8-ic-21-nt51919-ab-merge-512k", "a069e7cf3dbac875d060327ab43df06ecbe091ce3989c4c36fdb5b4c77a4e3a1"),

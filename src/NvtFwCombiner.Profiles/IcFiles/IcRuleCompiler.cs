@@ -306,18 +306,18 @@ internal static partial class IcRuleCompiler
         private IcBindingException OutsideSource(IcStep? writer)
         {
             IcFileError error = selection.Error(IcFileErrorCode.InvalidCompilation, "profile.v2.plan.invalid-view").Error;
-            if (writer?.From?.Space != "ldc-input" || Envelope!.SourceSlotId != "dp-input")
+            if (writer?.From?.Space != CompositionAddressSpaceIds.LdcInput || Envelope!.SourceSlotId != CompositionAddressSpaceIds.DpInput)
             {
                 return new(error);
             }
             string ic = string.Join('/', selection.Binding.IcRefs);
             string end = FormattableString.Invariant($"0x{selection.Plan.AllSteps
-                .Where(step => step.From?.Space == "ldc-input" && step.To is not null && IcRuleSelector.Matches(step.When, selection.Facts, step.Mark))
+                .Where(step => step.From?.Space == CompositionAddressSpaceIds.LdcInput && step.To is not null && IcRuleSelector.Matches(step.When, selection.Facts, step.Mark))
                 .Max(step => IcRuleRanges.Resolve(selection.Layout, step.To!).Range.EndExclusive):X}");
             return new(error with
             {
                 CompilationIssues = [new CompositionIssue("STANDARD_LDC_DP_TOO_SHORT",
-                    $"The DP file is too short to hold the LDC data for {ic}, which ends at {end}.", "dp-input", arguments: [ic, end])],
+                    $"The DP file is too short to hold the LDC data for {ic}, which ends at {end}.", CompositionAddressSpaceIds.DpInput, arguments: [ic, end])],
             });
         }
 
