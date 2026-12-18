@@ -63,6 +63,9 @@ public sealed class ReleaseExampleScreenshots
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(exampleId);
         string? outputDirectory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
+        if (!string.IsNullOrWhiteSpace(outputDirectory)) { _ = Directory.CreateDirectory(outputDirectory); }
+        if (exampleId == "nt51929-ab-ctrlram-candidate") { TextDiagnostic.Probe("case-start", outputDirectory); }
+        else { TextDiagnostic.ProbeOnce("first-call", outputDirectory); }
         using var inputs = TempWorkspace.Create("ab-ldc-visual-inputs");
         string[] args = selectLdc ? Ab951VisualInputs.Arguments(inputs) : Arguments(exampleId);
         var options = UiLaunchOptions.Parse(args);
@@ -209,6 +212,9 @@ public sealed class ReleaseExampleScreenshots
                     static control => control.IsEffectivelyVisible);
                 Assert.NotEmpty(panel.Model!.Nodes);
                 await SaveAsync("dp-context");
+                await SaveAsync("dp-context-2");
+                await SaveAsync("dp-context-3");
+                TextDiagnostic.Probe("case-end", outputDirectory);
                 if (!string.IsNullOrWhiteSpace(outputDirectory))
                 {
                     TextDiagnostic.Write(window, "Will replace", Path.Combine(outputDirectory, "nt51929-dp-context-text.txt"));
