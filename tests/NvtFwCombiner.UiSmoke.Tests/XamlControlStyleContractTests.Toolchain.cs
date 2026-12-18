@@ -50,7 +50,7 @@ public sealed partial class XamlControlStyleContractTests
             Border rail = Assert.Single(window.GetVisualDescendants().OfType<Border>(), control => control.Name == "SettingsNavigationRail");
             Assert.InRange(rail.Bounds.Width, 295.5, 296.5);
             Rect bounds = EventBufferBounds(page, window);
-            Assert.InRange(bounds.Left - EventBufferBounds(rail, window).Right, 35.5, 36.5);
+            Assert.InRange(bounds.Left - EventBufferBounds(rail, window).Right, 31.5, 32.5);
             Button detect = Assert.Single(page.GetVisualDescendants().OfType<Button>(), control => control.Name == "ToolchainDetectButton");
             Button browse = Assert.Single(page.GetVisualDescendants().OfType<Button>(), control => control.Name == "ToolchainBrowseButton");
             Assert.InRange(Math.Abs(EventBufferBounds(detect, window).Top - EventBufferBounds(browse, window).Top), 0, 0.5);
