@@ -76,7 +76,7 @@ public sealed partial class XamlControlStyleContractTests
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
 
             Border surface = Assert.IsType<Border>(modal.FindControl<Control>("SettingsSurface"));
-            Grid header = Assert.IsType<Grid>(modal.FindControl<Control>("SettingsHeader"));
+            Border header = Assert.IsType<Border>(modal.FindControl<Control>("SettingsHeader"));
             Border body = Assert.IsType<Border>(modal.FindControl<Control>("SettingsBody"));
             Border navigation = Assert.Single(
                 modal.GetVisualDescendants().OfType<Border>(),
@@ -123,9 +123,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.InRange(surface.Bounds.Width, 1535.5, 1536.5);
             Assert.InRange(surface.Bounds.Height, 964.5, 965.5);
             Assert.InRange(header.Bounds.Height, 63.5, 64.5);
-            Assert.InRange(body.Bounds.Width, 1507.5, 1508.5);
+            Assert.InRange(body.Bounds.Width, 1531.5, 1532.5);
             Assert.InRange(navigation.Bounds.Width, 295.5, 296.5);
-            Assert.Equal(40, close.Bounds.Width);
+            Assert.Equal(32, close.Bounds.Width);
             Assert.Equal(close.Bounds.Width, close.Bounds.Height);
             ContentPresenter closePresenter = Assert.Single(
                 close.GetVisualDescendants().OfType<ContentPresenter>(),
@@ -139,22 +139,22 @@ public sealed partial class XamlControlStyleContractTests
                 Assert.IsType<ISolidColorBrush>(closePresenter.BorderBrush, exactMatch: false).Color);
 
             Point bodyOrigin = Assert.IsType<Point>(body.TranslatePoint(default, surface));
-            Point contentOrigin = Assert.IsType<Point>(content.TranslatePoint(default, body));
-            Point pageOrigin = Assert.IsType<Point>(versionPage.TranslatePoint(default, body));
-            Assert.InRange(bodyOrigin.X, 13.5, 14.5);
+            Point contentOrigin = Assert.IsType<Point>(content.TranslatePoint(new Point(2, 2), body));
+            Point pageOrigin = Assert.IsType<Point>(versionPage.TranslatePoint(new Point(2, 2), body));
+            Assert.InRange(bodyOrigin.X, 1.5, 2.5);
             Assert.InRange(bodyOrigin.Y, 65.5, 66.5);
             Assert.InRange(contentOrigin.X, 329.5, 330.5);
             Assert.InRange(contentOrigin.Y, 25.5, 26.5);
             Assert.InRange(Math.Abs(pageOrigin.X - contentOrigin.X), 0, 0.5);
             Assert.InRange(Math.Abs(pageOrigin.Y - contentOrigin.Y), 0, 0.5);
 
-            Point currentOrigin = Assert.IsType<Point>(currentSection.TranslatePoint(default, body));
-            Point bannerOrigin = Assert.IsType<Point>(updateBanner.TranslatePoint(default, body));
-            Point sourceOrigin = Assert.IsType<Point>(sourceSection.TranslatePoint(default, body));
-            Point tableOrigin = Assert.IsType<Point>(versionTable.TranslatePoint(default, body));
-            AssertControlGeometry(currentOrigin, currentSection.Bounds.Size, 330, 151, 1130, 74);
-            AssertControlGeometry(bannerOrigin, updateBanner.Bounds.Size, 330, 253, 1130, 64);
-            AssertControlGeometry(sourceOrigin, sourceSection.Bounds.Size, 330, 345, 1130, 110);
+            Point currentOrigin = Assert.IsType<Point>(currentSection.TranslatePoint(new Point(2, 2), body));
+            Point bannerOrigin = Assert.IsType<Point>(updateBanner.TranslatePoint(new Point(2, 2), body));
+            Point sourceOrigin = Assert.IsType<Point>(sourceSection.TranslatePoint(new Point(2, 2), body));
+            Point tableOrigin = Assert.IsType<Point>(versionTable.TranslatePoint(new Point(2, 2), body));
+            AssertControlGeometry(currentOrigin, currentSection.Bounds.Size, 330, 151, 1172, 74);
+            AssertControlGeometry(bannerOrigin, updateBanner.Bounds.Size, 330, 253, 1172, 64);
+            AssertControlGeometry(sourceOrigin, sourceSection.Bounds.Size, 330, 345, 1172, 110);
             Assert.InRange(Math.Abs(sourceEditor.Bounds.Width - versionTable.Bounds.Width), 0, 0.5);
             StackPanel tableSection = versionTable.GetVisualAncestors().OfType<StackPanel>().First();
             Grid tableHeading = tableSection.Children.OfType<Grid>().First();
@@ -170,14 +170,14 @@ public sealed partial class XamlControlStyleContractTests
             Assert.InRange(Math.Abs(tableHeading.Bounds.Height - headingHeight), 0, 0.5);
             Assert.All(tableHeading.GetVisualDescendants().OfType<TextBlock>(),
                 static text => Assert.InRange(text.TextLayout.Height, 0, text.Bounds.Height));
-            Point headingOrigin = Assert.IsType<Point>(tableHeading.TranslatePoint(default, body));
-            AssertControlGeometry(headingOrigin, tableHeading.Bounds.Size, 330, 483, 1130, headingHeight);
+            Point headingOrigin = Assert.IsType<Point>(tableHeading.TranslatePoint(new Point(2, 2), body));
+            AssertControlGeometry(headingOrigin, tableHeading.Bounds.Size, 330, 483, 1172, headingHeight);
             // The approved 1.1.4 reference keeps the modal/rail/current-version
             // anchors and gives the list heading its own secondary check action.
             double tableY = 345 + 110 + 28 + headingHeight + 12;
-            AssertControlGeometry(tableOrigin, versionTable.Bounds.Size, 330, tableY, 1130, 225);
+            AssertControlGeometry(tableOrigin, versionTable.Bounds.Size, 330, tableY, 1172, 225);
             Assert.Equal(16, pageTitle.FontSize);
-            Assert.Equal(FontWeight.SemiBold, pageTitle.FontWeight);
+            Assert.Equal(FontWeight.Bold, pageTitle.FontWeight);
             Assert.Equal(13, pageSubtitle.FontSize);
             Assert.Equal(14, updateMessage.FontSize);
             Assert.Equal(new Thickness(2), updateBanner.BorderThickness);

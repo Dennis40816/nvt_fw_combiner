@@ -133,7 +133,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.InRange(surface.Bounds.Height, 831.5, 832.5);
             Assert.InRange(body.Bounds.Height, 763.5, 764.5);
             Assert.InRange(navigation.Bounds.Width, 295.5, 296.5);
-            Assert.Equal(40, close.Bounds.Width);
+            Assert.Equal(32, close.Bounds.Width);
             Assert.Equal(close.Bounds.Width, close.Bounds.Height);
             Assert.InRange(activity.Bounds.Width, 1123.5, 1124.5);
             Assert.True(timeline.Bounds.Height > 420);

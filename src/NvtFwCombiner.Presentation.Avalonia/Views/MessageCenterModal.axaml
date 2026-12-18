@@ -31,14 +31,14 @@
       VerticalAlignment="Stretch">
     <Grid RowDefinitions="64,*">
       <Border Classes="messageCenterHeader">
-        <Grid Margin="32,0,24,0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
+        <Grid Margin="28,0,20,0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
           <StackPanel VerticalAlignment="Center" Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="modalTitle" FontSize="24" Text="{Binding Text.MessageCenterTitle}" ToolTip.Tip="{Binding Text.MessageCenterTooltip}" />
+            <TextBlock Classes="modalTitle" FontSize="24" FontWeight="Bold" Text="{Binding Text.MessageCenterTitle}" ToolTip.Tip="{Binding Text.MessageCenterTooltip}" />
           </StackPanel>
           <Button
               x:Name="CloseButton"
               Grid.Column="1"
-              Classes="semanticAction closeButton"
+              Classes="semanticAction closeButton compact"
               AutomationProperties.Name="{Binding Text.CloseLabel}"
               Command="{Binding CloseCommand}"
               ToolTip.Tip="{Binding Text.CloseLabel}">
