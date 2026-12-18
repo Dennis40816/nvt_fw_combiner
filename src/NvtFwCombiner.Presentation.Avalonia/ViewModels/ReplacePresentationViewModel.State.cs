@@ -84,8 +84,6 @@ internal sealed partial class ReplacePresentationViewModel
     internal ObservableCollection<MemoryCoverageGroupViewModel> ReplaceCoverageGroups { get; } = [];
 
     internal ResettableObservableCollection<MemoryCoverageSegmentViewModel> CtrlRamOverview { get; } = [];
-    internal ObservableCollection<MemoryFocusLaneViewModel> CtrlRamFocusLanes { get; } = [];
-    internal bool HasCtrlRamFocusLayout => IsCtrlRamReplaceModeSelected && (CtrlRamFocusLanes.Count > 0 || HasCtrlRamBankView);
 
     internal ObservableCollection<MemoryMapRowViewModel> ReplaceMemoryRows { get; } = [];
 

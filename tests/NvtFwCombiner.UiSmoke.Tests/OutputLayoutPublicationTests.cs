@@ -16,6 +16,24 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Panel geometry, coverage and details share one complete revision-bound publication.</summary>
 public sealed class OutputLayoutPublicationTests
 {
+    /// <summary>Mutating caller lists cannot change any part of a published snapshot.</summary>
+    [Fact]
+    public void PublicationOwnsItsCoverageAndInputErrorCollections()
+    {
+        var segment = new MemoryCoverageSegmentViewModel("0x00000-0x00063", "input.bin", "Selected source",
+            MemoryCoverageFillRole.Dp, 100, rangeStart: 0, rangeEndExclusive: 100, addressSpaceId: "flash");
+        List<MemoryCoverageSegmentViewModel> segments = [segment];
+        List<string> errors = ["Original input error"];
+        var model = new OutputLayoutPanelModel(segments, rowSegments: segments, coverageRows: segments,
+            contextRows: segments, inputErrors: errors);
+        segments.Clear(); errors.Clear();
+        Assert.Equal([segment], model.Segments);
+        Assert.Equal([segment], model.RowSegments);
+        Assert.Equal([segment], model.CoverageRows);
+        Assert.Equal([segment], model.ContextRows);
+        Assert.Equal(["Original input error"], model.InputErrors);
+    }
+
     /// <summary>A new revision replaces panel, coverage, addresses and details in one observable change.</summary>
     [Fact]
     public async Task AcceptedRevisionReplacesTheCompleteDisplayOnce()
@@ -44,16 +62,16 @@ public sealed class OutputLayoutPublicationTests
         Assert.Equal(second.AuthoringRevision, current.Revision);
         Assert.NotEqual(previous.Revision, current.Revision);
         OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(current.Panel);
-        Assert.Equal("0.063 KiB", panel.CapacityLabel);
+        Assert.Equal("64 B", panel.CapacityLabel);
         Assert.Same(current.Layout!.InputAreas, panel.InputAreas);
-        Assert.Empty(panel.DisplayAreas);
+        Assert.NotEmpty(panel.NodeRoots);
         Assert.Equal(current.CoverageSegments, panel.Segments);
         Assert.Equal(current.CoverageRows, panel.CoverageRows);
         Assert.Equal(current.RangeLabel, panel.RangeLabel);
         MemoryCoverageSegmentViewModel coverage = Assert.Single(current.CoverageSegments,
             static segment => segment.RangeStart == 8 && segment.RangeEndExclusive == 12);
         Assert.Equal("source.bin", coverage.DisplayTitle);
-        Assert.Contains(panel.Rows, row => row.Members.Contains(coverage));
+        Assert.Contains(coverage, panel.Segments);
         Assert.NotEmpty(coverage.Detail);
         MemoryCoverageSegmentViewModel detail = Assert.Single(current.CoverageRows,
             row => row.RangeStart == 8 && row.RangeEndExclusive == 12);
@@ -62,7 +80,7 @@ public sealed class OutputLayoutPublicationTests
         Assert.Equal("0x00000", current.StartAddress);
         Assert.Equal("0x0003F", current.EndAddress);
         Assert.Equal("0x0001F", previous.EndAddress);
-        Assert.Equal("0.031 KiB", Assert.IsType<OutputLayoutPanelModel>(previous.Panel).CapacityLabel);
+        Assert.Equal("32 B", Assert.IsType<OutputLayoutPanelModel>(previous.Panel).CapacityLabel);
         Assert.Contains(previous.CoverageSegments, static segment => segment.RangeStart == 4 && segment.RangeEndExclusive == 8);
     }
 
@@ -86,7 +104,7 @@ public sealed class OutputLayoutPublicationTests
         Assert.NotSame(acceptedPanel, pending.Panel);
         Assert.Equal(OutputLayoutNoticeKind.Waiting, pending.Panel!.Notice!.Kind);
         Assert.Null(pending.Panel.InputAreas);
-        Assert.Empty(pending.Panel.DisplayAreas);
+        Assert.Empty(pending.Panel.NodeRoots);
         Assert.All(pending.Panel.Segments, static segment =>
         {
             Assert.Null(segment.RangeStart);
@@ -248,7 +266,7 @@ public sealed class OutputLayoutPublicationTests
         Assert.Equal(child.Current.StartAddress, panel.StartAddress);
         Assert.Equal("0x7FFFF", panel.EndAddress);
         Assert.Equal([CompositionAddressSpaceIds.TpAInput, CompositionAddressSpaceIds.TpBInput],
-            panel.DisplayAreas.Select(static area => area.Input.SourceSlotId));
+            panel.NodeRoots.Where(static node => node.SourceSlotId is not null).Select(static node => node.SourceSlotId));
         Assert.Contains(panel.Segments, static segment => segment.SourceLabel == "TPA");
         Assert.Contains(panel.Segments, static segment => segment.SourceLabel == "TPB");
         Assert.Equal(prepared.Snapshot!.AuthoringRevision, child.Current.Revision);
@@ -287,10 +305,8 @@ public sealed class OutputLayoutPublicationTests
         Assert.Null(panel.Notice);
         Assert.Equal(accepted.AuthoringRevision, child.Current.Revision);
         Assert.Same(child.Current.Layout!.InputAreas, panel.InputAreas);
-        Assert.Equal(panel.InputAreas!.Values, panel.DisplayAreas.Select(static area => area.Input));
-        Assert.NotEmpty(panel.DisplayAreas);
-        Assert.All(panel.DisplayAreas.SelectMany(static area => area.Ranges),
-            static part => Assert.Equal(part.Output.Range.Start, part.DisplayOffset));
+        Assert.Equal(panel.InputAreas!.Values.Select(static input => input.SourceSlotId), panel.NodeRoots.Where(static node => node.SourceSlotId is not null).Select(static node => node.SourceSlotId));
+        Assert.NotEmpty(panel.Nodes);
         Assert.Equal("0x00000", panel.StartAddress);
         Assert.Equal(FormattableString.Invariant($"0x{layout.Capacity - 1:X5}"), panel.EndAddress);
         Assert.Equal(layout.AfterSegments.Select(static segment =>
@@ -305,7 +321,7 @@ public sealed class OutputLayoutPublicationTests
         {
             Assert.Equal(new MemoryDisplaySource(Path.GetFileName(file.Value)), sources[file.Key]);
         }
-        Assert.All(panel.Rows.SelectMany(static row => row.Members), static segment => Assert.NotEmpty(segment.Detail));
+        Assert.All(panel.Nodes, static node => Assert.NotEmpty(node.DisplayName));
     }
 
     private static void PublishGeneral(OutputLayoutPresentationViewModel child,

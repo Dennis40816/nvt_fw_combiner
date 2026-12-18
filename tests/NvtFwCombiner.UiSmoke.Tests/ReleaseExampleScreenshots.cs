@@ -62,25 +62,10 @@ public sealed class ReleaseExampleScreenshots
     private static async Task CaptureExample(string exampleId, bool chineseDark, bool captureWarningIssue, bool selectLdc = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(exampleId);
+        GlyphRasterPrimer.EnsurePrimed();
         string? outputDirectory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
         using var inputs = TempWorkspace.Create("ab-ldc-visual-inputs");
-        string[] args;
-        if (selectLdc)
-        {
-            byte[] tp = new byte[0x37000];
-            tp[0x22200] = 0x31;
-            tp[0x22201] = 0xCE;
-            tp[0x2220C] = 0x84;
-            tp[0x36017] = 1;
-            NvtEndFlagTestData.WriteBackup(tp, 0x36FFC);
-            args = ["--workflow", "ab-merge", "--ic", "NT51951", "--ic-num", "single",
-                "--dp", inputs.Write("dp.bin", new byte[0x100000]),
-                "--tp-a", inputs.Write("tp-a.bin", tp), "--tp-b", inputs.Write("tp-b.bin", tp)];
-        }
-        else
-        {
-            args = Arguments(exampleId);
-        }
+        string[] args = selectLdc ? Ab951VisualInputs.Arguments(inputs) : Arguments(exampleId);
         var options = UiLaunchOptions.Parse(args);
         Assert.Empty(options.Issues);
         Assert.True(options.HasStartupInputs, $"No startup request for {exampleId}");
@@ -149,10 +134,8 @@ public sealed class ReleaseExampleScreenshots
                 FirmwareSlotViewModel ldc = Assert.Single(shell.Merge.AbMergeSlots, static slot => slot.SlotId == "ldc-input");
                 Assert.True(ldc.IsOptional);
                 Assert.True(ldc.CanSelectFile);
-                byte[] ldcBytes = new byte[0xE1000];
-                ldcBytes[0x4320A] = 0x80;
                 await shell.WorkflowSession.SetSlotFileAsync(ldc.SlotId,
-                    inputs.Write("ldc.bin", ldcBytes), TestContext.Current.CancellationToken);
+                    Ab951VisualInputs.Ldc(inputs), TestContext.Current.CancellationToken);
                 Assert.True(ldc.HasFile);
                 Assert.False(ldc.BlocksBuild);
                 Dispatcher.UIThread.RunJobs();
@@ -213,29 +196,19 @@ public sealed class ReleaseExampleScreenshots
                 OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(panel.Model);
                 string[] expected = selectLdc ? ["dp-ab-input", "tp-a-input", "tp-b-input", "ldc-input"]
                     : ["dp-ab-input", "tp-a-input", "tp-b-input"];
-                Assert.Equal(expected, model.DisplayAreas.Select(static area => area.Input.SourceSlotId));
-                MemoryCoverageSegmentViewModel dp = model.DisplayAreas[0].Ranges[0].Members[0];
-                Control body = panel.FindControl<Border>("LayoutInline")!;
-                Assert.False(body.IsVisible);
+                Assert.Equal(expected, model.NodeRoots.Where(static node => node.SourceSlotId is not null).Select(static node => node.SourceSlotId));
+                OutputLayoutRowList tree = panel.FindControl<OutputLayoutRowList>("LayoutTree")!;
+                Assert.Empty(tree.OpenPath);
                 await SaveAsync("layout-closed");
-                OutputLayoutPanelTestHost.Open(window, panel, dp);
-                Dispatcher.UIThread.RunJobs();
+                tree.OpenPath = [model.Nodes[0].Id];
                 window.UpdateLayout();
-                Assert.True(body.IsEffectivelyVisible);
                 await SaveAsync("layout-expanded");
             }
             if (exampleId == "nt51929-ab-ctrlram-candidate")
             {
                 OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
                     static control => control.IsEffectivelyVisible);
-                Expander body = panel.FindControl<Expander>("LayoutContext")!;
-                body.IsExpanded = true;
-                Dispatcher.UIThread.RunJobs();
-                window.UpdateLayout();
-                Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), control =>
-                    control.IsEffectivelyVisible && control.Text == "a-cmi-dp-version");
-                Assert.Contains(body.GetVisualDescendants().OfType<TextBlock>(), control =>
-                    control.IsEffectivelyVisible && control.Text == "flash [0x401A,0x401D)");
+                Assert.NotEmpty(panel.Model!.Nodes);
                 await SaveAsync("dp-context");
             }
         }

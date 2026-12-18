@@ -83,10 +83,8 @@
       <SolidColorBrush x:Key="NfcMemoryPanelSurfaceBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="NfcMemoryPanelBorderBrush" Color="#D8E0EC" />
       <SolidColorBrush x:Key="NfcMemoryTextSecondaryBrush" Color="#58708F" />
-      <SolidColorBrush x:Key="NfcMemoryAddressBorderBrush" Color="#CCD7E5" />
       <SolidColorBrush x:Key="NfcMemoryDividerBrush" Color="#E4E9F1" />
       <SolidColorBrush x:Key="NfcMemoryInteractionSurfaceBrush" Color="#EEF5FF" />
-      <SolidColorBrush x:Key="NfcMemoryInteractionClearBrush" Color="#00EEF5FF" />
       <SolidColorBrush x:Key="NfcMemoryNeutralFillBrush" Color="#94A3B8" />
       <SolidColorBrush x:Key="NfcMemoryDpFillBrush" Color="#2563EB" />
       <SolidColorBrush x:Key="NfcMemoryTpFillBrush" Color="#16A34A" />
@@ -190,10 +188,8 @@
       <SolidColorBrush x:Key="NfcMemoryPanelSurfaceBrush" Color="#101827" />
       <SolidColorBrush x:Key="NfcMemoryPanelBorderBrush" Color="#2B3A50" />
       <SolidColorBrush x:Key="NfcMemoryTextSecondaryBrush" Color="#A8BDD8" />
-      <SolidColorBrush x:Key="NfcMemoryAddressBorderBrush" Color="#34465F" />
       <SolidColorBrush x:Key="NfcMemoryDividerBrush" Color="#27364A" />
       <SolidColorBrush x:Key="NfcMemoryInteractionSurfaceBrush" Color="#1B3150" />
-      <SolidColorBrush x:Key="NfcMemoryInteractionClearBrush" Color="#001B3150" />
       <SolidColorBrush x:Key="NfcMemoryNeutralFillBrush" Color="#64748B" />
       <SolidColorBrush x:Key="NfcMemoryDpFillBrush" Color="#3B82F6" />
       <SolidColorBrush x:Key="NfcMemoryTpFillBrush" Color="#22C55E" />
@@ -240,6 +236,7 @@
   <x:Double x:Key="NfcFontSize13">13</x:Double>
   <x:Double x:Key="NfcFontSize14">14</x:Double>
   <x:Double x:Key="NfcFontSize16">16</x:Double>
+  <FontFamily x:Key="NfcOutputLayoutFontFamily">Segoe UI, fonts:Inter#Inter, Microsoft JhengHei UI, Noto Sans CJK TC, Noto Sans TC</FontFamily>
   <FontFamily x:Key="NfcUiFontFamily">fonts:Inter#Inter, Microsoft JhengHei UI, Noto Sans CJK TC, Noto Sans TC, Segoe UI</FontFamily>
   <FontFamily x:Key="NfcTechnicalFontFamily">Cascadia Mono, Consolas</FontFamily>
 </ResourceDictionary>

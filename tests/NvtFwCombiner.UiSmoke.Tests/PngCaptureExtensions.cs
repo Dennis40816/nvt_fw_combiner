@@ -37,8 +37,8 @@ internal static class PngCaptureExtensions
                     pending = $"layout is invalid for {control.GetType().Name}#{control.Name} (measure={control.IsMeasureValid}, arrange={control.IsArrangeValid})";
                     break;
                 }
-                // Fluent animates the Expander chevron's angle on the transform itself.
-                if ((control.RenderTransform is RotateTransform rotation && rotation.IsAnimating(RotateTransform.AngleProperty)) ||
+                // Fluent animates the Expander chevron's angle, and the lifted layout card its scale in a transform group, on the transform itself.
+                if (TransformIsAnimating(control.RenderTransform) ||
                     control.IsAnimating(Visual.RenderTransformProperty) || control.IsAnimating(Visual.OpacityProperty) ||
                     control.Transitions?.OfType<TransitionBase>().Any(transition =>
                         transition.Property is { } property && control.IsAnimating(property)) == true)
@@ -56,6 +56,17 @@ internal static class PngCaptureExtensions
                 $"Capture '{name}' did not settle within 10 seconds: {pending}");
             await Task.Delay(16, TestContext.Current.CancellationToken);
         }
+    }
+
+    private static bool TransformIsAnimating(ITransform? transform)
+    {
+        return transform switch
+        {
+            RotateTransform rotation => rotation.IsAnimating(RotateTransform.AngleProperty),
+            ScaleTransform scale => scale.IsAnimating(ScaleTransform.ScaleXProperty) || scale.IsAnimating(ScaleTransform.ScaleYProperty),
+            TransformGroup group => group.Children.Any(TransformIsAnimating),
+            _ => false,
+        };
     }
 
     internal static void SavePng(this Bitmap bitmap, string fileName)

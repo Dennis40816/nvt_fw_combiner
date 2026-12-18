@@ -36,7 +36,12 @@ internal sealed partial class ShellTextResources
 
     internal string Get(string key)
     {
-        return Resources.GetString(key, _culture) ?? throw new MissingManifestResourceException(key);
+        return Find(key) ?? throw new MissingManifestResourceException(key);
+    }
+
+    internal string? Find(string key)
+    {
+        return Resources.GetString(key, _culture);
     }
 
     internal string Format(string key, params ReadOnlySpan<object?> arguments)

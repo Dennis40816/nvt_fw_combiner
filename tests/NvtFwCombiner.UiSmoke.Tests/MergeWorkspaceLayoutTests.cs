@@ -65,6 +65,10 @@ public sealed class MergeWorkspaceLayoutTests
         Assert.True(Bounds(inputs, host.Window).Right < Bounds(host.Panel, host.Window).Left);
         Assert.True(Bounds(host.Panel, host.Window).Bottom < Bounds(issues, host.Window).Top);
         Assert.True(Bounds(fileName, host.Window).Bottom <= Bounds(host.Panel, host.Window).Bottom);
+        // The card ends at the problem summary; the file name belongs below it.
+        Border card = host.Panel.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("outputLayoutFrame"));
+        Assert.DoesNotContain(card, fileName.GetVisualAncestors());
+        Assert.True(Bounds(fileName, host.Window).Top >= Bounds(card, host.Window).Bottom);
         Assert.Equal(host.Shell.Merge.MergeOutputFileName, fileName.Text);
         Assert.Same(main, host.Panel.GetVisualAncestors().OfType<ScrollViewer>().First());
         Assert.Same(main, inputs.GetVisualAncestors().OfType<ScrollViewer>().First());

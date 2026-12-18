@@ -82,7 +82,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             {
                 (rangeLabel, rows, coverageSegments) = UiCompositionRunner.GetMemoryDisplay(
                     services, authoring, text, out MemoryLayoutSnapshot layout, admission);
-                context = new(Layout: layout);
+                context = new(Layout: layout, DeviceLabel: OutputLayoutPanelText.Device(authoring.SelectedIc, layout));
             }
             else
             {
@@ -118,7 +118,17 @@ internal sealed record OutputLayoutPublication(
     AuthoringRevision? Revision,
     OutputLayoutPanelModel? Panel = null, MemoryLayoutSnapshot? Layout = null)
 {
-    public string StartAddress => MemoryCoverageBarProjection.OuterAddresses(CoverageSegments).Start;
+    public string StartAddress => OutputLayoutPublication.OuterAddresses(CoverageSegments).Start;
 
-    public string EndAddress => MemoryCoverageBarProjection.OuterAddresses(CoverageSegments).End;
+    public string EndAddress => OutputLayoutPublication.OuterAddresses(CoverageSegments).End;
+    /// <summary>Outer start and end of the ranged slices of one address space; empty when there is none or several.</summary>
+    internal static (string Start, string End) OuterAddresses(IEnumerable<MemoryCoverageSegmentViewModel> slices)
+    {
+        MemoryCoverageSegmentViewModel[] ranged = [.. slices.Where(static slice => slice.RangeStart.HasValue && slice.RangeEndExclusive > slice.RangeStart)];
+        return ranged.Length == 0 || ranged.Select(static slice => slice.AddressSpaceId).OfType<string>().Distinct(StringComparer.Ordinal).Skip(1).Any()
+            ? (string.Empty, string.Empty)
+            : (OutputLayoutPanelText.Address(ranged.Min(static slice => slice.RangeStart!.Value)),
+                OutputLayoutPanelText.Address(ranged.Max(static slice => slice.RangeEndExclusive!.Value) - 1));
+    }
+
 }

@@ -60,7 +60,7 @@ internal static partial class IcContractProjector
             }
             return new IcFileResult<IcPhysicalMapCompilationContext>.Success(new IcPhysicalMapCompilationContext(
                 identity, selection.Plan.Kind, mapId, geometry, banks, topologySelection, sourceEnvelope,
-                topologyRequirement: topologyRequirement));
+                topologyRequirement: topologyRequirement, declaredChipCount: checked((int)selectedCount)));
         });
     }
 

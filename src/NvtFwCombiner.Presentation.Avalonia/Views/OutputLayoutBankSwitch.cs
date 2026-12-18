@@ -44,7 +44,7 @@ public sealed class OutputLayoutBankSwitch : UserControl
         RadioButton b = BankButton(true);
         var choices = new StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal, Children = { a, b } };
         TextBlock subtitle = OutputLayoutVisuals.Text(string.Empty, "layoutPartBody");
-        var track = new Border { Child = choices, ClipToBounds = true, Classes = { "layoutPartBankTrack" } };
+        var track = new Border { Child = choices, UseLayoutRounding = false, Classes = { "layoutPartBankTrack" } };
         var root = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { track, subtitle } };
         OutputLayoutVisuals.Resource(root, Grid.ColumnSpacingProperty, "NfcSpace12");
         Grid.SetColumn(subtitle, 1);
@@ -62,7 +62,6 @@ public sealed class OutputLayoutBankSwitch : UserControl
             Command = _select,
             CommandParameter = bankB,
             Classes = { "layoutPartBank" },
-            Tag = new OutputLayoutPanelPresenter.FocusAnchor(null, "bank"),
         };
     }
 
@@ -76,6 +75,14 @@ public sealed class OutputLayoutBankSwitch : UserControl
     public string BankBLabel { get => GetValue(BankBLabelProperty); set => SetValue(BankBLabelProperty, value); }
     /// <inheritdoc cref="LabelsProperty" />
     public object? Labels { get => GetValue(LabelsProperty); set => SetValue(LabelsProperty, value); }
+
+    internal void SetChoiceLabels(string first, string second)
+    {
+        _parts!.A.Content = first;
+        _parts.B.Content = second;
+        _parts.Subtitle.IsVisible = false;
+        _parts.Root.ColumnSpacing = 0;
+    }
 
     /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

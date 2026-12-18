@@ -86,7 +86,8 @@ internal static partial class IcContractProjector
                         profile.MetadataPlan.Where(binding => binding.MapId == mapId)
                             .Select(static binding => binding.StructureId!)),
                     metadataArtifactIdentity: capturedArtifacts is { IsDefault: false, Length: 1 } ? capturedArtifacts[0] : null,
-                    capturedArtifacts: capturedArtifacts.IsDefault ? [] : capturedArtifacts, resolvedMap: physicalFacts);
+                    capturedArtifacts: capturedArtifacts.IsDefault ? [] : capturedArtifacts, resolvedMap: physicalFacts,
+                    declaredChipCount: original.DeclaredChipCount);
                 access = RetainCanonicalRegions(access, geometry);
             }
             CompiledProfilePromotion promotion = ProjectDynamicPromotion(profile);

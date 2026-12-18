@@ -110,7 +110,10 @@ public sealed partial class PresentationBoundaryTests
         Assert.Empty(UiLogicMismatchMessages([], []));
     }
 
-    /// <summary>Display-range collection and build-blocker notifications each retain one implementation.</summary>
+    /// <summary>
+    /// Address-to-bar placement and build-blocker notifications each retain one implementation.
+    /// The removed segment-union scale has no allowance, so its return fails this test.
+    /// </summary>
     [Fact]
     public void SharedUiProjectionsRetainOneImplementation()
     {
@@ -118,8 +121,8 @@ public sealed partial class PresentationBoundaryTests
         [
             (UiLogicSourceDirectory + "/ViewModels/MainWindowViewModel.MessageCenter.cs",
                 "OnPropertyChanged(nameof(HasMergeBuildBlocker))", 1),
-            (UiLogicSourceDirectory + "/Views/OutputLayoutPanelPresenter.cs",
-                "model.Segments.Concat(model.RowSegments)", 1),
+            (UiLogicSourceDirectory + "/Views/OutputLayoutBar.cs",
+                "Math.Clamp(address-part.Start,0,part.Length)", 1),
         ];
 
         Assert.Equal(expected, ReadUiLogicReferences(UiSharedProjectionRule()));
@@ -131,10 +134,12 @@ public sealed partial class PresentationBoundaryTests
     {
         const string source = """
             model.Segments.Concat(model.RowSegments);
+            Math.Clamp(address - part.Start, 0, part.Length);
             OnPropertyChanged(nameof(HasMergeBuildBlocker));
             """;
         (string Path, string Symbol, int Count)[] expected =
         [
+            ("Duplicate.cs", "Math.Clamp(address-part.Start,0,part.Length)", 2),
             ("Duplicate.cs", "OnPropertyChanged(nameof(HasMergeBuildBlocker))", 2),
             ("Duplicate.cs", "model.Segments.Concat(model.RowSegments)", 2),
         ];
@@ -148,7 +153,7 @@ public sealed partial class PresentationBoundaryTests
     // Keep each (repository-relative path, symbol) allowance and its occurrence count deletion-only.
 
     [GeneratedRegex(
-        @"\b(?<symbol>model\s*\.\s*Segments\s*\.\s*Concat\s*\(\s*model\s*\.\s*RowSegments\s*\)|OnPropertyChanged\s*\(\s*nameof\s*\(\s*HasMergeBuildBlocker\s*\)\s*\))",
+        @"\b(?<symbol>model\s*\.\s*Segments\s*\.\s*Concat\s*\(\s*model\s*\.\s*RowSegments\s*\)|Math\s*\.\s*Clamp\s*\(\s*address\s*-\s*part\s*\.\s*Start\s*,\s*0\s*,\s*part\s*\.\s*Length\s*\)|OnPropertyChanged\s*\(\s*nameof\s*\(\s*HasMergeBuildBlocker\s*\)\s*\))",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex UiSharedProjectionRule();
 

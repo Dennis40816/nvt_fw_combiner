@@ -37,7 +37,9 @@ internal static partial class IcContractProjector
                     nvtEndFlagResolution: ResolveStaticNvtEndFlag(selection, facts),
                     resolvedMetadataStructures: facts.ResolvedMetadataStructures,
                     displayName: facts.DisplayName, metadataMap: ExtendDeclaredMetadataMap(
-                        selection, facts.ImageMap, identity.MemberId, metadataStructureIds)));
+                        selection, facts.ImageMap, identity.MemberId, metadataStructureIds),
+                    declaredChipCount: selection.Facts.TryGetValue("ic-count", out IcFactValue? count)
+                        ? checked((int)IcRuleSelector.ParseInteger(count)) : null));
         });
     }
 

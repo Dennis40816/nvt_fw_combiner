@@ -218,6 +218,8 @@
                 x:Name="ReplaceOutputLayoutPanel"
                 Classes="replaceOutput" VerticalAlignment="Top"
                 Model="{Binding OutputLayout.Current.Panel}"
+                IssueSnapshot="{Binding Issues.Projection.Snapshot}"
+                SelectedIssueRanges="{Binding Issues.Projection.SelectedOutputRanges}"
                 ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}" />
             <views:IssueList Name="ReplaceIssues" Source="{Binding Issues}" IsVisible="{Binding IsCtrlRamReplaceModeSelected}" />
           </StackPanel>

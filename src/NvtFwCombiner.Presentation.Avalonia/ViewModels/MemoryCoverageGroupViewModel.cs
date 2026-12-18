@@ -45,8 +45,8 @@ internal sealed class MemoryCoverageLogicalItemViewModel
 
         DisplayId = displayId;
         Segments = Array.AsReadOnly(projectedSegments);
-        SourceLabel = MemoryCoverageBarProjection.Primary(Segments).LogicalSourceLabel;
-        Ranges = [.. MemoryCoverageBarProjection.AdjacentRuns(
+        SourceLabel = MemoryCoverageLogicalItemViewModel.Primary(Segments).LogicalSourceLabel;
+        Ranges = [.. MemoryCoverageLogicalItemViewModel.AdjacentRuns(
             Segments.OrderBy(static segment => segment.RangeStart ?? long.MaxValue),
             static (previous, next) => previous.RegionGroup == next.RegionGroup &&
                 previous.ContentRole == next.ContentRole && previous.CtrlRamRegionRole == next.CtrlRamRegionRole &&
@@ -94,10 +94,10 @@ internal sealed class MemoryCoverageLogicalItemViewModel
             return projected[0];
         }
 
-        MemoryCoverageSegmentViewModel primary = MemoryCoverageBarProjection.Primary(projected);
+        MemoryCoverageSegmentViewModel primary = MemoryCoverageLogicalItemViewModel.Primary(projected);
         long start = projected[0].RangeStart!.Value;
         long endExclusive = projected[^1].RangeEndExclusive!.Value;
-        bool isPartial = MemoryCoverageBarProjection.IsPartialReplacement(projected);
+        bool isPartial = MemoryCoverageLogicalItemViewModel.IsPartialReplacement(projected);
         string detail = isPartial
             ? text.FormatMemoryCoveragePartialReplaceDetail(primary.SourceLabel)
             : string.Join(
@@ -128,5 +128,32 @@ internal sealed class MemoryCoverageLogicalItemViewModel
             sourceFieldLabel: primary.SourceFieldLabel,
             displayTitle: primary.DisplayTitle,
             addressSpaceId: primary.AddressSpaceId, displayParts: projected.AsReadOnly());
+    }
+    /// <summary>Display-only mixed write/kept state, shared by the coverage projection and panel.</summary>
+    internal static bool IsPartialReplacement(IReadOnlyList<MemoryCoverageSegmentViewModel> parts)
+    {
+        return parts.Any(static part => part.IsSelectedForWrite) && parts.Any(static part => part.UsesKeptPattern);
+    }
+
+    internal static MemoryCoverageSegmentViewModel Primary(IReadOnlyList<MemoryCoverageSegmentViewModel> parts)
+    {
+        return parts.FirstOrDefault(static part => part.IsSelectedForWrite) ?? parts[0];
+    }
+
+    internal static IEnumerable<List<MemoryCoverageSegmentViewModel>> AdjacentRuns(
+        IEnumerable<MemoryCoverageSegmentViewModel> slices,
+        Func<MemoryCoverageSegmentViewModel, MemoryCoverageSegmentViewModel, bool> compatible)
+    {
+        List<MemoryCoverageSegmentViewModel> run = [];
+        foreach (MemoryCoverageSegmentViewModel slice in slices)
+        {
+            if (run.Count > 0 && (!slice.ImmediatelyFollows(run[^1]) || !compatible(run[^1], slice)))
+            {
+                yield return run;
+                run = [];
+            }
+            run.Add(slice);
+        }
+        if (run.Count > 0) { yield return run; }
     }
 }
