@@ -133,6 +133,7 @@ public sealed class OutputConfirmationLabelTests
             var vm = new OutputDeliveryConfirmationViewModel(host.CompositionOutputNaming, () => ShellTextResources.For(language));
             vm.Open(new OutputDeliveryRequest(proposal, false, null, () => true, null, null, null, _ => Task.CompletedTask));
             Assert.Equal(language == ShellLanguage.English ? "Not applicable" : "不適用", vm.FlashMapSummary);
+            Assert.Null(vm.FlashMapHint);
         }
     }
 
@@ -196,6 +197,10 @@ public sealed class OutputConfirmationLabelTests
             Assert.Equal("Flash BIN + 1 source files", vm.DeliveryDescription);
             Assert.Equal("AB Code", vm.ModeSummary);
             Assert.Equal("Common", vm.FlashMapSummary);
+            string mapId = proposal.Confirmation!.FlashMap!.MapId;
+            Assert.Equal($"Common means the shared flash map, not a version made for one project.\nA project name means that project's own flash map.\nMap ID: {mapId}", vm.FlashMapHint);
+            Assert.Equal($"Common 代表使用共用（通用）的 Flash 配置，不是專案專屬版本。\n顯示專案名稱代表使用該專案專屬的 Flash 配置。\n配置編號：{mapId}",
+                ShellTextResources.For(ShellLanguage.ChineseTraditional).FormatOutputConfirmationFlashMapHint(mapId));
             Assert.True(vm.CanConfirm);
         }
         finally { window.Close(); }

@@ -31,6 +31,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         WorkflowModeDisplayConverters.GetDisplayName(summary.WorkflowId);
     public string FlashMapSummary => Confirmation?.FlashMap is { } map
         ? map.DisplayName ?? map.MapId : Text.FirmwareSlotNotApplicableLabel;
+    public string? FlashMapHint => Confirmation?.FlashMap is { } map ? Text.FormatOutputConfirmationFlashMapHint(map.MapId) : null;
     public string FlashOutputSize => Confirmation is { } summary ? VendorOutputSize(summary.OutputLengthBytes) : string.Empty;
     public string AdditionalOutputSize => _request?.AdditionalDelivery is { } delivery ? FormatOutputBytes(delivery.SourceRange.Length) : string.Empty;
     public string? TpFirmwareFileName => _request?.Proposal.TpFirmwareFileName;
@@ -98,6 +99,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         OnPropertyChanged(nameof(TargetSummary));
         OnPropertyChanged(nameof(ModeSummary));
         OnPropertyChanged(nameof(FlashMapSummary));
+        OnPropertyChanged(nameof(FlashMapHint));
         OnPropertyChanged(nameof(FlashOutputSize));
         OnPropertyChanged(nameof(AdditionalOutputSize));
         OnPropertyChanged(nameof(TpFirmwareFileName));

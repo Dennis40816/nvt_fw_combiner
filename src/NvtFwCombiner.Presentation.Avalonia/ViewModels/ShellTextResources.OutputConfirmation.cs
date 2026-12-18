@@ -48,6 +48,11 @@ internal sealed partial class ShellTextResources
 
     public string OutputConfirmationEventLabel => Get(nameof(OutputConfirmationEventLabel));
 
+    internal string FormatOutputConfirmationFlashMapHint(string mapId)
+    {
+        return Format("OutputConfirmationFlashMapHint", mapId);
+    }
+
     internal string FormatOutputBundleContents(int count, bool hasTpFirmware)
     {
         return Format("OutputBundleContents", hasTpFirmware ? " + TPFW" : string.Empty, count);

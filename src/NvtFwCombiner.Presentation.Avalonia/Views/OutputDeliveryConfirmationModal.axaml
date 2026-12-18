@@ -154,8 +154,10 @@
             <TextBlock x:Name="OutputTargetValue" Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding TargetSummary}" TextWrapping="Wrap" />
             <TextBlock Grid.Row="1" Classes="mutedText" Text="{Binding Text.OutputConfirmationModeLabel}" />
             <TextBlock x:Name="OutputModeValue" Grid.Row="1" Grid.Column="1" FontWeight="SemiBold" Text="{Binding ModeSummary}" TextWrapping="Wrap" />
-            <TextBlock Grid.Row="2" Classes="mutedText" Text="{Binding Text.OutputConfirmationFlashMapLabel}" />
-            <TextBlock x:Name="OutputFlashMapValue" Grid.Row="2" Grid.Column="1" FontWeight="SemiBold" Text="{Binding FlashMapSummary}" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="2" Classes="mutedText" Text="{Binding Text.OutputConfirmationFlashMapLabel}"
+                       ToolTip.Tip="{Binding FlashMapHint}" />
+            <TextBlock x:Name="OutputFlashMapValue" Grid.Row="2" Grid.Column="1" FontWeight="SemiBold" Text="{Binding FlashMapSummary}" TextWrapping="Wrap"
+                       ToolTip.Tip="{Binding FlashMapHint}" />
             <TextBlock Grid.Row="3" Classes="mutedText" Text="{Binding Text.OutputConfirmationSizeLabel}" />
             <TextBlock x:Name="FlashOutputSizeValue" Grid.Row="3" Grid.Column="1" Text="{Binding FlashOutputSize}" TextWrapping="Wrap" />
           </Grid>
