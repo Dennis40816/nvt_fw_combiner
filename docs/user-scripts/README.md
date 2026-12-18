@@ -235,27 +235,37 @@ synthetic byte in a writable `demo` region. The Python example reads
 
 ### Customized Merge global example
 
-[`customized-merge.py`](customized-merge.py) reads the original `payload` input
-by binding name, reads the already built image by the output keyword `work`,
-and XORs two bytes in the declared writable `work` range `[2, 4)`. Its indexed
-writes keep the image length. Import this file through the existing script
-library, select it as a global script and confirm its exact hash for that run
-in Customized Merge Build Settings. Before importing, replace `payload` in your
-copy with the mapping name (`customized-merge-map-1` for the first row in a fresh
-window). Set that row's target start to `2` with length at least `2` so `[2, 4)`
-is writable, and select an input with at least two bytes. The output length must
-be at least `4`. The helper process test checks named
-artifact access; `CustomizedMergeScriptRunTests` separately covers the production
-page, consent and publication with synthetic data. Preview does not run globals.
+[`customized-merge.py`](customized-merge.py) and
+[`customized-merge.ps1`](customized-merge.ps1) do the same work. Each reads the
+original input of the first mapping row by its binding name
+`customized-merge-map-1`, reads the already built image (`work` in Python,
+`work.bin` in PowerShell), and XORs two bytes in the declared writable `work`
+range `[2, 4)`. Their indexed writes keep the image length. Both run unchanged
+on the Customized Merge page of a fresh window. The number in the name comes from
+a counter in the window: after you load a Saved Rule or remove the first of several
+rows, the first row is `customized-merge-map-2` or higher, and the example stops with
+`Unknown input binding: customized-merge-map-1`. The Operations tab of the Report page
+titles each mapping with its binding name, for example `1. customized-merge-map-2`.
+Change the name in your copy to the binding name of the row you want to read.
+Import one file through the
+existing script library, select it as a global script and confirm its exact hash
+for that run in Customized Merge Build Settings. Set the first row's target start
+to `2` with length at least `2` so `[2, 4)` is writable, and select an input with
+at least two bytes. The output length must be at least `4`. The PowerShell example
+reads `request.json` itself: it finds the input with an exact, case-sensitive
+`inputs[].slot` comparison and joins that entry's staged `path` to the working
+folder. The helper process tests check named artifact access in both languages;
+`CustomizedMergeScriptRunTests` separately covers the production page, consent and
+publication with synthetic data. Preview does not run globals.
 
 Names are exact and case-sensitive:
 
-- **Original input:** `input_bytes("payload")` looks up `inputs[].slot` and reads
+- **Original input:** `input_bytes("customized-merge-map-1")` looks up `inputs[].slot` and reads
   that entry's staged `path`. For a Customized Merge mapping, use its existing
   retained execution plan's input binding ID, which is the row's `MappingId` (for example,
   `customized-merge-map-1`). The accepted-session script request uses the existing
   retained General execution plan; it does not expose the report binding's address-space ID. The planner's separate source address-space name is
-  `<MappingId>-input` (for example, `payload-input`); it is **not** the binding
+  `<MappingId>-input` (for example, `customized-merge-map-1-input`); it is **not** the binding
   name. Neither the selected filename nor a guessed firmware type is a binding.
   See [General Merge mapping construction](../../src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralMerge.Mapping.cs).
   The route must supply accepted original snapshots with those binding names as
@@ -275,7 +285,7 @@ output raises `KeyError: 'Unknown output keyword: <name>; expected work'`.
 The example stops without saving when a lookup fails. A non-zero process exit
 makes the host result unusable.
 
-For the synthetic fixture, original `payload` is `10 20 30 40`, the built image
+For the synthetic fixture, the original `customized-merge-map-1` input is `10 20 30 40`, the built image
 is `A0 A1 01 02 A4 A5`, and the complete expected result is
 `A0 A1 11 22 A4 A5`. The host must declare `writable` as
 `[{"addressSpace":"work","start":2,"end":4}]`. The test checks the whole image,
