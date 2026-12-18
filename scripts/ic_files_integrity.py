@@ -97,7 +97,11 @@ def _proof(checker, tree, file, binding, link, declaration):
                     'Customized Merge built-in has automatic CRC or non-logical output' + fail)
         return ['source'], []
     targets = [(r['space'], int(r['start'], 16), int(r['end'], 16)) for r in declaration['write-locations']]
-    if binding['ic-refs'] and set(binding['ic-refs']) <= metadata_checks.ICS_WITHOUT_V2:
+    without_v2 = bool(binding['ic-refs']) and set(binding['ic-refs']) <= metadata_checks.ICS_WITHOUT_V2
+    if without_v2 and plan['kind'] == 'ab-merge':
+        # No V2 profile exists. Prove the plan against the audited NT51950 512 KiB AB plan instead.
+        return ab_copies.audit_without_v2(checker, tree, layout, plan, declaration, targets, addressed, require, fail)
+    if without_v2:
         # No V2 profile exists, so only the copy proof without header locations applies.
         require(not targets, 'No same-route built-in profile' + fail)
         profile = {'experience': {'experienceId': 'standard-merge'}, 'processorStages': []}

@@ -6,7 +6,7 @@
     "tag": "v1.2.1",
     "tagObject": "2a638546a072910a9ae94e2686e9231b155c0c90"
   },
-  "ledgerSha256": "071d1a76c4888eb18eab4817c410816ed9db3346c76e83262295710c7a1f9321",
+  "ledgerSha256": "427717d8d043154eb4dc5685f84412d15c3147590b8aca8d7e0b65646b2a1ff5",
   "entries": [
     {
       "id": "RP-1.3.0-01",
@@ -67,7 +67,8 @@
       "routeIds": [
         "route-9-nt51928bt-14-standard-merge-13-selector-free-29-nt51928bt-standard-merge-256k",
         "route-9-nt51928bt-14-standard-merge-13-selector-free-29-nt51928bt-standard-merge-512k",
-        "route-9-nt51928bt-14-standard-merge-13-selector-free-30-nt51928bt-standard-merge-1024k"
+        "route-9-nt51928bt-14-standard-merge-13-selector-free-30-nt51928bt-standard-merge-1024k",
+        "route-9-nt51928bt-8-ab-merge-4-1-ic-23-nt51928bt-ab-merge-512k"
       ],
       "expected": null,
       "differences": null,

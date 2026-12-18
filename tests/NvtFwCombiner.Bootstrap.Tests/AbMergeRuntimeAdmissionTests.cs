@@ -25,7 +25,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     public void RuntimeCatalogContainsFunctionOpenProfiles()
     {
         Assert.Equal(
-            ["NT51919", "NT51929", "NT51932", "NT51950", "NT51951"],
+            ["NT51919", "NT51928BT", "NT51929", "NT51932", "NT51950", "NT51951"],
             BootstrapTestHost.Canonical.Projection.GetAbMergeProfileSummaries()
                 .Select(static profile => profile.IcId).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
         Assert.All(

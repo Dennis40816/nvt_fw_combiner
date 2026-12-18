@@ -106,9 +106,9 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
                                         if row["workflow"] == "customized-merge" else []),
                 "Request fact contract differs: " + identity)
         if row["ic"] in unfrozen:
-            # Only Standard Merge has checks that do not need V2 data.
-            require(row["workflow"] == "standard-merge" and "dynamic-publication" not in row,
-                    "An IC without V2 data supports Standard Merge only: " + identity)
+            # Only Standard Merge and AB Merge have checks that do not need V2 data.
+            require(row["workflow"] in ("standard-merge", "ab-merge") and "dynamic-publication" not in row,
+                    "An IC without V2 data supports Standard Merge and AB Merge only: " + identity)
             require(row["selections"] and profile_ids and not set(profile_ids) & set(profiles) and
                     all("static-trace" in profile for profile in row["profiles"]),
                     "An IC without V2 data needs its own traced profile and a selection: " + identity)

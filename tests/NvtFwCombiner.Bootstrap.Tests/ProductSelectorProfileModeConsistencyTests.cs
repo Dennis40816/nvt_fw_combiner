@@ -66,9 +66,15 @@ public sealed class ProductSelectorProfileModeConsistencyTests
     {
         _ = AuthorableCapabilities(snapshot, icId, ExperienceIds.AbMerge);
         IReadOnlyList<CapabilityTopologyChoice> choices = selector.GetAbMergeTopologyChoices(icId);
-        // The accepted AB contract has two NT51950 axes; other AB ICs are
-        // selector-free. Missing published choices must not pass vacuously.
-        string[] expectedTokens = icId == "NT51950" ? ["cascade", "single"] : [];
+        // The accepted AB contract has two NT51950 axes and one single-IC axis for
+        // NT51928BT; other AB ICs are selector-free. Missing published choices must
+        // not pass vacuously.
+        string[] expectedTokens = icId switch
+        {
+            "NT51950" => ["cascade", "single"],
+            "NT51928BT" => ["single"],
+            _ => [],
+        };
         Assert.Equal(expectedTokens,
             choices.Select(static choice => choice.Token).Order(StringComparer.Ordinal));
         foreach (CapabilityTopologyChoice choice in choices)

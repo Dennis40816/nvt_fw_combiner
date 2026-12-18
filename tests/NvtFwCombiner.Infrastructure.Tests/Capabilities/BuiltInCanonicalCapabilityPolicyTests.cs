@@ -29,7 +29,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
                     "nt51929-standard-merge-256k"));
 
         Assert.Equal("canonical-capability-policy", policy.CatalogId);
-        Assert.Equal("1.26.0", policy.CatalogVersion);
+        Assert.Equal("1.27.0", policy.CatalogVersion);
         Assert.Equal(
             BuiltInCanonicalCapabilityPolicy.ExpectedSha256,
             policy.SourceSha256);
@@ -38,7 +38,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
         Assert.Equal("selector-free", route.Identity.IcCountVariant);
         Assert.Equal("nt51929-standard-merge-256k", route.Identity.MapVariant);
         Assert.Equal(
-            "dedb11342ec080c71f3cc39980479fb6114459fdda808dd3520503ad1444afe7",
+            "6906c441ba4959e3746ee747b0fc7f45435b62a4d390ff6527f440afcac2c356",
             route.CapabilityFingerprint);
         Assert.Equal(CapabilityAuthoringAvailability.Available, route.Authoring.Value);
         Assert.Equal(CapabilityPublicationStatus.Supported, route.Publication.Value);
@@ -85,7 +85,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
                 route.Publication.Value == CapabilityPublicationStatus.Supported),
         ];
 
-        Assert.Equal(95, policy.Routes.Count);
+        Assert.Equal(96, policy.Routes.Count);
         Assert.Equal(62, formalRoutes.Length);
         Assert.All(formalRoutes, static route =>
         {
@@ -98,7 +98,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
                 route.Publication.Value);
         });
         Assert.Equal(
-            95,
+            96,
             policy.Routes.Count(static route =>
                 route.Authoring.Value == CapabilityAuthoringAvailability.Available));
         Assert.Equal(
@@ -122,7 +122,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
             .. policy.Routes.Where(static route =>
                 route.Publication.Value == CapabilityPublicationStatus.Candidate),
         ];
-        Assert.Equal(23, candidates.Length);
+        Assert.Equal(24, candidates.Length);
         Assert.All(formatCandidateIds, routeId =>
             Assert.Contains(candidates, route => route.Identity.RouteId == routeId));
         Assert.All(candidates, static route =>
@@ -147,7 +147,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
             policy.Routes.Count(static route =>
                 route.Evidence.Value == CapabilityEvidenceStatus.SyntheticOracle));
         Assert.Equal(
-            56,
+            57,
             policy.Routes.Count(static route =>
                 route.Evidence.Value == CapabilityEvidenceStatus.ContractOnly));
         string[] tpRoutesAwaitingIndependentExpectedOutput =

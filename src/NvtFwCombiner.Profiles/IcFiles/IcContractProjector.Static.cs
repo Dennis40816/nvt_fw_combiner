@@ -34,7 +34,7 @@ internal static partial class IcContractProjector
                 : new IcFileResult<IcPhysicalMapCompilationContext>.Success(new IcPhysicalMapCompilationContext(
                     identity, selection.Plan.Kind, facts.ImageMap.MapId, geometry, [], facts.TopologySelection,
                     topologyRequirement: facts.ImageMap.Applicability.TopologyRequirement,
-                    nvtEndFlagResolution: ResolveStaticNvtEndFlag(selection, facts),
+                    nvtEndFlagResolution: ResolveLayoutNvtEndFlag(selection, facts),
                     resolvedMetadataStructures: facts.ResolvedMetadataStructures,
                     displayName: facts.DisplayName, metadataMap: ExtendDeclaredMetadataMap(
                         selection, facts.ImageMap, identity.MemberId, metadataStructureIds),
@@ -47,7 +47,7 @@ internal static partial class IcContractProjector
     /// A declaration in the family map decides, and one that does not resolve stays refused. Without one, only a
     /// search area declared by the IC layout opens the Backup readers.
     /// </summary>
-    private static FirmwareNvtEndFlagResolution? ResolveStaticNvtEndFlag(
+    private static FirmwareNvtEndFlagResolution? ResolveLayoutNvtEndFlag(
         IcRuleSelection selection, FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap facts)
     {
         if (facts.NvtEndFlagResolution.Succeeded || FirmwareNvtEndFlag.IsDeclaredBy(facts.ImageMap))

@@ -99,3 +99,66 @@ def audit(checker, tree, profile, layout, plan, regions, addressed, require, fai
                     and source['target-region-instance'] == addend['targetRegionInstanceId'],
                     'AB relocation identity differs' + fail)
     return sources
+
+
+REFERENCE_AB_RULE = 'ab-merge.nt51950'
+REFERENCE_AB_FILE = 'ic/nt51950.yaml'
+REFERENCE_AB_LAYOUT = 'nt51950-ab-merge-512k-ab-merge-banks'
+REFERENCE_AB_PLAN = 'ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks'
+HEADER_OFFSETS = (0x100, 0x110, 0x130)
+
+
+def _shape(plan):
+    """Step order, kinds, ids, overlaps, conditions, encodings, relocation sources and extents; no addresses or processor names."""
+    rows = []
+    for phase in ['pre', 'steps', 'post']:
+        for step in plan[phase]:
+            row = {key: step[key] for key in ('kind', 'overlap', 'encoding', 'addend-source', 'when') if key in step}
+            if step['kind'] == 'integrity':
+                row['id'] = 'processor'
+            else:
+                row['id'] = step.get('id', step.get('to'))
+            if step['kind'] == 'initialize':
+                row['initial'] = {k: v for k, v in step['initial'].items() if k != 'length'}
+            for side in ('from', 'to'):
+                if side in step:
+                    row[side] = step[side]
+            rows.append((phase, row))
+    return rows
+
+
+def audit_without_v2(checker, tree, layout, plan, declaration, targets, addressed, require, fail):
+    """Prove an AB plan of an IC without V2 data against the audited NT51950 512 KiB AB plan.
+
+    The step order, kinds, overlaps, relocation source, workspaces and import regions must equal the reference.
+    Header locations must be exactly the three TP-only imports into the B bank TP code region.
+    Geometry is owned by the layout and checked by the compiler; no CRC algorithm is claimed."""
+    checker.check_bank_instances(layout, plan, layout['id'])
+    reference = next(p for p in tree.rules[REFERENCE_AB_RULE]['plans'] if p['id'] == REFERENCE_AB_PLAN)
+    # A broken reference reports its own diagnostic instead of a difference in this plan.
+    checker.check_bank_instances(tree.layout(REFERENCE_AB_FILE, REFERENCE_AB_LAYOUT), reference,
+                                 REFERENCE_AB_FILE + ':' + REFERENCE_AB_LAYOUT)
+    require(plan['kind'] == 'ab-merge' and plan['initial']['kind'] == 'blank'
+            and plan['initial']['input'] == 'dp-ab-input' and plan['initial']['root'] == 'ab-image'
+            and plan['uses-inputs'] == ['dp-ab-input', 'tp-a-input', 'tp-b-input']
+            and not plan['user-mappings'] and not plan['settings'] and not plan['post'],
+            'AB plan of an IC without V2 data differs from the audited plan' + fail)
+    expected = _shape(reference)
+    actual = _shape(plan)
+    require(actual == expected,
+            'AB steps of an IC without V2 data differ from the audited plan' + fail)
+    actual_regions = {r['id']: r for r in layout['regions']}
+    tp_code = actual_regions[next(b['tp-code-region'] for b in layout['banks'] if b['id'] == 'b-bank')]
+    tp_start = int(tp_code['start'], 16)
+    expected_targets = [('output-image', tp_start + offset, tp_start + offset + 4) for offset in HEADER_OFFSETS]
+    require(sorted(targets) == expected_targets,
+            'AB header locations are not the three B TP code header words' + fail)
+    imports = [addressed(s['to'], actual_regions) for s in plan['steps'] if s.get('id', '').startswith('import-postbuild-b-')]
+    require(sorted(imports) == expected_targets, 'AB imports differ from the header locations' + fail)
+    runs = [s['run'] for s in plan['steps'] if s['kind'] == 'integrity']
+    require(len(runs) == 1, 'AB plan must run exactly one processor' + fail)
+    writes = [addressed(r, actual_regions) for r in tree.invocations[runs[0]]['may-write']]
+    require(len(writes) == 3 and all(w[0] == 'ab-combiner-work' for w in writes),
+            'AB processor may write outside the three header words' + fail)
+    stage = next(i['id'] for i in layout['integrity'] if i.get('run') == runs[0])
+    return ['dp-ab-input', 'tp-a-input', 'tp-b-input'], [stage]

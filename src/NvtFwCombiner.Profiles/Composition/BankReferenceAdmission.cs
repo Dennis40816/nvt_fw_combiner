@@ -8,6 +8,7 @@ namespace NvtFwCombiner.Profiles.Composition;
 
 internal static class BankReferenceAdmission
 {
+    internal const long PartialTpStart = 0xA000;
     internal const long PartialIlmAddress = 0xA100;
     internal const long PartialDlmAddress = 0xA110;
     internal const long PartialHeaderCrc = 0xA130;

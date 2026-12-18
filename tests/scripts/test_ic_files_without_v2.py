@@ -83,7 +83,7 @@ def test_listed_ic_must_declare_a_route(sources, listed):
 @pytest.mark.parametrize("change,message", [
     (lambda row: row.update(workflow="general-merge", **{"request-facts": ["setting.requested-output-length"]}),
      "differ from canonical policy"),
-    (lambda row: row.update({"dynamic-publication": {}}), "supports Standard Merge only"),
+    (lambda row: row.update({"dynamic-publication": {}}), "supports Standard Merge and AB Merge only"),
     (lambda row: row["profiles"][0].update({"profile-id": "nt51950-standard-merge-dp-perspective"}), "needs its own traced profile"),
     (lambda row: row["profiles"][0].pop("static-trace"), "needs its own traced profile"),
     (lambda row: row.update(selections=[]), "needs its own traced profile"),
@@ -97,10 +97,10 @@ def test_listed_ic_route_keeps_the_shared_checks(sources, listed, change, messag
         admit(sources, documents, policy)
 
 
-def test_listed_ic_is_limited_to_standard_merge(sources, listed):
+def test_listed_ic_is_limited_to_standard_and_ab_merge(sources, listed):
     documents, row, policy = synthetic(sources)
-    row["workflow"] = policy[-1]["workflowId"] = "ab-merge"
-    with pytest.raises(ValueError, match="supports Standard Merge only"):
+    row["workflow"] = policy[-1]["workflowId"] = "ctrlram-replace"
+    with pytest.raises(ValueError, match="supports Standard Merge and AB Merge only"):
         admit(sources, documents, policy)
 
 

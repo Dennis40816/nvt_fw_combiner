@@ -150,7 +150,7 @@ public sealed partial class RepositoryBoundaryTests
 
         Assert.Equal(12, standardMergeIcIds.Length);
         Assert.Equal(standardMergeIcIds.Length, standardMergeIcIds.Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(["NT51919", "NT51929", "NT51932", "NT51950", "NT51951"], abMergeIcIds);
+        Assert.Equal(["NT51919", "NT51928BT", "NT51929", "NT51932", "NT51950", "NT51951"], abMergeIcIds);
         Assert.Contains("## Update rule", reference, StringComparison.Ordinal);
         Assert.Contains("IcBuiltInFirmwareSource.cs", reference, StringComparison.Ordinal);
         Assert.Contains("IcRuleCompiler.cs", reference, StringComparison.Ordinal);

@@ -18,16 +18,16 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     // 2026-12-14: merged with 1.3.0 #902 (INX vendor options). Values measured on the merged tree.
     // 2026-12-18: three NT51928BT Standard Merge candidate routes join the catalog.
     // 2026-12-18: the NT51951 256 KiB Standard Merge route leaves the catalog (item 92).
-    private const string IcPinnedSha256 = "c221048bd087ea6c172aa485f2a8850f3e0162deec1913b02322b35ea82acf3d";
-    private const int IcPinnedLength = 692_261;
+    private const string IcPinnedSha256 = "1fa72e3a7326e78cd4e9680930a55377d47fef2c2631f82496ae1c52b2e4afbd";
+    private const int IcPinnedLength = 696_102;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 342, "1d82d7f885108417d5edb62f6d15deaa7a5c2c41ca16c7d29fde746e74333fde"),
-        ("static-routes", 266_622, "950b7ec45a873967901973b0b04557ca06fadb5c3d39ea38c22ced3996db9f1d"),
-        ("dynamic-routes", 294_143, "20b59a0b45e99d0136ab23414bfc9c68b8d14f260d313fe45b974770a6b2fc4f"),
-        ("full-image-plans", 98_403, "13a962944b735b90f5c0718352054d91e9c0e236a0891a26c5bdfb125c9e54f8"),
-        ("disclosure", 21_012, "11864d05c820295ea0e9c8de287d0ad404bfac51519604c7a9e0f089017afe0c"),
-        ("selector", 11_715, "f017a7f3650da57421042e662dbbd3d90a141fd8fb73767a67761c4f64bc48c5"),
+        ("catalog", 342, "79e1ae1b6d5afb3c1ed863cd0496e7c9ba8f362d90cc1ec66a5fad491beb5300"),
+        ("static-routes", 266_622, "2de545746777a3405703d2da6a608c46fd17dc6f41fa00e503893437820de122"),
+        ("dynamic-routes", 296_708, "e031c5e0ea43b052ae0697c4026b06a3794c3a196dd2819ef7a4ebf91a2c1fd0"),
+        ("full-image-plans", 98_403, "56e5937cadb249368df4fd1dc1a89d11c2ee8589cb031ff8ab8a27e5c7c6a345"),
+        ("disclosure", 21_779, "4f72e5a7f5a0d43c4037f8176b3d3c855b07992a4a4bec9ad5e4a929bb4ab3ea"),
+        ("selector", 12_224, "c996e8654126588ec3db445414a4499adcf46c049bb38a0407a139759df4b813"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),
     ];
 

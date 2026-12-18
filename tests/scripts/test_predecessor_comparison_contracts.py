@@ -406,10 +406,10 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         self.assertEqual(1, len(retired))
         self.assertTrue(retired.isdisjoint(route["routeId"] for route in self.policy["routes"]))
         self.assertEqual(retired | {SUPERSEDED_DEBT_ROUTE}, debt - self.universe)
-        self.assertEqual(85, len(self.universe))
+        self.assertEqual(86, len(self.universe))
         self.assertEqual(37, len(covered))
         self.assertEqual(25, len(debt & self.universe))
-        self.assertEqual(23, len(accepted))
+        self.assertEqual(24, len(accepted))
         self.assertEqual(set(), pending)
         self.assertEqual({DECLARED_RELEASE}, {row["approvedInVersion"] for row in self.ledger["acceptedGaps"]})
         self.assertEqual([], validation.accepted_gap_scope_failures(self.ledger, DECLARED_RELEASE))
@@ -524,7 +524,7 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         unapproved = copy.deepcopy(self.ledger)
         unapproved["pendingAcceptedGaps"]["routeIds"] = [row["routeId"] for row in unapproved["acceptedGaps"]]
         unapproved["acceptedGaps"] = []
-        self.assertEqual(23, len(validation.report_of_record_blockers(unapproved)))
+        self.assertEqual(24, len(validation.report_of_record_blockers(unapproved)))
 
 
 if __name__ == "__main__":

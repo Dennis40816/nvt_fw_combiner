@@ -651,7 +651,8 @@ def test_shipped_family_contracts(checker, envelopes, fault, message):
         series = next(x for s in structures for x in s.get("tpFlashHeader", {}).get("fieldSeries", []))
         series["members"][0]["index"] += 100
     elif fault == "template":
-        next(i for f in families for r in f["regionSets"] for i in r.get("regionInstances", []))["resolvedRegionIds"].pop()
+        next(i for f in families for r in f["regionSets"] for i in r.get("regionInstances", [])
+             if len(i["resolvedRegionIds"]) > 1)["resolvedRegionIds"].pop()
     elif fault == "space":
         ab["imageMaps"][0]["addressSpaceId"] = "wrong-space"
     elif fault == "endflag":
@@ -1005,13 +1006,13 @@ def test_repository_ic_files_pass_both_engines_without_writes(
     before = snapshot(IC_FILES)
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "80 documents / 6 document types" in result.stdout
-    assert "120 rule/layout pairs" in result.stdout
+    assert "82 documents / 6 document types" in result.stdout
+    assert "121 rule/layout pairs" in result.stdout
     assert "92 canonical routeId values once; 23 exact expected IDs" in result.stdout
     assert "PASS built-in processor stages: 77 bindings; 95 rule/layout pairs" in result.stdout
     assert "PASS built-in stage coverage: 50 distinct invocations / 31 stage IDs" in result.stdout
-    assert "NOT COMPARED (no same-id built-in profile): 21 bindings" in result.stdout
-    assert result.stdout.count("  NOT COMPARED:") == 21
+    assert "NOT COMPARED (no same-id built-in profile): 22 bindings" in result.stdout
+    assert result.stdout.count("  NOT COMPARED:") == 22
     assert "PASS negative controls:" in result.stdout
     engine = (
         "jsonschema Draft 2020-12"

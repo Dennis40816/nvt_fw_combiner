@@ -1,0 +1,141 @@
+schema-version: 1
+routes:
+  -
+    route-id: "route-9-nt51928bt-8-ab-merge-4-1-ic-23-nt51928bt-ab-merge-512k"
+    ic: "NT51928BT"
+    workflow: "ab-merge"
+    ic-count-variant: "1-ic"
+    map-variant: "nt51928bt-ab-merge-512k"
+    request-facts: []
+    discriminator-facts: []
+    profiles:
+      -
+        profile-id: "nt51928bt-ab-merge"
+        profile-version: "0.1.0"
+        promotion:
+          stage: "executable-candidate"
+          blockers:
+            -
+              blocker-id: "nt51928bt-ab-merge-golden"
+              kind: "golden"
+              reason: "No firmware sample or Golden output exists for NT51928BT AB Merge."
+              evidence-refs: ["owner-decision-2026-12-15-nt51928bt-standard-merge-unverified", "nt51928bt-owner-flash-map-20261215"]
+            -
+              blocker-id: "nt51928bt-ab-merge-review"
+              kind: "human-review"
+              reason: "Firmware owner approval of the NT51928BT AB ranges and the TP-only Combiner imports is pending."
+              evidence-refs: ["owner-decision-2026-12-15-nt51928bt-standard-merge-unverified", "nt51928bt-owner-flash-map-20261215"]
+        evidence-refs: ["owner-decision-2026-12-15-nt51928bt-standard-merge-unverified", "nt51928bt-owner-flash-map-20261215"]
+        source-envelope-scope: "none"
+        ab:
+          fully-symmetric: false
+        metadata-plan:
+          -
+            binding-id: "tp-a-primary-firmware-config-inspection"
+            map-source:
+              family: "nt51928bt-ab-merge"
+              version: "0.1.0"
+              content-hash: "9a7599d952df5849dcee2d4df0c97b12d732c5afc333387db9d886f596985db3"
+              map: "nt51928bt-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "observed-ic-count"
+            evidence-refs: []
+            space-id: "tp-a-input"
+            structure-id: "tp-a-primary-firmware-config"
+            purposes: ["validation", "display", "version"]
+          -
+            binding-id: "tp-b-primary-firmware-config-inspection"
+            map-source:
+              family: "nt51928bt-ab-merge"
+              version: "0.1.0"
+              content-hash: "9a7599d952df5849dcee2d4df0c97b12d732c5afc333387db9d886f596985db3"
+              map: "nt51928bt-ab-merge-512k"
+            target-references:
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version"
+              -
+                target-kind: "field"
+                target-id: "tp-firmware-version-complement"
+              -
+                target-kind: "field"
+                target-id: "observed-ic-count"
+            evidence-refs: []
+            space-id: "tp-b-input"
+            structure-id: "tp-b-primary-firmware-config"
+            purposes: ["validation", "display", "version"]
+        static-trace:
+          operations:
+            -
+              operation-id: "copy-dp-ab-image"
+              sequence: 100
+              reason: "Seed the complete exact-capacity DP AB image."
+            -
+              operation-id: "overlay-tpa-into-output"
+              sequence: 200
+              reason: "Copy the address-aligned immutable TPA section directly into its named output placement."
+            -
+              operation-id: "relocate-tpb-diff-for-b-bank"
+              sequence: 300
+              reason: "Relocate only the cloned TPB DIFF address by the resolved A-to-B placement delta."
+            -
+              operation-id: "overlay-tpb-into-output"
+              sequence: 400
+              reason: "Copy the relocated TPB native section into its named B placement."
+            -
+              operation-id: "copy-a-bank-to-combiner-work"
+              sequence: 500
+              reason: "Materialize the completed A output bank in the private Combiner transport image."
+            -
+              operation-id: "copy-b-bank-to-combiner-work"
+              sequence: 600
+              reason: "Materialize the completed B output bank in the private Combiner transport image."
+            -
+              operation-id: "run-nt51928bt-ab-combiner"
+              sequence: 700
+              reason: "Run the audited legacy TP-only postbuild against private staged A/B artifacts."
+            -
+              operation-id: "import-postbuild-b-ilm"
+              sequence: 800
+              reason: "Import only the verified TPB ILM postbuild field."
+            -
+              operation-id: "import-postbuild-b-dlm"
+              sequence: 810
+              reason: "Import only the verified TPB DLM postbuild field."
+            -
+              operation-id: "import-postbuild-b-crc"
+              sequence: 820
+              reason: "Import only the verified TPB CRC postbuild field."
+          validations: []
+    selections:
+      -
+        file: "ic/nt51928bt.yaml"
+        binding: "nt51928bt-ab-merge@nt51928bt-ab-merge-512k"
+        layout: "nt51928bt-ab-merge-512k-ab-merge-banks"
+        rule: "ab-merge.nt51928bt"
+        plan: "ab-merge-for-nt51928bt-ab-merge-512k-ab-merge-banks"
+        facts:
+          ic-count: 1
+          tp-a-input: "present"
+          tp-b-input: "present"
+        v2-plan-fingerprint: "c63d2c7758ec23a1bbaab46a197c62c320f7fada0115303782909fc4827425df"
+      -
+        file: "ic/nt51928bt.yaml"
+        binding: "nt51928bt-ab-merge@nt51928bt-ab-merge-512k"
+        layout: "nt51928bt-ab-merge-512k-ab-merge-banks"
+        rule: "ab-merge.nt51928bt"
+        plan: "ab-merge-for-nt51928bt-ab-merge-512k-ab-merge-banks"
+        facts:
+          ic-count: 1
+          dp-ab-input: "present"
+          tp-a-input: "present"
+          tp-b-input: "present"
+        v2-plan-fingerprint: "c02b93ad07f71b0baf8b2f6df72fc27adc7068097b78d76a43d06fc478fe2a40"

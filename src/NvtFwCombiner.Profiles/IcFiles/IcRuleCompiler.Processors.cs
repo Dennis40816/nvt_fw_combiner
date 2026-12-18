@@ -226,8 +226,12 @@ internal static partial class IcRuleCompiler
 
     private static void AdmitManifestGeometry(IcRuleSelection selection, IcExternalInvocation declaration, long delta)
     {
+        // The AB build tool reads each TP header at BankReferenceAdmission.PartialTpStart of its artifact. A layout whose TP
+        // code starts `strip` bytes later stages every bank without its first `strip` bytes, so the header lands there again.
+        long strip = StagedBankStrip(selection);
         IcAddressedRange stage = IcRuleRanges.Resolve(selection.Layout, declaration.Stage);
-        RequireManifest(selection, stage.Space == "ab-combiner-work" && stage.Range == new ByteRange(0, checked(2 * delta)), "manifest.stage");
+        RequireManifest(selection, stage.Space == "ab-combiner-work" &&
+            stage.Range == new ByteRange(0, checked((2 * delta) - strip)), "manifest.stage");
         RequireManifest(selection, selection.Layout.Banks.Length == 2 && selection.Layout.Banks.Any(static bank => bank.Id == "a-bank" && bank.Start == 0) &&
             selection.Layout.Banks.Any(bank => bank.Id == "b-bank" && bank.Start == delta) &&
             selection.Layout.Regions.TryGetValue("a-bank", out IcRegion? a) && a.Origin == "map" &&
@@ -245,8 +249,20 @@ internal static partial class IcRuleCompiler
             IcToolArtifact artifact = declaration.Artifacts[index];
             RequireManifest(selection, artifact.Id == (index == 0 ? "a-bank" : "b-bank") && artifact.Basename is null &&
                 IcRuleRanges.Resolve(selection.Layout, artifact.From) == new IcAddressedRange(
-                    CompositionAddressSpaceIds.OutputImage, new ByteRange(checked(index * delta), delta)), "manifest.artifacts");
+                    CompositionAddressSpaceIds.OutputImage,
+                    new ByteRange(checked((index * delta) + strip), checked(delta - strip))), "manifest.artifacts");
         }
+    }
+
+    // Closed native compatibility geometry: the Combiner header sits at BankReferenceAdmission.PartialTpStart.
+    private static long StagedBankStrip(IcRuleSelection selection)
+    {
+        long strip = selection.Layout.Banks.FirstOrDefault(static bank => bank.Id == "a-bank")?.TpCodeRegion is { } code &&
+            selection.Layout.Regions.TryGetValue(code, out IcRegion? region)
+            ? region.Range.Start - BankReferenceAdmission.PartialTpStart
+            : -1;
+        RequireManifest(selection, strip >= 0, "manifest.banks");
+        return strip;
     }
 
     private static void RequireManifest(IcRuleSelection selection, bool condition, string subject)

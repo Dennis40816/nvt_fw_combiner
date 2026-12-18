@@ -94,15 +94,20 @@ public sealed class Nt51928BtStandardMergeTests
         Assert.Equal(0xFF, result.OutputBytes.Span[offset]);
     }
 
-    /// <summary>Every route is an unverified candidate and no other NT51928BT workflow is published.</summary>
+    /// <summary>Every Standard Merge route is an unverified candidate and no CtrlRAM workflow is published.</summary>
     [Fact]
     public void OnlyTheStandardMergeCandidateIsPublished()
     {
         CanonicalCapabilityCatalogSnapshot snapshot = BootstrapTestHost.Canonical.Catalog.GetCurrentSnapshot();
 
-        ResolvedCapability[] routes = [.. snapshot.Capabilities.Where(static candidate => candidate.Identity.IcId == Ic)];
+        ResolvedCapability[] routes =
+        [
+            .. snapshot.Capabilities.Where(static candidate => candidate.Identity.IcId == Ic
+                && candidate.Identity.WorkflowId == ExperienceIds.StandardMerge),
+        ];
         Assert.Equal(3, routes.Length);
-        Assert.DoesNotContain(snapshot.DynamicRoutes, static candidate => candidate.Identity.IcId == Ic);
+        Assert.DoesNotContain(snapshot.DynamicRoutes, static candidate => candidate.Identity.IcId == Ic
+            && candidate.Identity.WorkflowId != ExperienceIds.AbMerge);
         Assert.All(routes, static route =>
         {
             Assert.Equal(ExperienceIds.StandardMerge, route.Identity.WorkflowId);

@@ -1160,6 +1160,17 @@
         "date": "2026-12-18"
       },
       "declarationEntryId": "RP-1.3.0-03"
+    },
+    {
+      "routeId": "route-9-nt51928bt-8-ab-merge-4-1-ic-23-nt51928bt-ab-merge-512k",
+      "approvedInVersion": "1.3.0",
+      "reason": "No earlier release can run this route: v1.2.1 and the v0.9.16 reference build have no route for this IC, so no scenario compares it with the baseline. The owner accepts the gap for this release only.",
+      "approval": {
+        "boardDecision": "1.3.0 board decision 351",
+        "role": "firmware-owner",
+        "date": "2026-12-18"
+      },
+      "declarationEntryId": "RP-1.3.0-03"
     }
   ],
   "pendingAcceptedGaps": {

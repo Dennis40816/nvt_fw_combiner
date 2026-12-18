@@ -79,7 +79,7 @@ internal static partial class IcContractProjector
                 context = new IcPhysicalMapCompilationContext(identity, selection.Plan.Kind, mapId,
                     geometry, original.Banks, physicalFacts?.TopologySelection ?? topology, compiled.SourceEnvelope, conditional, writeViews,
                     topologyRequirement: physicalFacts?.ImageMap.Applicability.TopologyRequirement ?? original.TopologyRequirement,
-                    nvtEndFlagResolution: physicalFacts?.NvtEndFlagResolution,
+                    nvtEndFlagResolution: physicalFacts is null ? null : ResolveLayoutNvtEndFlag(selection, physicalFacts),
                     resolvedMetadataStructures: physicalFacts?.ResolvedMetadataStructures,
                     displayName: physicalFacts?.DisplayName, metadataMap: physicalFacts is null ? null : ExtendDeclaredMetadataMap(
                         selection, physicalFacts.ImageMap, identity.MemberId,

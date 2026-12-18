@@ -9,7 +9,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Protects fixed optional-input state and exact publication fingerprints.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    /// <summary>Gets all seven AB Merge Dummy DP and optional LDC states.</summary>
+    /// <summary>Gets all eight AB Merge Dummy DP and optional LDC states.</summary>
     public static TheoryData<string, int> OptionalInputSelections()
     {
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
@@ -25,7 +25,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 }
             }
         }
-        Assert.Equal(7, rows.Count);
+        Assert.Equal(8, rows.Count);
         return rows;
     }
     /// <summary>Runs optional-input admission through the shared fixture.</summary>

@@ -622,6 +622,417 @@ layouts:
       -
         id: "vendor-footer"
         run: "vendor-footer-for-nt51951-ab-desay-1024k"
+  -
+    id: "nt51928bt-ab-merge-512k-ab-merge-banks"
+    size: "0x80000"
+    banks:
+      -
+        id: "a-bank"
+        start: "0x0"
+        region-instance: "a-tp-placement"
+        tp-code-region: "a-tp-code"
+      -
+        id: "b-bank"
+        start: "0x40000"
+        region-instance: "b-tp-placement"
+        tp-code-region: "b-tp-code"
+    regions:
+      -
+        id: "ab-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-bank"
+        space: "flash"
+        start: "0x0"
+        end: "0x40000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-bank"
+        space: "flash"
+        start: "0x40000"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-before-tp"
+        space: "flash"
+        start: "0x0"
+        end: "0xD000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-tp-code"
+        space: "flash"
+        start: "0xD000"
+        end: "0x3F000"
+        kind: "code"
+        owner: "tp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-dp-after-tp"
+        space: "flash"
+        start: "0x3F000"
+        end: "0x40000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-before-tp"
+        space: "flash"
+        start: "0x40000"
+        end: "0x4D000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-tp-code"
+        space: "flash"
+        start: "0x4D000"
+        end: "0x7F000"
+        kind: "code"
+        owner: "tp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "b-dp-after-tp"
+        space: "flash"
+        start: "0x7F000"
+        end: "0x80000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "slice-steps-overlay-tpa-into-output-from-tp-a-input"
+        space: "tp-a-input"
+        start: "0xD000"
+        end: "0x3F000"
+        origin: "operation"
+      -
+        id: "slice-steps-overlay-tpa-into-output-to-output-image"
+        space: "output-image"
+        start: "0xD000"
+        end: "0x3F000"
+        origin: "operation"
+      -
+        id: "slice-steps-relocate-tpb-diff-for-b-bank-from-tp-b-work"
+        space: "tp-b-work"
+        start: "0xD120"
+        end: "0xD124"
+        origin: "operation"
+      -
+        id: "slice-steps-relocate-tpb-diff-for-b-bank-to-tp-b-work"
+        space: "tp-b-work"
+        start: "0xD120"
+        end: "0xD124"
+        origin: "operation"
+      -
+        id: "slice-steps-overlay-tpb-into-output-from-tp-b-work"
+        space: "tp-b-work"
+        start: "0xD000"
+        end: "0x3F000"
+        origin: "operation"
+      -
+        id: "slice-steps-overlay-tpb-into-output-to-output-image"
+        space: "output-image"
+        start: "0x4D000"
+        end: "0x7F000"
+        origin: "operation"
+      -
+        id: "slice-steps-copy-a-bank-to-combiner-work-from-output-image"
+        space: "output-image"
+        start: "0x3000"
+        end: "0x40000"
+        origin: "operation"
+      -
+        id: "slice-steps-copy-a-bank-to-combiner-work-to-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x0"
+        end: "0x3D000"
+        origin: "operation"
+      -
+        id: "slice-steps-copy-b-bank-to-combiner-work-from-output-image"
+        space: "output-image"
+        start: "0x43000"
+        end: "0x80000"
+        origin: "operation"
+      -
+        id: "slice-steps-copy-b-bank-to-combiner-work-to-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x40000"
+        end: "0x7D000"
+        origin: "operation"
+      -
+        id: "slice-steps-import-postbuild-b-ilm-from-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x4A100"
+        end: "0x4A104"
+        origin: "operation"
+      -
+        id: "slice-steps-import-postbuild-b-ilm-to-output-image"
+        space: "output-image"
+        start: "0x4D100"
+        end: "0x4D104"
+        origin: "operation"
+      -
+        id: "slice-steps-import-postbuild-b-dlm-from-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x4A110"
+        end: "0x4A114"
+        origin: "operation"
+      -
+        id: "slice-steps-import-postbuild-b-dlm-to-output-image"
+        space: "output-image"
+        start: "0x4D110"
+        end: "0x4D114"
+        origin: "operation"
+      -
+        id: "slice-steps-import-postbuild-b-crc-from-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x4A130"
+        end: "0x4A134"
+        origin: "operation"
+      -
+        id: "slice-steps-import-postbuild-b-crc-to-output-image"
+        space: "output-image"
+        start: "0x4D130"
+        end: "0x4D134"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51928bt-ab-combiner-stage-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x0"
+        end: "0x7D000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51928bt-ab-combiner-may-read-ab-image-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x0"
+        end: "0x7D000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51928bt-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x4A100"
+        end: "0x4A104"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51928bt-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x4A110"
+        end: "0x4A114"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51928bt-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x4A130"
+        end: "0x4A134"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51928bt-ab-combiner-artifacts-a-bank-from-output-image"
+        space: "output-image"
+        start: "0x3000"
+        end: "0x40000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51928bt-ab-combiner-artifacts-b-bank-from-output-image"
+        space: "output-image"
+        start: "0x43000"
+        end: "0x80000"
+        origin: "operation"
+    fields:
+      -
+        id: "version-info"
+        definition: "field-version-info-empty"
+        at:
+          kind: "group"
+          locations: []
+        required: false
+      -
+        id: "tp-a-primary-firmware-config"
+        definition: "firmware-config-general-parameters"
+        at:
+          space: "tp-a-input"
+          start: "0x25200"
+          end: "0x25229"
+          within: "a-tp-code"
+        required: false
+        bindings:
+          -
+            id: "tp-a-primary-firmware-config-inspection"
+            input: "tp-a-input"
+            targets:
+              -
+                field: "tp-firmware-version"
+              -
+                field: "tp-firmware-version-complement"
+              -
+                field: "observed-ic-count"
+            uses: ["validation", "display", "version"]
+      -
+        id: "tp-b-primary-firmware-config"
+        definition: "firmware-config-general-parameters"
+        at:
+          space: "tp-b-input"
+          start: "0x25200"
+          end: "0x25229"
+          within: "a-tp-code"
+        required: false
+        bindings:
+          -
+            id: "tp-b-primary-firmware-config-inspection"
+            input: "tp-b-input"
+            targets:
+              -
+                field: "tp-firmware-version"
+              -
+                field: "tp-firmware-version-complement"
+              -
+                field: "observed-ic-count"
+            uses: ["validation", "display", "version"]
+      -
+        id: "tp-a-fwconfig-backup"
+        definition: "firmware-config-general-parameters"
+        at:
+          kind: "marker"
+          space: "tp-a-input"
+          search:
+            space: "tp-a-input"
+            start: "0xD000"
+            end: "0x3F000"
+          bytes: "004e5654"
+          offset: -4092
+          length: "0x29"
+          within: "a-tp-code"
+          match: "unique"
+        required: false
+        bindings:
+          -
+            id: "tp-a-fwconfig-backup-inspection"
+            input: "tp-a-input"
+            targets:
+              -
+                field: "observed-ic-count"
+            uses: ["validation"]
+      -
+        id: "tp-b-fwconfig-backup"
+        definition: "firmware-config-general-parameters"
+        at:
+          kind: "marker"
+          space: "tp-b-input"
+          search:
+            space: "tp-b-input"
+            start: "0xD000"
+            end: "0x3F000"
+          bytes: "004e5654"
+          offset: -4092
+          length: "0x29"
+          within: "a-tp-code"
+          match: "unique"
+        required: false
+        bindings:
+          -
+            id: "tp-b-fwconfig-backup-inspection"
+            input: "tp-b-input"
+            targets:
+              -
+                field: "observed-ic-count"
+            uses: ["validation"]
+    inputs:
+      -
+        id: "dp-ab-input"
+        kind: "dp-ab"
+        required: false
+        sizes: ["0x80000"]
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 0
+          max: 1
+      -
+        id: "tp-a-input"
+        kind: "tp-a"
+        required: true
+        min-length: "0x3F000"
+        too-short: "reject"
+        too-long: "coverage-warning"
+        count:
+          min: 1
+          max: 1
+      -
+        id: "tp-b-input"
+        kind: "tp-b"
+        required: true
+        min-length: "0x3F000"
+        too-short: "reject"
+        too-long: "coverage-warning"
+        count:
+          min: 1
+          max: 1
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51928bt-ab-combiner"
+        run: "nt51928bt-ab-combiner-for-nt51928bt-ab-merge-512k-ab-merge-banks"
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Locations declared by the NT51928BT AB Merge views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+        write-locations:
+          -
+            space: "output-image"
+            start: "0x4D100"
+            end: "0x4D104"
+          -
+            space: "output-image"
+            start: "0x4D110"
+            end: "0x4D114"
+          -
+            space: "output-image"
+            start: "0x4D130"
+            end: "0x4D134"
+    extents:
+      -
+        id: "tp-b-work-length"
+        length: "0x3F000"
+      -
+        id: "ab-combiner-work-length"
+        length: "0x7D000"
+    additional-deliveries: ["ab-a-flashcode"]
 rules:
   -
     id: "nt51928bt-standard-merge@nt51928bt-standard-merge-256k"
@@ -707,6 +1118,50 @@ rules:
             processor-stages: []
             write-locations: []
     contract: "nt51928bt-standard-merge"
+  -
+    id: "nt51928bt-ab-merge@nt51928bt-ab-merge-512k"
+    ic-refs: ["NT51928BT"]
+    rule: "ab-merge.nt51928bt"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 1
+              -
+                fact: "tp-a-input"
+                kind: "present"
+            use: "nt51928bt-ab-merge-512k-ab-merge-banks"
+    plan-bindings:
+      -
+        layout: "nt51928bt-ab-merge-512k-ab-merge-banks"
+        plan: "ab-merge-for-nt51928bt-ab-merge-512k-ab-merge-banks"
+        naming-ref: "nt51928bt-ab-merge"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51928bt-ab-merge: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
+            processor-stages: ["nt51928bt-ab-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x4D100"
+                end: "0x4D104"
+              -
+                space: "output-image"
+                start: "0x4D110"
+                end: "0x4D114"
+              -
+                space: "output-image"
+                start: "0x4D130"
+                end: "0x4D134"
+    contract: "nt51928bt-ab-merge"
 metadata-families:
   -
     source-path: "nt51928bt-standard-merge-candidate/families/nt51928bt-standard-merge.json"
@@ -715,6 +1170,13 @@ metadata-families:
     disclosure-provider: false
     configuration-provider: false
     document-json: "{\"schemaVersion\":\"1.1\",\"familyId\":\"nt51928bt-standard-merge\",\"familyVersion\":\"0.1.0\",\"members\":[{\"memberId\":\"NT51928BT\",\"displayName\":\"NT51928 BT/JT\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"nt51928bt-standard-merge-flash\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"dp-container\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"unmapped-prefix\",\"parentRegionId\":\"dp-container\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":0,\"length\":53248},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"tp-overlay\",\"parentRegionId\":\"dp-container\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":53248,\"length\":204800},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"fw-header\",\"parentRegionId\":\"tp-overlay\",\"owner\":\"tp\",\"kind\":\"header\",\"range\":{\"start\":53248,\"length\":512},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"tp-body\",\"parentRegionId\":\"tp-overlay\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":53760,\"length\":204288},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"mp-test-record\",\"parentRegionId\":\"dp-container\",\"owner\":\"system\",\"kind\":\"data\",\"range\":{\"start\":258048,\"length\":4096},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]},{\"regionSetId\":\"nt51928bt-standard-merge-flash-512k\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"dp-container\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":524288},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"unmapped-prefix\",\"parentRegionId\":\"dp-container\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":0,\"length\":53248},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"tp-overlay\",\"parentRegionId\":\"dp-container\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":53248,\"length\":204800},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"fw-header\",\"parentRegionId\":\"tp-overlay\",\"owner\":\"tp\",\"kind\":\"header\",\"range\":{\"start\":53248,\"length\":512},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"tp-body\",\"parentRegionId\":\"tp-overlay\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":53760,\"length\":204288},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"mp-test-record\",\"parentRegionId\":\"dp-container\",\"owner\":\"system\",\"kind\":\"data\",\"range\":{\"start\":258048,\"length\":4096},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"unmapped-suffix\",\"parentRegionId\":\"dp-container\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":262144,\"length\":262144},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]},{\"regionSetId\":\"nt51928bt-standard-merge-flash-1024k\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"dp-container\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":1048576},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"unmapped-prefix\",\"parentRegionId\":\"dp-container\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":0,\"length\":53248},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"tp-overlay\",\"parentRegionId\":\"dp-container\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":53248,\"length\":204800},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"fw-header\",\"parentRegionId\":\"tp-overlay\",\"owner\":\"tp\",\"kind\":\"header\",\"range\":{\"start\":53248,\"length\":512},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"tp-body\",\"parentRegionId\":\"tp-overlay\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":53760,\"length\":204288},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"mp-test-record\",\"parentRegionId\":\"dp-container\",\"owner\":\"system\",\"kind\":\"data\",\"range\":{\"start\":258048,\"length\":4096},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"unmapped-suffix\",\"parentRegionId\":\"dp-container\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":262144,\"length\":786432},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]}],\"metadataSets\":[{\"metadataSetId\":\"firmware-config-general-parameters-metadata\",\"structures\":[{\"structureId\":\"firmware-config-general-parameters\",\"artifactBindingId\":\"tp-input\",\"definitionReference\":{\"familyId\":\"nt51917-nt51927-nt51928-canonical-container\",\"familyVersion\":\"1.4.1\",\"familyContentHash\":\"cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2\",\"structureId\":\"firmware-config-general-parameters\"},\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":152064,\"length\":41},\"allowedResultRegionId\":\"tp-overlay\"}}],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]}],\"imageMaps\":[{\"mapId\":\"nt51928bt-standard-merge-256k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51928BT\"],\"modeIds\":[\"standard-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51928bt-standard-merge-flash\"],\"metadataSetIds\":[\"firmware-config-general-parameters-metadata\"],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]},{\"mapId\":\"nt51928bt-standard-merge-512k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51928BT\"],\"modeIds\":[\"standard-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51928bt-standard-merge-flash-512k\"],\"metadataSetIds\":[\"firmware-config-general-parameters-metadata\"],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]},{\"mapId\":\"nt51928bt-standard-merge-1024k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51928BT\"],\"modeIds\":[\"standard-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":1048576},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51928bt-standard-merge-flash-1024k\"],\"metadataSetIds\":[\"firmware-config-general-parameters-metadata\"],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]}],\"factAliases\":[],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]}"
+  -
+    source-path: "nt51928bt-ab-merge/families/nt51928bt-ab-merge.json"
+    source-content-hash: "9a7599d952df5849dcee2d4df0c97b12d732c5afc333387db9d886f596985db3"
+    metadata-provider: true
+    disclosure-provider: false
+    configuration-provider: false
+    document-json: "{\"schemaVersion\":\"1.2\",\"familyId\":\"nt51928bt-ab-merge\",\"familyVersion\":\"0.1.0\",\"members\":[{\"memberId\":\"NT51928BT\",\"displayName\":\"NT51928 BT/JT\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"nt51928bt-ab-merge-512k-seed-anchors\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"ab-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":524288},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"a-dp-before-tp\",\"parentRegionId\":\"a-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":53248},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"a-dp-after-tp\",\"parentRegionId\":\"a-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":258048,\"length\":4096},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"b-dp-before-tp\",\"parentRegionId\":\"b-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":262144,\"length\":53248},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"b-dp-after-tp\",\"parentRegionId\":\"b-bank\",\"owner\":\"dp\",\"kind\":\"image\",\"range\":{\"start\":520192,\"length\":4096},\"writeConstraint\":\"forbidden\",\"alignment\":1}],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]},{\"regionSetId\":\"nt51928bt-ab-merge-shared-bank-placement\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"a-bank\",\"parentRegionId\":\"ab-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"b-bank\",\"parentRegionId\":\"ab-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":262144,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1}],\"regionTemplates\":[{\"templateId\":\"tp-placement\",\"capacityBytes\":258048,\"regions\":[{\"regionId\":\"tp-code\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":53248,\"length\":204800},\"writeConstraint\":\"explicit-range\",\"alignment\":1}]}],\"regionInstances\":[{\"instanceId\":\"a-tp-placement\",\"templateId\":\"tp-placement\",\"baseOffset\":0,\"parentRegionId\":\"a-bank\",\"resolvedRegionIds\":[{\"templateRegionId\":\"tp-code\",\"resolvedRegionId\":\"a-tp-code\"}]},{\"instanceId\":\"b-tp-placement\",\"templateId\":\"tp-placement\",\"baseOffset\":262144,\"parentRegionId\":\"b-bank\",\"resolvedRegionIds\":[{\"templateRegionId\":\"tp-code\",\"resolvedRegionId\":\"b-tp-code\"}]}],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]}],\"metadataSets\":[{\"metadataSetId\":\"ab-primary-firmware-config\",\"structures\":[{\"structureId\":\"tp-a-primary-firmware-config\",\"artifactBindingId\":\"tp-a-input\",\"definitionReference\":{\"familyId\":\"nt51917-nt51927-nt51928-canonical-container\",\"familyVersion\":\"1.4.1\",\"familyContentHash\":\"cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2\",\"structureId\":\"firmware-config-general-parameters\"},\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":152064,\"length\":41},\"allowedResultRegionId\":\"a-tp-code\"}},{\"structureId\":\"tp-b-primary-firmware-config\",\"artifactBindingId\":\"tp-b-input\",\"definitionReference\":{\"familyId\":\"nt51917-nt51927-nt51928-canonical-container\",\"familyVersion\":\"1.4.1\",\"familyContentHash\":\"cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2\",\"structureId\":\"firmware-config-general-parameters\"},\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":152064,\"length\":41},\"allowedResultRegionId\":\"a-tp-code\"}}],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]}],\"imageMaps\":[{\"mapId\":\"nt51928bt-ab-merge-512k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51928BT\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"single\"},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51928bt-ab-merge-512k-seed-anchors\",\"nt51928bt-ab-merge-shared-bank-placement\"],\"metadataSetIds\":[\"ab-primary-firmware-config\"],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]}],\"factAliases\":[],\"evidenceRefs\":[\"owner-decision-2026-12-15-nt51928bt-standard-merge-unverified\",\"nt51928bt-owner-flash-map-20261215\"]}"
 disclosure:
   -
     ic: "NT51928BT"
@@ -726,4 +1188,10 @@ disclosure:
         profile-id: "nt51928bt-standard-merge"
         route-id: "route-9-nt51928bt-14-standard-merge-13-selector-free-29-nt51928bt-standard-merge-256k"
         selection-id: "nt51928bt-standard-merge@nt51928bt-standard-merge-256k"
+        summary-kind: "compiled"
+      -
+        workflow: "ab-merge"
+        profile-id: "nt51928bt-ab-merge"
+        route-id: "route-9-nt51928bt-8-ab-merge-4-1-ic-23-nt51928bt-ab-merge-512k"
+        selection-id: "nt51928bt-ab-merge@nt51928bt-ab-merge-512k"
         summary-kind: "compiled"

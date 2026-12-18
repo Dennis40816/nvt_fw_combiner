@@ -252,7 +252,7 @@ def test_declared_routes_are_every_retained_flashcode_route(tree):
     # A TP-only work route writes no FlashCode, so it declares no footer.
     assert set(capability["route-refs"]) == {
         route["route-id"] for route in routes if "-tp-work" not in route["route-id"]}
-    assert len(capability["route-refs"]) == 72
+    assert len(capability["route-refs"]) == 73
 
 
 @pytest.mark.parametrize("field,value,message", [
@@ -307,9 +307,13 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
                                 f"{BASE}:profiles/ic-files/{path.replace('customized-merge', 'general-merge')}"], cwd=ROOT,
                                capture_output=True).returncode != 0}
     assert added == {"ic/nt51928bt.yaml", "catalog/routes-nt51928bt-part1.yaml",
-                     "rules/standard-merge.nt51928bt.yaml"}
+                     "catalog/routes-nt51928bt-part2.yaml", "rules/standard-merge.nt51928bt.yaml",
+                     "rules/ab-merge.nt51928bt.yaml"}
     for path in added:
         del baseline.documents[path]
+    # The NT51928BT AB invocation was added after BASE too; the shared tool document keeps every frozen invocation.
+    tools = baseline.documents["tools/legacy-combiner.yaml"]
+    tools["invocations"] = [i for i in tools["invocations"] if not i["id"].startswith("nt51928bt-")]
     frozen = {}
     for path in baseline.documents:
         frozen_path = path.replace("customized-merge", "general-merge")
