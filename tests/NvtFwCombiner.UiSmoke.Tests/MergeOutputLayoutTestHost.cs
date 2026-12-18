@@ -118,6 +118,17 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
         }
     }
 
+    /// <summary>Loads the default inputs of one Merge mode.</summary>
+    internal Task LoadAsync(TempWorkspace workspace, string mode)
+    {
+        return mode switch
+        {
+            ExperienceIds.GeneralMerge => LoadGeneralAsync(workspace),
+            ExperienceIds.AbMerge => LoadAbAsync(),
+            _ => LoadStandardAsync(),
+        };
+    }
+
     /// <summary>Authors a synthetic General mapping through the real input and inspection path.</summary>
     internal async Task LoadGeneralAsync(TempWorkspace workspace)
     {
@@ -139,22 +150,13 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
         Render();
     }
 
-    internal Button LineFor(MemoryCoverageSegmentViewModel segment)
-    {
-        return OutputLayoutPanelTestHost.LineFor(Panel, segment);
-    }
-
-    internal Border Inline => Panel.FindControl<Border>("LayoutInline")!;
-
-    internal void Open(MemoryCoverageSegmentViewModel segment)
-    {
-        OutputLayoutPanelTestHost.Open(Window, Panel, segment);
-        Render();
-    }
-
     internal void AssertDetails(MemoryCoverageSegmentViewModel segment)
     {
-        OutputLayoutPanelTestHost.AssertDetails(Window, Panel, segment);
+        OutputLayoutNodeViewModel root = Model.Nodes.First(node => node.Node.Coverage.Any(part => part.SourceSlotId == segment.SourceSlotId));
+        OutputLayoutRowList tree = Panel.FindControl<OutputLayoutRowList>("LayoutTree")!;
+        tree.OpenPath = [root.Id];
+        Render();
+        Assert.Contains(Panel.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == root.DisplayName);
     }
 
     /// <summary>Measures a production control in window coordinates.</summary>

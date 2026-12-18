@@ -14,7 +14,7 @@ public sealed class WorkbenchCatalogProjectionTests
     {
         IReadOnlyList<string> icIds = BootstrapTestHost.Canonical.Projection.GetIcIds();
 
-        Assert.Equal(11, icIds.Count);
+        Assert.Equal(12, icIds.Count);
         Assert.Equal(icIds.Order(StringComparer.Ordinal), icIds);
         Assert.Equal("NT51950", BootstrapTestHost.Canonical.Projection.DefaultIcId);
         Assert.Equal(
@@ -87,7 +87,7 @@ public sealed class WorkbenchCatalogProjectionTests
         Assert.DoesNotContain(replaceSummaries, static summary => summary.IcId == "NT-SYNTHETIC");
 
         CapabilityCatalogSummary settings = BootstrapTestHost.Canonical.Projection.GetCatalogSummary();
-        Assert.Equal(11, settings.CatalogIcCount);
+        Assert.Equal(12, settings.CatalogIcCount);
         Assert.Equal(standardSummaries.Count, settings.StandardMergeProfileCount);
         Assert.Equal(11, settings.CtrlRamReplaceAvailableIcCount);
     }
@@ -98,7 +98,7 @@ public sealed class WorkbenchCatalogProjectionTests
         Assert.Equal(
             [
                 "NT51917", "NT51919", "NT51923", "NT51925", "NT51926", "NT51927", "NT51928",
-                "NT51929", "NT51932", "NT51950", "NT51951",
+                "NT51928BT", "NT51929", "NT51932", "NT51950", "NT51951",
             ],
             summaries.Select(static summary => summary.IcId).Order(StringComparer.Ordinal));
 
@@ -106,7 +106,7 @@ public sealed class WorkbenchCatalogProjectionTests
         {
             long? dpLength = summary.IcId switch
             {
-                "NT51950" => 0x40000,
+                "NT51928BT" or "NT51950" => 0x40000,
                 "NT51951" => 0x80000,
                 _ => null,
             };

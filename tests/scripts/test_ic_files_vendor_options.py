@@ -252,7 +252,7 @@ def test_declared_routes_are_every_retained_flashcode_route(tree):
     # A TP-only work route writes no FlashCode, so it declares no footer.
     assert set(capability["route-refs"]) == {
         route["route-id"] for route in routes if "-tp-work" not in route["route-id"]}
-    assert len(capability["route-refs"]) == 69
+    assert len(capability["route-refs"]) == 72
 
 
 @pytest.mark.parametrize("field,value,message", [
@@ -301,6 +301,15 @@ def test_schema_rejects_unknown_vendor_kind_capability_and_method(tree, fallback
 def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(tree):
     baseline = copy.deepcopy(tree)
     del baseline.documents[DECLARATION]
+    # NT51928BT was added after BASE; its files have no frozen counterpart.
+    added = {path for path in baseline.documents
+             if subprocess.run(["git", "cat-file", "-e",
+                                f"{BASE}:profiles/ic-files/{path.replace('customized-merge', 'general-merge')}"], cwd=ROOT,
+                               capture_output=True).returncode != 0}
+    assert added == {"ic/nt51928bt.yaml", "catalog/routes-nt51928bt-part1.yaml",
+                     "rules/standard-merge.nt51928bt.yaml"}
+    for path in added:
+        del baseline.documents[path]
     frozen = {}
     for path in baseline.documents:
         frozen_path = path.replace("customized-merge", "general-merge")
@@ -360,6 +369,25 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
         assert plan["settings"] == [{"id": "vendor-footer", "type": "boolean", "default": False}]
         assert [step["run"] for step in plan["post"]] == ["vendor-footer-for-nt51951-ab-desay-1024k"]
         plan["settings"], plan["post"] = [], []
+    # Retiring NT51951 256 KiB moves its DP-perspective envelope and disclosure row to the 512 KiB layout.
+    standard["plans"] = [plan for plan in standard["plans"] if plan["id"] != "standard-merge-for-nt51951-256k-with-ldc"]
+    standard["contracts"] = [contract for contract in standard["contracts"]
+                             if contract["id"] != "nt51951-standard-merge-256k-with-ldc"]
+    for path, document in frozen.items():
+        if path.startswith("catalog/"):
+            document["routes"] = [route for route in document["routes"] if not route["route-id"].endswith(
+                "nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k")]
+    nt51951 = frozen["ic/nt51951.yaml"]
+    nt51951["sizes"] = [size for size in nt51951["sizes"] if size != "0x40000"]
+    layouts = {layout["id"]: layout for layout in nt51951["layouts"]}
+    envelope = copy.deepcopy(layouts["nt51951-standard-merge-256k"]["source-envelope"])
+    envelope["template-map"] = "nt51951-standard-merge-512k"
+    envelope["expected-lengths"] = ["0x80000", "0x100000"]
+    layouts["nt51951-standard-merge-512k"]["source-envelope"] = envelope
+    for entry in nt51951["disclosure"]:
+        for summary in entry["profile-summaries"]:
+            for key in ("route-id", "selection-id"):
+                summary[key] = summary[key].replace("standard-merge-256k", "standard-merge-512k")
     features = baseline.documents["catalog/customizations.yaml"]["features"]
     [enabled] = [feature for feature in features if feature["id"] == ENABLED_AFTER_BASE]
     assert set(enabled.pop("by-ic").values()) == {True}

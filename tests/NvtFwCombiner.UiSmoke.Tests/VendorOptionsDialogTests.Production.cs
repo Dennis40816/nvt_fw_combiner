@@ -152,7 +152,7 @@ public sealed partial class VendorOptionsDialogTests
     {
         if (mode != ExperienceIds.CtrlRamReplace)
         {
-            await MergeOutputLayoutPageTests.LoadAsync(host, workspace, mode);
+            await host.LoadAsync(workspace, mode);
             return;
         }
         JsonElement fixture = CanonicalGoldenTestData.LoadDirectCase(

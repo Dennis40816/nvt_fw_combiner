@@ -15,7 +15,7 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     [Fact]
     public void PrintPublishedPlanFingerprintRows()
     {
-        ImmutableArray<PublishedPlanFingerprintRow> rows = PublishedPlanFingerprints;
+        ImmutableArray<PublishedPlanFingerprintRow> rows = [.. PublishedPlanFingerprints.Where(HasFrozenBaseline)];
         FrozenPlan[] inUse = LoadBaseline().InUse;
 
         Assert.Equal(inUse.Select(static plan => plan.RouteId).Distinct(StringComparer.Ordinal).Count(),
@@ -43,8 +43,14 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
 
         Assert.Equal(LoadBaseline().InUse.Select(static row =>
                 (row.RouteId, row.SelectionIndex, row.Binding, row.Layout, row.Plan, row.Fingerprint)),
-            rows.Select(static row =>
+            rows.Where(HasFrozenBaseline).Select(static row =>
                 (row.RouteId, row.SelectionIndex, row.Binding, row.Layout, row.Plan, row.OriginalFingerprint)));
+    }
+
+    private bool HasFrozenBaseline(PublishedPlanFingerprintRow row)
+    {
+        return !IcsWithoutV2.Ids.Contains(
+            products.Catalog.PublishedRoutes.Single(route => route.RouteId == row.RouteId).Publication.Axes.IcId);
     }
 
     // Owner-decided plan changes (2026-12-15, ADR 0090: NT51950/NT51951 Standard Merge copies DP and replaces
@@ -107,7 +113,9 @@ public sealed class IcPublishedPlanFingerprintTests(ITestOutputHelper output, Ic
     {
         ImmutableArray<PublishedPlanFingerprintRow>.Builder rows = ImmutableArray.CreateBuilder<PublishedPlanFingerprintRow>();
         IcRuleCatalog catalog = products.Catalog;
-        Assert.Equal(LoadBaseline().InUse.Length, catalog.PublishedRoutes.Sum(static route => route.Publication.Selections.Length));
+        Assert.Equal(LoadBaseline().InUse.Length, catalog.PublishedRoutes
+            .Where(static route => !IcsWithoutV2.Ids.Contains(route.Publication.Axes.IcId))
+            .Sum(static route => route.Publication.Selections.Length));
         foreach (FrozenPlan frozen in LoadBaseline().InUse)
         {
             IcPublishedRoute route = Assert.Single(catalog.PublishedRoutes, route => route.RouteId == frozen.RouteId);

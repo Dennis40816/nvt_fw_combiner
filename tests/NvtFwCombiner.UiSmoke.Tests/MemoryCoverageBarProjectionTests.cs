@@ -12,9 +12,9 @@ public sealed class MemoryCoverageBarProjectionTests
     {
         MemoryCoverageSegmentViewModel[] slices = Example();
         var panel = new OutputLayoutPanelModel(slices);
-        Assert.Equal(slices, panel.Rows.Select(static row => Assert.Single(row.Members)));
-        Assert.Equal("0x41000–0x41FFF", panel.Rows[6].AddressLabel);
-        Assert.Equal(0x43000, panel.Rows[8].Primary.RangeEndExclusive);
+        Assert.Equal(slices, panel.Segments);
+        Assert.Equal("0x41000–0x41FFF", panel.Segments[6].AddressRangeLabel);
+        Assert.Equal(0x43000, panel.Segments[8].RangeEndExclusive);
     }
 
     /// <summary>Trace keeps exact width and breaks aggregation and supporting rows without hiding adjacent payload.</summary>
@@ -24,7 +24,7 @@ public sealed class MemoryCoverageBarProjectionTests
         MemoryCoverageSegmentViewModel[] slices = Example(withTrace: true);
         var model = new OutputLayoutPanelModel(slices);
         Assert.Equal(slices, model.Segments);
-        Assert.Equal(slices.Where(static item => item.IsPrimaryContent), model.Rows.Select(static row => row.Primary));
+        Assert.Equal(slices.Where(static item => item.IsPrimaryContent), model.Segments.Where(static item => item.IsPrimaryContent));
         Assert.DoesNotContain(ReplaceRegionGroupBuilder.CreateLogicalItems(slices, ShellTextResources.For(ShellLanguage.English))
             .SelectMany(static item => item.Segments), static slice => !slice.IsPrimaryContent);
     }

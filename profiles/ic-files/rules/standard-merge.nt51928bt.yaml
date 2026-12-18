@@ -1,0 +1,156 @@
+# NT51928BT Standard Merge candidate, one plan for 256, 512 and 1024 KiB. A file of its own, so that the shared Standard Merge
+# rules and every other IC unit hash stay unchanged. No firmware execution or byte-parity claim.
+schema-version: 1
+ic-refs: ["NT51928BT"]
+rule: "standard-merge.nt51928bt"
+naming:
+  -
+    template: "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin"
+    locked: false
+    tokens:
+      -
+        id: "date"
+        fact: "run-date-local"
+        formatter: "yyyyMMdd"
+        missing: "reject"
+      -
+        id: "dp-version"
+        fact: "unspecified"
+        missing:
+          text: "xxxx"
+      -
+        id: "ic"
+        fact: "compiled-ic"
+        formatter: "compiled-ic"
+        missing: "reject"
+      -
+        id: "tp-version"
+        from-fields: "fields.version-info.tp"
+        formatter: "firmware-config-tp-version"
+        metadata-bindings: ["firmware-config-general-parameters-inspection", "firmware-config-standard-merge-inspection"]
+        metadata-space: "tp-input"
+        missing:
+          text: "xxxx"
+    id: "nt51928bt-standard-merge-flash-code"
+    rule-id: "normal-flashcode-v1"
+    artifact-type: "flash-code"
+    invalid-characters: "reject"
+plans:
+  -
+    id: "standard-merge-for-nt51928bt-standard-merge"
+    kind: "standard-merge"
+    uses-inputs: ["dp-input", "tp-input"]
+    initial:
+      kind: "blank"
+      fill: "0xFF"
+      length:
+        inputs: "longest"
+      input: "dp-input"
+      root: "dp-container"
+      size-without-source:
+        extent: "output"
+    settings: []
+    user-mappings: []
+    option-defaults: []
+    pre:
+      -
+        kind: "check-non-uniform"
+        id: "dp-content-plausibility"
+        from:
+          space: "dp-input"
+          region: "slice-pre-check-non-uniform-dp-input-from-dp-input"
+        diagnostic: "DP_UNIFORM_CONTENT_WARNING"
+      -
+        kind: "check-non-uniform"
+        id: "tp-content-plausibility"
+        from:
+          space: "tp-input"
+          region: "slice-pre-check-non-uniform-tp-input-from-tp-input"
+        diagnostic: "TP_UNIFORM_CONTENT_WARNING"
+    steps:
+      -
+        kind: "copy"
+        id: "copy-dp-container"
+        overlap: "reject"
+        from:
+          space: "dp-input"
+          region: "dp-container"
+        to:
+          space: "output-image"
+          region: "dp-container"
+      -
+        kind: "copy"
+        id: "overlay-tp"
+        overlap: "replace-existing"
+        from:
+          space: "tp-input"
+          region: "slice-steps-overlay-tp-from-tp-input"
+        to:
+          space: "output-image"
+          region: "slice-steps-overlay-tp-from-tp-input"
+    post: []
+contracts:
+  -
+    id: "nt51928bt-standard-merge"
+    inputs:
+      -
+        slot-id: "dp-input"
+        role: "dp"
+        artifact-class: "dp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "tp-input"
+        role: "tp"
+        artifact-class: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+    bindings:
+      -
+        space: "dp-input"
+        input: "dp-input"
+        policy: "singleton"
+      -
+        space: "tp-input"
+        input: "tp-input"
+        policy: "singleton"
+    groups: []
+    access:
+      -
+        region: "dp-container"
+        access: "explicit-range"
+        reason: "Owner-approved DP Perspective merge writes the full DP container, then the declared TP overlay only."
+    views:
+      -
+        id: "dp-container-source"
+        space: "dp-input"
+        region: "dp-container"
+      -
+        id: "dp-container-output"
+        space: "output-image"
+        region: "dp-container"
+      -
+        id: "dp-identity-source"
+        space: "dp-input"
+        region: "unmapped-prefix"
+      -
+        id: "tp-overlay-source"
+        space: "tp-input"
+        region: "tp-overlay"
+      -
+        id: "tp-overlay-output"
+        space: "output-image"
+        region: "tp-overlay"
+default-contract: "nt51928bt-standard-merge"

@@ -84,7 +84,7 @@
         "evidence"
       ],
       "properties": {
-        "icId": { "type": "string", "pattern": "^NT[0-9]{5}$" },
+        "icId": { "type": "string", "pattern": "^NT[0-9]{5}([A-Z]{2})?$" },
         "workflowId": {
           "enum": ["standard-merge", "ab-merge", "ctrlram-replace", "customized-merge"]
         },

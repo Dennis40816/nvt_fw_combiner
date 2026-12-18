@@ -482,6 +482,15 @@ public sealed class MemoryLayoutSnapshot
         AfterSegments = ReferenceEquals(before, after)
             ? BeforeSegments
             : Array.AsReadOnly(after);
+        ChipCount = (after.Select(static segment => segment.BankRegion?.LocalMap)
+            .OfType<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>()
+            .Distinct().SingleOrDefault()?.TopologySelection ?? physical?.TopologySelection)?.ChipCount
+            ?? physical?.TopologyRequirement?.ExactChipCount
+            ?? (physical as IcPhysicalMapCompilationContext)?.DeclaredChipCount
+            ?? (IcNumberSelectionTokens.IsSingle(authoring.SelectedIcCount) ? 1 :
+                int.TryParse(authoring.SelectedIcCount, out int count) ? count : null);
+        IsSingleIc = ChipCount == 1;
+        IsProfileDefinition = composition.V2Details.Provenance.RetainedResolvedMap is not null;
         AfterDisplayGroups = new System.Collections.ObjectModel.ReadOnlyDictionary<string, ReplaceRegionGroup>(
             after.GroupBy(static segment => segment.LogicalCoverageGroupId, StringComparer.Ordinal).ToDictionary(
                 static group => group.Key, static group => MemoryLayoutProjector.GetDisplayGroup(
@@ -489,12 +498,16 @@ public sealed class MemoryLayoutSnapshot
                 StringComparer.Ordinal));
         PendingItems = Array.AsReadOnly(pending);
         SectionLocators = Array.AsReadOnly(sections);
-        Banks = Array.AsReadOnly(banks.ToArray());
+        Banks = Array.AsReadOnly<MemoryLayoutBankLocator>(banks.Any() ? [.. banks] : physical is IcPhysicalMapCompilationContext ic
+            ? [.. ic.Banks.Select(bank => new MemoryLayoutBankLocator(bank.BankId, addressSpaceId, bank.Range))] : []);
         CanViewIndividualBanks = capability.CompiledComposition.V2Details.Ab?.IsFullySymmetric == true && Banks.Count == 2;
         _facts = facts ?? MemoryLayoutFactProjection.CreatePhysical(capability, authoring, map, addressSpaceId, capacity);
         InputAreas = _facts.InputAreas ?? MemoryLayoutFactSet<MemoryLayoutInputArea>.Unavailable(
             MemoryLayoutFactUnavailableReason.CompiledPlanNotResolved);
     }
+
+    /// <summary>Source-inspected end flags and declared pending search areas; display only.</summary>
+    public IReadOnlyList<MemoryLayoutEndFlag> EndFlags => _facts.EndFlags ?? [];
 
     /// <summary>Exact canonical route identity.</summary>
     public string RouteId { get; }
@@ -526,6 +539,8 @@ public sealed class MemoryLayoutSnapshot
     public IReadOnlyList<MemoryLayoutSegment> BeforeSegments { get; }
     /// <summary>Coverage after admitted selected operations.</summary>
     public IReadOnlyList<MemoryLayoutSegment> AfterSegments { get; }
+
+    internal bool IsSingleIc { get; }
     /// <summary>Final display group for each after-coverage identity, with primary content taking precedence over trace fields.</summary>
     public IReadOnlyDictionary<string, ReplaceRegionGroup> AfterDisplayGroups { get; }
     /// <summary>Unresolved non-geometric items.</summary>
@@ -570,6 +585,11 @@ public sealed class MemoryLayoutSnapshot
 
     /// <summary>First-level display shares by accepted slot. AfterSegments and OutputWrites retain provenance.</summary>
     public MemoryLayoutFactSet<MemoryLayoutInputArea> InputAreas { get; }
+
+    /// <summary>Declared topology count, absent when the physical provenance has none.</summary>
+    public int? ChipCount { get; }
+    /// <summary>Whether the definition retains a resolved IC profile.</summary>
+    public bool IsProfileDefinition { get; }
 
     private static void ValidateCoverage(
         MemoryLayoutSegment[] segments,

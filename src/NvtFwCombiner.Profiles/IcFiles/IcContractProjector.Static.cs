@@ -34,10 +34,30 @@ internal static partial class IcContractProjector
                 : new IcFileResult<IcPhysicalMapCompilationContext>.Success(new IcPhysicalMapCompilationContext(
                     identity, selection.Plan.Kind, facts.ImageMap.MapId, geometry, [], facts.TopologySelection,
                     topologyRequirement: facts.ImageMap.Applicability.TopologyRequirement,
-                    nvtEndFlagResolution: facts.NvtEndFlagResolution, resolvedMetadataStructures: facts.ResolvedMetadataStructures,
+                    nvtEndFlagResolution: ResolveStaticNvtEndFlag(selection, facts),
+                    resolvedMetadataStructures: facts.ResolvedMetadataStructures,
                     displayName: facts.DisplayName, metadataMap: ExtendDeclaredMetadataMap(
-                        selection, facts.ImageMap, identity.MemberId, metadataStructureIds)));
+                        selection, facts.ImageMap, identity.MemberId, metadataStructureIds),
+                    declaredChipCount: selection.Facts.TryGetValue("ic-count", out IcFactValue? count)
+                        ? checked((int)IcRuleSelector.ParseInteger(count)) : null));
         });
+    }
+
+    /// <summary>
+    /// A declaration in the family map decides, and one that does not resolve stays refused. Without one, only a
+    /// search area declared by the IC layout opens the Backup readers.
+    /// </summary>
+    private static FirmwareNvtEndFlagResolution? ResolveStaticNvtEndFlag(
+        IcRuleSelection selection, FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap facts)
+    {
+        if (facts.NvtEndFlagResolution.Succeeded || FirmwareNvtEndFlag.IsDeclaredBy(facts.ImageMap))
+        {
+            return facts.NvtEndFlagResolution;
+        }
+
+        FirmwareAddressedRange? area = FirmwareNvtEndFlag.SearchAreaFromStructures(
+            IcMetadataProjector.Project(selection.Layout).Structures);
+        return area is null ? null : FirmwareNvtEndFlagResolution.Search(area);
     }
 
     private static FirmwareImageMap ExtendDeclaredMetadataMap(IcRuleSelection selection,

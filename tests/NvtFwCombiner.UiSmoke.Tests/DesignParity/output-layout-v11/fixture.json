@@ -1,0 +1,2201 @@
+{
+ "device": "NT51951 · 1 IC · 8 Mbit",
+ "file": [
+  {
+   "kind": "Input",
+   "name": "DP AB",
+   "file": "DpAb",
+   "ranges": [
+    [
+     0,
+     40960
+    ],
+    [
+     225280,
+     266240
+    ],
+    [
+     385024,
+     524288
+    ],
+    [
+     524288,
+     565248
+    ],
+    [
+     749568,
+     786432
+    ],
+    [
+     884736,
+     913408
+    ],
+    [
+     921600,
+     1048576
+    ]
+   ],
+   "children": [
+    {
+     "kind": "Region",
+     "name": "Initial Code A",
+     "file": "DpAb",
+     "ranges": [
+      [
+       0,
+       40960
+      ]
+     ],
+     "children": [
+      {
+       "kind": "Region",
+       "name": "DP Header",
+       "file": "DpAb",
+       "ranges": [
+        [
+         0,
+         4096
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "TGAM*",
+       "file": "DpAb",
+       "ranges": [
+        [
+         4096,
+         8192
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "TLUT*",
+       "file": "DpAb",
+       "ranges": [
+        [
+         8192,
+         12288
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "VCOM*",
+       "file": "DpAb",
+       "ranges": [
+        [
+         12288,
+         16384
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "CSID*",
+       "file": "DpAb",
+       "ranges": [
+        [
+         16384,
+         20480
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "CMD",
+       "file": "DpAb",
+       "ranges": [
+        [
+         20480,
+         24576
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "eDP",
+       "file": "DpAb",
+       "ranges": [
+        [
+         24576,
+         32768
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "OSD*",
+       "file": "DpAb",
+       "ranges": [
+        [
+         32768,
+         36864
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "VOLT*",
+       "file": "DpAb",
+       "ranges": [
+        [
+         36864,
+         40960
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "Customer Info",
+     "file": "DpAb",
+     "ranges": [
+      [
+       225280,
+       229376
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "DpAb",
+     "ranges": [
+      [
+       229376,
+       262144
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "DP Header backup",
+     "file": "DpAb",
+     "ranges": [
+      [
+       262144,
+       266240
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "DpAb",
+     "ranges": [
+      [
+       385024,
+       524288
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "Initial Code B",
+     "file": "DpAb",
+     "ranges": [
+      [
+       524288,
+       565248
+      ]
+     ],
+     "children": [
+      {
+       "kind": "Region",
+       "name": "TGAM* backup",
+       "file": "DpAb",
+       "ranges": [
+        [
+         524288,
+         528384
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "TLUT* backup",
+       "file": "DpAb",
+       "ranges": [
+        [
+         528384,
+         532480
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "VCOM* backup",
+       "file": "DpAb",
+       "ranges": [
+        [
+         532480,
+         536576
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "CSID* backup",
+       "file": "DpAb",
+       "ranges": [
+        [
+         536576,
+         540672
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "CMD backup",
+       "file": "DpAb",
+       "ranges": [
+        [
+         540672,
+         544768
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "eDP backup",
+       "file": "DpAb",
+       "ranges": [
+        [
+         544768,
+         552960
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "OSD* backup",
+       "file": "DpAb",
+       "ranges": [
+        [
+         552960,
+         557056
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "VOLT* backup",
+       "file": "DpAb",
+       "ranges": [
+        [
+         557056,
+         565248
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "Customer Info B",
+     "file": "DpAb",
+     "ranges": [
+      [
+       749568,
+       753664
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "DpAb",
+     "ranges": [
+      [
+       753664,
+       786432
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "DpAb",
+     "ranges": [
+      [
+       884736,
+       913408
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "DpAb",
+     "ranges": [
+      [
+       921600,
+       1048576
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "Input",
+   "name": "TPA",
+   "file": "TpA",
+   "ranges": [
+    [
+     40960,
+     225280
+    ]
+   ],
+   "children": [
+    {
+     "kind": "Region",
+     "name": "Header",
+     "file": "TpA",
+     "ranges": [
+      [
+       40960,
+       41472
+      ]
+     ],
+     "children": [
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpA",
+       "ranges": [
+        [
+         40960,
+         41244
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Header CRC",
+       "file": "TpA",
+       "ranges": [
+        [
+         41244,
+         41248
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpA",
+       "ranges": [
+        [
+         41248,
+         41264
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Header CRC 2",
+       "file": "TpA",
+       "ranges": [
+        [
+         41264,
+         41268
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Header DLM CRC",
+       "file": "TpA",
+       "ranges": [
+        [
+         41268,
+         41344
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpA",
+       "ranges": [
+        [
+         41344,
+         41472
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "TpA",
+     "ranges": [
+      [
+       41472,
+       139776
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "FW Config",
+     "file": "TpA",
+     "ranges": [
+      [
+       139776,
+       141696
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "TpA",
+     "ranges": [
+      [
+       141696,
+       142336
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "NF CtrlRAM",
+     "file": "TpA",
+     "ranges": [
+      [
+       142336,
+       153104
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "Normal CtrlRAM",
+     "file": "TpA",
+     "ranges": [
+      [
+       153104,
+       176656
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "VN CtrlRAM",
+     "file": "TpA",
+     "ranges": [
+      [
+       176656,
+       185100
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "Header Copy",
+     "file": "TpA",
+     "ranges": [
+      [
+       185100,
+       185612
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "TpA",
+     "ranges": [
+      [
+       185612,
+       209408
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "Diff CtrlRAM",
+     "file": "TpA",
+     "ranges": [
+      [
+       209408,
+       214528
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "TpA",
+     "ranges": [
+      [
+       214528,
+       221184
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "FW Config backup",
+     "file": "TpA",
+     "ranges": [
+      [
+       221184,
+       223104
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "TpA",
+     "ranges": [
+      [
+       223104,
+       225280
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "Input",
+   "name": "TPB",
+   "file": "TpB",
+   "ranges": [
+    [
+     565248,
+     749568
+    ]
+   ],
+   "children": [
+    {
+     "kind": "Region",
+     "name": "Header",
+     "file": "TpB",
+     "ranges": [
+      [
+       565248,
+       565760
+      ]
+     ],
+     "children": [
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpB",
+       "ranges": [
+        [
+         565248,
+         565532
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Header CRC",
+       "file": "TpB",
+       "ranges": [
+        [
+         565532,
+         565536
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpB",
+       "ranges": [
+        [
+         565536,
+         565552
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Header CRC 2",
+       "file": "TpB",
+       "ranges": [
+        [
+         565552,
+         565556
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Header DLM CRC",
+       "file": "TpB",
+       "ranges": [
+        [
+         565556,
+         565632
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpB",
+       "ranges": [
+        [
+         565632,
+         565760
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "TpB",
+     "ranges": [
+      [
+       565760,
+       664064
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "FW Config",
+     "file": "TpB",
+     "ranges": [
+      [
+       664064,
+       665984
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "TpB",
+     "ranges": [
+      [
+       665984,
+       666624
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "NF CtrlRAM",
+     "file": "TpB",
+     "ranges": [
+      [
+       666624,
+       677392
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "Normal CtrlRAM",
+     "file": "TpB",
+     "ranges": [
+      [
+       677392,
+       700944
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "VN CtrlRAM",
+     "file": "TpB",
+     "ranges": [
+      [
+       700944,
+       709388
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "Header Copy",
+     "file": "TpB",
+     "ranges": [
+      [
+       709388,
+       709900
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "TpB",
+     "ranges": [
+      [
+       709900,
+       733696
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "Diff CtrlRAM",
+     "file": "TpB",
+     "ranges": [
+      [
+       733696,
+       738816
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "TpB",
+     "ranges": [
+      [
+       738816,
+       745472
+      ]
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "FW Config backup",
+     "file": "TpB",
+     "ranges": [
+      [
+       745472,
+       747392
+      ]
+     ]
+    },
+    {
+     "kind": "Gap",
+     "name": null,
+     "file": "TpB",
+     "ranges": [
+      [
+       747392,
+       749568
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "Input",
+   "name": "LDC AB",
+   "file": "Ldc",
+   "ranges": [
+    [
+     266240,
+     385024
+    ],
+    [
+     786432,
+     884736
+    ],
+    [
+     913408,
+     921600
+    ]
+   ],
+   "children": [
+    {
+     "kind": "Region",
+     "name": "LDC primary",
+     "file": "Ldc",
+     "ranges": [
+      [
+       266240,
+       385024
+      ]
+     ],
+     "children": [
+      {
+       "kind": "Region",
+       "name": "LSGN*",
+       "file": "Ldc",
+       "ranges": [
+        [
+         266240,
+         270336
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "BKL_LDC*",
+       "file": "Ldc",
+       "ranges": [
+        [
+         270336,
+         274432
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "BKL_LED/MCU/LEDACC",
+       "file": "Ldc",
+       "ranges": [
+        [
+         274432,
+         278528
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "PRAM+DRAM",
+       "file": "Ldc",
+       "ranges": [
+        [
+         278528,
+         348160
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "Ldc",
+       "ranges": [
+        [
+         348160,
+         356352
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "HDGN",
+       "file": "Ldc",
+       "ranges": [
+        [
+         356352,
+         360448
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_DMY",
+       "file": "Ldc",
+       "ranges": [
+        [
+         360448,
+         364544
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_HDR",
+       "file": "Ldc",
+       "ranges": [
+        [
+         364544,
+         368640
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_RMP",
+       "file": "Ldc",
+       "ranges": [
+        [
+         368640,
+         372736
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_STF",
+       "file": "Ldc",
+       "ranges": [
+        [
+         372736,
+         380928
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "Ldc",
+       "ranges": [
+        [
+         380928,
+         385024
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "LDC backup",
+     "file": "Ldc",
+     "ranges": [
+      [
+       786432,
+       884736
+      ],
+      [
+       913408,
+       921600
+      ]
+     ],
+     "children": [
+      {
+       "kind": "Region",
+       "name": "BKL_LDC* backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         786432,
+         790528
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "BKL_LED backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         790528,
+         794624
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "BKL_LEDACC backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         794624,
+         798720
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "BKL_MCU backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         798720,
+         802816
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "DRAM backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         802816,
+         819200
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "HDGN backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         819200,
+         823296
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_DMY backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         823296,
+         827392
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_HDR backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         827392,
+         831488
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_RMP backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         831488,
+         839680
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_STF backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         839680,
+         851968
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "PRAM backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         851968,
+         884736
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LSGN*",
+       "file": "Ldc",
+       "ranges": [
+        [
+         913408,
+         921600
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "bank": [
+  {
+   "kind": "Bank",
+   "name": "Bank A",
+   "file": null,
+   "ranges": [
+    [
+     0,
+     524288
+    ]
+   ],
+   "children": [
+    {
+     "kind": "Input",
+     "name": "DP A",
+     "file": "DpAb",
+     "ranges": [
+      [
+       0,
+       40960
+      ],
+      [
+       225280,
+       266240
+      ],
+      [
+       385024,
+       524288
+      ]
+     ],
+     "children": [
+      {
+       "kind": "Region",
+       "name": "Initial Code A",
+       "file": "DpAb",
+       "ranges": [
+        [
+         0,
+         40960
+        ]
+       ],
+       "children": [
+        {
+         "kind": "Region",
+         "name": "DP Header",
+         "file": "DpAb",
+         "ranges": [
+          [
+           0,
+           4096
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "TGAM*",
+         "file": "DpAb",
+         "ranges": [
+          [
+           4096,
+           8192
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "TLUT*",
+         "file": "DpAb",
+         "ranges": [
+          [
+           8192,
+           12288
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "VCOM*",
+         "file": "DpAb",
+         "ranges": [
+          [
+           12288,
+           16384
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "CSID*",
+         "file": "DpAb",
+         "ranges": [
+          [
+           16384,
+           20480
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "CMD",
+         "file": "DpAb",
+         "ranges": [
+          [
+           20480,
+           24576
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "eDP",
+         "file": "DpAb",
+         "ranges": [
+          [
+           24576,
+           32768
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "OSD*",
+         "file": "DpAb",
+         "ranges": [
+          [
+           32768,
+           36864
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "VOLT*",
+         "file": "DpAb",
+         "ranges": [
+          [
+           36864,
+           40960
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Customer Info",
+       "file": "DpAb",
+       "ranges": [
+        [
+         225280,
+         229376
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "DpAb",
+       "ranges": [
+        [
+         229376,
+         262144
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "DP Header backup",
+       "file": "DpAb",
+       "ranges": [
+        [
+         262144,
+         266240
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "DpAb",
+       "ranges": [
+        [
+         385024,
+         524288
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "Input",
+     "name": "TPA",
+     "file": "TpA",
+     "ranges": [
+      [
+       40960,
+       225280
+      ]
+     ],
+     "children": [
+      {
+       "kind": "Region",
+       "name": "Header",
+       "file": "TpA",
+       "ranges": [
+        [
+         40960,
+         41472
+        ]
+       ],
+       "children": [
+        {
+         "kind": "Gap",
+         "name": null,
+         "file": "TpA",
+         "ranges": [
+          [
+           40960,
+           41244
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "Header CRC",
+         "file": "TpA",
+         "ranges": [
+          [
+           41244,
+           41248
+          ]
+         ]
+        },
+        {
+         "kind": "Gap",
+         "name": null,
+         "file": "TpA",
+         "ranges": [
+          [
+           41248,
+           41264
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "Header CRC 2",
+         "file": "TpA",
+         "ranges": [
+          [
+           41264,
+           41268
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "Header DLM CRC",
+         "file": "TpA",
+         "ranges": [
+          [
+           41268,
+           41344
+          ]
+         ]
+        },
+        {
+         "kind": "Gap",
+         "name": null,
+         "file": "TpA",
+         "ranges": [
+          [
+           41344,
+           41472
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpA",
+       "ranges": [
+        [
+         41472,
+         139776
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "FW Config",
+       "file": "TpA",
+       "ranges": [
+        [
+         139776,
+         141696
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpA",
+       "ranges": [
+        [
+         141696,
+         142336
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "NF CtrlRAM",
+       "file": "TpA",
+       "ranges": [
+        [
+         142336,
+         153104
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Normal CtrlRAM",
+       "file": "TpA",
+       "ranges": [
+        [
+         153104,
+         176656
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "VN CtrlRAM",
+       "file": "TpA",
+       "ranges": [
+        [
+         176656,
+         185100
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Header Copy",
+       "file": "TpA",
+       "ranges": [
+        [
+         185100,
+         185612
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpA",
+       "ranges": [
+        [
+         185612,
+         209408
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Diff CtrlRAM",
+       "file": "TpA",
+       "ranges": [
+        [
+         209408,
+         214528
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpA",
+       "ranges": [
+        [
+         214528,
+         221184
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "FW Config backup",
+       "file": "TpA",
+       "ranges": [
+        [
+         221184,
+         223104
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpA",
+       "ranges": [
+        [
+         223104,
+         225280
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "LDC primary",
+     "file": "Ldc",
+     "ranges": [
+      [
+       266240,
+       385024
+      ]
+     ],
+     "children": [
+      {
+       "kind": "Region",
+       "name": "LSGN*",
+       "file": "Ldc",
+       "ranges": [
+        [
+         266240,
+         270336
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "BKL_LDC*",
+       "file": "Ldc",
+       "ranges": [
+        [
+         270336,
+         274432
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "BKL_LED/MCU/LEDACC",
+       "file": "Ldc",
+       "ranges": [
+        [
+         274432,
+         278528
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "PRAM+DRAM",
+       "file": "Ldc",
+       "ranges": [
+        [
+         278528,
+         348160
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "Ldc",
+       "ranges": [
+        [
+         348160,
+         356352
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "HDGN",
+       "file": "Ldc",
+       "ranges": [
+        [
+         356352,
+         360448
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_DMY",
+       "file": "Ldc",
+       "ranges": [
+        [
+         360448,
+         364544
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_HDR",
+       "file": "Ldc",
+       "ranges": [
+        [
+         364544,
+         368640
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_RMP",
+       "file": "Ldc",
+       "ranges": [
+        [
+         368640,
+         372736
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_STF",
+       "file": "Ldc",
+       "ranges": [
+        [
+         372736,
+         380928
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "Ldc",
+       "ranges": [
+        [
+         380928,
+         385024
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "Bank",
+   "name": "Bank B",
+   "file": null,
+   "ranges": [
+    [
+     524288,
+     1048576
+    ]
+   ],
+   "children": [
+    {
+     "kind": "Input",
+     "name": "DP B",
+     "file": "DpAb",
+     "ranges": [
+      [
+       524288,
+       565248
+      ],
+      [
+       749568,
+       786432
+      ],
+      [
+       884736,
+       913408
+      ],
+      [
+       921600,
+       1048576
+      ]
+     ],
+     "children": [
+      {
+       "kind": "Region",
+       "name": "Initial Code B",
+       "file": "DpAb",
+       "ranges": [
+        [
+         524288,
+         565248
+        ]
+       ],
+       "children": [
+        {
+         "kind": "Region",
+         "name": "TGAM* backup",
+         "file": "DpAb",
+         "ranges": [
+          [
+           524288,
+           528384
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "TLUT* backup",
+         "file": "DpAb",
+         "ranges": [
+          [
+           528384,
+           532480
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "VCOM* backup",
+         "file": "DpAb",
+         "ranges": [
+          [
+           532480,
+           536576
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "CSID* backup",
+         "file": "DpAb",
+         "ranges": [
+          [
+           536576,
+           540672
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "CMD backup",
+         "file": "DpAb",
+         "ranges": [
+          [
+           540672,
+           544768
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "eDP backup",
+         "file": "DpAb",
+         "ranges": [
+          [
+           544768,
+           552960
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "OSD* backup",
+         "file": "DpAb",
+         "ranges": [
+          [
+           552960,
+           557056
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "VOLT* backup",
+         "file": "DpAb",
+         "ranges": [
+          [
+           557056,
+           565248
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Customer Info B",
+       "file": "DpAb",
+       "ranges": [
+        [
+         749568,
+         753664
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "DpAb",
+       "ranges": [
+        [
+         753664,
+         786432
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "DpAb",
+       "ranges": [
+        [
+         884736,
+         913408
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "DpAb",
+       "ranges": [
+        [
+         921600,
+         1048576
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "Input",
+     "name": "TPB",
+     "file": "TpB",
+     "ranges": [
+      [
+       565248,
+       749568
+      ]
+     ],
+     "children": [
+      {
+       "kind": "Region",
+       "name": "Header",
+       "file": "TpB",
+       "ranges": [
+        [
+         565248,
+         565760
+        ]
+       ],
+       "children": [
+        {
+         "kind": "Gap",
+         "name": null,
+         "file": "TpB",
+         "ranges": [
+          [
+           565248,
+           565532
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "Header CRC",
+         "file": "TpB",
+         "ranges": [
+          [
+           565532,
+           565536
+          ]
+         ]
+        },
+        {
+         "kind": "Gap",
+         "name": null,
+         "file": "TpB",
+         "ranges": [
+          [
+           565536,
+           565552
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "Header CRC 2",
+         "file": "TpB",
+         "ranges": [
+          [
+           565552,
+           565556
+          ]
+         ]
+        },
+        {
+         "kind": "Region",
+         "name": "Header DLM CRC",
+         "file": "TpB",
+         "ranges": [
+          [
+           565556,
+           565632
+          ]
+         ]
+        },
+        {
+         "kind": "Gap",
+         "name": null,
+         "file": "TpB",
+         "ranges": [
+          [
+           565632,
+           565760
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpB",
+       "ranges": [
+        [
+         565760,
+         664064
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "FW Config",
+       "file": "TpB",
+       "ranges": [
+        [
+         664064,
+         665984
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpB",
+       "ranges": [
+        [
+         665984,
+         666624
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "NF CtrlRAM",
+       "file": "TpB",
+       "ranges": [
+        [
+         666624,
+         677392
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Normal CtrlRAM",
+       "file": "TpB",
+       "ranges": [
+        [
+         677392,
+         700944
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "VN CtrlRAM",
+       "file": "TpB",
+       "ranges": [
+        [
+         700944,
+         709388
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Header Copy",
+       "file": "TpB",
+       "ranges": [
+        [
+         709388,
+         709900
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpB",
+       "ranges": [
+        [
+         709900,
+         733696
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "Diff CtrlRAM",
+       "file": "TpB",
+       "ranges": [
+        [
+         733696,
+         738816
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpB",
+       "ranges": [
+        [
+         738816,
+         745472
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "FW Config backup",
+       "file": "TpB",
+       "ranges": [
+        [
+         745472,
+         747392
+        ]
+       ]
+      },
+      {
+       "kind": "Gap",
+       "name": null,
+       "file": "TpB",
+       "ranges": [
+        [
+         747392,
+         749568
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "Region",
+     "name": "LDC backup",
+     "file": "Ldc",
+     "ranges": [
+      [
+       786432,
+       884736
+      ],
+      [
+       913408,
+       921600
+      ]
+     ],
+     "children": [
+      {
+       "kind": "Region",
+       "name": "BKL_LDC* backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         786432,
+         790528
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "BKL_LED backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         790528,
+         794624
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "BKL_LEDACC backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         794624,
+         798720
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "BKL_MCU backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         798720,
+         802816
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "DRAM backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         802816,
+         819200
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "HDGN backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         819200,
+         823296
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_DMY backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         823296,
+         827392
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_HDR backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         827392,
+         831488
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_RMP backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         831488,
+         839680
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LEDACC_STF backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         839680,
+         851968
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "PRAM backup",
+       "file": "Ldc",
+       "ranges": [
+        [
+         851968,
+         884736
+        ]
+       ]
+      },
+      {
+       "kind": "Region",
+       "name": "LSGN*",
+       "file": "Ldc",
+       "ranges": [
+        [
+         913408,
+         921600
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

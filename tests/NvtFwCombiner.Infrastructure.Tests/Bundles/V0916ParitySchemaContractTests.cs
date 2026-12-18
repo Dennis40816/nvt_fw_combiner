@@ -118,6 +118,35 @@ public sealed class V0916ParitySchemaContractTests
         Assert.False(LoadSchema("v0916-parity-1x-amendment-v1.schema.json").Evaluate(invalid.RootElement, EvaluationOptions).IsValid);
     }
 
+    /// <summary>IC id patterns accept a five-digit id with an optional two-letter suffix.</summary>
+    /// <param name="schemaName">Contract schema that restricts an IC id.</param>
+    [Theory]
+    [InlineData("canonical-capability-policy-v1.schema.json")]
+    [InlineData("predecessor-comparison-scenarios-v1.schema.json")]
+    [InlineData("profile-bundle-package-trust-index-v1.schema.json")]
+    [InlineData("v0916-parity-build-report-v1.schema.json")]
+    [InlineData("v0916-parity-evidence-v1.schema.json")]
+    [InlineData("v0916-parity-receipt-v1.schema.json")]
+    public void IcIdPatternsAcceptTwoLetterSuffix(string schemaName)
+    {
+        string[] patterns =
+        [
+            .. ObjectMembers(JsonNode.Parse(File.ReadAllText(ContractPath(schemaName)))!)
+                .Select(member => member["pattern"]?.ToString())
+                .OfType<string>()
+                .Where(pattern => pattern.StartsWith("^NT", StringComparison.Ordinal)),
+        ];
+
+        Assert.NotEmpty(patterns);
+        foreach (string pattern in patterns)
+        {
+            string tail = pattern.Contains(':', StringComparison.Ordinal) ? ":standard-merge:a:b:c" : string.Empty;
+            Assert.Matches(pattern, "NT51928" + tail);
+            Assert.Matches(pattern, "NT51928BT" + tail);
+            Assert.DoesNotMatch(pattern, "NT51928B" + tail);
+        }
+    }
+
     private static IEnumerable<JsonObject> ObjectMembers(JsonNode node)
     {
         if (node is JsonObject member)

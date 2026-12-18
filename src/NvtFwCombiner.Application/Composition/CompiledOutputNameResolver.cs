@@ -159,6 +159,14 @@ internal static partial class CompiledOutputNameResolver
         List<CompositionOutputNameIssueCause> causes)
     {
         const string TokenId = "dp-version";
+        if (output.TokenRequirements.Single(static candidate =>
+                StringComparer.Ordinal.Equals(candidate.TokenId, TokenId)).SourceKind ==
+            CompiledOutputTokenSourceKind.Unspecified)
+        {
+            return ResolveMissingToken(
+                output, TokenId, sourceSpaceId: null, sourceSha256: null, "compiled-unspecified", issues, causes);
+        }
+
         CompiledOutputTokenRequirement requirement =
             GetTokenRequirement(
                 output,

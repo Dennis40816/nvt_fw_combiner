@@ -116,6 +116,12 @@ public sealed partial class CompiledComposition
             AppendInteger(builder, "topology.requirement.exact", requirement.ExactChipCount ?? 0);
         }
         AppendInteger(builder, "nvt-end-flag.resolved", context.NvtEndFlagResolution.Succeeded ? 1 : 0);
+        if (context.NvtEndFlagResolution.SearchArea is { } searchArea)
+        {
+            AppendField(builder, "nvt-end-flag.search.space", searchArea.AddressSpaceId);
+            AppendRange(builder, "nvt-end-flag.search.range", searchArea.Range);
+        }
+
         if (context.NvtEndFlagResolution.EndFlag is { } endFlag)
         {
             AppendField(builder, "nvt-end-flag.space", endFlag.Position.AddressSpaceId);

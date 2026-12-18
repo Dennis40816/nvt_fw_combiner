@@ -289,6 +289,13 @@ public sealed class CustomizedMergeSourceCardTests
         Assert.Equal("general.admission.target-intersection", overlap.Code);
         Assert.Equal(mappingIds.Order(StringComparer.Ordinal), overlap.MappingIds);
         Assert.Equal(new ByteRange(6, 1), overlap.Intersection);
+        // The accepted session still holds the old target; the row must show the draft and its conflict.
+        OutputLayoutNodeViewModel edited = Assert.Single(merge.OutputLayout.Current.Panel!.Nodes,
+            node => node.Node.SourceSlotId == tp.MappingId);
+        Assert.Equal([new ByteRange(6, 2)], edited.Node.Ranges);
+        Assert.True(edited.HasProblem);
+        Assert.Contains(edited.Problems, fact => fact.Label == host.Shell.Text.Get("OutputLayoutOverlap"));
+        Assert.Contains(edited.Problems, fact => fact.Label == host.Shell.Text.Get("OutputLayoutWith"));
         Assert.False(merge.PreviewMergeCommand.CanExecute(null));
         Assert.False(merge.BuildMergeCommand.CanExecute(null));
         Assert.False(host.Shell.OutputDelivery.IsOpen);

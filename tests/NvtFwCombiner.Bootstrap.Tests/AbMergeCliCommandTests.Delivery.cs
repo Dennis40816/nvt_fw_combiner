@@ -215,6 +215,27 @@ public sealed partial class AbMergeCliCommandTests
         Assert.False(File.Exists(workspace.PathFor("output.bin")));
     }
 
+    /// <summary>Loose and bundle AB builds reject an undeclared A-only delivery with the shared Application reason.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UnsupportedAFlashCodeUsesSharedReasonAsync(bool loose)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-cli-unavailable-additional");
+        CompositionHostServices host = await CreateFormatCliHostAsync(workspace);
+        CliChoiceRecordingExecution execution = CaptureDeliveryExecution(host);
+        string[] inputs = CreateFormatCliArguments(workspace, "NT51950", 0x97);
+        inputs[0] = "build";
+        string[] delivery = loose ? ["--loose-files"] : ["--bundle-parent", workspace.Root];
+        CliRunResult result = await CliTestHarness.RunAbAsync(host,
+            [.. inputs[..^4], .. delivery, "--include-a-flashcode"], TestContext.Current.CancellationToken, execution);
+
+        Assert.Equal(64, result.ExitCode);
+        Assert.Equal($"error: bundle.additional-delivery-unavailable: NT51950 does not support exporting the A code by itself.{Environment.NewLine}", result.Error);
+        Assert.Empty(execution.Requests);
+        Assert.Empty(Directory.EnumerateDirectories(workspace.Root));
+    }
+
     private static async Task<string> PrepareAFlashCodeNameAsync(string dpPath, string tpAPath, string tpBPath)
     {
         var slots = new Dictionary<string, string>(StringComparer.Ordinal)

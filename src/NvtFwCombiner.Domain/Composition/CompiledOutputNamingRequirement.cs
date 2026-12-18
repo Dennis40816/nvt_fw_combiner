@@ -310,11 +310,13 @@ public sealed class CompiledOutputNamingRequirement
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId, parameterName);
         const string Prefix = "NT";
+        // Five digits, optionally followed by a two-letter variant such as NT51928BT.
         DomainInvariant.Reject(
-            icId.Length != Prefix.Length + 5 ||
+            icId.Length is not (7 or 9) ||
             !icId.StartsWith(Prefix, StringComparison.Ordinal) ||
-            icId.AsSpan(Prefix.Length).IndexOfAnyExceptInRange('0', '9') >= 0,
-            "Compiled output naming requires a canonical NTxxxxx IC identity.",
+            icId.AsSpan(Prefix.Length, 5).IndexOfAnyExceptInRange('0', '9') >= 0 ||
+            icId.AsSpan(7).IndexOfAnyExceptInRange('A', 'Z') >= 0,
+            "Compiled output naming requires a canonical NTxxxxx or NTxxxxxXX IC identity.",
             parameterName);
     }
 
@@ -463,6 +465,12 @@ public sealed class CompiledOutputNamingRequirement
                     CompiledOutputTokenSourceKind.CompiledIc,
                     CompiledOutputTokenMissingPolicy.Block,
                     null),
+                // A layout that declares no DP version offset names the output with the placeholder only.
+                (CompiledOutputNameRendererKind.NormalFlashCodeV1, "dp-version")
+                    when requirement.SourceKind == CompiledOutputTokenSourceKind.Unspecified => (
+                    CompiledOutputTokenSourceKind.Unspecified,
+                    CompiledOutputTokenMissingPolicy.UsePlaceholder,
+                    "xxxx"),
                 (CompiledOutputNameRendererKind.NormalFlashCodeV1, "dp-version") => (
                     CompiledOutputTokenSourceKind.DpcmiVersion,
                     CompiledOutputTokenMissingPolicy.UsePlaceholder,

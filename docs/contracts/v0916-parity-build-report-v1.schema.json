@@ -24,7 +24,7 @@
       "additionalProperties": false,
       "required": ["icId", "modeId", "experienceId", "mapId", "compositionKind", "startedAtUtc", "completedAtUtc", "orderedInputs", "outputCommitted", "issueCount"],
       "properties": {
-        "icId": { "type": "string", "pattern": "^NT[0-9]{5}$" },
+        "icId": { "type": "string", "pattern": "^NT[0-9]{5}([A-Z]{2})?$" },
         "modeId": { "enum": ["standard-merge", "ab-merge", "ctrlram-replace"] },
         "experienceId": { "enum": ["standard-merge", "ab-merge", "ctrlram-replace"] },
         "mapId": {

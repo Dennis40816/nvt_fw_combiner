@@ -132,50 +132,9 @@ public sealed class MergeWorkspaceNarrowTests
         Assert.InRange(Math.Abs(column.Bounds.Width - 430), 0, 0.5);
     }
 
-    /// <summary>Moving the output panel between the two hosts keeps the open detail.</summary>
-    [AvaloniaFact]
-    public async Task ResizeAcrossTheThresholdKeepsTheOpenDetail()
-    {
-        using var workspace = TempWorkspace.Create("merge-workspace-resize-groups");
-        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1000, 800);
-        host.Window.WindowState = WindowState.Normal;
-        await host.LoadStandardAsync();
-        Button opened = OutputLayoutPanelTestHost.LinesOf(host.Panel)[0];
-        opened.Command!.Execute(null);
-        host.Render();
-        Control? content = host.Inline.Child;
-        Assert.NotNull(content);
 
-        host.Window.Width = 999;
-        host.Render();
-        host.Window.Width = 1000;
-        host.Render();
 
-        Assert.Same(opened, OutputLayoutPanelTestHost.LinesOf(host.Panel)[0]);
-        Assert.Same(content, host.Inline.Child);
-        Assert.True(host.Inline.IsVisible);
-    }
 
-    /// <summary>A keyboard-focused entry keeps its focus ring when the window crosses the threshold.</summary>
-    [AvaloniaFact]
-    public async Task ResizeAcrossTheThresholdKeepsKeyboardFocusOnTheEntry()
-    {
-        using var workspace = TempWorkspace.Create("merge-workspace-resize-focus");
-        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1000, 800);
-        host.Window.WindowState = WindowState.Normal;
-        await host.LoadStandardAsync();
-        Button group = OutputLayoutPanelTestHost.LinesOf(host.Panel)[0];
-        Assert.True(group.Focus(NavigationMethod.Tab));
-        host.Render();
-        Assert.Same(group, host.Window.FocusManager.GetFocusedElement());
-        Assert.Contains(":focus-visible", group.Classes);
-
-        host.Window.Width = 999;
-        host.Render();
-
-        Assert.Same(group, host.Window.FocusManager.GetFocusedElement());
-        Assert.Contains(":focus-visible", group.Classes);
-    }
 
     /// <summary>A slot marker opens the list on its row; Escape closes the details, then the list.</summary>
     [AvaloniaFact]

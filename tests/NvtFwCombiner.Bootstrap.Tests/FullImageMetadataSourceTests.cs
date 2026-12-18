@@ -18,7 +18,7 @@ public sealed class FullImageMetadataSourceTests
     private static void AssertRoutePinsMatchInventory(
         CanonicalCapabilityPolicySnapshot policy, BuiltInFirmwareCatalogBindings bindings)
     {
-        Assert.Equal(92, policy.Routes.Count);
+        Assert.Equal(95, policy.Routes.Count);
         List<(string RouteId, string Expected, string Actual)> actual = [];
         Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolveDynamic = bindings.CreateDynamicRouteResolver();
         foreach (CanonicalCapabilityPolicyRoute route in policy.Routes)

@@ -38,7 +38,9 @@ public sealed partial record FirmwareNvtEndFlag
         }
         if (resolution.EndFlag is not { } declared)
         {
-            return LocateCompatibility(image, out markerCount);
+            return resolution.SearchArea is { Range: { } area }
+                ? LocateInTpArea(image, area, out markerCount, out usedFallback)
+                : LocateCompatibility(image, out markerCount);
         }
         ByteRange position = declared.Position.Range;
         if (position.EndExclusive <= image.Length &&
@@ -47,7 +49,17 @@ public sealed partial record FirmwareNvtEndFlag
             markerCount = 1;
             return position.Start;
         }
-        if (declared.TouchRange is not { Range: { } touch } || touch.EndExclusive > image.Length)
+        return declared.TouchRange is { Range: { } touch }
+            ? LocateInTpArea(image, touch, out markerCount, out usedFallback)
+            : null;
+    }
+
+    private static long? LocateInTpArea(ReadOnlySpan<byte> image, ByteRange touch,
+        out int markerCount, out bool usedFallback)
+    {
+        markerCount = 0;
+        usedFallback = false;
+        if (touch.EndExclusive > image.Length)
         {
             return null;
         }

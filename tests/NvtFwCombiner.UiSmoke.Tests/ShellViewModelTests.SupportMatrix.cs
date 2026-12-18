@@ -17,8 +17,8 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.True(viewModel.Settings.IsSupportMatrixOpen);
         Assert.False(viewModel.Settings.IsOverviewSelected);
-        Assert.Equal(92, viewModel.Settings.SupportMatrix.Rows.Count);
-        Assert.Equal("92 routes", viewModel.Settings.SupportMatrix.RouteCountLabel);
+        Assert.Equal(95, viewModel.Settings.SupportMatrix.Rows.Count);
+        Assert.Equal("95 routes", viewModel.Settings.SupportMatrix.RouteCountLabel);
         Assert.Equal("Current", viewModel.Settings.SupportMatrix.CatalogStateLabel);
         Assert.False(viewModel.Settings.SupportMatrix.HasStatusNotice);
         Assert.Equal(
@@ -30,7 +30,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.DoesNotContain(
             viewModel.Settings.SupportMatrix.Rows,
             static row => row.WorkflowId == ExperienceIds.DpReplace);
-        Assert.Equal(11, viewModel.Settings.SupportMatrix.IcRows.Count);
+        Assert.Equal(12, viewModel.Settings.SupportMatrix.IcRows.Count);
         SupportMatrixIcRowViewModel nt51925 = Assert.Single(
             viewModel.Settings.SupportMatrix.IcRows, static row => row.IcId == "NT51925");
         Assert.Equal(SupportMatrixCellStatus.ContractOnly,

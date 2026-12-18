@@ -86,7 +86,8 @@ public sealed partial class ShellNavigationSystemTests
         viewModel.ShowReplaceCommand.Execute(null);
 
         Assert.True(viewModel.IsReplaceVisible);
-        Assert.Equal(TestProjection.GetIcIds(), viewModel.WorkflowSession.IcChoices);
+        // NT51928BT declares Standard Merge only.
+        Assert.Equal(TestProjection.GetIcIds().Where(static id => id != "NT51928BT"), viewModel.WorkflowSession.IcChoices);
         Assert.NotEmpty(viewModel.WorkflowSession.NumberSelectionChoices);
         Assert.NotNull(viewModel.WorkflowSession.SelectedNumberChoice);
 

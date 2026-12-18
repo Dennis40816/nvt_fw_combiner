@@ -66,7 +66,9 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
         _ = captures.Remove(CanonicalCapabilityCatalogMigrationTests.RetiredNt51951RouteId);
         Dictionary<string, JsonElement> declarations = Index(recipes.GetProperty("recipes"), "routeId");
         ImmutableArray<IcRuleInventoryRoute> inventory = IcRuleRouteComparisonFixture.LoadRoutes();
-        string[] policyIds = [.. products.Policy.Routes.Select(static route => route.Identity.RouteId).Order(StringComparer.Ordinal)];
+        // The frozen captures and recipes cover V2 routes only.
+        string[] policyIds = [.. products.Policy.Routes.Where(static route => !IcsWithoutV2.Ids.Contains(route.Identity.IcId))
+            .Select(static route => route.Identity.RouteId).Order(StringComparer.Ordinal)];
         Assert.Equal(1, baseline.GetProperty("header").GetProperty("schema_version").GetInt32());
         Assert.Equal(2, recipes.GetProperty("schemaVersion").GetInt32());
         Assert.Equal(92, policyIds.Length);

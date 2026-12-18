@@ -13,8 +13,10 @@ except ImportError:
     import ic_files_dynamic_declarations as dynamic_checks
 
 if __package__:
+    from . import ic_files_metadata_envelopes as metadata_checks
     from . import ic_files_static_trace as static_trace
 else:
+    import ic_files_metadata_envelopes as metadata_checks
     import ic_files_static_trace as static_trace
 
 
@@ -57,13 +59,18 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
     ids = [row["route-id"] for row in declared]
     policies = {row["routeId"]: row for row in policy}
     require(len(ids) == len(set(ids)), "Duplicate declared route id")
-    require(set(ids) == set(policies) and len(ids) == 92,
+    unfrozen = metadata_checks.ICS_WITHOUT_V2
+    frozen_rows = [row for row in declared if row["ic"] not in unfrozen]
+    frozen_ids = [row["route-id"] for row in frozen_rows]
+    require(set(ids) == set(policies) and len(frozen_ids) == 92,
             "IC declaration must cover 92 exact canonical routes")
+    require({row["ic"] for row in declared if row["ic"] in unfrozen} == unfrozen,
+            "Every IC listed without V2 data must declare a route")
     copied = {row["routeId"]: row for row in checked_copy["routes"] if "routeId" in row}
-    require(set(copied) == set(ids), "Checked route copy membership differs from IC declaration")
+    require(set(copied) == set(frozen_ids), "Checked route copy membership differs from IC declaration")
     profiles = {p["profileId"]: p for p in builtin_documents
                 if isinstance(p, dict) and "profileId" in p}
-    dynamic_checks.check(declared, registrations, profiles, profile_value)
+    dynamic_checks.check(frozen_rows, registrations, profiles, profile_value)
     result = copy.deepcopy(checked_copy)
     result_rows = {row["routeId"]: row for row in result["routes"] if "routeId" in row}
     # V2 admits A and B independently for these four Partial AB definitions.
@@ -85,6 +92,27 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
             require("v2-plan-fingerprint" in selection and isinstance(selection["v2-plan-fingerprint"], str) and
                     re.fullmatch(r"[0-9a-f]{64}|", selection["v2-plan-fingerprint"]) is not None,
                     "Missing or invalid V2 plan fingerprint: " + identity)
+        profile_ids = [p["profile-id"] for p in row["profiles"]]
+        require(len(profile_ids) == len(set(profile_ids)), "Duplicate declared profile: " + identity)
+        discriminators = row["discriminator-facts"]
+        require(len(row["selections"]) != 1 or not discriminators,
+                "Single selection cannot declare a discriminator: " + identity)
+        if discriminators:
+            signatures = [tuple((fact in selection["facts"], selection["facts"].get(fact))
+                                for fact in discriminators) for selection in row["selections"]]
+            require(len(set(signatures)) == len(signatures),
+                    "Declared facts do not distinguish selections: " + identity)
+        require(row["request-facts"] == (["setting.requested-output-length"]
+                                        if row["workflow"] == "customized-merge" else []),
+                "Request fact contract differs: " + identity)
+        if row["ic"] in unfrozen:
+            # Only Standard Merge has checks that do not need V2 data.
+            require(row["workflow"] == "standard-merge" and "dynamic-publication" not in row,
+                    "An IC without V2 data supports Standard Merge only: " + identity)
+            require(row["selections"] and profile_ids and not set(profile_ids) & set(profiles) and
+                    all("static-trace" in profile for profile in row["profiles"]),
+                    "An IC without V2 data needs its own traced profile and a selection: " + identity)
+            continue
         legacy_selections = [{key: value for key, value in selection.items() if key != "v2-plan-fingerprint"}
                              for selection in row["selections"]]
         expected_selections = copy.deepcopy(copied[identity]["selections"])
@@ -127,8 +155,6 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
         require(legacy_selections == expected_selections,
                 "Checked route selections differ from IC declaration: " + identity)
         require(row["ic"] == copied[identity]["ic"], "Checked route IC differs: " + identity)
-        profile_ids = [p["profile-id"] for p in row["profiles"]]
-        require(len(profile_ids) == len(set(profile_ids)), "Duplicate declared profile: " + identity)
         for profile in row["profiles"]:
             require(profile["profile-id"] in profiles, "Missing V2 profile: " + identity)
             require(profile == profile_value(profiles[profile["profile-id"]], row["map-variant"],
@@ -137,17 +163,6 @@ def admit(documents, checked_copy, policy, builtin_documents, registrations):
                 trace_layouts=static_trace.layout_plans(row, documents),
                 include_native="definitions/ldc-version.yaml" in documents),
                     "Profile provenance differs from V2: " + identity)
-        discriminators = row["discriminator-facts"]
-        require(len(row["selections"]) != 1 or not discriminators,
-                "Single selection cannot declare a discriminator: " + identity)
-        if discriminators:
-            signatures = [tuple((fact in selection["facts"], selection["facts"].get(fact))
-                                for fact in discriminators) for selection in row["selections"]]
-            require(len(set(signatures)) == len(signatures),
-                    "Declared facts do not distinguish selections: " + identity)
-        require(row["request-facts"] == (["setting.requested-output-length"]
-                                        if row["workflow"] == "customized-merge" else []),
-                "Request fact contract differs: " + identity)
         # All subsequent route checks consume the IC tree, never the checked copy.
         result_rows[identity]["selections"] = copy.deepcopy(row["selections"])
     return result
@@ -212,6 +227,8 @@ def rejection_cases(documents, checked_copy, policy, builtin_documents, registra
             if not file.startswith("catalog/"):
                 continue
             for row_index, row in enumerate(document["routes"]):
+                if row["ic"] in metadata_checks.ICS_WITHOUT_V2:
+                    continue
                 for profile_index, profile in enumerate(row["profiles"]):
                     value = profile
                     try:
@@ -254,12 +271,13 @@ def rejection_cases(documents, checked_copy, policy, builtin_documents, registra
             else:
                 raise ValueError("Negative case accepted: " + name)
     rows = [row for path, document in documents.items() if path.startswith("catalog/")
-            for row in document["routes"]]
+            for row in document["routes"] if row["ic"] not in metadata_checks.ICS_WITHOUT_V2]
     profiles = {p["profileId"]: p for p in builtin_documents
                 if isinstance(p, dict) and "profileId" in p}
     return (rejected + dynamic_checks.rejection_cases(rows, registrations, profiles, profile_value)
             + static_trace.rejection_cases(documents, checked_copy, policy, builtin_documents,
-                                           partial(admit, registrations=registrations)))
+                                           partial(admit, registrations=registrations),
+                                           metadata_checks.ICS_WITHOUT_V2))
 
 
 def wrong_value(value):

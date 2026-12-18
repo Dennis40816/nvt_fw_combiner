@@ -160,7 +160,7 @@ public sealed class UnreadableInputBatchTests
             Assert.Empty(shell.Replace.ReplaceMemoryRows);
             Assert.Empty(shell.Replace.ReplaceCoverageSegments);
             Assert.Empty(shell.Replace.CtrlRamOverview);
-            Assert.Empty(shell.Replace.CtrlRamFocusLanes);
+            Assert.Empty(shell.Replace.OutputLayout.Current.Panel!.Nodes);
             Assert.False(shell.Replace.HasCtrlRamBankView);
             Assert.Equal("nt51929-ctrlram-replace.bin", shell.Replace.ReplaceOutputFileName);
             return;

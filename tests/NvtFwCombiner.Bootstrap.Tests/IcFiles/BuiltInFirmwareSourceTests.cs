@@ -64,7 +64,7 @@ public sealed partial class BuiltInFirmwareSourceTests(BuiltInFirmwareSourceFixt
         BuiltInIcTreeCapture capture = Assert.IsType<BuiltInIcTreeCapture>(BuiltInIcTreeSource.Instance.Capture().Capture);
 
         Assert.Equal(["NT51917", "NT51919", "NT51923", "NT51925", "NT51926", "NT51927", "NT51928",
-            "NT51929", "NT51932", "NT51950", "NT51951"], capture.UnitHashes.Keys.Order(StringComparer.Ordinal));
+            "NT51928BT", "NT51929", "NT51932", "NT51950", "NT51951"], capture.UnitHashes.Keys.Order(StringComparer.Ordinal));
     }
 
     /// <summary>The source exposes bindings while retaining per-route admission refusals.</summary>

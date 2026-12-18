@@ -42,15 +42,16 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         return routeId is RetiredRouteId or RetiredNt51951RouteId;
     }
 
-    /// <summary>The hash-verified frozen policy projects exactly the retained route inventory.</summary>
+    /// <summary>Every route the hash-verified frozen policy keeps is still in the active policy, and no retired route is.</summary>
     [Fact]
-    public void FrozenV2PolicyProjectsExactlyTheCurrentRouteInventory()
+    public void FrozenV2PolicyRoutesAreRetainedAndRetiredRoutesAreAbsent()
     {
-        CanonicalCapabilityPolicySnapshot frozen = LoadV2Policy();
+        HashSet<string> current = BuiltInCanonicalCapabilityPolicy.Load().Routes
+            .Select(static route => route.Identity.RouteId).ToHashSet(StringComparer.Ordinal);
+        string[] frozen = [.. LoadV2Policy().Routes.Select(static route => route.Identity.RouteId)];
 
-        Assert.Equal(
-            BuiltInCanonicalCapabilityPolicy.Load().Routes.Select(static route => route.Identity.RouteId).Order(StringComparer.Ordinal),
-            frozen.Routes.Select(static route => route.Identity.RouteId).Order(StringComparer.Ordinal));
+        Assert.All(frozen, routeId => Assert.Contains(routeId, current));
+        Assert.DoesNotContain(current, IsRetiredRoute);
     }
 
     internal static CanonicalCapabilityPolicySnapshot LoadV2Policy()
@@ -71,6 +72,8 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
 
         // Rename the workflow and exclude retired routes on the comparison copy after verifying the frozen bytes.
         JsonNode document = JsonNode.Parse(ProjectFrozenIds(System.Text.Encoding.UTF8.GetString(original)))!;
+        // The frozen bytes carry an older catalog version; the comparison copy takes the active one.
+        document["catalogVersion"] = BuiltInCanonicalCapabilityPolicy.Load().CatalogVersion;
         JsonArray routes = document["routes"]!.AsArray();
         foreach (JsonNode? route in routes.Where(static route => IsRetiredRoute(route!["routeId"]!.GetValue<string>())).ToArray())
         {

@@ -195,21 +195,12 @@ internal static partial class AbMergeCliCommandHandler
         }
 
         string? additionalDeliveryKind = includeA ? CompiledAdditionalDelivery.AbAFlashCodeKind : null;
-        string? additionalName = null;
-        if (additionalDeliveryKind is not null && loose)
+        if (includeA && proposal?.AbAFlashCode?.UnavailableReason is { } unavailable)
         {
-            try
-            {
-                additionalName = CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
-                    proposal!.OutputPreparation.AdditionalDeliveries, additionalDeliveryKind)!.SuggestedFileName;
-            }
-            catch (ArgumentException exception) when (exception.ParamName == nameof(additionalDeliveryKind))
-            {
-                await error.WriteLineAsync($"error: bundle.additional-delivery-unavailable: {IncludeAFlashCodeOption} is not declared by the selected profile")
-                    .ConfigureAwait(false);
-                return UsageError;
-            }
+            await error.WriteLineAsync($"error: {unavailable.Code}: {unavailable.Message}").ConfigureAwait(false);
+            return UsageError;
         }
+        string? additionalName = includeA && loose ? proposal!.AbAFlashCode!.Delivery!.SuggestedFileName : null;
 
         CliOutputTarget target = CliCompositionRunSupport.ResolveOutputTarget(
             options.Values.GetValueOrDefault("--output"), profile.DefaultOutputFileName);

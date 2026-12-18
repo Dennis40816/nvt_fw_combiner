@@ -126,7 +126,9 @@ class OutputBaselineTests(unittest.TestCase):
     def test_inventory_uses_every_declared_matrix_route_without_support_filter(self):
         routes = baseline.load_routes()
         policy = json.loads((baseline.REPO / baseline.POLICY).read_bytes())
-        self.assertEqual(routes, sorted(policy["routes"], key=lambda r: r["routeId"]))
+        # ICs without V2 data have no V1/V2 output to compare, so the baseline lists no route for them.
+        listed = [r for r in policy["routes"] if r["icId"] not in baseline.metadata_checks.ICS_WITHOUT_V2]
+        self.assertEqual(routes, sorted(listed, key=lambda r: r["routeId"]))
         self.assertEqual(len(routes), 92)
         self.assertEqual(len({r["routeId"] for r in routes}), 92)
 

@@ -100,10 +100,12 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 try:
+    from scripts import ic_files_metadata_envelopes as metadata_checks
     from scripts import open_golden_example as examples
 except ModuleNotFoundError as error:
     if error.name != "scripts":
         raise
+    import ic_files_metadata_envelopes as metadata_checks
     import open_golden_example as examples
 
 
@@ -120,8 +122,11 @@ RETIRED_ROUTE_ID = "route-7-nt51951-14-standard-merge-13-selector-free-27-nt5195
 
 
 def load_routes() -> list[dict]:
-    """The exact policy inventory materialized by the Support Matrix source."""
-    routes = json.loads((REPO / POLICY).read_bytes())["routes"]
+    """The exact policy inventory materialized by the Support Matrix source.
+
+    The baseline compares V1 and V2 outputs, so ICs without V2 data have no route here."""
+    routes = [row for row in json.loads((REPO / POLICY).read_bytes())["routes"]
+              if row["icId"] not in metadata_checks.ICS_WITHOUT_V2]
     unique_routes(routes)
     return sorted(routes, key=lambda row: row["routeId"])
 

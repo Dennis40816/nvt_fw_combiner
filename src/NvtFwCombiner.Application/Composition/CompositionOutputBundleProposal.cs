@@ -22,6 +22,10 @@ public sealed class CompositionOutputBundleProposal
         OutputPreparation = outputPreparation;
         ResolvedAtUtc = resolvedAtUtc;
         Admission = admission;
+        AbAFlashCode = admission.WorkflowId == ExperienceIds.AbMerge
+            ? CompositionAdditionalDeliveryPlanner.ResolveAbAFlashCodeAvailability(
+                outputPreparation.AdditionalDeliveries, admission.AcceptedCapability.Identity.IcId)
+            : null;
         Sources = Array.AsReadOnly([
             .. admission.Sources.Select(static source => source.Summary),
         ]);
@@ -34,6 +38,9 @@ public sealed class CompositionOutputBundleProposal
     public bool? DefaultBundleEnabled => Admission.WorkflowId == ExperienceIds.AbMerge
         ? TpFirmwareFileName is not null
         : null;
+
+    /// <summary>A-only availability and refusal for AB Merge; absent for other workflows.</summary>
+    public CompositionAdditionalDeliveryAvailability? AbAFlashCode { get; }
 
     /// <summary>The exact output-name preparation resolved in the same Application call.</summary>
     public CompositionOutputPreparation OutputPreparation { get; }

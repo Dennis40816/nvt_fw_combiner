@@ -229,6 +229,7 @@ Source BINs remain read-only during composition. Importing a script does not aut
 
 - NT51925 remains experimental. Common FW 2.0.0 CtrlRAM Replace can differ from the reference output in four CRC words.
 - Available means you can select the operation. Some operations lack an independent reference output. The 1.2.1 comparison also omits ten CtrlRAM Replace cases with AB images and one AB Cascade case across NT51919, NT51929, NT51932, NT51950 and NT51951 (comparison record `RP-1.3.0-01`).
+- The three Standard Merge routes of the IC added in 1.3.0 have no 1.2.1 comparison because 1.2.1 cannot build that IC (comparison record `RP-1.3.0-03`).
 
 ### Upgrade and rollback
 

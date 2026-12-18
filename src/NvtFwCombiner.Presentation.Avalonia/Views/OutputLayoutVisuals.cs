@@ -2,13 +2,10 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
-using NvtFwCombiner.Presentation.Avalonia.ViewModels;
-using Path = Avalonia.Controls.Shapes.Path;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
@@ -56,98 +53,17 @@ internal static class OutputLayoutVisuals
         return new() { Text = value, Classes = { role }, TextWrapping = TextWrapping.Wrap };
     }
 
-    internal static Path Chevron()
+    internal static TextBlock Chevron()
     {
         return new()
         {
-            Classes = { "outputLayoutChevron" },
-            Width = 16,
-            Height = 16,
+            Classes = { "layoutNodeChevron" },
+            Text = "›",
+            Width = 12,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Data = Geometry.Parse("M 6,3 L 11,8 L 6,13"),
+            TextAlignment = TextAlignment.Center,
         };
-    }
-
-    internal static TextBlock FillLabel(string title, string role, string foreground)
-    {
-        var label = new TextBlock
-        {
-            Text = title,
-            Classes = { role },
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Center,
-        };
-        Resource(label, TextBlock.ForegroundProperty, foreground);
-        return label;
-    }
-
-    internal static Border Block(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
-    {
-        // Supporting regions keep their place on the scale but stay blank.
-        var block = new Border { DataContext = segment, Height = 34, IsHitTestVisible = false };
-        if (!segment.IsPrimaryContent) { return block; }
-        var content = new Panel { Children = { Fill(owner, segment) } };
-        if (OutputLayoutPanelRow.GroupFor(segment) != OutputLayoutGroupKind.NotWritten)
-        {
-            TextBlock label = FillLabel(segment.DisplayTitle, "bodyEmphasisText", segment.FillLabelForegroundResourceKey);
-            label.TextWrapping = TextWrapping.NoWrap;
-            label.TextTrimming = TextTrimming.CharacterEllipsis;
-            content.Children.Add(label);
-        }
-        block.Classes.Add("outputLayoutBlock");
-        block.Child = content;
-        block.ClipToBounds = true;
-        return block;
-    }
-
-    internal static Control Fill(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
-    {
-        if (OutputLayoutPanelRow.GroupFor(segment) == OutputLayoutGroupKind.NotWritten)
-        {
-            return new Border
-            {
-                Classes = { "memoryCoverageFill" },
-                DataContext = segment,
-                IsHitTestVisible = false,
-            };
-        }
-
-        var template = (IDataTemplate)owner.FindResource("MemoryCoverageSegmentBarTemplate")!;
-        Control fill = template.Build(segment)!;
-        fill.DataContext = segment;
-        fill.IsHitTestVisible = false;
-        if (owner.Model?.MappingFillBrushKey(segment) is { } brush)
-        {
-            Resource(fill, Border.BackgroundProperty, brush);
-        }
-        return fill;
-    }
-
-    internal static Border Swatch(OutputLayoutPanel owner, MemoryCoverageSegmentViewModel segment)
-    {
-        var parts = new ProportionalStackPanel { IsHitTestVisible = false };
-        FillParts(owner, parts, segment.Parts);
-        return new Border
-        {
-            Width = 10,
-            Height = 10,
-            VerticalAlignment = VerticalAlignment.Center,
-            ClipToBounds = true,
-            Child = parts,
-        };
-    }
-
-    internal static void FillParts(OutputLayoutPanel owner, ProportionalStackPanel parts,
-        IEnumerable<MemoryCoverageSegmentViewModel> segments)
-    {
-        foreach (MemoryCoverageSegmentViewModel part in segments)
-        {
-            Control fill = Fill(owner, part);
-            fill.Height = double.NaN;
-            ProportionalStackPanel.SetWeight(fill, (part.RangeEndExclusive - part.RangeStart) ?? part.BarWidth);
-            parts.Children.Add(fill);
-        }
     }
 
     internal static Control Inset(Control child, string spacing)

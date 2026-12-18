@@ -12,7 +12,7 @@ namespace NvtFwCombiner.Application.Tests.MemoryLayout;
 
 /// <summary>Exercises display geometry with captured inputs. Mixed cases make no output parity claim.</summary>
 [Collection(nameof(MemoryLayoutProjectorSerialGroup))]
-public sealed class MemoryLayoutInputAreaTests
+public sealed partial class MemoryLayoutInputAreaTests
 {
     private static readonly CanonicalCapabilityCompilerAdapter Compiler = CreateCompiler();
 

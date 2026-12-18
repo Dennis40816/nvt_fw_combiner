@@ -16,16 +16,17 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     // 2026-12-13 item 44 (ADR 0099): General Replace retired. One dynamic route and its disclosure and
     // selector rows leave; the other sections re-pin only through IC-tree capability fingerprints.
     // 2026-12-14: merged with 1.3.0 #902 (INX vendor options). Values measured on the merged tree.
-    private const string IcPinnedSha256 = "602012d87007323a10efeae7d9a04c6068d2e1e6e734a4e2af54e0584a9c5c02";
-    private const int IcPinnedLength = 655_400;
+    // 2026-12-18: three NT51928BT Standard Merge candidate routes join the catalog.
+    private const string IcPinnedSha256 = "4d7af6e3949cfd3c594fff5c53e9e0cf02171af85b396e27045ef75b680ea33d";
+    private const int IcPinnedLength = 702_645;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 341, "94579caa3a27acdbdee37f187a3d72ad0ab105560c6f949ff04a2495776f3ae0"),
-        ("static-routes", 220_733, "40932a466837e1486922c86534bf5e036aa66275ba9b8b47c311543205769ba5"),
-        ("dynamic-routes", 296_566, "6d8e253a31bb47ed4c9f8a318383ecfb229d3872203dca5fe2e629877d1c709a"),
-        ("full-image-plans", 106_364, "7eaa11c6ef087732293adbe27f71cf80c14583fe3e03b10c47f0b8651a066808"),
-        ("disclosure", 19_963, "861d149844d65715e1a415faa822a652e46b9ebbbdbd8dbf41b9aafd407bca66"),
-        ("selector", 11_409, "e6955b2b076fe68e3fc53ed65f069f5194ca074c0466f37a70044cfbd17ff031"),
+        ("catalog", 342, "2f80bbeacb8cbaaa09c70eec6b513243ce180d1785f049d4e5cd7cf595a3541e"),
+        ("static-routes", 266_622, "ce220599a3865407a444149383a108513a1adb34e7435325c90a4b9d1279e2a7"),
+        ("dynamic-routes", 296_566, "d138c6842742dc58539bc61cc15c8bc2f43880a89db8d6534b5ad5d91569ce4a"),
+        ("full-image-plans", 106_364, "cc285a7e97d389fa63fe58d62289fd7e2cd0b81a977fd0cf0919d9004c00dc92"),
+        ("disclosure", 21_012, "11864d05c820295ea0e9c8de287d0ad404bfac51519604c7a9e0f089017afe0c"),
+        ("selector", 11_715, "f017a7f3650da57421042e662dbbd3d90a141fd8fb73767a67761c4f64bc48c5"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),
     ];
 

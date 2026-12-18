@@ -7,7 +7,7 @@ import pytest
 
 from scripts.check_ic_files import HERE, ROOT, Tree, fallback_schema_check, load_documents
 from scripts.ic_files import Schemas
-from scripts.ic_files_metadata_envelopes import _expected_read_revision, frozen_values
+from scripts.ic_files_metadata_envelopes import ICS_WITHOUT_V2, _expected_read_revision, frozen_values
 
 
 def _canonical_key(region, space):
@@ -53,7 +53,8 @@ def test_ic_files_physical_constraints_match_complete_family_geometry():
             regions = [region for region in tree.layout(file, raw["id"])["regions"]
                        if region.get("origin", "map") == "map"]
             signature = frozenset(_source_key(region, aliases) for region in regions)
-            if "standard-merge" in raw["id"]:
+            # An IC without V2 data has no frozen family map to match.
+            if "standard-merge" in raw["id"] and not set(document["ic"]) <= ICS_WITHOUT_V2:
                 assert signature in canonical, (file, raw["id"])
             for region in regions:
                 if "write-constraint" not in region:

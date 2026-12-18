@@ -1410,7 +1410,8 @@ class Tree:
         policy = read(ROOT / "docs/contracts/canonical-capability-policy-v1.json")[
             "routes"
         ]
-        expected = {x["routeId"] for x in policy}
+        unfrozen = metadata_checks.ICS_WITHOUT_V2
+        expected = {x["routeId"] for x in policy if x["icId"] not in unfrozen}
         routes = self.routes["routes"]
         canonical = [x["routeId"] for x in routes if "routeId" in x]
         require(len(canonical) == len(set(canonical)), "Duplicate route id")
@@ -1459,27 +1460,30 @@ class Tree:
                 "Written route has no selection " + row["id"],
             )
             for selection in row["selections"]:
-                binding = next(
-                    b
-                    for b in self.documents[selection["file"]]["rules"]
-                    if b["id"] == selection["binding"]
-                )
-                require(
-                    row["ic"] in binding["ic-refs"],
-                    "Route selected a binding of another IC",
-                )
-                layout, plan, _, facts, identity = self.select(
-                    selection["file"], selection["binding"], selection["facts"]
-                )
-                if "routeId" in row:
-                    route_checks.static_trace.check_membership(
-                        publications[row["routeId"]], layout, plan, facts, matches)
-                require(
-                    identity
-                    == (selection["layout"], selection["rule"], selection["plan"]),
-                    "Route selection identity drift " + row["id"],
-                )
+                self.check_selection(row["ic"], row["id"], selection, publications.get(row.get("routeId")))
+        # ICs without V2 data have no routes.json row; their declared routes get the same checks.
+        for identity, row in publications.items():
+            if row["ic"] in unfrozen:
+                for selection in row["selections"]:
+                    self.check_selection(row["ic"], identity, selection, row)
         return len(canonical), len(expected_ids)
+
+    def check_selection(self, ic, row_id, selection, publication):
+        binding = next(
+            b
+            for b in self.documents[selection["file"]]["rules"]
+            if b["id"] == selection["binding"]
+        )
+        require(ic in binding["ic-refs"], "Route selected a binding of another IC")
+        layout, plan, _, facts, identity = self.select(
+            selection["file"], selection["binding"], selection["facts"]
+        )
+        if publication is not None:
+            route_checks.static_trace.check_membership(publication, layout, plan, facts, matches)
+        require(
+            identity == (selection["layout"], selection["rule"], selection["plan"]),
+            "Route selection identity drift " + row_id,
+        )
 
 
 def resolve_view_contracts(rules):
@@ -3371,6 +3375,8 @@ def main(argv=None):
         "PASS routes: %d canonical routeId values once; %d exact expected IDs"
         % tree.check_routes()
     )
+    print("PASS ICs without V2 data (not compared with V2):",
+          ", ".join(sorted(metadata_checks.ICS_WITHOUT_V2)) or "none")
     print(
         "PASS schema-version first key and meaningful ids; shared tool parameters:",
         tree.parameter_count,

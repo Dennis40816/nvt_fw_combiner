@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Application.InputInspection;
 
 /// <summary>Version decoded by the existing local Reference reader, bound to one selected bank.</summary>
 public sealed record CompiledReferenceBankObservation(
-    string BankId, FirmwareArtifactIdentity Reference, CompiledInputVersionObservation Version);
+    string BankId, FirmwareArtifactIdentity Reference, CompiledInputVersionObservation Version, NvtFwCombiner.Application.FlashMaps.FirmwareConfigMetadata? Backup = null);
 
 internal static class CompiledReferenceBankInspection
 {
@@ -49,7 +49,7 @@ internal static class CompiledReferenceBankInspection
                     bank.LocalComposition, localId, slices[bank.Reference.ArtifactId], local);
                 if (observed.Versions.SingleOrDefault() is { } version)
                 {
-                    observations.Add(new(bank.BankId, bank.Reference, version));
+                    observations.Add(new(bank.BankId, bank.Reference, version, observed.Backup));
                 }
             }
 

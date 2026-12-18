@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -15,70 +14,8 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Customized Merge cards share mapping identities, layout colors and silent address formatting.</summary>
 public sealed class CustomizedMergeMappingTests
 {
-    /// <summary>Card numbers follow their mappings on the bar and list, including proportional four-byte writes.</summary>
-    [AvaloniaTheory]
-    [InlineData(960, false, false)]
-    [InlineData(1280, true, true)]
-    public async Task LayoutUsesMappingNumbersColorsAndProportionalTinyWrites(int width, bool dark, bool chinese)
-    {
-        using var workspace = TempWorkspace.Create("customized-merge-layout");
-        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
-            workspace, width: width, height: 1100, dark: dark, chinese: chinese);
-        host.Window.WindowState = WindowState.Normal;
-        await host.LoadGeneralAsync(workspace);
-        // Card order differs from address order, exposing accidental positional numbering.
-        await AddSourceAsync(host, workspace, "second.bin", "0x9000");
-        await AddSourceAsync(host, workspace, "third.bin", "0x8000");
-        GeneralMergeMappingViewModel[] mappings = [.. host.Shell.Merge.GeneralMergeMappings];
-        Assert.Equal(3, Rows(host).Length);
-        foreach (FirmwareSlotCard card in Rows(host))
-        {
-            GeneralMergeMappingViewModel mapping = Assert.IsType<GeneralMergeMappingViewModel>(card.DataContext);
-            TextBlock index = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(),
-                static text => text.Classes.Contains("mappingIndex"));
-            Assert.Equal(mapping.Index.ToString(CultureInfo.InvariantCulture), index.Text);
-        }
 
-        OutputLayoutPanelRow[] written = [.. host.Model.Rows.Where(static row => row.Group == OutputLayoutGroupKind.Write)];
-        Assert.Equal(3, written.Length);
-        foreach (OutputLayoutPanelRow row in written)
-        {
-            GeneralMergeMappingViewModel mapping = Assert.Single(mappings,
-                item => item.MappingId == Assert.Single(row.Members).SourceSlotId);
-            Border mappingRow = OutputLayoutPanelTestHost.MappingFor(host.Panel, row.Members[0]);
-            string title = new SourceCardTextResources(host.Shell.Text.Language).Source(mapping.Index) + " · " + mapping.DisplayName;
-            Assert.Contains(mappingRow.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == title);
-            Assert.Contains(title, AutomationProperties.GetName(mappingRow), StringComparison.Ordinal);
-            Assert.True(host.LineFor(row.Members[0]).Focusable);
-        }
-        Assert.Equal(3, OutputLayoutPanelTestHost.LinesOf(host.Panel).Length);
-        Assert.All(host.Model.Rows, row =>
-        {
-            Border mapping = OutputLayoutPanelTestHost.MappingFor(host.Panel, row.Members[0]);
-            Assert.False(mapping.Focusable);
-            Assert.Empty(mapping.GetVisualDescendants().OfType<Button>());
-        });
-        AssertTinyWrites(host, 3);
-        string[] brushKeys = ["NfcMemoryDpFillBrush", "NfcMemoryTpFillBrush", "NfcMemoryLdcFillBrush"];
-        foreach (GeneralMergeMappingViewModel mapping in mappings)
-        {
-            Assert.True(host.Window.TryFindResource(brushKeys[mapping.Index - 1], host.Window.ActualThemeVariant, out object? expected));
-            Border[] fills = [.. host.Panel.GetVisualDescendants().OfType<Border>().Where(fill =>
-                fill.Classes.Contains("memoryCoverageFill") &&
-                fill.DataContext is MemoryCoverageSegmentViewModel segment && segment.SourceSlotId == mapping.MappingId)];
-            Assert.True(fills.Length >= 2, "The mapping needs a bar block and a list swatch.");
-            Assert.All(fills, fill => Assert.Equal(
-                Assert.IsType<ISolidColorBrush>(expected, exactMatch: false).Color,
-                Assert.IsType<ISolidColorBrush>(fill.Background, exactMatch: false).Color));
-        }
-        Assert.Equal(chinese ? "填充位元組" : "Fill byte", host.Shell.Text.OutputFillByteLabel);
-        host.Capture($"customized-merge-cards-{width}-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
 
-        // The last four bytes stay at their true position.
-        mappings[1].TargetStartAddress = "0x3FFFC";
-        await host.SettleAsync();
-        AssertTinyWrites(host, 3);
-    }
 
     /// <summary>Card addresses pad to output width, retain typed focused text and keep the same authored ranges.</summary>
     [AvaloniaTheory]
@@ -180,35 +117,7 @@ public sealed class CustomizedMergeMappingTests
         Assert.NotSame(publication, host.Shell.Merge.OutputLayout.Current);
     }
 
-    private static void AssertTinyWrites(MergeOutputLayoutTestHost host, int count)
-    {
-        Canvas bar = host.Panel.FindControl<Canvas>("LayoutBar")!;
-        Control[] blocks = [.. bar.Children.Where(static block =>
-            block.DataContext is MemoryCoverageSegmentViewModel { IsSelectedForWrite: true })];
-        Assert.Equal(count, blocks.Length);
-        foreach (Control block in blocks)
-        {
-            MemoryCoverageSegmentViewModel segment = Assert.IsType<MemoryCoverageSegmentViewModel>(block.DataContext);
-            Assert.Equal(bar.Bounds.Width * 4 / 0x40000, block.Width, precision: 6);
-            Assert.Equal(bar.Bounds.Width * segment.RangeStart!.Value / 0x40000, Canvas.GetLeft(block), precision: 6);
-            Assert.InRange(Canvas.GetLeft(block) + block.Width, 0, bar.Bounds.Width);
-            host.Open(segment);
-            Assert.Contains(host.Panel.GetVisualDescendants().OfType<CtrlRamZoomBar>(),
-                zoom => zoom.IsEffectivelyVisible && zoom.Lane!.Ranges.Contains(segment));
-        }
-    }
 
-    private static async Task AddSourceAsync(MergeOutputLayoutTestHost host, TempWorkspace workspace,
-        string name, string target)
-    {
-        host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
-        GeneralMergeMappingViewModel mapping = host.Shell.Merge.GeneralMergeMappings[^1];
-        mapping.TargetStartAddress = target;
-        mapping.Length = "0x4";
-        await host.Shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
-            workspace.Write(name, [0x10, 0x11, 0x12, 0x13]), TestContext.Current.CancellationToken);
-        await host.SettleAsync();
-    }
 
     private static FirmwareSlotCard[] Rows(MergeOutputLayoutTestHost host)
     {

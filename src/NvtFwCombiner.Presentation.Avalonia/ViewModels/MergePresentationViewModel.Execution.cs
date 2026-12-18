@@ -42,14 +42,10 @@ internal sealed partial class MergePresentationViewModel
         {
             return;
         }
-        CompositionAdditionalDeliveryPlan? additional = proposal.OutputPreparation.AdditionalDeliveries
-            .SingleOrDefault(delivery => StringComparer.Ordinal.Equals(
-                delivery.DeliveryKind,
-                CompiledAdditionalDelivery.AbAFlashCodeKind));
         _stateBindings.OutputDelivery.Open(new OutputDeliveryRequest(
             proposal,
             IsReplaceOutput: false,
-            AdditionalDelivery: additional,
+            AdditionalDelivery: proposal.AbAFlashCode?.Delivery,
             () => IsAcceptedMergeSessionCurrent(context),
             CtrlRamOptions: null,
             PrepareModeSpecificAsync: null,

@@ -25,7 +25,7 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
         IcFileError expected = new(IcFileErrorCode.MissingFact, mark,
             "OutputNamingRequirement.TokenRequirements[ic].SourceKind",
             "legacy Domain token requirements do not match the explicit declaration");
-        Assert.Equal(92, fixture.Policy.Routes.Count);
+        Assert.Equal(95, fixture.Policy.Routes.Count);
         Assert.Equal(Enumerable.Repeat(expected, 10), failures);
     }
 
@@ -167,9 +167,9 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
         }
         ImmutableArray<BuiltInFirmwareSourceRefusal> refusals = [.. refused];
 
-        Assert.Equal(7, refusals.Length);
+        Assert.Equal(10, refusals.Length);
         Assert.Equal(85, fixture.Policy.Routes.Count - refusals.Length);
-        Assert.Equal(7, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.MissingFact));
+        Assert.Equal(10, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.MissingFact));
         Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.CompilationRejected));
         Assert.DoesNotContain(refusals, static refusal => refusal.CatalogIssue?.Code == IcCatalogIssueCode.UnknownIntegrity);
     }
