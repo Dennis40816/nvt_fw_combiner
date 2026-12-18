@@ -209,6 +209,10 @@ public sealed class ReleaseExampleScreenshots
                     static control => control.IsEffectivelyVisible);
                 Assert.NotEmpty(panel.Model!.Nodes);
                 await SaveAsync("dp-context");
+                if (!string.IsNullOrWhiteSpace(outputDirectory))
+                {
+                    TextDiagnostic.Write(window, "Will replace", Path.Combine(outputDirectory, "nt51929-dp-context-text.txt"));
+                }
             }
         }
         finally { await CloseAndFlushAsync(window); }
