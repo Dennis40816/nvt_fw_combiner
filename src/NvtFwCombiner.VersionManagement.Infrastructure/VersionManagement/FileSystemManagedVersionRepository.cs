@@ -71,7 +71,7 @@ public sealed class FileSystemManagedVersionRepository : IManagedVersionReposito
     {
         ArgumentNullException.ThrowIfNull(admissions);
         return _core.InventoryAsync(
-            managedRoot, admissions, activeVersion, lastKnownGoodVersion, failedActivationVersion, cancellationToken);
+            managedRoot, [.. admissions], activeVersion, lastKnownGoodVersion, failedActivationVersion, cancellationToken);
     }
 
     /// <inheritdoc />
