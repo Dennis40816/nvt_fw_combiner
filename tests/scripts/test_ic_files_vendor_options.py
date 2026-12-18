@@ -205,6 +205,41 @@ def expect_dp_operation_regions(path, source):
     source.root = node_from(document, 1)
 
 
+# The NT51951 AB layouts name the DP bytes behind each TP after BASE was frozen. Each child sits right after its parent.
+# parent -> children as (id, start, end, kind, owner, access).
+NAMED_DP_REGIONS = {
+    "a-dp-after-tp": [
+        ("a-customer-info", "0x37000", "0x38000", "data", "customer", "explicit"),
+        ("a-dp-after-customer-info", "0x38000", "0x40000", "unmapped", "unknown", "hidden"),
+        ("a-dp-header-backup", "0x40000", "0x41000", "data", "dp", "hidden"),
+        ("a-dp-after-header-backup", "0x41000", "0x80000", "unmapped", "unknown", "hidden"),
+    ],
+    "b-dp-after-tp": [
+        ("b-customer-info", "0xB7000", "0xB8000", "data", "customer", "explicit"),
+        ("b-dp-after-customer-info", "0xB8000", "0x100000", "unmapped", "unknown", "hidden"),
+    ],
+}
+
+
+def expect_named_dp_regions(source):
+    """Adds only the declared named children to the frozen NT51951 AB bank facts."""
+    document = source.root.plain()
+    added = 0
+    for fact_set in document["fact-sets"]:
+        regions = fact_set.get("regions", [])
+        for parent, children in NAMED_DP_REGIONS.items():
+            at = next((index for index, region in enumerate(regions) if region["id"] == parent), None)
+            if at is None:
+                continue
+            regions[at + 1:at + 1] = [
+                {"id": child, "space": "flash", "start": start, "end": end, "kind": kind, "owner": owner,
+                 "parent": parent, "access": access, "origin": "map"}
+                for child, start, end, kind, owner, access in children]
+            added += len(children)
+    assert added == 6, added
+    source.root = node_from(document, 1)
+
+
 def renamed(raw):
     for old, new in RENAMED:
         raw = raw.replace(old.encode(), new.encode())
@@ -320,6 +355,7 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
         expect_tp_region_facts(path, frozen[path])
     for path, source in frozen.items():
         expect_dp_operation_regions(path, source)
+    expect_named_dp_regions(frozen["parts/nt51951.facts.yaml"])
     checker.expand_sources(frozen)
     frozen = {path: expected_tp_families(expected_standard_merge(path, document.root.plain()))
               for path, document in frozen.items()}
