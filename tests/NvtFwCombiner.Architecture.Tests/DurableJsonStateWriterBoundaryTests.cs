@@ -10,12 +10,19 @@ public sealed class DurableJsonStateWriterBoundaryTests
     public void DurableJsonStateWritingHasOneOwner()
     {
         const string directory = "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/";
-        string[] stores = ["JsonVersionManagerStateStore.cs", "JsonLauncherBootstrapStateStore.cs"];
-        foreach (string store in stores)
+        (string Store, string FileType, string Write)[] stores =
+        [
+            ("JsonVersionManagerStateStore.cs", "P.VersionManagerStateFile", "await _file.WriteAsync(bytes, cancellationToken)"),
+            ("JsonLauncherBootstrapStateStore.cs", "P.LauncherBootstrapStateFile", "await _file.TryWriteAsync(bytes, cancellationToken)"),
+        ];
+        foreach ((string store, string fileType, string write) in stores)
         {
             string source = ReadText(directory + store);
-            AssertContainsAll(source, "using Nvt.Core.IO;", "await AtomicOutput.WriteBytesAsync(_path, bytes, cancellationToken)");
-            AssertDoesNotContainAny(source, "FileOptions.WriteThrough", "File.Write", "FileStream(");
+            AssertContainsAll(
+                source, "using P = Nvt.Core.Launcher.Persistence;", fileType, write, "await _file.ReadAsync(cancellationToken)");
+            AssertDoesNotContainAny(
+                source,
+                "AtomicOutput", "FileOptions.WriteThrough", "File.Write", "FileStream(", "ReadBoundedFileAsync");
         }
 
         AssertDoesNotContainAny(ReadProductionSources("NvtFwCombiner.VersionManagement.Infrastructure"),
