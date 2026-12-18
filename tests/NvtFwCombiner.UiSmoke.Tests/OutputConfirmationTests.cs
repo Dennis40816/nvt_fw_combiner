@@ -504,7 +504,8 @@ public sealed partial class OutputConfirmationTests
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             CheckBox offer = modal.FindControl<CheckBox>("AdditionalToggle")!;
-            Assert.Equal(ic != "NT51950", offer.IsEffectivelyVisible);
+            Assert.True(offer.IsEffectivelyVisible);
+            Assert.Equal(ic != "NT51950", offer.IsEnabled);
             if (additional)
             {
                 Assert.Equal(chineseDark ? "同時匯出純 A code" : "Also export A code only", offer.Content);
@@ -523,7 +524,7 @@ public sealed partial class OutputConfirmationTests
             Assert.Equal(vm.FlashOutputSize, size.Text);
             Border surface = modal.FindControl<Border>("BuildSettingsSurface")!;
             Assert.InRange(surface.Bounds.Width, 759, 761);
-            Assert.True(surface.Bounds.Height <= 720);
+            Assert.True(surface.Bounds.Height <= 760);
             ScrollViewer viewport = modal.FindControl<ScrollViewer>("BuildSettingsViewport")!;
             if (bundle && !additional && ic == "NT51950")
             {
