@@ -5,6 +5,16 @@
       "RouteId": "route-7-nt51926-15-general-replace-4-1-ic-39-nt51926-general-replace-full-flash-256k",
       "SelectionIndex": 0,
       "Approval": "Owner approval 2026-12-12 14:09, General Replace retirement, item 44."
+    },
+    {
+      "RouteId": "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k",
+      "SelectionIndex": 0,
+      "Approval": "Owner decision Q291 2026-12-15, NT51951 256 KiB Standard Merge route removed, item 92."
+    },
+    {
+      "RouteId": "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k",
+      "SelectionIndex": 1,
+      "Approval": "Owner decision Q291 2026-12-15, NT51951 256 KiB Standard Merge route removed, item 92."
     }
   ],
   "rows": [

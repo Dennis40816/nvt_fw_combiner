@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
 
@@ -64,12 +63,13 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
         JsonElement baseline = ReadJson("docs", "references", "g0-output-baseline", "baseline.json");
         JsonElement recipes = ReadJson("docs", "references", "g0-output-baseline", "recipes.json");
         Dictionary<string, JsonElement> captures = Index(baseline.GetProperty("routes"), "route_id");
+        _ = captures.Remove(CanonicalCapabilityCatalogMigrationTests.RetiredNt51951RouteId);
         Dictionary<string, JsonElement> declarations = Index(recipes.GetProperty("recipes"), "routeId");
         ImmutableArray<IcRuleInventoryRoute> inventory = IcRuleRouteComparisonFixture.LoadRoutes();
         string[] policyIds = [.. products.Policy.Routes.Select(static route => route.Identity.RouteId).Order(StringComparer.Ordinal)];
         Assert.Equal(1, baseline.GetProperty("header").GetProperty("schema_version").GetInt32());
         Assert.Equal(2, recipes.GetProperty("schemaVersion").GetInt32());
-        Assert.Equal(93, policyIds.Length);
+        Assert.Equal(92, policyIds.Length);
         Assert.Equal(policyIds, captures.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(policyIds, declarations.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(policyIds, inventory.Select(static route => route.RouteId).Order(StringComparer.Ordinal));
@@ -118,18 +118,11 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    // The NT51951 256k route retains exclusive refusal until its LDC paste rule is decided.
-    private static bool ExpectsRefusal(string routeId)
-    {
-        return routeId == "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k";
-    }
-
     // The owner cases have no g.0 capture. MeasureRouteAsync checks their output
     // against the owner case's expected output and reports OWNER-EQUAL.
     private static string ExpectedStatus(string routeId)
     {
-        return ExpectsRefusal(routeId) ? "EXPECTED-REFUSAL"
-            : RepositoryOnlyPins.Any(pin => pin.RouteId == routeId) ? "OWNER-EQUAL"
+        return RepositoryOnlyPins.Any(pin => pin.RouteId == routeId) ? "OWNER-EQUAL"
             : FillChangedRoutes.Contains(routeId) ? "APPROVED-FILL-DIFFERENCE" : "BYTES-EQUAL";
     }
 
@@ -159,27 +152,6 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
             try
             {
                 IcCompiledRulePlan candidate = CompileCandidate(route, seed, product);
-                if (ExpectsRefusal(route.RouteId))
-                {
-                    CompositionRunResult refused = await ExecuteResultAsync(product, candidate.Plan);
-                    Assert.Equal(CompositionExecutionStatus.Failed, refused.Status);
-                    Assert.Empty(refused.OutputBytes.ToArray());
-                    Assert.Empty(refused.Report.Mutations);
-                    CompositionIssue issue = Assert.Single(refused.Report.Issues);
-                    Assert.Equal(CompositionIssueCodes.ExecutionExclusiveMergeOverlap, issue.Code);
-                    Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
-                    Assert.Equal("overlay-selected-inputs", issue.OperationId);
-                    ExclusiveMergeOverlapDiagnostic conflict = Assert.IsType<ExclusiveMergeOverlapDiagnostic>(issue.ExclusiveMergeOverlap);
-                    Assert.Equal("output-image", conflict.TargetSpaceId);
-                    Assert.Equal(1441, conflict.TotalRangeCount);
-                    Assert.Equal(256, conflict.Ranges.Count);
-                    Assert.True(conflict.IsTruncated);
-                    Assert.Equal(ByteRange.FromStartEndExclusive(0xA000, 0xA036), conflict.Ranges[0].Range);
-                    Assert.All(conflict.Ranges, static range => Assert.Equal(["dp-input", "tp-input"], range.SlotIds));
-                    measured.Add(new ByteResult("EXPECTED-REFUSAL", null, issue.Code));
-                    output.WriteLine($"selection | {route.RouteId} | {seed.Binding} | EXPECTED-REFUSAL | {issue.Code}; target={conflict.TargetSpaceId}; ranges={conflict.Ranges.Count}/{conflict.TotalRangeCount}; output.length=0");
-                    continue;
-                }
                 byte[] actual = await ExecuteAsync(product, candidate.Plan);
                 if (inputs.MirrorCase is { } ownerCase)
                 {
@@ -225,8 +197,7 @@ public sealed partial class IcRuleOutputBytesTests(ITestOutputHelper output, IcR
         return measured.FirstOrDefault(static result => result.Status == "BYTES-DIFF") ??
             measured.FirstOrDefault(static result => result.Status == "NOT-RUN") ??
             (measured.Count == 0 ? new ByteResult("NOT-RUN", NotRunReason.NoRecipeSelection, "No inventory selection admits these recipe inputs.")
-                : new ByteResult(measured.All(static result => result.Status == "EXPECTED-REFUSAL") ? "EXPECTED-REFUSAL"
-                    : measured.All(static result => result.Status == "APPROVED-FILL-DIFFERENCE") ? "APPROVED-FILL-DIFFERENCE"
+                : new ByteResult(measured.All(static result => result.Status == "APPROVED-FILL-DIFFERENCE") ? "APPROVED-FILL-DIFFERENCE"
                     : measured.All(static result => result.Status == "BYTES-EQUAL") ? "BYTES-EQUAL"
                     : measured.All(static result => result.Status == "OWNER-EQUAL") ? "OWNER-EQUAL" : "MIXED",
                     null, $"selections={measured.Count}; inventory={route.Selections.Length}; input-kind={Text(recipe, "kind")}"));

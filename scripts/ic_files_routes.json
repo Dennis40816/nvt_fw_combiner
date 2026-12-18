@@ -2015,29 +2015,6 @@
       "ic-count-variant": "selector-free"
     },
     {
-      "id": "c-5fe336fd9868",
-      "status": "written (new field: map-selection)",
-      "ic": "NT51951",
-      "workflow": "standard-merge",
-      "routeId": "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k",
-      "selections": [
-        {
-          "file": "ic/nt51951.yaml",
-          "binding": "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k",
-          "layout": "nt51951-standard-merge-256k",
-          "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51950-standard-merge-256k",
-          "facts": {
-            "dp-input": "present",
-            "tp-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 262144
-          }
-        }
-      ],
-      "ic-count-variant": "selector-free"
-    },
-    {
       "id": "c-8fb6f6a81db2",
       "status": "written (new field: map-selection)",
       "ic": "NT51951",
@@ -2790,15 +2767,15 @@
       "selections": [
         {
           "file": "ic/nt51951.yaml",
-          "binding": "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k",
-          "layout": "nt51951-standard-merge-256k",
+          "binding": "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k",
+          "layout": "nt51951-standard-merge-512k",
           "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51950-standard-merge-256k",
+          "plan": "standard-merge-for-nt51951-with-ldc",
           "facts": {
             "dp-input": "present",
             "tp-input": "present",
             "ic-count": 1,
-            "reference-base.length": 262144
+            "reference-base.length": 524288
           }
         }
       ]
@@ -2810,19 +2787,6 @@
       "workflow": "New map / read-only regions, DP version, checks, steps",
       "expected": "expected:NT51951:new-map",
       "selections": [
-        {
-          "file": "ic/nt51951.yaml",
-          "binding": "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k",
-          "layout": "nt51951-standard-merge-256k",
-          "rule": "standard-merge",
-          "plan": "standard-merge-for-nt51950-standard-merge-256k",
-          "facts": {
-            "dp-input": "present",
-            "tp-input": "present",
-            "ic-count": 1,
-            "reference-base.length": 262144
-          }
-        },
         {
           "file": "ic/nt51951.yaml",
           "binding": "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k",
@@ -3639,17 +3603,6 @@
       "file": "ic/nt51950.yaml",
       "binding": "nt51950-standard-merge-dp-perspective@nt51950-standard-merge-1024k",
       "layout": "nt51950-standard-merge-1024k",
-      "rule": "standard-merge",
-      "plan": "standard-merge-for-nt51950-standard-merge-256k",
-      "ic-count": 1
-    },
-    {
-      "id": "selection-6572e11891a0",
-      "route": "c-5fe336fd9868",
-      "ic": "NT51951",
-      "file": "ic/nt51951.yaml",
-      "binding": "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k",
-      "layout": "nt51951-standard-merge-256k",
       "rule": "standard-merge",
       "plan": "standard-merge-for-nt51950-standard-merge-256k",
       "ic-count": 1

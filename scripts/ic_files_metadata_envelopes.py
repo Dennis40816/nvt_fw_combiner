@@ -75,6 +75,16 @@ def _expected_read_revision(retained: dict) -> dict:
         expected = copy.deepcopy(retained)
         apply_tp_region_graph(expected)
         return expected
+    # Q291 retires only this map and its read view; the frozen V2 source stays intact.
+    if (retained["familyId"], retained["familyVersion"]) == ("nt51950-nt51951-dp-perspective", "1.4.3"):
+        expected = copy.deepcopy(retained)
+        retired = "nt51951-standard-merge-256k"
+        for key in ("imageMaps", "fullImageMetadataViews"):
+            expected[key] = [item for item in expected[key] if item["mapId"] != retired]
+        for relationship in expected["familyRelationships"]:
+            relationship["applicability"]["mapIds"] = [item for item in relationship["applicability"]["mapIds"]
+                                                       if item != retired]
+        return expected
     revision = _END_FLAG_READ_REVISIONS.get((retained["familyId"], retained["familyVersion"]))
     if revision is None:
         return retained

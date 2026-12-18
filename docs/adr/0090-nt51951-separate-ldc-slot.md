@@ -20,7 +20,7 @@ onto DP. The 20:14 correction reserves the 8M backup windows for AB Merge.
 
 ## Accepted Standard Merge rules
 
-Except for the 256k plan described below, make an absolute copy of the whole DP onto the blank `0xFF` output first with `overlap: reject`,
+Make an absolute copy of the whole DP onto the blank `0xFF` output first with `overlap: reject`,
 then overwrite TP flash `[0xA000, 0x37000)` with `copy` and `replace-existing`.
 Copy selected LDC ranges last with `replace-existing`. Later input bytes win,
 including `0xFF`, equal values and differing non-FF values; overlaps produce
@@ -32,7 +32,7 @@ output to the DP length; the owner superseded it on 2026-12-16 13:01.
 Output length is unchanged: the initializer retains `length.inputs: longest`,
 so a TP longer than DP extends the `0xFF` output to the TP length. TP bytes
 outside the TP window are not copied, and no DP-versus-TP length check or
-warning applies. The selected whole-file 256k LDC may also extend output. The
+warning applies. The
 bounded 512k/1024k LDC input does not extend output.
 
 | TP IC count | Standard LDC input and output flash windows | Layouts |
@@ -58,18 +58,16 @@ checks that template before compiling the observed count's plan from the same
 profile. This template fact is not a fallback for unreadable runtime metadata.
 
 LDC is optional, zero or one immutable input. With no LDC selected, the plan,
-operation list and output bytes remain unchanged for 256k, 512k and 1024k.
+operation list and output bytes remain unchanged for 512k and 1024k.
 For 512k and 1024k with LDC selected, a missing/unreadable count or a count other than 1 or 2 is a
 typed refusal. LDC must cover at least `0x5E000` bytes. Longer real containers,
 including full 4M/8M images, are accepted without a container-size warning and
 do not extend the output. Standard Merge has no LDC plausibility pre-check.
 
-The 256k (2M) route keeps the 1.2.1 LDC rule exactly, including 256k with
-LDC: the map has no 2M column and its primary windows cannot fit that layout.
-The plan `standard-merge-for-nt51951-256k-with-ldc` is the trunk 1.2.1 plan
-under a 256k-only id, using one exclusive step for the whole DP, the TP slice and the whole selected LDC. LDC must cover at least `0x5D000` bytes, keeps its uniform-content warning,
-can extend the output and needs no TP IC count. It remains exclusive until the owner decides how to paste 256k LDC: replacing the whole capture would erase DP bytes with `0xFF` outside the LDC windows. Every NT51951 Standard
-capacity therefore still offers the same DP, TP and LDC input slots.
+The owner removed the NT51951 256 KiB (2M) Standard Merge route, including its
+LDC selection, on 2026-12-15 (Q291). No route now uses exclusive merge; only the
+mechanism and its tests remain. The remaining NT51951 Standard capacities offer
+the same DP, TP and LDC input slots.
 For 1024k, bytes at and beyond `0x5E000` remain DP except where TP writes;
 Standard Merge does not paste the 8M backup windows.
 
@@ -77,13 +75,12 @@ Standard Merge does not paste the 8M backup windows.
 
 The raw header/CRC fact remains `unknown`. A rule-scoped `preserve` declaration
 proves immutable provenance through the FF-initialized absolute DP copy and subsequent
-replace copies, or the 256k exclusive step. The existing proof owner admits the required DP copy followed by TP
+replace copies. The existing proof owner admits the required DP copy followed by TP
 and optional LDC copies, with optional-input presence conditions and the existing
 IC-count equality conditions. Copies use `replace-existing`, complete minimum
-source coverage and declared output bounds. The 256k exclusive sources follow their
-captured lengths within the longest-input output. A copy must not overwrite
-declared preserved locations. Preservation sources are the union of exclusive and copy
-sources; only selected optional inputs appear in effective provenance.
+source coverage and declared output bounds. A copy must not overwrite
+declared preserved locations. Preservation sources are the copy sources; only
+selected optional inputs appear in effective provenance.
 C# and Python enforce the same rule. No CRC correctness, header location,
 verification or recalculation is claimed. The optional footer is separate
 and disabled by default.
@@ -134,8 +131,7 @@ metadata locator uses the TP Backup `observed-ic-count`: 1IC reads
 `ldc-input [0x4320A, 0x4320B)`; 2IC reads
 `ldc-input [0x4420A, 0x4420B)`. AB uses TP-A's Backup after the existing peer
 count admission. The owner sample establishes the 1IC byte as `0x80`; the 2IC
-address remains presumed and unverified. The 256k legacy LDC route is outside
-this version-location declaration.
+address remains presumed and unverified.
 
 The profile-native `ldc-version` structure joins the exact compiled metadata
 map through the existing profile projector. The shared metadata inspector

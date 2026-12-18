@@ -42,7 +42,6 @@ public sealed partial class IcRestoredRouteV2EvidenceTests
 
     /// <summary>The three accepted optional-LDC additions cannot silently accept an already updated frozen route.</summary>
     [Theory]
-    [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k")]
     [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k")]
     [InlineData("route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k")]
     public void ReviewedLdcAdditionsRejectAnAlreadyUpdatedFrozenRoute(string routeId)
@@ -53,7 +52,7 @@ public sealed partial class IcRestoredRouteV2EvidenceTests
         IcRuleInventoryRoute reviewed = ApplyReviewedSelections(frozen);
 
         Assert.Equal(2, reviewed.Selections.Length);
-        Assert.Equal(ReviewedLdcPlan(routeId), reviewed.Selections[0].Plan);
+        Assert.Equal("standard-merge-for-nt51951-with-ldc", reviewed.Selections[0].Plan);
         ImmutableDictionary<string, IcFactValue> selected = reviewed.Selections[0].Facts.Add("ldc-input", IcFactValue.String("selected"));
         Assert.Equal(routeId.EndsWith("-256k", StringComparison.Ordinal)
             ? selected : selected.Add("tp-ic-count", IcFactValue.Integer(1)), reviewed.Selections[1].Facts);

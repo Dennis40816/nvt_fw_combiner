@@ -29,7 +29,6 @@ public sealed class StandardMergeCompilationTests
     [InlineData("NT51950", 0x40000)]
     [InlineData("NT51950", 0x80000)]
     [InlineData("NT51950", 0x100000)]
-    [InlineData("NT51951", 0x40000)]
     [InlineData("NT51951", 0x80000)]
     [InlineData("NT51951", 0x100000)]
     public void DpPerspectiveProfileUsesSelectedInputLength(string icId, long dpInputLength)

@@ -3,7 +3,7 @@ loader-version: 2
 schema-version: 1
 ic: ["NT51951"]
 region-containment: "loose"
-sizes: ["0x37000", "0x40000", "0x80000", "0x100000"]
+sizes: ["0x37000", "0x80000", "0x100000"]
 topology:
   kind: "numeric"
   min-count: 1
@@ -150,83 +150,6 @@ layouts:
       warning-code: "DP_NONSTANDARD_SIZE_WARNING"
     physical-map: "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
   -
-    id: "nt51951-standard-merge-256k"
-    size: "0x40000"
-    banks: []
-    regions:
-      -
-        id: "ldc-code"
-        space: "ldc-input"
-        start: "0x41000"
-        end: "0x5D000"
-        origin: "operation"
-      -
-        id: "dp-container"
-        space: "flash"
-        start: "0x0"
-        end: "0x40000"
-        kind: "image"
-        owner: "dp"
-        access: "explicit"
-        origin: "map"
-      -
-        id: "unmapped-suffix"
-        space: "flash"
-        start: "0x38000"
-        end: "0x40000"
-        kind: "unmapped"
-        owner: "unknown"
-        parent: "dp-container"
-        access: "hidden"
-        origin: "map"
-      -
-        id: "dp-region"
-        space: "dp-input"
-        start: "0x0"
-        end: "0x40000"
-        origin: "operation"
-    fields: []
-    inputs:
-      -
-        id: "dp-input"
-        kind: "dp"
-        required: true
-        sizes: ["0x40000"]
-        min-length: "0x1"
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 1
-          max: 1
-      -
-        id: "ldc-input"
-        kind: "ldc"
-        required: false
-        min-length: "0x5D000"
-        too-short: "reject"
-        too-long: "coverage-warning"
-        count:
-          min: 0
-          max: 1
-        container-sizes: ["0x5D000"]
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51951.facts.yaml"
-        fact-sets: ["shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-tp-svn", "shared-fields-version-info"]
-    source-envelope:
-      kind: "merge"
-      input: "dp-input"
-      template-map: "nt51951-standard-merge-256k"
-      root-region: "dp-container"
-      when-absent: "reject"
-      expected-lengths: ["0x40000", "0x80000", "0x100000"]
-      coverage: "declared-ranges"
-      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
-    read-view: "nt51951-standard-merge-256k-full-image-metadata"
-  -
     id: "nt51951-standard-merge-512k"
     size: "0x80000"
     banks: []
@@ -286,6 +209,15 @@ layouts:
       -
         file: "parts/nt51951.facts.yaml"
         fact-sets: ["shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-tp-svn", "shared-fields-version-info", "ldc-primary-1ic", "ldc-primary-2ic", "ldc-version-standard"]
+    source-envelope:
+      kind: "merge"
+      input: "dp-input"
+      template-map: "nt51951-standard-merge-512k"
+      root-region: "dp-container"
+      when-absent: "reject"
+      expected-lengths: ["0x80000", "0x100000"]
+      coverage: "declared-ranges"
+      warning-code: "DP_NONSTANDARD_SIZE_WARNING"
     read-view: "nt51951-standard-merge-512k-full-image-metadata"
   -
     id: "nt51951-standard-merge-1024k"
@@ -897,34 +829,6 @@ rules:
                 end: "0x8A134"
     contract: "nt51951-ab-merge"
   -
-    id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
-    ic-refs: ["NT51951"]
-    rule: "standard-merge"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "dp-input"
-                kind: "present"
-            use: "nt51951-standard-merge-256k"
-    plan-bindings:
-      -
-        layout: "nt51951-standard-merge-256k"
-        plan: "standard-merge-for-nt51951-256k-with-ldc"
-        naming-ref: "nt51917-standard-merge-gen-flash-alias"
-        integrity:
-          -
-            id: "header-crc"
-            kind: "preserve"
-            reason: "Rule-scoped Standard Merge preservation for every selected immutable DP, TP and optional LDC source through the FF-initialized DP base, then TP and whole-file LDC copies, including extended output. Later bytes overwrite without conflict errors or warnings. No header/CRC verification or recalculation is claimed."
-            sources: ["dp-input", "ldc-input", "tp-input"]
-            processor-stages: []
-            write-locations: []
-    contract: "nt51951-standard-merge-256k-with-ldc"
-  -
     id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k"
     ic-refs: ["NT51951"]
     rule: "standard-merge"
@@ -1157,12 +1061,6 @@ aliases:
     current-id: "gap-prefix-offset00000"
 read-views:
   -
-    copy-from: ["ic/nt51950.yaml", "nt51950-standard-merge-256k-full-image-metadata"]
-    rename:
-      nt51950-standard: "nt51951-standard"
-      NT51950: "NT51951"
-      nt51950-dpcmi: "nt51951-dpcmi"
-  -
     copy-from: ["ic/nt51950.yaml", "nt51950-standard-merge-512k-full-image-metadata"]
     rename:
       nt51950-standard: "nt51951-standard"
@@ -1363,6 +1261,6 @@ disclosure:
       -
         workflow: "standard-merge"
         profile-id: "nt51951-standard-merge-dp-perspective"
-        route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k"
-        selection-id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-256k"
+        route-id: "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k"
+        selection-id: "nt51951-standard-merge-dp-perspective@nt51951-standard-merge-512k"
         summary-kind: "declaration"

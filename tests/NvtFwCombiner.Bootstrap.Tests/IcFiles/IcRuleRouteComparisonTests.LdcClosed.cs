@@ -12,15 +12,14 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group08
     {
-        /// <summary>Standard publication keeps the replace trace, with the retained NT51951 256k exclusive exception.</summary>
+        /// <summary>Every Standard publication keeps the DP copy and TP replace trace.</summary>
         [Theory]
         [InlineData("NT51950", "nt51950-standard-merge-256k", 0x40000)]
         [InlineData("NT51950", "nt51950-standard-merge-512k", 0x80000)]
         [InlineData("NT51950", "nt51950-standard-merge-1024k", 0x100000)]
-        [InlineData("NT51951", "nt51951-standard-merge-256k", 0x40000)]
         [InlineData("NT51951", "nt51951-standard-merge-512k", 0x80000)]
         [InlineData("NT51951", "nt51951-standard-merge-1024k", 0x100000)]
-        public void StandardPublicationRetainsReplaceOrExclusiveTrace(string icId, string layout, int length)
+        public void StandardPublicationRetainsReplaceTrace(string icId, string layout, int length)
         {
             CapabilityRouteIdentity identity = new(icId, ExperienceIds.StandardMerge, "selector-free", layout);
             IcBuiltInFirmwareRouteCompilation compiler = new(Comparison.Products.DynamicSource);
@@ -28,10 +27,9 @@ public sealed partial class IcRuleRouteComparisonTests
             CanonicalCompiledRoute published = compiler.CompileMapBoundPublication(identity, length, [],
                 ["dp-input", "tp-input"], layout, null, declarationOnly: true).Require();
 
-            (string Id, int Sequence, string Reason)[] expected = icId == "NT51951" && length == 0x40000
-                ? [("overlay-selected-inputs", 100, "Exclusive merge of all selected immutable inputs at their own addresses.")]
-                : [("copy-dp-container", 100, $"Copy the selected {icId} full DP Perspective container into the output image."),
-                    ("overlay-tp", 200, "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay.")];
+            (string Id, int Sequence, string Reason)[] expected =
+                [("copy-dp-container", 100, $"Copy the selected {icId} full DP Perspective container into the output image."),
+                 ("overlay-tp", 200, "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay.")];
             Assert.Equal(expected, published.Composition.Plan.OrderedOperations.Select(static operation =>
                 (operation.OperationId, operation.Sequence, operation.Reason)));
         }

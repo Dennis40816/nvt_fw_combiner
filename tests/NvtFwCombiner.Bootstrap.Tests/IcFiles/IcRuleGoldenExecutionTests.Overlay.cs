@@ -13,8 +13,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 public sealed partial class IcRuleGoldenExecutionTests
 {
     /// <summary>
-    /// Every public Standard route extends for long TP. A DP/TP conflict is refused atomically on the NT51951 256k
-    /// exclusive plan; on the other routes the TP window overwrites DP without a conflict failure or warning.
+    /// Every public Standard route extends for long TP. The TP window overwrites DP without a conflict failure or warning.
     /// </summary>
     [Theory]
     [InlineData("51950-dp-256k", 0x40000, false)]
@@ -50,9 +49,8 @@ public sealed partial class IcRuleGoldenExecutionTests
             dp[0xA005] = 1;
             tp[0xA005] = 2;
         }
-        bool exclusive = goldenCase.GetProperty("ic").GetString() == "NT51951" && dpLength == 0x40000;
         byte[] expected;
-        if (conflict && !exclusive)
+        if (conflict)
         {
             expected = new byte[tp.Length];
             Array.Fill(expected, (byte)0xFF);
@@ -74,43 +72,22 @@ public sealed partial class IcRuleGoldenExecutionTests
         ActiveSessionSnapshot session = Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot);
         ResolvedCapability capability = Assert.IsType<ResolvedCapability>(session.ExactCapability);
         CompositionPlan plan = capability.CompiledComposition.Plan;
-        if (exclusive)
-        {
-            CompositionOperation overlay = Assert.Single(plan.OrderedOperations);
-            Assert.Equal(CompositionOperationKind.ExclusiveMerge, overlay.Kind);
-            Assert.Equal("output-image", overlay.TargetSpaceId);
-            Assert.Equal([new ByteRange(0, dpLength)], overlay.DeclaredWriteRanges);
-            Assert.Equal(
-                [("dp-input", "dp-input", new ByteRange(0, dpLength), new ByteRange(0, dpLength)),
-                 ("tp-input", "tp-input", new ByteRange(0xA000, 0x2D000), new ByteRange(0xA000, 0x2D000))],
-                overlay.ExclusiveMergeSlots.Select(static slot => (slot.SlotId, slot.SourceSpaceId, slot.SourceWindow, slot.DestinationRange)));
-        }
-        else
-        {
-            Assert.Equal(
-                [(CompositionOperationKind.CopyRange, "dp-input", new ByteRange(0, dpLength), "output-image", new ByteRange(0, dpLength), OverlapPolicy.Reject),
-                 (CompositionOperationKind.CopyRange, "tp-input", new ByteRange(0xA000, 0x2D000), "output-image", new ByteRange(0xA000, 0x2D000), OverlapPolicy.ReplaceExisting)],
-                plan.OrderedOperations.Select(static operation => (operation.Kind, operation.SourceSpaceId!, operation.SourceRange!.Value,
-                    operation.TargetSpaceId, operation.TargetRange, operation.OverlapPolicy)));
-        }
+        Assert.Equal(
+            [(CompositionOperationKind.CopyRange, "dp-input", new ByteRange(0, dpLength), "output-image", new ByteRange(0, dpLength), OverlapPolicy.Reject),
+             (CompositionOperationKind.CopyRange, "tp-input", new ByteRange(0xA000, 0x2D000), "output-image", new ByteRange(0xA000, 0x2D000), OverlapPolicy.ReplaceExisting)],
+            plan.OrderedOperations.Select(static operation => (operation.Kind, operation.SourceSpaceId!, operation.SourceRange!.Value,
+                operation.TargetSpaceId, operation.TargetRange, operation.OverlapPolicy)));
         Assert.Equal(tp.Length, plan.OutputInitialization.Capacity);
         Assert.Equal(0xFF, plan.OutputInitialization.FillByte);
         CompositionRunResult actual = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(session, false), new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(conflict && exclusive ? CompositionExecutionStatus.Failed : CompositionExecutionStatus.Succeeded, actual.Status);
+        Assert.Equal(CompositionExecutionStatus.Succeeded, actual.Status);
         Assert.Equal(expected, actual.OutputBytes.ToArray());
         Assert.Null(actual.CommittedOutputId);
-        if (conflict && exclusive)
-        {
-            Assert.Contains(actual.Report.Issues, static issue => issue.Code == CompositionIssueCodes.ExecutionExclusiveMergeOverlap);
-        }
-        else if (!exclusive)
-        {
-            Assert.DoesNotContain(actual.Report.Issues, static issue =>
-                issue.Code is CompositionIssueCodes.ExecutionExclusiveMergeOverlap or CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
-        }
+        Assert.DoesNotContain(actual.Report.Issues, static issue =>
+            issue.Code is CompositionIssueCodes.ExecutionExclusiveMergeOverlap or CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
         output.WriteLine($"public-long-tp | {capability.Identity.RouteId} | conflict={conflict} | {actual.Status} | length={actual.OutputBytes.Length} | sha256={actual.OutputSha256}");
     }
 

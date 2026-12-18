@@ -76,35 +76,14 @@ internal static partial class NeutralPlanComparison
         return [.. differences];
     }
 
-    internal static PlanDifference[] StandardOverlayDifferences(long length, bool exclusive)
+    internal static PlanDifference[] StandardOverlayDifferences()
     {
-        return exclusive
-            ? [new PlanDifference("initializations[0].fillByte", "0", "255"),
-                new PlanDifference("operations[0].kind", "CopyRange", "ExclusiveMerge"),
-                new PlanDifference("operations[0].sourceSpaceId", "dp-input", null),
-                new PlanDifference("operations[0].sourceRange", $"[0, {length})/{length}", null),
-                new PlanDifference("operations[1].operation", "CopyRange", null)]
-            : [new PlanDifference("initializations[0].fillByte", "0", "255")];
+        return [new PlanDifference("initializations[0].fillByte", "0", "255")];
     }
 
-    internal static void AssertStandardOverlayPlan(string routeId, CompositionPlan expected, CompositionPlan actual)
+    internal static void AssertStandardOverlayPlan(CompositionPlan expected, CompositionPlan actual)
     {
-        long length = expected.OutputInitialization.Capacity;
-        bool exclusive = routeId == "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k";
-        Assert.Equal(StandardOverlayDifferences(length, exclusive), Compare(expected, actual));
-        if (exclusive)
-        {
-            CompositionOperation overlay = Assert.Single(actual.OrderedOperations);
-            Assert.Equal("overlay-selected-inputs", overlay.OperationId);
-            Assert.Equal(100, overlay.Sequence);
-            Assert.Equal("Exclusive merge of all selected immutable inputs at their own addresses.", overlay.Reason);
-            Assert.Equal(
-                [("dp-input", "dp-input", new ByteRange(0, length), new ByteRange(0, length)),
-                 ("tp-input", "tp-input", new ByteRange(0xA000, 0x2D000), new ByteRange(0xA000, 0x2D000))],
-                overlay.ExclusiveMergeSlots.Select(static slot =>
-                    (slot.SlotId, slot.SourceSpaceId, slot.SourceWindow, slot.DestinationRange)));
-            return;
-        }
+        Assert.Equal(StandardOverlayDifferences(), Compare(expected, actual));
         Assert.Equal(["copy-dp-container", "overlay-tp"], actual.OrderedOperations.Select(static operation => operation.OperationId));
         Assert.All(actual.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
     }
@@ -116,7 +95,6 @@ internal static partial class NeutralPlanComparison
             "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k" => 0x40000,
             "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k" => 0x80000,
             "route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k" => 0x100000,
-            "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-256k" => 0x40000,
             "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k" => 0x80000,
             "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k" => 0x100000,
             _ => null,
@@ -125,10 +103,10 @@ internal static partial class NeutralPlanComparison
 
     internal static string PublishedPlanFingerprint(string routeId, CompositionPlan expected, CompositionPlan actual)
     {
-        // These six templates retain FF initialization; all other declarations retain the V2 product pin.
+        // These five templates retain FF initialization; all other declarations retain the V2 product pin.
         if (StandardOverlayCapacity(routeId) is not null)
         {
-            AssertStandardOverlayPlan(routeId, expected, actual);
+            AssertStandardOverlayPlan(expected, actual);
             return CompiledComposition.FingerprintRulePlan(actual);
         }
         return CompiledComposition.FingerprintRulePlan(expected);

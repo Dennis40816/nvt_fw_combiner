@@ -252,7 +252,7 @@ def test_declared_routes_are_every_retained_flashcode_route(tree):
     # A TP-only work route writes no FlashCode, so it declares no footer.
     assert set(capability["route-refs"]) == {
         route["route-id"] for route in routes if "-tp-work" not in route["route-id"]}
-    assert len(capability["route-refs"]) == 70
+    assert len(capability["route-refs"]) == 69
 
 
 @pytest.mark.parametrize("field,value,message", [
@@ -377,7 +377,7 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
     baseline.defs = {document["definition"]: document for path, document in frozen.items() if path.startswith("definitions/")}
     baseline.parts = {path: document for path, document in frozen.items() if path.startswith("parts/")}
     baseline.rules = {document["rule"]: document for path, document in frozen.items() if path.startswith("rules/")}
-    assert len(routes) == 93
+    assert len(routes) == 92
     for route in routes:
         for selection in route["selections"]:
             arguments = (selection["file"], selection["binding"], selection["facts"])

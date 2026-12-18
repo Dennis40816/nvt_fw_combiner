@@ -17,8 +17,8 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.True(viewModel.Settings.IsSupportMatrixOpen);
         Assert.False(viewModel.Settings.IsOverviewSelected);
-        Assert.Equal(93, viewModel.Settings.SupportMatrix.Rows.Count);
-        Assert.Equal("93 routes", viewModel.Settings.SupportMatrix.RouteCountLabel);
+        Assert.Equal(92, viewModel.Settings.SupportMatrix.Rows.Count);
+        Assert.Equal("92 routes", viewModel.Settings.SupportMatrix.RouteCountLabel);
         Assert.Equal("Current", viewModel.Settings.SupportMatrix.CatalogStateLabel);
         Assert.False(viewModel.Settings.SupportMatrix.HasStatusNotice);
         Assert.Equal(
