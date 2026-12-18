@@ -13,6 +13,8 @@ using NvtFwCombiner.DistributionLauncher;
 using NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 using Recovery = Nvt.Core.Launcher.Recovery;
 
 namespace NvtFwCombiner.UiSmoke.Tests;

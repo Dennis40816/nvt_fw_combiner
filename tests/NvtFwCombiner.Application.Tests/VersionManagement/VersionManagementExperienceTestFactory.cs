@@ -1,6 +1,13 @@
 using NvtFwCombiner.Application.VersionManagement;
 using System.Runtime.CompilerServices;
 using NvtFwCombiner.TestSupport;
+using ILauncherMutationFence = Nvt.Core.Launcher.Activation.ILauncherMutationFence;
+using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
+using IUpdateCatalogSource = Nvt.Core.Launcher.Integration.IUpdateCatalogSource;
+using LauncherMutationFenceIssue = Nvt.Core.Launcher.Activation.LauncherMutationFenceIssue;
+using LauncherMutationProtection = Nvt.Core.Launcher.Activation.LauncherMutationProtection;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
 using CoreWriter = Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseResult;
 
 [assembly: AssemblyFixture(typeof(NvtFwCombiner.Application.Tests.VersionManagement.ExperienceLeaseWorkspace))]

@@ -4,6 +4,18 @@ using Avalonia.VisualTree;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionAdmissionState = Nvt.Core.Launcher.Activation.ManagedVersionAdmissionState;
+using ManagedVersionDamageReason = Nvt.Core.Launcher.Activation.ManagedVersionDamageReason;
+using ManagedVersionDeleteBlock = Nvt.Core.Launcher.Activation.ManagedVersionDeleteBlock;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using ManagedVersionIntegrity = Nvt.Core.Launcher.Activation.ManagedVersionIntegrity;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -294,7 +306,7 @@ public sealed partial class VersionManagementSettingsTests
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
         return initial with
         {
-            Catalog = new([available]),
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
             VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
             ShouldPromptForUpdate = true,
             SourceStatus = VersionSourceStatus.Connected,
@@ -309,7 +321,7 @@ public sealed partial class VersionManagementSettingsTests
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
         initial = initial with
         {
-            Catalog = new([available]),
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
             VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
             SourceStatus = VersionSourceStatus.Connected,
         };
@@ -351,7 +363,7 @@ public sealed partial class VersionManagementSettingsTests
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
         initial = initial with
         {
-            Catalog = new([available]),
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
             VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
             SourceStatus = VersionSourceStatus.Connected,
         };
@@ -508,7 +520,7 @@ public sealed partial class VersionManagementSettingsTests
 
     private static UpdateCatalogVersionSnapshot CatalogVersion(string version)
     {
-        return new(
+        return UpdateCatalogFixtures.Version(
             ManagedAppVersion.Parse(version),
             DateTimeOffset.Parse("2026-08-21T00:00:00Z", System.Globalization.CultureInfo.InvariantCulture),
             new($"packages/NvtFwCombiner-v{version}-win-x64.zip"),

@@ -2,9 +2,10 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Nodes;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -24,7 +25,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 FileSystemManagedVersionRepository.MaximumArchiveEntries - fixedArchiveEntries);
         string packagePath = Path.Combine(
             sourceRoot,
-            package.PackagePath.Value.Replace('/', Path.DirectorySeparatorChar));
+            package.PackagePath.Value!.Replace('/', Path.DirectorySeparatorChar));
         using (ZipArchive archive = ZipFile.OpenRead(packagePath))
         {
             Assert.Equal(FileSystemManagedVersionRepository.MaximumArchiveEntries, archive.Entries.Count);
@@ -47,7 +48,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         UpdateCatalogVersionSnapshot package = CreatePackage(sourceRoot, "0.10.6");
         string packagePath = Path.Combine(
             sourceRoot,
-            package.PackagePath.Value.Replace('/', Path.DirectorySeparatorChar));
+            package.PackagePath.Value!.Replace('/', Path.DirectorySeparatorChar));
         long expandedBytes;
         using (ZipArchive archive = ZipFile.OpenRead(packagePath))
         {
@@ -182,7 +183,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             mutatePackage: InflateSecondCentralEntryToLongMax);
         string packagePath = Path.Combine(
             sourceRoot,
-            package.PackagePath.Value.Replace('/', Path.DirectorySeparatorChar));
+            package.PackagePath.Value!.Replace('/', Path.DirectorySeparatorChar));
         using (ZipArchive archive = ZipFile.OpenRead(packagePath))
         {
             Assert.True(archive.Entries[0].Length > 0);

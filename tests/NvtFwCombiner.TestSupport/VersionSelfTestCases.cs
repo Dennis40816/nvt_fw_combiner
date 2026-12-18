@@ -1,4 +1,7 @@
 using NvtFwCombiner.Application.VersionManagement;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;
 
 namespace NvtFwCombiner.TestSupport;
 

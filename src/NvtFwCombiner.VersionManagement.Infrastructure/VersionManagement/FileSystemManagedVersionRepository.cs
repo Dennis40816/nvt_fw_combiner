@@ -1,8 +1,9 @@
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
-/// <summary>Adapts the Core managed-version repository to NFC's version-management types.</summary>
+/// <summary>Supplies this product's package policy, limits, and admission codec to the Core managed-version repository.</summary>
 public sealed class FileSystemManagedVersionRepository : IManagedVersionRepository
 {
     internal const string VersionsDirectoryName = "versions";
@@ -13,7 +14,6 @@ public sealed class FileSystemManagedVersionRepository : IManagedVersionReposito
     internal const int MaximumAdmissionBytes = 4096;
     internal const int MaximumInstalledDirectories = MaximumArchiveEntries;
 
-    private readonly CoreExperienceTranslation _translation = new();
     private readonly Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository _core;
 
     /// <summary>Creates the production repository with the owner-approved 512 MiB expanded-byte ceiling.</summary>
@@ -26,45 +26,42 @@ public sealed class FileSystemManagedVersionRepository : IManagedVersionReposito
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumExpandedBytes);
         _core = CoreExperienceDependencies.CreateVersionRepository(
-            _translation, CoreExperienceTranslation.PackageLimits with { MaximumExpandedBytes = maximumExpandedBytes });
+            CoreExperienceTranslation.PackageLimits with { MaximumExpandedBytes = maximumExpandedBytes });
     }
 
     /// <inheritdoc />
-    public async ValueTask<ManagedExecutableLaunchLeaseResult> AcquireApplicationLaunchLeaseAsync(
+    public ValueTask<ManagedExecutableLaunchLeaseResult> AcquireApplicationLaunchLeaseAsync(
         string managedRoot,
         ManagedVersionAdmission admission,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(admission);
-        return CoreExperienceTranslation.ToNfc(await _core.AcquireApplicationLaunchLeaseAsync(
-            managedRoot, _translation.ToCore(admission), cancellationToken).ConfigureAwait(false));
+        return _core.AcquireApplicationLaunchLeaseAsync(managedRoot, admission, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async ValueTask<ManagedPackageVerificationResult> VerifyPackageAsync(
+    public ValueTask<ManagedPackageVerificationResult> VerifyPackageAsync(
         string sourceRoot,
         UpdateCatalogVersionSnapshot package,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(package);
-        return _translation.ToNfc(await _core.VerifyPackageAsync(
-            sourceRoot, _translation.ToCore(package), cancellationToken).ConfigureAwait(false));
+        return _core.VerifyPackageAsync(sourceRoot, package, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async ValueTask<ManagedVersionInstallResult> InstallAsync(
+    public ValueTask<ManagedVersionInstallResult> InstallAsync(
         string managedRoot,
         string sourceRoot,
         UpdateCatalogVersionSnapshot package,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(package);
-        return _translation.ToNfc(await _core.InstallAsync(
-            managedRoot, sourceRoot, _translation.ToCore(package), cancellationToken).ConfigureAwait(false));
+        return _core.InstallAsync(managedRoot, sourceRoot, package, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async ValueTask<ManagedVersionInventoryReadResult> InventoryAsync(
+    public ValueTask<ManagedVersionInventoryReadResult> InventoryAsync(
         string managedRoot,
         IReadOnlyList<ManagedVersionAdmission> admissions,
         ManagedAppVersion? activeVersion,
@@ -73,23 +70,19 @@ public sealed class FileSystemManagedVersionRepository : IManagedVersionReposito
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(admissions);
-        return _translation.ToNfc(await _core.InventoryAsync(
-            managedRoot, [.. admissions.Select(_translation.ToCore)],
-            CoreExperienceTranslation.ToCore(activeVersion), CoreExperienceTranslation.ToCore(lastKnownGoodVersion),
-            CoreExperienceTranslation.ToCore(failedActivationVersion), cancellationToken).ConfigureAwait(false));
+        return _core.InventoryAsync(
+            managedRoot, admissions, activeVersion, lastKnownGoodVersion, failedActivationVersion, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async ValueTask<ManagedVersionDeleteIssue> DeleteAsync(
+    public ValueTask<ManagedVersionDeleteIssue> DeleteAsync(
         string managedRoot,
         ManagedVersionAdmission admission,
         ManagedAppVersion? activeVersion,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(admission);
-        return (ManagedVersionDeleteIssue)await _core.DeleteAsync(
-            managedRoot, _translation.ToCore(admission), CoreExperienceTranslation.ToCore(activeVersion),
-            cancellationToken).ConfigureAwait(false);
+        return _core.DeleteAsync(managedRoot, admission, activeVersion, cancellationToken);
     }
 }
 

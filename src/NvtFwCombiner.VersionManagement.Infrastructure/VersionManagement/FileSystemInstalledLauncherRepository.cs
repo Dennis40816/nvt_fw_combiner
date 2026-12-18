@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.VersionManagement;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
 using CoreRepository = Nvt.Core.Launcher.Repository.FileSystemInstalledLauncherRepository;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
@@ -11,7 +12,7 @@ internal sealed class FileSystemInstalledLauncherRepository : IInstalledLauncher
 
     internal FileSystemInstalledLauncherRepository()
     {
-        _repository = CoreExperienceDependencies.CreateInstalledLauncherRepository(_translation);
+        _repository = CoreExperienceDependencies.CreateInstalledLauncherRepository();
     }
 
     public async ValueTask<InstalledLauncherLaunchResult> AcquireLaunchLeaseAsync(
@@ -20,7 +21,7 @@ internal sealed class FileSystemInstalledLauncherRepository : IInstalledLauncher
         CancellationToken cancellationToken)
     {
         return _translation.ToNfc(await _repository.AcquireLaunchLeaseAsync(
-            managedRoot, _translation.ToCore(admission), cancellationToken).ConfigureAwait(false));
+            managedRoot, admission, cancellationToken).ConfigureAwait(false));
     }
 
     public async ValueTask<InstalledLauncherResult> VerifyAsync(
@@ -29,6 +30,6 @@ internal sealed class FileSystemInstalledLauncherRepository : IInstalledLauncher
         CancellationToken cancellationToken)
     {
         return _translation.ToNfc(await _repository.VerifyAsync(
-            managedRoot, _translation.ToCore(admission), cancellationToken).ConfigureAwait(false));
+            managedRoot, admission, cancellationToken).ConfigureAwait(false));
     }
 }

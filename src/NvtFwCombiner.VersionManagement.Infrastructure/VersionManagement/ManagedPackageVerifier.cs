@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using NvtFwCombiner.Application.VersionManagement;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 

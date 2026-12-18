@@ -1,4 +1,16 @@
 using NvtFwCombiner.Application.VersionManagement;
+using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPackageVerificationResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using ManagedVersionInstallResult = Nvt.Core.Launcher.Contracts.ManagedVersionInstallResult;
+using ManagedVersionInventoryReadResult = Nvt.Core.Launcher.Activation.ManagedVersionInventoryReadResult;
+using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;
+using UpdateCatalogLoadResult = Nvt.Core.Launcher.Integration.UpdateCatalogLoadResult;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
+using VerifiedUpdateCandidate = Nvt.Core.Launcher.Contracts.VerifiedUpdateCandidate;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -386,7 +398,7 @@ public sealed partial class FreshInstallationCandidateTests
             Path.Combine(sourceRoot, "update-catalog.v1.json"),
             sourceRoot,
             UpdateSourceRegistryEntryStatus.Latest,
-            package.PackagePath.Value,
+            package.PackagePath.Value!,
             package.PackageSize,
             package.PackageSha256,
             package.ReleaseManifestSha256));

@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.VersionManagement;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 

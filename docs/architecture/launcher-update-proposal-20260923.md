@@ -172,7 +172,7 @@ Launcher-only 發布與所有舊安裝原位置無人操作遷移各可能再增
 - [ADR 0056](../adr/0056-rollback-safe-launcher-self-update.md)：Bootstrap／Launcher 自更新、READY及兩交易順序。
 - [ADR 0066](../adr/0066-update-catalog-v2-notification-policy.md)：通知政策及 Check 的 package I/O 例外。
 - [Registry contract](../contracts/update-source-registry-v1.md)：現有 strict schema 與路徑限制。
-- [Catalog source port](../../src/NvtFwCombiner.VersionManagement.Application/VersionManagement/UpdateCatalogSource.cs)、
+- [Catalog source adapter](../../src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs)、
   [package repository](../../src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs)：local／UNC、完整 ZIP 驗證。
 - [Launcher coordinator](../../src/NvtFwCombiner.VersionManagement.Application/VersionManagement/LauncherBootstrapCoordinator.cs)、
   [entry coordinator](../../src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedLauncherEntry.cs)：既有 state／lease／READY 及本機啟動。

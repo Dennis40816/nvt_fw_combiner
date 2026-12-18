@@ -4,6 +4,10 @@ using NvtFwCombiner.Application.VersionManagement;
 using CoreExperience = Nvt.Core.Launcher.Integration.VersionManagementExperience;
 using CoreWriter = Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseResult;
 using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation;
+using ILauncherMutationFence = Nvt.Core.Launcher.Activation.ILauncherMutationFence;
+using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
+using IUpdateCatalogSource = Nvt.Core.Launcher.Integration.IUpdateCatalogSource;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -35,14 +39,11 @@ public sealed class VersionManagementExperience : IVersionManagementExperience, 
         ArgumentNullException.ThrowIfNull(catalogSource);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(launcherFence);
-        _experience = new(ToCore(currentAppVersion), managedRoot, statePath,
+        _experience = new(currentAppVersion, managedRoot, statePath,
             new CoreExperienceDependencies.StateStore(stateStore, _translation, statePath,
                 acquireWriter ?? ((timeout, token) => Nvt.Core.Launcher.Persistence.FileSystemVersionManagerWriteLease
                     .TryAcquireAsync(statePath, timeout, token))),
-            new CoreExperienceDependencies.Catalog(catalogSource, _translation),
-            new CoreExperienceDependencies.Repository(repository, _translation),
-            new CoreExperienceDependencies.Fence(launcherFence, _translation), Product, Limits,
-            new CoreExperienceDependencies.Retention(_translation),
+            catalogSource, repository, launcherFence, Product, Limits, new CoreExperienceDependencies.Retention(),
             sourceRegistry switch
             {
                 null => null,
@@ -90,7 +91,7 @@ public sealed class VersionManagementExperience : IVersionManagementExperience, 
     /// <inheritdoc />
     public async ValueTask<VersionInstallOperationResult> InstallAsync(ManagedAppVersion version, CancellationToken cancellationToken)
     {
-        return _translation.ToNfc(await _experience.InstallAsync(ToCore(version), cancellationToken).ConfigureAwait(false));
+        return _translation.ToNfc(await _experience.InstallAsync(version, cancellationToken).ConfigureAwait(false));
     }
 
     /// <inheritdoc />
@@ -98,7 +99,7 @@ public sealed class VersionManagementExperience : IVersionManagementExperience, 
         ManagedAppVersion version, bool rollbackLossConfirmed, CancellationToken cancellationToken)
     {
         return _translation.ToNfc(await _experience.DeleteAsync(
-            ToCore(version), rollbackLossConfirmed, cancellationToken).ConfigureAwait(false));
+            version, rollbackLossConfirmed, cancellationToken).ConfigureAwait(false));
     }
 
     /// <inheritdoc />
@@ -110,7 +111,7 @@ public sealed class VersionManagementExperience : IVersionManagementExperience, 
     /// <inheritdoc />
     public async ValueTask<VersionManagerState> PrepareActivationAsync(ManagedAppVersion version, CancellationToken cancellationToken)
     {
-        return _translation.ToNfc(await _experience.PrepareActivationAsync(ToCore(version), cancellationToken).ConfigureAwait(false));
+        return _translation.ToNfc(await _experience.PrepareActivationAsync(version, cancellationToken).ConfigureAwait(false));
     }
 
     /// <inheritdoc />

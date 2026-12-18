@@ -1,8 +1,9 @@
 using System.Text.Json;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Integration;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

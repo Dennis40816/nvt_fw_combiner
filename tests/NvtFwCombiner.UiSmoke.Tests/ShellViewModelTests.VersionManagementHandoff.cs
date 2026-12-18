@@ -12,6 +12,7 @@ using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -1205,7 +1206,7 @@ public sealed partial class VersionManagementSettingsTests
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
         initial = initial with
         {
-            Catalog = new([available]),
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
             VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
             SourceStatus = VersionSourceStatus.Connected,
         };

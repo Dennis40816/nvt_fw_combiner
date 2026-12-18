@@ -63,7 +63,7 @@ public sealed class ManagedFirstInstallationExperience : IManagedFirstInstallati
             (S.ManagedFirstInstallationPlan)plan.Preparation,
             progress is null ? null : new CoreExperienceDependencies.SetupProgress(progress),
             cancellationToken).ConfigureAwait(false);
-        return new((ManagedFirstInstallationOutcome)result.Outcome, result.ManagedRoot, ToNfc(result.Version),
+        return new((ManagedFirstInstallationOutcome)result.Outcome, result.ManagedRoot, result.Version,
             result.LaunchFailure is { } failure
                 ? new((ManagedFirstInstallationLaunchStage)failure.Stage,
                     (ManagedFirstInstallationLaunchIssue)failure.Issue, failure.ExitCode)

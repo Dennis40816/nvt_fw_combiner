@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Nvt.Core.Launcher.Repository;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -11,7 +12,7 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 internal static class UpdateSourceRegistryDocumentParser
 {
     internal const int MaximumRegistryBytes = 64 * 1024;
-    internal const int MaximumEntries = 16;
+    internal const int MaximumEntries = VersionManagementCoreLimits.MaximumRegistryEntries;
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -94,7 +95,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
             Path.Combine(sourceRoot, "update-catalog.v1.json"),
             sourceRoot,
             UpdateSourceRegistryEntryStatus.Latest,
-            package.PackagePath.Value,
+            package.PackagePath.Value!,
             package.PackageSize,
             package.PackageSha256,
             package.ReleaseManifestSha256);

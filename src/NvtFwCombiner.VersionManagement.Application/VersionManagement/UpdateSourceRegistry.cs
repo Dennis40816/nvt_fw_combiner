@@ -1,3 +1,6 @@
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Integration;
+
 namespace NvtFwCombiner.Application.VersionManagement;
 
 /// <summary>Declared automatic-selection role of one registry entry.</summary>

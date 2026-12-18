@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -22,7 +23,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         ManagedVersionAdmission admission = Admission(candidate);
         string packagePath = Path.Combine(
             candidate.Identity.SourceRoot,
-            candidate.Package.PackagePath.Value.Replace('/', Path.DirectorySeparatorChar));
+            candidate.Package.PackagePath.Value!.Replace('/', Path.DirectorySeparatorChar));
         long packageBytes = new FileInfo(packagePath).Length;
         long declaredPayloadBytes;
         long expandedArchiveBytes;

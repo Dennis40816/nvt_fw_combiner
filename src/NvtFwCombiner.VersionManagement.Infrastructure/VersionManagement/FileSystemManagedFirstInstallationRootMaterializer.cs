@@ -20,7 +20,7 @@ public sealed class FileSystemManagedFirstInstallationRootMaterializer : IManage
     /// <summary>Creates the Core materializer with NFC's existing product policy and wire codecs.</summary>
     public FileSystemManagedFirstInstallationRootMaterializer()
     {
-        _materializer = new(CoreExperienceDependencies.CreateVersionRepository(_translation, PackageLimits),
+        _materializer = new(CoreExperienceDependencies.CreateVersionRepository(PackageLimits),
             SetupLayout, CoreExperienceDependencies.CreateSeedStore, new CoreExperienceDependencies.SetupMarkerCodec(),
             ManagedSetupTransactionCodec.MaximumDocumentBytes, MaximumSetupDescriptorBytes,
             ManagedImmutableBootstrapIdentity.MaximumExecutableBytes);
@@ -51,7 +51,7 @@ public sealed class FileSystemManagedFirstInstallationRootMaterializer : IManage
         ArgumentNullException.ThrowIfNull(payload);
         return payload is not CoreExperienceDependencies.PayloadCapture capture
             ? new(null, ManagedFirstInstallationMaterializationIssue.SourceChanged)
-            : _translation.ToNfc(await _materializer.MaterializeAsync(managedRoot, statePathIdentity,
+            : CoreExperienceTranslation.ToNfc(await _materializer.MaterializeAsync(managedRoot, statePathIdentity,
                 capture.Source, _translation.ToCore(candidate), _translation.ToCore(seed),
                 progress is null ? null : new CoreExperienceDependencies.SetupProgress(progress), cancellationToken).ConfigureAwait(false));
     }

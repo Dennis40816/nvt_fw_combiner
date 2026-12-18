@@ -1,6 +1,14 @@
 using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using IManagedExecutableLaunchLease = Nvt.Core.Launcher.Contracts.IManagedExecutableLaunchLease;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedExecutableLaunchIssue = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchIssue;
+using ManagedExecutableLaunchLeaseResult = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchLeaseResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using UpdateCatalogSnapshot = Nvt.Core.Launcher.Integration.UpdateCatalogSnapshot;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
+using VerifiedUpdateCandidate = Nvt.Core.Launcher.Contracts.VerifiedUpdateCandidate;
 using CoreWriter = Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseResult;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
@@ -77,7 +85,7 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             Path.Combine(sourceRoot, "update-catalog.v1.json"),
             sourceRoot,
             UpdateSourceRegistryEntryStatus.Latest,
-            package.PackagePath.Value,
+            package.PackagePath.Value!,
             package.PackageSize,
             package.PackageSha256,
             package.ReleaseManifestSha256);

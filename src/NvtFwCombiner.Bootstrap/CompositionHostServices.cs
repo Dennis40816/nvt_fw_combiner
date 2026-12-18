@@ -22,6 +22,7 @@ using NvtFwCombiner.Infrastructure.Shell;
 using NvtFwCombiner.Infrastructure.Time;
 using NvtFwCombiner.Infrastructure.UserScripts;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 
 namespace NvtFwCombiner.Bootstrap;
 

@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.VersionManagement;
 using CoreHandoff = Nvt.Core.Launcher.Transport.StableLauncherHandoff;
 using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation;
+using IManagedExecutableLaunchLease = Nvt.Core.Launcher.Contracts.IManagedExecutableLaunchLease;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -57,7 +58,7 @@ public sealed class StableLauncherHandoff :
         ArgumentNullException.ThrowIfNull(ownedLease);
 #pragma warning disable CA2000 // Core's handoff takes ownership of the lease adapter.
         return ToNfc(await _handoff.StartAsync(managedRoot, ToCore(expectedIdentity),
-            new CoreExperienceDependencies.ExecutableLease(ownedLease), cancellationToken).ConfigureAwait(false));
+            ownedLease, cancellationToken).ConfigureAwait(false));
 #pragma warning restore CA2000
     }
 }

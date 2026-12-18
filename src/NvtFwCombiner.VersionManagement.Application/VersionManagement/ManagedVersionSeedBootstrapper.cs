@@ -1,3 +1,6 @@
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
+
 namespace NvtFwCombiner.Application.VersionManagement;
 
 /// <summary>Stable result from first-run managed-state seeding.</summary>

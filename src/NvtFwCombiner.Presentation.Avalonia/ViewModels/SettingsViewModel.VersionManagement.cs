@@ -2,6 +2,9 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
+using VersionManagerStateLoadIssue = NvtFwCombiner.Application.VersionManagement.VersionManagerStateLoadIssue;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -365,7 +368,7 @@ internal sealed partial class SettingsViewModel
               recoverySummary;
         HasRetentionReview = inventoryAvailable && snapshot.State?.RetentionReviewDue == true;
         RetentionReviewMessage = HasRetentionReview
-            ? text.Format("VersionRetentionReminder", VersionManagementPolicy.DefaultHealthyVersionReminderThreshold)
+            ? text.Format("VersionRetentionReminder", VersionRetentionPolicy.DefaultHealthyVersionReminderThreshold)
             : string.Empty;
         if (inventoryAvailable)
         {
