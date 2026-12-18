@@ -38,7 +38,21 @@ Investigation (source at `66a9534e9`):
 Related: `BUG-20261001-stable-launcher-handoff-start-flake` has a similar most likely cause, also not proven: custody
 of a freshly copied file, in the same serial group, with a result that drops the custody issue. This record does not
 claim the same cause.
-Next step: keep the failing step and the custody issue in the install result, and print them in this test's
-assertion. Decide about a bounded retry only after an occurrence names the step. Do not retry or relax the test
-before that.
+Recurrence 2026-12-19 (pull request 1095, run `50350490689`, head `9d4aaedc5`, job `155337947404`, shard `core`): a
+second test returned `IdentityConflict` from its first `InstallAsync` into an empty managed root:
+`NvtFwCombiner.Infrastructure.Tests.VersionManagement.FileSystemManagedVersionRepositoryTests.RepositoryLeaseRequiresApplicationRoleForExecutable`
+(theory case `role: "reference", expected: Tampered`, the third case of the theory; `FileSystemManagedVersionRepositoryTests.LaunchLease.cs`
+line 154). The test failed on attempt 1 after 109 ms and passed on the in-job retry. 1,851 other Infrastructure results passed on attempt 1.
+The pull request moves Bootstrap supervision to Nvt.Core and does not change the install path or this test's setup. The
+install itself already ran through Nvt.Core's `FileSystemManagedVersionRepository` (pull request 1091, merge `be92127cf`). The
+fresh install can return `IdentityConflict` from the same four places this record describes, now in Core's `Installation.cs`. The Core
+result keeps a `FailureDetail` string for each of those places (`promotion-rename:`, `promoted-capture:`,
+`admission-comparison`, `installed-verification:`, `topology-recheck`), but the test message printed only the issue, so the
+CI evidence cannot name the step. Evidence: `evidence/1.3.0/flake-50350490689/` (test-area relative): the Infrastructure
+attempt-1 and attempt-2 result files. Not reproduced on the development PC: 40 sequential runs of the three theory cases
+passed. This record does not claim the same cause as the first occurrence.
+
+Next step: print the failing step. The install-success assertions in `FileSystemManagedVersionRepositoryTests.cs` and
+`FileSystemManagedVersionRepositoryTests.LaunchLease.cs` now print `Issue` and `FailureDetail` together. Decide about a
+bounded retry only after an occurrence names the step. Do not retry or relax the test before that.
 Owner: NFC UI session until the investigation names a fix owner.
