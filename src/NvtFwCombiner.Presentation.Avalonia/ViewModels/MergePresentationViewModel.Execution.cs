@@ -64,7 +64,7 @@ internal sealed partial class MergePresentationViewModel
             AdditionalDelivery: proposal.AbAFlashCode?.Delivery,
             () => IsAcceptedMergeSessionCurrent(context),
             CtrlRamOptions: null,
-            PrepareModeSpecificAsync: fill is null ? null : () => ApplyFillByteAsync(fill, scripts),
+            PrepareModeSpecificAsync: fill is null ? null : () => ApplyFillByteAsync(fill, scripts, context),
             Cancel: null,
             decision => RunMergeAsync(
                 build: true,
@@ -85,11 +85,17 @@ internal sealed partial class MergePresentationViewModel
     /// so the confirmation continues on that session, as CtrlRAM does for its version edit.
     /// </summary>
     private async Task<bool> ApplyFillByteAsync(
-        OutputFillByteOptionsViewModel fill, UserScriptRunPreparationResult.ConfirmationRequired? scripts)
+        OutputFillByteOptionsViewModel fill, UserScriptRunPreparationResult.ConfirmationRequired? scripts,
+        CompositionRunContext requestContext)
     {
         if (fill.Value is not { } value)
         {
             return false;
+        }
+        if (!IsAcceptedMergeSessionCurrent(requestContext))
+        {
+            // A change made behind the dialog: leave it to the stale-session check instead of folding it into a new session.
+            return true;
         }
         // Compare with the value this session was prepared with, so an unrelated change made behind the
         // dialog still leaves the stale-session rejection to the normal check.
@@ -108,7 +114,8 @@ internal sealed partial class MergePresentationViewModel
         {
             return true;
         }
-        if (_stateBindings.OutputDelivery.IsPreparationCurrent(preparation))
+        // Undo this transition, also after Cancel, unless a newer edit already replaced the value.
+        if (StringComparer.OrdinalIgnoreCase.Equals(GeneralMergeOutputFillByte, value))
         {
             GeneralMergeOutputFillByte = previous;
             fill.AppliedValue = previous;

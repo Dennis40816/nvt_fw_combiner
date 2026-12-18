@@ -114,6 +114,27 @@ public sealed class BuildSettingsFillByteTests
         Assert.Equal("0xFF", shell.Merge.GeneralMergeOutputFillByte);
     }
 
+    /// <summary>A change made behind the dialog is rejected as stale; choosing a fill byte does not fold it into a new session.</summary>
+    [AvaloniaFact]
+    public async Task ChangeBehindTheDialogStaysStaleWhenTheFillByteChanges()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("fill-row-stale");
+        MainWindowViewModel shell = await CreateAsync(workspace);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        shell.Merge.GeneralMergeOutputLength = "0x10";
+        await shell.Merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
+        OutputFillByteOptionsViewModel row = shell.OutputDelivery.FillByteOptions!;
+        row.SelectCustomCommand.Execute(null);
+        row.CustomText = "00";
+
+        await shell.OutputDelivery.ConfirmLooseAsync(workspace.PathFor("output.bin"), null, false, false);
+
+        Assert.False(File.Exists(workspace.PathFor("output.bin")));
+        Assert.True(shell.OutputDelivery.IsOpen);
+        Assert.Equal(shell.OutputDelivery.Text.OutputDeliveryStaleAcceptedSession, shell.OutputDelivery.ValidationMessage);
+        Assert.Equal("0xFF", shell.Merge.GeneralMergeOutputFillByte);
+    }
+
     /// <summary>The row sits below the summary, shares the CtrlRAM segment width, and renders in both themes.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
