@@ -4015,7 +4015,7 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="RuleSelectIc" xml:space="preserve"><value>This rule is for {0}. Select that IC first.</value></data>
   <data name="RuleDestinationInput" xml:space="preserve"><value>Choose another destination. This file is a selected BIN.</value></data>
   <data name="RuleWriteFailed" xml:space="preserve"><value>Could not save the rule. {0}</value></data>
-  <data name="RuleInvalid" xml:space="preserve"><value>Rule error at {0} ({1}): {2}</value></data>
+  <data name="RuleInvalid" xml:space="preserve"><value>{2} ({0})</value></data>
   <data name="RuleMissingBin" xml:space="preserve"><value>Select a BIN for slot “{0}”.</value></data>
   <data name="OpenRule" xml:space="preserve"><value>Open rule</value></data>
   <data name="SaveRule" xml:space="preserve"><value>Save rule</value></data>

@@ -89,7 +89,7 @@ public sealed partial class MergeIssueProjectionTests
         FirmwareInspectionProjection.ApplyAuthoringIssues(slot, [issue], ShellTextResources.For(ShellLanguage.English));
         Assert.True(slot.BlocksBuild);
         Assert.Equal([issue], slot.InputAuthoringIssues);
-        Assert.Contains(issue.Code, slot.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.DoesNotContain(issue.Code, slot.InputInspectionStatus, StringComparison.Ordinal);
         Assert.Contains(issue.Message, slot.InputInspectionStatus, StringComparison.Ordinal);
     }
 }

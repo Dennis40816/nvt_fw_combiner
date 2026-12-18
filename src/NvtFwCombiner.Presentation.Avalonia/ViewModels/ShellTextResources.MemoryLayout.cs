@@ -148,8 +148,7 @@ internal sealed partial class ShellTextResources
         string inputLabel = GetInputLabel(pending.ArtifactKind, fallbackLabel);
         string detail = pending.AvailabilityIssue == MemoryInputAvailabilityIssue.ContentChanged ? FirmwareInspectionStaleFileStatus
             : pending.AvailabilityIssue == MemoryInputAvailabilityIssue.InspectionFailed ? FirmwareInspectionFailedTitle
-            : pending.AuthoringIssues is { Count: > 0 } issues ? string.Join(Environment.NewLine, issues.Select(static issue =>
-                issue.OperationId is { } id ? $"{issue.Code} [{id}]: {issue.Message}" : $"{issue.Code}: {issue.Message}"))
+            : pending.AuthoringIssues is { Count: > 0 } issues ? string.Join(Environment.NewLine, issues.Select(static issue => issue.Message))
             : pending.Inspection is { } status ? status.IsTerminal ? GetInputSlotInspectionStatus(status) : GetDpInputSelectionReadinessDetail(status.SelectionReadiness)
             : Format("MemoryReviewInput", inputLabel);
         return (Format("MemoryInputNeedsAttention", inputLabel), detail);
