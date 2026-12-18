@@ -177,7 +177,7 @@ public sealed partial class GeneralMergeCliCommandTests
         Assert.False(File.Exists(workspace.PathFor("output.bin")));
     }
 
-    private static async Task<(string State, UserScriptIdentity Script)> ConfigureScriptAsync(
+    internal static async Task<(string State, UserScriptIdentity Script)> ConfigureScriptAsync(
         TempWorkspace workspace, bool resize)
     {
         string state = workspace.PathFor("state");

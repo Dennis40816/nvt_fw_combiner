@@ -17,7 +17,8 @@ internal static partial class SavedRuleCliCommandHandler
         }
 
         if (!CliOptionParser.TryParse(args[1..],
-                ["--slot", "--output", CliBundleOptions.ParentOption, CliBundleOptions.NameOption, "--report", "--inx-footer"],
+                ["--slot", "--output", CliBundleOptions.ParentOption, CliBundleOptions.NameOption, "--report", "--inx-footer",
+                    MergeCliCommandHandler.SkipGlobalScriptOption],
                 ["--slot", MergeCliCommandHandler.SkipGlobalScriptOption],
                 [MergeCliCommandHandler.AllowGlobalScriptsOption, MergeCliCommandHandler.AllowScriptLengthChangeOption],
                 error, out ParsedCliOptions options) ||

@@ -21,11 +21,12 @@ Both flags together permit resized output; neither flag is saved. With no global
 scripts, bytes and messages are unchanged. Preview does not run scripts.
 
 `--skip-global-script <name>=<sha256>` (repeatable) skips one configured global for
-this invocation only. Use the exact imported name and the full SHA-256 that a refused
-run lists. A skipped global is not read or run and needs no `--allow-global-scripts`
-consent. If every configured global is skipped, the build needs no consent flag. A name
-or hash that matches no configured global is a usage error (exit 64), so a script whose
-hash changed is never run by `--allow-global-scripts` behind a stale skip. The option is
+this invocation only. `customized-merge build` and `run <rule.json>` both take it.
+Use the exact imported name and the full SHA-256 that a refused run lists. A skipped
+global is not read or run and needs no `--allow-global-scripts` consent. If every
+configured global is skipped, the build needs no consent flag. A name or hash that
+matches no configured global is a usage error (exit 64), so a script whose hash
+changed is never run by `--allow-global-scripts` behind a stale skip. The option is
 not saved. Saved `customized-merge` settings are unchanged.
 
 `CompositionRunService` runs ordered globals for Customized Merge when
