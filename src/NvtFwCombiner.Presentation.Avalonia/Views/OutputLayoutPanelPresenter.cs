@@ -43,7 +43,21 @@ internal sealed partial class OutputLayoutPanelPresenter
             OutputLayoutVisuals.Resource(size, Run.ForegroundProperty, "NfcMemoryTextSecondaryBrush");
             capacity.Inlines.Add(size);
         }
-        Find<TextBlock>("LayoutDevice").Text = model?.DeviceLabel;
+        TextBlock device = Find<TextBlock>("LayoutDevice");
+        if (model?.Layout?.BlankFillByte is { } fill && fill != 0xFF)
+        {
+            device.Text = null;
+            device.Inlines!.Clear();
+            device.Inlines.Add(new Run(model.DeviceLabel + " · Fill "));
+            var value = new Run(FormattableString.Invariant($"0x{fill:X2}")) { FontSize = 10 };
+            OutputLayoutVisuals.Resource(value, Run.FontFamilyProperty, "NfcTechnicalFontFamily");
+            device.Inlines.Add(value);
+        }
+        else
+        {
+            device.Inlines!.Clear();
+            device.Text = model?.DeviceLabel;
+        }
         TextBlock issues = Find<TextBlock>("LayoutIssues");
         issues.Text = model is { BlockingInputIssueCount: > 0 }
             ? Text.Shell.FormatBlockedByInputIssues(model.BlockingInputIssueCount)

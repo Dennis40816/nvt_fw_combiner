@@ -40,6 +40,10 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     public bool ShowsTpFirmwareRow => HasTpFirmware && (!BundleEnabled || ShowsBundleContents);
     public bool HasGeneratedInputs => Confirmation?.HasGeneratedInputs == true;
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
+    // The fill byte fix is a one-line status beside the buttons; every other message keeps the full-width row above them.
+    public bool HasFillByteFix => FillByteOptions is { IsValid: false };
+    public bool HasBlockingMessage => HasValidationMessage && !HasFillByteFix;
+    public string FillByteFixMessage => HasFillByteFix ? ValidationMessage : string.Empty;
     public bool ShowsBundleContents => BundleEnabled && AdditionalDeliveryEnabled;
     public string DeliveryDescription => BundleEnabled && !AdditionalDeliveryEnabled
         ? Text.FormatOutputBundleContents(Sources.Count, HasTpFirmware) : Text.OutputDeliveryBundleLabel;

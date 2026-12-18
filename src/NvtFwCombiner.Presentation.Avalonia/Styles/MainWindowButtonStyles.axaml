@@ -640,6 +640,9 @@
   <Style Selector="Button.outputNameEdit:pointerover Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
+  <Style Selector="Button.outputNameEdit:disabled Path">
+    <Setter Property="Stroke" Value="{DynamicResource NfcTextDisabledBrush}" />
+  </Style>
   <Style Selector="Button.railAction:disabled Path.railActionIcon">
     <Setter Property="Fill" Value="{DynamicResource NfcTextDisabledBrush}" />
     <Setter Property="Stroke" Value="{DynamicResource NfcTextDisabledBrush}" />

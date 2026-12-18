@@ -226,6 +226,37 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         CompleteNameEditOnEnter(sender, e, CompleteOutputFileNameEditButton_OnClick);
     }
 
+    private void EditFillByteButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not OutputDeliveryConfirmationViewModel { FillByteOptions: { } fill }) { return; }
+        fill.BeginEdit();
+        FocusNameInput(FillByteInput, () => fill.IsEditing);
+    }
+
+    private void CompleteFillByteEditButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not OutputDeliveryConfirmationViewModel { FillByteOptions: { } fill }) { return; }
+        fill.CompleteEdit();
+        if (!fill.IsEditing) { FocusEditButton(EditFillByteButton); }
+    }
+
+    private void FillByteInput_OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not OutputDeliveryConfirmationViewModel { FillByteOptions: { } fill }) { return; }
+        if (e.Key == Key.Enter)
+        {
+            CompleteFillByteEditButton_OnClick(sender, e);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            // Esc only closes the box. It must not reach the dialog, which would cancel the whole build.
+            fill.CancelEdit();
+            FocusEditButton(EditFillByteButton);
+            e.Handled = true;
+        }
+    }
+
     private void FolderNameInput_OnKeyDown(object? sender, KeyEventArgs e)
     {
         CompleteNameEditOnEnter(sender, e, CompleteBundleDestinationEditButton_OnClick);

@@ -12,6 +12,15 @@
       <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextStrongBrush}" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <Style Selector="TextBlock#FillByteValidation">
+      <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextMutedBrush}" />
+    </Style>
+    <Style Selector="TextBox#FillByteInput.invalid">
+      <Setter Property="BorderBrush" Value="{DynamicResource NfcWarningAccentStrongBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
   </UserControl.Styles>
   <Border x:Name="BuildSettingsSurface" Classes="modalSurface" Width="760" MaxHeight="760" Margin="16" Padding="0"
           HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -161,6 +170,59 @@
             <TextBlock Grid.Row="3" Classes="mutedText" Text="{Binding Text.OutputConfirmationSizeLabel}" />
             <TextBlock x:Name="FlashOutputSizeValue" Grid.Row="3" Grid.Column="1" Text="{Binding FlashOutputSize}" TextWrapping="Wrap" />
           </Grid>
+
+          <Border x:Name="FillByteSettingSection" Padding="0,16,0,6" BorderBrush="{DynamicResource NfcBorderMutedBrush}"
+                  BorderThickness="0,0,0,1" IsVisible="{Binding HasFillByteOptions}">
+            <!-- The last row keeps the room of the error line, so the dialog does not grow and re-center while the user types. -->
+            <Grid ColumnDefinitions="*,34" ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="3">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" MinHeight="16" />
+              </Grid.RowDefinitions>
+              <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputFillByteLabel}" />
+              <StackPanel x:Name="FillByteValueRow" Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}"
+                          VerticalAlignment="Center" MinHeight="34" IsVisible="{Binding FillByteOptions.IsDisplayed}">
+                <!-- One text block with two runs, so the value and the Default mark share one baseline. -->
+                <TextBlock x:Name="FillByteValue" VerticalAlignment="Center" MinHeight="24" Classes="versionValue"
+                           FontFamily="{DynamicResource NfcTechnicalFontFamily}" FontWeight="Normal"
+                           AutomationProperties.Name="{Binding Text.OutputFillByteLabel}">
+                  <Run Text="{Binding FillByteOptions.AcceptedValue}" /><Run Text="{Binding FillByteOptions.DefaultNote}"
+                       FontFamily="{DynamicResource NfcUiFontFamily}" FontSize="{DynamicResource NfcFontSize12}"
+                       Foreground="{DynamicResource NfcTextMutedBrush}" />
+                </TextBlock>
+              </StackPanel>
+              <StackPanel x:Name="FillByteEditRow" Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace4}"
+                          VerticalAlignment="Center" IsVisible="{Binding FillByteOptions.IsEditing}">
+                <TextBlock VerticalAlignment="Center" Padding="0,1,0,0" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
+                           FontSize="{DynamicResource NfcFontSize14}" Foreground="{DynamicResource NfcTextMutedBrush}"
+                           Text="{Binding FillByteOptions.HexPrefix}" />
+                <TextBox x:Name="FillByteInput" Classes="technicalCenteredInput hexByteInput" MinHeight="34" MaxHeight="34"
+                         Classes.invalid="{Binding FillByteOptions.HasValidation}"
+                         FontSize="{DynamicResource NfcFontSize14}" FontWeight="Normal"
+                         AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
+                         Text="{Binding FillByteOptions.CustomText, Mode=TwoWay}" KeyDown="FillByteInput_OnKeyDown" />
+              </StackPanel>
+              <Button x:Name="EditFillByteButton" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
+                      Classes="semanticAction inlineEdit outputNameEdit"
+                      AutomationProperties.Name="{Binding Text.OutputFillByteEditLabel}"
+                      Click="EditFillByteButton_OnClick" IsVisible="{Binding FillByteOptions.IsDisplayed}"
+                      ToolTip.Tip="{Binding Text.OutputFillByteEditLabel}">
+                <Path Width="16" Height="16" Data="{StaticResource NfcEditIconGeometry}"
+                      Fill="Transparent" StrokeThickness="1.5" Stretch="Uniform" />
+              </Button>
+              <Button x:Name="CompleteFillByteEditButton" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
+                      Classes="semanticAction inlineEdit outputNameEdit" IsVisible="{Binding FillByteOptions.IsEditing}"
+                      IsEnabled="{Binding FillByteOptions.IsValid}"
+                      AutomationProperties.Name="{Binding Text.OutputFillByteDoneLabel}"
+                      ToolTip.Tip="{Binding Text.OutputFillByteDoneLabel}" Click="CompleteFillByteEditButton_OnClick">
+                <Path Width="16" Height="16" Data="{StaticResource NfcDoneIconGeometry}"
+                      Fill="Transparent" StrokeThickness="1.5" Stretch="Uniform" />
+              </Button>
+              <TextBlock x:Name="FillByteValidation" Grid.Row="2" Grid.ColumnSpan="2" IsVisible="{Binding FillByteOptions.HasValidation}"
+                         Text="{Binding Text.OutputFillByteValidation}" TextWrapping="Wrap" />
+            </Grid>
+          </Border>
 
           <Border x:Name="CtrlRamVersionSettingSection" Padding="0,16" BorderBrush="{DynamicResource NfcBorderMutedBrush}"
                   BorderThickness="0,0,0,1" IsVisible="{Binding HasCtrlRamOptions}">
@@ -441,8 +503,11 @@
       <Border Grid.Row="3" Padding="22,14" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,1,0,0">
         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
           <TextBlock Grid.ColumnSpan="2" Margin="0,0,0,8" Classes="warningText"
-                     AutomationProperties.LiveSetting="Assertive" IsVisible="{Binding HasValidationMessage}"
+                     AutomationProperties.LiveSetting="Assertive" IsVisible="{Binding HasBlockingMessage}"
                      Text="{Binding ValidationMessage}" TextWrapping="Wrap" />
+          <TextBlock x:Name="FillByteStatus" Grid.Row="1" VerticalAlignment="Center" Classes="detailText"
+                     AutomationProperties.LiveSetting="Assertive" IsVisible="{Binding HasFillByteFix}"
+                     Text="{Binding FillByteFixMessage}" TextWrapping="Wrap" />
           <Panel Grid.Row="1" IsVisible="{Binding !IsScriptLengthConfirmation}">
           <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding CanConfirm}">
             <Path x:Name="VendorWarningIcon" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"
