@@ -396,7 +396,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 intermediate));
         UserScriptRunPreparationRequest? scripts = request.UserScriptSettingsRevision is { } revision &&
             request.Build && request.AcceptedSession.WorkflowId == ExperienceIds.GeneralMerge
-            ? new(revision, request.AllowedScriptHashes) : null;
+            ? new(revision, request.AllowedScriptHashes, request.SkippedScripts) : null;
         IUserScriptHost? scriptHost = scripts is not null && _createScriptHost is not null
             ? await _createScriptHost(cancellationToken).ConfigureAwait(false) : null;
         return await AcceptedSessionCompositionExecution.ExecuteAsync(

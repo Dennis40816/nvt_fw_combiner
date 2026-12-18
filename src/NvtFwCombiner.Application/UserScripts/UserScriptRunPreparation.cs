@@ -24,15 +24,22 @@ public sealed record UserScriptConfirmation(string Code, string Subject)
 /// <summary>All missing script approvals for a single attempt.</summary>
 public sealed record UserScriptConfirmations(ImmutableArray<UserScriptConfirmation> Confirmations);
 
-/// <summary>Owned consent for one Customized Merge attempt, optionally bound to an earlier preparation.</summary>
+/// <summary>Owned consent and global skips for one Customized Merge attempt, optionally bound to an earlier preparation.</summary>
 public sealed class UserScriptRunPreparationRequest(long? expectedRevision = null,
-    IEnumerable<string>? allowedScriptHashes = null)
+    IEnumerable<string>? allowedScriptHashes = null, IEnumerable<UserScriptIdentity>? skippedScripts = null)
 {
     /// <summary>Null for initial preparation; otherwise the exact settings revision being confirmed.</summary>
     public long? ExpectedRevision { get; } = expectedRevision;
 
     /// <summary>Validated exact hashes for this attempt only; never persisted.</summary>
     public FrozenSet<string> AllowedScriptHashes { get; } = UserScriptIdentity.OwnAllowedHashes(allowedScriptHashes);
+
+    /// <summary>
+    /// Exact name and hash identities the caller skips for this attempt only; never persisted by this port.
+    /// A skipped global is neither read nor run and needs no consent. A changed hash is a new identity,
+    /// so a stale entry skips nothing and the changed global still needs consent.
+    /// </summary>
+    public FrozenSet<UserScriptIdentity> SkippedScripts { get; } = (skippedScripts ?? []).ToFrozenSet();
 }
 
 /// <summary>Path-free global sequence and interpreter observations from one catalog revision.</summary>
@@ -55,7 +62,7 @@ public sealed record UserScriptRunPreparation(long Revision, ImmutableArray<User
         foreach (UserScriptGlobalEntry global in snapshot.Globals)
         {
             UserScriptCatalogEntry entry = snapshot.Entries.First(item => item.Script == global.Script);
-            if (!snapshot.Interpreters.Any(item => item.Language == entry.Language))
+            if (!request.SkippedScripts.Contains(global.Script) && !snapshot.Interpreters.Any(item => item.Language == entry.Language))
             {
                 return new UserScriptRunPreparationResult.Refused(UserScriptStoreFailure.InterpreterNotFound);
             }
@@ -66,7 +73,8 @@ public sealed record UserScriptRunPreparation(long Revision, ImmutableArray<User
 
         UserScriptRunPreparation preparation = new(snapshot.Revision, steps.ToImmutable(), snapshot.Interpreters);
         ImmutableArray<UserScriptConfirmation> missing = UserScriptConfirmation.ForScripts(snapshot.Globals
-            .Where(global => !request.AllowedScriptHashes.Contains(global.Script.Sha256))
+            .Where(global => !request.SkippedScripts.Contains(global.Script) &&
+                !request.AllowedScriptHashes.Contains(global.Script.Sha256))
             .Select(static global => global.Script));
         return missing.IsEmpty ? new UserScriptRunPreparationResult.Ready(preparation)
             : new UserScriptRunPreparationResult.ConfirmationRequired(preparation, new(missing));

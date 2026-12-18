@@ -129,15 +129,30 @@ path and classifies no error text. Desktop passes the preparation port from the 
 catalog. Build Settings shows
 the exact names and SHA-256 values plus the script risk notice; an unchecked
 consent box disables confirmation. Cancel starts no script. Opening another Build
-clears consent. Preview and skipping globals remain outside this slice. The CLI's
+clears consent. Preview remains outside this slice. The CLI's
 `customized-merge build` prepares through the same port and passes the confirmed
 hashes and revision only when `--allow-global-scripts` is present. Without it,
-the CLI lists every script name/hash and the required flag, exits non-zero, runs
+the CLI lists every unskipped script name/hash and the required flag, exits non-zero, runs
 no script and publishes nothing. The shared publication gate requires
 `--allow-script-length-change` when lengths differ; missing confirmation reports
 both lengths and that flag, exits non-zero and publishes nothing, even when a JSON
 report was requested. These flags grant consent only for this invocation and are
 never stored. CLI and GUI share sequence, runner and publication owners.
+N-45 backend: `UserScriptRunPreparationRequest` and `AcceptedCompositionExecutionRequest`
+gain `SkippedScripts`, exact name/hash identities for this run only. A skipped global
+stays in `UserScriptRunPreparation.Globals` so the audit lists it as `SkippedByRule`,
+but it is excluded from `ConfirmationRequired` and from the check that an interpreter
+exists for its language, and the sequence neither reads nor runs it. A configured
+interpreter that fails its probe still refuses the catalog read. A skip never matches
+another hash or name, so it does not grant consent to a changed script. When every
+configured global is skipped, preparation returns `Ready` with a non-empty `Globals`.
+A caller that sends no script request then runs no script and gets the same bytes. It
+passes the revision and the skips only to get the audit and the stale-settings check.
+Persistence of the choice is a separate decision and is not part of this port. The CLI
+accepts `--skip-global-script <name>=<sha256>` (repeatable) on `customized-merge build`
+and the Saved Rule `run` command. It exits with a usage error when a skip names no
+configured global, because a stale skip must not let `--allow-global-scripts` run that
+script. It is invocation-local like the two consent flags.
 An empty global list sends no script intent and preserves the original run path.
 
 The separate language-level settings port is `IUserScriptInterpreterSettingsRepository`;

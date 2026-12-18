@@ -43,7 +43,7 @@ public sealed partial class CompositionRunService
             async ValueTask<UserScriptMappingResult> MapAsync(ReadOnlyMemory<byte> unused, CancellationToken cancellation)
             {
                 preparation = await _userScriptPreparation.PrepareRunAsync(
-                    new(ready.Preparation.Revision, intent.AllowedScriptHashes), cancellation).ConfigureAwait(false);
+                    new(ready.Preparation.Revision, intent.AllowedScriptHashes, intent.SkippedScripts), cancellation).ConfigureAwait(false);
                 cancellation.ThrowIfCancellationRequested();
                 if (preparation is not UserScriptRunPreparationResult.Ready)
                 {
@@ -56,7 +56,7 @@ public sealed partial class CompositionRunService
             }
 
             UserScriptSequenceRequest sequence = new(UserScriptRuleKind.User, ReadOnlyMemory<byte>.Empty,
-                [], [], ready.Preparation.Globals, [], MapAsync,
+                [], [], ready.Preparation.Globals, intent.SkippedScripts, MapAsync,
                 invocation => CreateGlobalScriptRequest(request, inputs, invocation),
                 allowedScriptHashes: intent.AllowedScriptHashes);
             UserScriptSequenceResult result = await _userScripts.RunAsync(sequence, token).ConfigureAwait(false);
