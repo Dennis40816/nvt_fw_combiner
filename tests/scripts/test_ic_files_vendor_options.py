@@ -252,7 +252,7 @@ def test_declared_routes_are_every_retained_flashcode_route(tree):
     # A TP-only work route writes no FlashCode, so it declares no footer.
     assert set(capability["route-refs"]) == {
         route["route-id"] for route in routes if "-tp-work" not in route["route-id"]}
-    assert len(capability["route-refs"]) == 70
+    assert len(capability["route-refs"]) == 73
 
 
 @pytest.mark.parametrize("field,value,message", [
@@ -301,6 +301,15 @@ def test_schema_rejects_unknown_vendor_kind_capability_and_method(tree, fallback
 def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(tree):
     baseline = copy.deepcopy(tree)
     del baseline.documents[DECLARATION]
+    # NT51928BT was added after BASE; its files have no frozen counterpart.
+    added = {path for path in baseline.documents
+             if subprocess.run(["git", "cat-file", "-e",
+                                f"{BASE}:profiles/ic-files/{path.replace('customized-merge', 'general-merge')}"], cwd=ROOT,
+                               capture_output=True).returncode != 0}
+    assert added == {"ic/nt51928bt.yaml", "catalog/routes-nt51928bt-part1.yaml",
+                     "rules/standard-merge.nt51928bt.yaml"}
+    for path in added:
+        del baseline.documents[path]
     frozen = {}
     for path in baseline.documents:
         frozen_path = path.replace("customized-merge", "general-merge")

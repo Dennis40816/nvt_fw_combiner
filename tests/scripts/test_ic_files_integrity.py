@@ -213,9 +213,12 @@ def test_logical_general_merge_has_no_fixed_header_source_or_processor(route_che
 
 def preserved_routes():
     import json
+    from scripts.ic_files_metadata_envelopes import ICS_WITHOUT_V2
     policy = json.loads((ROOT / 'docs/contracts/canonical-capability-policy-v1.json').read_text(encoding='utf-8-sig'))
+    # An IC without V2 data has no preserved V2 route; its own routes are checked in test_ic_files_without_v2.py.
     return [r['routeId'] for r in policy['routes']
             if r['workflowId'] != 'customized-merge'
+            and r['icId'] not in ICS_WITHOUT_V2
             and not (r['workflowId'] == 'ctrlram-replace' and '-ab-merge-' in r['mapVariant'])
             and not (r['workflowId'] == 'standard-merge' and r['icId'] in {'NT51950', 'NT51951'})]
 

@@ -121,6 +121,10 @@ def test_every_existing_summary_binding_retains_its_frozen_selection(documents):
     assert summaries
     for summary in summaries:
         route = copy.deepcopy(routes[summary["route-id"]])
+        if summary["route-id"] not in old_routes:
+            # Only an IC without V2 data may have no frozen selection.
+            assert route["ic"] in disclosure.metadata_checks.ICS_WITHOUT_V2, summary["route-id"]
+            continue
         route["selections"].reverse()
         selected = disclosure.default_selection(documents, route, summary["selection-id"], contracts)
         old = [selection for selection in old_routes[summary["route-id"]]["selections"]

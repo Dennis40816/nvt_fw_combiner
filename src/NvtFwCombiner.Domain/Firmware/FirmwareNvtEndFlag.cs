@@ -49,6 +49,21 @@ public sealed partial record FirmwareNvtEndFlag
             : null;
     }
 
+    /// <summary>
+    /// The one area in which a map declares to search for its end flag, for an IC whose end-flag position follows the
+    /// firmware header. Null unless every NVT locator is a unique, canonical Backup search over the same area.
+    /// </summary>
+    internal static FirmwareAddressedRange? SearchAreaFromStructures(IEnumerable<FirmwareMetadataStructure> structures)
+    {
+        FirmwareMarkerRelativeLocator[] locators = NvtLocators(structures);
+        return locators.Length != 0 && locators.All(locator => locator.SearchRange == locators[0].SearchRange &&
+            locator.SearchRange.Range.Length > Marker.Length &&
+            locator.ResultOffset == BackupStartOffsetFromMarker &&
+            locator.Selection is FirmwareUniqueMarkerSelection)
+            ? locators[0].SearchRange
+            : null;
+    }
+
     private static FirmwareAddressedRange? ResolveTouchRange(FirmwareImageMap? map, FirmwareAddressedRange position)
     {
         FirmwareRegion[] regions = [.. map?.Regions.Where(region => region.Owner == FirmwareRegionOwner.Tp &&
@@ -71,6 +86,14 @@ public sealed partial record FirmwareNvtEndFlag
             locators.Any(IsEndFlagLocator) && FromStructures(structures) is null,
             $"Image map '{mapId}' must declare one NVT end flag for every canonical FWConfig Backup locator or none.",
             nameof(structures));
+    }
+
+    /// <summary>True when the map declares an end-flag rule or any NVT marker locator, resolvable or not.</summary>
+    internal static bool IsDeclaredBy(FirmwareImageMap map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return map.NvtEndFlagRule is not null ||
+            NvtLocators(map.MetadataSetBindings.SelectMany(static binding => binding.Value.Structures)).Length != 0;
     }
 
     private static FirmwareMarkerRelativeLocator[] NvtLocators(IEnumerable<FirmwareMetadataStructure> structures)
@@ -96,7 +119,8 @@ public sealed partial record FirmwareNvtEndFlag
 /// <summary>
 /// Outcome of resolving one layout's NVT end-flag declaration (NVT-END-FLAG-1113-01). A successful resolution carries
 /// the declared end flag, or, only for a family in <see cref="FirmwareNvtEndFlagMigration"/>, no declaration and the
-/// existing compatibility read. A failed resolution (missing, inconsistent or unavailable declaration) never falls
+/// existing compatibility read, or the area a layout declares to search when its position follows the firmware
+/// header. A failed resolution (missing, inconsistent or unavailable declaration) never falls
 /// back to a whole-image search: readers treat the Backup as unreadable.
 /// </summary>
 public sealed record FirmwareNvtEndFlagResolution
@@ -119,8 +143,17 @@ public sealed record FirmwareNvtEndFlagResolution
     /// <summary>The declared end flag, or null.</summary>
     public FirmwareNvtEndFlag? EndFlag { get; }
 
+    /// <summary>The declared area to search for the end flag when the layout declares no position, or null.</summary>
+    public FirmwareAddressedRange? SearchArea { get; private init; }
+
     /// <summary>Whether the existing compatibility read applies; deleted with the empty migration inventory.</summary>
-    public bool UsesLegacyCompatibilityRead => Succeeded && EndFlag is null;
+    public bool UsesLegacyCompatibilityRead => Succeeded && EndFlag is null && SearchArea is null;
+
+    internal static FirmwareNvtEndFlagResolution Search(FirmwareAddressedRange area)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        return new FirmwareNvtEndFlagResolution(true, null) { SearchArea = area };
+    }
 
     internal static FirmwareNvtEndFlagResolution Declared(FirmwareNvtEndFlag endFlag)
     {

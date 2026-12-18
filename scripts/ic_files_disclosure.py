@@ -8,11 +8,11 @@ import json
 from pathlib import Path
 
 if __package__:
+    from . import ic_files_metadata_envelopes as metadata_checks
     from .ic_files import unique_pairs
-    from .ic_files_metadata_envelopes import frozen_values
 else:
+    import ic_files_metadata_envelopes as metadata_checks
     from ic_files import unique_pairs
-    from ic_files_metadata_envelopes import frozen_values
 
 
 def postbuild_catalog(documents: dict) -> dict:
@@ -27,7 +27,7 @@ def postbuild_catalog(documents: dict) -> dict:
 
 
 def validate(documents: dict, repository: Path, contracts: dict, postbuild: dict) -> None:
-    frozen = frozen_values(repository)
+    frozen = metadata_checks.frozen_values(repository)
     registrations = [r for b in frozen["bundles"] for r in b.get("runtimeRegistrations", [])
                      if r["workflowId"] in ("standard-merge", "ab-merge")]
     profiles = {p["profileId"]: p for p in frozen["documents"].values() if "profileId" in p}
@@ -53,34 +53,52 @@ def validate(documents: dict, repository: Path, contracts: dict, postbuild: dict
             expected = [p["processorId"] for p in postbuild["profiles"]
                         if p["icId"] == ic and p.get("availability", "runtime") == "runtime"]
             require(row.get("number-choice-profiles") == expected, "Disclosure.NumberChoiceDeclarations")
-            standard = next(r for r in registrations if r["icId"] == ic and r["workflowId"] == "standard-merge")
-            profile = profiles[standard["profileId"]]
-            binding = profile["mapBinding"]
-            dp = (len(binding["mapIds"]) > 1 and
-                  {"tp-overlay", "customer-info"} <= set(binding["requiredRegionIds"]))
+            unfrozen = ic in metadata_checks.ICS_WITHOUT_V2
+            if unfrozen:
+                # No V2 data: the same rules apply to the IC's own routes and layouts.
+                own = [r for r in routes.values() if r["ic"] == ic]
+                standard_layouts = [next(x for x in documents[s["file"]]["layouts"] if x["id"] == s["layout"])
+                                    for r in own if r["workflow"] == "standard-merge" for s in r["selections"]]
+                dp = (len({x["id"] for x in standard_layouts}) > 1 and {"tp-overlay", "customer-info"} <=
+                      {region["id"] for x in standard_layouts for region in x["regions"]})
+                expected_profiles = {(r["workflow"], p["profile-id"]) for r in own for p in r["profiles"]}
+                versioned = any("commonFirmwareVersionFrom" in image_map.get("applicability", {})
+                                for envelope in document.get("metadata-families", [])
+                                for image_map in json.loads(envelope["document-json"]).get("imageMaps", []))
+            else:
+                standard = next(r for r in registrations if r["icId"] == ic and r["workflowId"] == "standard-merge")
+                profile = profiles[standard["profileId"]]
+                binding = profile["mapBinding"]
+                dp = (len(binding["mapIds"]) > 1 and
+                      {"tp-overlay", "customer-info"} <= set(binding["requiredRegionIds"]))
+                expected_profiles = {(r["workflowId"], r["profileId"]) for r in registrations if r["icId"] == ic}
             require(row.get("dp-perspective") is dp, "Disclosure.DpPerspectiveDeclaration")
-            expected_profiles = {(r["workflowId"], r["profileId"]) for r in registrations if r["icId"] == ic}
             summaries = row.get("profile-summaries", [])
             require(len(summaries) == len(expected_profiles) and
                     {(s["workflow"], s["profile-id"]) for s in summaries} == expected_profiles,
                     "Disclosure.ProfileSummaryDeclarations")
             for summary in summaries:
                 # As in V2, a source envelope keeps only a Standard Merge summary declaration-only.
-                declaration_only = (summary["profile-id"] in version_profiles or
-                                    (summary["workflow"] == "standard-merge" and
-                                     summary["profile-id"] in envelope_profiles))
-                expected_kind = "declaration" if declaration_only else "compiled"
-                require(summary.get("summary-kind") == expected_kind, "Disclosure.ProfileSummaryDeclarations.Kind")
+                if not unfrozen:
+                    declaration_only = (summary["profile-id"] in version_profiles or
+                                        (summary["workflow"] == "standard-merge" and
+                                         summary["profile-id"] in envelope_profiles))
+                    require_summary_kind(summary, declaration_only)
                 route = routes.get(summary["route-id"])
                 require(route is not None and route["ic"] == ic and route["workflow"] == summary["workflow"] and
                         any(p["profile-id"] == summary["profile-id"] for p in route["profiles"]),
                         "Disclosure.ProfileSummaryDeclarations.Route")
                 selected = default_selection(documents, route, summary["selection-id"], contracts)
                 layout = next(x for x in documents[selected["file"]]["layouts"] if x["id"] == selected["layout"])
-                declaration = profiles[summary["profile-id"]]
-                envelope = declaration.get("sourceEnvelopeBinding")
+                if unfrozen:
+                    envelope = layout.get("source-envelope")
+                    require_summary_kind(summary, versioned or
+                                         (summary["workflow"] == "standard-merge" and envelope is not None))
+                else:
+                    envelope = profiles[summary["profile-id"]].get("sourceEnvelopeBinding")
                 if envelope is not None:
-                    require(layout.get("source-envelope", {}).get("template-map") == envelope["layoutTemplateMapId"],
+                    require(unfrozen or
+                            layout.get("source-envelope", {}).get("template-map") == envelope["layoutTemplateMapId"],
                             "Disclosure.ProfileSummaryDeclarations.Representative")
                 else:
                     candidates = [s for r in routes.values() if r["ic"] == ic and
@@ -124,6 +142,11 @@ def default_selection(documents: dict, route: dict, binding_id: str, contracts: 
             candidates.append(selection)
     require(len(candidates) == 1, "Disclosure.ProfileSummaryDeclarations.Selection")
     return candidates[0]
+
+
+def require_summary_kind(summary: dict, declaration_only: bool) -> None:
+    require(summary.get("summary-kind") == ("declaration" if declaration_only else "compiled"),
+            "Disclosure.ProfileSummaryDeclarations.Kind")
 
 
 def require(condition: bool, fact: str) -> None:

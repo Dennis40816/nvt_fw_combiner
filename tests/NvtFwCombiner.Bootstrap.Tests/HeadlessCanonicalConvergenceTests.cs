@@ -25,6 +25,7 @@ public sealed class HeadlessCanonicalConvergenceTests
                 .Select(static capability => capability.Identity)
                 .Concat(reload.Snapshot.DynamicRoutes.Select(
                     static route => route.Identity))
+                .Where(static identity => !IcsWithoutV2.Ids.Contains(identity.IcId))
                 .Select(static identity => FormatAxes(
                     identity.IcId,
                     identity.WorkflowId,

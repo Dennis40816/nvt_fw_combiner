@@ -52,7 +52,7 @@
     },
     "icId": {
       "type": "string",
-      "pattern": "^NT[0-9]{5}$"
+      "pattern": "^NT[0-9]{5}([A-Z]{2})?$"
     },
     "runtimeRegistration": {
       "type": "object",

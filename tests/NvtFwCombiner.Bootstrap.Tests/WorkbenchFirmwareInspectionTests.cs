@@ -498,6 +498,24 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 property.PropertyType == typeof(ReadOnlyMemory<byte>));
     }
 
+    /// <summary>A BT or JT file name names NT51928BT, not NT51928.</summary>
+    /// <param name="fileName">Selected file name.</param>
+    [Theory]
+    [InlineData("NT51928BT_payload.bin")]
+    [InlineData("fw_51928jt.bin")]
+    public void InspectionFileNameHintKeepsNt51928BtSeparateFromNt51928(string fileName)
+    {
+        FirmwareInspectionSnapshot inspection = FirmwareInspectionTestSupport.InspectFirmware(
+            "NT51928",
+            fileName,
+            tpPath: null,
+            ctrlRamRequest: null,
+            _ => null);
+
+        Assert.Equal("NT51928BT", inspection.DetectedIcId);
+        Assert.Equal(FirmwareIcHintSource.FileName, inspection.DetectedIcHintSource);
+    }
+
     /// <summary>The bounded byte probe preserves the outgoing regex across boundary and randomized cases.</summary>
     [Fact]
     public void InspectionHeaderHintMatchesLegacyAsciiRegex()
@@ -513,6 +531,11 @@ public sealed partial class FirmwareInspectionSnapshotTests
             Encoding.ASCII.GetBytes("151926 51928"),
             Encoding.ASCII.GetBytes("51926TT7"),
             Encoding.ASCII.GetBytes("a51923b51926"),
+            Encoding.ASCII.GetBytes("NT51928BT"),
+            Encoding.ASCII.GetBytes("fw 51928jt 51926"),
+            Encoding.ASCII.GetBytes("51928B"),
+            Encoding.ASCII.GetBytes("151928BT"),
+            Encoding.ASCII.GetBytes("51926BT"),
             [0xFF, (byte)'5', (byte)'1', (byte)'9', (byte)'3', (byte)'2', 0x80],
         ];
         foreach (byte[] sample in craftedSamples)
@@ -600,7 +623,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
     private static void AssertHeaderHintMatchesLegacyRegex(byte[] image, Regex legacyMarker)
     {
         Match expectedMatch = legacyMarker.Match(Encoding.ASCII.GetString(image));
-        string? expected = expectedMatch.Success ? $"NT{expectedMatch.Groups["ic"].Value}" : null;
+        string? expected = !expectedMatch.Success ? null
+            : expectedMatch.Groups["bt"].Success ? "NT51928BT" : $"NT{expectedMatch.Groups["ic"].Value}";
 
         FirmwareInspectionSnapshot inspection = FirmwareInspectionTestSupport.InspectFirmware(
             "NT51926",
@@ -612,7 +636,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal(expected, inspection.DetectedIcId);
     }
 
-    [GeneratedRegex(@"(?<!\d)(?:NT)?(?<ic>519\d{2})(?:TT)?(?!\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<!\d)(?:NT)?(?:(?<bt>51928(?:BT|JT))|(?<ic>519\d{2})(?:TT)?(?!\d))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LegacyFirmwareIcHintMarker();
 
     /// <summary>Generic Standard metadata takes its branch from the supplied TP and does not substitute DP when TP is missing.</summary>

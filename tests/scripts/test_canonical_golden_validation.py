@@ -644,6 +644,18 @@ class CanonicalGoldenValidationTests(unittest.TestCase):
         self.rewrite_root()
         self.rewrite_policy_from_route_evidence()
 
+    def test_accepts_ic_id_with_two_letter_suffix(self) -> None:
+        errors: list[str] = []
+        case = {
+            "ic": "NT51928BT",
+            "workflow": "standard-merge",
+            "variantOrVersion": "gen-flash",
+            "topology": "topology-unscoped",
+            "caseId": "case",
+        }
+        VALIDATOR._case_directory(case, "case", errors)
+        self.assertEqual([], errors)
+
     def test_accepts_hash_pinned_direct_case(self) -> None:
         self.assertEqual([], self.validate())
 

@@ -24,6 +24,8 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
                 // NT51925 has no independent owner runtime fixtures yet; its nine candidate
                 // declarations are covered separately by Nt51925RestorationProfileTests.
                 .Where(static route => route.Identity.IcId != "NT51925")
+                // ICs without V2 data are candidates without runtime fixtures; their own tests cover them.
+                .Where(static route => !IcsWithoutV2.Ids.Contains(route.Identity.IcId))
                 .Where(static route => route.Identity.WorkflowId is
                     ExperienceIds.StandardMerge or
                     ExperienceIds.AbMerge or

@@ -44,6 +44,8 @@ public sealed partial class IcFileDeclarationBoundaryTests
     [Theory]
     [InlineData("const string ic = \"NT51950\";")]
     [InlineData("const string route = \"nt51929-ab-merge\";")]
+    [InlineData("const string ic = \"NT51928BT\";")]
+    [InlineData("bool isNt51928Bt = true;")]
     [InlineData("bool isNt51950 = true;")]
     [InlineData("long start = 0x40000;")]
     [InlineData("long start = 262144L;")]
@@ -55,6 +57,14 @@ public sealed partial class IcFileDeclarationBoundaryTests
         ArgumentNullException.ThrowIfNull(source);
 
         Assert.True(ViolatesBoundary("generic/IcFiles/Compiler.cs", source));
+    }
+
+    /// <summary>The postbuild catalog reader keeps a two-letter IC suffix instead of skipping the IC.</summary>
+    [Fact]
+    public void PostbuildCatalogIcReaderCoversSuffixedIdentity()
+    {
+        Assert.Equal("51928BT", RepositoryBoundaryTestSupport.CtrlRamPostbuildProfileRegex()
+            .Match("\"icId\": \"NT51928BT\"").Groups["ic"].Value);
     }
 
     /// <summary>Declared ranges, scalar widths and byte constants remain available to generic compilers.</summary>

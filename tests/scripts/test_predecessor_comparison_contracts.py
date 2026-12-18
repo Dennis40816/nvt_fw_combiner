@@ -395,10 +395,10 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         debt = set(self.ledger["debtSet"]["routeIds"])
         pending = set(self.ledger["pendingAcceptedGaps"]["routeIds"])
         accepted = {row["routeId"] for row in self.ledger["acceptedGaps"]}
-        self.assertEqual(83, len(self.universe))
+        self.assertEqual(86, len(self.universe))
         self.assertEqual(37, len(covered))
         self.assertEqual(26, len(debt & self.universe))
-        self.assertEqual(20, len(accepted))
+        self.assertEqual(23, len(accepted))
         self.assertEqual(set(), pending)
         self.assertEqual({DECLARED_RELEASE}, {row["approvedInVersion"] for row in self.ledger["acceptedGaps"]})
         self.assertEqual([], validation.accepted_gap_scope_failures(self.ledger, DECLARED_RELEASE))
@@ -406,7 +406,11 @@ class PredecessorComparisonContractTests(unittest.TestCase):
             {route for route in accepted if route.startswith("route-7-nt51925-")},
             {row["routeId"] for row in self.ledger["acceptedGaps"]
              if row["declarationEntryId"] == f"RP-{DECLARED_RELEASE}-02"})
-        self.assertEqual({f"RP-{DECLARED_RELEASE}-01", f"RP-{DECLARED_RELEASE}-02"},
+        self.assertEqual(
+            {route for route in accepted if route.startswith("route-9-nt51928bt-")},
+            {row["routeId"] for row in self.ledger["acceptedGaps"]
+             if row["declarationEntryId"] == f"RP-{DECLARED_RELEASE}-03"})
+        self.assertEqual({f"RP-{DECLARED_RELEASE}-01", f"RP-{DECLARED_RELEASE}-02", f"RP-{DECLARED_RELEASE}-03"},
                          {row["declarationEntryId"] for row in self.ledger["acceptedGaps"]})
         self.assertEqual("awaiting-owner-approval", self.ledger["pendingAcceptedGaps"]["status"])
 
@@ -416,7 +420,8 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(ledger_bytes).hexdigest(), declaration["ledgerSha256"])
         self.assertEqual((DECLARED_RELEASE, DECLARED_BASELINE), (declaration["candidateVersion"], declaration["baseline"]))
         entries = [row for row in declaration["entries"] if row["kind"] == "accepted-gap"]
-        self.assertEqual([f"RP-{DECLARED_RELEASE}-01", f"RP-{DECLARED_RELEASE}-02"], [entry["id"] for entry in entries])
+        self.assertEqual([f"RP-{DECLARED_RELEASE}-01", f"RP-{DECLARED_RELEASE}-02", f"RP-{DECLARED_RELEASE}-03"],
+                         [entry["id"] for entry in entries])
         notes = validation.render_release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), DECLARED_RELEASE)
         for entry in entries:
             with self.subTest(entry=entry["id"]):
@@ -508,7 +513,7 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         unapproved = copy.deepcopy(self.ledger)
         unapproved["pendingAcceptedGaps"]["routeIds"] = [row["routeId"] for row in unapproved["acceptedGaps"]]
         unapproved["acceptedGaps"] = []
-        self.assertEqual(20, len(validation.report_of_record_blockers(unapproved)))
+        self.assertEqual(23, len(validation.report_of_record_blockers(unapproved)))
 
 
 if __name__ == "__main__":

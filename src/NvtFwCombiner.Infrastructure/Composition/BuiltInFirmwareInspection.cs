@@ -261,7 +261,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
 
         Match fileNameMatch = FirmwareIcHintMarker().Match(Path.GetFileNameWithoutExtension(path));
         string? detectedIcId = fileNameMatch.Success
-            ? $"NT{fileNameMatch.Groups["ic"].Value}"
+            ? fileNameMatch.Groups["bt"].Success ? "NT51928BT" : $"NT{fileNameMatch.Groups["ic"].Value}"
             : null;
         FirmwareIcHintSource detectedIcHintSource = fileNameMatch.Success
             ? FirmwareIcHintSource.FileName
@@ -537,7 +537,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 out _);
     }
 
-    [GeneratedRegex(@"(?<!\d)(?:NT)?(?<ic>519\d{2})(?:TT)?(?!\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<!\d)(?:NT)?(?:(?<bt>51928(?:BT|JT))|(?<ic>519\d{2})(?:TT)?(?!\d))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FirmwareIcHintMarker();
 }
 

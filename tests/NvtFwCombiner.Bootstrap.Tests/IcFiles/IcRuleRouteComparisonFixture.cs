@@ -52,7 +52,9 @@ internal static partial class IcRuleRouteComparisonFixture
         // Route membership, selection identities and facts come only from IC declarations.
         Dictionary<string, string> labels = LoadIndependentRoutes().ToDictionary(
             static route => route.RouteId, static route => route.Workflow, StringComparer.Ordinal);
-        return [.. LoadCatalog().PublishedRoutes.Select(route => new IcRuleInventoryRoute(
+        return [.. LoadCatalog().PublishedRoutes
+            .Where(static route => !IcsWithoutV2.Ids.Contains(route.Publication.Axes.IcId))
+            .Select(route => new IcRuleInventoryRoute(
             route.RouteId, route.Publication.Axes.IcId, labels[route.RouteId],
             [.. route.Publication.Selections.Select(static selection => new IcRuleInventorySelection(
                 selection.SourcePath, selection.BindingId, selection.LayoutId, selection.PlanId, selection.Facts))]))];

@@ -28,12 +28,12 @@ public sealed class Nt51925AdmissionSettingsTests
 
         Assert.Equal(includeCandidate ? 9 : 0, rows.Count(static row => row.Identity.IcId == "NT51925"));
         Assert.Contains("NT51925", selector.IcIds);
-        Assert.Equal(new CapabilityCatalogSummary(11, 11, 11), selector.GetCatalogSummary());
+        Assert.Equal(new CapabilityCatalogSummary(12, 12, 11), selector.GetCatalogSummary());
         Assert.Equal(selector.GetCatalogSummary(), matrix.AuthoringSummary);
-        Assert.Equal("11", settings.OverviewRows.Single(static row => row.Title == "IC catalog").Value);
-        Assert.Equal("11 ICs", settings.OverviewRows.Single(static row => row.Title == "Standard Merge").Value);
+        Assert.Equal("12", settings.OverviewRows.Single(static row => row.Title == "IC catalog").Value);
+        Assert.Equal("12 ICs", settings.OverviewRows.Single(static row => row.Title == "Standard Merge").Value);
         Assert.Equal("11 ICs", settings.CapabilityRows.Single().Value);
-        Assert.Equal(11, selector.IcIds.Count(ic => selector.IsWorkflowAuthorable(ic, ExperienceIds.StandardMerge)));
+        Assert.Equal(12, selector.IcIds.Count(ic => selector.IsWorkflowAuthorable(ic, ExperienceIds.StandardMerge)));
         Assert.Equal(11, selector.IcIds.Count(ic => selector.IsWorkflowAuthorable(ic, ExperienceIds.CtrlRamReplace)));
     }
 

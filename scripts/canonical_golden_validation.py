@@ -69,7 +69,7 @@ ROLE_DIRECTORIES = {
     "input": "inputs",
     "provenance": "provenance",
 }
-IC_PATTERN = re.compile(r"NT519[0-9]{2}\Z")
+IC_PATTERN = re.compile(r"NT519[0-9]{2}(?:[A-Z]{2})?\Z")
 SLUG_PATTERN = re.compile(r"[a-z0-9][a-z0-9.-]*\Z")
 TOPOLOGY_PATTERN = re.compile(r"(?:single|cascade-[1-9][0-9]*|topology-unscoped)\Z")
 SHA256_PATTERN = re.compile(r"[0-9a-f]{64}\Z")

@@ -4,8 +4,14 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
+
+
+# ICs added after the V2 freeze. They have no frozen V2 data to compare with, so every
+# one of them is listed here by name. An IC with V2 data can never be listed.
+ICS_WITHOUT_V2: frozenset[str] = frozenset({"NT51928BT"})
 
 
 def frozen_values(repository: Path) -> dict:
@@ -122,11 +128,26 @@ def validate(documents: dict, repository: Path) -> None:
                 expected[relative] = (family, roles, frozen["familyHashes"][relative])
     found = set()
     identities = set()
+    registered = {row["icId"] for bundle in frozen["bundles"] for row in bundle.get("runtimeRegistrations", [])}
+    declared = {ic for path, document in documents.items() if path.startswith("ic/") for ic in document["ic"]}
+    if ICS_WITHOUT_V2 - declared or ICS_WITHOUT_V2 & registered:
+        raise AssertionError("An IC listed without V2 data must be declared and absent from V2: "
+                             + repr(sorted((ICS_WITHOUT_V2 - declared) | (ICS_WITHOUT_V2 & registered))))
+    frozen_families = {family["familyId"] for family in frozen["documents"].values() if "familyId" in family}
     for path, document in documents.items():
         if not path.startswith("ic/"):
             continue
+        unfrozen = ICS_WITHOUT_V2.intersection(document["ic"])
+        if unfrozen and unfrozen != set(document["ic"]):
+            raise AssertionError("IC file mixes ICs with and without V2 data: " + path)
         for envelope in document.get("metadata-families", []):
             source = envelope["source-path"]
+            if unfrozen:
+                if source in frozen["documents"] or source in found:
+                    raise AssertionError("Unowned or duplicate metadata envelope: " + source)
+                found.add(source)
+                _validate_unfrozen_envelope(envelope, document["ic"], frozen_families, identities)
+                continue
             if source not in expected or source in found:
                 raise AssertionError("Unowned or duplicate metadata envelope: " + source)
             found.add(source)
@@ -144,8 +165,26 @@ def validate(documents: dict, repository: Path) -> None:
             identities.add(identity)
             if not any(member["memberId"] in document["ic"] for member in family["members"]):
                 raise AssertionError("Metadata envelope holder has no declared member: " + path)
-    if found != set(expected):
+    if set(expected) - found:
         raise AssertionError("Missing metadata envelopes: " + repr(sorted(set(expected) - found)))
+
+
+def _validate_unfrozen_envelope(envelope: dict, ics: list, frozen_families: set, identities: set) -> None:
+    """Check what can be checked without V2 data: hash, identity, provider role and members."""
+    source = envelope["source-path"]
+    family = json.loads(envelope["document-json"], object_pairs_hook=_unique_pairs)
+    if envelope["source-content-hash"] != hashlib.sha256(envelope["document-json"].encode("utf-8")).hexdigest():
+        raise AssertionError("Metadata envelope hash differs from its document: " + source)
+    identity = (family["familyId"], family["familyVersion"])
+    if family["familyId"] in frozen_families or identity in identities:
+        raise AssertionError("Duplicate metadata family identity: " + repr(identity))
+    identities.add(identity)
+    if tuple(envelope[key] for key in (
+            "metadata-provider", "disclosure-provider", "configuration-provider")) != (True, False, False):
+        raise AssertionError("Metadata provider roles differ: " + source)
+    members = {member["memberId"] for member in family["members"]}
+    if not members or not members <= set(ics):
+        raise AssertionError("Metadata family members differ from the declared ICs: " + source)
 
 
 def _unique_pairs(pairs: list) -> dict:
