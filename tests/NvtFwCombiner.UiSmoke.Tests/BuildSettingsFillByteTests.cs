@@ -1,8 +1,10 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
@@ -188,12 +190,13 @@ public sealed class BuildSettingsFillByteTests
         StackPanel editRow = Assert.IsType<StackPanel>(modal.FindControl<Control>("FillByteEditRow"));
         Button pen = Assert.IsType<Button>(modal.FindControl<Control>("EditFillByteButton"));
         Button tick = Assert.IsType<Button>(modal.FindControl<Control>("CompleteFillByteEditButton"));
-        TextBlock note = Assert.IsType<TextBlock>(modal.FindControl<Control>("FillByteDefaultNote"));
+        TextBlock value = Assert.IsType<TextBlock>(modal.FindControl<Control>("FillByteValue"));
         TextBlock validation = Assert.IsType<TextBlock>(modal.FindControl<Control>("FillByteValidation"));
         Button outputNamePen = Assert.IsType<Button>(modal.FindControl<Control>("EditOutputFileNameButton"));
         Assert.True(section.TranslatePoint(default, window)!.Value.Y >= summary.TranslatePoint(default, window)!.Value.Y + summary.Bounds.Height - 0.5);
         Assert.True(valueRow.IsVisible);
-        Assert.True(note.IsVisible);
+        Assert.EndsWith(shell.OutputDelivery.Text.OutputFillByteDefaultLabel, value.Text ?? string.Concat(value.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Select(static r => r.Text)), StringComparison.Ordinal);
+        AssertValueAndNoteShareABaseline(window, valueRow);
         Assert.False(editRow.IsVisible);
         Assert.False(validation.IsVisible);
         Assert.True(pen.IsVisible);
@@ -224,7 +227,7 @@ public sealed class BuildSettingsFillByteTests
         row.CompleteEdit();
         host.Render();
         Assert.True(valueRow.IsVisible);
-        Assert.False(note.IsVisible);
+        Assert.Equal("0x00", string.Concat(value.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Select(static r => r.Text)));
         Assert.False(editRow.IsVisible);
         Capture(window, dark, "custom");
 
@@ -322,5 +325,76 @@ public sealed class BuildSettingsFillByteTests
             workspace.Write("source.bin", [1, 2, 3, 4]), TestContext.Current.CancellationToken);
         Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
         return shell;
+    }
+    /// <summary>Reads the rendered row and checks that the value and the Default mark sit on one text baseline (0 or 1 px apart).</summary>
+    private static void AssertValueAndNoteShareABaseline(Window window, Control row)
+    {
+        using WriteableBitmap? frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        double scale = window.RenderScaling;
+        Point origin = row.TranslatePoint(default, window)!.Value;
+        int left = (int)Math.Floor(origin.X * scale);
+        int top = (int)Math.Floor(origin.Y * scale);
+        int width = (int)Math.Ceiling(row.Bounds.Width * scale);
+        int height = (int)Math.Ceiling(row.Bounds.Height * scale);
+        byte[] pixels = new byte[width * height * 4];
+        GCHandle handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try
+        {
+            frame.CopyPixels(new PixelRect(left, top, width, height), handle.AddrOfPinnedObject(), pixels.Length, width * 4);
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        bool IsInk(int x, int y)
+        {
+            int i = ((y * width) + x) * 4;
+            return Math.Abs(pixels[i] - pixels[0]) + Math.Abs(pixels[i + 1] - pixels[1]) + Math.Abs(pixels[i + 2] - pixels[2]) > 90;
+        }
+
+        // Split the ink columns into words: a gap of 5 px or more starts a new one.
+        var words = new List<(int First, int Last)>();
+        int gap = int.MaxValue;
+        for (int x = 0; x < width; x++)
+        {
+            bool inked = Enumerable.Range(0, height).Any(y => IsInk(x, y));
+            if (!inked)
+            {
+                gap++;
+                continue;
+            }
+            if (words.Count == 0 || gap >= 5)
+            {
+                words.Add((x, x));
+            }
+            else
+            {
+                words[^1] = (words[^1].First, x);
+            }
+            gap = 0;
+        }
+
+        Assert.Equal(2, words.Count);
+        // The baseline is the bottom row that most columns of a word share. Round glyphs overshoot by a pixel, flat glyphs do not.
+        int Baseline((int First, int Last) word)
+        {
+            var bottoms = new List<int>();
+            for (int x = word.First; x <= word.Last; x++)
+            {
+                int bottom = Enumerable.Range(0, height).LastOrDefault(y => IsInk(x, y), -1);
+                if (bottom >= 0)
+                {
+                    bottoms.Add(bottom);
+                }
+            }
+
+            return bottoms.GroupBy(static b => b).OrderByDescending(static g => g.Count()).ThenByDescending(static g => g.Key).First().Key;
+        }
+
+        int valueBottom = Baseline(words[0]);
+        int noteBottom = Baseline(words[1]);
+        Assert.True(Math.Abs(valueBottom - noteBottom) <= 0, $"Value baseline {valueBottom}, Default baseline {noteBottom}: baselines differ by {Math.Abs(valueBottom - noteBottom)} px.");
     }
 }

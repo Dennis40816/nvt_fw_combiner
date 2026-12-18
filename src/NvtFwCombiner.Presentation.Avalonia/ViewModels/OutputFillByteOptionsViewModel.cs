@@ -32,7 +32,7 @@ internal sealed partial class OutputFillByteOptionsViewModel : ObservableObject
 
     /// <summary>Gets the value shown as text when the box is closed, for example 0x00.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UsesDefault))]
+    [NotifyPropertyChangedFor(nameof(UsesDefault), nameof(DefaultNote))]
     public partial string AcceptedValue { get; private set; } = string.Empty;
 
     /// <summary>Gets a value that is true when the box is open.</summary>
@@ -50,6 +50,9 @@ internal sealed partial class OutputFillByteOptionsViewModel : ObservableObject
 
     /// <summary>Gets a value that is true when the accepted value is the profile default.</summary>
     public bool UsesDefault => StringComparer.OrdinalIgnoreCase.Equals(AcceptedValue, DefaultValue);
+
+    /// <summary>Gets the muted mark after the value (a space and Default) when the value is the profile default, else empty.</summary>
+    public string DefaultNote => UsesDefault ? "\u2002" + Text.OutputFillByteDefaultLabel : string.Empty;
 
     /// <summary>Gets a value that is true when the box can be closed with the tick and Continue is free.</summary>
     public bool IsValid => !IsEditing || CtrlRamFirmwareVersionDraftState.TryParseHexByte(CustomText, out _);

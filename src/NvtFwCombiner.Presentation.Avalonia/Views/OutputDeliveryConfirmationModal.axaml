@@ -177,12 +177,14 @@
               <TextBlock Classes="fieldLabel" LineHeight="16" Text="{Binding Text.OutputFillByteLabel}" />
               <StackPanel x:Name="FillByteValueRow" Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}"
                           VerticalAlignment="Center" MinHeight="34" IsVisible="{Binding FillByteOptions.IsDisplayed}">
+                <!-- One text block with two runs, so the value and the Default mark share one baseline. -->
                 <TextBlock x:Name="FillByteValue" VerticalAlignment="Center" Classes="versionValue"
                            FontFamily="{DynamicResource NfcTechnicalFontFamily}" FontWeight="Normal"
-                           AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
-                           Text="{Binding FillByteOptions.AcceptedValue}" />
-                <TextBlock x:Name="FillByteDefaultNote" VerticalAlignment="Center" Classes="mutedText"
-                           IsVisible="{Binding FillByteOptions.UsesDefault}" Text="{Binding Text.OutputFillByteDefaultLabel}" />
+                           AutomationProperties.Name="{Binding Text.OutputFillByteLabel}">
+                  <Run Text="{Binding FillByteOptions.AcceptedValue}" /><Run Text="{Binding FillByteOptions.DefaultNote}"
+                       FontFamily="{DynamicResource NfcUiFontFamily}" FontSize="{DynamicResource NfcFontSize12}"
+                       Foreground="{DynamicResource NfcTextMutedBrush}" />
+                </TextBlock>
               </StackPanel>
               <StackPanel x:Name="FillByteEditRow" Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace4}"
                           VerticalAlignment="Center" IsVisible="{Binding FillByteOptions.IsEditing}">
