@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nvt.Core.Avalonia.ReportList;
 using NvtFwCombiner.Application.HexEditor;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -11,7 +12,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
     private const int RowHeight = 25;
     private int _selectedChangedRangeIndex = -1;
 
-    public ReportPagedListViewModel ChangedBlockPage { get; private set; }
+    public ReportWindowedListViewModel ChangedBlockPage { get; private set; }
 
     /// <summary>Current physical height reserved for the bounded document and compact change inspector.</summary>
     [ObservableProperty]
@@ -77,11 +78,11 @@ internal sealed partial class HexEditorWorkspaceViewModel
         SelectNextChangedBlockCommand.NotifyCanExecuteChanged();
     }
 
-    private ReportPagedListViewModel CreateChangedBlockPage(IReadOnlyList<RawBinaryEditorChangedRange> ranges)
+    private ReportWindowedListViewModel CreateChangedBlockPage(IReadOnlyList<RawBinaryEditorChangedRange> ranges)
     {
         var rows = new FactoryReadOnlyList<HexEditorChangedBlockViewModel>(
             ranges.Count, index => CreateChangedBlock(ranges[index], index));
-        return ReportPagedListViewModel.CreateWindow(rows, 64, Text.Language);
+        return ReportWindowedListViewModel.Create(rows, 64, Text.CreateReportListLabels());
     }
 
     internal HexEditorChangedBlockViewModel? GetChangedBlock(int index)

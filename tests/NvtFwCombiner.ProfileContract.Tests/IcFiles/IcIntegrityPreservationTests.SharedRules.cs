@@ -24,7 +24,7 @@ public sealed partial class IcIntegrityPreservationTests
     {
         ArgumentNullException.ThrowIfNull(icId);
         ArgumentNullException.ThrowIfNull(path);
-        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
         ImmutableDictionary<string, IcFactValue> facts = ImmutableDictionary<string, IcFactValue>.Empty
             .Add("ic-count", IcFactValue.Integer(1))
             .Add("setting.requested-output-length", IcFactValue.String("0x10000"));
