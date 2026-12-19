@@ -161,6 +161,10 @@ internal sealed partial class ShellTextResources
     public string HexEditorContextSetToFfLabel => Get(nameof(HexEditorContextSetToFfLabel));
     public string HexEditorContextGoToBlockStartLabel => Get(nameof(HexEditorContextGoToBlockStartLabel));
     public string HexEditorContextGoToBlockEndLabel => Get(nameof(HexEditorContextGoToBlockEndLabel));
+    public string HexEditorDiscardCancelLabel => Get(nameof(HexEditorDiscardCancelLabel));
+    public string HexEditorDiscardConfirmLabel => Get(nameof(HexEditorDiscardConfirmLabel));
+    public string HexEditorDiscardDetail => Get(nameof(HexEditorDiscardDetail));
+    public string HexEditorDiscardTitle => Get(nameof(HexEditorDiscardTitle));
     public string HexEditorSourceReadyDetail => Get(nameof(HexEditorSourceReadyDetail));
     public string HexEditorSourceEmptyDetail => Get(nameof(HexEditorSourceEmptyDetail));
     public string HexEditorSaveCompletedDetail => Get(nameof(HexEditorSaveCompletedDetail));

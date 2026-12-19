@@ -14,8 +14,9 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
 {
     private const int BytesPerRow = HexViewportSnapshot.BytesPerRow;
     private const string AddressSpace = "raw-binary-work-buffer";
-    private readonly RawBinaryEditorSession _editor = new();
-    private readonly IRawBinaryEditorFileSession _files;
+    private RawBinaryEditorSession _editor = new();
+    private IRawBinaryEditorFileSession _files;
+    private readonly IRawBinaryEditorFileSessionFactory _fileSessions;
     private readonly Func<string, long, CancellationToken, Task<RawBinaryEditorSearchResult>> _findAsciiAsync;
     private RawBinaryEditorState _state;
     private long _saveDialogGeneration;
@@ -28,9 +29,11 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(fileSessions);
         Text = text ?? throw new ArgumentNullException(nameof(text));
+        _fileSessions = fileSessions;
         _state = _editor.State;
         _files = fileSessions.Create(_editor);
-        _findAsciiAsync = findAsciiAsync ?? _files.FindAsciiAsync;
+        _findAsciiAsync = findAsciiAsync ?? ((searchText, startOffset, token) =>
+            _files.FindAsciiAsync(searchText, startOffset, token));
         ChangedBlockPage = CreateChangedBlockPage([]);
         EditorStatus = text.HexEditorSourceEmptyDetail;
     }
@@ -393,6 +396,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         RedoCommand.NotifyCanExecuteChanged();
         RequestSaveCommand.NotifyCanExecuteChanged();
         FindAsciiCommand.NotifyCanExecuteChanged();
+        ClearCommand.NotifyCanExecuteChanged();
     }
 
 }

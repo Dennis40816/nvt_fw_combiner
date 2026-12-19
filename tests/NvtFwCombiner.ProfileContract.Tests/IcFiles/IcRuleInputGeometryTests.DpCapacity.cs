@@ -104,7 +104,7 @@ public sealed partial class IcRuleInputGeometryTests
 
     private static (IcRuleCatalog Catalog, IcRuleSelection Selection) SelectDpCapacity(string icId, string suffix)
     {
-        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
         string profile = icId.ToLowerInvariant();
         string binding = $"{profile}-standard-merge-dp-perspective@{profile}-standard-merge-{suffix}";
         IcRuleSelection selection = IcFileAssertions.Success(IcRuleSelector.Select(catalog, icId, binding,
