@@ -216,9 +216,6 @@ public sealed partial class IcRuleOutputBytesTests
 
     private static byte[] ReadFile(string path)
     {
-        using FileStream stream = File.OpenRead(path);
-        byte[] bytes = new byte[checked((int)stream.Length)];
-        stream.ReadExactly(bytes);
-        return bytes;
+        return AcceptedSessionFileIdentityTests.ReadSelectedFile(path);
     }
 }
