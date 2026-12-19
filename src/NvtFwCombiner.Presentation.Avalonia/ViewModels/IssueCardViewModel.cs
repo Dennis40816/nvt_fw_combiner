@@ -32,7 +32,7 @@ internal sealed record IssueCardViewModel(
     public static IssueCardViewModel FromBuildAvailability(
         CapabilityActionAvailability availability, IEnumerable<FirmwareSlotViewModel> slots,
         ShellTextResources text, bool globalBlocked, string globalBlockerText,
-        GeneralAuthoringAdmissionResult? admission = null)
+        GeneralAuthoringAdmissionResult? admission = null, bool paused = false)
     {
         if (!globalBlocked && admission is { IsAdmitted: false, Issues.Count: > 0 })
         {
@@ -51,8 +51,8 @@ internal sealed record IssueCardViewModel(
         string summary = input?.Summary ?? (globalBlocked ? globalBlockerText
             : blocker is null ? string.Empty : text.FormatCapabilityActionBlocker(blocker));
         string next = additional == 0 ? string.Empty : AdditionalBlocker(availability.Blockers[1], nextInput, text, summary);
-        string action = input?.Action ?? string.Empty;
-        return new IssueCardViewModel(text.BuildIssueCaption, text.BuildBlockedTitle,
+        string action = paused ? text.Get("BuildPausedAction") : input?.Action ?? string.Empty;
+        return new IssueCardViewModel(text.BuildIssueCaption, paused ? text.Get("BuildPausedTitle") : text.BuildBlockedTitle,
             summary, string.Empty, action,
             IsError: true, DiagnosticCode: input?.DiagnosticCode ?? (globalBlocked ? string.Empty : blocker?.Code ?? string.Empty),
             IsBuildStatus: true, AdditionalBlockerCount: additional,

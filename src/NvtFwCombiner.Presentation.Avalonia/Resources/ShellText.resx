@@ -266,6 +266,12 @@ Check that this is the intended BIN.</value>
   <data name="BuildActionSelectAvailableRoute" xml:space="preserve">
     <value>Choose another workflow.</value>
   </data>
+  <data name="BuildPausedTitle" xml:space="preserve">
+    <value>Build paused</value>
+  </data>
+  <data name="BuildPausedAction" xml:space="preserve">
+    <value>Wait for the refresh to finish. Build resumes by itself.</value>
+  </data>
   <data name="BuildBlockedTitle" xml:space="preserve">
     <value>Build blocked</value>
   </data>
@@ -708,7 +714,7 @@ Select Refresh under System activity in Message Center.</value>
     <value>DP BIN size differs from the expected size for this IC.</value>
   </data>
   <data name="DpSizeWarningAction" xml:space="preserve">
-    <value>This may be a customized OSD application. Confirm the selected BIN before Build.</value>
+    <value>If this is not a customized OSD application, select the correct BIN before Build.</value>
   </data>
   <data name="EditSourceLabel" xml:space="preserve">
     <value>Edit</value>
@@ -1464,6 +1470,9 @@ Correct the selected Input before Build.</value>
   </data>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>First failing source range</value>
+  </data>
+  <data name="InputIssueBytesUnit" xml:space="preserve">
+    <value>bytes</value>
   </data>
   <data name="InputIssueInspectedHash" xml:space="preserve">
     <value>Inspected SHA-256: {0}</value>

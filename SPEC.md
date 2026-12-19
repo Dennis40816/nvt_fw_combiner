@@ -947,7 +947,7 @@ made distinct with `-2`, `-3` and so on.
 
 One immutable Customized Merge initializer owns the exact positive output capacity and blank fill byte
 for an authoring revision. Fill accepts the complete `0x00..0xFF` byte domain and defaults to
-`0x00` only when omitted. UI, CLI, profile compilation, Preview/Build identity, reports, and Saved
+`0xFF` only when omitted. UI, CLI, profile compilation, Preview/Build identity, reports, and Saved
 Rules v2 and v3 consume that same value.
 
 ### 10.6 Replace experiences
@@ -1993,7 +1993,7 @@ to each `0.10.x` version.
     limits; unreferenced file tails are allowed unless the whole file violates
     the technical ceiling or resolved slot contract.
     Customized Merge owns one positive logical-output capacity and one blank fill
-    byte (`0x00..0xFF`, omitted/default `0x00`) as compilation/Preview identity.
+    byte (`0x00..0xFF`, omitted/default `0xFF`) as compilation/Preview identity.
     A reproducible Customized Merge Saved Rule closes over both. Rules for the
     retired Replace experience fail validation. A 2.0 Customized Merge rule whose
     recorded parent no longer matches the installed IC definitions must be

@@ -18,7 +18,7 @@ public sealed class IssueCardProjectionTests
             "input.source-view.incomplete", AuthoringSlotLifecycle.Error, 262143, 262144), chinese);
         IssueCardViewModel card = Assert.IsType<IssueCardViewModel>(slot.IssueCard);
         Assert.Equal(chinese ? "所選 BIN 太短。" : "The selected BIN is too short.", card.Summary);
-        Assert.Contains("≥ 262,144 bytes", card.Action, StringComparison.Ordinal);
+        Assert.Contains("≥ 262,144 " + (chinese ? "位元組" : "bytes"), card.Action, StringComparison.Ordinal);
         Assert.DoesNotContain("262143", card.AutomationText, StringComparison.Ordinal);
         // The code stays in the details card and for assistive technology, not in the visible sentence.
         Assert.DoesNotContain(card.DiagnosticCode, slot.SemanticStateText, StringComparison.Ordinal);
@@ -82,10 +82,10 @@ public sealed class IssueCardProjectionTests
         Assert.Contains("[0x7000, 0x40000)", reopened.Issues[1].Detail, StringComparison.Ordinal);
         Assert.Contains("262,143", reopened.Issues[2].Detail, StringComparison.Ordinal);
         Assert.Contains("262,144", reopened.Issues[2].Detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "缺少：1 bytes" : "Missing: 1 bytes", reopened.Issues[2].Detail, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "缺少：1 位元組" : "Missing: 1 bytes", reopened.Issues[2].Detail, StringComparison.Ordinal);
         Assert.Contains(chinese ? "所選 BIN 太短。" : "The selected BIN is too short.", reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
-        Assert.DoesNotContain("≥ 262,144 bytes", reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
-        Assert.Contains("≥ 262,144 bytes", reopened.Issues[2].Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("≥ 262,144 " + (chinese ? "位元組" : "bytes"), reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
+        Assert.Contains("≥ 262,144 " + (chinese ? "位元組" : "bytes"), reopened.Issues[2].Detail, StringComparison.Ordinal);
         Assert.Equal(live.Issues.Select(static row => row.Detail), reopened.Issues.Select(static row => row.Detail));
         Assert.Equal(issues.Select(static issue => issue.Message), reopened.Issues.Select(static row => row.CodeBlock));
         Assert.Equal(1, reopened.BlockingIssueCount);

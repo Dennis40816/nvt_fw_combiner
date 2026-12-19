@@ -84,8 +84,8 @@ public sealed class OutputConfirmationWarningTests
             OutputConfirmationWarningRow warning = Assert.Single(vm.WarningRows);
             Assert.Equal("DP AB Code", warning.Role);
             Assert.Equal(vm.InputRows[0].Warning, warning.Detail);
-            Assert.Contains("1,048,576 bytes", warning.Detail, StringComparison.Ordinal);
-            Assert.Contains("524,288 bytes", warning.Detail, StringComparison.Ordinal);
+            Assert.Contains("1,048,576 " + (chineseDark ? "位元組" : "bytes"), warning.Detail, StringComparison.Ordinal);
+            Assert.Contains("524,288 " + (chineseDark ? "位元組" : "bytes"), warning.Detail, StringComparison.Ordinal);
             Assert.True(vm.CanConfirm, vm.ValidationMessage);
             Border panel = modal.FindControl<Border>("BuildWarningsPanel")!;
             _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block =>

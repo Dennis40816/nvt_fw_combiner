@@ -32,7 +32,7 @@ public sealed class OutputConfirmationLabelTests
 
         string warning = text.FormatOutputInputWarning(input);
         string expected = (chinese
-            ? "DP BIN 大小為 1,048,576 bytes，預期 524,288 bytes。"
+            ? "DP BIN 大小為 1,048,576 位元組，預期 524,288 位元組。"
             : "DP BIN size is 1,048,576 bytes; expected 524,288 bytes.") + Environment.NewLine + text.Get("DpSizeWarningAction");
         Assert.Equal(expected, warning);
         IssueCardViewModel card = text.CreateInputIssueCard(status, "DP_AB BIN");
@@ -53,14 +53,14 @@ public sealed class OutputConfirmationLabelTests
             AuthoringSlotLifecycle.Warning, actualLength: 0xC0000, expectedOuterLengths: [0x80000, 0x100000]);
         string detail = text.GetInputIssueHelp("DP_NONSTANDARD_SIZE_WARNING", "warning",
             inspection: multiple.Inspection)!.Value.Detail;
-        Assert.Contains("786,432 bytes", detail, StringComparison.Ordinal);
-        Assert.Contains("524,288 / 1,048,576 bytes", detail, StringComparison.Ordinal);
+        Assert.Contains("786,432 " + (chinese ? "位元組" : "bytes"), detail, StringComparison.Ordinal);
+        Assert.Contains("524,288 / 1,048,576 " + (chinese ? "位元組" : "bytes"), detail, StringComparison.Ordinal);
 
         AuthoringInputSlotStatus noExpected = StandardMergeFeedbackTests.Status("DP_NONSTANDARD_SIZE_WARNING",
             AuthoringSlotLifecycle.Warning, actualLength: 0xC0000, expectedOuterLengths: []);
         string fallback = text.GetInputIssueHelp("DP_NONSTANDARD_SIZE_WARNING", "warning",
             inspection: noExpected.Inspection)!.Value.Detail;
-        Assert.Contains("786,432 bytes", fallback, StringComparison.Ordinal);
+        Assert.Contains("786,432 " + (chinese ? "位元組" : "bytes"), fallback, StringComparison.Ordinal);
         Assert.DoesNotContain("524,288", fallback, StringComparison.Ordinal);
     }
 

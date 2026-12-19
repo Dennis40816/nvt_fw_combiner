@@ -266,6 +266,12 @@
   <data name="BuildActionSelectAvailableRoute" xml:space="preserve">
     <value>請選擇其他工作流程。</value>
   </data>
+  <data name="BuildPausedTitle" xml:space="preserve">
+    <value>Build 已暫停</value>
+  </data>
+  <data name="BuildPausedAction" xml:space="preserve">
+    <value>請等待重新整理完成，Build 會自動恢復。</value>
+  </data>
   <data name="BuildBlockedTitle" xml:space="preserve">
     <value>Build 已阻擋</value>
   </data>
@@ -696,19 +702,19 @@
     <value>由編譯後的 DP Replace 設定檔宣告之 DP 取代資料。</value>
   </data>
   <data name="DpSizeActual" xml:space="preserve">
-    <value>DP BIN 大小為 {0} bytes。</value>
+    <value>DP BIN 大小為 {0} 位元組。</value>
   </data>
   <data name="DpSizeActualAndExpected" xml:space="preserve">
-    <value>DP BIN 大小為 {0} bytes，預期 {1} bytes。</value>
+    <value>DP BIN 大小為 {0} 位元組，預期 {1} 位元組。</value>
   </data>
   <data name="DpSizeExpected" xml:space="preserve">
-    <value>預期 DP BIN 大小：{0} bytes。</value>
+    <value>預期 DP BIN 大小：{0} 位元組。</value>
   </data>
   <data name="DpSizeMismatch" xml:space="preserve">
     <value>DP BIN 大小與此 IC 的預期大小不同。</value>
   </data>
   <data name="DpSizeWarningAction" xml:space="preserve">
-    <value>可能是客製的 OSD 應用。請在 Build 前確認所選 BIN。</value>
+    <value>若這不是客製的 OSD 應用，請在 Build 前改選正確的 BIN。</value>
   </data>
   <data name="EditSourceLabel" xml:space="preserve">
     <value>編輯</value>
@@ -1465,6 +1471,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>第一個未通過的來源區段</value>
   </data>
+  <data name="InputIssueBytesUnit" xml:space="preserve">
+    <value>位元組</value>
+  </data>
   <data name="InputIssueInspectedHash" xml:space="preserve">
     <value>先前檢查的 SHA-256：{0}</value>
   </data>
@@ -1577,10 +1586,10 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>檔案結尾</value>
   </data>
   <data name="IssueHexMissingByteCount" xml:space="preserve">
-    <value>缺少 {0:N0} bytes</value>
+    <value>缺少 {0:N0} 位元組</value>
   </data>
   <data name="IssueHexMissingBytes" xml:space="preserve">
-    <value>{0} 缺少：{1:N0} bytes 超出檔案結尾。</value>
+    <value>{0} 缺少：{1:N0} 位元組超出檔案結尾。</value>
   </data>
   <data name="IssueHexSummary" xml:space="preserve">
     <value>唯讀 · {0:N0} / {1:N0} bytes</value>

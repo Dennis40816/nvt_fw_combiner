@@ -53,7 +53,7 @@ public sealed class ApprovedInputMessageTests
 
         Assert.Equal(expected, card.Summary);
         Assert.Equal(1, card.AutomationText.Split(expected, StringSplitOptions.None).Length - 1);
-        Assert.Contains("≥ 262,144 bytes", card.Action, StringComparison.Ordinal);
+        Assert.Contains("≥ 262,144 " + (chinese ? "位元組" : "bytes"), card.Action, StringComparison.Ordinal);
         Assert.True(slot.BlocksBuild);
         Assert.True(card.IsError);
     }
@@ -72,8 +72,8 @@ public sealed class ApprovedInputMessageTests
         Assert.Equal(expected, title);
         Assert.DoesNotContain(expected, detail, StringComparison.Ordinal);
         Assert.Contains("[0x0, 0x2)", detail, StringComparison.Ordinal);
-        Assert.Contains("1 bytes", detail, StringComparison.Ordinal);
-        Assert.Contains("2 bytes", detail, StringComparison.Ordinal);
+        Assert.Contains("1 " + text.Get("InputIssueBytesUnit"), detail, StringComparison.Ordinal);
+        Assert.Contains("2 " + text.Get("InputIssueBytesUnit"), detail, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -82,13 +82,13 @@ public sealed class ApprovedInputMessageTests
     /// </summary>
     [Theory]
     [InlineData(false, 0x37001L, null, null, "Actual: 225,281 bytes (0x37001)")]
-    [InlineData(true, 0x37001L, null, null, "實際：225,281 bytes (0x37001)")]
+    [InlineData(true, 0x37001L, null, null, "實際：225,281 位元組 (0x37001)")]
     [InlineData(false, 0x36000L, 0x37000L, null, "Actual: 221,184 bytes (0x36000) · Required: ≥ 225,280 bytes (0x37000) · Missing: 4,096 bytes (0x1000)")]
-    [InlineData(true, 0x36000L, 0x37000L, null, "實際：221,184 bytes (0x36000) · 需要：≥ 225,280 bytes (0x37000) · 缺少：4,096 bytes (0x1000)")]
+    [InlineData(true, 0x36000L, 0x37000L, null, "實際：221,184 位元組 (0x36000) · 需要：≥ 225,280 位元組 (0x37000) · 缺少：4,096 位元組 (0x1000)")]
     [InlineData(false, 0x37001L, null, new[] { 0x37000L, 0x40000L },
         "Actual: 225,281 bytes (0x37001) · Allowed: 225,280 bytes (0x37000) / 262,144 bytes (0x40000)")]
     [InlineData(true, 0x37001L, null, new[] { 0x37000L, 0x40000L },
-        "實際：225,281 bytes (0x37001) · 允許：225,280 bytes (0x37000) / 262,144 bytes (0x40000)")]
+        "實際：225,281 位元組 (0x37001) · 允許：225,280 位元組 (0x37000) / 262,144 位元組 (0x40000)")]
     public void BaseLengthRowNamesTypedLengths(bool chinese, long actual, long? required, long[]? allowed, string facts)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
@@ -109,7 +109,7 @@ public sealed class ApprovedInputMessageTests
             TestContext.Current.CancellationToken);
         Assert.Equal(new[] { facts, sentence }, Assert.Single(review.Issues).Detail.Split(Environment.NewLine));
         // The short-input row (item 20) keeps its approved decimal-only facts line.
-        Assert.Contains(chinese ? "實際：4,096 bytes · 需要：≥ 24,576 bytes · 缺少：20,480 bytes"
+        Assert.Contains(chinese ? "實際：4,096 位元組 · 需要：≥ 24,576 位元組 · 缺少：20,480 位元組"
             : "Actual: 4,096 bytes · Required: ≥ 24,576 bytes · Missing: 20,480 bytes",
             text.GetInputIssueHelp("input.source-view.incomplete", "error", new("dp-input", 4096, 24576, null, null))!.Value.Detail,
             StringComparison.Ordinal);

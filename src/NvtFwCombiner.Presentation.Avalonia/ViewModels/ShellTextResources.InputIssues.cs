@@ -30,7 +30,7 @@ internal sealed partial class ShellTextResources
                 : Format("ConfirmInput", subject));
         if (error && code == "input.artifact.content-snapshot-mismatch" && status.FileStamp is { } stamp)
         {
-            detail = Format("InputIssueInspectedHash", stamp.Sha256) + Environment.NewLine + detail;
+            detail = Format("InputIssueInspectedHash", stamp.Sha256[..16] + "…") + Environment.NewLine + detail;
         }
         bool hasLocation = code is "input.inspection.extension-not-accepted" or
             "input.inspection.source-unreadable" or "input.artifact.read-failed" or
@@ -168,10 +168,11 @@ internal sealed partial class ShellTextResources
     private string FormatLengthFacts(long actual, long? required, bool hex,
         IReadOnlyList<long>? allowed = null)
     {
+        string unit = Get("InputIssueBytesUnit");
         string[] sizes = Array.ConvertAll<long, string>(
             [actual, required ?? 0, (required ?? 0) - actual, .. allowed ?? []],
-            value => hex ? FormattableString.Invariant($"{value:N0} bytes (0x{value:X})")
-                : FormattableString.Invariant($"{value:N0} bytes"));
+            value => hex ? FormattableString.Invariant($"{value:N0} {unit} (0x{value:X})")
+                : FormattableString.Invariant($"{value:N0} {unit}"));
         string facts = required > actual
             ? Format("InputIssueLengthFacts", sizes[0], sizes[1], sizes[2])
             : Format("InputIssueActualLength", sizes[0]);
@@ -182,7 +183,7 @@ internal sealed partial class ShellTextResources
     private string FormatDiagnosticRange(string addressSpaceId, ByteRange range)
     {
         return Get("InputIssueFirstFailingRange") +
-            FormattableString.Invariant($": {addressSpaceId} [0x{range.Start:X}, 0x{range.EndExclusive:X}) ({range.Length:N0} bytes)");
+            FormattableString.Invariant($": {addressSpaceId} [0x{range.Start:X}, 0x{range.EndExclusive:X}) ({range.Length:N0} {Get("InputIssueBytesUnit")})");
     }
 
     private (string Title, string Detail) UniformInputHelp(string input, InputDiagnosticEvidence? evidence)
