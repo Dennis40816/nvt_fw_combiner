@@ -733,9 +733,6 @@
   <data name="EventBufferFormatAddValueLabel" xml:space="preserve">
     <value>新增值</value>
   </data>
-  <data name="EventBufferFormatAliasHint" xml:space="preserve">
-    <value>僅供顯示的別名</value>
-  </data>
   <data name="EventBufferFormatAliasLabel" xml:space="preserve">
     <value>別名</value>
   </data>
@@ -1762,9 +1759,6 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="MemoryCoveragePartialReplaceLabel" xml:space="preserve">
     <value>部分替換</value>
   </data>
-  <data name="MemoryCtrlRamDetailLabel" xml:space="preserve">
-    <value>CtrlRAM 局部位置</value>
-  </data>
   <data name="MemoryCustomerInformationLabel" xml:space="preserve">
     <value>客戶資訊</value>
   </data>
@@ -2312,9 +2306,6 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="RefreshingDiagnosticsLabel" xml:space="preserve">
     <value>正在重新整理…</value>
-  </data>
-  <data name="RemoveMappingTooltip" xml:space="preserve">
-    <value>移除 mapping</value>
   </data>
   <data name="ReplaceAreasSummary" xml:space="preserve">
     <value>{0} 個可取代區域；只需為要變更的區域加入檔案。</value>
@@ -3626,9 +3617,6 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="SystemThemeChoiceLabel" xml:space="preserve">
     <value>跟隨系統</value>
-  </data>
-  <data name="TargetStartLabel" xml:space="preserve">
-    <value>目標起始</value>
   </data>
   <data name="TargetsLabel" xml:space="preserve">
     <value>目標</value>

@@ -234,9 +234,4 @@ internal sealed class OutputLayoutPanelModel
     public ShellTextResources Text { get; }
     public OutputLayoutBankDisplay? Bank { get; }
 
-    internal static OutputLayoutDisplayRange? RangeFor(MemoryCoverageSegmentViewModel segment)
-    {
-        return segment.RangeStart is { } start && segment.RangeEndExclusive is { } end && segment.AddressSpaceId is { Length: > 0 } space
-            ? new(space, start, end) : null;
-    }
 }
