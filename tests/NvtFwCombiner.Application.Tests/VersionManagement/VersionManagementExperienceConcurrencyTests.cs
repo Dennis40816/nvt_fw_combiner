@@ -1,4 +1,7 @@
-using NvtFwCombiner.Application.VersionManagement;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionInstallOperationResult = Nvt.Core.Launcher.Integration.VersionInstallOperationResult;
+using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
+using VersionDeleteOperationIssue = Nvt.Core.Launcher.Coordination.VersionDeleteOperationIssue;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Persistence;

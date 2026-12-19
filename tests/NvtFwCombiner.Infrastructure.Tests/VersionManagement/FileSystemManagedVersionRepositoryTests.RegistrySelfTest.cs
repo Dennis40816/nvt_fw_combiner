@@ -1,6 +1,7 @@
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
 using System.Text.Json;
 using System.Security.Cryptography;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
@@ -24,7 +25,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             TestContext.Current.CancellationToken);
         string statePath = workspace.PathFor("state/version-manager.v1.json");
         string launcherStatePath = workspace.PathFor("state/launcher-bootstrap.v1.json");
-        using var experience = new VersionManagementExperience(
+        using Nvt.Core.Launcher.Integration.VersionManagementExperience experience = CoreExperienceDependencies.CreateExperience(
             ManagedAppVersion.Parse("0.10.5"),
             workspace.PathFor("managed-root"),
             new JsonVersionManagerStateStore(statePath),
@@ -78,7 +79,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 registry,
                 CatalogJsonOptions),
             TestContext.Current.CancellationToken);
-        using var experience = new VersionManagementExperience(
+        using Nvt.Core.Launcher.Integration.VersionManagementExperience experience = CoreExperienceDependencies.CreateExperience(
             ManagedAppVersion.Parse("0.10.5"),
             managedRoot,
             new JsonVersionManagerStateStore(statePath),

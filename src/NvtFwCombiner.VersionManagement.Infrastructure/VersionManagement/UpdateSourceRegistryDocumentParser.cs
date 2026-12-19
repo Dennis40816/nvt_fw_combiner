@@ -1,3 +1,9 @@
+using UpdateSourceRegistryEntryStatus = Nvt.Core.Launcher.Integration.UpdateSourceRegistryEntryStatus;
+using UpdateSourceRegistryEntry = Nvt.Core.Launcher.Integration.UpdateSourceRegistryEntry;
+using UpdateCatalogPublicationAssertion = Nvt.Core.Launcher.Integration.UpdateCatalogPublicationAssertion;
+using UpdateSourceRegistrySnapshot = Nvt.Core.Launcher.Integration.UpdateSourceRegistrySnapshot;
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using UpdateSourceRegistryLoadResult = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadResult;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -76,17 +82,19 @@ internal static class UpdateSourceRegistryDocumentParser
                 {
                     return Failure(UpdateSourceRegistryLoadIssue.InvalidManifest);
                 }
-                projected.Add(new(normalized, status));
+                projected.Add(UpdateSourceRegistryEntry.Create(normalized, status));
             }
 
             try
             {
                 return new(
-                    new(
+                    UpdateSourceRegistrySnapshot.Create(
+                        VersionManagementCoreLimits.Value,
+                        CoreExperienceTranslation.Product,
                         document.RegistryId,
                         document.RegistryRevision,
                         document.PublishedAtUtc,
-                        new(
+                        UpdateCatalogPublicationAssertion.Create(
                             catalogPublication.LatestVersion!,
                             catalogPublication.CatalogSchemaVersion,
                             catalogPublication.CatalogSha256!),

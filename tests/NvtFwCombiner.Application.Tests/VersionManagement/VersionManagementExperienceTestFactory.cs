@@ -1,3 +1,4 @@
+using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
 using NvtFwCombiner.Application.VersionManagement;
 using System.Runtime.CompilerServices;
 using NvtFwCombiner.TestSupport;
@@ -49,15 +50,13 @@ internal static class VersionManagementExperienceTestFactory
         string path = LeasePaths.GetValue(stateStore,
             static _ => ExperienceLeaseWorkspace.Workspace.PathFor($"{Guid.NewGuid():N}.json"));
         return new VersionManagementExperience(
-            currentAppVersion,
-            managedRoot,
-            stateStore,
-            catalogSource,
-            repository,
-            launcherFence ?? ClearLauncherMutationFence.Instance,
-            path,
-            (timeout, token) => AcquireWriterAsync(stateStore, path, timeout, token),
-            sourceRegistry);
+            currentAppVersion, managedRoot, path,
+            new NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceDependencies.StateStore(
+                stateStore, path, (timeout, token) => AcquireWriterAsync(stateStore, path, timeout, token)),
+            catalogSource, repository, launcherFence ?? ClearLauncherMutationFence.Instance,
+            NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation.Product,
+            VersionManagementCoreLimits.Value,
+            new NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceDependencies.Retention(), sourceRegistry);
     }
 
     private static async ValueTask<CoreWriter> AcquireWriterAsync(

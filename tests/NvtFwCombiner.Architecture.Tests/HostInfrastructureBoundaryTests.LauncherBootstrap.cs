@@ -177,7 +177,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             "new JsonVersionManagerStateStore(",
             "new FileSystemManagedInstallationRootProbe()",
             "new EmbeddedManagedDistributionPayloadSource(",
-            "new VersionManagementExperience(",
+            "CoreExperienceDependencies.CreateExperience(",
             "new FileSystemManagedFirstInstallationRootMaterializer()",
             "new StableLauncherHandoff(",
             "ManagedLauncherEntryOutcome.SetupRequired ? SetupExperience : null");
@@ -434,10 +434,12 @@ public sealed partial class HostInfrastructureBoundaryTests
     public void VersionManagementProductionCompositionRequiresOneLauncherFence()
     {
         string experience = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/VersionManagementExperience.cs");
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.cs");
         string composition = ReadText("src/NvtFwCombiner.Bootstrap/CompositionHostServices.cs");
 
-        AssertContainsAll(experience, "ILauncherMutationFence launcherFence", "ArgumentNullException.ThrowIfNull(launcherFence)");
+        AssertContainsAll(experience, "I.VersionManagementExperience CreateExperience(",
+            "M.ILauncherMutationFence launcherFence", "repository, launcherFence, Product, Limits, new Retention(), sourceRegistry");
+        AssertContainsAll(experience, "using I = Nvt.Core.Launcher.Integration;", "using M = Nvt.Core.Launcher.Activation;");
         Assert.DoesNotContain("ILauncherMutationFence?", experience, StringComparison.Ordinal);
         Assert.DoesNotContain(
             "NoLauncherMutationFence", ReadProductionSources("NvtFwCombiner.VersionManagement.Application"), StringComparison.Ordinal);

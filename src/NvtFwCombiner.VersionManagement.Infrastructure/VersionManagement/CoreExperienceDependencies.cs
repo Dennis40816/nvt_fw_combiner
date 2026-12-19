@@ -18,6 +18,15 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 /// <summary>Retains NFC trust and persistence ports while supplying Core-typed dependencies.</summary>
 internal static partial class CoreExperienceDependencies
 {
+    internal static I.VersionManagementExperience CreateExperience(
+        C.ManagedAppVersion currentAppVersion, string managedRoot, JsonVersionManagerStateStore stateStore,
+        I.IUpdateCatalogSource catalogSource, M.IManagedVersionRepository repository,
+        M.ILauncherMutationFence launcherFence, I.IUpdateSourceRegistry? sourceRegistry = null)
+    {
+        return new(currentAppVersion, managedRoot, stateStore.StatePathIdentity,
+            stateStore, catalogSource, repository, launcherFence, Product, Limits, new Retention(), sourceRegistry);
+    }
+
     internal static Recovery.FileSystemManagedSetupRecoveryExecution CreateRecoveryExecution(string statePath)
     {
         return new(new JsonVersionManagerStateStore(statePath), ".launcher-bootstrap.v1.json",
@@ -116,15 +125,6 @@ internal static partial class CoreExperienceDependencies
             M.VersionManagerState state, CancellationToken cancellationToken)
         {
             return source.TrySaveAsync(state, cancellationToken);
-        }
-    }
-
-    internal sealed class Registry(A.IUpdateSourceRegistry source, CoreExperienceTranslation translation)
-        : I.IUpdateSourceRegistry
-    {
-        public async ValueTask<I.UpdateSourceRegistryLoadResult> LoadAsync(CancellationToken cancellationToken)
-        {
-            return translation.ToCore(await source.LoadAsync(cancellationToken).ConfigureAwait(false));
         }
     }
 

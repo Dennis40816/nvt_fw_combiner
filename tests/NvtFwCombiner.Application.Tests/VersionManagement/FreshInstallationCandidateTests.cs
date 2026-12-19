@@ -1,5 +1,7 @@
+using UpdateSourceRegistryEntryStatus = Nvt.Core.Launcher.Integration.UpdateSourceRegistryEntryStatus;
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using UpdateSourceRegistryLoadResult = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadResult;
 using Nvt.Core.Launcher.Setup;
-using NvtFwCombiner.Application.VersionManagement;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Persistence;
 using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
