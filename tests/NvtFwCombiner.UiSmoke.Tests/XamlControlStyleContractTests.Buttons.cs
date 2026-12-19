@@ -328,7 +328,7 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData("MainWindow.axaml", "Name", "LocalStateSaveRetryButton", "semanticAction inlineEdit iconButton")]
     [InlineData("Views/ReportCodeBlockView.axaml", "ReportCopyAction.Text", "{Binding Text, ElementName=Root}", "semanticAction secondary iconButton codeBlockCopy")]
     [InlineData("Resources/MainWindowReportAuditTemplates.axaml", "Name", "RawReportCopyButton", "semanticAction secondary iconButton codeBlockCopy")]
-    [InlineData("Resources/MainWindowShellPanels.axaml", "Command", "{Binding GoBackCommand}", "semanticAction secondary iconButton")]
+    [InlineData("Resources/MainWindowShellPanels.axaml", "Command", "{Binding GoBackCommand}", "semanticAction iconButton shellBack")]
     [InlineData("Resources/MainWindowPageTemplates.axaml", "Command", "{ReflectionBinding $parent[Window].DataContext.Settings.RequestVersionPrimaryActionCommand}", "semanticAction secondary")]
     [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding $parent[ItemsControl].DataContext.RemoveRecognitionValueCommand}", "semanticAction danger")]
     [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding GoToCommand}", "semanticAction inlineEdit iconButton hexGoToAddress")]

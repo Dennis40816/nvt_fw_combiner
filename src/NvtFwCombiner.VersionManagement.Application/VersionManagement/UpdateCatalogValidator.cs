@@ -229,7 +229,7 @@ public static class UpdateCatalogValidator
         path = default;
         if (value is null ||
             value.Length < 5 ||
-            !ManagedRelativePathRules.IsSafeFilePath(value) ||
+            !ContractValidation.IsSafeRelativePath(value) ||
             !value.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         {
             return false;

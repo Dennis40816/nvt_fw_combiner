@@ -295,36 +295,26 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         CompositionRunInspectionSnapshot? inspectionSnapshot = null)
     {
         ArgumentNullException.ThrowIfNull(report);
-        ShellLanguage language;
-        ReportReviewViewModel projected;
-        do
+
+        return await ProjectReportAsync(language =>
         {
-            language = Text.Language;
             try
             {
-                projected = await Task.Run(
-                    () => ReportReviewViewModel.FromReportCancellable(
-                        report,
-                        suppressOutput,
-                        sourceName,
-                        outputArtifactPath,
-                        inspectionSnapshot,
-                        language,
-                        cancellationToken),
+                return ReportReviewViewModel.FromReportCancellable(
+                    report,
+                    suppressOutput,
+                    sourceName,
+                    outputArtifactPath,
+                    inspectionSnapshot,
+                    language,
                     cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
             }
             catch (Exception exception) when (
                 materializationErrorsAsReport && IsReportMaterializationException(exception))
             {
-                projected = ReportReviewViewModel.Error(sourceName, exception.Message, language: language);
+                return ReportReviewViewModel.Error(sourceName, exception.Message, language: language);
             }
-
-            cancellationToken.ThrowIfCancellationRequested();
-        }
-        while (language != Text.Language);
-
-        return projected;
+        }, cancellationToken);
     }
 
     internal long BeginReportProjection(bool preserveHistoryReopen = false)

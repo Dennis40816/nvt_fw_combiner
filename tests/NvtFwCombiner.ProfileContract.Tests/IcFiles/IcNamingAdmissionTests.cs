@@ -232,6 +232,6 @@ public sealed class IcNamingAdmissionTests
 
     private static IcRuleCatalog Load()
     {
-        return IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        return IcRuleBankTestSupport.Catalog();
     }
 }

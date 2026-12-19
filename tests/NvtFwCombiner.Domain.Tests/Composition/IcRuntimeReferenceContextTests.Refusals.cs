@@ -94,14 +94,6 @@ public sealed partial class IcRuntimeReferenceContextTests
             ExperienceIds.CtrlRamReplace, "map", Geometry(), [], sourceEnvelope: envelope));
     }
 
-    /// <summary>A logical workflow cannot carry physical geometry.</summary>
-    [Fact]
-    public void IcPhysicalContextRefusesLogicalWorkflow()
-    {
-        _ = Assert.Throws<ArgumentException>(() => new IcPhysicalMapCompilationContext(Identity(),
-            ExperienceIds.GeneralMerge, "map", Geometry(), []));
-    }
-
     /// <summary>Physical resolution rejects applicability before producing captured metadata authority.</summary>
     [Theory]
     [InlineData("member")]

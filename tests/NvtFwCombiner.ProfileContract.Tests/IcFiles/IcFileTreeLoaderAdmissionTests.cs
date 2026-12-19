@@ -408,6 +408,7 @@ public sealed class IcFileTreeLoaderAdmissionTests
         int at = source.Text.IndexOf(needle, anchorAt, StringComparison.Ordinal);
         Assert.True(at >= 0, $"Expected source text was absent after {anchor} in {path}.");
         string changed = source.Text[..at] + replacement + source.Text[(at + needle.Length)..];
-        return [.. sources.Select(item => item.Path == path ? item with { Text = changed } : item)];
+        sources[Array.IndexOf(sources, source)] = source with { Text = changed };
+        return sources;
     }
 }

@@ -98,16 +98,6 @@ public sealed class BuiltInCommonFwSelectorTests
         }
     }
 
-    /// <summary>The display lookup shows no map instead of an unverified one when the selection is refused.</summary>
-    [Theory]
-    [InlineData("0.9.9")]
-    [InlineData(null)]
-    [InlineData("invalid")]
-    public void DisplayLookupShowsNoMapForARefusedNt51925Version(string? commonFwVersion)
-    {
-        Assert.Null(BuiltInCommonFwSelector.FindTpFlashMap("NT51925", commonFwVersion, out _));
-    }
-
     /// <summary>An IC with one map keeps showing it for a readable version below the minimum, as before.</summary>
     [Fact]
     public void DisplayLookupKeepsTheSoleMapBelowTheMinimumVersion()

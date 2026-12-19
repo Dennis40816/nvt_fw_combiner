@@ -140,7 +140,7 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
             RawBinaryEditorSearch.TrySelectFromAnchoredResult(cache.Result, startOffset, out RawBinaryEditorSearchResult cached))
         {
             ThrowIfAsciiSearchSnapshotInvalidated(snapshot);
-            return cached;
+            return cached with { State = _editor.State };
         }
 
         RawBinaryEditorSearchResult result = await Task.Run(
@@ -188,7 +188,7 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
             return RawBinaryEditorFileResult.Failure("Open a BIN before exporting an edited copy.");
         }
 
-        RawBinaryEditorState exportedState = _editor.State;
+        object exportedPoint = _editor.SavePoint;
 
         if (string.IsNullOrWhiteSpace(outputPath))
         {
@@ -218,7 +218,8 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
                     bytes,
                     cancellationToken)
                 .ConfigureAwait(false);
-            return RawBinaryEditorFileResult.Success(receipt.OutputId, exportedState);
+            _editor.MarkSaved(exportedPoint);
+            return RawBinaryEditorFileResult.Success(receipt.OutputId, _editor.State);
         }
         catch (IOException) when (File.Exists(outputPath))
         {

@@ -27,8 +27,7 @@ internal static partial class AcceptedSessionCompositionExecution
     {
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(inspector);
-        StringComparer comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-        Dictionary<string, (FileStamp? Stamp, CompositionIssue? Failure)> reads = new(comparer);
+        Dictionary<string, (FileStamp? Stamp, CompositionIssue? Failure)> reads = new(AcceptedSessionExecutionInputs.ArtifactLocatorComparer);
         List<CompositionIssue> issues = [];
         foreach (InputArtifactBinding binding in bindings)
         {
