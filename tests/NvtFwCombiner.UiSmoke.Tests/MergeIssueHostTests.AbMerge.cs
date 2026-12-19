@@ -204,16 +204,16 @@ public sealed partial class MergeIssueHostTests
     {
         return (code, chinese) switch
         {
-            ("firmware-config.chip-count-required", false) => "The TP IC Count is 0. Set FWConfig Chip_Num to a positive count.",
-            ("firmware-config.chip-count-required", true) => "TP IC Count 為 0，請將 FWConfig Chip_Num 設為正整數。",
-            ("firmware-config.chip-count-unreadable", false) => "The TP IC Count cannot be read. Select a BIN with a valid FWConfig Backup.",
-            ("firmware-config.chip-count-unreadable", true) => "無法讀取 TP IC Count，請選擇具有有效 FWConfig Backup 的 BIN。",
-            ("AB_TP_TOPOLOGY_MISMATCH", false) => "TPA and TPB have different IC Counts. Select TP inputs with matching counts.",
-            ("AB_TP_TOPOLOGY_MISMATCH", true) => "TPA 與 TPB 的 IC Count 不同，請選擇 IC Count 相同的 TP 輸入。",
-            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", false) => "The selected topology does not match the TP IC Counts. Review the topology or TP inputs.",
-            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", true) => "所選拓撲與 TP IC Count 不符，請確認拓撲或 TP 輸入。",
-            ("AB_FORMAT_MISMATCH", false) => "TPA and TPB use different Event Buffer Formats. Select TP inputs with matching formats.",
-            ("AB_FORMAT_MISMATCH", true) => "TPA 與 TPB 的 Event Buffer Format 不同，請選擇格式相同的 TP 輸入。",
+            ("firmware-config.chip-count-required", false) => "The TP IC Count must be positive.",
+            ("firmware-config.chip-count-required", true) => "TP IC Count 必須是正整數。",
+            ("firmware-config.chip-count-unreadable", false) => "The TP IC Count cannot be read.",
+            ("firmware-config.chip-count-unreadable", true) => "無法讀取 TP IC Count。",
+            ("AB_TP_TOPOLOGY_MISMATCH", false) => "TPA and TPB have different IC Counts.",
+            ("AB_TP_TOPOLOGY_MISMATCH", true) => "TPA 與 TPB 的 IC Count 不同。",
+            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", false) => "The selected topology does not match the TP IC Counts.",
+            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", true) => "所選拓撲與 TP IC Count 不符。",
+            ("AB_FORMAT_MISMATCH", false) => "TPA and TPB use different Event Buffer Formats.",
+            ("AB_FORMAT_MISMATCH", true) => "TPA 與 TPB 的 Event Buffer Format 不同。",
             _ => throw new ArgumentOutOfRangeException(nameof(code)),
         };
     }
