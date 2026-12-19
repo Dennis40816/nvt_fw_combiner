@@ -14,27 +14,45 @@ internal sealed partial class ShellTextResources
         return Format(count == 1 ? "AdditionalBuildBlockersSingle" : "AdditionalBuildBlockers", count, next);
     }
 
-    internal IssueCardViewModel CreateInputIssueCard(AuthoringInputSlotStatus status, string subject)
+    internal IssueCardViewModel CreateInputIssueCard(AuthoringInputSlotStatus status, string subject, string? fileName = null)
     {
         bool error = status.InspectionLifecycle == AuthoringSlotLifecycle.Error;
         string code = status.InspectionIssueCode ?? string.Empty;
         (string Title, string Detail)? help = GetInputIssueHelp(code, error ? "error" : "warning", status.Inspection?.DiagnosticEvidence, status.Inspection);
-        string summary = GetIgnoredTrailingInputDescription(status)
-            ?? (code == InputArtifactInspectionIssueCodes.SourceUnreadable && status.FileStamp is null
-                ? GetInputSlotInspectionStatus(status) : code == "DP_NONSTANDARD_SIZE_WARNING" ? help?.Detail : help?.Title)
-            ?? GetInputSlotInspectionStatus(status);
-        // Show short-file guidance once; keep typed facts in the existing action/detail row.
-        bool incomplete = error && code == "input.source-view.incomplete" && status.Inspection is { } inspection &&
-            inspection.ActualLength < inspection.RequiredEndExclusive;
-        return CreateIssueCard(subject, incomplete ? InputTooShortStatus : summary, error) with
+        string? trailing = GetIgnoredTrailingInputDescription(status);
+        string summary = trailing ?? help?.Title ?? GetInputSlotInspectionStatus(status);
+        string detail = trailing is not null ? Get("InputIssueCheckBin")
+            : !error && code == InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown ? string.Empty
+            : error && code.StartsWith("composition.script.", StringComparison.Ordinal) ? Get("InputErrorAction")
+            : !error && code is not ("DP_NONSTANDARD_SIZE_WARNING" or "DP_UNIFORM_CONTENT_WARNING" or
+                "TP_UNIFORM_CONTENT_WARNING" or "LDC_UNIFORM_CONTENT_WARNING") ? Format("ConfirmInput", subject)
+            : help?.Detail ?? (error ? Get(status.FileStamp is null ? "InputIssueUnreadableDetail" : "InputErrorAction")
+                : Format("ConfirmInput", subject));
+        if (error && code == "input.artifact.content-snapshot-mismatch" && status.FileStamp is { } stamp)
+        {
+            detail = Format("InputIssueInspectedHash", stamp.Sha256) + Environment.NewLine + detail;
+        }
+        bool hasLocation = code is "input.inspection.extension-not-accepted" or
+            "input.inspection.source-unreadable" or "input.artifact.read-failed" or
+            "input.artifact.content-snapshot-mismatch" or CompositionIssueCodes.InputAddressSpaceLengthMismatch or
+            "input.source-view.incomplete" or "DP_NONSTANDARD_SIZE_WARNING" or
+            "DP_UNIFORM_CONTENT_WARNING" or "TP_UNIFORM_CONTENT_WARNING" or "LDC_UNIFORM_CONTENT_WARNING" ||
+            (help is null && code != InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown);
+        if (!string.IsNullOrEmpty(fileName) && (hasLocation || trailing is not null))
+        {
+            if (trailing is not null)
+            {
+                summary = trailing.Replace("\n", "\n" + fileName + " · ", StringComparison.Ordinal);
+            }
+            else
+            {
+                detail = fileName + (detail.Contains('\n') ? " · " : Environment.NewLine) + detail;
+            }
+        }
+        return CreateIssueCard(subject, summary, error) with
         {
             DiagnosticCode = code,
-            Action = code == "DP_NONSTANDARD_SIZE_WARNING" || (error && code == InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable) ? string.Empty
-                : incomplete ? help!.Value.Detail.Split(Environment.NewLine)[0]
-                : error && code is InputArtifactInspectionIssueCodes.TpChipCountRequired or InputArtifactInspectionIssueCodes.TpChipCountUnreadable
-                    ? help!.Value.Detail
-                : error ? Get("InputErrorAction")
-                    : Format("ConfirmInput", subject),
+            Action = detail,
         };
     }
 
@@ -58,7 +76,9 @@ internal sealed partial class ShellTextResources
         } inspection ? Format("IgnoredTrailingInputDescription",
                 FormatInputLength(inspection.ActualLength),
                 FormatInputLength(accepted.Length),
-                FormatInputLength(ignored.Length)) : null;
+                FormatInputLength(ignored.Length),
+                FormattableString.Invariant($"{inspection.AddressSpaceId} [0x{accepted.Start:X}, 0x{accepted.EndExclusive:X})"),
+                FormattableString.Invariant($"{inspection.AddressSpaceId} [0x{ignored.Start:X}, 0x{ignored.EndExclusive:X})")) : null;
     }
 
     internal string BlockedInputDetail => Get(nameof(BlockedInputDetail));
@@ -71,7 +91,9 @@ internal sealed partial class ShellTextResources
             summary,
             error ? Get("InputIssueBuildBlocked")
                 : Get("InputIssueNonblocking"),
-            error ? BlockedInputDetail : Get("InputIssueCheckBin"),
+            error && (summary == FirmwareInspectionStaleFileStatus || summary == EventBufferFormatInvalidLabel ||
+                summary == Get("InputBlockedReason")) ? string.Empty
+                : error ? BlockedInputDetail : Get("InputIssueCheckBin"),
             error);
     }
 
@@ -100,16 +122,16 @@ internal sealed partial class ShellTextResources
                     "composition.script.sequence-refused" => (Get("ScriptRunRefused"), Get("ScriptRunRefusedDetail")),
                 InputArtifactInspectionIssueCodes.TpChipCountRequired => (
                     Get("InputIssueTpChipCountRequired"),
-                    Get("InputIssueTpChipCountRequiredDetail")),
+                    Get("InputIssueTpChipCountRequiredFacts") + Environment.NewLine + Get("InputIssueTpChipCountRequiredDetail")),
                 InputArtifactInspectionIssueCodes.TpChipCountUnreadable => (
                     Get("InputIssueTpChipCountUnreadable"),
-                    Get("InputIssueTpChipCountUnreadableDetail")),
+                    Get("InputIssueTpChipCountUnreadableFacts") + Environment.NewLine + Get("InputIssueTpChipCountUnreadableDetail")),
                 "input.inspection.extension-not-accepted" => (
                     Get("InputIssueExtensionRejected"),
                     Get("InputIssueExtensionRejectedDetail")),
                 InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable => (
                     Get("InputIssuePrerequisiteUnavailable"),
-                    string.Empty),
+                    Get("InputIssuePrerequisiteUnavailableDetail")),
                 "input.inspection.source-unreadable" or "input.artifact.read-failed" => (
                     Get("InputIssueUnreadable"),
                     Get("InputIssueUnreadableDetail")),
@@ -121,10 +143,9 @@ internal sealed partial class ShellTextResources
                     Get("InputIssueMissingDetail")),
                 CompositionIssueCodes.InputAddressSpaceLengthMismatch => (
                     Get("InputIssueSizeMismatch"),
-                    Get("InputIssueSizeMismatchDetail") +
-                    (evidence?.ActualLength is { } length ? Environment.NewLine + FormatLengthFacts(
-                        length, evidence.RequiredEndExclusive, hex: true, evidence.AllowedLengths)
-                        : string.Empty)),
+                    (evidence?.ActualLength is { } length ? FormatLengthFacts(
+                        length, evidence.RequiredEndExclusive, hex: true, evidence.AllowedLengths) + Environment.NewLine
+                        : string.Empty) + Get("InputIssueSizeMismatchDetail")),
                 "input.source-view.incomplete" => (
                     Get("InputIssueTooShort"),
                     Get("InputIssueTooShortDetail")),
@@ -133,18 +154,14 @@ internal sealed partial class ShellTextResources
             _ => null,
         };
 
-        if (severity.Equals("error", StringComparison.OrdinalIgnoreCase) && code == "input.source-view.incomplete" &&
+        return severity.Equals("error", StringComparison.OrdinalIgnoreCase) && code == "input.source-view.incomplete" &&
             (evidence?.ActualLength ?? inspection?.ActualLength) is { } actual &&
-            (evidence?.RequiredEndExclusive ?? inspection?.RequiredEndExclusive) is { } required && actual < required)
-        {
-            string title = evidence is null ? InputTooShortStatus : $"{GetInputArtifactRoleLabel(evidence.AddressSpaceId)} (≥ {FormatInputLength(required)}) · {InputTooShortStatus}";
-            return (title, Get("InputIssueRequiredPrefix") + FormatInputLength(required) +
-                Environment.NewLine + FormatLengthFacts(actual, required, hex: false) +
+            (evidence?.RequiredEndExclusive ?? inspection?.RequiredEndExclusive) is { } required && actual < required
+            ? (InputTooShortStatus, FormatLengthFacts(actual, required, hex: false) +
                 (evidence?.SourceRange is { Length: > 0 } sourceRange
-                    ? Environment.NewLine + FormatDiagnosticRange(evidence.AddressSpaceId, sourceRange)
-                    : string.Empty));
-        }
-        return help;
+                    ? " · " + FormatDiagnosticRange(evidence.AddressSpaceId, sourceRange)
+                    : string.Empty) + Environment.NewLine + Get("InputIssueTooShortDetail"))
+            : help;
     }
 
     // The one length facts line; hex adds the form in which Base sizes are compared (0x37000, 0x40000).
@@ -158,7 +175,7 @@ internal sealed partial class ShellTextResources
         string facts = required > actual
             ? Format("InputIssueLengthFacts", sizes[0], sizes[1], sizes[2])
             : Format("InputIssueActualLength", sizes[0]);
-        return allowed is null ? facts
+        return allowed is not { Count: > 0 } ? facts
             : facts + Get("InputIssueAllowedPrefix") + string.Join(" / ", sizes[3..]);
     }
 
@@ -170,14 +187,10 @@ internal sealed partial class ShellTextResources
 
     private (string Title, string Detail) UniformInputHelp(string input, InputDiagnosticEvidence? evidence)
     {
-        if (evidence?.RepeatedByte is { } value && evidence.SourceRange is { Length: > 0 } range)
-        {
-            string title = Format("InputIssueUniformValue", input, value);
-            return (title, title + ". " + Get("InputIssueUniformValueDetail") + Environment.NewLine +
-                FormatDiagnosticRange(evidence.AddressSpaceId, range));
-        }
-        return (
-            Format("InputIssueRepeatedData", input),
-            Format("InputIssueRepeatedDataDetail", input));
+        return evidence?.RepeatedByte is { } value && evidence.SourceRange is { Length: > 0 } range
+            ? (Format("InputIssueUniformValue", input),
+                Format("InputIssueUniformValueFacts", value, FormatDiagnosticRange(evidence.AddressSpaceId, range)) +
+                Environment.NewLine + Get("InputIssueUniformValueDetail"))
+            : (Format("InputIssueRepeatedData", input), Get("InputIssueRepeatedDataDetail"));
     }
 }

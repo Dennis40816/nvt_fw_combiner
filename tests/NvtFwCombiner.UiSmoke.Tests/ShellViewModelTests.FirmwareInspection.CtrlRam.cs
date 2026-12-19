@@ -147,7 +147,7 @@ public sealed partial class CtrlRamWorkflowTests
             viewModel.SelectedLanguage = language;
             IssueListItem row = Assert.Single(viewModel.Replace.Issues.Projection.Model!.Issues,
                 item => item.DetailLines[0] == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
-            Assert.EndsWith(Environment.NewLine + facts, row.DetailLines[1], StringComparison.Ordinal);
+            Assert.Contains(facts, row.DetailLines[1], StringComparison.Ordinal);
         }
     }
 

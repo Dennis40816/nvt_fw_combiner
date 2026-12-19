@@ -173,7 +173,7 @@ public sealed class UnreadableInputBatchTests
         Assert.Equal(1, panel.BlockingInputIssueCount);
         Assert.Empty(panel.InputErrors);
         Assert.Equal($"{locked.Title} can't be read.", locked.OutputLayoutErrorText);
-        Assert.Equal(locked.IssueCard!.Summary, locked.SemanticStateText);
+        Assert.Equal(locked.IssueCard!.VisibleText, locked.SemanticStateText);
     }
 
     private static async Task<(FirmwareSlotViewModel Readable, FirmwareSlotViewModel Locked)> LoadAsync(

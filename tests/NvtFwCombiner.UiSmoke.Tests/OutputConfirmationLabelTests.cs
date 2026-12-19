@@ -15,11 +15,11 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiAvaloniaRuntimeCollection.Name)]
 public sealed class OutputConfirmationLabelTests
 {
-    /// <summary>The accepted DP length advisory is readable on the Output Settings confirmation.</summary>
+    /// <summary>The DP advisory separates its localized headline, supplied lengths and next step.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NonstandardDpWarningExplainsSuspectedOsdWithoutBlocking(bool chinese)
+    public void NonstandardDpWarningSeparatesHeadlineFactsAndAction(bool chinese)
     {
         ShellTextResources text = ShellTextResources.For(
             chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
@@ -31,12 +31,14 @@ public sealed class OutputConfirmationLabelTests
         { Inspection = status.Inspection };
 
         string warning = text.FormatOutputInputWarning(input);
-        string expected = chinese
-            ? "DP BIN 大小 1,048,576 bytes，預期 524,288 bytes；可能是客製的 OSD 應用。請確認選擇的 BIN。"
-            : "DP BIN size is 1,048,576 bytes; expected 524,288 bytes. This may be a customized OSD application. Confirm the selected BIN.";
+        string expected = (chinese
+            ? "DP BIN 大小為 1,048,576 bytes，預期 524,288 bytes。"
+            : "DP BIN size is 1,048,576 bytes; expected 524,288 bytes.") + Environment.NewLine + text.Get("DpSizeWarningAction");
         Assert.Equal(expected, warning);
-        Assert.Equal(expected, text.CreateInputIssueCard(status, "DP_AB BIN").Summary);
-        Assert.StartsWith(expected, text.GetInputSlotInspectionStatus(status), StringComparison.Ordinal);
+        IssueCardViewModel card = text.CreateInputIssueCard(status, "DP_AB BIN");
+        Assert.Equal(text.Get("DpSizeMismatch"), card.Summary);
+        Assert.Equal(expected, card.Action);
+        Assert.Equal(card.Summary, text.GetInputSlotInspectionStatus(status));
         Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", text.CreateInputIssueCard(status, "DP_AB BIN").DiagnosticCode);
     }
 
@@ -59,7 +61,7 @@ public sealed class OutputConfirmationLabelTests
         string fallback = text.GetInputIssueHelp("DP_NONSTANDARD_SIZE_WARNING", "warning",
             inspection: noExpected.Inspection)!.Value.Detail;
         Assert.Contains("786,432 bytes", fallback, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "此 IC 的預期大小" : "expected size for this IC", fallback, StringComparison.Ordinal);
+        Assert.DoesNotContain("524,288", fallback, StringComparison.Ordinal);
     }
 
     /// <summary>DP warning byte separators follow the confirmation's current-culture byte labels.</summary>

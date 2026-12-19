@@ -134,7 +134,8 @@
     <value>AB Code is unavailable for this IC; select another IC or workflow.</value>
   </data>
   <data name="AbUnknownVersionWarning" xml:space="preserve">
-    <value>Warning: version metadata is Unknown; Build remains available.</value>
+    <value>Version information is unavailable; Build remains available.
+Check that this is the intended BIN.</value>
   </data>
   <data name="AbVersionTpA" xml:space="preserve">
     <value>TPA Version</value>
@@ -245,52 +246,63 @@
     <value>Browse</value>
   </data>
   <data name="BuildActionCorrectInput" xml:space="preserve">
-    <value>Correct or replace the input.</value>
+    <value>Correct or replace the Input.</value>
   </data>
   <data name="BuildActionLabel" xml:space="preserve">
     <value>Build</value>
   </data>
   <data name="BuildActionLoadRequiredInput" xml:space="preserve">
-    <value>Load the required input.</value>
+    <value>Load the required Input.</value>
   </data>
   <data name="BuildActionRefreshRuntimeDependencies" xml:space="preserve">
-    <value>Refresh runtime dependencies.</value>
+    <value>Select Refresh under System activity in Message Center.</value>
   </data>
   <data name="BuildActionReviewCompilation" xml:space="preserve">
-    <value>Review the compiled route.</value>
+    <value>Review the Build status.</value>
   </data>
   <data name="BuildActionReviewConfiguration" xml:space="preserve">
-    <value>Open Settings &gt; Config &gt; Event Buffer Format, correct and save the settings, or reload the repaired file.</value>
+    <value>Review and save the Event Buffer Format settings in Settings.</value>
   </data>
   <data name="BuildActionSelectAvailableRoute" xml:space="preserve">
-    <value>Select an available route.</value>
+    <value>Choose another workflow.</value>
   </data>
   <data name="BuildBlockedTitle" xml:space="preserve">
     <value>Build blocked</value>
   </data>
   <data name="BuildBlockerAuthoringUnavailable" xml:space="preserve">
-    <value>The selected workflow is unavailable; choose another workflow.</value>
+    <value>The selected workflow is unavailable.
+Choose another workflow.</value>
   </data>
   <data name="BuildBlockerExecutionNotAdmitted" xml:space="preserve">
-    <value>The selected workflow cannot run; review the Build status or choose another workflow.</value>
+    <value>The selected workflow cannot run.
+Review the Build status or choose another workflow.</value>
   </data>
   <data name="BuildBlockerInputBlocked" xml:space="preserve">
-    <value>An input is blocking Build; review the input cards and their required actions.</value>
+    <value>An Input is blocking Build.
+Review the Input cards and their next steps.</value>
   </data>
   <data name="BuildBlockerInputPending" xml:space="preserve">
-    <value>Build prerequisites are not ready; check the workflow selection and required inputs.</value>
+    <value>Build prerequisites are not ready.
+Check the workflow selection and required Inputs.</value>
   </data>
   <data name="BuildBlockerInvalidEventBufferFormat" xml:space="preserve">
-    <value>Event Buffer Format settings are invalid or unreadable; review and save them in Settings.</value>
+    <value>Event Buffer Format settings are invalid or unreadable.
+Review and save them in Settings.</value>
   </data>
   <data name="BuildBlockerToolNotReady" xml:space="preserve">
-    <value>A required external tool is not ready; select Refresh under System activity in Message Center.</value>
+    <value>A required external tool is not ready.
+Select Refresh under System activity in Message Center.</value>
   </data>
   <data name="BuildBlockerToolStatusStale" xml:space="preserve">
-    <value>External tool status is not current; select Refresh under System activity in Message Center.</value>
+    <value>External tool status is not current.
+Select Refresh under System activity in Message Center.</value>
   </data>
   <data name="BuildBlockerToolsUnavailable" xml:space="preserve">
-    <value>External tools are unavailable; select Refresh under System activity in Message Center.</value>
+    <value>External tools are unavailable.
+Select Refresh under System activity in Message Center.</value>
+  </data>
+  <data name="BuildBlockerUnknown" xml:space="preserve">
+    <value>Build cannot continue.</value>
   </data>
   <data name="BuildCompletedTitle" xml:space="preserve">
     <value>Build complete</value>
@@ -632,7 +644,8 @@
     <value>Catalog refresh failed. Check its source and select Refresh while the previous catalog remains active.</value>
   </data>
   <data name="DiagnosticCapabilityCatalogUnavailable" xml:space="preserve">
-    <value>Build is blocked: the capability catalog is unavailable. Open Message Center &gt; System activity and select Refresh.</value>
+    <value>The capability catalog is unavailable.
+Select Refresh under System activity in Message Center.</value>
   </data>
   <data name="DiagnosticCodeLabel" xml:space="preserve">
     <value>Diagnostic code</value>
@@ -683,19 +696,19 @@
     <value>Replacement DP payload declared by the compiled DP Replace profile.</value>
   </data>
   <data name="DpSizeActual" xml:space="preserve">
-    <value>DP BIN size {0} bytes differs from the expected size for this IC</value>
+    <value>DP BIN size is {0} bytes.</value>
   </data>
   <data name="DpSizeActualAndExpected" xml:space="preserve">
-    <value>DP BIN size is {0} bytes; expected {1} bytes</value>
+    <value>DP BIN size is {0} bytes; expected {1} bytes.</value>
   </data>
   <data name="DpSizeExpected" xml:space="preserve">
-    <value>DP BIN expected {0} bytes</value>
+    <value>Expected DP BIN size: {0} bytes.</value>
   </data>
   <data name="DpSizeMismatch" xml:space="preserve">
-    <value>DP BIN size differs from the expected size for this IC</value>
+    <value>DP BIN size differs from the expected size for this IC.</value>
   </data>
-  <data name="DpSizeWarningDetail" xml:space="preserve">
-    <value>{0}. This may be a customized OSD application. Confirm the selected BIN.</value>
+  <data name="DpSizeWarningAction" xml:space="preserve">
+    <value>This may be a customized OSD application. Confirm the selected BIN before Build.</value>
   </data>
   <data name="EditSourceLabel" xml:space="preserve">
     <value>Edit</value>
@@ -779,7 +792,8 @@
     <value>Enter a hexadecimal byte.</value>
   </data>
   <data name="EventBufferFormatInvalidLabel" xml:space="preserve">
-    <value>Saved configuration needs attention. The draft below is not active until saved.</value>
+    <value>The saved configuration needs attention.
+Review and save the draft to apply it.</value>
   </data>
   <data name="EventBufferFormatKeepEditingLabel" xml:space="preserve">
     <value>Keep editing</value>
@@ -959,7 +973,9 @@
     <value>Inspection unavailable</value>
   </data>
   <data name="FirmwareInspectionFailureDetail" xml:space="preserve">
-    <value>Inspection did not complete ({0}). The current selection can be retried safely.</value>
+    <value>Inspection did not complete.
+Failure type: {0}
+Retry the current selection.</value>
   </data>
   <data name="FirmwareInspectionLoadingStatus" xml:space="preserve">
     <value>Inspecting the selected BIN… Build will be ready when the latest file snapshot is verified.</value>
@@ -971,7 +987,8 @@
     <value>Inspected {0} / {1} files</value>
   </data>
   <data name="FirmwareInspectionStaleFileStatus" xml:space="preserve">
-    <value>The file changed during inspection; select it again before Build.</value>
+    <value>The file changed during inspection.
+Select it again before Build.</value>
   </data>
   <data name="FirmwareNumberMismatchCurrentLabel" xml:space="preserve">
     <value>Selected Number</value>
@@ -1354,8 +1371,8 @@ Family reuse never expands executable ranges by itself.</value>
     <value>Availability follows compiled profiles and safety contracts; family labels do not expand support.</value>
   </data>
   <data name="IgnoredTrailingInputDescription" xml:space="preserve">
-    <value>Input: {0} · Used: {1}
-Trailing {2} will be ignored.</value>
+    <value>Trailing Input bytes will be ignored.
+Input: {0} · Used: {1} ({3}) · Ignored: {2} ({4})</value>
   </data>
   <data name="ImportantActivityLabel" xml:space="preserve">
     <value>Important</value>
@@ -1403,19 +1420,20 @@ Trailing {2} will be ignored.</value>
     <value>Blocked</value>
   </data>
   <data name="InputBlockedReason" xml:space="preserve">
-    <value>{0} Correct the selected input before Build.</value>
+    <value>The selected Input is blocked.
+Correct the selected Input before Build.</value>
   </data>
   <data name="InputErrorAction" xml:space="preserve">
-    <value>The selected BIN has an input error; review its status and select a compatible BIN.</value>
+    <value>Review the Input status and select a compatible BIN.</value>
   </data>
   <data name="InputFilesTitle" xml:space="preserve">
     <value>Input files</value>
   </data>
   <data name="InputHasWarning" xml:space="preserve">
-    <value>The selected BIN has a warning; review its input status before Build.</value>
+    <value>The selected BIN has a warning.</value>
   </data>
   <data name="InputIncompatible" xml:space="preserve">
-    <value>The selected BIN does not meet the input requirements; select a compatible BIN.</value>
+    <value>The selected BIN does not meet the Input requirements.</value>
   </data>
   <data name="InputIssueActualLength" xml:space="preserve">
     <value>Actual: {0}</value>
@@ -1430,82 +1448,94 @@ Trailing {2} will be ignored.</value>
     <value>Input issue</value>
   </data>
   <data name="InputIssueChanged" xml:space="preserve">
-    <value>Input changed after inspection</value>
+    <value>The Input changed after inspection.</value>
   </data>
   <data name="InputIssueChangedDetail" xml:space="preserve">
-    <value>The input no longer matches the inspected file. Select and inspect the current file again before retrying Build.</value>
+    <value>Select and inspect the current BIN again before Build.</value>
   </data>
   <data name="InputIssueCheckBin" xml:space="preserve">
     <value>Check that this is the intended BIN.</value>
   </data>
   <data name="InputIssueExtensionRejected" xml:space="preserve">
-    <value>This file extension is not accepted; select a file with an accepted extension.</value>
+    <value>This file extension is not accepted.</value>
   </data>
   <data name="InputIssueExtensionRejectedDetail" xml:space="preserve">
-    <value>This input does not accept this file extension. Select a compatible BIN before retrying Build.</value>
+    <value>Select a BIN with an accepted extension.</value>
   </data>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>First failing source range</value>
+  </data>
+  <data name="InputIssueInspectedHash" xml:space="preserve">
+    <value>Inspected SHA-256: {0}</value>
   </data>
   <data name="InputIssueLengthFacts" xml:space="preserve">
     <value>Actual: {0} · Required: ≥ {1} · Missing: {2}</value>
   </data>
   <data name="InputIssueMissing" xml:space="preserve">
-    <value>A required input is missing</value>
+    <value>A required Input is missing.</value>
   </data>
   <data name="InputIssueMissingDetail" xml:space="preserve">
-    <value>A required input is missing. Select the BIN required by the current IC/profile before retrying Build.</value>
+    <value>Select the BIN required by the current IC before Build.</value>
   </data>
   <data name="InputIssueNonblocking" xml:space="preserve">
     <value>Does not block Build.</value>
   </data>
   <data name="InputIssuePrerequisiteUnavailable" xml:space="preserve">
-    <value>A required BIN cannot be read; select a readable local BIN.</value>
+    <value>A required BIN cannot be read.</value>
+  </data>
+  <data name="InputIssuePrerequisiteUnavailableDetail" xml:space="preserve">
+    <value>Select a readable local BIN.</value>
   </data>
   <data name="InputIssueRepeatedData" xml:space="preserve">
-    <value>{0} range contains repeated data</value>
+    <value>The {0} range contains repeated data.</value>
   </data>
   <data name="InputIssueRepeatedDataDetail" xml:space="preserve">
-    <value>The profile-declared {0} range contains the same byte throughout (not only 00/FF). It may be blank, placeholder or intentional data. Check the source BIN is the intended file. This warning does not block Build.</value>
-  </data>
-  <data name="InputIssueRequiredPrefix" xml:space="preserve">
-    <value>Required: ≥ </value>
+    <value>Check that the source BIN is the intended file before Build.</value>
   </data>
   <data name="InputIssueSizeMismatch" xml:space="preserve">
-    <value>Input size does not match</value>
+    <value>The Input size does not match.</value>
   </data>
   <data name="InputIssueSizeMismatchDetail" xml:space="preserve">
-    <value>The BIN size does not match the selected IC/profile. Select a file with the required capacity before retrying Build; do not pad or truncate it by guesswork.</value>
+    <value>Select a BIN with the required size before Build.</value>
   </data>
   <data name="InputIssueTooShort" xml:space="preserve">
-    <value>Input is too short</value>
+    <value>The selected BIN is too short.</value>
   </data>
   <data name="InputIssueTooShortDetail" xml:space="preserve">
-    <value>The BIN is too short to cover the required source range. Select a complete compatible BIN before retrying Build.</value>
+    <value>Select a complete, compatible BIN before Build.</value>
   </data>
   <data name="InputIssueTpChipCountRequired" xml:space="preserve">
-    <value>The TP firmware IC count is zero; select a BIN with a valid IC count.</value>
+    <value>The TP firmware IC count is zero.</value>
   </data>
   <data name="InputIssueTpChipCountRequiredDetail" xml:space="preserve">
+    <value>Select a BIN with a valid IC count.</value>
+  </data>
+  <data name="InputIssueTpChipCountRequiredFacts" xml:space="preserve">
     <value>FWConfig Chip_Num (offset 0x17): 0.</value>
   </data>
   <data name="InputIssueTpChipCountUnreadable" xml:space="preserve">
-    <value>The TP firmware IC count could not be read; select a BIN with valid firmware configuration.</value>
+    <value>The TP firmware IC count could not be read.</value>
   </data>
   <data name="InputIssueTpChipCountUnreadableDetail" xml:space="preserve">
+    <value>Select a BIN with valid firmware configuration.</value>
+  </data>
+  <data name="InputIssueTpChipCountUnreadableFacts" xml:space="preserve">
     <value>Check the canonical NVT FWConfig Backup and its validity.</value>
   </data>
   <data name="InputIssueUniformValue" xml:space="preserve">
-    <value>{0} region contains only 0x{1:X2}</value>
+    <value>The {0} range contains only one byte value.</value>
   </data>
   <data name="InputIssueUniformValueDetail" xml:space="preserve">
-    <value>Check that this is the intended BIN. This warning does not block Build.</value>
+    <value>Check that this is the intended BIN before Build.</value>
+  </data>
+  <data name="InputIssueUniformValueFacts" xml:space="preserve">
+    <value>Byte value: 0x{0:X2} · {1}</value>
   </data>
   <data name="InputIssueUnreadable" xml:space="preserve">
-    <value>Input file cannot be read</value>
+    <value>The selected BIN could not be read.</value>
   </data>
   <data name="InputIssueUnreadableDetail" xml:space="preserve">
-    <value>The input file could not be read. Check that the path exists and you have read access, then select the file again before retrying Build.</value>
+    <value>Check that you have read access, then select a readable local BIN.</value>
   </data>
   <data name="InputWord" xml:space="preserve">
     <value>Input</value>
@@ -1526,10 +1556,10 @@ Trailing {2} will be ignored.</value>
     <value>Available for the resolved Reference length.</value>
   </data>
   <data name="InputTooShortStatus" xml:space="preserve">
-    <value>The selected BIN is too short; select a complete, compatible BIN.</value>
+    <value>The selected BIN is too short.</value>
   </data>
   <data name="InputUnreadable" xml:space="preserve">
-    <value>The selected BIN could not be read; select a readable local BIN.</value>
+    <value>The selected BIN could not be read.</value>
   </data>
   <data name="InputUnresolved" xml:space="preserve">
     <value>The current capability has not resolved this input</value>

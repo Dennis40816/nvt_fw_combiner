@@ -23,9 +23,9 @@ public sealed partial class ReportReviewHistoryTests
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         ReportReviewViewModel report = ReportReviewViewModel.FromJson(root.ToJsonString(), "dp-report.json", language: language);
         ReportLineViewModel issue = Assert.Single(report.Issues);
-        Assert.Contains("786,432 bytes", issue.IssueSummary, StringComparison.Ordinal);
+        Assert.Contains("786,432 bytes", issue.Detail, StringComparison.Ordinal);
         Assert.Contains("524,288 / 1,048,576 bytes", issue.Detail, StringComparison.Ordinal);
-        Assert.Contains("786,432 bytes", report.SummaryIssueDescriptions, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "此 IC 的預期大小" : "expected size for this IC", report.SummaryIssueDescriptions, StringComparison.Ordinal);
 
         Assert.True(root.AsObject().Remove("SourceEnvelope"));
         ReportReviewViewModel legacy = ReportReviewViewModel.FromJson(root.ToJsonString(), "old-dp-report.json", language: language);
@@ -42,7 +42,7 @@ public sealed partial class ReportReviewHistoryTests
         });
         ReportReviewViewModel withActualOnly = ReportReviewViewModel.FromJson(
             root.ToJsonString(), "dp-actual-only.json", language: language);
-        Assert.Contains("786,432 bytes", Assert.Single(withActualOnly.Issues).IssueSummary, StringComparison.Ordinal);
+        Assert.Contains("786,432 bytes", Assert.Single(withActualOnly.Issues).Detail, StringComparison.Ordinal);
     }
     /// <summary>Verifies successful runs with warning diagnostics do not render as blocking issues.</summary>
     [Fact]

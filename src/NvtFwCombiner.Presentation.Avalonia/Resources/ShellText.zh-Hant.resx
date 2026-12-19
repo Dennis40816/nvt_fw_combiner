@@ -134,7 +134,8 @@
     <value>此 IC 無法使用 AB Code，請選擇其他 IC 或工作流程。</value>
   </data>
   <data name="AbUnknownVersionWarning" xml:space="preserve">
-    <value>警告：版本資訊為 Unknown；仍可執行 Build。</value>
+    <value>無法取得版本資訊；仍可執行 Build。
+請確認這是預期的 BIN。</value>
   </data>
   <data name="AbVersionTpA" xml:space="preserve">
     <value>TPA Version</value>
@@ -254,43 +255,54 @@
     <value>請載入必要輸入。</value>
   </data>
   <data name="BuildActionRefreshRuntimeDependencies" xml:space="preserve">
-    <value>請重新整理 runtime dependencies。</value>
+    <value>請在訊息中心的「系統活動」按「重新整理」。</value>
   </data>
   <data name="BuildActionReviewCompilation" xml:space="preserve">
-    <value>請檢查編譯後的路由。</value>
+    <value>請查看 Build 狀態。</value>
   </data>
   <data name="BuildActionReviewConfiguration" xml:space="preserve">
-    <value>請開啟設定 &gt; Config &gt; Event Buffer Format，修正並儲存設定，或重新載入已修復的檔案。</value>
+    <value>請到「設定」檢查並儲存 Event Buffer Format 設定。</value>
   </data>
   <data name="BuildActionSelectAvailableRoute" xml:space="preserve">
-    <value>請選擇可用路由。</value>
+    <value>請選擇其他工作流程。</value>
   </data>
   <data name="BuildBlockedTitle" xml:space="preserve">
     <value>Build 已阻擋</value>
   </data>
   <data name="BuildBlockerAuthoringUnavailable" xml:space="preserve">
-    <value>所選工作流程目前無法使用，請選擇其他工作流程。</value>
+    <value>所選工作流程目前無法使用。
+請選擇其他工作流程。</value>
   </data>
   <data name="BuildBlockerExecutionNotAdmitted" xml:space="preserve">
-    <value>所選工作流程無法執行，請查看 Build 狀態或選擇其他工作流程。</value>
+    <value>所選工作流程無法執行。
+請查看 Build 狀態或選擇其他工作流程。</value>
   </data>
   <data name="BuildBlockerInputBlocked" xml:space="preserve">
-    <value>有輸入阻擋 Build，請查看輸入卡及其處理指示。</value>
+    <value>有輸入阻擋 Build。
+請查看輸入卡及其處理指示。</value>
   </data>
   <data name="BuildBlockerInputPending" xml:space="preserve">
-    <value>Build 所需條件尚未就緒，請確認工作流程選擇及必要輸入。</value>
+    <value>Build 所需條件尚未就緒。
+請確認工作流程選擇及必要輸入。</value>
   </data>
   <data name="BuildBlockerInvalidEventBufferFormat" xml:space="preserve">
-    <value>Event Buffer Format 設定無效或無法讀取，請到「設定」檢查並儲存。</value>
+    <value>Event Buffer Format 設定無效或無法讀取。
+請到「設定」檢查並儲存。</value>
   </data>
   <data name="BuildBlockerToolNotReady" xml:space="preserve">
-    <value>必要的外部工具尚未就緒，請在訊息中心的「系統活動」按「重新整理」。</value>
+    <value>必要的外部工具尚未就緒。
+請在訊息中心的「系統活動」按「重新整理」。</value>
   </data>
   <data name="BuildBlockerToolStatusStale" xml:space="preserve">
-    <value>外部工具狀態尚未更新，請在訊息中心的「系統活動」按「重新整理」。</value>
+    <value>外部工具狀態尚未更新。
+請在訊息中心的「系統活動」按「重新整理」。</value>
   </data>
   <data name="BuildBlockerToolsUnavailable" xml:space="preserve">
-    <value>外部工具目前無法使用，請在訊息中心的「系統活動」按「重新整理」。</value>
+    <value>外部工具目前無法使用。
+請在訊息中心的「系統活動」按「重新整理」。</value>
+  </data>
+  <data name="BuildBlockerUnknown" xml:space="preserve">
+    <value>無法繼續 Build。</value>
   </data>
   <data name="BuildCompletedTitle" xml:space="preserve">
     <value>Build 完成</value>
@@ -632,7 +644,8 @@
     <value>目錄重新整理失敗。請檢查來源再按「重新整理」，目前仍使用先前可用的目錄。</value>
   </data>
   <data name="DiagnosticCapabilityCatalogUnavailable" xml:space="preserve">
-    <value>Build 已阻擋：功能目錄無法使用。請開啟「訊息中心 &gt; 系統活動」並按「重新整理」。</value>
+    <value>無法取得功能目錄。
+請在訊息中心的「系統活動」按「重新整理」。</value>
   </data>
   <data name="DiagnosticCodeLabel" xml:space="preserve">
     <value>診斷代碼</value>
@@ -683,19 +696,19 @@
     <value>由編譯後的 DP Replace 設定檔宣告之 DP 取代資料。</value>
   </data>
   <data name="DpSizeActual" xml:space="preserve">
-    <value>DP BIN 大小 {0} bytes 與此 IC 的預期大小不同</value>
+    <value>DP BIN 大小為 {0} bytes。</value>
   </data>
   <data name="DpSizeActualAndExpected" xml:space="preserve">
-    <value>DP BIN 大小 {0} bytes，預期 {1} bytes</value>
+    <value>DP BIN 大小為 {0} bytes，預期 {1} bytes。</value>
   </data>
   <data name="DpSizeExpected" xml:space="preserve">
-    <value>DP BIN 預期 {0} bytes</value>
+    <value>預期 DP BIN 大小：{0} bytes。</value>
   </data>
   <data name="DpSizeMismatch" xml:space="preserve">
-    <value>DP BIN 大小與此 IC 的預期大小不同</value>
+    <value>DP BIN 大小與此 IC 的預期大小不同。</value>
   </data>
-  <data name="DpSizeWarningDetail" xml:space="preserve">
-    <value>{0}；可能是客製的 OSD 應用。請確認選擇的 BIN。</value>
+  <data name="DpSizeWarningAction" xml:space="preserve">
+    <value>可能是客製的 OSD 應用。請在 Build 前確認所選 BIN。</value>
   </data>
   <data name="EditSourceLabel" xml:space="preserve">
     <value>編輯</value>
@@ -779,7 +792,8 @@
     <value>請輸入十六進位 byte。</value>
   </data>
   <data name="EventBufferFormatInvalidLabel" xml:space="preserve">
-    <value>已儲存設定需要處理；以下草稿在儲存前不會生效。</value>
+    <value>已儲存的設定需要處理。
+請檢查並儲存草稿，讓設定生效。</value>
   </data>
   <data name="EventBufferFormatKeepEditingLabel" xml:space="preserve">
     <value>繼續編輯</value>
@@ -959,7 +973,9 @@
     <value>檢查目前無法完成</value>
   </data>
   <data name="FirmwareInspectionFailureDetail" xml:space="preserve">
-    <value>檢查未完成（{0}）。可安全重試目前選取內容。</value>
+    <value>檢查未完成。
+失敗類型：{0}
+請重試目前選取的檔案。</value>
   </data>
   <data name="FirmwareInspectionLoadingStatus" xml:space="preserve">
     <value>正在檢查所選 BIN… 最新檔案快照確認完成後即可 Build。</value>
@@ -971,7 +987,8 @@
     <value>已檢查 {0} / {1} 個檔案</value>
   </data>
   <data name="FirmwareInspectionStaleFileStatus" xml:space="preserve">
-    <value>檔案在檢查期間已變更，請重新選取後再 Build。</value>
+    <value>檔案在檢查期間已變更。
+請重新選取後再 Build。</value>
   </data>
   <data name="FirmwareNumberMismatchCurrentLabel" xml:space="preserve">
     <value>目前 Number</value>
@@ -1354,8 +1371,8 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>可用性以 compiled profile 與 safety contract 為準；family 標示不會擴張支援範圍。</value>
   </data>
   <data name="IgnoredTrailingInputDescription" xml:space="preserve">
-    <value>輸入：{0} · 使用：{1}
-尾端 {2} 將被忽略。</value>
+    <value>輸入檔尾端的 bytes 將被忽略。
+輸入：{0} · 使用：{1}（{3}）· 忽略：{2}（{4}）</value>
   </data>
   <data name="ImportantActivityLabel" xml:space="preserve">
     <value>重要</value>
@@ -1403,19 +1420,20 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>已封鎖</value>
   </data>
   <data name="InputBlockedReason" xml:space="preserve">
-    <value>請先修正所選輸入，再執行 Build。{0}</value>
+    <value>所選輸入目前受阻擋。
+請先修正所選輸入，再執行 Build。</value>
   </data>
   <data name="InputErrorAction" xml:space="preserve">
-    <value>所選 BIN 有輸入錯誤，請查看其狀態並選擇相容的 BIN。</value>
+    <value>請查看輸入狀態並選擇相容的 BIN。</value>
   </data>
   <data name="InputFilesTitle" xml:space="preserve">
     <value>輸入檔案</value>
   </data>
   <data name="InputHasWarning" xml:space="preserve">
-    <value>所選 BIN 有警告，請在 Build 前查看其輸入狀態。</value>
+    <value>所選 BIN 有警告。</value>
   </data>
   <data name="InputIncompatible" xml:space="preserve">
-    <value>所選 BIN 不符合輸入要求，請選擇相容的 BIN。</value>
+    <value>所選 BIN 不符合輸入要求。</value>
   </data>
   <data name="InputIssueActualLength" xml:space="preserve">
     <value>實際：{0}</value>
@@ -1430,82 +1448,94 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>輸入問題</value>
   </data>
   <data name="InputIssueChanged" xml:space="preserve">
-    <value>輸入檔在檢查後已變更</value>
+    <value>輸入檔在檢查後已變更。</value>
   </data>
   <data name="InputIssueChangedDetail" xml:space="preserve">
-    <value>目前輸入與先前檢查的檔案不一致。請重新選擇並檢查目前的檔案，再重試 Build。</value>
+    <value>請重新選擇並檢查目前的 BIN，再執行 Build。</value>
   </data>
   <data name="InputIssueCheckBin" xml:space="preserve">
     <value>請確認這是預期的 BIN。</value>
   </data>
   <data name="InputIssueExtensionRejected" xml:space="preserve">
-    <value>不接受此副檔名，請選擇使用允許副檔名的檔案。</value>
+    <value>不接受此副檔名。</value>
   </data>
   <data name="InputIssueExtensionRejectedDetail" xml:space="preserve">
-    <value>此輸入不接受該副檔名；請選擇相容的 BIN，再重試 Build。</value>
+    <value>請選擇使用允許副檔名的 BIN。</value>
   </data>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>第一個未通過的來源區段</value>
+  </data>
+  <data name="InputIssueInspectedHash" xml:space="preserve">
+    <value>先前檢查的 SHA-256：{0}</value>
   </data>
   <data name="InputIssueLengthFacts" xml:space="preserve">
     <value>實際：{0} · 需要：≥ {1} · 缺少：{2}</value>
   </data>
   <data name="InputIssueMissing" xml:space="preserve">
-    <value>缺少必要輸入檔</value>
+    <value>缺少必要輸入檔。</value>
   </data>
   <data name="InputIssueMissingDetail" xml:space="preserve">
-    <value>缺少必要輸入。請選擇目前 IC/profile 所需的 BIN，再重試 Build。</value>
+    <value>請選擇目前 IC 所需的 BIN，再執行 Build。</value>
   </data>
   <data name="InputIssueNonblocking" xml:space="preserve">
     <value>不會阻擋 Build。</value>
   </data>
   <data name="InputIssuePrerequisiteUnavailable" xml:space="preserve">
-    <value>無法讀取必要的 BIN，請選擇可讀取的本機 BIN。</value>
+    <value>無法讀取必要的 BIN。</value>
+  </data>
+  <data name="InputIssuePrerequisiteUnavailableDetail" xml:space="preserve">
+    <value>請選擇可讀取的本機 BIN。</value>
   </data>
   <data name="InputIssueRepeatedData" xml:space="preserve">
-    <value>{0} 範圍疑似為填充值</value>
+    <value>{0} 範圍包含重複資料。</value>
   </data>
   <data name="InputIssueRepeatedDataDetail" xml:space="preserve">
-    <value>profile 指定的 {0} 範圍全部為同一個 byte（不限於 00/FF）。可能是空白、佔位資料，也可能是刻意內容。請確認來源 BIN 是否正確。此警告不會阻擋 Build。</value>
-  </data>
-  <data name="InputIssueRequiredPrefix" xml:space="preserve">
-    <value>需要：≥ </value>
+    <value>請在 Build 前確認來源 BIN 是否正確。</value>
   </data>
   <data name="InputIssueSizeMismatch" xml:space="preserve">
-    <value>輸入檔大小不符</value>
+    <value>輸入檔大小不符。</value>
   </data>
   <data name="InputIssueSizeMismatchDetail" xml:space="preserve">
-    <value>BIN 大小不符合所選 IC/profile。請選擇正確容量的檔案，再重試 Build；不要自行猜測補齊或截斷。</value>
+    <value>請選擇大小符合要求的 BIN，再執行 Build。</value>
   </data>
   <data name="InputIssueTooShort" xml:space="preserve">
-    <value>輸入檔太短</value>
+    <value>所選 BIN 太短。</value>
   </data>
   <data name="InputIssueTooShortDetail" xml:space="preserve">
-    <value>BIN 太短，未涵蓋必要的來源範圍。請選擇完整且相容的 BIN，再重試 Build。</value>
+    <value>請選擇完整且相容的 BIN，再執行 Build。</value>
   </data>
   <data name="InputIssueTpChipCountRequired" xml:space="preserve">
-    <value>TP 韌體的 IC 數量為零，請選擇 IC 數量有效的 BIN。</value>
+    <value>TP 韌體的 IC 數量為零。</value>
   </data>
   <data name="InputIssueTpChipCountRequiredDetail" xml:space="preserve">
+    <value>請選擇 IC 數量有效的 BIN。</value>
+  </data>
+  <data name="InputIssueTpChipCountRequiredFacts" xml:space="preserve">
     <value>FWConfig Chip_Num（offset 0x17）：0。</value>
   </data>
   <data name="InputIssueTpChipCountUnreadable" xml:space="preserve">
-    <value>無法讀取 TP 韌體的 IC 數量，請選擇韌體設定有效的 BIN。</value>
+    <value>無法讀取 TP 韌體的 IC 數量。</value>
   </data>
   <data name="InputIssueTpChipCountUnreadableDetail" xml:space="preserve">
+    <value>請選擇韌體設定有效的 BIN。</value>
+  </data>
+  <data name="InputIssueTpChipCountUnreadableFacts" xml:space="preserve">
     <value>請檢查 canonical NVT FWConfig Backup 與其有效性。</value>
   </data>
   <data name="InputIssueUniformValue" xml:space="preserve">
-    <value>{0} 區段全部為 0x{1:X2}</value>
+    <value>{0} 範圍全部為同一個 byte 值。</value>
   </data>
   <data name="InputIssueUniformValueDetail" xml:space="preserve">
-    <value>請確認這是預期的 BIN。此警告不會阻擋 Build。</value>
+    <value>請在 Build 前確認這是預期的 BIN。</value>
+  </data>
+  <data name="InputIssueUniformValueFacts" xml:space="preserve">
+    <value>byte 值：0x{0:X2} · {1}</value>
   </data>
   <data name="InputIssueUnreadable" xml:space="preserve">
-    <value>無法讀取輸入檔</value>
+    <value>無法讀取所選 BIN。</value>
   </data>
   <data name="InputIssueUnreadableDetail" xml:space="preserve">
-    <value>無法讀取輸入檔。請確認路徑存在且有讀取權限，重新選擇檔案後再重試 Build。</value>
+    <value>請確認有讀取權限，再選擇可讀取的本機 BIN。</value>
   </data>
   <data name="InputWord" xml:space="preserve">
     <value>輸入</value>
@@ -1526,10 +1556,10 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>可用於已解析的 Reference 長度。</value>
   </data>
   <data name="InputTooShortStatus" xml:space="preserve">
-    <value>所選 BIN 太短，請選擇完整且相容的 BIN。</value>
+    <value>所選 BIN 太短。</value>
   </data>
   <data name="InputUnreadable" xml:space="preserve">
-    <value>無法讀取所選 BIN，請選擇可讀取的本機 BIN。</value>
+    <value>無法讀取所選 BIN。</value>
   </data>
   <data name="InputUnresolved" xml:space="preserve">
     <value>The current capability has not resolved this input</value>

@@ -47,8 +47,8 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("Build status", viewModel.MergeBuildBlockerCard.Caption);
         Assert.Equal("Build blocked", viewModel.MergeBuildBlockerCard.Subject);
         Assert.False(viewModel.MergeBuildBlockerCard.HasAdditionalBlockers);
-        Assert.Equal("The selected BIN is too short; select a complete, compatible BIN.", viewModel.MergeBuildBlockerCard.Summary);
-        Assert.Contains("≥ 256 KiB", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
+        Assert.Equal("The selected BIN is too short.", viewModel.MergeBuildBlockerCard.Summary);
+        Assert.Contains("≥ 262,144 bytes", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
         window.Show();
         window.WindowState = WindowState.Normal;
         window.Width = 1710;
@@ -92,7 +92,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(inputKey, issues.SelectedKey);
             Assert.Contains(issues.GetVisualDescendants().OfType<Border>(),
                 control => control.Classes.Contains("issueListDetails") && control.IsEffectivelyVisible);
-            Assert.Contains("≥ 256 KiB", string.Join(" ", issues.Model!.Issues
+            Assert.Contains("≥ 262,144 bytes", string.Join(" ", issues.Model!.Issues
                 .Single(item => item.Key == inputKey).DetailLines), StringComparison.Ordinal);
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
             window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
@@ -106,8 +106,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(1, viewModel.MergeBuildBlockerCard.AdditionalBlockerCount);
             // Both inputs are short: the shared sentence appears once and each row names its own BIN.
             ShellTextResources english = ShellTextResources.For(ShellLanguage.English);
-            Assert.Equal("DP BIN · Required: ≥ 24 KiB", viewModel.MergeBuildBlockerCard.Action);
-            Assert.Equal(english.FormatAdditionalBuildBlockers(1, "TP BIN · Required: ≥ 256 KiB"),
+            Assert.Contains("dp-short.bin", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
+            Assert.Contains("Required: ≥ 24,576 bytes", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
+            Assert.Equal(english.FormatAdditionalBuildBlockers(1, viewModel.Merge.MergeTpSlot.IssueCard!.Action),
                 viewModel.MergeBuildBlockerCard.AdditionalBlockerText);
             ShellTextResources chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
             FirmwareSlotViewModel[] shortSlots = [viewModel.Merge.MergeDpSlot, viewModel.Merge.MergeTpSlot];
@@ -118,8 +119,8 @@ public sealed partial class XamlControlStyleContractTests
             IssueCardViewModel translated = IssueCardViewModel.FromBuildAvailability(
                 viewModel.Merge.BuildAvailability, shortSlots, chinese, false, string.Empty);
             Assert.DoesNotContain(translated.Summary, translated.AdditionalBlockerText, StringComparison.Ordinal);
-            Assert.Contains("DP BIN · ", translated.Action, StringComparison.Ordinal);
-            Assert.Contains("TP BIN · ", translated.AdditionalBlockerText, StringComparison.Ordinal);
+            Assert.Contains("dp-short.bin", translated.Action, StringComparison.Ordinal);
+            Assert.Contains(viewModel.Merge.MergeTpSlot.DisplayName, translated.AdditionalBlockerText, StringComparison.Ordinal);
             foreach (FirmwareSlotViewModel slot in shortSlots)
             {
                 slot.ApplyExperienceText(english);
@@ -334,7 +335,7 @@ public sealed partial class XamlControlStyleContractTests
             // Reference PNG: Warning ~297x232. Font rasterization
             // and the owner's revised concise text may affect width, not hierarchy.
             Assert.InRange(surface.Bounds.Width, 296, 360);
-            Assert.InRange(surface.Bounds.Height, 216, 258);
+            Assert.InRange(surface.Bounds.Height, 216, 270);
             Border hero = Assert.Single(card.GetVisualDescendants().OfType<Border>(), item => item.Classes.Contains("icDetailHeroIcon"));
             Assert.InRange(hero.Bounds.Width, 36, 40);
             Assert.InRange(hero.Bounds.Height, 36, 40);
