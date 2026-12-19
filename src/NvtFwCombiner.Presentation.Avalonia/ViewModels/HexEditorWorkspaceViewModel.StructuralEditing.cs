@@ -17,7 +17,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
     public partial decimal InsertByteCount { get; set; } = 1;
 
     private long _insertAnchor;
-    public string InsertTargetAddress => FormatAddress(_insertAnchor);
+    public string InsertTargetAddress => HexRangeViewModel.FormatAddress(_insertAnchor);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasInsertBytesFeedback))]

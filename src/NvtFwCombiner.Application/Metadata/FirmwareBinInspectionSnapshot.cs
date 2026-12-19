@@ -1,5 +1,5 @@
-using System.Security.Cryptography;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -21,7 +21,7 @@ public sealed class FirmwareBinInspectionArtifact
 
         ArtifactId = artifactId;
         _bytes = bytes.ToArray();
-        Sha256 = Hash(_bytes);
+        Sha256 = CanonicalSha256.Compute(_bytes);
     }
 
     /// <summary>Stable metadata-plan artifact binding id.</summary>
@@ -34,11 +34,6 @@ public sealed class FirmwareBinInspectionArtifact
     public long LengthBytes => _bytes.LongLength;
 
     internal ReadOnlySpan<byte> Bytes => _bytes;
-
-    private static string Hash(ReadOnlySpan<byte> bytes)
-    {
-        return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-    }
 }
 
 /// <summary>One Application-formatted resolved structure with its exact immutable byte slice.</summary>

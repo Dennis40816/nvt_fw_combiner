@@ -50,7 +50,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
         {
             if (!_selections.TryGetValue(selected, out (string Label, HexViewportSnapshot Snapshot) entry))
             {
-                entry = (FormatAddress(selected), snapshot.SelectedAddress == selected ? snapshot : snapshot with { SelectedAddress = selected });
+                entry = (HexRangeViewModel.FormatAddress(selected), snapshot.SelectedAddress == selected ? snapshot : snapshot with { SelectedAddress = selected });
                 _selections.Add(selected, entry);
             }
 
@@ -99,7 +99,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
     private static string CreateAccessibleLabel(HexViewportCell cell)
     {
-        string address = FormatAddress(cell.Address);
+        string address = HexRangeViewModel.FormatAddress(cell.Address);
         string current = cell.PrimaryValue.ToString("X2", CultureInfo.InvariantCulture);
         string original = cell.ComparisonValue?.ToString("X2", CultureInfo.InvariantCulture) ?? "--";
         return cell.IsDataChanged
