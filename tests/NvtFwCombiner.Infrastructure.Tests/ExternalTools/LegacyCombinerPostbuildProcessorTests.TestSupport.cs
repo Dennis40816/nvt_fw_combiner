@@ -285,26 +285,6 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             "test shortened output profile");
     }
 
-    private sealed class FakeProcessRunner : IExternalProcessRunner
-    {
-        private readonly Func<ExternalProcessStartInfo, ExternalProcessResult> _run;
-
-        internal FakeProcessRunner(Func<ExternalProcessStartInfo, ExternalProcessResult> run)
-        {
-            _run = run;
-        }
-
-        internal int RunCount { get; private set; }
-
-        public ValueTask<ExternalProcessResult> RunAsync(
-            ExternalProcessStartInfo startInfo,
-            CancellationToken cancellationToken)
-        {
-            RunCount++;
-            return ValueTask.FromResult(_run(startInfo));
-        }
-    }
-
     private sealed class TempWorkspace : IDisposable
     {
         private const string ToolId = "legacy-combiner";
@@ -339,7 +319,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             _ = Directory.CreateDirectory(toolDirectory);
             string executablePath = Path.Combine(toolDirectory, ExecutableName);
             File.WriteAllBytes(executablePath, [0x4D, 0x5A, 0x13, 0x00]);
-            return Sha256(executablePath);
+            return ExternalToolTestSupport.Sha256(executablePath);
         }
 
         internal StagedExternalProcessorHost CreateProcessor(
@@ -383,11 +363,40 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
                 5,
                 []);
         }
+    }
+}
 
-        private static string Sha256(string path)
-        {
-            using FileStream stream = File.OpenRead(path);
-            return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
-        }
+/// <summary>Runs a supplied process callback and counts invocations.</summary>
+internal sealed class FakeProcessRunner : IExternalProcessRunner
+{
+    private readonly Func<ExternalProcessStartInfo, ExternalProcessResult> _run;
+
+    /// <summary>Uses the supplied process callback.</summary>
+    internal FakeProcessRunner(Func<ExternalProcessStartInfo, ExternalProcessResult> run)
+    {
+        _run = run;
+    }
+
+    /// <summary>Gets the number of process invocations.</summary>
+    internal int RunCount { get; private set; }
+
+    /// <summary>Counts the invocation and returns the callback result.</summary>
+    public ValueTask<ExternalProcessResult> RunAsync(
+        ExternalProcessStartInfo startInfo,
+        CancellationToken cancellationToken)
+    {
+        RunCount++;
+        return ValueTask.FromResult(_run(startInfo));
+    }
+}
+
+/// <summary>Computes independent external-tool file expectations.</summary>
+internal static class ExternalToolTestSupport
+{
+    /// <summary>Hashes the complete file stream as lowercase hexadecimal.</summary>
+    internal static string Sha256(string path)
+    {
+        using FileStream stream = File.OpenRead(path);
+        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
     }
 }
