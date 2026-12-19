@@ -308,7 +308,9 @@ handoff, workload completion, and exact-session cleanup.
 | Golden/byte semantics | `dotnet test tests/NvtFwCombiner.GoldenRegression.Tests/NvtFwCombiner.GoldenRegression.Tests.csproj` |
 | CRC worker | `python -m pytest` from `tools/crc-worker` |
 
-Add broader tests only when the change crosses that boundary. Run
+Add broader tests only when the change crosses that boundary. Do not require
+every R1 edit or each delegated writer to repeat the complete suite, and read
+full-suite wording in a skill under these applicability conditions. Run
 `python scripts/verify.py --all` once on the frozen R1-R3 integration/release
 candidate, except for a [tier B pull request](#tier-b-pull-requests). Ordinary
 R0 prose may finish locally after the short path above; it does not disable any
@@ -397,9 +399,13 @@ expand the current implementation scope.
 
 ## Retry policy
 
+- For a failed check, distinguish change-related, pre-existing, and environment
+  failures using evidence; do not assume the category.
 - Never rerun the same command with the same environment and inputs unchanged.
 - A new hypothesis, instrumentation, input, code, or environment change permits
   another run; record what changed.
+- Report an unchanged known blocker instead of repeating the same expensive
+  run, and continue independent authorized work.
 - After two or three meaningful attempts at the same failure class without
   progress, narrow the diagnostic or report the common blocker.
 - Never use `python scripts/verify.py --all` as a repeated diagnostic command.
